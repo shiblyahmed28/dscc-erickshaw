@@ -337,3 +337,40 @@ def test_offices_carry_zone_links(manager, django_user_model):
         f"/api/v1/iam/offices/{rows['HQ']['id']}/", {"op_zone_id": str(uuid.uuid4())}, format="json"
     )
     assert ghost.status_code == 422 and ghost.json()["code"] == "ZONE_NOT_FOUND"
+
+
+def test_admin_zones_can_be_created_renamed_and_switched_off(manager):
+    c = api(manager)
+    made = c.post(
+        G + "admin-zones/",
+        {"number": 9, "name_bn": "নবম অঞ্চল", "name_en": "Ninth zone"},
+        format="json",
+    )
+    assert (
+        made.status_code == 201
+        and made.json()["boundary_source"] == "OFFICIAL"
+        and made.json()["is_active"] is True
+    )
+    pk = made.json()["id"]
+    renamed = c.patch(f"{G}admin-zones/{pk}/", {"name_en": "Ninth"}, format="json")
+    assert renamed.status_code == 200 and renamed.json()["name_en"] == "Ninth"
+    off = c.patch(f"{G}admin-zones/{pk}/", {"is_active": False}, format="json")
+    assert off.json()["is_active"] is False
+    dup = c.post(G + "admin-zones/", {"number": 9, "name_bn": "ক", "name_en": "x"}, format="json")
+    assert dup.status_code == 409 and dup.json()["code"] == "CODE_EXISTS"
+    assert (
+        c.post(
+            G + "admin-zones/", {"number": 0, "name_bn": "ক", "name_en": "x"}, format="json"
+        ).status_code
+        == 400
+    )
+    rows = AuditLog.objects.filter(entity="geo.admin_zone", entity_id=pk).order_by("id")
+    assert [r.action for r in rows] == ["CONFIG_CHANGE"] * 3 and rows[0].before is None
+    assert rows[2].before["is_active"] is True and rows[2].after["is_active"] is False
+
+
+def test_admin_zone_writes_need_geo_manage(reader):
+    resp = api(reader).post(
+        G + "admin-zones/", {"number": 9, "name_bn": "ক", "name_en": "x"}, format="json"
+    )
+    assert resp.status_code == 403

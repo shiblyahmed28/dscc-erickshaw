@@ -77,7 +77,7 @@
 
 ## Known gaps / follow-ups
 
-- P1.3: every zone/ward/route/road/slow-area/admin-zone/colour is SAMPLE and must be replaced by DSCC data (see ADR-016 and README "Geography"); layer lists show inactive rows; no admin-zone write UI; area-code hook inert until P3.4; map tiles need internet (dev OSM); the frontend image must be rebuilt for the new Leaflet deps; reviewer session for P1.3 pending.
+- P1.3: every zone/ward/route/road/slow-area/admin-zone/colour is SAMPLE and must be replaced by DSCC data (see ADR-016 and README "Geography"); area-code hook inert until P3.4; map tiles need internet (dev OSM); reviewer session for P1.3 pending. (Inactive rows, admin-zone write UI and the frontend image rebuild were fixed in the P1.3 follow-up commit.)
 - P1.2: Bangla names of permissions/roles are my draft (review); zone/ward ids unvalidated until P1.3; offices list needs `page.settings`; auth events not audited; e2e leaves a disabled test user and role per run in the dev DB; reviewer session for P1.2 is mandatory and pending.
 - P1.1: the six fixed 2026 holidays are unverified (`verify` flag) and moveable ones are missing; audit-write alerting and DB grants wait for P7.1; frontend uses hand-written API types until `make api-types` gets real endpoints; one leftover `minio-check.pdf` in the dev DB; the full e2e suite was not re-run after P1.1 (only the new spec).
 - Not verified by the agent: Keycloak code mails through Gmail (human); a full `make nuke` fresh start (deletes volumes: ask first). The realm import was verified on a fresh throwaway Keycloak; `kc-config` and `seed-dev-users` on the live stack.

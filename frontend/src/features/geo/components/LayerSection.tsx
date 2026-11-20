@@ -6,6 +6,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { DataTable } from '@/shared/components/DataTable'
 import { createColumns } from '@/shared/components/dataTableColumns'
+import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import {
   Dialog,
@@ -78,6 +79,7 @@ const BLANK: Form = {
   speed_limit_kmh: '',
   valid_from: '',
   valid_to: '',
+  is_active: 'true',
 }
 
 function formFrom(row: LayerRow): Form {
@@ -95,6 +97,7 @@ function formFrom(row: LayerRow): Form {
     speed_limit_kmh: row.speed_limit_kmh ? String(row.speed_limit_kmh) : '',
     valid_from: row.valid_from ?? '',
     valid_to: row.valid_to ?? '',
+    is_active: row.is_active ? 'true' : 'false',
   }
 }
 
@@ -113,6 +116,7 @@ export function LayerSection({ kind }: { kind: LayerKind }) {
   const [makeValid, setMakeValid] = useState(false)
   const [offerRepair, setOfferRepair] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [showInactive, setShowInactive] = useState(false)
   const save = useSaveLayer(kind, editing && editing !== 'new' ? editing.id : null)
   const enumDef = ENUMS[kind]
 
@@ -164,9 +168,17 @@ export function LayerSection({ kind }: { kind: LayerKind }) {
     col.display({
       id: 'source',
       header: t('layers.columns.source'),
-      cell: ({ row }) => <SourceBadge source={row.original.boundary_source} />,
+      cell: ({ row }) => (
+        <span className="flex flex-wrap gap-1">
+          <SourceBadge source={row.original.boundary_source} />
+          {row.original.is_active ? null : (
+            <StatusChip variant="critical">{t('layers.inactive')}</StatusChip>
+          )}
+        </span>
+      ),
     }),
   ])
+  const shownRows = (rows.data ?? []).filter((r) => r.is_active || showInactive)
 
   const submit = () => {
     setMessage(null)
@@ -174,6 +186,7 @@ export function LayerSection({ kind }: { kind: LayerKind }) {
       name_bn: form.name_bn,
       name_en: form.name_en,
       [enumDef.field]: form[enumDef.field],
+      is_active: form.is_active === 'true',
       make_valid: makeValid,
     }
     if (kind === 'routes') {
@@ -214,11 +227,19 @@ export function LayerSection({ kind }: { kind: LayerKind }) {
           <Button onClick={() => open('new')}>{t('layers.new')}</Button>
         </Can>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={showInactive}
+          onChange={(e) => setShowInactive(e.target.checked)}
+        />
+        {t('layers.showInactive')}
+      </label>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <DataTable
           caption={t(TITLE[kind])}
           columns={columns}
-          data={rows.data ?? []}
+          data={shownRows}
           getRowId={(r) => r.id}
           isLoading={rows.isLoading}
           onRowClick={(r) => open(r)}
@@ -330,6 +351,14 @@ export function LayerSection({ kind }: { kind: LayerKind }) {
               </>
             )}
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.is_active === 'true'}
+              onChange={(e) => set('is_active')(e.target.checked ? 'true' : 'false')}
+            />
+            {t('layers.form.active')}
+          </label>
           <GeoJsonInput
             kind={GEOMETRY[kind]}
             value={geometryText}

@@ -57,6 +57,13 @@ class AdminZoneSerializer(s.ModelSerializer[AdminZone]):
         read_only_fields = fields
 
 
+class AdminZoneWriteSerializer(s.Serializer[AdminZone]):
+    number = s.IntegerField(min_value=1, max_value=999)
+    name_bn = s.CharField(max_length=100)
+    name_en = s.CharField(max_length=100)
+    is_active = s.BooleanField(required=False)
+
+
 class WardSerializer(s.ModelSerializer[Ward]):
     op_zone_code = s.CharField(source="op_zone.code", read_only=True)
 

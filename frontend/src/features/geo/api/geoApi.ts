@@ -105,3 +105,21 @@ export function useSaveLayer(kind: LayerKind, id: string | null) {
     onSuccess: invalidate,
   })
 }
+
+export interface AdminZoneBody {
+  number?: number
+  name_bn?: string
+  name_en?: string
+  is_active?: boolean
+}
+
+export function useSaveAdminZone(id: string | null) {
+  const invalidate = useInvalidateGeo()
+  return useMutation({
+    mutationFn: (body: AdminZoneBody) =>
+      id
+        ? apiFetch<AdminZone>(`/geo/admin-zones/${id}/`, { method: 'PATCH', body })
+        : apiFetch<AdminZone>('/geo/admin-zones/', { method: 'POST', body }),
+    onSuccess: invalidate,
+  })
+}

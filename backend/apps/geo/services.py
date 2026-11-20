@@ -452,3 +452,30 @@ def save_slow_area(
         fields=SLOW_FIELDS,
         make_valid=make_valid,
     )
+
+
+def save_admin_zone(*, actor: Any, instance: AdminZone | None, data: dict[str, Any]) -> AdminZone:
+    """Create or update an administrative zone (number, names, active flag). Boundaries are not
+    edited here: they stay empty until DSCC supplies them."""
+    allowed = {"number", "name_bn", "name_en", "is_active"}
+    if set(data) - allowed:
+        raise BusinessRuleError("VALIDATION", "অনুমোদিত নয় এমন ক্ষেত্র।", "Fields not allowed.")
+    fields = ("number", "name_bn", "name_en", "boundary_source", "is_active")
+    with transaction.atomic():
+        if instance is None:
+            zone = AdminZone()
+            before = None
+        else:
+            zone = AdminZone.objects.select_for_update().get(pk=instance.pk)
+            before = _snap(zone, fields)
+        for key, value in data.items():
+            setattr(zone, key, value)
+        if "name_bn" in data or "name_en" in data:
+            zone.boundary_source = BoundarySource.OFFICIAL  # edited by a person: not a sample
+        zone.stamp(actor)
+        try:
+            zone.save()
+        except IntegrityError as exc:
+            raise ConflictError.from_code("CODE_EXISTS") from exc
+        _audit(actor, "geo.admin_zone", zone, before, _snap(zone, fields))
+    return zone

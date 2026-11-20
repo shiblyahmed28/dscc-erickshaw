@@ -5,7 +5,8 @@
     "zones": "Zones & wards",
     "routes": "Routes",
     "roads": "Restricted roads",
-    "slow": "Slow areas"
+    "slow": "Slow areas",
+    "admin": "Admin zones"
   },
   "sample": "Sample",
   "sampleNote": "Sample data: replace it with the official data from DSCC.",
@@ -117,7 +118,9 @@
         "WORSHIP": "Place of worship",
         "CROWDED": "Crowded area"
       }
-    }
+    },
+    "inactive": "Inactive",
+    "showInactive": "Show inactive"
   },
   "geometry": {
     "title": "Shape (GeoJSON)",
@@ -137,5 +140,14 @@
     "opZone": "Operating zone",
     "adminZone": "Admin zone",
     "none": "None"
+  },
+  "admin": {
+    "title": "Administrative zones",
+    "new": "New admin zone",
+    "edit": "Edit admin zone",
+    "number": "No.",
+    "saved": "Admin zone saved",
+    "note": "Administrative zones are DSCC's own divisions; their boundaries are not drawn yet.",
+    "empty": "No administrative zones"
   }
 }

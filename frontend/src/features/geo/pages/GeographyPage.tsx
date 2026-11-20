@@ -8,6 +8,7 @@ import { BaseMap } from '@/shared/map/BaseMap'
 import { boundsOf, EMPTY_COLLECTION } from '@/shared/map/geo'
 import { ZoneLayer } from '@/shared/map/ZoneLayer'
 import { useZones, useZonesGeoJson } from '../api/geoApi'
+import { AdminZonesSection } from '../components/AdminZonesSection'
 import { LayerSection } from '../components/LayerSection'
 import { WardsSection } from '../components/WardsSection'
 import { ZoneCard } from '../components/ZoneCard'
@@ -56,6 +57,7 @@ export default function GeographyPage() {
           <TabsTrigger value="routes">{t('tabs.routes')}</TabsTrigger>
           <TabsTrigger value="roads">{t('tabs.roads')}</TabsTrigger>
           <TabsTrigger value="slow">{t('tabs.slow')}</TabsTrigger>
+          <TabsTrigger value="admin">{t('tabs.admin')}</TabsTrigger>
         </TabsList>
         <TabsContent value="zones" className="pt-3">
           <ZonesTab />
@@ -68,6 +70,9 @@ export default function GeographyPage() {
         </TabsContent>
         <TabsContent value="slow" className="pt-3">
           <LayerSection kind="slow-areas" />
+        </TabsContent>
+        <TabsContent value="admin" className="pt-3">
+          <AdminZonesSection />
         </TabsContent>
       </Tabs>
     </div>

@@ -102,7 +102,7 @@ export interface paths {
         };
         get: operations["geo_admin_zones_list"];
         put?: never;
-        post?: never;
+        post: operations["geo_admin_zones_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -117,28 +117,12 @@ export interface paths {
             cookie?: never;
         };
         get: operations["geo_admin_zones_retrieve"];
-        put?: never;
+        put: operations["geo_admin_zones_update"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/geo/admin-zones/geojson/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["geo_admin_zones_geojson_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
+        patch: operations["geo_admin_zones_partial_update"];
         trace?: never;
     };
     "/api/v1/geo/op-zones/": {
@@ -861,6 +845,12 @@ export interface components {
             readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
             readonly is_active: boolean;
         };
+        AdminZoneWrite: {
+            number: number;
+            name_bn: string;
+            name_en: string;
+            is_active?: boolean;
+        };
         Assignment: {
             /** Format: uuid */
             readonly id: string;
@@ -1121,6 +1111,12 @@ export interface components {
          * @enum {string}
          */
         PasswordModeEnum: "temporary" | "email_link";
+        PatchedAdminZoneWrite: {
+            number?: number;
+            name_bn?: string;
+            name_en?: string;
+            is_active?: boolean;
+        };
         PatchedAssignmentUpdate: {
             scope_type?: components["schemas"]["ScopeTypeEnum"];
             scope_ids?: string[];
@@ -1806,6 +1802,31 @@ export interface operations {
             };
         };
     };
+    geo_admin_zones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminZoneWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminZoneWrite"];
+                "multipart/form-data": components["schemas"]["AdminZoneWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminZone"];
+                };
+            };
+        };
+    };
     geo_admin_zones_retrieve: {
         parameters: {
             query?: never;
@@ -1828,23 +1849,58 @@ export interface operations {
             };
         };
     };
-    geo_admin_zones_geojson_retrieve: {
+    geo_admin_zones_update: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description A UUID string identifying this admin zone. */
+                id: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminZoneWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AdminZoneWrite"];
+                "multipart/form-data": components["schemas"]["AdminZoneWrite"];
+            };
+        };
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AdminZone"];
+                };
+            };
+        };
+    };
+    geo_admin_zones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this admin zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAdminZoneWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAdminZoneWrite"];
+                "multipart/form-data": components["schemas"]["PatchedAdminZoneWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminZone"];
                 };
             };
         };

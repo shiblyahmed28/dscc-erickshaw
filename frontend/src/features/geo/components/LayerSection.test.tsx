@@ -38,7 +38,16 @@ const ROWS = [
     boundary_source: 'SAMPLE',
     is_active: true,
   },
+  {
+    id: 'r2',
+    name_bn: 'বন্ধ সড়ক',
+    name_en: 'Switched-off road',
+    reason: 'DECLARED',
+    boundary_source: 'OFFICIAL',
+    is_active: false,
+  },
 ]
+const patches = () => mocks.apiFetch.mock.calls.filter((c) => c[1]?.method === 'PATCH')
 const posts = () => mocks.apiFetch.mock.calls.filter((c) => c[1]?.method === 'POST')
 
 beforeEach(() => {
@@ -177,5 +186,23 @@ describe('LayerSection (restricted roads)', () => {
     renderWithProviders(<LayerSection kind="restricted-roads" />)
     await screen.findByText('নমুনা সড়ক')
     expect(screen.queryByRole('button', { name: 'নতুন' })).toBeNull()
+  })
+
+  it('hides switched-off rows by default, marks them when shown, and can switch one on again', async () => {
+    renderWithProviders(<LayerSection kind="restricted-roads" />)
+    expect(await screen.findByText('নমুনা সড়ক')).toBeInTheDocument()
+    expect(screen.queryByText('বন্ধ সড়ক')).toBeNull()
+    await userEvent.click(screen.getByLabelText('বন্ধগুলোও দেখান'))
+    const row = (await screen.findByText('বন্ধ সড়ক')).closest('tr') as HTMLElement
+    expect(within(row).getByText('বন্ধ')).toBeInTheDocument() // the "inactive" chip
+    await userEvent.click(row)
+    const dialog = await screen.findByRole('dialog')
+    const active = within(dialog).getByLabelText('সক্রিয়')
+    expect(active).not.toBeChecked()
+    await userEvent.click(active)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'সংরক্ষণ' }))
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(patches()[0]?.[0]).toBe('/geo/restricted-roads/r2/')
+    expect(patches()[0]?.[1].body).toMatchObject({ is_active: true })
   })
 })

@@ -80,11 +80,50 @@ class OpZoneViewSet(
     update = partial_update
 
 
-class AdminZoneViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, _Base):
+class AdminZoneViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    _Base,
+):
     geojson = None  # type: ignore[assignment]  # no admin-zone boundaries yet: no GeoJSON endpoint
-    permission_map = {"list": READ, "retrieve": READ}
+    permission_map = {
+        "list": READ,
+        "retrieve": READ,
+        "create": WRITE,
+        "update": WRITE,
+        "partial_update": WRITE,
+    }
     serializer_class = serializers.AdminZoneSerializer
     queryset = AdminZone.objects.order_by("number")
+
+    @extend_schema(
+        request=serializers.AdminZoneWriteSerializer,
+        responses={201: serializers.AdminZoneSerializer},
+    )
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        ser = serializers.AdminZoneWriteSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        zone = services.save_admin_zone(
+            actor=cast(User, request.user), instance=None, data=dict(ser.validated_data)
+        )
+        return Response(serializers.AdminZoneSerializer(zone).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        request=serializers.AdminZoneWriteSerializer, responses=serializers.AdminZoneSerializer
+    )
+    def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        ser = serializers.AdminZoneWriteSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        zone = services.save_admin_zone(
+            actor=cast(User, request.user),
+            instance=self.get_object(),
+            data=dict(ser.validated_data),
+        )
+        return Response(serializers.AdminZoneSerializer(zone).data)
+
+    update = partial_update
 
 
 class WardViewSet(

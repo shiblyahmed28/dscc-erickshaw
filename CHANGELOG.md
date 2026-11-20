@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [P1.3-followups] — 2026-11-20 — Review gaps
+### Added
+- Admin zones: `POST/PATCH /geo/admin-zones/` (number, names, `is_active`; audited) and an "Admin zones" tab in Settings → Geography.
+- Routes / restricted roads / slow areas lists hide inactive rows by default (switch to show them, "Inactive" chip) and the form has an Active switch.
+### Changed
+- The frontend image was rebuilt with `npm ci` (lockfile consistent with the new Leaflet dependencies).
+
 ## [P1.3] — 2026-11-20 — Geo masters
 ### Added
 - Models `OpZone`, `AdminZone`, `Ward` (75, number 1–75), `Route`, `RestrictedRoad`, `SlowArea` with GiST indexes and `boundary_source`; `iam_office.op_zone` / `admin_zone` links.
