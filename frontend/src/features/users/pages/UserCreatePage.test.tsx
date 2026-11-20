@@ -21,6 +21,20 @@ const ROLES = [
 const OFFICES = [
   { id: 'off-hq', code: 'HQ', name_bn: 'নগর ভবন', name_en: 'Nagar Bhaban', is_active: true },
 ]
+const ZONES = [
+  {
+    id: 'z3',
+    code: 'Z3',
+    area_code_bn: 'গ',
+    area_code_en: 'GA',
+    name_bn: 'পূর্ব অঞ্চল',
+    name_en: 'East zone',
+    colour_hex: '#7B4BC4',
+  },
+]
+const WARDS = [
+  { id: 'w40', number: 40, name_bn: 'ওয়ার্ড ৪০', name_en: 'Ward 40', op_zone_code: 'Z3' },
+]
 const CREATED = {
   id: 'u-new',
   email: 'clerk1@example.com',
@@ -33,6 +47,8 @@ function setup(created: Record<string, unknown> = CREATED) {
   mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
     if (url === '/iam/roles/') return Promise.resolve(ROLES)
     if (url === '/iam/offices/') return Promise.resolve(OFFICES)
+    if (url === '/geo/op-zones/') return Promise.resolve(ZONES)
+    if (url === '/geo/wards/') return Promise.resolve(WARDS)
     if (url === '/iam/users/' && init?.method === 'POST') return Promise.resolve(created)
     return Promise.resolve({})
   })
@@ -85,11 +101,28 @@ describe('UserCreatePage', () => {
     })
   })
 
-  it('zone and ward pickers wait for the geography data', async () => {
+  it('offers zone and ward pickers with the real zones and wards', async () => {
     setup()
     await userEvent.click(await screen.findByRole('button', { name: 'রোল যোগ করুন' }))
     await userEvent.selectOptions(screen.getByLabelText('পরিসর'), 'OP_ZONE')
-    expect(screen.getByText(/ভূগোল-তথ্য যুক্ত হলে/)).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: /পূর্ব অঞ্চল/ })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('পরিসর'), 'WARD')
+    expect(await screen.findByRole('checkbox', { name: /ওয়ার্ড ৪০/ })).toBeInTheDocument()
+    expect(screen.queryByText(/ভূগোল-তথ্য যুক্ত হলে/)).toBeNull()
+  })
+
+  it('sends the chosen zone as the scope', async () => {
+    setup()
+    await fillBasics()
+    await userEvent.click(screen.getByRole('button', { name: 'রোল যোগ করুন' }))
+    await userEvent.selectOptions(screen.getByLabelText('রোল'), 'role-op')
+    await userEvent.selectOptions(screen.getByLabelText('পরিসর'), 'OP_ZONE')
+    await userEvent.click(await screen.findByRole('checkbox', { name: /পূর্ব অঞ্চল/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'ব্যবহারকারী তৈরি করুন' }))
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect(posts()[0]?.[1].body).toMatchObject({
+      roles: [{ role_id: 'role-op', scope_type: 'OP_ZONE', scope_ids: ['z3'] }],
+    })
   })
 
   it('shows the temporary password once, and it is gone after closing', async () => {

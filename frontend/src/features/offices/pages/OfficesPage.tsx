@@ -19,6 +19,7 @@ import {
 } from '@/shared/components/ui/dialog'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useAdminZones, useZones } from '@/features/geo/api/geoApi'
 import { useOffices, useSaveOffice, type OfficeBody } from '@/features/iam/api/iamApi'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import type { Office } from '@/features/iam/types'
@@ -33,15 +34,20 @@ const BLANK: OfficeBody = {
   address_bn: '',
   address_en: '',
   phone: '',
+  op_zone: null,
+  admin_zone: null,
   is_active: true,
 }
 
 export default function OfficesPage() {
   const { t } = useTranslation('iam')
   const { t: tc } = useTranslation('common')
+  const { t: tg } = useTranslation('geo')
   const lang = useLang()
   const apiError = useApiError()
   const q = useOffices()
+  const zones = useZones()
+  const adminZones = useAdminZones()
   const [editing, setEditing] = useState<Office | 'new' | null>(null)
   const [form, setForm] = useState<OfficeBody>(BLANK)
   const [message, setMessage] = useState<string | null>(null)
@@ -60,6 +66,8 @@ export default function OfficesPage() {
             address_bn: target.address_bn,
             address_en: target.address_en,
             phone: target.phone,
+            op_zone: target.op_zone ?? null,
+            admin_zone: target.admin_zone ?? null,
             is_active: target.is_active,
           },
     )
@@ -108,8 +116,13 @@ export default function OfficesPage() {
   ])
 
   const submit = () => {
-    const { code, ...rest } = form
-    save.mutate(editing === 'new' ? form : rest, {
+    const { code, op_zone, admin_zone, ...rest } = form
+    // the API names the zone fields `*_id` on update and the plain names on create
+    const body =
+      editing === 'new'
+        ? form
+        : { ...rest, op_zone_id: op_zone ?? null, admin_zone_id: admin_zone ?? null }
+    save.mutate(body as Partial<OfficeBody>, {
       onSuccess: () => {
         setEditing(null)
         toast.success(t('offices.saved'))
@@ -202,6 +215,40 @@ export default function OfficesPage() {
               value={form.phone ?? ''}
               onChange={(e) => set('phone', e.target.value)}
             />
+            <Field label={tg('offices.opZone')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className={selectClass}
+                  value={form.op_zone ?? ''}
+                  onChange={(e) => set('op_zone', e.target.value || null)}
+                >
+                  <option value="">{tg('offices.none')}</option>
+                  {(zones.data ?? []).map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label={tg('offices.adminZone')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className={selectClass}
+                  value={form.admin_zone ?? ''}
+                  onChange={(e) => set('admin_zone', e.target.value || null)}
+                >
+                  <option value="">{tg('offices.none')}</option>
+                  {(adminZones.data ?? []).map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <label className="flex min-h-11 items-center gap-2 self-end">
               <input
                 type="checkbox"

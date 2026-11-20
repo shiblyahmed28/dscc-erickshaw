@@ -10,6 +10,7 @@ import {
   History,
   Inbox,
   KeyRound,
+  MapPinned,
   LayoutDashboard,
   Map,
   Settings,
@@ -147,6 +148,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: KeyRound,
         permission: 'page.roles',
         phase: 'P1.2',
+        ready: true,
+      },
+      {
+        key: 'geography',
+        path: '/settings/geography',
+        icon: MapPinned,
+        permission: 'page.settings',
+        phase: 'P1.3',
         ready: true,
       },
       {

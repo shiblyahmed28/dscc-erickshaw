@@ -1,0 +1,141 @@
+{
+  "title": "Geography",
+  "subtitle": "Operating zones, wards, routes, restricted roads and slow areas",
+  "tabs": {
+    "zones": "Zones & wards",
+    "routes": "Routes",
+    "roads": "Restricted roads",
+    "slow": "Slow areas"
+  },
+  "sample": "Sample",
+  "sampleNote": "Sample data: replace it with the official data from DSCC.",
+  "source": {
+    "OFFICIAL": "Official",
+    "OSM": "OpenStreetMap",
+    "SAMPLE": "Sample"
+  },
+  "zones": {
+    "title": "Operating zones",
+    "saved": "Zone saved",
+    "save": "Save zone",
+    "wardCount": "{{count}} wards",
+    "derived": "The zone boundary is derived from its wards and cannot be edited.",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "colour": "Colour",
+    "colourHex": "Colour code (#RRGGBB)",
+    "pick": "Pick a colour",
+    "contrast": "Contrast with white text: {{ratio}}:1",
+    "contrastOk": "Legible (at least {{min}}:1)",
+    "contrastLow": "Too light: white text needs at least {{min}}:1",
+    "contrastBad": "Enter the colour as #RRGGBB",
+    "plate": "Plate preview",
+    "quota": "Quota (empty = no limit)",
+    "quotaRef": "Government approval reference",
+    "quotaRefHint": "Required when the quota changes (Rule 3).",
+    "areaCode": "Area code",
+    "empty": "No zones"
+  },
+  "wards": {
+    "title": "Wards",
+    "number": "No.",
+    "name": "Name",
+    "adminZone": "Admin zone",
+    "zone": "Zone",
+    "source": "Source",
+    "filter": "Show zone",
+    "all": "All zones",
+    "selected": "{{count}} selected",
+    "move": "Move to zone…",
+    "moveTitle": "Move wards to a zone",
+    "moveBody": "The selected wards change zone; both zone boundaries are recomputed.",
+    "moveTo": "New zone",
+    "moveConfirm": "Move",
+    "moved": "{{count}} wards moved",
+    "none": "No wards",
+    "selectAll": "Select all shown",
+    "selectRow": "Select ward {{name}}",
+    "mapLabel": "Ward map"
+  },
+  "layers": {
+    "new": "New",
+    "edit": "Edit",
+    "empty": "Nothing here yet",
+    "saved": "Saved",
+    "save": "Save",
+    "mapLabel": "Layer map",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "zone": "Zone",
+      "status": "Status",
+      "reason": "Reason",
+      "kind": "Kind",
+      "speed": "Speed limit",
+      "source": "Source"
+    },
+    "form": {
+      "code": "Code",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "zone": "Operating zone",
+      "status": "Status",
+      "approval": "Approval reference",
+      "authority": "Authority reference",
+      "reason": "Reason",
+      "kind": "Kind",
+      "speed": "Speed limit (km/h)",
+      "speedHint": "Empty = the legal limit from the rules",
+      "validFrom": "Valid from",
+      "validTo": "Valid until",
+      "active": "Active"
+    },
+    "route": {
+      "title": "Approved routes",
+      "status": {
+        "DRAFT": "Draft",
+        "APPROVED": "Approved",
+        "SUSPENDED": "Suspended"
+      }
+    },
+    "road": {
+      "title": "Restricted roads",
+      "reason": {
+        "NATIONAL_HIGHWAY": "National highway",
+        "EXPRESSWAY": "Expressway",
+        "ELEVATED_EXPRESSWAY": "Elevated expressway",
+        "BRT_CORRIDOR": "BRT corridor",
+        "MAIN_BUS_ROUTE": "Main bus route",
+        "DECLARED": "Declared by the authority"
+      }
+    },
+    "slow": {
+      "title": "Slow areas",
+      "kind": {
+        "SCHOOL": "School",
+        "HOSPITAL": "Hospital",
+        "WORSHIP": "Place of worship",
+        "CROWDED": "Crowded area"
+      }
+    }
+  },
+  "geometry": {
+    "title": "Shape (GeoJSON)",
+    "upload": "Upload a .geojson file",
+    "paste": "Or paste GeoJSON",
+    "lines": "A LineString or MultiLineString",
+    "polygons": "A Polygon or MultiPolygon",
+    "ready": "Shape read: preview on the map",
+    "empty": "Paste or upload a shape",
+    "json": "This is not valid JSON",
+    "type": "Wrong shape type for this layer",
+    "coordinates": "The coordinates are missing or malformed",
+    "keep": "Leave empty to keep the current shape",
+    "makeValid": "Repair the shape automatically if it is invalid"
+  },
+  "offices": {
+    "opZone": "Operating zone",
+    "adminZone": "Admin zone",
+    "none": "None"
+  }
+}

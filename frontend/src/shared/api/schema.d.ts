@@ -93,6 +93,375 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/admin-zones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_admin_zones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/admin-zones/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_admin_zones_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/admin-zones/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_admin_zones_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/op-zones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_op_zones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/op-zones/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_op_zones_retrieve"];
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        put: operations["geo_op_zones_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_op_zones_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/op-zones/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_op_zones_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/restricted-roads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_restricted_roads_list"];
+        put?: never;
+        post: operations["geo_restricted_roads_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/restricted-roads/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_restricted_roads_retrieve"];
+        put: operations["geo_restricted_roads_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["geo_restricted_roads_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/restricted-roads/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_restricted_roads_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/routes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_routes_list"];
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_routes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/routes/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_routes_retrieve"];
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        put: operations["geo_routes_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_routes_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/routes/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_routes_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/slow-areas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_slow_areas_list"];
+        put?: never;
+        post: operations["geo_slow_areas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/slow-areas/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_slow_areas_retrieve"];
+        put: operations["geo_slow_areas_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["geo_slow_areas_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/slow-areas/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_slow_areas_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/wards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_wards_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/wards/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_wards_retrieve"];
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        put: operations["geo_wards_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_wards_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/wards/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Move wards to an operating zone (bulk). Needs the permission for all of DSCC. */
+        post: operations["geo_wards_assign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/wards/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_wards_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -424,6 +793,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/zones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /api/v1/public/zones/``: zone codes, names and colours for the verify page and the
+         *     citizen portal. No geometry, no login.
+         */
+        get: operations["public_zones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -463,6 +852,15 @@ export interface components {
          * @enum {string}
          */
         ActorTypeEnum: "USER" | "CITIZEN" | "SYSTEM";
+        AdminZone: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+        };
         Assignment: {
             /** Format: uuid */
             readonly id: string;
@@ -517,6 +915,13 @@ export interface components {
             readonly after: unknown;
             readonly user_agent: string;
         };
+        /**
+         * @description * `OFFICIAL` - Official
+         *     * `OSM` - OpenStreetMap
+         *     * `SAMPLE` - Sample
+         * @enum {string}
+         */
+        BoundarySourceEnum: "OFFICIAL" | "OSM" | "SAMPLE";
         CitizenSignup: {
             /** Format: email */
             email: string;
@@ -542,13 +947,13 @@ export interface components {
             purpose: components["schemas"]["PurposeEnum"];
         };
         /**
-         * @description * `PAGE` - Page
-         *     * `ACTION` - কার্য
-         *     * `FIELD` - Field
-         *     * `REPORT` - Report
+         * @description * `SCHOOL` - School
+         *     * `HOSPITAL` - Hospital
+         *     * `WORSHIP` - Place of worship
+         *     * `CROWDED` - Crowded area
          * @enum {string}
          */
-        KindEnum: "PAGE" | "ACTION" | "FIELD" | "REPORT";
+        KindDbfEnum: "SCHOOL" | "HOSPITAL" | "WORSHIP" | "CROWDED";
         LoginEvent: {
             readonly id: number;
             /** Format: date-time */
@@ -589,6 +994,10 @@ export interface components {
             address_bn?: string;
             address_en?: string;
             phone?: string;
+            /** Format: uuid */
+            op_zone?: string | null;
+            /** Format: uuid */
+            admin_zone?: string | null;
             is_active?: boolean;
             readonly is_sample: boolean;
         };
@@ -615,6 +1024,50 @@ export interface components {
             address_bn?: string;
             address_en?: string;
             phone?: string;
+            /** Format: uuid */
+            op_zone_id?: string | null;
+            /** Format: uuid */
+            admin_zone_id?: string | null;
+            is_active?: boolean;
+        };
+        OpZone: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly area_code_bn: string;
+            readonly area_code_en: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly colour_name_bn: string;
+            readonly colour_name_en: string;
+            readonly colour_hex: string;
+            readonly colour_print_code: string;
+            readonly quota: number | null;
+            readonly quota_approval_ref: string;
+            /** Format: date */
+            readonly effective_from: string | null;
+            /** Format: date */
+            readonly effective_to: string | null;
+            readonly is_active: boolean;
+            readonly is_sample: boolean;
+            /** @default 0 */
+            readonly ward_count: number;
+        };
+        OpZoneUpdate: {
+            area_code_bn?: string;
+            area_code_en?: string;
+            name_bn?: string;
+            name_en?: string;
+            colour_name_bn?: string;
+            colour_name_en?: string;
+            colour_hex?: string;
+            colour_print_code?: string;
+            quota?: number | null;
+            quota_approval_ref?: string;
+            /** Format: date */
+            effective_from?: string | null;
+            /** Format: date */
+            effective_to?: string | null;
             is_active?: boolean;
         };
         PaginatedAuditLogList: {
@@ -683,11 +1136,46 @@ export interface components {
             address_bn?: string;
             address_en?: string;
             phone?: string;
+            /** Format: uuid */
+            op_zone_id?: string | null;
+            /** Format: uuid */
+            admin_zone_id?: string | null;
+            is_active?: boolean;
+        };
+        PatchedOpZoneUpdate: {
+            area_code_bn?: string;
+            area_code_en?: string;
+            name_bn?: string;
+            name_en?: string;
+            colour_name_bn?: string;
+            colour_name_en?: string;
+            colour_hex?: string;
+            colour_print_code?: string;
+            quota?: number | null;
+            quota_approval_ref?: string;
+            /** Format: date */
+            effective_from?: string | null;
+            /** Format: date */
+            effective_to?: string | null;
             is_active?: boolean;
         };
         PatchedPreferences: {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
             preferred_theme?: components["schemas"]["PreferredThemeEnum"];
+        };
+        PatchedRestrictedRoad: {
+            /** Format: uuid */
+            readonly id?: string;
+            readonly name_bn?: string;
+            readonly name_en?: string;
+            readonly reason?: components["schemas"]["ReasonEnum"];
+            readonly authority_ref?: string;
+            /** Format: date */
+            readonly valid_from?: string | null;
+            /** Format: date */
+            readonly valid_to?: string | null;
+            readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active?: boolean;
         };
         PatchedRoleUpdate: {
             name_bn?: string;
@@ -696,6 +1184,33 @@ export interface components {
             description_en?: string;
             rank?: number;
             is_active?: boolean;
+        };
+        PatchedRoute: {
+            /** Format: uuid */
+            readonly id?: string;
+            /** Format: uuid */
+            readonly op_zone?: string;
+            readonly code?: string;
+            readonly name_bn?: string;
+            readonly name_en?: string;
+            readonly status?: components["schemas"]["StatusEnum"];
+            readonly approval_ref?: string;
+            /** Format: date */
+            readonly valid_from?: string | null;
+            /** Format: date */
+            readonly valid_to?: string | null;
+            readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active?: boolean;
+        };
+        PatchedSlowArea: {
+            /** Format: uuid */
+            readonly id?: string;
+            readonly name_bn?: string;
+            readonly name_en?: string;
+            readonly kind?: components["schemas"]["KindDbfEnum"];
+            readonly speed_limit_kmh?: number;
+            readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active?: boolean;
         };
         PatchedUserUpdate: {
             full_name_bn?: string;
@@ -707,18 +1222,34 @@ export interface components {
             /** Format: uuid */
             posting_office_id?: string | null;
         };
+        PatchedWardUpdate: {
+            name_bn?: string;
+            name_en?: string;
+            /** Format: uuid */
+            admin_zone_id?: string | null;
+            is_active?: boolean;
+            boundary?: unknown;
+        };
         Permission: {
             /** Format: uuid */
             readonly id: string;
             readonly code: string;
             readonly module: string;
-            readonly kind: components["schemas"]["KindEnum"];
+            readonly kind: components["schemas"]["PermissionKindEnum"];
             readonly name_bn: string;
             readonly name_en: string;
             readonly description_bn: string;
             readonly description_en: string;
             readonly is_active: boolean;
         };
+        /**
+         * @description * `PAGE` - Page
+         *     * `ACTION` - কার্য
+         *     * `FIELD` - Field
+         *     * `REPORT` - Report
+         * @enum {string}
+         */
+        PermissionKindEnum: "PAGE" | "ACTION" | "FIELD" | "REPORT";
         /**
          * @description * `BN` - Bangla
          *     * `EN` - ইংলিশ
@@ -732,6 +1263,16 @@ export interface components {
          * @enum {string}
          */
         PreferredThemeEnum: "DSCC" | "LIGHT" | "DARK";
+        PublicZone: {
+            readonly code: string;
+            readonly area_code_bn: string;
+            readonly area_code_en: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly colour_name_bn: string;
+            readonly colour_name_en: string;
+            readonly colour_hex: string;
+        };
         /**
          * @description * `PERSON_DOC` - Person document
          *     * `APPLICATION_DOC` - Application document
@@ -744,11 +1285,52 @@ export interface components {
          * @enum {string}
          */
         PurposeEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        /**
+         * @description * `NATIONAL_HIGHWAY` - National highway
+         *     * `EXPRESSWAY` - Expressway
+         *     * `ELEVATED_EXPRESSWAY` - Elevated expressway
+         *     * `BRT_CORRIDOR` - BRT corridor
+         *     * `MAIN_BUS_ROUTE` - Main bus route
+         *     * `DECLARED` - Declared by the authority
+         * @enum {string}
+         */
+        ReasonEnum: "NATIONAL_HIGHWAY" | "EXPRESSWAY" | "ELEVATED_EXPRESSWAY" | "BRT_CORRIDOR" | "MAIN_BUS_ROUTE" | "DECLARED";
         ResetPassword: {
             /** @default temporary */
             mode: components["schemas"]["ModeEnum"];
             /** @default  */
             temporary_password: string;
+        };
+        RestrictedRoad: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly reason: components["schemas"]["ReasonEnum"];
+            readonly authority_ref: string;
+            /** Format: date */
+            readonly valid_from: string | null;
+            /** Format: date */
+            readonly valid_to: string | null;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+        };
+        RestrictedRoadDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly reason: components["schemas"]["ReasonEnum"];
+            readonly authority_ref: string;
+            /** Format: date */
+            readonly valid_from: string | null;
+            /** Format: date */
+            readonly valid_to: string | null;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+            readonly geometry: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * @description * `SUCCESS` - Success
@@ -807,6 +1389,43 @@ export interface components {
             rank?: number;
             is_active?: boolean;
         };
+        Route: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly op_zone: string;
+            readonly code: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly status: components["schemas"]["StatusEnum"];
+            readonly approval_ref: string;
+            /** Format: date */
+            readonly valid_from: string | null;
+            /** Format: date */
+            readonly valid_to: string | null;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+        };
+        RouteDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly op_zone: string;
+            readonly code: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly status: components["schemas"]["StatusEnum"];
+            readonly approval_ref: string;
+            /** Format: date */
+            readonly valid_from: string | null;
+            /** Format: date */
+            readonly valid_to: string | null;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+            readonly geometry: {
+                [key: string]: unknown;
+            } | null;
+        };
         /**
          * @description * `ALL` - All DSCC
          *     * `OP_ZONE` - Operating zones
@@ -815,12 +1434,42 @@ export interface components {
          * @enum {string}
          */
         ScopeTypeEnum: "ALL" | "OP_ZONE" | "WARD" | "OFFICE";
+        SlowArea: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly kind: components["schemas"]["KindDbfEnum"];
+            readonly speed_limit_kmh: number;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+        };
+        SlowAreaDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly kind: components["schemas"]["KindDbfEnum"];
+            readonly speed_limit_kmh: number;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+            readonly geometry: {
+                [key: string]: unknown;
+            } | null;
+        };
         /**
          * @description * `KEYCLOAK_EVENT` - Keycloak event
          *     * `API` - API
          * @enum {string}
          */
         SourceEnum: "KEYCLOAK_EVENT" | "API";
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `APPROVED` - Approved
+         *     * `SUSPENDED` - Suspended
+         * @enum {string}
+         */
+        StatusEnum: "DRAFT" | "APPROVED" | "SUSPENDED";
         UserAdmin: {
             /** Format: uuid */
             readonly id: string;
@@ -879,6 +1528,33 @@ export interface components {
             designation_en?: string;
             /** Format: uuid */
             posting_office_id?: string | null;
+        };
+        Ward: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** Format: uuid */
+            readonly admin_zone: string | null;
+            /** Format: uuid */
+            readonly op_zone: string;
+            readonly op_zone_code: string;
+            readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
+            readonly is_active: boolean;
+        };
+        WardAssign: {
+            /** Format: uuid */
+            zone: string;
+            wards: string[];
+        };
+        WardUpdate: {
+            name_bn?: string;
+            name_en?: string;
+            /** Format: uuid */
+            admin_zone_id?: string | null;
+            is_active?: boolean;
+            boundary?: unknown;
         };
         _UserBrief: {
             /** Format: uuid */
@@ -1095,6 +1771,760 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_admin_zones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminZone"][];
+                };
+            };
+        };
+    };
+    geo_admin_zones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this admin zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminZone"];
+                };
+            };
+        };
+    };
+    geo_admin_zones_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_op_zones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpZone"][];
+                };
+            };
+        };
+    };
+    geo_op_zones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this op zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpZone"];
+                };
+            };
+        };
+    };
+    geo_op_zones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this op zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OpZoneUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["OpZoneUpdate"];
+                "multipart/form-data": components["schemas"]["OpZoneUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpZone"];
+                };
+            };
+        };
+    };
+    geo_op_zones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this op zone. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOpZoneUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOpZoneUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedOpZoneUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpZone"];
+                };
+            };
+        };
+    };
+    geo_op_zones_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_restricted_roads_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedRoad"][];
+                };
+            };
+        };
+    };
+    geo_restricted_roads_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RestrictedRoad"];
+                "application/x-www-form-urlencoded": components["schemas"]["RestrictedRoad"];
+                "multipart/form-data": components["schemas"]["RestrictedRoad"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedRoad"];
+                };
+            };
+        };
+    };
+    geo_restricted_roads_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this restricted road. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedRoadDetail"];
+                };
+            };
+        };
+    };
+    geo_restricted_roads_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this restricted road. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RestrictedRoad"];
+                "application/x-www-form-urlencoded": components["schemas"]["RestrictedRoad"];
+                "multipart/form-data": components["schemas"]["RestrictedRoad"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedRoad"];
+                };
+            };
+        };
+    };
+    geo_restricted_roads_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this restricted road. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRestrictedRoad"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRestrictedRoad"];
+                "multipart/form-data": components["schemas"]["PatchedRestrictedRoad"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestrictedRoad"];
+                };
+            };
+        };
+    };
+    geo_restricted_roads_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_routes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"][];
+                };
+            };
+        };
+    };
+    geo_routes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Route"];
+                "application/x-www-form-urlencoded": components["schemas"]["Route"];
+                "multipart/form-data": components["schemas"]["Route"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+        };
+    };
+    geo_routes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this route. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteDetail"];
+                };
+            };
+        };
+    };
+    geo_routes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this route. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Route"];
+                "application/x-www-form-urlencoded": components["schemas"]["Route"];
+                "multipart/form-data": components["schemas"]["Route"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+        };
+    };
+    geo_routes_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this route. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRoute"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRoute"];
+                "multipart/form-data": components["schemas"]["PatchedRoute"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Route"];
+                };
+            };
+        };
+    };
+    geo_routes_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_slow_areas_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowArea"][];
+                };
+            };
+        };
+    };
+    geo_slow_areas_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SlowArea"];
+                "application/x-www-form-urlencoded": components["schemas"]["SlowArea"];
+                "multipart/form-data": components["schemas"]["SlowArea"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowArea"];
+                };
+            };
+        };
+    };
+    geo_slow_areas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this slow area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowAreaDetail"];
+                };
+            };
+        };
+    };
+    geo_slow_areas_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this slow area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SlowArea"];
+                "application/x-www-form-urlencoded": components["schemas"]["SlowArea"];
+                "multipart/form-data": components["schemas"]["SlowArea"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowArea"];
+                };
+            };
+        };
+    };
+    geo_slow_areas_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this slow area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSlowArea"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSlowArea"];
+                "multipart/form-data": components["schemas"]["PatchedSlowArea"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlowArea"];
+                };
+            };
+        };
+    };
+    geo_slow_areas_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_wards_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ward"][];
+                };
+            };
+        };
+    };
+    geo_wards_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this ward. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ward"];
+                };
+            };
+        };
+    };
+    geo_wards_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this ward. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WardUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WardUpdate"];
+                "multipart/form-data": components["schemas"]["WardUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ward"];
+                };
+            };
+        };
+    };
+    geo_wards_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this ward. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedWardUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedWardUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedWardUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ward"];
+                };
+            };
+        };
+    };
+    geo_wards_assign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WardAssign"];
+                "application/x-www-form-urlencoded": components["schemas"]["WardAssign"];
+                "multipart/form-data": components["schemas"]["WardAssign"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_wards_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1936,6 +3366,25 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    public_zones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicZone"][];
                 };
             };
         };

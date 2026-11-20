@@ -36,7 +36,6 @@
     "OP_ZONE": "Operating zones",
     "WARD": "Wards",
     "OFFICE": "Offices",
-    "pending": "Zone and ward pickers become available with the geography data (P1.3).",
     "none": "No scope selected"
   },
   "form": {

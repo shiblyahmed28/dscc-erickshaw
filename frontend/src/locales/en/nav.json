@@ -23,6 +23,7 @@
     "settings": "Settings & rules",
     "audit": "Audit log",
     "offices": "Offices",
-    "loginEvents": "Login history"
+    "loginEvents": "Login history",
+    "geography": "Geography"
   }
 }

@@ -13,6 +13,7 @@ const UserCreatePage = lazy(() => import('@/features/users/pages/UserCreatePage'
 const UserDetailPage = lazy(() => import('@/features/users/pages/UserDetailPage'))
 const RolesPage = lazy(() => import('@/features/roles/pages/RolesPage'))
 const RoleEditorPage = lazy(() => import('@/features/roles/pages/RoleEditorPage'))
+const GeographyPage = lazy(() => import('@/features/geo/pages/GeographyPage'))
 const OfficesPage = lazy(() => import('@/features/offices/pages/OfficesPage'))
 const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
       guarded('roles', 'page.roles', <RolesPage />, 'nav:item.roles'),
       guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
       guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),
+      guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)

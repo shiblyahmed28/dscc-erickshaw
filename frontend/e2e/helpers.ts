@@ -141,3 +141,28 @@ export async function apiStatus(page: Page, path: string): Promise<number> {
     return res.status
   }, path)
 }
+
+/** JSON call to the API with the page's own access token (for setup and cleanup in specs). */
+export async function apiJson(
+  page: Page,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; data: unknown }> {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))
+      const token = key
+        ? (JSON.parse(sessionStorage.getItem(key) ?? '{}') as { access_token?: string })
+            .access_token
+        : ''
+      const res = await fetch(`/api/v1${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? null : JSON.stringify(body),
+      })
+      return { status: res.status, data: res.status === 204 ? null : await res.json() }
+    },
+    { method, path, body },
+  )
+}
