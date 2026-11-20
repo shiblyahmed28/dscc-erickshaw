@@ -37,7 +37,8 @@ infra/scripts/gen-secrets.sh         # optional: prints fresh random secrets to 
 make config                          # validate docker-compose.yml
 make up                              # starts infra, plus backend/worker/beat when COMPOSE_PROFILES includes "backend"
 make migrate                         # apply migrations (needs the backend profile)
-make createsuperuser                 # email-based Django admin user -> http://localhost:8080/admin/
+make seed-dev-users                  # dev users in Keycloak + Django (see "Signing in (development)")
+make createsuperuser                 # optional: email-based Django admin user -> http://localhost:8080/admin/
 make smoke                           # prove the stack works (API docs: http://localhost:8080/api/docs/)
 # Later phases:
 make seed                            # masters: zones, wards, fees, rules, roles, permissions
@@ -47,6 +48,22 @@ make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5
 `COMPOSE_PROFILES` in `.env` selects the app services: `backend` (P0.2, backend + worker + beat), `frontend` (P0.3), or `app` for all; the default `.env.example` value is `backend`. Backend code is bind-mounted, so edits reload without rebuilding (rebuild with `docker compose build backend` after changing requirements).
 
 The whole system is deployed from `docker-compose.yml`. The first `make up` **builds MinIO from source** (MinIO no longer publishes images; see ADR-001) and takes roughly 15–20 minutes; later starts reuse the image. Keycloak needs about 2–3 minutes to become healthy on a cold start.
+
+### Signing in (development, P0.4)
+
+`make up` also starts the one-shot `keycloak-config` service (SMTP from `EMAIL_MODE`, the `backend-admin` secret, redirect URIs). Then `make migrate && make seed-dev-users` creates:
+
+| User | Portal | How it signs in |
+| --- | --- | --- |
+| `admin@dscc.local` (Django superuser), `officer@dscc.local` | `/officer/`, `/field/` | password = `DEV_SEED_PASSWORD` from `.env`, then **TOTP**: at the first login Keycloak shows a QR code; scan it with an authenticator app (Google Authenticator, Aegis, FreeOTP) and enter the code |
+| `e2e.officer@dscc.local` | `/officer/` | same password, **no TOTP** (realm role `mfa-exempt-e2e`: dev/test only; used by `make e2e`) |
+| `citizen@example.com` or anyone who registers at `/citizen/` | `/citizen/` | email address, then a **6-digit code sent by email** (no password). In dev, open Mailpit at http://localhost:8025 |
+
+Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). After five wrong passwords an account is locked for 15 minutes.
+
+**Gmail instead of Mailpit:** set `EMAIL_MODE=gmail` plus the app password in `.env`, then run `make kc-config` (Keycloak) and restart the backend (Django); `make mail-test TO=you@example.com` checks Django's side. Switch back with `EMAIL_MODE=mailpit` and `make kc-config`. `make e2e` and `make smoke` expect Keycloak on **Mailpit**.
+
+`make e2e` runs Playwright in Docker with **host networking** (the browser must reach Keycloak at `http://localhost:8081`, the token issuer): Linux dev machines only.
 
 ### Frontend (React shell, P0.3)
 
@@ -99,6 +116,8 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make fmt` | Auto-format both sides |
 | `make api-types` | Regenerate `frontend/src/shared/api/schema.d.ts` from OpenAPI |
 | `make seed` / `make seed-demo` | Load masters / demo data |
+| `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
+| `make seed-dev-users` | Dev users in Keycloak and Django (`DJANGO_DEBUG=true` only) |
 | `make backup` | `pg_dump` to `./backups/` |
 
 ## Configuration
@@ -110,6 +129,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `DJANGO_` | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SETTINGS_MODULE` |
 | `POSTGRES_` | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` |
 | `COMPOSE_` / `BIND_HOST` | `COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES` (`backend,frontend`), `BIND_HOST` (published-port interface; default `127.0.0.1`, set `0.0.0.0` only for LAN/phone testing) |
+| `KEYCLOAK_VERSION` / `EMAIL_OTP_PROVIDER_VERSION` / `PUBLIC_BASE_URL` / `KEYCLOAK_AUTOPROVISION_STAFF` / `DEV_SEED_PASSWORD` | Keycloak image pins (provider suffix `-KC<version>` must equal the Keycloak version), public base URL, **dev-only** staff auto-provisioning (must be `false` in production), dev seed password |
 | `KC_` | `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` |
 | `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
 | `PII_` | `PII_ENCRYPTION_KEY` (AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search) |

@@ -35,6 +35,26 @@ Entry template:
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 
+## [P0.4] — 2026-11-20 — Keycloak & authentication
+### Added
+- **Keycloak image** (`infra/keycloak/Dockerfile`): Keycloak 26.8.2 + email-OTP provider `26.7.2-KC26.8.2` (SHA-1 checked against Maven Central) + the `dscc` login/email theme (bn/en, DSCC colours, bundled Hind Siliguri, localized lockout and code-email texts).
+- **Realm `dscc`** (`infra/keycloak/realm/realm-dscc.json`): staff flow (password + mandatory TOTP; realm role `mfa-exempt-e2e` for e2e only), passwordless citizen flow (Username Form + email code, 6 digits / 5 min / 3 attempts / 60 s resend), clients `officer-portal`, `citizen-portal`, `field-app` (public, PKCE S256, direct grants off, `dscc-api` audience) and `backend-admin` (service account), password policy, brute-force lockout, events, i18n, relaxed user profile.
+- **`keycloak-config`** one-shot service + `make kc-config` (SMTP from `EMAIL_MODE`, admin secret, redirect URIs), `make kc-export`, `make seed-dev-users`.
+- **Backend:** `KeycloakJWTAuthentication` (RS256, cached JWKS with one refetch on unknown `kid`, `iss`/`aud`/`exp`/`nbf`/`azp`), user linking and provisioning rules, `keycloak_admin.py`, `GET /api/v1/iam/me/`, `PATCH /api/v1/iam/me/preferences/`, `POST /api/v1/public/citizen-signup/` (always 202, throttled), `iam_login_event` (+ `kc_event_id`) with the beat task `iam.sync_login_events`, `seed_dev_users`, `IsStaffUser`/`IsCitizenUser`, bilingual 401/403/503 error codes.
+- **Frontend:** OIDC Authorization Code + PKCE (`oidc-client-ts` + `react-oidc-context`, `sessionStorage`), silent renew with one retry on 401, `RequireAuth`, callback and signed-out pages, user menu with sign out, language/theme sync with `/iam/me/`, citizen landing page, registration form (react-hook-form + zod) and protected `/citizen/home`; the Officer and Field apps are fully behind login.
+- **Tests:** backend 82 (token validation matrix, linking, provisioning, `/me/`, signup, login events, admin wrapper, seed command), frontend 58, e2e 17 (staff login without TOTP, forced TOTP enrolment and TOTP login, citizen register + emailed code, lockout bn/en, guards), `infra/scripts/smoke-p0.4.sh`.
+### Changed
+- `e2e` runs with `network_mode: host` (the browser must reach Keycloak at `http://localhost:8081`); backend pytest forces `--ds=config.settings.test` (the container's env var used to override it); DRF default authentication is the Keycloak JWT class (session auth only in dev).
+- Removed the P0.3 e2e workarounds (extra Nginx listener, Vite `allowedHosts`, `nginx` in `DJANGO_ALLOWED_HOSTS`).
+### Docs
+- ADR-001 and ADR-013 (provider, flows, `mfa-exempt-e2e`), ARCHITECTURE §3, SECURITY §2/§9, API (`/iam/me/`, preferences, citizen-signup), DATABASE (`kc_event_id`), PROJECT_STRUCTURE, README (dev users, TOTP, Gmail switch).
+### Known gaps
+- Gmail delivery through Keycloak is for the human to verify (Keycloak is on Mailpit).
+- A full `make nuke` fresh start was not run (it deletes volumes); the realm import was verified on a fresh Keycloak, and `kc-config` + `seed-dev-users` on the live stack.
+- The code-mail subject cannot contain the code (the provider passes only the realm name); the code is in the body.
+- Keycloak's "invalid user" message at the Username Form still reveals whether an address is registered.
+- Auth events are not in the audit log yet (P1.1).
+
 ## [P0.3] — 2026-11-20 — Frontend shell
 ### Added
 - `frontend/`: Vite 8 multi-page React 19 + TypeScript (strict, `noUncheckedIndexedAccess`) app with four entries (`officer`, `citizen`, `field`, `verify`), served through Nginx at `/officer/ /citizen/ /field/ /verify/` (`/` redirects to `/officer/`); dev SPA-fallback plugin; HMR through port 8080 (`/__hmr`).

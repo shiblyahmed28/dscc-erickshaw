@@ -46,8 +46,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/core/rules/` | R U | regulatory rules (versioned) | P1.4 |
 | `/core/calendar/` | R C U | working days | P1.4 |
 | `/core/audit-logs/` | R | filter by entity, actor, date | P1.1 |
-| `/iam/me/` | GET | user, permissions, scopes, prefs | P0.4 |
-| `/iam/me/preferences/` | PATCH | language, theme | P1.2 |
+| `/iam/me/` | GET | `{id, email, full_name_bn, full_name_en, user_type, preferred_language, preferred_theme, permissions: [], scopes: {}}` (permissions/scopes filled from P1.2) | P0.4 |
+| `/iam/me/preferences/` | PATCH | `preferred_language` (BN/EN), `preferred_theme` (DSCC/LIGHT/DARK); case-insensitive input | P0.4 |
 | `/iam/users/` | R C U | Keycloak-backed | P1.2 |
 | `/iam/users/{id}/reset-password/` | A | temp password | P1.2 |
 | `/iam/users/{id}/enable/` `/disable/` | A | | P1.2 |
@@ -157,5 +157,6 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
+| `/public/citizen-signup/` | POST | `{email, full_name_bn, full_name_en?}` → always `202 {login_hint}` (no account-exists leak); throttled 3 / 10 min per email, 20 / h per IP; Keycloak down → 503 envelope | P0.4 |
 | `/public/verify/{token}/` | GET | plate, zone, colour, status, masked owner, valid until | P6.1 |
 | `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |

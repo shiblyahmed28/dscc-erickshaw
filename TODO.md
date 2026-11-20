@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P0.4 (P0.3 done and committed on `master`)
+**Current sub-phase:** P0.5 (P0.4 done and committed on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 
 ---
@@ -30,13 +30,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Officer layout (sidebar, top bar, language switch), Citizen layout, 404/403 pages
 - [x] Vitest + Testing Library, ESLint, Prettier, Playwright scaffold
 
-### [ ] P0.4 Keycloak & authentication
-- [ ] Realm `dscc` export in `infra/keycloak/realm/realm-dscc.json` (clients: officer-portal, citizen-portal, field-app, backend-admin)
-- [ ] Staff: password policy + required TOTP; Citizen: email + one-time code (email OTP) flow — see ADR-013
-- [ ] Keycloak + Django send mail through Gmail SMTP (app password) when `EMAIL_MODE=gmail`; Mailpit in dev
-- [ ] Backend `KeycloakJWTAuthentication` (JWKS cache, audience, expiry) + user auto-link by `sub`
-- [ ] Frontend OIDC (Auth Code + PKCE), silent refresh, logout everywhere
-- [ ] Keycloak events → `iam_login_event`
+### [x] P0.4 Keycloak & authentication
+- [x] Realm `dscc` export in `infra/keycloak/realm/realm-dscc.json` (clients: officer-portal, citizen-portal, field-app, backend-admin)
+- [x] Staff: password policy + required TOTP; Citizen: email + one-time code (email OTP) flow — see ADR-013
+- [x] Keycloak + Django send mail through Gmail SMTP (app password) when `EMAIL_MODE=gmail`; Mailpit in dev
+- [x] Backend `KeycloakJWTAuthentication` (JWKS cache, audience, expiry) + user auto-link by `sub`
+- [x] Frontend OIDC (Auth Code + PKCE), silent refresh, logout everywhere
+- [x] Keycloak events → `iam_login_event`
 
 ### [ ] P0.5 CI & quality gates
 - [ ] GitHub Actions: lint, type-check, backend tests (PostGIS service), frontend tests, build images
@@ -234,15 +234,19 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Follow-ups (found during work, not yet scheduled)
 
-- **P0.4:** replace `SessionAuthentication` (temporary, `config/settings/base.py`) with Keycloak JWT; `iam.User` has `keycloak_sub` ready; `person_id`/`posting_office_id` columns come with P2.1/P1.2.
 - **P1.1:** `BaseModel` (audit columns) is not applied to `iam.User` yet (it has `created_at`/`updated_at` only); decide there whether to migrate it. `core/0001` must create the Postgres extensions listed in DATABASE.md §1 (the dev DB already has them from `infra/postgres/init`; CI/test DBs need the migration).
 - **P7.1:** GDAL 3.6.2 in `python:3.14-slim-bookworm` triggers `gis.W001` (silenced in `base.py`); move to a newer base image or accept. Run `check --deploy` and gunicorn/`prod.txt` image (not exercised in P0.2).
 - **Frontend env:** the `frontend` service gets only `VITE_*` variables (see `docker-compose.yml`); add any new `VITE_*` there and in `src/vite-env.d.ts`.
-- **P0.4:** `setAuthTokenGetter()` in `src/shared/api/client.ts` is the hook for the OIDC token; the `<Can>`/route guards and menu filtering by `permission` (already on each `menu.ts` item) come in P1.2.
+- **P1.2:** `<Can>` / route guards and menu filtering by `permission` (already on each `menu.ts` item); `/iam/me/` returns empty `permissions`/`scopes` until then. Role/permission checks replace the coarse `IsStaffUser`/`IsCitizenUser`.
 - **P0.5:** CI must run the frontend gate in Node 22 (`npm ci`, `lint`, `format:check`, `typecheck`, `test`, `build`); e2e uses the Playwright image `mcr.microsoft.com/playwright:v1.65.1-noble` (large pull: cache it). pre-commit frontend hooks skip when the container is not running, so CI is the hard gate. ESLint is pinned at 9.x (jsx-a11y), TypeScript at 5.9 (typescript-eslint/openapi-typescript): revisit.
+- **P0.5:** the e2e job needs Docker with **host networking** (Linux runner) and Keycloak/Mailpit on `EMAIL_MODE=mailpit`; `make e2e` needs `make seed-dev-users` first (dev users) and `KEYCLOAK_ADMIN_CLIENT_SECRET`/`DEV_SEED_PASSWORD` in the env. Backend tests run with `--ds=config.settings.test` forced (the container env `DJANGO_SETTINGS_MODULE=config.settings.dev` would otherwise win).
+- **P1.2:** user administration creates Keycloak users through `apps/iam/keycloak_admin.py` (`create_user`, `set_required_actions`, `assign_realm_role` already exist). `iam_login_event` is filled by the beat task `iam.sync_login_events` (user agent is not available from Keycloak events). Assigning realm roles uses the user's own role mappings (backend-admin has no `view-realm`).
+- **P1.1:** audit the auth paths: `KeycloakJWTAuthentication` logins and account-linking events are not in `core_audit_log` yet (that table arrives with P1.1).
+- **P7.1:** production must set `KEYCLOAK_AUTOPROVISION_STAFF=false`, never run `seed_dev_users`, verify no user has `mfa-exempt-e2e`, replace the realm's `sslRequired=external`/HTTP redirect URIs with the HTTPS public URL, and review that a staff SSO session reused by the citizen client is refused (`account_type_mismatch`, covered by a test).
+- **Gmail verification:** run `make kc-config` with `EMAIL_MODE=gmail` to send Keycloak's codes through Gmail (human verifies delivery; Keycloak is currently left on Mailpit).
 - **P1.1:** `src/shared/api/schema.d.ts` is a placeholder: run `make api-types` once the backend schema has endpoints worth typing.
-- **P0.4:** Keycloak realm files live in `infra/keycloak/realm/` (only that dir is imported); re-pinning Keycloak to the email-OTP provider's version may be a downgrade, which Keycloak's database does not support: run `make nuke` after re-pinning.
-- **P0.5:** the MinIO image build takes ~17 min cold; CI must cache it (BuildKit/gha cache) or publish a prebuilt image to a registry, otherwise every e2e run pays it. Also add a smoke check that the Keycloak realm import succeeded.
+- **Keycloak realm file:** `infra/keycloak/realm/realm-dscc.json` is generated-style export JSON with explicit flow IDs for the two custom flows (client flow overrides need them); the builtin object IDs were stripped so it imports next to any other realm. Edit it carefully (validate with a throwaway import) and keep secrets/SMTP/users out of it.
+- **P0.5:** the MinIO image build takes ~17 min cold; CI must cache it (BuildKit/gha cache) or publish a prebuilt image to a registry, otherwise every e2e run pays it. (The Keycloak realm import is already checked by `smoke-p0.4.sh`.) The Keycloak image (`infra/keycloak/Dockerfile`) downloads the provider JAR from Maven Central at build time.
 - **P7.1/P7.3 (decide before P7.1):** MinIO upstream is archived (no security fixes). Accept the risk or move to a maintained S3-compatible store (new ADR).
 
 ## Open questions for DSCC

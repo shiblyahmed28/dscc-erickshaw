@@ -15,7 +15,7 @@
 - Staff: password (min 12, history 5, expiry 180 days, lockout after 5 failures for 15 min) + **TOTP required**. WebAuthn optional for admins.
 - Citizens: email + one-time code (6 digits, valid 5 min, 3 attempts, resend cooldown 60 s), sent by Keycloak through Gmail SMTP.
 - Gmail: use a dedicated DSCC project Gmail/Workspace account with 2-Step Verification and an **app password**; never a personal account; store the app password only in `.env`/secret store. Gmail caps daily sending (roughly 500 recipients/day on free Gmail, about 2,000 on Workspace — check current Google limits); move to DSCC's own mail server or a transactional email service before go-live if volume needs it.
-- Tokens: access 5 min, refresh 30 min idle / 10 h max for staff; PKCE for all public clients; no implicit flow.
+- Tokens (as configured in P0.4): access 5 min; SSO session 30 min idle / 10 h max (staff); `citizen-portal` client session 30 min idle / 2 h max; refresh-token rotation on; PKCE S256 for all public clients; no implicit flow and no direct (password) grants. Frontend tokens are kept in `sessionStorage` only.
 - Backend validates signature (JWKS, cached and refreshed on `kid` miss), `iss`, `aud`, `exp`, `nbf`, `azp`.
 - Session revocation on disable/role removal; "log out all sessions" for users and admins.
 
@@ -61,6 +61,7 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - [ ] OWASP ZAP baseline scan — no high findings
 - [ ] CSP and headers verified with securityheaders-style check
 - [ ] Keycloak: brute-force detection on, admin console IP-restricted, realm export without secrets
+- [ ] **No user holds the realm role `mfa-exempt-e2e` in production** (dev/test e2e only; `KEYCLOAK_AUTOPROVISION_STAFF=false`, no `seed_dev_users`)
 - [ ] Audit table grants append-only
 - [ ] Backup restore drill passed
 - [ ] Secrets rotated from demo values

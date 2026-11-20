@@ -63,10 +63,11 @@ Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; 
 
 | Topic | Decision |
 | --- | --- |
-| Realm | one realm `dscc`; clients `officer-portal`, `citizen-portal`, `field-app` (public, PKCE), `backend-admin` (confidential, service account for Admin API) |
-| Staff | email + password; TOTP required action at first login; password policy (length 12, history 5, expiry 180 d) |
-| Citizens | email address + one-time code sent by email (ADR-013); no password |
+| Realm | one realm `dscc` (imported from `infra/keycloak/realm/realm-dscc.json`; env-dependent settings applied by the one-shot `keycloak-config` service / `make kc-config`); clients `officer-portal`, `citizen-portal`, `field-app` (public, Standard Flow only, PKCE S256, direct grants off, audience `dscc-api`), `backend-admin` (confidential service account for the Admin API; scope `kc-admin-api`) |
+| Staff | flow `dscc-staff-browser`: email + password, then mandatory TOTP (enrolled at first login); `officer-portal` and `field-app` use it; password policy (length 12, history 5, expiry 180 d); lockout after 5 failures for 15 min. Realm role `mfa-exempt-e2e` (dev/test only) skips TOTP |
+| Citizens | flow `dscc-citizen-email-otp` bound to `citizen-portal`: email address + one-time code sent by email (ADR-013); no password. Self-service sign-up goes through `POST /api/v1/public/citizen-signup/` |
 | Mail | Keycloak realm SMTP and Django `EMAIL_*` both use Gmail SMTP (`smtp.gmail.com:587`, STARTTLS, app password) when `EMAIL_MODE=gmail`; Mailpit in dev |
+| Token validation | `KeycloakJWTAuthentication`: RS256 signature via cached JWKS (Redis, refetch once on unknown `kid`), `iss` = public URL, `aud` ∋ `dscc-api`, `exp`/`nbf`, `azp` ∈ the three portal clients; the user is linked by `sub`, then by email, and auto-provisioned only for `citizen-portal` (or staff when the dev flag is on) |
 | Authorisation | only in Django (`iam_role`, `iam_permission`, `iam_user_role`). Keycloak roles are not used for app permissions. |
 | User creation | Officer Portal → Django service → Keycloak Admin API (create user, set temp password, required actions `UPDATE_PASSWORD`, `CONFIGURE_TOTP`) → `iam_user` row |
 | Logout | front-channel logout + refresh token revocation |

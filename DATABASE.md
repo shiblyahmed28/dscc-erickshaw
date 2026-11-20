@@ -142,7 +142,7 @@ DB grant: application role has INSERT/SELECT only (no UPDATE/DELETE) — set in 
 | granted_by_id | FK iam_user | |
 
 ### iam_login_event
-`user_id NULL`, `at`, `ip`, `user_agent`, `result` (SUCCESS/FAILURE/LOCKED/MFA_FAILED), `source` (KEYCLOAK_EVENT/API). Index `(user_id, at)`.
+`user_id NULL`, `at`, `ip`, `user_agent`, `result` (SUCCESS/FAILURE/LOCKED/MFA_FAILED), `source` (KEYCLOAK_EVENT/API), `kc_event_id varchar(64) UNIQUE NULL` (P0.4: Keycloak events have no id of their own, so this is a SHA-256 fingerprint of time, type, user, client, IP and details; it makes the minute-by-minute sync idempotent). Indexes `(user_id, at)`, `(at)`. `user_agent` stays blank for Keycloak events (not provided).
 
 ## 5. `geo` — zones, wards, places
 
