@@ -72,6 +72,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: ClipboardList,
         permission: 'page.applications',
         phase: 'P3.1',
+        ready: true,
       },
       {
         key: 'approvals',

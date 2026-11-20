@@ -130,8 +130,9 @@ export function useManufacturers(enabled = true) {
   })
 }
 
-export function useModels(status = '') {
+export function useModels(status = '', enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['fleet', 'models', status],
     queryFn: () => apiFetch<ApprovedModel[]>(`${ROOT}/models/?${qs({ status })}`),
     staleTime: 60_000,

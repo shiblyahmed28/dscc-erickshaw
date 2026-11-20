@@ -45,6 +45,13 @@ const ParkingAreaFormPage = lazy(() =>
   })),
 )
 const FleetMastersPage = lazy(() => import('@/features/settings/pages/FleetMastersPage'))
+const ApplicationsPage = lazy(() => import('@/features/applications/pages/ApplicationsPage'))
+const WizardPage = lazy(() => import('@/features/applications/pages/WizardPage'))
+const ApplicationDetailPage = lazy(
+  () => import('@/features/applications/pages/ApplicationDetailPage'),
+)
+const SubmittedPage = lazy(() => import('@/features/applications/pages/SubmittedPage'))
+const AcknowledgementPage = lazy(() => import('@/features/applications/pages/AcknowledgementPage'))
 const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 
@@ -148,6 +155,38 @@ export const routes: RouteObject[] = [
         'fleet:place.editTitle',
       ),
       guarded('settings/fleet', ['page.settings'], <FleetMastersPage />, 'fleet:masters.title'),
+      guarded('applications', 'page.applications', <ApplicationsPage />, 'nav:item.applications'),
+      // drafts before :id so "drafts" is never read as an application id
+      guarded(
+        'applications/drafts/:id',
+        ['application.create_counter', 'application.edit_draft'],
+        <WizardPage />,
+        'applications:list.new',
+      ),
+      guarded(
+        'applications/drafts/:id/:step',
+        ['application.create_counter', 'application.edit_draft'],
+        <WizardPage />,
+        'applications:list.new',
+      ),
+      guarded(
+        'applications/:id',
+        ['page.applications', 'application.view'],
+        <ApplicationDetailPage />,
+        'applications:detail.back',
+      ),
+      guarded(
+        'applications/:id/submitted',
+        ['application.create_counter', 'page.applications'],
+        <SubmittedPage />,
+        'applications:done.title',
+      ),
+      guarded(
+        'applications/:id/acknowledgement',
+        ['page.applications', 'application.view'],
+        <AcknowledgementPage />,
+        'applications:done.ack',
+      ),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),

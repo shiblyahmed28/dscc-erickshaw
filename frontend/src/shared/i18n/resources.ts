@@ -9,6 +9,7 @@ import bnNav from '@/locales/bn/nav.json'
 import bnSettings from '@/locales/bn/settings.json'
 import bnPerson from '@/locales/bn/person.json'
 import bnFleet from '@/locales/bn/fleet.json'
+import bnApplications from '@/locales/bn/applications.json'
 import bnValidation from '@/locales/bn/validation.json'
 import enAudit from '@/locales/en/audit.json'
 import enAuth from '@/locales/en/auth.json'
@@ -21,6 +22,7 @@ import enNav from '@/locales/en/nav.json'
 import enSettings from '@/locales/en/settings.json'
 import enPerson from '@/locales/en/person.json'
 import enFleet from '@/locales/en/fleet.json'
+import enApplications from '@/locales/en/applications.json'
 import enValidation from '@/locales/en/validation.json'
 
 export const resources = {
@@ -36,6 +38,7 @@ export const resources = {
     settings: bnSettings,
     person: bnPerson,
     fleet: bnFleet,
+    applications: bnApplications,
     iam: bnIam,
   },
   en: {
@@ -50,6 +53,7 @@ export const resources = {
     settings: enSettings,
     person: enPerson,
     fleet: enFleet,
+    applications: enApplications,
     iam: enIam,
   },
 } as const

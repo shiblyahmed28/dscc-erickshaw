@@ -40,8 +40,9 @@ export function useWards(enabled = true) {
   })
 }
 
-export function useWardsGeoJson() {
+export function useWardsGeoJson(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['geo', 'wards', 'geojson'],
     queryFn: () => apiFetch<GeoCollection>('/geo/wards/geojson/'),
     staleTime: stale,

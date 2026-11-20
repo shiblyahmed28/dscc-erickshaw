@@ -43,6 +43,9 @@ export interface FormResult {
 }
 
 interface Props {
+  /** Embedded use (counter wizard): no role toggles, own button label, nothing is created here. */
+  embedded?: boolean
+  submitLabel?: string
   mode: 'create' | 'edit'
   initial?: PersonDetail
   submitting: boolean
@@ -102,7 +105,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Schedule I fields for a person (docs/GLOSSARY.md). Used by "Add person" and "Edit". */
-export function PersonForm({ mode, initial, submitting, error, onSubmit, onCancel }: Props) {
+export function PersonForm({
+  mode,
+  initial,
+  submitting,
+  error,
+  onSubmit,
+  onCancel,
+  embedded,
+  submitLabel,
+}: Props) {
   const { t } = useTranslation('person')
   const lang = useLang()
   const [body, setBody] = useState<PersonBody>(initial ? fromDetail(initial) : EMPTY)
@@ -306,7 +318,7 @@ export function PersonForm({ mode, initial, submitting, error, onSubmit, onCance
         ) : null}
       </Section>
 
-      {mode === 'create' ? (
+      {mode === 'create' && !embedded ? (
         <Section title={t('form.roles')}>
           <label className="flex min-h-11 items-center gap-2">
             <input
@@ -325,7 +337,7 @@ export function PersonForm({ mode, initial, submitting, error, onSubmit, onCance
             {t('form.asDriver')}
           </label>
         </Section>
-      ) : (
+      ) : mode === 'edit' ? (
         <Section title={t('form.changeNid')}>
           <NidInput label={t('form.newNid')} value={newNid} onValueChange={setNewNid} />
           <TextField
@@ -335,7 +347,7 @@ export function PersonForm({ mode, initial, submitting, error, onSubmit, onCance
             required={newNid !== ''}
           />
         </Section>
-      )}
+      ) : null}
 
       {error ? (
         <p role="alert" className="m-0 text-sm text-bad">
@@ -344,7 +356,7 @@ export function PersonForm({ mode, initial, submitting, error, onSubmit, onCance
       ) : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={submitting}>
-          {submitting ? t('form.saving') : t('form.save')}
+          {submitting ? t('form.saving') : (submitLabel ?? t('form.save'))}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('form.cancel')}

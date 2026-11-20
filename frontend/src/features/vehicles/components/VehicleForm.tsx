@@ -9,7 +9,7 @@ import { pickLang, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useDuplicates, useModels } from '../api/vehicleApi'
 import { fromVehicle } from '../lib/vehicleBody'
-import type { VehicleBody, VehicleDetail } from '../types'
+import type { ApprovedModel, VehicleBody, VehicleDetail } from '../types'
 
 const EMPTY: VehicleBody = {
   chassis_no: '',
@@ -27,6 +27,10 @@ const EMPTY: VehicleBody = {
 }
 
 interface Props {
+  /** Counter wizard: the zone is chosen in another step and the model list comes from the wizard. */
+  hideZone?: boolean
+  models?: ApprovedModel[]
+  submitLabel?: string
   mode: 'create' | 'edit'
   initial?: VehicleDetail
   submitting: boolean
@@ -46,15 +50,26 @@ function useDebounced<T>(value: T, ms = 400): T {
 }
 
 /** Vehicle fields (Schedule I). Used by "Add e-rickshaw" and "Edit"; the owner is chosen outside. */
-export function VehicleForm({ mode, initial, submitting, error, onSubmit, onCancel }: Props) {
+export function VehicleForm({
+  mode,
+  initial,
+  submitting,
+  error,
+  onSubmit,
+  onCancel,
+  hideZone,
+  models: suppliedModels,
+  submitLabel,
+}: Props) {
   const { t } = useTranslation('fleet')
   const lang = useLang()
   const base = initial ? fromVehicle(initial) : EMPTY
   const [body, setBody] = useState<VehicleBody>(base)
   const [reason, setReason] = useState('')
   const [missing, setMissing] = useState<Set<string>>(new Set())
-  const zones = useZones()
-  const models = useModels('APPROVED')
+  const zones = useZones(!hideZone)
+  const fetched = useModels('APPROVED', !suppliedModels)
+  const models = suppliedModels ? { data: suppliedModels } : fetched
   const debounced = useDebounced({ c: body.chassis_no, m: body.motor_no })
   const dup = useDuplicates(debounced.c, debounced.m, initial?.id)
   const duplicates = dup.data?.duplicates ?? []
@@ -212,32 +227,34 @@ export function VehicleForm({ mode, initial, submitting, error, onSubmit, onCanc
             </select>
           )}
         </Field>
-        <Field label={t('form.zone')}>
-          {(id) => (
-            <span className="flex items-center gap-2">
-              {zone ? (
-                <span
-                  aria-hidden
-                  className="size-5 shrink-0 rounded-full border border-line"
-                  style={{ backgroundColor: zone.colour_hex }}
-                />
-              ) : null}
-              <select
-                id={id}
-                className={selectClass}
-                value={body.op_zone ?? ''}
-                onChange={(e) => set('op_zone', e.target.value || null)}
-              >
-                <option value="">{t('form.noZone')}</option>
-                {(zones.data ?? []).map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
-                  </option>
-                ))}
-              </select>
-            </span>
-          )}
-        </Field>
+        {hideZone ? null : (
+          <Field label={t('form.zone')}>
+            {(id) => (
+              <span className="flex items-center gap-2">
+                {zone ? (
+                  <span
+                    aria-hidden
+                    className="size-5 shrink-0 rounded-full border border-line"
+                    style={{ backgroundColor: zone.colour_hex }}
+                  />
+                ) : null}
+                <select
+                  id={id}
+                  className={selectClass}
+                  value={body.op_zone ?? ''}
+                  onChange={(e) => set('op_zone', e.target.value || null)}
+                >
+                  <option value="">{t('form.noZone')}</option>
+                  {(zones.data ?? []).map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
+          </Field>
+        )}
         <TextField
           label={t('form.colour')}
           value={body.body_colour}
@@ -279,7 +296,7 @@ export function VehicleForm({ mode, initial, submitting, error, onSubmit, onCanc
       ) : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={submitting}>
-          {submitting ? t('form.saving') : t('form.save')}
+          {submitting ? t('form.saving') : (submitLabel ?? t('form.save'))}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('form.cancel')}

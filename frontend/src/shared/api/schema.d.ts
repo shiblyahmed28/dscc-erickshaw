@@ -1674,6 +1674,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_applications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/timeline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_applications_timeline_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_drafts_list"];
+        put?: never;
+        post: operations["workflow_drafts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_drafts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/{id}/steps/{step}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["workflow_drafts_steps_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_drafts_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_drafts_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/wizard/garages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Garages an application can be linked to (not closed or suspended), with their pin. */
+        get: operations["workflow_wizard_garages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/wizard/models/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_wizard_models_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/wizard/vehicles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vehicles matching a chassis number, shown by their owner's name and masked NID only. */
+        get: operations["workflow_wizard_vehicles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/wizard/wards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Ward outlines for the garage map (number and zone colour only). */
+        get: operations["workflow_wizard_wards_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/wizard/zones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operating zones with colour, quota and how many open applications use it. */
+        get: operations["workflow_wizard_zones_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1733,6 +1945,70 @@ export interface components {
             name_bn: string;
             name_en: string;
             is_active?: boolean;
+        };
+        ApplicationDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application_no: string;
+            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly state: components["schemas"]["StateEnum"];
+            readonly flags: string[];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** @default  */
+            readonly owner_name_bn: string;
+            /** @default  */
+            readonly owner_name_en: string;
+            /** @default  */
+            readonly chassis_no: string;
+            /** Format: date-time */
+            readonly submitted_at: string | null;
+            /** Format: date */
+            readonly sla_due_on: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly form_data: {
+                [key: string]: unknown;
+            };
+            readonly documents: components["schemas"]["Document"][];
+            /** Format: uuid */
+            readonly vehicle_id: string;
+            /** Format: uuid */
+            readonly applicant_person_id: string;
+            readonly assisted_by_name: string;
+            readonly can_edit: boolean;
+        };
+        ApplicationList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application_no: string;
+            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly state: components["schemas"]["StateEnum"];
+            readonly flags: string[];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** @default  */
+            readonly owner_name_bn: string;
+            /** @default  */
+            readonly owner_name_en: string;
+            /** @default  */
+            readonly chassis_no: string;
+            /** Format: date-time */
+            readonly submitted_at: string | null;
+            /** Format: date */
+            readonly sla_due_on: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         ApprovedModel: {
             /** Format: uuid */
@@ -1869,6 +2145,12 @@ export interface components {
          * @enum {string}
          */
         CardStatusEnum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        /**
+         * @description * `ONLINE` - Online
+         *     * `COUNTER` - Counter
+         * @enum {string}
+         */
+        ChannelEnum: "ONLINE" | "COUNTER";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         ChargingPoint: {
             /** Format: uuid */
@@ -1962,6 +2244,57 @@ export interface components {
          * @enum {string}
          */
         DocumentVerifyStatusEnum: "VERIFIED" | "REJECTED";
+        /** @description A draft plus the validity (errors and warnings) of each step, for the stepper. */
+        Draft: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application_no: string;
+            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly state: components["schemas"]["StateEnum"];
+            readonly flags: string[];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** @default  */
+            readonly owner_name_bn: string;
+            /** @default  */
+            readonly owner_name_en: string;
+            /** @default  */
+            readonly chassis_no: string;
+            /** Format: date-time */
+            readonly submitted_at: string | null;
+            /** Format: date */
+            readonly sla_due_on: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly form_data: {
+                [key: string]: unknown;
+            };
+            readonly documents: components["schemas"]["Document"][];
+            /** Format: uuid */
+            readonly vehicle_id: string;
+            /** Format: uuid */
+            readonly applicant_person_id: string;
+            readonly assisted_by_name: string;
+            readonly can_edit: boolean;
+            readonly steps: {
+                [key: string]: unknown;
+            };
+            readonly valid: boolean;
+        };
+        DraftCreate: {
+            type: components["schemas"]["DraftCreateTypeEnum"];
+        };
+        /**
+         * @description * `NEW` - NEW
+         *     * `REGULARISE` - REGULARISE
+         * @enum {string}
+         */
+        DraftCreateTypeEnum: "NEW" | "REGULARISE";
         DriverList: {
             /** Format: uuid */
             readonly id: string;
@@ -2035,6 +2368,33 @@ export interface components {
             assignment: string;
             reason: string;
         };
+        Event: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly event: components["schemas"]["EventEnum"];
+            readonly actor_type: string;
+            readonly actor_name: string;
+            readonly data: unknown;
+            /** Format: date-time */
+            readonly at: string;
+        };
+        /**
+         * @description * `CREATED` - Created
+         *     * `SUBMITTED` - Submitted
+         *     * `STEP_APPROVED` - Step approved
+         *     * `RETURNED` - Returned
+         *     * `CLARIFICATION_REQUESTED` - Clarification requested
+         *     * `CLARIFIED` - Clarified
+         *     * `ESCALATED` - Escalated
+         *     * `APPROVED` - Approved
+         *     * `REJECTED` - Rejected
+         *     * `ISSUED` - Issued
+         *     * `APPEALED` - Appealed
+         *     * `WITHDRAWN` - Withdrawn
+         *     * `COMMENT` - Comment
+         * @enum {string}
+         */
+        EventEnum: "CREATED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "WITHDRAWN" | "COMMENT";
         FeeChange: {
             amount: unknown;
             /** Format: date */
@@ -2296,6 +2656,21 @@ export interface components {
             readonly owner_no: string;
             readonly declared_regs_other_cc: number;
             readonly over_limit_flag: boolean;
+        };
+        PaginatedApplicationListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ApplicationList"][];
         };
         PaginatedAuditLogList: {
             /** @example 123 */
@@ -3017,6 +3392,20 @@ export interface components {
          */
         SourceEnum: "KEYCLOAK_EVENT" | "API";
         /**
+         * @description * `DRAFT` - Draft
+         *     * `AWAITING_PAYMENT` - Awaiting payment
+         *     * `SUBMITTED` - Submitted
+         *     * `IN_REVIEW` - In review
+         *     * `RETURNED` - Returned
+         *     * `APPROVED` - Approved
+         *     * `REJECTED` - Rejected
+         *     * `ISSUED` - Issued
+         *     * `APPEALED` - Appealed
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        StateEnum: "DRAFT" | "AWAITING_PAYMENT" | "SUBMITTED" | "IN_REVIEW" | "RETURNED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "WITHDRAWN";
+        /**
          * @description * `ACTIVE` - Active
          *     * `SUSPENDED` - Suspended
          * @enum {string}
@@ -3066,6 +3455,18 @@ export interface components {
             /** Format: uuid */
             file_id?: string | null;
         };
+        /**
+         * @description * `NEW` - New registration
+         *     * `REGULARISE` - Regularise an existing vehicle
+         *     * `TRANSFER` - Ownership transfer
+         *     * `DUPLICATE_PLATE` - Duplicate number plate
+         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
+         *     * `CANCEL` - Cancellation
+         *     * `DRIVER_CARD` - Driver card
+         *     * `GARAGE_LICENCE` - Garage licence
+         * @enum {string}
+         */
+        Type7d0Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
         UserAdmin: {
             /** Format: uuid */
             readonly id: string;
@@ -3235,6 +3636,9 @@ export interface components {
             admin_zone_id?: string | null;
             is_active?: boolean;
             boundary?: unknown;
+        };
+        Withdraw: {
+            reason: string;
         };
         _UserBrief: {
             /** Format: uuid */
@@ -6891,6 +7295,342 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicZone"][];
+                };
+            };
+        };
+    };
+    workflow_applications_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedApplicationListList"];
+                };
+            };
+        };
+    };
+    workflow_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    workflow_applications_timeline_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"][];
+                };
+            };
+        };
+    };
+    workflow_drafts_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"][];
+                };
+            };
+        };
+    };
+    workflow_drafts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["DraftCreate"];
+                "multipart/form-data": components["schemas"]["DraftCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_drafts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_drafts_steps_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                step: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_drafts_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    workflow_drafts_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Withdraw"];
+                "application/x-www-form-urlencoded": components["schemas"]["Withdraw"];
+                "multipart/form-data": components["schemas"]["Withdraw"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_wizard_garages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_wizard_models_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_wizard_vehicles_retrieve: {
+        parameters: {
+            query?: {
+                chassis_no?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_wizard_wards_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_wizard_zones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

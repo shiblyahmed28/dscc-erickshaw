@@ -1,0 +1,118 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '@/test/utils'
+import { FULL_FORM, makeDraft } from '../fixtures'
+import ApplicationsPage from './ApplicationsPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
+vi.mock('@/shared/auth/useMe', () => ({ useMe: () => mocks.me }))
+
+const ROW = {
+  id: 'a1',
+  application_no: 'APP-2026-000001',
+  type: 'NEW',
+  channel: 'COUNTER',
+  state: 'SUBMITTED',
+  flags: ['OVER_NID_LIMIT'],
+  op_zone: 'z3',
+  op_zone_code: 'Z3',
+  colour_hex: '#7B4BC4',
+  owner_name_bn: 'রহিম উদ্দিন',
+  owner_name_en: 'RAHIM',
+  chassis_no: 'WCH1',
+  submitted_at: '2026-11-20T10:00:00Z',
+  sla_due_on: '2027-01-12',
+  created_at: '',
+  updated_at: '',
+}
+
+function setup(perms: string[]) {
+  mocks.me = {
+    data: { permissions: perms, scopes: {}, all_scope_codes: perms, is_super_admin: false },
+    isError: false,
+  }
+  mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+    if (url.startsWith('/workflow/applications/'))
+      return Promise.resolve({ count: 1, next: null, previous: null, results: [ROW] })
+    if (url.startsWith('/workflow/drafts/?mine'))
+      return Promise.resolve([makeDraft(['owner'], { form_data: FULL_FORM })])
+    if (url === '/workflow/drafts/' && init?.method === 'POST') return Promise.resolve(makeDraft())
+    return Promise.resolve([])
+  })
+  return renderWithProviders(
+    <Routes>
+      <Route path="/" element={<ApplicationsPage />} />
+      <Route path="/applications/drafts/:id/:step" element={<p>wizard opened</p>} />
+    </Routes>,
+  )
+}
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+})
+
+describe('ApplicationsPage', () => {
+  it('lists applications with state, zone, flags and the decision date', async () => {
+    setup(['page.applications', 'application.view'])
+    const table = await screen.findByRole('table', { name: 'আবেদনসমূহ' })
+    expect(within(table).getByRole('link', { name: 'APP-2026-000001' })).toHaveAttribute(
+      'href',
+      '/applications/a1',
+    )
+    expect(within(table).getByText('জমা হয়েছে')).toBeInTheDocument()
+    expect(within(table).getByText('এনআইডি সীমা ছাড়িয়েছে')).toBeInTheDocument()
+    expect(within(table).getByText('Z3')).toBeInTheDocument()
+    expect(within(table).getByText('১২ জানুয়ারি ২০২৭')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'নতুন কাউন্টার আবেদন' })).toBeNull() // no create_counter
+    expect(screen.queryByRole('tab', { name: 'আমার খসড়া' })).toBeNull()
+  })
+
+  it('starts a draft of the chosen type and opens the wizard', async () => {
+    setup(['page.applications', 'application.create_counter'])
+    await userEvent.click(await screen.findByRole('button', { name: 'নতুন কাউন্টার আবেদন' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByLabelText(/রাস্তায় চলমান একটি ই-রিকশা/))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'শুরু করুন' }))
+    expect(await screen.findByText('wizard opened')).toBeInTheDocument()
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/drafts/', {
+      method: 'POST',
+      body: { type: 'REGULARISE' },
+    })
+  })
+
+  it('"My drafts" shows progress and resumes the wizard', async () => {
+    setup(['page.applications', 'application.create_counter'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'আমার খসড়া' }))
+    const list = await screen.findByRole('list', { name: 'আমার খসড়া' })
+    expect(list).toHaveTextContent('APP-2026-000007')
+    expect(list).toHaveTextContent('রহিম উদ্দিন')
+    expect(list).toHaveTextContent('ধাপ ১ / ৬')
+    expect(within(list).getByRole('link', { name: 'চালিয়ে যান' })).toHaveAttribute(
+      'href',
+      '/applications/drafts/d1',
+    )
+  })
+
+  it('discarding a draft needs a reason', async () => {
+    setup(['page.applications', 'application.create_counter'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'আমার খসড়া' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'বাতিল করুন' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: 'বাতিল করুন' })).toBeDisabled()
+    await userEvent.type(within(dialog).getByLabelText(/কারণ/), 'Applicant left')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'বাতিল করুন' }))
+    await waitFor(() =>
+      expect(
+        mocks.apiFetch.mock.calls.some(
+          (c) => String(c[0]).endsWith('/withdraw/') && c[1]?.body?.reason === 'Applicant left',
+        ),
+      ).toBe(true),
+    )
+  })
+})

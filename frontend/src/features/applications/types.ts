@@ -1,0 +1,184 @@
+export type StepName = 'owner' | 'vehicle' | 'zone_garage' | 'drivers' | 'documents' | 'declaration'
+
+export const STEP_ORDER: StepName[] = [
+  'owner',
+  'vehicle',
+  'zone_garage',
+  'drivers',
+  'documents',
+  'declaration',
+]
+
+export type ApplicationState =
+  | 'DRAFT'
+  | 'AWAITING_PAYMENT'
+  | 'SUBMITTED'
+  | 'IN_REVIEW'
+  | 'RETURNED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'ISSUED'
+  | 'APPEALED'
+  | 'WITHDRAWN'
+
+export type FlagCode =
+  | 'DUPLICATE_CHASSIS'
+  | 'DUPLICATE_MOTOR'
+  | 'OVER_NID_LIMIT'
+  | 'NID_UNVERIFIED'
+  | 'AGE_CHECK'
+  | 'QUOTA_FULL'
+  | 'MISSING_FITNESS'
+
+export interface Paginated<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export interface Issue {
+  code: string
+  field: string
+  message_bn: string
+  message_en: string
+  data?: Record<string, unknown>
+}
+
+export interface Warning {
+  flag: FlagCode
+  message_bn: string
+  message_en: string
+}
+
+export interface StepInfo {
+  saved: boolean
+  valid: boolean
+  errors: Issue[]
+  warnings: Warning[]
+}
+
+export interface ApplicationRow {
+  id: string
+  application_no: string
+  type: 'NEW' | 'REGULARISE'
+  channel: string
+  state: ApplicationState
+  flags: FlagCode[]
+  op_zone: string | null
+  op_zone_code: string | null
+  colour_hex: string | null
+  owner_name_bn: string
+  owner_name_en: string
+  chassis_no: string
+  submitted_at: string | null
+  sla_due_on: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ApplicationDocument {
+  id: string
+  doc_type: string
+  subtype: string
+  file: string | null
+  original_name: string
+  reference: string
+  status: string
+  remarks: string
+  created_at: string
+}
+
+/** The wizard state as the server returns it: the encrypted NID blobs are never included. */
+export type FormData = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- free-form step data (documented in docs/API.md)
+
+export interface ApplicationDetail extends ApplicationRow {
+  form_data: FormData
+  documents: ApplicationDocument[]
+  vehicle_id: string | null
+  applicant_person_id: string | null
+  assisted_by_name: string
+  can_edit: boolean
+}
+
+export interface Draft extends ApplicationDetail {
+  steps: Record<StepName, StepInfo>
+  valid: boolean
+}
+
+export interface StepSaveResponse {
+  step: StepName
+  data: FormData
+  valid: boolean
+  errors: Issue[]
+  warnings: Warning[]
+  flags: FlagCode[]
+  draft: Draft
+}
+
+export interface TimelineEvent {
+  id: string
+  event: string
+  actor_type: string
+  actor_name: string
+  data: Record<string, unknown>
+  at: string
+}
+
+export interface WizardZone {
+  id: string
+  code: string
+  area_code_bn: string
+  area_code_en: string
+  name_bn: string
+  name_en: string
+  colour_hex: string
+  colour_name_bn: string
+  colour_name_en: string
+  quota: number | null
+  used: number
+  is_sample: boolean
+}
+
+export interface WizardGarage {
+  id: string
+  garage_no: string
+  name_bn: string
+  name_en: string
+  ward_number: number
+  op_zone_code: string
+  colour_hex: string
+  lon: number
+  lat: number
+  has_charging: boolean
+  is_sample: boolean
+}
+
+export interface WizardVehicle {
+  id: string
+  chassis_no: string
+  motor_no: string
+  status: string
+  capacity: number
+  owner_name_bn: string
+  owner_name_en: string
+  owner_nid_masked: string
+}
+
+export interface RequiredDoc {
+  key: string
+  count: number
+  required: boolean
+  needsFile: boolean
+}
+
+/** Mirrors `workflow/required_documents.py` for NEW and REGULARISE. */
+export const REQUIRED_DOCS: RequiredDoc[] = [
+  { key: 'nid_copy', count: 1, required: true, needsFile: true },
+  { key: 'photo', count: 2, required: true, needsFile: true },
+  { key: 'fee_receipt', count: 1, required: true, needsFile: false },
+  { key: 'signed_form', count: 1, required: true, needsFile: true },
+  { key: 'fitness_cert', count: 1, required: false, needsFile: true },
+  { key: 'buet_clearance', count: 1, required: false, needsFile: true },
+  { key: 'insurance', count: 1, required: false, needsFile: true },
+]

@@ -1,0 +1,183 @@
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { useApiError } from '@/shared/api/useApiError'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { StatusChip } from '@/shared/components/StatusChip'
+import { Button } from '@/shared/components/ui/button'
+import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useApplication, useTimeline } from '../api/applicationApi'
+import { FlagChips } from '../components/Messages'
+import type { ApplicationDetail } from '../types'
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+      <h3 className="m-0 text-sm font-semibold">{title}</h3>
+      <div className="text-sm">{children}</div>
+    </section>
+  )
+}
+
+/** Read-only view of a submitted application: the Schedule I data, flags, documents, timeline. */
+function Detail({ app }: { app: ApplicationDetail }) {
+  const { t } = useTranslation('applications')
+  const { t: tf } = useTranslation('fleet')
+  const lang = useLang()
+  const timeline = useTimeline(app.id)
+  const digits = (v: string | number | null | undefined) =>
+    lang === 'bn' ? toBnDigits(String(v ?? '')) : String(v ?? '')
+  const form = app.form_data
+  const name = (s?: { name_bn: string; name_en: string }) =>
+    s ? (lang === 'bn' ? s.name_bn : s.name_en || s.name_bn) : '—'
+  const drivers: Array<{
+    shift: string
+    who: string
+    person_id?: string
+    summary?: { name_bn: string; name_en: string }
+  }> = form.drivers?.drivers ?? []
+  return (
+    <div className="grid max-w-5xl gap-4">
+      <PageHeader
+        title={app.application_no}
+        subtitle={t(`type.${app.type}`)}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/applications">{t('detail.back')}</Link>
+            </Button>
+            {app.state !== 'DRAFT' ? (
+              <Button asChild variant="outline">
+                <Link to={`/applications/${app.id}/acknowledgement`}>{t('detail.print')}</Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+      <section
+        aria-label={t('detail.state')}
+        className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-4"
+      >
+        <div>
+          <p className="m-0 text-xs text-muted">{t('detail.state')}</p>
+          <StatusChip variant="neutral">{t(`state.${app.state}`)}</StatusChip>
+        </div>
+        <div>
+          <p className="m-0 text-xs text-muted">{t('detail.sla')}</p>
+          <p className="m-0">{app.sla_due_on ? formatDate(app.sla_due_on, lang) : '—'}</p>
+        </div>
+        <div>
+          <p className="m-0 text-xs text-muted">{t('detail.zone')}</p>
+          <p className="m-0 inline-flex items-center gap-1.5">
+            {app.op_zone_code ? (
+              <>
+                <span
+                  aria-hidden
+                  className="size-3.5 rounded-full border border-line"
+                  style={{ backgroundColor: app.colour_hex ?? 'transparent' }}
+                />
+                {app.op_zone_code}
+              </>
+            ) : (
+              '—'
+            )}
+          </p>
+        </div>
+        <div>
+          <p className="m-0 text-xs text-muted">{t('detail.assistedBy')}</p>
+          <p className="m-0">{app.assisted_by_name || '—'}</p>
+        </div>
+      </section>
+
+      <Section title={t('detail.flags')}>
+        {app.flags.length > 0 ? (
+          <FlagChips flags={app.flags} />
+        ) : (
+          <span className="text-muted">{t('detail.noFlags')}</span>
+        )}
+      </Section>
+      <Section title={t('detail.owner')}>
+        {name(form.owner?.summary)} ·{' '}
+        <span dir="ltr">{digits(form.owner?.summary?.nid_masked)}</span>
+        {app.applicant_person_id ? (
+          <>
+            {' '}
+            <Link to={`/persons/${app.applicant_person_id}`}>›</Link>
+          </>
+        ) : null}
+      </Section>
+      <Section title={t('detail.vehicle')}>
+        {app.vehicle_id ? (
+          <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
+            {form.vehicle?.summary?.chassis_no ?? app.chassis_no}
+          </Link>
+        ) : (
+          <span>
+            <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}
+            {t('detail.vehicleMissing')}
+          </span>
+        )}
+        {form.vehicle?.condition_notes ? (
+          <p className="m-0 mt-1 text-muted">{form.vehicle.condition_notes}</p>
+        ) : null}
+      </Section>
+      <Section title={t('detail.garage')}>
+        {name(form.zone_garage?.garage?.summary)}
+        {form.zone_garage?.owner_is_garage_owner ? ` · ${t('zone.ownerIsGarageOwner')}` : ''}
+      </Section>
+      <Section title={t('detail.drivers')}>
+        {drivers.length === 0
+          ? '—'
+          : drivers.map((d, i) => (
+              <span key={i} className="me-4 inline-flex items-center gap-1">
+                <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
+                {d.who === 'owner' ? t('review.owner_driver') : name(d.summary)}
+              </span>
+            ))}
+      </Section>
+      <Section title={t('detail.documents')}>
+        {app.documents.length === 0 ? (
+          <span className="text-muted">{t('detail.noDocs')}</span>
+        ) : (
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {app.documents.map((d) => (
+              <li key={d.id}>
+                {t(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)}
+                {d.reference ? ` · ${d.reference}` : ''}
+                {d.original_name ? ` · ${d.original_name}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      <Section title={t('detail.timeline')}>
+        <ol className="m-0 grid list-none gap-1 p-0">
+          {(timeline.data ?? []).map((e) => (
+            <li key={e.id}>
+              <strong>{t(`event.${e.event}`)}</strong> · {formatDateTime(e.at, lang)}
+              {e.actor_name ? ` · ${e.actor_name}` : ''}
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </div>
+  )
+}
+
+export default function ApplicationDetailPage() {
+  const { t } = useTranslation('applications')
+  const apiError = useApiError()
+  const { id } = useParams()
+  const q = useApplication(id)
+  if (q.isLoading) return <LoadingState />
+  if (q.isError || !q.data)
+    return (
+      <ErrorState
+        message={q.isError ? apiError(q.error) : t('detail.notFound')}
+        onRetry={() => void q.refetch()}
+      />
+    )
+  return <Detail app={q.data} />
+}

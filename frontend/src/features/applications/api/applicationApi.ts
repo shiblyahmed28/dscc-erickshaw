@@ -1,0 +1,175 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type { GeoCollection } from '@/shared/map/geo'
+import type { ApprovedModel } from '@/features/vehicles/types'
+import type {
+  ApplicationDetail,
+  ApplicationRow,
+  Draft,
+  Paginated,
+  StepName,
+  StepSaveResponse,
+  TimelineEvent,
+  WizardGarage,
+  WizardVehicle,
+  WizardZone,
+} from '../types'
+
+const ROOT = '/workflow'
+export const PAGE_SIZE = 25
+
+function qs(params: Record<string, string | number | undefined>): string {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && String(v).trim() !== '') p.set(k, String(v).trim())
+  }
+  return p.toString()
+}
+
+export interface ApplicationFilters {
+  q: string
+  state: string
+  type: string
+  zone: string
+  flags: string
+}
+export const EMPTY_FILTERS: ApplicationFilters = { q: '', state: '', type: '', zone: '', flags: '' }
+
+export function useApplications(filters: ApplicationFilters, page: number) {
+  return useQuery({
+    queryKey: ['applications', 'list', filters, page],
+    queryFn: () =>
+      apiFetch<Paginated<ApplicationRow>>(
+        `${ROOT}/applications/?${qs({ ...filters, page, page_size: PAGE_SIZE })}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useApplication(id: string | undefined) {
+  return useQuery({
+    queryKey: ['applications', 'detail', id],
+    queryFn: () => apiFetch<ApplicationDetail>(`${ROOT}/applications/${id}/`),
+    enabled: !!id,
+  })
+}
+
+export function useTimeline(id: string | undefined) {
+  return useQuery({
+    queryKey: ['applications', 'timeline', id],
+    queryFn: () => apiFetch<TimelineEvent[]>(`${ROOT}/applications/${id}/timeline/`),
+    enabled: !!id,
+  })
+}
+
+export function useDrafts(enabled = true) {
+  return useQuery({
+    queryKey: ['applications', 'drafts'],
+    queryFn: () => apiFetch<Draft[]>(`${ROOT}/drafts/?mine=true`),
+    enabled,
+  })
+}
+
+export function useDraft(id: string | undefined) {
+  return useQuery({
+    queryKey: ['applications', 'draft', id],
+    queryFn: () => apiFetch<Draft>(`${ROOT}/drafts/${id}/`),
+    enabled: !!id,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useStartDraft() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (type: 'NEW' | 'REGULARISE') =>
+      apiFetch<Draft>(`${ROOT}/drafts/`, { method: 'POST', body: { type } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['applications', 'drafts'] }),
+  })
+}
+
+export function useSaveStep(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { step: StepName; data: unknown }) =>
+      apiFetch<StepSaveResponse>(`${ROOT}/drafts/${id}/steps/${b.step}/`, {
+        method: 'PUT',
+        body: b.data,
+      }),
+    onSuccess: (res) => {
+      qc.setQueryData(['applications', 'draft', id], res.draft)
+      void qc.invalidateQueries({ queryKey: ['applications', 'drafts'] })
+    },
+  })
+}
+
+export function useSubmitDraft(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<ApplicationDetail>(`${ROOT}/drafts/${id}/submit/`, { method: 'POST' }),
+    onSuccess: (app) => {
+      // the draft is an application now: do not refetch it as a draft (that would be a 404)
+      qc.setQueryData<Draft | undefined>(['applications', 'draft', id], (old) =>
+        old ? { ...old, state: app.state } : old,
+      )
+      qc.setQueryData(['applications', 'detail', id], app)
+      void qc.invalidateQueries({ queryKey: ['applications', 'list'] })
+      void qc.invalidateQueries({ queryKey: ['applications', 'drafts'] })
+      void qc.invalidateQueries({ queryKey: ['applications', 'timeline', id] })
+    },
+  })
+}
+
+export function useWithdrawDraft() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { id: string; reason: string }) =>
+      apiFetch<Draft>(`${ROOT}/drafts/${b.id}/withdraw/`, {
+        method: 'POST',
+        body: { reason: b.reason },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['applications'] }),
+  })
+}
+
+// ------------------------------------------------------------------ wizard lookups
+
+export function useWizardZones() {
+  return useQuery({
+    queryKey: ['applications', 'wizard', 'zones'],
+    queryFn: () => apiFetch<WizardZone[]>(`${ROOT}/wizard/zones/`),
+  })
+}
+
+export function useWizardGarages() {
+  return useQuery({
+    queryKey: ['applications', 'wizard', 'garages'],
+    queryFn: () => apiFetch<WizardGarage[]>(`${ROOT}/wizard/garages/`),
+  })
+}
+
+export function useWizardModels() {
+  return useQuery({
+    queryKey: ['applications', 'wizard', 'models'],
+    queryFn: () => apiFetch<ApprovedModel[]>(`${ROOT}/wizard/models/`),
+  })
+}
+
+export function useWizardWards() {
+  return useQuery({
+    queryKey: ['applications', 'wizard', 'wards'],
+    queryFn: () => apiFetch<GeoCollection>(`${ROOT}/wizard/wards/`),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useWizardVehicles(chassis: string) {
+  const term = chassis.trim()
+  return useQuery({
+    queryKey: ['applications', 'wizard', 'vehicles', term],
+    queryFn: () =>
+      apiFetch<WizardVehicle[]>(`${ROOT}/wizard/vehicles/?${qs({ chassis_no: term })}`),
+    enabled: term.length >= 3,
+  })
+}

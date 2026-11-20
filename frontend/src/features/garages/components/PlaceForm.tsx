@@ -4,6 +4,7 @@ import { useWards, useWardsGeoJson } from '@/features/geo/api/geoApi'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { PersonPicker } from '@/features/person/components/PersonPicker'
 import { Button } from '@/shared/components/ui/button'
+import type { GeoCollection } from '@/shared/map/geo'
 import { pickLang, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { GeoJsonLayer } from '@/shared/map/GeoJsonLayer'
@@ -12,6 +13,10 @@ import { LocationPicker, type LonLat } from '@/shared/map/LocationPicker'
 import type { Place, PlaceBody, PlaceKind } from '../types'
 
 interface Props {
+  /** Counter wizard: ward outlines come from the wizard lookup; no owner picker (a toggle decides). */
+  wardsGeo?: GeoCollection | undefined
+  hideOwner?: boolean
+  submitLabel?: string
   kind: PlaceKind
   initial?: Place
   submitting: boolean
@@ -24,11 +29,30 @@ interface Props {
  * Garage / charging point / parking area form. Click the map to place the pin: the ward is
  * detected from the pin (the server decides on save); choosing a different ward needs a reason.
  */
-export function PlaceForm({ kind, initial, submitting, error, onSubmit, onCancel }: Props) {
+export function PlaceForm({
+  kind,
+  initial,
+  submitting,
+  error,
+  onSubmit,
+  onCancel,
+  wardsGeo: suppliedGeo,
+  hideOwner,
+  submitLabel,
+}: Props) {
   const { t } = useTranslation('fleet')
   const lang = useLang()
-  const wardsGeo = useWardsGeoJson()
-  const wards = useWards()
+  const fetchedGeo = useWardsGeoJson(!suppliedGeo)
+  const wardsGeo = suppliedGeo ? { data: suppliedGeo } : fetchedGeo
+  const fetchedWards = useWards(!suppliedGeo)
+  const wardList = suppliedGeo
+    ? suppliedGeo.features.map((f) => ({
+        id: String(f.id),
+        number: Number(f.properties.number),
+        name_bn: String(f.properties.name_bn ?? ''),
+        name_en: String(f.properties.name_en ?? ''),
+      }))
+    : (fetchedWards.data ?? [])
   const [name, setName] = useState({ bn: initial?.name_bn ?? '', en: initial?.name_en ?? '' })
   const [pin, setPin] = useState<LonLat | null>(
     initial ? { lon: initial.lon, lat: initial.lat } : null,
@@ -176,7 +200,7 @@ export function PlaceForm({ kind, initial, submitting, error, onSubmit, onCancel
                   onChange={(e) => setWard(e.target.value)}
                 >
                   <option value="">—</option>
-                  {(wards.data ?? []).map((w) => (
+                  {wardList.map((w) => (
                     <option key={w.id} value={w.id}>
                       {formatNumber(w.number, lang)} ·{' '}
                       {pickLang(w as unknown as Record<string, unknown>, 'name', lang)}
@@ -233,7 +257,7 @@ export function PlaceForm({ kind, initial, submitting, error, onSubmit, onCancel
             value={extra.charging_licence_valid_to}
             onChange={(e) => setExtra({ ...extra, charging_licence_valid_to: e.target.value })}
           />
-          <div className="grid gap-2 sm:col-span-2">
+          <div className={hideOwner ? 'hidden' : 'grid gap-2 sm:col-span-2'}>
             <strong className="text-sm">{t('place.owner')}</strong>
             {owner.id ? (
               <p className="m-0 flex items-center gap-2">
@@ -290,7 +314,7 @@ export function PlaceForm({ kind, initial, submitting, error, onSubmit, onCancel
       ) : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={submitting}>
-          {submitting ? t('place.saving') : t('place.save')}
+          {submitting ? t('place.saving') : (submitLabel ?? t('place.save'))}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('place.cancel')}
