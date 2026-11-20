@@ -1,0 +1,26 @@
+{
+  "group": {
+    "registration": "নিবন্ধন",
+    "revenueField": "রাজস্ব ও মাঠ",
+    "administration": "প্রশাসন"
+  },
+  "item": {
+    "dashboard": "ড্যাশবোর্ড",
+    "zoneDashboard": "অঞ্চল ড্যাশবোর্ড",
+    "map": "ম্যাপ ভিউ",
+    "applications": "আবেদনসমূহ",
+    "approvals": "আমার অনুমোদন",
+    "vehicles": "ই-রিকশা প্রোফাইল",
+    "owners": "মালিক প্রোফাইল",
+    "drivers": "চালক প্রোফাইল",
+    "garages": "গ্যারেজ ও চার্জিং",
+    "revenue": "ফি ও রাজস্ব",
+    "fitness": "ফিটনেস পরিদর্শন",
+    "enforcement": "মাঠ যাচাই ও আইন প্রয়োগ",
+    "reports": "রিপোর্ট",
+    "users": "ব্যবহারকারী",
+    "roles": "রোল ও অনুমতি",
+    "settings": "সেটিংস ও নিয়ম",
+    "audit": "অডিট লগ"
+  }
+}

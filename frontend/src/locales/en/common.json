@@ -1,0 +1,81 @@
+{
+  "app": {
+    "org": "Dhaka South City Corporation",
+    "system": "E-Rickshaw Management System",
+    "emblem": "DSCC"
+  },
+  "portal": {
+    "officer": "Officer Portal",
+    "citizen": "Citizen Portal",
+    "field": "Field Verification",
+    "verify": "Registration Verify"
+  },
+  "user": {
+    "notSignedIn": "Not signed in"
+  },
+  "footer": {
+    "copyright": "© {{year}} Dhaka South City Corporation",
+    "version": "Version {{version}}",
+    "backend": {
+      "label": "Server status",
+      "checking": "Checking",
+      "ok": "Online",
+      "down": "Unreachable"
+    }
+  },
+  "theme": {
+    "label": "Theme",
+    "dscc": "DSCC",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "menu": {
+    "open": "Menu",
+    "main": "Main menu"
+  },
+  "sample": "Sample",
+  "placeholder": {
+    "arrives": "This section arrives in {{phase}}."
+  },
+  "dashboard": {
+    "subtitle": "Overview of DSCC e-rickshaw registration",
+    "sampleNote": "The numbers below are samples, not real data.",
+    "kpi": {
+      "registered": "Registered e-rickshaws",
+      "eligible": "Legally eligible to operate",
+      "operating": "Operating now (observed)",
+      "revenue": "Revenue (this fiscal year)"
+    }
+  },
+  "state": {
+    "loading": "Loading…",
+    "empty": "No data",
+    "error": "Something went wrong",
+    "retry": "Try again"
+  },
+  "action": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "close": "Close",
+    "backHome": "Back to home"
+  },
+  "confirm": {
+    "reasonLabel": "Reason",
+    "reasonRequired": "Enter a reason"
+  },
+  "citizen": {
+    "welcome": "Welcome to the Citizen Portal",
+    "intro": "Here you can apply for e-rickshaw registration and track its status."
+  },
+  "field": {
+    "scanTitle": "Scan",
+    "scanHint": "Scan the QR code with the camera."
+  },
+  "verify": {
+    "title": "Registration verify",
+    "token": "Verification code"
+  }
+}

@@ -1,0 +1,16 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// E2E runs in the Playwright container on dscc_net (`make e2e`): E2E_BASE_URL=http://nginx.
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  retries: 0,
+  // In Docker the output goes to /tmp so root-owned files never land in the bind-mounted source.
+  outputDir: process.env.PW_OUTPUT_DIR ?? 'test-results',
+  reporter: [['list']],
+  use: {
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+})

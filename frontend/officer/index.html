@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="bn" data-skin="dscc">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ডিএসসিসি ই-রিকশা · অফিসার পোর্টাল</title>
+    <script>
+      // Apply the saved skin/language before first paint (no flash of the wrong theme).
+      try {
+        var s = localStorage.getItem('dscc.skin')
+        if (s === 'dscc' || s === 'light' || s === 'dark') document.documentElement.dataset.skin = s
+        var l = localStorage.getItem('dscc.lang')
+        if (l === 'bn' || l === 'en') document.documentElement.lang = l
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/apps/officer/main.tsx"></script>
+  </body>
+</html>

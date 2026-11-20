@@ -32,4 +32,17 @@ repos:
       - id: ruff-format
         files: ^backend/
 
-  # TODO(P0.3): prettier + eslint hooks for frontend/
+  - repo: local
+    hooks:
+      - id: frontend-prettier
+        name: prettier (frontend, in container)
+        entry: infra/scripts/pre-commit-frontend.sh prettier
+        language: script
+        files: ^frontend/.*\.(ts|tsx|js|json|css|html|md)$
+        exclude: ^frontend/(package-lock\.json|src/shared/api/schema\.d\.ts)$
+      - id: frontend-eslint
+        name: eslint (frontend, in container)
+        entry: infra/scripts/pre-commit-frontend.sh eslint
+        language: script
+        files: ^frontend/.*\.(ts|tsx|js)$
+        exclude: ^frontend/src/shared/api/schema\.d\.ts$

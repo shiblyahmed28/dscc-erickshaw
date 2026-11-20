@@ -69,7 +69,9 @@ c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8025/api/v1/info)
 
 # 7. nginx
 [ "$(curl -s http://localhost:8080/healthz)" = "ok" ] && pass "nginx /healthz ok" || fail "nginx /healthz"
-curl -s http://localhost:8080/ | grep -q 'ই-রিকশা' && pass "nginx placeholder page" || fail "nginx placeholder page"
+# P0.3 replaced the placeholder page: / redirects to the officer app (frontend itself is checked in smoke-p0.3).
+[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/)" = "302 http://localhost:8080/officer/" ] \
+  && pass "nginx / redirects to /officer/" || fail "nginx / redirects to /officer/"
 
 # 8. mail through Mailpit arrives
 tag="smoke-$(date +%s)"

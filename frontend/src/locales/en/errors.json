@@ -1,0 +1,17 @@
+{
+  "notFound": {
+    "title": "Page not found",
+    "body": "The address you are looking for does not exist or has been moved."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "body": "You do not have permission to view this page. Contact an administrator if you need access."
+  },
+  "generic": {
+    "title": "Something went wrong",
+    "body": "Please reload the page. If the problem continues, quote the request ID below."
+  },
+  "requestId": "Request ID: {{id}}",
+  "network": "Cannot reach the server.",
+  "timeout": "The server did not respond in time."
+}

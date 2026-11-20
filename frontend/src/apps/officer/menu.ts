@@ -1,0 +1,146 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  CalendarCheck,
+  ClipboardList,
+  FileBarChart,
+  FileSearch,
+  Gauge,
+  Inbox,
+  KeyRound,
+  LayoutDashboard,
+  Map,
+  Settings,
+  ShieldAlert,
+  Users,
+  UserSquare,
+  Wallet,
+  Warehouse,
+  Bike,
+} from 'lucide-react'
+
+export interface MenuItem {
+  /** i18n key under `nav:item.<key>`. */
+  key: string
+  /** Path relative to the officer app basename. */
+  path: string
+  icon: LucideIcon
+  /** Permission code (docs/RBAC.md). Unused until P1.2 filters the menu with it. */
+  permission: string
+  /** Sub-phase in which the real page arrives (shown on the placeholder). */
+  phase: string
+}
+
+export interface MenuGroup {
+  /** i18n key under `nav:group.<key>`; null = ungrouped (top of the menu). */
+  key: string | null
+  items: MenuItem[]
+}
+
+/** Static menu (docs/UI_GUIDE.md §5), shaped so P1.2 can filter it by permission. */
+export const OFFICER_MENU: MenuGroup[] = [
+  {
+    key: null,
+    items: [
+      {
+        key: 'dashboard',
+        path: '/',
+        icon: LayoutDashboard,
+        permission: 'page.dashboard',
+        phase: 'P5.2',
+      },
+      {
+        key: 'zoneDashboard',
+        path: '/zone-dashboard',
+        icon: Gauge,
+        permission: 'page.zone_dashboard',
+        phase: 'P5.2',
+      },
+      { key: 'map', path: '/map', icon: Map, permission: 'page.map', phase: 'P5.3' },
+    ],
+  },
+  {
+    key: 'registration',
+    items: [
+      {
+        key: 'applications',
+        path: '/applications',
+        icon: ClipboardList,
+        permission: 'page.applications',
+        phase: 'P3.1',
+      },
+      {
+        key: 'approvals',
+        path: '/approvals',
+        icon: Inbox,
+        permission: 'page.approvals',
+        phase: 'P3.2',
+      },
+      {
+        key: 'vehicles',
+        path: '/vehicles',
+        icon: Bike,
+        permission: 'page.vehicles',
+        phase: 'P2.2',
+      },
+      {
+        key: 'owners',
+        path: '/owners',
+        icon: UserSquare,
+        permission: 'page.owners',
+        phase: 'P2.1',
+      },
+      { key: 'drivers', path: '/drivers', icon: Users, permission: 'page.drivers', phase: 'P2.1' },
+      {
+        key: 'garages',
+        path: '/garages',
+        icon: Warehouse,
+        permission: 'page.garages',
+        phase: 'P2.2',
+      },
+    ],
+  },
+  {
+    key: 'revenueField',
+    items: [
+      { key: 'revenue', path: '/revenue', icon: Wallet, permission: 'page.revenue', phase: 'P4.1' },
+      {
+        key: 'fitness',
+        path: '/fitness',
+        icon: CalendarCheck,
+        permission: 'page.fitness',
+        phase: 'P3.3',
+      },
+      {
+        key: 'enforcement',
+        path: '/enforcement',
+        icon: ShieldAlert,
+        permission: 'page.enforcement',
+        phase: 'P6.2',
+      },
+      {
+        key: 'reports',
+        path: '/reports',
+        icon: FileBarChart,
+        permission: 'page.reports',
+        phase: 'P5.4',
+      },
+    ],
+  },
+  {
+    key: 'administration',
+    items: [
+      { key: 'users', path: '/users', icon: Users, permission: 'page.users', phase: 'P1.2' },
+      { key: 'roles', path: '/roles', icon: KeyRound, permission: 'page.roles', phase: 'P1.2' },
+      {
+        key: 'settings',
+        path: '/settings',
+        icon: Settings,
+        permission: 'page.settings',
+        phase: 'P1.4',
+      },
+      { key: 'audit', path: '/audit', icon: FileSearch, permission: 'page.audit', phase: 'P1.1' },
+    ],
+  },
+]
+
+export const ALL_MENU_ITEMS: MenuItem[] = OFFICER_MENU.flatMap((g) => g.items)

@@ -9,10 +9,12 @@ endif
 endif
 
 DC := docker compose
+# Same project, all app profiles, so the BE/FE guards work whatever COMPOSE_PROFILES holds.
+DCA := docker compose --profile backend --profile frontend
 # BE/FE run a command in the backend/frontend container when it is running; otherwise they
 # print a notice and succeed (until P0.2/P0.3 add the services). $(1)=phase, $(2)=command.
-BE = @if $(DC) ps --status running --services 2>/dev/null | grep -qx backend; then $(DC) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
-FE = @if $(DC) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DC) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
+BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
+FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
 	migrate makemigrations shell createsuperuser celery-ping test test-be test-fe e2e lint fmt seed seed-demo api-types
@@ -79,25 +81,25 @@ makemigrations: ## Create migrations (review the file!)
 shell: ## Django shell_plus
 	$(call BE,P0.2,python manage.py shell_plus)
 createsuperuser: ## Create a Django admin superuser (email-based)
-	@if $(DC) ps --status running --services 2>/dev/null | grep -qx backend; then $(DC) exec backend python manage.py createsuperuser; else echo "Not available yet — start the backend: COMPOSE_PROFILES=backend make up"; fi
+	@if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend python manage.py createsuperuser; else echo "Not available yet — start the backend: COMPOSE_PROFILES=backend make up"; fi
 celery-ping: ## Ping the Celery worker
 	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
 test: test-be test-fe ## Backend + frontend unit tests
 test-be: ## Backend tests (pytest)
 	$(call BE,P0.2,pytest -q)
-test-fe: ## Frontend tests (P0.3)
+test-fe: ## Frontend unit tests (vitest)
 	$(call FE,P0.3,npm run test)
-e2e: ## Playwright e2e (P0.3)
-	$(call FE,P0.3,npm run e2e)
+e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
+	$(DC) --profile e2e run --rm e2e
 lint: ## All linters + type checks
 	$(call BE,P0.2,sh -c 'ruff check . && ruff format --check . && mypy apps config')
-	$(call FE,P0.3,npm run lint)
+	$(call FE,P0.3,sh -c 'npm run lint && npm run format:check && npm run typecheck')
 fmt: ## Auto-format
 	$(call BE,P0.2,sh -c 'ruff check --fix . && ruff format .')
-	$(call FE,P0.3,npm run fmt)
+	$(call FE,P0.3,sh -c 'npm run lint:fix && npm run format')
 seed: ## Load masters (P1.1+)
 	$(call BE,P1.1,python manage.py seed)
 seed-demo: ## Load demo data (P5.5)
 	$(call BE,P5.5,python manage.py seed_demo)
-api-types: ## Regenerate frontend API types (P0.3)
+api-types: ## Regenerate frontend API types (needs backend + frontend running)
 	$(call FE,P0.3,npm run api-types)

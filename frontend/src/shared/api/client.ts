@@ -1,0 +1,93 @@
+import { ApiError, type ApiErrorBody } from './errors'
+
+const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
+export const DEFAULT_TIMEOUT_MS = 15_000
+
+type TokenGetter = () => string | null | Promise<string | null>
+let tokenGetter: TokenGetter = () => null
+
+/** Hook for P0.4: the auth layer registers a function returning the access token. No-op now. */
+export function setAuthTokenGetter(fn: TokenGetter): void {
+  tokenGetter = fn
+}
+
+export function newRequestId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+export interface ApiInit extends Omit<RequestInit, 'body'> {
+  /** Serialised as JSON unless it is FormData. */
+  body?: unknown
+  timeoutMs?: number
+}
+
+function buildUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) return path
+  return `${BASE.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
+}
+
+async function parseError(res: Response, requestId: string): Promise<ApiError> {
+  let body: ApiErrorBody | null = null
+  try {
+    body = (await res.json()) as ApiErrorBody
+  } catch {
+    /* non-JSON error (proxy page, 502, ...) */
+  }
+  return new ApiError({
+    status: res.status,
+    type: body?.type ?? (res.status >= 500 ? 'server' : 'unknown'),
+    code: body?.code ?? `HTTP_${res.status}`,
+    messageBn: body?.message_bn ?? '',
+    messageEn: body?.message_en ?? res.statusText,
+    errors: body?.errors,
+    requestId: body?.request_id ?? res.headers.get('X-Request-ID') ?? requestId,
+  })
+}
+
+export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
+  const { body, timeoutMs = DEFAULT_TIMEOUT_MS, headers, signal, ...rest } = init
+  const requestId = newRequestId()
+  const h = new Headers(headers)
+  h.set('Accept', 'application/json')
+  h.set('X-Request-ID', requestId)
+  const token = await tokenGetter()
+  if (token) h.set('Authorization', `Bearer ${token}`)
+
+  let payload: BodyInit | undefined
+  if (body instanceof FormData) payload = body
+  else if (body !== undefined) {
+    h.set('Content-Type', 'application/json')
+    payload = JSON.stringify(body)
+  }
+
+  const timeout = new AbortController()
+  const timer = setTimeout(() => timeout.abort(), timeoutMs)
+  const onAbort = () => timeout.abort()
+  signal?.addEventListener('abort', onAbort)
+
+  try {
+    const res = await fetch(buildUrl(path), {
+      ...rest,
+      headers: h,
+      body: payload ?? null,
+      signal: timeout.signal,
+    })
+    if (!res.ok) throw await parseError(res, requestId)
+    if (res.status === 204) return undefined as T
+    return (await res.json()) as T
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    const timedOut = timeout.signal.aborted && !signal?.aborted
+    throw new ApiError({
+      status: 0,
+      type: 'network',
+      code: timedOut ? 'TIMEOUT' : 'NETWORK_ERROR',
+      messageBn: '',
+      messageEn: timedOut ? 'Request timed out' : 'Network error',
+      requestId,
+    })
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
+  }
+}

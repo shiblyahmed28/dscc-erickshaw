@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test'
+
+test.describe('officer shell', () => {
+  test('renders the shell and switches language and theme, kept after reload', async ({ page }) => {
+    await page.goto('/officer/')
+    await expect(page.getByRole('navigation')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'ড্যাশবোর্ড', exact: true })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'dscc')
+
+    await page.getByRole('radio', { name: 'EN' }).click()
+    await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    // digits switch with the language (sample KPI 12,847)
+    await expect(page.getByText('12,847')).toBeVisible()
+
+    await page.getByRole('radio', { name: 'Dark' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
+
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
+  })
+
+  test('deep link loads and unknown route shows the in-app 404', async ({ page }) => {
+    await page.goto('/officer/applications')
+    await expect(page.getByRole('heading', { name: 'আবেদনসমূহ', level: 1 })).toBeVisible()
+
+    await page.goto('/officer/xyz')
+    await expect(page.getByText('পাতাটি পাওয়া যায়নি')).toBeVisible()
+    await expect(page.getByRole('navigation')).toBeVisible()
+  })
+
+  test('root redirects to the officer app', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/officer\/$/)
+  })
+})
+
+test.describe('other apps', () => {
+  test('citizen layout', async ({ page }) => {
+    await page.goto('/citizen/')
+    await expect(page.getByRole('heading', { name: 'নাগরিক পোর্টাল', level: 1 })).toBeVisible()
+  })
+
+  test('field layout', async ({ page }) => {
+    await page.goto('/field/')
+    await expect(page.getByRole('heading', { name: 'মাঠ যাচাই', level: 1 })).toBeVisible()
+  })
+
+  test('verify layout shows the token', async ({ page }) => {
+    await page.goto('/verify/abc')
+    await expect(page.getByText('abc', { exact: true })).toBeVisible()
+  })
+})

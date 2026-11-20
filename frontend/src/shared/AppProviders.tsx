@@ -1,0 +1,27 @@
+import { useState, type ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { createQueryClient } from '@/shared/api/queryClient'
+import { ErrorBoundary } from '@/shared/ErrorBoundary'
+import { initI18n } from '@/shared/i18n'
+import { ThemeProvider } from '@/shared/theme/ThemeProvider'
+import { Toaster } from '@/shared/components/ui/sonner'
+
+const i18n = initI18n()
+
+/** Providers shared by all four apps: theme, i18n, server state, toasts, error boundary. */
+export function AppProviders({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(createQueryClient)
+  return (
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <ErrorBoundary>{children}</ErrorBoundary>
+          <Toaster />
+          {import.meta.env.DEV ? <ReactQueryDevtools buttonPosition="bottom-left" /> : null}
+        </QueryClientProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  )
+}

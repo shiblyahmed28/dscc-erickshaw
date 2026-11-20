@@ -1,0 +1,7 @@
+{
+  "required": "This field is required",
+  "invalid": "This value is not valid",
+  "email": "Enter a valid email address",
+  "tooShort": "Enter at least {{count}} characters",
+  "tooLong": "Enter at most {{count}} characters"
+}

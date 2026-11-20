@@ -1,0 +1,26 @@
+{
+  "group": {
+    "registration": "Registration",
+    "revenueField": "Revenue & field",
+    "administration": "Administration"
+  },
+  "item": {
+    "dashboard": "Dashboard",
+    "zoneDashboard": "Zone dashboard",
+    "map": "Map view",
+    "applications": "Applications",
+    "approvals": "My approvals",
+    "vehicles": "E-rickshaw profiles",
+    "owners": "Owner profiles",
+    "drivers": "Driver profiles",
+    "garages": "Garages & charging",
+    "revenue": "Fees & revenue",
+    "fitness": "Fitness inspection",
+    "enforcement": "Field & enforcement",
+    "reports": "Reports",
+    "users": "Users",
+    "roles": "Roles & permissions",
+    "settings": "Settings & rules",
+    "audit": "Audit log"
+  }
+}
