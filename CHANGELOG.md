@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [P1.3] — 2026-11-20 — Geo masters
+### Added
+- Models `OpZone`, `AdminZone`, `Ward` (75, number 1–75), `Route`, `RestrictedRoad`, `SlowArea` with GiST indexes and `boundary_source`; `iam_office.op_zone` / `admin_zone` links.
+- Services: colour contrast + status-colour check (`core/colour.py`), quota with approval reference, area-code immutability hook, derived zone boundaries, audited bulk `assign_wards`, ward update, `import_ward_features`, route / road / slow-area saves with GeoJSON validation (type, validity, `GEO_DSCC_BBOX`, optional repair); slow-area speed from rule `SLOW_AREA_SPEED_KMH`.
+- Sample data: `generate_sample_wards` (75 deterministic, non-overlapping wards), `seed_geo`, `import_wards`, `import_admin_zones`; `seed_all` runs `seed_geo`; zonal offices linked to zones.
+- API: `/geo/op-zones|admin-zones|wards|routes|restricted-roads|slow-areas/` (+ `/geojson/`, `/wards/assign/`), public `GET /public/zones/`; zone/ward lists are scope-filtered.
+- RBAC: real OP_ZONE / WARD / OFFICE id validation through a registry; `permission_map` values may list several codes (union of scopes); dev users: `officer@` on Z3, new `approver.z1@`.
+- Frontend: `BaseMap`, `ZoneLayer`, `GeoJsonLayer` (`shared/map`), Settings → Geography (zones with colour/contrast/plate preview and quota, ward table with bulk move, routes / restricted roads / slow areas with GeoJSON upload or paste and preview), office zone selects, zone/ward pickers in the user-role form; bn/en `geo` namespace; e2e `geo.spec.ts`.
+- Dependencies: `leaflet`, `react-leaflet`, `@types/leaflet` (ADR-012), pinned exactly.
+### Changed
+- Sample zone colours Z2/Z4 darkened to pass the 4.5:1 rule (ADR-016).
+### Database (migrations: geo/0001_initial, iam/0004_office_zone_links)
+- Six geo tables; two nullable FKs on `iam_office`. Reversible.
+### Docs
+- ADR-016, DATABASE §4–5, API (`geo`, `/public/zones/`), UI_GUIDE §8 (map layers), README (sample data, `import_wards`), TODO, STATUS.
+### Known gaps
+- Everything geographic is SAMPLE; no admin-zone write UI; layer lists show inactive rows; area-code check inert until P3.4.
+
 ## [P1.2] — 2026-11-20 — Identity & access (RBAC)
 ### Added
 - Permission catalogue in code (`apps/iam/registry.py`, 81 codes: 17 PAGE · 58 ACTION · 2 FIELD · 4 REPORT) and 11 default staff roles; `seed_permissions`, `seed_roles` (`--reset-defaults`), `seed_offices`; `make seed` runs them.

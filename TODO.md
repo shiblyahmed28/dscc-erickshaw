@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P1.3 — Geo masters (P1.2 Identity & access done on `master`)
+**Current sub-phase:** P1.4 — Rules, fees & calendar admin (P1.3 Geo masters done on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -69,11 +69,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] E2E journey E2 (`e2e/rbac.spec.ts`)
 - Decisions: `file.upload` added to the catalogue (not for `auditor`); `/me/` scopes are a list per code; offices list needs `page.settings`, writes `settings.geo_manage`; login events need `audit.view`; one migration `iam/0003_rbac_models`.
 
-### [ ] P1.3 Geo masters
-- [ ] `geo_op_zone` (4 zones, colours, area codes, quota), `geo_admin_zone`, `geo_ward` (75)
-- [ ] Sample geography (`generate_sample_wards`, marked SAMPLE) + importers for official/OSM boundaries; admin UI for zone colour (contrast check)/quota and ward→zone mapping; zone boundary derived from wards
-- [ ] Routes, restricted roads, slow areas (CRUD + GeoJSON endpoints)
-- [ ] Office ↔ zone links (offices master itself was built in P1.2); RBAC zone/ward scope validation (`apps/iam/scoping.validate_ids`, `TODO(P1.3)`) and the zone/ward pickers in the user form; `BaseMap` + layers
+### [x] P1.3 Geo masters
+- [x] `geo_op_zone` (4 zones, colours, area codes, quota), `geo_admin_zone`, `geo_ward` (75) with derived zone boundaries
+- [x] Sample geography (`generate_sample_wards`, `seed_geo`, all marked SAMPLE) + `import_wards` / `import_admin_zones`; admin UI for zone colour (contrast check), quota and ward→zone mapping
+- [x] Routes, restricted roads, slow areas (CRUD + GeoJSON endpoints); public `GET /public/zones/`
+- [x] Office ↔ zone links; real OP_ZONE / WARD / OFFICE scope validation (registry, `iam` never imports `geo`); zone/ward pickers in the user-role form
+- [x] `BaseMap`, `ZoneLayer`, `GeoJsonLayer`; Settings → Geography page (tabs); e2e journey `geo.spec.ts`
+- Decisions: one Geography page with tabs; `iam_office` FKs by string reference; `geo_ward.admin_zone` nullable until DSCC gives the list; sample colours darkened to pass 4.5:1 (`#996600`, `#0B7A7A`); bbox `90.33,23.66,90.50,23.78`.
 
 ### [ ] P1.4 Rules, fees & calendar admin
 - [ ] `finance_fee_type` + `seed_fees` (Schedule II + form fee) + `get_fee()` lookup
@@ -266,7 +268,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Open questions for DSCC
 
-- [ ] Final ward → zone mapping and the 4 official colours
+- [ ] Final ward → zone mapping and the 4 official colours (the project ships SAMPLE zones, wards, colours, admin zones, routes, roads and slow areas: see ADR-016)
 - [ ] Zone quotas (Rule 3)
 - [ ] Annual fitness: DSCC centre or partner workshops?
 - [ ] Fees for duplicate plate/Blue Book, transfer, late renewal
@@ -275,5 +277,6 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [ ] Official copy of S.R.O. 392-Law/2026
 - [ ] Data retention periods; hostnames, TLS certificates, backup storage, production SMTP; existing offline registration records for import
 - **P1.1 follow-ups:** (a) `FILE_PURPOSE` access is staff-only upload; citizen uploads (P3.x) need a per-purpose rule. (b) Audit write-failure alerting and DB grants: P7.1. (c) Moveable 2026 holidays (Eid etc.) must be added by the human or via P1.4. (d) Audit list endpoint has no `ordering`/search params beyond the filters. (e) The dev DB holds one `minio-check.pdf` test file from verification.
-- **P1.2 follow-ups (remaining):** (a) `validate_ids` accepts any ids until P1.3 adds zones/wards/offices checks; zone/ward pickers in `AssignmentEditor` stay disabled until then (planned in P1.3). (b) Citizen uploads need their own `file.upload` rule (P3.x). (c) Each E2 run leaves one disabled Django user and one custom role in the dev DB (assignments are history). (d) Keycloak stays; replacing it for development is the human's decision.
+- **P1.2 follow-ups (remaining):** (a) Citizen uploads need their own `file.upload` rule (P3.x). (b) Each E2 run leaves one disabled Django user and one custom role in the dev DB (assignments are history). (c) Keycloak stays; replacing it for development is the human's decision. (d) `validate_ids` and the zone/ward pickers: done in P1.3.
 - **P1.2 follow-up fixes (done):** offices list readable with `page.users`; auth events audited (account provisioning, email linking, refused sign-ins once per account and reason per 10 min).
+- **P1.3 follow-ups:** (a) Layer lists also show inactive rows (e.g. the e2e's switched-off roads) without a marker or filter. (b) No delete for routes/roads/slow areas (switch off with `is_active` only; UI has no toggle yet). (c) Admin zones are read-only (no UI/API write; import command only) and have no boundaries. (d) Area-code immutability hook (`geo.services.register_area_code_check`) is wired but does nothing until P3.4. (e) The e2e leaves inactive test roads and audit rows in the dev DB. (f) Map tiles need internet (public OSM server, dev only; production needs its own tile provider, ADR-012). (g) The frontend image must be rebuilt for CI/production builds (new deps `leaflet`, `react-leaflet`).

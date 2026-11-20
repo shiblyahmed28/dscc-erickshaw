@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 1 — Core framework & masters (2 / 4 done) |
-| Last completed sub-phase | P1.2 — Identity & access / RBAC (2026-11-20) |
+| Current phase | Phase 1 — Core framework & masters (3 / 4 done) |
+| Last completed sub-phase | P1.3 — Geo masters (2026-11-20) |
 | In progress | — |
-| **Next sub-phase** | P1.3 — Geo masters (`docs/prompts/P1.3-geo-masters.md`) |
-| Progress | 7 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 2 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
-| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 312 tests (≥ 80% gate), frontend 131 tests with `src/shared` ≥ 60% (overall 75%), build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
+| **Next sub-phase** | P1.4 — Rules, fees & calendar admin (`docs/prompts/P1.4-rules-fees-calendar.md`) |
+| Progress | 8 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 3 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| Git | branch `master` (only branch) · P1.3 commits: see Completed table · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
+| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 400 tests at 96.9% (≥ 80% gate), frontend 157 tests (overall 70.7%) with `src/shared` ≥ 60% (overall 75%), build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. P1.3 — Geo masters (op zones with colours/quota, admin zones, 75 wards, routes, restricted roads, slow areas, GeoJSON); also wire `scoping.validate_ids`, office↔zone links and the zone/ward pickers in the user form; plan mode first
+1. P1.4 — Rules, fees & calendar admin (fee table + seed, settings screens for rules / fees / calendar with effective dates, NID-limit mode switch); plan mode first
 2. Human: protect `master` on GitHub (README "Repository settings"); Phase 10 (GitHub Actions) is planned for later
 3. Human: verify the six fixed 2026 holidays against the official notification and supply the moveable ones (Eid etc.); Gmail check of Keycloak's code mails; protect `master`
 
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P1.3 | Geo masters | 2026-11-20 | see `git log` (`Refs: P1.3`) | self-checked: `make ci` green, 400+157 tests, e2e 22/22 (incl. `geo.spec.ts`), migrations reversible; reviewer session pending | 4 zones, 75 wards, routes/roads/slow areas (all SAMPLE), derived boundaries, scope validation, Settings → Geography; ADR-016 |
 | P1.2 | Identity & access (RBAC) | 2026-11-20 | `0197f73` `5a6e0b8` `8d94e60` | self-checked: `make ci` green, 312+131 tests, e2e E2 + full suite, migration reversible; reviewer session mandatory (prompt) and pending | 81 permissions, 11 roles, scoping, Keycloak-backed user admin; Bangla names need native review |
 | P1.1 | Core framework | 2026-11-20 | `6d79c81` `23f3bb6` `70981c3` | self-checked: `make ci` green, 192+93 tests, 3 new e2e, real MinIO check, migrations reversible; reviewer session pending | Rules/calendar/numbering/files/audit + Audit log page + FileUpload; ADR-014/015 |
 | P0.5 | Quality gates (local CI) | 2026-11-20 | `9fd1cb0` + `32c026f` | self-checked: `make ci` green; failing test → red; coverage gates proven; reviewer session pending | GitHub Actions moved to Phase 10 (ADR-029) |
@@ -44,7 +45,7 @@
 | Phase | Status | Tag |
 | --- | --- | --- |
 | 0 Foundation | done (5/5) | `phase-0` |
-| 1 Core & masters | in progress (2/4) | — |
+| 1 Core & masters | in progress (3/4) | — |
 | 2 Registry | not started | — |
 | 3 Applications & approval | not started | — |
 | 4 Revenue | not started | — |
@@ -65,6 +66,7 @@
 
 - P1.1 / ADR-014, ADR-015: audit write failure raises only when `AUDIT_RAISE_ON_FAILURE` (DEBUG/test), else logs; calendar = Fri/Sat weekend rule + exception rows; `REG_VALIDITY_YEARS` seeded as two versions (5, then 12 from 2026-11-01); `core` must not import `iam` (permissions moved to `core.permissions`); `iam.User` stays off `BaseModel`; client IP = proxy-appended hop; no file names in audit rows.
 - P1.2: `file.upload` added to the catalogue (not for `auditor`); `/me/` scopes = list per code + `all_scope_codes`; `HasPermission` lives in core and `iam` registers the checker; removing an assignment closes its period; one migration `iam/0003_rbac_models`; Keycloak kept (user suggested disabling it and re-adding later in a "phase 11": not done, needs a decision).
+- P1.3 / ADR-016: zone boundary derived from wards; all geography shipped is SAMPLE and badged; zone colours must keep white text ≥ 4.5:1 (sample Z2/Z4 darkened); scope ids validated via a registry (`iam` never imports `geo`); one Geography page with tabs; `iam_office` zone FKs by string reference; `geo_ward.admin_zone` nullable.
 - ADR-018: Python 3.14 as the runtime: verified in P0.2 (all pins install and tests pass on 3.14.10).
 - P0.5 / ADR-029: no GitHub Actions in Phase 0; `make ci` is the single local gate (strict targets, coverage gates 80% backend / 60% frontend `src/shared`); workflows, Dependabot, PR template and badge are Phase 10 (P10.1). Total is now 41 sub-phases.
 - P0.4: provider `26.7.2-KC26.8.2` for Keycloak 26.8.2 (no re-pin); citizen flow = Username Form + `email-authenticator-no-enrollment`; `mfa-exempt-e2e` role (dev/test only); user-profile names optional; e2e uses host networking; backend tests force `--ds=config.settings.test`. See ADR-013 (amended).
@@ -75,6 +77,7 @@
 
 ## Known gaps / follow-ups
 
+- P1.3: every zone/ward/route/road/slow-area/admin-zone/colour is SAMPLE and must be replaced by DSCC data (see ADR-016 and README "Geography"); layer lists show inactive rows; no admin-zone write UI; area-code hook inert until P3.4; map tiles need internet (dev OSM); the frontend image must be rebuilt for the new Leaflet deps; reviewer session for P1.3 pending.
 - P1.2: Bangla names of permissions/roles are my draft (review); zone/ward ids unvalidated until P1.3; offices list needs `page.settings`; auth events not audited; e2e leaves a disabled test user and role per run in the dev DB; reviewer session for P1.2 is mandatory and pending.
 - P1.1: the six fixed 2026 holidays are unverified (`verify` flag) and moveable ones are missing; audit-write alerting and DB grants wait for P7.1; frontend uses hand-written API types until `make api-types` gets real endpoints; one leftover `minio-check.pdf` in the dev DB; the full e2e suite was not re-run after P1.1 (only the new spec).
 - Not verified by the agent: Keycloak code mails through Gmail (human); a full `make nuke` fresh start (deletes volumes: ask first). The realm import was verified on a fresh throwaway Keycloak; `kc-config` and `seed-dev-users` on the live stack.
@@ -92,6 +95,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-20 | P1.3 | Planned (plan mode), built geo models/services/sample generator/seeds, scope-validation registry, API + public zones, Leaflet map and Settings → Geography, e2e; fixed toast/remount race and contrast rounding bug; verified, docs/tracking updated, committed |
 | 2026-11-20 | P1.2 | Planned (plan mode), built models/registry/seeds, access + scoping, Keycloak-backed user admin and API, frontend (users, roles matrix, offices, login history, guards), e2e E2; fixed e2e Keycloak screen order; docs/tracking updated, committed |
 | 2026-11-20 | P1.1 | Planned (plan mode), built core models/rules/calendar/numbering/files/audit and the audit page + FileUpload, verified (real MinIO, 50-thread numbering, reversible migrations, e2e), docs/tracking updated, committed |
 | 2026-11-20 | P0.5 | Plan approved (GitHub Actions deferred to Phase 10); built `make ci` + strict targets + coverage gates, proved them (failing test, skipped suite, stopped service), added P10.1 prompt/ADR-029 and updated docs; committed after approval and tagged `phase-0` |

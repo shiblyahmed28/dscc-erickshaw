@@ -122,7 +122,7 @@ The ORM refuses update/delete (`AppendOnlyError`; the queryset blocks `update`, 
 | last_login | timestamptz NULL | |
 
 ### iam_office
-`code varchar(30) UNIQUE`, `name_bn/en`, `office_type` (HQ/ZONAL/WARD/COUNTER/INSPECTION), `is_sample`, `op_zone_id NULL` and `admin_zone_id NULL` (added in P1.3), `address_bn/en`, `phone`, `is_active`.
+`code varchar(30) UNIQUE`, `name_bn/en`, `office_type` (HQ/ZONAL/WARD/COUNTER/INSPECTION), `is_sample`, `op_zone_id FK NULL` and `admin_zone_id FK NULL` (added in P1.3; zonal offices are linked by `seed_offices`), `address_bn/en`, `phone`, `is_active`.
 
 ### iam_role
 `code varchar(50) UNIQUE` (snake_case), `name_bn/en`, `description`, `rank smallint` (seniority for escalation; RBAC.md §5), `is_system bool` (system roles: cannot delete or rename code), `is_active`.
@@ -170,9 +170,9 @@ Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid
 `number int UNIQUE`, `name_bn/en`, `boundary MultiPolygon NULL`.
 
 ### geo_ward
-`number int UNIQUE` (1–75), `name_bn/en`, `admin_zone_id FK`, `op_zone_id FK NOT NULL`, `boundary MultiPolygon NULL`, `boundary_source` (OFFICIAL/OSM/SAMPLE), `is_active`.
+`number smallint UNIQUE` (check 1–75, constant `WARD_COUNT`), `name_bn/en`, `admin_zone_id FK NULL` (until DSCC supplies the official list), `op_zone_id FK NOT NULL`, `boundary MultiPolygon NULL`, `boundary_source` (OFFICIAL/OSM/SAMPLE), `is_active`.
 
-`boundary_source` also exists on `geo_admin_zone`, `geo_route`, `geo_restricted_road`, `geo_slow_area`.
+`boundary_source` also exists on `geo_admin_zone`, `geo_route`, `geo_restricted_road`, `geo_slow_area`. Everything the project ships is `SAMPLE` until replaced (`import_wards`, `import_admin_zones`, the Settings → Geography screens). `geo_op_zone.boundary` is derived (union of the zone's active wards, recomputed on ward move / boundary / active change, never edited); `geo_op_zone.is_sample` marks names/colours not yet decided by DSCC; all geometries are SRID 4326 with GiST indexes and must lie inside the setting `GEO_DSCC_BBOX` (default `90.33,23.66,90.50,23.78`). Layer rows (`geo_route`, `geo_restricted_road`, `geo_slow_area`) inherit `MasterModel` (`is_active`, audit columns).
 
 ### geo_route
 `op_zone_id`, `code UNIQUE`, `name_bn/en`, `geom MultiLineString`, `status` (DRAFT/APPROVED/SUSPENDED), `approval_ref`, `valid_from`, `valid_to NULL`.

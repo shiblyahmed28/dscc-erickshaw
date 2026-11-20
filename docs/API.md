@@ -13,7 +13,7 @@ Base path `/api/v1/`. OpenAPI at `/api/docs/` (Swagger) and `/api/schema/` (YAML
 | Filtering | `django-filter` query params; `?search=` for free text; `?ordering=-created_at` |
 | Bilingual | objects return `name_bn` and `name_en`; client picks |
 | Money | strings with 2 decimals (`"8000.00"`) to avoid float loss |
-| Geometry | GeoJSON (`/geo/…/geojson/` endpoints return FeatureCollections) |
+| Geometry | GeoJSON, SRID 4326, lon/lat (`/geo/…/geojson/` endpoints return FeatureCollections); geo lists are not paginated |
 | Files | upload `POST /core/files/` (multipart) → `{id}`; download via `GET /core/files/{id}/url/` → short-lived presigned URL |
 | Idempotency | `Idempotency-Key` header accepted on POSTs that create payments, scans and applications |
 | Versioning | breaking change → `/api/v2/`; additive changes in place |
@@ -62,15 +62,20 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/iam/roles/{id}/` | GET PATCH DELETE | names, description, rank, `is_active`; delete only custom, never assigned roles (409 `ROLE_IN_USE`, `SYSTEM_ROLE_LOCKED`) | P1.2 |
 | `/iam/roles/{id}/permissions/` | GET PUT | PUT replaces the full list `{codes}` and returns `{codes, added, removed}`; `super_admin` is fixed (409) | P1.2 |
 | `/iam/permissions/` | GET | the active catalogue (`page.roles`) | P1.2 |
-| `/iam/offices/` | GET POST PATCH | list/retrieve `page.settings` or `page.users` (the user form picks a posting office); write `settings.geo_manage`; zone links come in P1.3 | P1.2 |
+| `/iam/offices/` | GET POST PATCH | `op_zone` / `admin_zone` links (`op_zone_id` / `admin_zone_id` on PATCH); list/retrieve `page.settings` or `page.users` (the user form picks a posting office); write `settings.geo_manage`; zone links come in P1.3 | P1.2 |
 | `/iam/login-events/` | GET | filters `user`, `email`, `result`, `date_from`, `date_to` (`audit.view`) | P1.2 |
 
 ### geo
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/geo/op-zones/` (+ `/geojson/`) | R U | colour, quota | P1.3 |
-| `/geo/wards/` (+ `/geojson/`) | R U | ward → zone | P1.3 |
-| `/geo/routes/`, `/geo/restricted-roads/`, `/geo/slow-areas/` | R C U (+geojson) | | P1.3 |
+| `/geo/op-zones/` | GET PATCH | list (with `ward_count`) / update (`settings.geo_manage`): names, colour (white text ≥ 4.5:1, not a status colour: 422 `COLOUR_LOW_CONTRAST` shows the ratio), quota (needs `quota_approval_ref`), area codes (immutable once used). Boundary is derived, never edited | P1.3 |
+| `/geo/op-zones/geojson/` | GET | FeatureCollection; properties `code`, `area_code_bn/en`, `name_bn/en`, `colour_hex`, `is_sample` | P1.3 |
+| `/geo/admin-zones/` | GET | list (read-only; sample until DSCC supplies the official list) | P1.3 |
+| `/geo/wards/` | GET PATCH | filter `zone` (code), `admin_zone`; PATCH names, `admin_zone_id`, `is_active`, `boundary` (GeoJSON). The operating zone moves only through `assign` | P1.3 |
+| `/geo/wards/geojson/` | GET | FeatureCollection; properties `code`, `number`, `name_bn/en`, `colour_hex` (zone colour), `op_zone`, `boundary_source` | P1.3 |
+| `/geo/wards/assign/` | POST | `{zone, wards: [ids]}` moves wards in one transaction, recomputes both zone boundaries, audits each ward; needs `settings.geo_manage` for all of DSCC | P1.3 |
+| `/geo/routes/`, `/geo/restricted-roads/`, `/geo/slow-areas/` | GET POST PATCH (+ `/geojson/`) | write body takes a GeoJSON geometry or Feature (`geometry`) and optional `make_valid`; errors 422 `GEOMETRY_TYPE`, `GEOMETRY_INVALID`, `GEOMETRY_OUTSIDE_BBOX` (bbox in `data`); slow-area `speed_limit_kmh` defaults to rule `SLOW_AREA_SPEED_KMH`; routes are zone-scoped | P1.3 |
+| `/public/zones/` | GET | no login; `code`, `area_code_bn/en`, `name_bn/en`, `colour_name_bn/en`, `colour_hex`; no geometry; cached 5 min | P1.3 |
 | `/geo/garages/` (+ `/geojson/`) | R C U | | P2.2 |
 | `/geo/charging-points/`, `/geo/parking-areas/` | R C U | | P2.2 |
 

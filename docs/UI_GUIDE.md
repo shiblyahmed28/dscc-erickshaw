@@ -107,3 +107,6 @@ KPI row: Registered · Legally eligible · Operating now (observed, 2 h) · Reve
 ## 9. Accessibility & quality
 
 Labels on every input; keyboard reachable; visible focus ring (`--accent`); 44 px targets; colour never the only signal (chips carry text); charts have text summaries; forms show errors inline in the active language; empty, loading and error states for every list.
+
+## 8. Map layers (`src/shared/map/`)
+`BaseMap` = Leaflet on OpenStreetMap tiles (`VITE_MAP_TILE_URL`; public OSM only in development), attribution "© OpenStreetMap contributors" always visible, fit-to-bounds. Layer styling comes from the data, never hard-coded colours except the two fixed signals: **zones** — outline and 25% fill in the zone colour, area-code label; **wards** — 20% fill in their zone's colour, selected wards drawn with a thick black outline and 55% fill; **routes** — 4 px line in the zone colour; **restricted roads** — red `#D62839`, dashed (`8 6`), 4 px; **slow areas** — amber `#C98A00`, dotted outline, 35% fill. SAMPLE data always carries a visible "নমুনা / Sample" badge. A zone colour must keep white text at ≥ 4.5:1 and must not equal a status colour (`#1A8F5A`, `#C98A00`, `#D62839`).
