@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P1.4 | Rules, fees & calendar admin | 2026-11-20 | see `git log` (Refs: P1.4) | self-checked: `make ci` green, 520+205 tests, e2e 23/23 (incl. `settings.spec.ts`), `migrate finance zero` reversible; reviewer session pending | Versioning engine (ADR-017), fee table + seed + lookup, rules/fees/calendar APIs and Settings screens, NID WARN/BLOCK switch, CSV calendar import |
+| P1.4 | Rules, fees & calendar admin | 2026-11-20 | `0bb969d` `ec23960` `179f9db` | self-checked: `make ci` green, 520+205 tests, e2e 23/23 (incl. `settings.spec.ts`), `migrate finance zero` reversible; reviewer session pending | Versioning engine (ADR-017), fee table + seed + lookup, rules/fees/calendar APIs and Settings screens, NID WARN/BLOCK switch, CSV calendar import |
 | P1.3 | Geo masters | 2026-11-20 | `75f0a63` `5de5174` `0efcfca` | self-checked: `make ci` green, 400+157 tests, e2e 22/22 (incl. `geo.spec.ts`), migrations reversible; reviewer session pending | 4 zones, 75 wards, routes/roads/slow areas (all SAMPLE), derived boundaries, scope validation, Settings → Geography; ADR-016 |
 | P1.2 | Identity & access (RBAC) | 2026-11-20 | `0197f73` `5a6e0b8` `8d94e60` | self-checked: `make ci` green, 312+131 tests, e2e E2 + full suite, migration reversible; reviewer session mandatory (prompt) and pending | 81 permissions, 11 roles, scoping, Keycloak-backed user admin; Bangla names need native review |
 | P1.1 | Core framework | 2026-11-20 | `6d79c81` `23f3bb6` `70981c3` | self-checked: `make ci` green, 192+93 tests, 3 new e2e, real MinIO check, migrations reversible; reviewer session pending | Rules/calendar/numbering/files/audit + Audit log page + FileUpload; ADR-014/015 |
