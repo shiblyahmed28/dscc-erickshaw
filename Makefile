@@ -11,13 +11,18 @@ endif
 DC := docker compose
 # Same project, all app profiles, so the BE/FE guards work whatever COMPOSE_PROFILES holds.
 DCA := docker compose --profile backend --profile frontend
+# Strict exec for the CI targets: unlike BE/FE below, these FAIL when the container is not running
+# (a gate must never pass because the stack is down).
+BEX := $(DCA) exec -T backend
+FEX := $(DCA) exec -T frontend
 # BE/FE run a command in the backend/frontend container when it is running; otherwise they
 # print a notice and succeed (until P0.2/P0.3 add the services). $(1)=phase, $(2)=command.
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
-	migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types
+	migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types \
+	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -36,10 +41,7 @@ ps: ## Service status incl. health
 logs: ## Tail logs: make logs s=<service> (all if omitted)
 	$(DC) logs -f --tail=100 $(s)
 
-config: ## Validate compose files (default and app profile)
-	$(DC) config -q
-	$(DC) --profile app config -q
-	@echo "compose config OK"
+config: compose-check ## Validate compose files for every profile (alias of compose-check)
 
 psql: ## psql into the app database
 	$(DC) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
@@ -91,19 +93,56 @@ seed-dev-users: ## Create the dev users in Keycloak and Django (DJANGO_DEBUG=tru
 	$(call BE,P0.4,python manage.py seed_dev_users)
 celery-ping: ## Ping the Celery worker
 	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
-test: test-be test-fe ## Backend + frontend unit tests
+test: test-be test-fe ## Backend + frontend unit tests (fast, no coverage gate)
 test-be: ## Backend tests (pytest)
-	$(call BE,P0.2,pytest -q)
+	$(BEX) pytest -q
 test-fe: ## Frontend unit tests (vitest)
-	$(call FE,P0.3,npm run test)
+	$(FEX) npm run test
 e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
 	$(DC) --profile e2e run --rm e2e
-lint: ## All linters + type checks
-	$(call BE,P0.2,sh -c 'ruff check . && ruff format --check . && mypy apps config')
-	$(call FE,P0.3,sh -c 'npm run lint && npm run format:check && npm run typecheck')
+lint: lint-be lint-fe ## All linters + type checks
 fmt: ## Auto-format
 	$(call BE,P0.2,sh -c 'ruff check --fix . && ruff format .')
 	$(call FE,P0.3,sh -c 'npm run lint:fix && npm run format')
+
+# ---- Quality gates: `make ci` runs exactly these, in the running containers ----
+wait-healthy: ## Wait until all services are healthy (WAIT_TIMEOUT seconds, default 300)
+	@bash infra/scripts/wait-healthy.sh
+lint-be: ## ruff check, ruff format --check, mypy
+	$(BEX) sh -c 'ruff check . && ruff format --check . && mypy apps config'
+lint-fe: ## eslint, prettier --check, tsc
+	$(FEX) sh -c 'npm run lint && npm run format:check && npm run typecheck'
+check-migrations: ## No missing migrations; Django system check
+	$(BEX) python manage.py makemigrations --check --dry-run
+	$(BEX) python manage.py check
+test-be-ci: ## Backend tests with the coverage gate (pyproject [tool.coverage.report] fail_under); writes backend/coverage.xml + htmlcov/
+	$(BEX) pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=html
+test-fe-ci: ## Frontend tests with the coverage thresholds (vitest.config.ts)
+	$(FEX) npm run coverage
+build-fe: ## Production build of the four frontend apps
+	$(FEX) npm run build
+compose-check: ## Validate docker-compose.yml for every profile
+	$(DC) config -q
+	$(DC) --profile app config -q
+	$(DC) --profile e2e config -q
+	@echo "compose config OK"
+hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint)
+	pre-commit run --all-files
+build-images: ## Build the backend, frontend and Keycloak images (MinIO's ~17 min source build is excluded)
+	$(DCA) build backend frontend keycloak
+audit: ## Dependency audit, report only (never fails; blocking scanners arrive in P7.1)
+	-docker run --rm -v "$(CURDIR)/backend/requirements:/r:ro" python:3.14-slim sh -c 'pip install -q pip-audit >/dev/null 2>&1 && pip-audit -r /r/prod.txt'
+	-$(FEX) npm audit --omit=dev --audit-level=high
+ci: ## The single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build
+	@$(MAKE) --no-print-directory wait-healthy
+	@$(MAKE) --no-print-directory hygiene
+	@$(MAKE) --no-print-directory lint
+	@$(MAKE) --no-print-directory check-migrations
+	@$(MAKE) --no-print-directory test-be-ci
+	@$(MAKE) --no-print-directory test-fe-ci
+	@$(MAKE) --no-print-directory build-fe
+	@echo "make ci: all gates passed"
+
 seed: ## Load masters (P1.1+)
 	$(call BE,P1.1,python manage.py seed)
 seed-demo: ## Load demo data (P5.5)

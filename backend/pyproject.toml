@@ -33,9 +33,18 @@ django_settings_module = "config.settings.test"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
-addopts = "--ds=config.settings.test --reuse-db --cov=apps --cov-report=term-missing:skip-covered"
+# Coverage is measured by `make test-be-ci` (adds --cov; the gate lives in [tool.coverage.report]).
+# Plain runs stay fast and may run a single file without tripping the gate.
+addopts = "--ds=config.settings.test --reuse-db"
 python_files = ["test_*.py"]
 testpaths = ["apps"]
 
 [tool.coverage.run]
-omit = ["*/migrations/*", "*/tests/*"]
+source = ["apps"]
+omit = ["*/migrations/*", "*/tests/*", "*/admin.py"]
+
+[tool.coverage.report]
+# CI gate (docs/TESTING.md): never lower without approval. Services/selectors need 90% (TESTING.md §1).
+fail_under = 80
+show_missing = true
+skip_covered = true
