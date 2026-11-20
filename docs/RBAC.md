@@ -11,7 +11,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 - A user may hold several roles; effective permissions = union of roles valid today.
 - Scope narrows *data*, not *features*: a permission held under `OP_ZONE=[Z3]` applies only to records in Zone গ.
 - Effective scope for a permission = union of the scopes of every role that grants it. `ALL` wins.
-- `/api/v1/iam/me/` returns `{user, permissions: [codes], scopes: {code: {type, ids}}}`; the frontend uses it for menus and buttons only — the API re-checks everything.
+- `/api/v1/iam/me/` returns the user plus `permissions: [codes]`, `scopes: {code: [{type, ids}]}` (narrowed grants, one entry per scope type) and `all_scope_codes` (codes held for all of DSCC); the frontend uses it for menus and buttons only — the API re-checks everything.
 
 ## 2. Permission kinds
 
@@ -39,6 +39,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Notifications | `notification.templates_manage`, `notification.log_view` |
 | Admin | `page.users`, `user.manage`, `user.reset_password`, `page.roles`, `role.manage`, `page.settings`, `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`, `settings.policies_manage`, `page.audit`, `audit.view` |
 | Assistant (P8) | `assistant.use` |
+| Files (P1.2) | `file.upload` |
 | Fleet masters & vehicles (P2.2) | `vehicle.manage`, `settings.fleet_masters_manage` |
 | Accidents (P6.3) | `accident.record` |
 | Data import (P7.4) | `data.import` |
@@ -46,6 +47,8 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Inter-CC sharing (P9.3) | `intercc.manage` |
 
 Default grants for these: `vehicle.manage` → officer, operator; `settings.fleet_masters_manage`, `data.import`, `intercc.manage`, `gps.manage_devices` → admin; `accident.record` → officer, enforcement_officer; `gps.view_live` → enforcement_officer, approver, auditor; `gps.view_tracks` → enforcement_officer (audited on use); `assistant.use` → all staff roles except operator (DSCC may change).
+
+`file.upload` is granted to every staff role except `auditor` (read-only). Role ranks as seeded: operator 10, officer 20, reviewer/inspector/enforcement_officer/tax_officer 30, traffic_countersigner 40, approver 50, auditor 0, admin 80, super_admin 90. The complete default grants of every role are in `apps/iam/registry.py` (`DEFAULT_ROLES`); `seed_roles` creates a role only if it does not exist (`--reset-defaults` re-applies).
 
 Adding a permission = add it to the registry + `seed_permissions` + this table + locale names.
 

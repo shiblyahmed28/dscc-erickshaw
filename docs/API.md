@@ -49,17 +49,21 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/core/calendar/` | R C U | working days | P1.4 |
 | `/core/audit-logs/` | R | staff only; filters `entity`, `entity_id`, `action`, `actor` (email contains or UUID), `date_from`, `date_to`; newest first | P1.1 |
 | `/core/audit-logs/{id}/` | R | detail with `before`/`after` (PII shown as `<redacted>`), `ip`, `user_agent` | P1.1 |
-| `/iam/me/` | GET | `{id, email, full_name_bn, full_name_en, user_type, preferred_language, preferred_theme, permissions: [], scopes: {}}` (permissions/scopes filled from P1.2) | P0.4 |
+| `/iam/me/` | GET | `{id, email, full_name_bn, full_name_en, user_type, preferred_language, preferred_theme, permissions: [codes], scopes: {code: [{type, ids}]}, all_scope_codes: [codes]}`. `scopes` lists only narrowed grants (one entry per scope type, ids sorted); codes held for all of DSCC are in `all_scope_codes`. Example: `{"permissions": ["page.dashboard","page.vehicles"], "scopes": {"page.vehicles": [{"type": "OP_ZONE", "ids": ["…"]}]}, "all_scope_codes": ["page.dashboard"]}` | P0.4 / P1.2 |
 | `/iam/me/preferences/` | PATCH | `preferred_language` (BN/EN), `preferred_theme` (DSCC/LIGHT/DARK); case-insensitive input | P0.4 |
-| `/iam/users/` | R C U | Keycloak-backed | P1.2 |
-| `/iam/users/{id}/reset-password/` | A | temp password | P1.2 |
-| `/iam/users/{id}/enable/` `/disable/` | A | | P1.2 |
-| `/iam/users/{id}/roles/` | R C U | assignments with scope | P1.2 |
-| `/iam/roles/` | R C U | custom roles | P1.2 |
-| `/iam/roles/{id}/permissions/` | GET PUT | matrix | P1.2 |
-| `/iam/permissions/` | R | catalogue | P1.2 |
-| `/iam/offices/` | R C U | | P1.3 |
-| `/iam/login-events/` | R | | P1.2 |
+| `/iam/users/` | GET POST | list (staff only; `search`, `role`, `office`, `is_active`; needs `page.users`); create (`user.manage`) with `roles[]` and `password_mode` `temporary` (response carries `temporary_password` once, `Cache-Control: no-store`) or `email_link` | P1.2 |
+| `/iam/users/{id}/` | GET PATCH | profile fields and `posting_office_id` (`user.manage`) | P1.2 |
+| `/iam/users/{id}/enable/` `/disable/` | POST | `disable` needs a `reason`; disabling revokes Keycloak sessions; 409 `SELF_DISABLE`, `LAST_ADMIN` | P1.2 |
+| `/iam/users/{id}/reset-password/` | POST | `{mode: temporary|email_link}` → `{temporary_password}` (once) (`user.reset_password`) | P1.2 |
+| `/iam/users/{id}/resend-setup/` | POST | emails the set-password / authenticator setup link → 204 (`user.reset_password`) | P1.2 |
+| `/iam/users/{id}/roles/` | GET POST | assignments `{role_id, scope_type, scope_ids, valid_from, valid_to}`; 422 `SCOPE_INVALID`, `VALIDITY_INVALID`; 409 `SUPER_ADMIN_ONLY` | P1.2 |
+| `/iam/users/{id}/roles/{assignment_id}/` | PATCH DELETE | `DELETE` ends the assignment (closes its period; history is kept); 409 `LAST_ADMIN`, `SELF_LOCKOUT` | P1.2 |
+| `/iam/roles/` | GET POST | list with `user_count` / `permission_count` (`page.roles`); create with optional `copy_from` and `permissions` (`role.manage`) | P1.2 |
+| `/iam/roles/{id}/` | GET PATCH DELETE | names, description, rank, `is_active`; delete only custom, never assigned roles (409 `ROLE_IN_USE`, `SYSTEM_ROLE_LOCKED`) | P1.2 |
+| `/iam/roles/{id}/permissions/` | GET PUT | PUT replaces the full list `{codes}` and returns `{codes, added, removed}`; `super_admin` is fixed (409) | P1.2 |
+| `/iam/permissions/` | GET | the active catalogue (`page.roles`) | P1.2 |
+| `/iam/offices/` | GET POST PATCH | list/retrieve `page.settings`; write `settings.geo_manage`; zone links come in P1.3 | P1.2 |
+| `/iam/login-events/` | GET | filters `user`, `email`, `result`, `date_from`, `date_to` (`audit.view`) | P1.2 |
 
 ### geo
 | Endpoint | Methods | Notes | Phase |

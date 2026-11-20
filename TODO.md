@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P1.2 — Identity & access (RBAC) (P1.1 Core framework done on `master`)
+**Current sub-phase:** P1.3 — Geo masters (P1.2 Identity & access done on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -59,19 +59,21 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Audit middleware + `audit.record()`; PII redaction; Audit log page; `FileUpload` component; `make seed` runs `seed_all`
 - Decision: `iam.User` is **not** moved onto `BaseModel` (it keeps `created_at`/`updated_at`); revisit only if P1.2 needs `created_by`.
 
-### [ ] P1.2 Identity & access (RBAC)
-- [ ] `iam_*` models (+ role rank); offices master (zone links in P1.3); `seed_permissions` from code registry; `seed_roles` (defaults in `docs/RBAC.md`)
-- [ ] User CRUD via Keycloak Admin API (create, disable, reset password, required actions)
-- [ ] Custom role builder + permission matrix UI (module × PAGE/ACTION/FIELD/REPORT)
-- [ ] Role assignment with scope (ALL/zone/ward/office) and validity dates
-- [ ] `HasPermission` DRF permission, `ScopedQuerySetMixin`, `/api/v1/me/` (permissions + scopes)
-- [ ] Frontend `<Can>`, route guards, menu built from permissions; login history page
+### [x] P1.2 Identity & access (RBAC)
+- [x] `iam_*` models (+ role rank); offices master (zone links in P1.3); `seed_permissions` from code registry (81 codes); `seed_roles` (11 system roles; `--reset-defaults`); `seed_offices`
+- [x] User create / update / enable / disable / reset password / resend setup via the Keycloak Admin API (compensation on failure)
+- [x] Custom role builder + permission matrix UI (copy-from, diff before save)
+- [x] Role assignment with scope and validity dates (ending an assignment closes its period; nothing is deleted)
+- [x] `HasPermission` (fail closed), `ScopedQuerySetMixin`, `scope_queryset`, `/api/v1/iam/me/` (permissions + scopes)
+- [x] Frontend `useAccess`, `<Can>`, `RequirePermission`, permission-filtered menu; Users, Roles, Offices, Login history pages
+- [x] E2E journey E2 (`e2e/rbac.spec.ts`)
+- Decisions: `file.upload` added to the catalogue (not for `auditor`); `/me/` scopes are a list per code; offices list needs `page.settings`, writes `settings.geo_manage`; login events need `audit.view`; one migration `iam/0003_rbac_models`.
 
 ### [ ] P1.3 Geo masters
 - [ ] `geo_op_zone` (4 zones, colours, area codes, quota), `geo_admin_zone`, `geo_ward` (75)
 - [ ] Sample geography (`generate_sample_wards`, marked SAMPLE) + importers for official/OSM boundaries; admin UI for zone colour (contrast check)/quota and ward→zone mapping; zone boundary derived from wards
 - [ ] Routes, restricted roads, slow areas (CRUD + GeoJSON endpoints)
-- [ ] Office ↔ zone links; RBAC zone/ward scope validation; `BaseMap` + layers
+- [ ] Office ↔ zone links (offices master itself was built in P1.2); RBAC zone/ward scope validation (`apps/iam/scoping.validate_ids`, `TODO(P1.3)`) and the zone/ward pickers in the user form; `BaseMap` + layers
 
 ### [ ] P1.4 Rules, fees & calendar admin
 - [ ] `finance_fee_type` + `seed_fees` (Schedule II + form fee) + `get_fee()` lookup
@@ -273,3 +275,4 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [ ] Official copy of S.R.O. 392-Law/2026
 - [ ] Data retention periods; hostnames, TLS certificates, backup storage, production SMTP; existing offline registration records for import
 - **P1.1 follow-ups:** (a) `FILE_PURPOSE` access is staff-only upload; citizen uploads (P3.x) need a per-purpose rule. (b) Audit write-failure alerting and DB grants: P7.1. (c) Moveable 2026 holidays (Eid etc.) must be added by the human or via P1.4. (d) Audit list endpoint has no `ordering`/search params beyond the filters. (e) The dev DB holds one `minio-check.pdf` test file from verification.
+- **P1.2 follow-ups:** (a) `validate_ids` accepts any ids until P1.3 adds zones/wards/offices checks; zone/ward pickers in `AssignmentEditor` are disabled until then. (b) The offices list needs `page.settings`, so a custom role with `user.manage` but without `page.settings` cannot pick an office in the user form (consider a lightweight options endpoint). (c) Auth events (login, account linking) are still not audited with `audit.record`. (d) Citizen uploads need their own `file.upload` rule (P3.x). (e) E2E leaves a disabled test user and a custom role per run in the dev database. (f) Keycloak: the user wants to review disabling it for dev (planned later); P1.2 keeps it.

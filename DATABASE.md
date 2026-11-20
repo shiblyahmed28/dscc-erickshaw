@@ -122,16 +122,16 @@ The ORM refuses update/delete (`AppendOnlyError`; the queryset blocks `update`, 
 | last_login | timestamptz NULL | |
 
 ### iam_office
-`name_bn/en`, `office_type` (HQ/ZONAL/WARD/COUNTER/INSPECTION), `op_zone_id NULL` and `admin_zone_id NULL` (added in P1.3), `address_bn/en`, `phone`, `is_active`.
+`code varchar(30) UNIQUE`, `name_bn/en`, `office_type` (HQ/ZONAL/WARD/COUNTER/INSPECTION), `is_sample`, `op_zone_id NULL` and `admin_zone_id NULL` (added in P1.3), `address_bn/en`, `phone`, `is_active`.
 
 ### iam_role
 `code varchar(50) UNIQUE` (snake_case), `name_bn/en`, `description`, `rank smallint` (seniority for escalation; RBAC.md §5), `is_system bool` (system roles: cannot delete or rename code), `is_active`.
 
 ### iam_permission (seeded from code; read-only in UI)
-`code varchar(80) UNIQUE` (e.g. `registration.approve`), `module varchar(40)`, `kind` (PAGE/ACTION/FIELD/REPORT), `name_bn/en`, `description`, `is_active` (false when removed from the code registry; never deleted). Catalogue in `docs/RBAC.md`.
+`code varchar(80) UNIQUE` (e.g. `registration.approve_final`), `module varchar(40)`, `kind` (PAGE/ACTION/FIELD/REPORT), `name_bn/en`, `description`, `is_active` (false when removed from the code registry; never deleted). Catalogue in `docs/RBAC.md`.
 
 ### iam_role_permission
-`role_id`, `permission_id`, UNIQUE(role_id, permission_id).
+`role_id`, `permission_id`, UNIQUE(role_id, permission_id). Models inherit `BaseModel`; `iam_role` also has `description_bn/en`.
 
 ### iam_user_role
 | Column | Type | Notes |
@@ -142,6 +142,8 @@ The ORM refuses update/delete (`AppendOnlyError`; the queryset blocks `update`, 
 | scope_ids | uuid[] | empty when ALL |
 | valid_from, valid_to | date, date NULL | acting/temporary roles |
 | granted_by_id | FK iam_user | |
+
+Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid_to >= valid_from`. Assignments are never deleted: ending one sets `valid_to` to yesterday. Zone, ward and office ids are not foreign keys (validated by `scoping.validate_ids`, completed in P1.3).
 
 ### iam_login_event
 `user_id NULL`, `at`, `ip`, `user_agent`, `result` (SUCCESS/FAILURE/LOCKED/MFA_FAILED), `source` (KEYCLOAK_EVENT/API), `kc_event_id varchar(64) UNIQUE NULL` (P0.4: Keycloak events have no id of their own, so this is a SHA-256 fingerprint of time, type, user, client, IP and details; it makes the minute-by-minute sync idempotent). Indexes `(user_id, at)`, `(at)`. `user_agent` stays blank for Keycloak events (not provided).

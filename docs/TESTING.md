@@ -27,7 +27,7 @@ Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend
 | ID | Journey | From |
 | --- | --- | --- |
 | E1 | Staff login with TOTP; language + theme switch persist | P0.4 |
-| E2 | Admin creates custom role + user; user sees restricted menu | P1.2 |
+| E2 | Admin creates custom role + user; user sees restricted menu (`e2e/rbac.spec.ts`: also disable/enable, last-admin guard, audit) | P1.2 |
 | E3 | Operator assisted entry → counter application | P2.3 |
 | E4 | Citizen email-OTP login → NEW application → submit | P3.1 |
 | E5 | Full approval chain → plate/QR/Blue Book issued | P3.4 |
@@ -66,3 +66,6 @@ Each sub-phase in `docs/WORKPLAN.md` has a **Done when** check. The agent perfor
 - [ ] Tests meaningful (would fail without the code)
 - [ ] bn + en strings present; numbers formatted via helpers
 - [ ] Docs updated
+
+### E2E users that need the Keycloak first-login screens
+`e2e/rbac.spec.ts` creates a user through the UI, so the new account really goes through Keycloak's required actions. The spec handles the screens in whichever order Keycloak shows them (authenticator enrolment and password change) and generates the TOTP code with `totp()` from the secret shown for manual entry. If those screens become flaky, create the user and clear its required actions with the Keycloak admin API (`helpers.ts`) instead. The test leaves a disabled Django user and a custom role in the dev database and deletes the Keycloak user.

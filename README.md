@@ -55,8 +55,9 @@ The whole system is deployed from `docker-compose.yml`. The first `make up` **bu
 
 | User | Portal | How it signs in |
 | --- | --- | --- |
-| `admin@dscc.local` (Django superuser), `officer@dscc.local` | `/officer/`, `/field/` | password = `DEV_SEED_PASSWORD` from `.env`, then **TOTP**: at the first login Keycloak shows a QR code; scan it with an authenticator app (Google Authenticator, Aegis, FreeOTP) and enter the code |
-| `e2e.officer@dscc.local` | `/officer/` | same password, **no TOTP** (realm role `mfa-exempt-e2e`: dev/test only; used by `make e2e`) |
+| `admin@dscc.local` (Django superuser), `officer@dscc.local` | `/officer/`, `/field/` | password = `DEV_SEED_PASSWORD` from `.env`, then **TOTP**: (app roles: `admin@` = `super_admin`, `officer@` = `officer` for the head office) at the first login Keycloak shows a QR code; scan it with an authenticator app (Google Authenticator, Aegis, FreeOTP) and enter the code |
+| `e2e.officer@dscc.local` | `/officer/` | same password, **no TOTP** (realm role `mfa-exempt-e2e`: dev/test only; used by `make e2e`); app role `admin` |
+| `operator@dscc.local` | `/officer/` | same password and TOTP; app role `operator` limited to the head office |
 | `citizen@example.com` or anyone who registers at `/citizen/` | `/citizen/` | email address, then a **6-digit code sent by email** (no password). In dev, open Mailpit at http://localhost:8025 |
 
 Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). After five wrong passwords an account is locked for 15 minutes.

@@ -13,6 +13,25 @@ Entry template:
 ### Known gaps
 ```
 
+## [P1.2] — 2026-11-20 — Identity & access (RBAC)
+### Added
+- Permission catalogue in code (`apps/iam/registry.py`, 81 codes: 17 PAGE · 58 ACTION · 2 FIELD · 4 REPORT) and 11 default staff roles; `seed_permissions`, `seed_roles` (`--reset-defaults`), `seed_offices`; `make seed` runs them.
+- Models `Office`, `Role`, `Permission`, `RolePermission`, `UserRole` (scope + validity, check constraints), `User.posting_office`.
+- `effective_access` (union of roles valid today, ALL dominates, `super_admin` = everything; 60 s cache with per-user/global versions), `HasPermission` (fail closed), `ScopedQuerySetMixin` / `scope_queryset`; `/iam/me/` now returns permissions and scopes.
+- Keycloak-backed user administration (create with temporary password or emailed link, update, enable/disable with session revoke, reset password, resend setup) with guard rails (last admin, self-disable, self-lockout, super_admin grants) and compensation on partial failure.
+- API: users, user roles, roles, role permissions, permission catalogue, offices, login events (`docs/API.md`).
+- Frontend: `useAccess`, `<Can>`, `RequirePermission`, permission-filtered menu, Users / Roles (permission matrix with diff) / Offices / Login history pages, bn+en `iam` namespace; generated `schema.d.ts`.
+- E2E journey E2; test-only scoping app `apps/core/testing`; `grant` test fixture.
+### Changed
+- Audit, file upload and file download endpoints use `audit.view`, `file.upload` and `page.audit` instead of `IsStaffUser`; `HasPermission` lives in `apps/core/permissions.py` and `iam` registers its checker at start-up (core never imports iam).
+- `apps/iam/services` is a package. Dev users get roles from `seed_dev_users`; new `operator@dscc.local`.
+### Database (migrations: iam/0003_rbac_models)
+- Office, role, permission, role-permission, user-role tables, `iam_user.posting_office_id`. Reversible.
+### Docs
+- RBAC, API, DATABASE §4, TESTING, README, TODO, STATUS.
+### Known gaps
+- Zone/ward/office ids are not validated until P1.3; auth events are not audited yet.
+
 ## [P1.1] — 2026-11-20 — Core framework
 ### Added
 - `apps.core`: `BaseModel`/`MasterModel` (`stamp(actor)`), `BusinessRuleError` and `ConflictError` with the `business_rule`/`conflict` envelope types, bilingual message catalogue with Bangla digits.
