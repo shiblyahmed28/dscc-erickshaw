@@ -131,7 +131,7 @@ P0.1 ──► P0.2 ─┐
 | P0.2 Backend skeleton | `p0.2-backend-skeleton` | Sonnet | `/api/v1/health/` all ok; `/admin/` login; `make test-be` |
 | P0.3 Frontend shell | `p0.3-frontend-shell` | Sonnet | Compare `/officer/` with the mockup in all 3 themes and both languages, at desktop and phone width |
 | P0.4 Keycloak & auth | `p0.4-keycloak-auth` | **Opus if available**, else Sonnet (most complex in Phase 0) | Enrol TOTP with an authenticator app; citizen register + email code (Mailpit and Gmail); logout; lockout |
-| P0.5 CI | `p0.5-ci` | Sonnet / any | Push to GitHub, all checks green on master; run the e2e workflow once |
+| P0.5 Quality gates | `master` (no branch) | Sonnet / any | `make ci` green; a temporary failing test makes it red; protect `master` on GitHub (README "Repository settings"). GitHub Actions comes in Phase 10 |
 
 ### 6.2 Order
 
@@ -162,6 +162,7 @@ commit as in its "Commit plan", and give me the report in the CLAUDE.md format.
 | P0.3 | `P0.3-frontend-shell.md` |
 | P0.4 | `P0.4-keycloak-auth.md` |
 | P0.5 | `P0.5-ci-quality-gates.md` |
+| P10.1 | `P10.1-github-actions-ci.md` (Phase 10, later) |
 
 ### 6.4 Splitting each prompt for free models
 
@@ -189,7 +190,7 @@ Before asking for the Phase 1 prompts, confirm:
 - [ ] `make nuke && make up && make migrate && make seed-dev-users && make smoke` works from scratch
 - [ ] Staff login with TOTP and citizen login with email code both work; logout works
 - [ ] Officer Portal shell matches the mockup in 3 themes × 2 languages
-- [ ] `make ci` green locally; GitHub checks green on `master`
+- [ ] `make ci` green locally (GitHub checks come with Phase 10)
 - [ ] `TODO.md` shows P0.1–P0.5 ticked; `CHANGELOG.md` has 5 entries; ADR-001 has real versions
 
 Then send the agent reports (or a summary of deviations) back in this chat and ask for the Phase 1 prompts.
@@ -770,5 +771,6 @@ Kickoff: §6.3 with
 | 7 Production readiness | P7.1–P7.4 | **M2 pilot** |
 | 8 AI assistant | P8.1–P8.3 (+ 200 bn/en questions) | **M3 smart** |
 | 9 Integrations | P9.1–P9.3 (GPS optional; no EC/BRTA) | **M4 connected** |
+| 10 CI/CD | P10.1 (GitHub Actions; start when you decide, ideally after M1) | **M5 automated** |
 
-40 prompts in total. Run them in the order of each phase runbook; after every sub-phase commit, update `TODO.md` and keep the review habit.
+41 prompts in total (P0.1–P9.3 plus P10.1). Run them in the order of each phase runbook; after every sub-phase commit, update `TODO.md` and keep the review habit.

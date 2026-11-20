@@ -35,6 +35,23 @@ Entry template:
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 
+## [P0.5] — 2026-11-20 — Quality gates (local CI)
+### Added
+- **`make ci`**, the single local gate: `wait-healthy` → `hygiene` (pre-commit incl. gitleaks + Compose validation for every profile) → `lint` → `check-migrations` → `test-be-ci` → `test-fe-ci` → `build-fe`, built from individual targets (`lint-be`, `lint-fe`, `compose-check`, …); runs inside the Compose containers and **fails when a container is down** (no false green).
+- `infra/scripts/wait-healthy.sh` / `make wait-healthy`; `make build-images` (backend, frontend, Keycloak); `make audit` (pip-audit + npm audit, report only until P7.1).
+- **Coverage gates:** backend `fail_under = 80` (`pyproject.toml`; 94.9% now; XML + HTML reports), frontend `src/shared` 60% lines/statements (`vitest.config.ts`; 66.5% now).
+- Phase 10 (GitHub Actions CI/CD): `docs/prompts/P10.1-github-actions-ci.md`, TODO/WORKPLAN/playbook/how-to entries; **ADR-029**; README "Repository settings" (protect `master`).
+### Changed
+- **GitHub Actions is not part of Phase 0** (project lead's decision): workflows, Dependabot, PR template, badge and `actionlint` moved to P10.1. Sub-phase total is now 41 (11 phases).
+- `make test-be` is plain `pytest -q` (coverage only in `make test-be-ci`); `make lint`/`make test` use the strict targets; `make config` is an alias of `make compose-check` (also validates the `e2e` profile).
+- `AGENTS.md` §4 and `CLAUDE.md`: `make ci` is the local gate; reports state the finished sub-phase, next work and next sub-phase.
+### Docs
+- P0.5 prompt rewritten for the local gate; `docs/TESTING.md` §4; `docs/PROJECT_STRUCTURE.md`; notes in P7.1/P7.3 that workflows come in P10.1.
+### Known gaps
+- Nothing is verified remotely until Phase 10; run `make ci` before every commit.
+- `make ci` needs the stack up (`make up`); e2e stays separate (`make e2e`, needs `make seed-dev-users` and Keycloak on Mailpit).
+- Gates demonstrated locally: a temporary failing test turned `make ci` red; a skipped suite tripped the backend coverage gate (20.8% < 80%); the frontend gate failed at a temporary 95% threshold; a stopped worker made `wait-healthy` fail.
+
 ## [P0.4] — 2026-11-20 — Keycloak & authentication
 ### Added
 - **Keycloak image** (`infra/keycloak/Dockerfile`): Keycloak 26.8.2 + email-OTP provider `26.7.2-KC26.8.2` (SHA-1 checked against Maven Central) + the `dscc` login/email theme (bn/en, DSCC colours, bundled Hind Siliguri, localized lockout and code-email texts).

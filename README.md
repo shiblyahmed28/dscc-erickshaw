@@ -24,7 +24,7 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 | Backend | Python 3.14, Django 5.2 LTS, Django REST Framework, GeoDjango, drf-spectacular, Celery |
 | Auth | Keycloak 26 (OIDC, Authorization Code + PKCE) |
 | Data | PostgreSQL 16 + PostGIS 3, Redis 7, MinIO (S3 API) |
-| Infra | Docker Compose, Nginx, Mailpit (dev mail), GitHub Actions |
+| Infra | Docker Compose, Nginx, Mailpit (dev mail); GitHub Actions CI/CD is planned for Phase 10 (until then `make ci` is the quality gate) |
 
 Exact versions are pinned in `backend/requirements/*.txt` and `frontend/package-lock.json` during Phase 0.1.
 
@@ -113,12 +113,26 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make test` | Backend + frontend unit tests |
 | `make test-be` / `make test-fe` / `make e2e` | One suite (`e2e` runs Playwright in Docker against Nginx) |
 | `make lint` | ruff, mypy, eslint, tsc, prettier --check |
+| `make ci` | **The local quality gate:** stack healthy → hygiene (pre-commit, gitleaks, Compose validation) → lint → migration check → backend tests (coverage ≥ 80%) → frontend tests (`src/shared` ≥ 60%) → production build. Run it before every commit; the stack must be up (`make up`) |
+| `make wait-healthy`, `make hygiene`, `make lint-be`/`lint-fe`, `make check-migrations`, `make test-be-ci`/`test-fe-ci`, `make build-fe`, `make compose-check` | The individual `make ci` stages |
+| `make build-images`, `make audit` | Build the backend/frontend/Keycloak images; dependency audit (report only until P7.1) |
 | `make fmt` | Auto-format both sides |
 | `make api-types` | Regenerate `frontend/src/shared/api/schema.d.ts` from OpenAPI |
 | `make seed` / `make seed-demo` | Load masters / demo data |
 | `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
 | `make seed-dev-users` | Dev users in Keycloak and Django (`DJANGO_DEBUG=true` only) |
 | `make backup` | `pg_dump` to `./backups/` |
+
+## Repository settings (GitHub, one-time, by the repository owner)
+
+Work is committed directly to `master` (no branches or pull requests), so the only protection needed is against accidents. In GitHub: **Settings → Branches → Add branch ruleset** (or **Add classic branch protection rule**), target branch `master`:
+
+1. Enable **Restrict deletions** (block deleting `master`).
+2. Enable **Block force pushes** (no history rewriting).
+3. Leave **Require a pull request before merging** and **Require status checks** *off* for now.
+4. Under **Settings → General**, make sure the default branch is `master`.
+
+Checks run locally with `make ci` before each commit. Automated checks on GitHub (GitHub Actions, Dependabot, pull-request template, status badge) are planned as **Phase 10** (`docs/prompts/P10.1-github-actions-ci.md`, ADR-029); when they exist, the "Require status checks" option can be switched on.
 
 ## Configuration
 

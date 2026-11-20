@@ -34,7 +34,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 ## 4. Definition of done (all must be true)
 
 - [ ] Scope of the sub-phase complete; nothing outside it changed without saying so.
-- [ ] `make lint` clean (ruff, mypy, eslint, tsc, prettier).
+- [ ] `make ci` green (the single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build). `make lint` alone must be clean as well (ruff, mypy, eslint, tsc, prettier). CI on GitHub arrives in Phase 10 (ADR-029); until then this is the gate.
 - [ ] `make test` green; new code has tests; no skipped tests without a `TODO(Pn.m)` reason.
 - [ ] Migrations created, applied, and reversible (`migrate <app> <prev>` works).
 - [ ] Every new UI string exists in both `bn` and `en` locale files.
@@ -102,11 +102,12 @@ Sessions are cleared often; these two files are the project's memory.
 - **End of a phase:** set the phase row to done with its tag.
 - **Every final report starts with:**
   ```
-  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · overall <x>/40)
+  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · overall <x>/41)
   ➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>)
   📋 Next to-do: 1) … 2) … 3) …
   ⚠️ Needs you: … (human checks, inputs from DSCC)
   ```
+  The report must say plainly **which sub-phase was just finished, what the next work is and which sub-phase comes next** (the first three lines above), so the human never has to ask.
 
 ## 10. Multi-agent use
 

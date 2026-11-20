@@ -160,7 +160,7 @@ Run them strictly top to bottom. "Needs done" = committed on `master` with Verif
 
 ### Phase 0 — Foundation
 
-Goal: running stack, login (staff TOTP, citizen email code), bilingual themed shells, CI. **Exit:** `HOW_TO_USE.md` §6.6, then tag `phase-0`.
+Goal: running stack, login (staff TOTP, citizen email code), bilingual themed shells, local quality gate `make ci` (GitHub Actions is Phase 10). **Exit:** `HOW_TO_USE.md` §6.6, then tag `phase-0`.
 
 #### 1. P0.1 — Repository & Docker stack
 
@@ -246,24 +246,24 @@ make test && make e2e && make smoke
 
 In Messages 1–5 use `P0.4`. Commit footer `Refs: P0.4`.
 
-#### 5. P0.5 — CI & quality gates
+#### 5. P0.5 — Quality gates (local CI)
 
 | | |
 | --- | --- |
 | Prompt file | `docs/prompts/P0.5-ci-quality-gates.md` |
 | Model | Sonnet |
 | Needs done | P0.2–P0.4 |
-| Extra instruction | Local `make ci` must run the same checks as GitHub Actions. Never lower a coverage gate. |
-| Say no to | Workflows that call different commands than the Makefile; unpinned third-party actions. |
-| You check | Push `master` to GitHub and see all checks green; block force pushes on `master` (README instructions). |
+| Extra instruction | `make ci` is the single local gate, built from Makefile targets that a future GitHub workflow (Phase 10) will call unchanged. Never lower a coverage gate. GitHub Actions is **not** part of P0.5 (ADR-029). |
+| Say no to | Gates that pass when a container is down; lowering a threshold to get green; adding workflows now. |
+| You check | `make ci` is green; a temporary failing test makes it red; README "Repository settings" steps for protecting `master`. |
 
 ```bash
 # commands you can run yourself after Message 3
 make ci
-docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest
+make audit
 ```
 
-In Messages 1–5 use `P0.5`. Commit footer `Refs: P0.5`.
+In Messages 1–5 use `P0.5`. Commit footer `Refs: P0.5`. After the commit and the phase exit check: `git tag -a phase-0 -m "Phase 0 complete"`.
 
 
 ### Phase 1 — Core framework & masters
@@ -966,6 +966,30 @@ docker compose exec backend python manage.py gps_simulate --scenario leave_zone 
 ```
 
 In Messages 1–5 use `P9.2`. Commit footer `Refs: P9.2`.
+
+
+### Phase 10 — CI/CD with GitHub Actions (planned; start when you decide)
+
+Goal: run the same Makefile gates automatically on GitHub. **Exit:** all workflow checks green on `master`, e2e workflow run once.
+
+#### 41. P10.1 — GitHub Actions CI/CD
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/P10.1-github-actions-ci.md` |
+| Model | Sonnet |
+| Needs done | P0.5 (the local `make ci` gate); ideally after M1 |
+| Extra instruction | Workflows call Makefile targets only; pin every third-party action to a commit SHA; never lower a coverage gate. |
+| Say no to | Workflow steps that run commands the Makefile does not; unpinned actions; creating pull requests from the agent (work stays on `master`). |
+| You check | Push `master` and see `hygiene`, `backend`, `frontend`, `audit`, `images` green; trigger `e2e.yml` once; confirm branch protection settings. |
+
+```bash
+# commands you can run yourself after Message 3
+make ci
+docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest
+```
+
+In Messages 1–5 use `P10.1`. Commit footer `Refs: P10.1`.
 
 
 ---

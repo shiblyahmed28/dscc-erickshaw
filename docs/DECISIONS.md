@@ -27,6 +27,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-026 | GPS optional; Traccar as protocol gateway | To be written in P9.1 |
 | ADR-027 | GPS evidence is reviewable, never an automatic penalty | To be written in P9.2 |
 | ADR-028 | Inter-CC exchange: shared exchange hash + signed files before API; no EC/BRTA | To be written in P9.3 |
+| ADR-029 | CI is local until Phase 10; `make ci` is the single gate | Accepted |
 
 ---
 
@@ -96,3 +97,6 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 ### ADR-018 Python 3.14 as the project runtime
 **Context:** ADR-001, `AGENTS.md` §6 and the prompts specify Python 3.12. On 2026-11-20 the project lead decided to build on Python 3.14.7, the default on the development machine. **Decision:** the backend targets Python 3.14 (Docker base image, ruff `target-version`, mypy `python_version`, CI interpreter). **Consequences:** at P0.2 every pinned dependency (Django 5.2 LTS, psycopg, GDAL/GeoDjango bindings, WeasyPrint, Celery, django-stubs, PyJWT, etc.) must be verified to install and pass tests on 3.14; any that do not are reported before choosing a workaround or falling back to 3.13/3.12 (which would supersede this ADR). **Verified in P0.2:** every pinned package installs and the backend test suite passes on Python 3.14.10; `AGENTS.md` §6 and the README now say 3.14. Known caveat: Debian bookworm ships GDAL 3.6.2, so Django check `gis.W001` is silenced (revisit in P7.1 or move to a newer base image).
+
+### ADR-029 CI is local until Phase 10; `make ci` is the single gate
+**Context:** the original plan put GitHub Actions in P0.5. On 2026-11-20 the project lead decided not to implement CI on GitHub in Phase 0 and to add it later as **Phase 10 (P10.1)**. **Decision:** P0.5 delivers the local gate `make ci` (stack health, hygiene incl. gitleaks and Compose validation, lint and type-check, migration check, backend tests with an 80% coverage gate, frontend tests with a 60% `src/shared` gate, production build) built from small Makefile targets (`wait-healthy`, `hygiene`, `lint-be`, `lint-fe`, `check-migrations`, `test-be-ci`, `test-fe-ci`, `build-fe`, `build-images`, `audit`, `compose-check`). The CI targets exec strictly (they fail when a container is down). Workflows, Dependabot, the PR template and the badge move to P10.1, which must call only these targets, pin third-party actions to a commit SHA and never lower a gate. **Consequences:** until Phase 10 nothing is verified remotely, so `make ci` must be green before every commit; branch protection for `master` (block force pushes and deletion) is documented in the README and set by the human.

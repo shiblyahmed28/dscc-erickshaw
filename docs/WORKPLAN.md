@@ -1,6 +1,6 @@
 # WORKPLAN.md — phases, sub-phases and workflow
 
-The build has **10 phases (P0–P9)** and **40 sub-phases**. Each sub-phase is sized for one focused AI-coding session (sometimes two) and ends with a verifiable "done when" check. `TODO.md` tracks status; this file holds the detail.
+The build has **11 phases (P0–P10)** and **41 sub-phases**. Each sub-phase is sized for one focused AI-coding session (sometimes two) and ends with a verifiable "done when" check. `TODO.md` tracks status; this file holds the detail.
 
 ## 1. Milestones
 
@@ -11,6 +11,7 @@ The build has **10 phases (P0–P9)** and **40 sub-phases**. Each sub-phase is s
 | **M2 Pilot** | P6.2–P6.3, P7 | Enforcement, complaints, hardened, deployed on DSCC servers, UAT signed |
 | **M3 Smart** | P8 | Natural-language assistant (bn/en) |
 | **M4 Connected** | P9 | NID ownership summary + DNCC data sharing; GPS if DSCC adopts it (EC and BRTA not in scope) |
+| **M5 Automated** | P10 | The local `make ci` gate runs automatically on GitHub (Actions); started when the human decides |
 
 ## 2. Dependency map
 
@@ -28,6 +29,7 @@ P3.x + P4.x → P5.1 ┬→ P5.2 ┐
 P3.4 → P6.1   (can run in parallel with P5)
 P5.x + P6.1 → [M1 demo] → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → [M2 pilot] → P8.1 → P8.2 → P8.3 → [M3]
 P7.x → P9.3 (NID ownership, DNCC sharing)        P7.x → P9.1 → P9.2 (only if GPS is adopted) → [M4]
+P0.5 → P10.1 (GitHub Actions; independent of the product phases, start when you decide; ideally after M1)
 ```
 
 Safe parallel pairs for two agents: (P0.2 ‖ P0.3), (P2.3 ‖ P2.4 after P2.2), (P3.6 ‖ P4.1), (P5.3 ‖ P5.4), (P6.1 ‖ P5.x).
@@ -60,7 +62,7 @@ Legend — **Deps**: must be done (committed on `master`) first. **Done when**: 
 | P0.2 Backend skeleton | `config/settings/*`, 12 empty apps registered, DRF defaults (pagination, error handler, auth placeholder), spectacular, Celery app + sample task, health endpoint checking db/redis/s3/keycloak, logging (JSON) | P0.1 | `/api/docs/` lists health; `celery inspect ping` ok | health endpoint test; settings import test |
 | P0.3 Frontend shell | Vite multi-entry (officer, citizen, field, verify); Tailwind + shadcn; theme tokens + footer switch (DSCC/Light/Dark, persisted); i18n bn/en with Bangla digits; Officer layout (sidebar, header, language switch), Citizen layout; router; 403/404 | P0.1 | Switch language and theme on every entry point; reload keeps choice | formatter tests (digits, money lakh/crore, dates); layout render test |
 | P0.4 Keycloak & auth | Realm export (clients, roles placeholder, flows); staff TOTP required; citizen email + one-time code flow (ADR-013); realm SMTP = Gmail or Mailpit by env; backend JWT auth class; user auto-provision/link by `sub`; frontend OIDC with PKCE + silent refresh; logout; Keycloak event listener → login events | P0.2, P0.3 | Staff login forces TOTP enrolment; citizen logs in with the emailed code (Mailpit in dev; real inbox when `EMAIL_MODE=gmail`); `/api/v1/me/` returns user | JWT auth tests (valid, expired, wrong audience, unknown sub); e2e login smoke |
-| P0.5 CI | GitHub Actions jobs: backend (ruff, mypy, pytest with PostGIS service), frontend (eslint, tsc, vitest, build), docker build; coverage artefacts | P0.2–P0.4 | PR shows all checks green | CI itself |
+| P0.5 Quality gates | Local gate `make ci`: stack health, hygiene (pre-commit + gitleaks + Compose validation), lint/type-check, migration check, backend tests with an 80% coverage gate, frontend tests with a 60% `src/shared` gate, production build; supporting Makefile targets; report-only `make audit`; ADR-029. **GitHub Actions moved to P10.1** | P0.2–P0.4 | `make ci` green; a temporary failing test makes it red | the gates themselves (demonstrated locally) |
 
 ### Phase 1 — Core framework & masters
 
@@ -142,9 +144,15 @@ Legend — **Deps**: must be done (committed on `master`) first. **Done when**: 
 | P9.2 Geofencing & live map (optional) | Debounced geofence events, alerts, violation drafts, live layer, track replay | Leave-zone scenario → one event, alerts, red dot; no auto-penalty |
 | P9.3 NID ownership & DNCC sharing | Single ownership summary service, Owner profile card, counter check page, signed file exchange (hash + count), API behind flags | Same count everywhere; tampered DNCC file rejected; no EC/BRTA calls |
 
+### Phase 10 — CI/CD with GitHub Actions (start when the human decides)
+
+| ID | Scope | Done when |
+| --- | --- | --- |
+| P10.1 GitHub Actions | `ci.yml` (hygiene, backend, frontend, audit, images), `e2e.yml` (nightly/on demand), Dependabot, PR template, badge; **workflows call Makefile targets only**, third-party actions pinned to commit SHAs | `master` pushes run all jobs green; `e2e.yml` green with artefacts; same targets as local `make ci` |
+
 ## 5. Estimation guide
 
-Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 review). M1 = 28 sub-phases; all phases = 40. Plan human review time for every sub-phase; it is the real bottleneck.
+Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 review). M1 = 28 sub-phases; all phases = 41. Plan human review time for every sub-phase; it is the real bottleneck.
 
 ## 6. M1 demo script (P5.5 acceptance)
 

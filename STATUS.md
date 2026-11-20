@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 0 — Foundation |
-| Last completed sub-phase | P0.4 — Keycloak & authentication (2026-11-20) |
+| Current phase | Phase 0 — Foundation: complete (milestone M0), tagged `phase-0`. Phase 1 next |
+| Last completed sub-phase | P0.5 — Quality gates / local CI (2026-11-20) |
 | In progress | — |
-| **Next sub-phase** | P0.5 — CI & quality gates (`docs/prompts/P0.5-ci-quality-gates.md`) |
-| Progress | 4 / 40 sub-phases · Phase 0: 4 / 5 · Milestone M1 (demo) needs 28 |
-| Git | branch `master` (only branch) · P0.4 commits `c23c997` (keycloak) + `1b30598` (backend) + `bf9dd75` (frontend) + `30380cb` (docs), pushed · last tag — |
-| `make ci` on last commit | n/a: target arrives in P0.5. P0.4 gate: `make lint` ✅, `make test` ✅ (82 backend + 58 frontend), `make e2e` ✅ (17), `make smoke` ✅ (P0.1–P0.4, Keycloak on Mailpit), `pre-commit` ✅ |
+| **Next sub-phase** | P1.1 — Core framework (`docs/prompts/P1.1-core-framework.md`) |
+| Progress | 5 / 41 sub-phases · Phase 0: 5 / 5 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| Git | branch `master` (only branch) · P0.5 commits: see `git log` (Refs: P0.5) · tag `phase-0` · pushed |
+| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 82 tests at 94.9% ≥ 80%, frontend 58 tests with `src/shared` 66.5% ≥ 60%, build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. P0.5 — CI (GitHub Actions) + quality gates: backend (ruff, mypy, pytest on a PostGIS service), frontend (eslint, prettier, tsc, vitest, build), image builds, coverage thresholds, `make ci`; cache the MinIO source build, the Keycloak image and the Playwright image; the e2e job needs host networking, Keycloak on Mailpit and `make seed-dev-users` (see TODO follow-ups)
-2. P1.1 — core framework (`BaseModel`, rules, calendar, numbering, files, audit); plan mode first
-3. Human: Gmail check of Keycloak's code mails (`EMAIL_MODE=gmail`, `make kc-config`), then switch back; set GitHub default branch to `master`
+1. P1.1 — Core framework (`BaseModel`/`MasterModel`, `BusinessRuleError`, regulatory rules + cached getter, working calendar + `add_working_days`, number sequences, file upload to MinIO, audit middleware/service with PII redaction, extensions migration); plan mode first (models + migrations)
+2. Human: protect `master` on GitHub (README "Repository settings"); Phase 10 (GitHub Actions) is planned for later
+3. Human: Gmail check of Keycloak's code mails (`EMAIL_MODE=gmail`, `make kc-config`), set the GitHub default branch to `master`, and protect `master` (README "Repository settings")
 
 ## In progress (only when a sub-phase is half done)
 
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P0.5 | Quality gates (local CI) | 2026-11-20 | see `git log` (Refs: P0.5) | self-checked: `make ci` green; failing test → red; coverage gates proven; reviewer session pending | GitHub Actions moved to Phase 10 (ADR-029) |
 | P0.4 | Keycloak & authentication | 2026-11-20 | `c23c997` `1b30598` `bf9dd75` `30380cb` | self-checked (lint, 82+58 tests, 17 e2e incl. TOTP and lockout, smoke); reviewer session pending | Provider 26.7.2-KC26.8.2 matches KC 26.8.2; passwordless citizen flow works; Gmail leg for the human |
 | P0.3 | Frontend shell | 2026-11-20 | `48d9712` + `7cb444f` | self-checked (lint, 45+29 tests, 6 e2e, smoke, visual check 3 themes × 2 languages, HMR); reviewer session pending | Vite 8 / React 19 / Tailwind 4; TypeScript 5.9 + ESLint 9 pinned for plugin compatibility |
 | P0.2 | Backend skeleton | 2026-11-20 | `4c54fc5` + `5679afc` | self-checked (lint, 29 tests, smoke); reviewer session pending | Python 3.14.10 verified; health + error envelope + `iam.User`; no JWT yet |
@@ -40,7 +41,7 @@
 
 | Phase | Status | Tag |
 | --- | --- | --- |
-| 0 Foundation | in progress (4/5) | — |
+| 0 Foundation | done (5/5) | `phase-0` |
 | 1 Core & masters | not started | — |
 | 2 Registry | not started | — |
 | 3 Applications & approval | not started | — |
@@ -50,6 +51,7 @@
 | 7 Production readiness (M2) | not started | — |
 | 8 AI assistant (M3) | not started | — |
 | 9 Integrations (M4) | not started | — |
+| 10 CI/CD with GitHub Actions | planned (P10.1), start when the human decides | — |
 
 ## Blockers / waiting on DSCC or the human
 
@@ -60,6 +62,7 @@
 ## Decisions taken during build (link the ADR)
 
 - ADR-018: Python 3.14 as the runtime: verified in P0.2 (all pins install and tests pass on 3.14.10).
+- P0.5 / ADR-029: no GitHub Actions in Phase 0; `make ci` is the single local gate (strict targets, coverage gates 80% backend / 60% frontend `src/shared`); workflows, Dependabot, PR template and badge are Phase 10 (P10.1). Total is now 41 sub-phases.
 - P0.4: provider `26.7.2-KC26.8.2` for Keycloak 26.8.2 (no re-pin); citizen flow = Username Form + `email-authenticator-no-enrollment`; `mfa-exempt-e2e` role (dev/test only); user-profile names optional; e2e uses host networking; backend tests force `--ds=config.settings.test`. See ADR-013 (amended).
 - P0.3: TypeScript 5.9.3 (typescript-eslint and openapi-typescript cap it) and ESLint 9.39.5 (jsx-a11y supports ≤9) instead of the latest majors; Tailwind v4 CSS-first (no tailwind.config.ts); e2e runs in Docker (Playwright image); Vite HMR uses its own path `/__hmr` through Nginx; Nginx `/` redirects to `/officer/`.
 - P0.2: `COMPOSE_PROFILES=backend` is the dev default; `backend` does not wait for Keycloak; `gis.W001` (GDAL 3.6.2) silenced.
@@ -71,17 +74,19 @@
 - Not verified by the agent: Keycloak code mails through Gmail (human); a full `make nuke` fresh start (deletes volumes: ask first). The realm import was verified on a fresh throwaway Keycloak; `kc-config` and `seed-dev-users` on the live stack.
 - Auth: the code-mail subject cannot contain the code (provider limitation); the Username Form's "invalid user" message reveals whether an address is registered; auth events are not in the audit log yet (P1.1).
 - Cold start: MinIO source build ~17 min exceeds the prompt's ~3 min target (accepted exception).
-- Frontend: `@tanstack/react-table` is the new v9 major (installed only); ESLint 9 is flagged unsupported by npm (revisit when jsx-a11y supports 10); the Playwright image is ~2 GB (CI cache in P0.5).
+- Frontend: `@tanstack/react-table` is the new v9 major (installed only); ESLint 9 is flagged unsupported by npm (revisit when jsx-a11y supports 10); the Playwright image is ~2 GB (CI cache in P10.1 in P0.5).
 - Dev machine: disk I/O saturates during big image pulls/exports and Docker then leaves half-created containers: wait for I/O to settle, then re-run `make up`.
 - GDAL 3.6.2 (`gis.W001`) and unexercised prod image: see TODO follow-ups (P7.1).
 - Dev machine note: a big image export saturated disk I/O (iowait 70%) and left half-created containers; wait for I/O to settle before re-running `make up`.
-- MinIO upstream is archived (no security fixes): decide before P7.1. Cold MinIO build ~17 min: CI must cache it (P0.5).
-- Per-phase follow-ups (P0.2–P0.5) are listed in `TODO.md` → Follow-ups.
+- MinIO upstream is archived (no security fixes): decide before P7.1. Cold MinIO build ~17 min: the future CI must cache it (P10.1).
+- Nothing is verified remotely until Phase 10: run `make ci` before every commit (stack must be up). e2e stays separate (`make e2e`).
+- Per-phase follow-ups are listed in `TODO.md` → Follow-ups (CI-related ones now point to P10.1).
 
 ## Session log (last 10)
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-20 | P0.5 | Plan approved (GitHub Actions deferred to Phase 10); built `make ci` + strict targets + coverage gates, proved them (failing test, skipped suite, stopped service), added P10.1 prompt/ADR-029 and updated docs; committed after approval and tagged `phase-0` |
 | 2026-11-20 | P0.4 | Planned (plan mode), built Keycloak image/realm/theme, backend JWT auth + endpoints + login-event sync, frontend OIDC; fixed issues found by real-browser e2e (kc-admin-api scope, user-profile names, token-getter race, preference-sync race, i18n key clash); verified, docs/tracking updated, committed |
 | 2026-11-20 | P0.3 | Planned (plan mode), built frontend shell, fixed issues found by e2e/visual check (Vite allowedHosts, HMR path, mobile menu, redirect port), verified, docs/tracking updated, committed |
 | 2026-11-20 | P0.2 | Planned (plan mode), built backend skeleton, verified on Python 3.14, docs/tracking updated, committed |

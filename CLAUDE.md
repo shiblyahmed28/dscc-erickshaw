@@ -8,7 +8,7 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 1. Read `STATUS.md`, then `TODO.md`; tell the human the last completed sub-phase, anything in progress, and the next sub-phase (AGENTS.md §10b). Work on the sub-phase the human names (or the next one, after confirming).
 2. Read that sub-phase in `docs/WORKPLAN.md` and the docs it points to.
-3. Run `git status` and `make test-be -q` (or note why it can't run) so you know the starting state.
+3. Run `git status` and `make test-be` (or note why it can't run) so you know the starting state.
 4. Use **plan mode** for any sub-phase that creates models, migrations, or more than ~10 files. Show the plan; wait for approval.
 
 ## Key commands
@@ -21,6 +21,7 @@ make test-be            # pytest (backend)
 make test-fe            # vitest (frontend)
 make e2e                # playwright
 make lint               # all linters + type checks
+make ci                 # the single local gate: health, hygiene, lint, migrations, tests + coverage gates, build (GitHub Actions: Phase 10)
 make fmt                # auto-format
 make api-types          # regenerate frontend API types after any API change
 make seed               # masters (zones, wards, fees, rules, roles, permissions)
@@ -48,7 +49,7 @@ Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker
 ## Report format at the end of a sub-phase
 
 ```
-✅ Completed: P<n.m> — <name>  (Phase <n>: <done>/<total> · overall <x>/40)
+✅ Completed: P<n.m> — <name>  (Phase <n>: <done>/<total> · overall <x>/41)
 ➡️ Next sub-phase: P<n.m+1> — <name> (docs/prompts/<file>)
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: …
@@ -57,7 +58,7 @@ Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker
 Built: …
 Files: (grouped by backend / frontend / docs)
 Migrations: …
-Checks: make lint ✅ | make test ✅ (N passed) | manual check: …
+Checks: make ci ✅ | make lint ✅ | make test ✅ (N passed) | manual check: …
 Gaps / follow-ups: …
 Tracking: TODO.md ✅ STATUS.md ✅ committed in <hash>
 ```

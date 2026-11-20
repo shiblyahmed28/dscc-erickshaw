@@ -16,7 +16,7 @@ dscc-erickshaw/
 ├── docker-compose.yml              # dev stack                                     [P0.1]
 ├── docker-compose.prod.yml         # production overrides                          [P7.3]
 ├── .github/
-│   └── workflows/ci.yml            # lint, type-check, tests, build                [P0.5]
+│   └── workflows/ci.yml            # lint, type-check, tests, build — calls the Makefile targets of `make ci`   [P10.1, later; P0.5 delivers the local gate]
 │
 ├── docs/
 │   ├── WORKPLAN.md  PROJECT_STRUCTURE.md  ARCHITECTURE.md  BUSINESS_RULES.md

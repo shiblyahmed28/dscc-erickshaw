@@ -12,7 +12,7 @@
 | Load | k6 or Locust | dashboard + list endpoints | P7.2 targets |
 | Security | ZAP baseline, pip-audit, npm audit | | P7.1 |
 
-Overall backend coverage gate in CI: **80%**; frontend: **60%** (raised in P7).
+Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend **80%** (`pyproject.toml` `fail_under`), frontend **60%** lines/statements for `src/shared` (`vitest.config.ts` thresholds), raised toward the 70% target in P7. Never lower a gate without approval.
 
 ## 2. Rules for tests
 
@@ -39,9 +39,14 @@ Overall backend coverage gate in CI: **80%**; frontend: **60%** (raised in P7).
 ## 4. Verification commands per sub-phase
 
 ```bash
+make ci                         # THE local gate: wait-healthy, hygiene, lint, check-migrations, test-be-ci, test-fe-ci, build-fe
 make lint                       # ruff, mypy, eslint, tsc, prettier --check
-make test-be                    # pytest -q --cov
-make test-fe                    # vitest run --coverage
+make test-be                    # pytest -q (fast, no coverage gate)
+make test-fe                    # vitest run
+make test-be-ci                 # pytest with coverage + the 80% gate (writes backend/coverage.xml, htmlcov/)
+make test-fe-ci                 # vitest with coverage thresholds for src/shared
+make check-migrations           # makemigrations --check --dry-run + manage.py check
+make wait-healthy               # waits until every service is healthy (fails if one is down)
 make e2e                        # only for sub-phases that add/affect a journey
 docker compose exec backend python manage.py makemigrations --check --dry-run   # no missing migrations
 docker compose exec backend python manage.py migrate <app> <previous>  && make migrate   # reversibility
