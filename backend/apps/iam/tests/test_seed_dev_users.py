@@ -1,0 +1,63 @@
+from typing import Any
+
+import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import override_settings
+
+from apps.iam import keycloak_admin
+from apps.iam.models import User
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def kc(monkeypatch):
+    state: dict[str, Any] = {"users": {}, "roles": []}
+
+    def find(email):
+        return state["users"].get(email)
+
+    def create(**kw):
+        state["users"][kw["email"]] = {"id": f"id-{len(state['users'])}"}
+        state.setdefault("created", []).append(kw)
+        return state["users"][kw["email"]]["id"]
+
+    monkeypatch.setattr(keycloak_admin, "find_user_by_email", find)
+    monkeypatch.setattr(keycloak_admin, "create_user", create)
+    monkeypatch.setattr(
+        keycloak_admin, "assign_realm_role", lambda uid, role: state["roles"].append((uid, role))
+    )
+    return state
+
+
+@override_settings(DEBUG=False, DEV_SEED_PASSWORD="Long-Enough-Pw-1")
+def test_refuses_outside_debug(kc):
+    with pytest.raises(CommandError, match="DEBUG"):
+        call_command("seed_dev_users")
+    assert not kc["users"]
+
+
+@override_settings(DEBUG=True, DEV_SEED_PASSWORD="short")
+def test_requires_a_strong_seed_password(kc):
+    with pytest.raises(CommandError, match="DEV_SEED_PASSWORD"):
+        call_command("seed_dev_users")
+
+
+@override_settings(DEBUG=True, DEV_SEED_PASSWORD="Long-Enough-Pw-1")
+def test_creates_users_once_and_is_idempotent(kc):
+    call_command("seed_dev_users")
+    call_command("seed_dev_users")
+    assert len(kc["created"]) == 4  # second run creates nothing new in Keycloak
+    admin = User.objects.get(email="admin@dscc.local")
+    assert admin.is_superuser and admin.is_staff and admin.keycloak_sub
+    assert User.objects.get(email="citizen@example.com").user_type == "CITIZEN"
+    assert not User.objects.get(email="officer@dscc.local").is_superuser
+    by_email = {c["email"]: c for c in kc["created"]}
+    assert by_email["admin@dscc.local"]["required_actions"] == ["CONFIGURE_TOTP"]
+    assert by_email["e2e.officer@dscc.local"]["required_actions"] == []
+    assert by_email["citizen@example.com"]["password"] is None  # passwordless
+    assert [
+        r for _, r in kc["roles"] if r == "mfa-exempt-e2e"
+    ]  # only the e2e user holds the exempt role
+    assert all(r == "mfa-exempt-e2e" for _, r in kc["roles"])

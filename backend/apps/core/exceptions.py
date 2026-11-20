@@ -10,7 +10,7 @@ from rest_framework import exceptions as drf
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
-from .messages import message_pair
+from .messages import MESSAGES, message_pair
 from .middleware import get_request_id
 
 logger = logging.getLogger(__name__)
@@ -57,11 +57,14 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
     elif isinstance(exc, drf.AuthenticationFailed):
         body = envelope(type_="permission", code="authentication_failed")
     elif isinstance(exc, drf.PermissionDenied):
-        body = envelope(type_="permission", code="permission_denied")
+        code = str(exc.get_codes())
+        body = envelope(type_="permission", code=code if code in MESSAGES else "permission_denied")
     elif isinstance(exc, drf.NotFound):
         body = envelope(type_="not_found", code="not_found")
     elif isinstance(exc, drf.MethodNotAllowed):
         body = envelope(type_="validation", code="method_not_allowed")
+    elif response.status_code == 503:
+        body = envelope(type_="server", code="service_unavailable")
     elif isinstance(exc, drf.Throttled):
         body = envelope(type_="validation", code="throttled")
     else:

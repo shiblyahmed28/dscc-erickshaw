@@ -1,5 +1,8 @@
-"""Identity & access: users, offices, roles, permissions, scopes, Keycloak sync."""
+from django.urls import path
 
-from django.urls import URLPattern, URLResolver
+from . import views
 
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns = [
+    path("me/", views.MeView.as_view(), name="iam-me"),
+    path("me/preferences/", views.PreferencesView.as_view(), name="iam-me-preferences"),
+]

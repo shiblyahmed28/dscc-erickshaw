@@ -105,6 +105,9 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TIMEZONE = "Asia/Dhaka"
 CELERY_TASK_TRACK_STARTED = True
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
+}
 
 # --- i18n / time ---
 LANGUAGE_CODE = "bn"
@@ -139,16 +142,28 @@ STORAGES = {
 }
 
 # --- Keycloak (token auth arrives in P0.4; health only checks reachability) ---
+# Internal URL (JWKS and Admin API fetched from here) vs public URL (the token issuer, KC_HOSTNAME).
 KEYCLOAK_URL = env.str("KEYCLOAK_URL", default="http://keycloak:8080")
+KEYCLOAK_PUBLIC_URL = env.str("KEYCLOAK_PUBLIC_URL", default="http://localhost:8081")
 KEYCLOAK_REALM = env.str("KEYCLOAK_REALM", default="dscc")
+KEYCLOAK_API_AUDIENCE = env.str("KEYCLOAK_API_AUDIENCE", default="dscc-api")
+KEYCLOAK_OFFICER_CLIENT_ID = env.str("KEYCLOAK_OFFICER_CLIENT_ID", default="officer-portal")
+KEYCLOAK_CITIZEN_CLIENT_ID = env.str("KEYCLOAK_CITIZEN_CLIENT_ID", default="citizen-portal")
+KEYCLOAK_FIELD_CLIENT_ID = env.str("KEYCLOAK_FIELD_CLIENT_ID", default="field-app")
+KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-admin")
+KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="")
+# DEV ONLY: create staff accounts on first valid token. Production must keep this False.
+KEYCLOAK_AUTOPROVISION_STAFF = env.bool("KEYCLOAK_AUTOPROVISION_STAFF", default=False)
+KEYCLOAK_JWKS_CACHE_SECONDS = 600
+# Password for `manage.py seed_dev_users` (only usable when DEBUG=True).
+DEV_SEED_PASSWORD = env.str("DEV_SEED_PASSWORD", default="")
 
 # --- Email (ADR-013) ---
 globals().update(email_settings(env))
 
 # --- DRF ---
 REST_FRAMEWORK = {
-    # Temporary (dev admin only); P0.4 replaces this with Keycloak JWT.
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.iam.authentication.KeycloakJWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
     "PAGE_SIZE": 25,
@@ -157,6 +172,8 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
+    "DEFAULT_THROTTLE_CLASSES": [],
+    "NUM_PROXIES": 1,  # Nginx is the only proxy in front of the API
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }

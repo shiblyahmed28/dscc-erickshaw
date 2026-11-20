@@ -1,0 +1,159 @@
+"""Thin wrapper over the Keycloak Admin REST API using the `backend-admin` service account.
+
+Raises KeycloakAdminError with a safe message (no tokens, secrets or response bodies).
+"""
+
+import logging
+from typing import Any
+
+import requests
+from django.conf import settings
+from django.core.cache import cache
+
+logger = logging.getLogger(__name__)
+
+TIMEOUT = 5
+TOKEN_CACHE_KEY = "keycloak:admin-token"  # noqa: S105 (cache key name, not a secret)
+
+
+class KeycloakAdminError(Exception):
+    """Admin API call failed. `status` is the HTTP status when there was a response."""
+
+    def __init__(self, message: str, *, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _realm_url() -> str:
+    return f"{settings.KEYCLOAK_URL}/admin/realms/{settings.KEYCLOAK_REALM}"
+
+
+def _token() -> str:
+    cached = cache.get(TOKEN_CACHE_KEY)
+    if cached:
+        return str(cached)
+    if not settings.KEYCLOAK_ADMIN_CLIENT_SECRET:
+        raise KeycloakAdminError("Admin client is not configured.")
+    try:
+        resp = requests.post(
+            f"{settings.KEYCLOAK_URL}/realms/{settings.KEYCLOAK_REALM}/protocol/openid-connect/token",
+            data={
+                "grant_type": "client_credentials",
+                "client_id": settings.KEYCLOAK_ADMIN_CLIENT_ID,
+                "client_secret": settings.KEYCLOAK_ADMIN_CLIENT_SECRET,
+            },
+            timeout=TIMEOUT,
+        )
+    except requests.RequestException as exc:
+        raise KeycloakAdminError("Keycloak is unreachable.") from exc
+    if resp.status_code != 200:
+        raise KeycloakAdminError("Admin token request failed.", status=resp.status_code)
+    data = resp.json()
+    token = str(data["access_token"])
+    cache.set(TOKEN_CACHE_KEY, token, max(int(data.get("expires_in", 60)) - 30, 10))
+    return token
+
+
+def _request(method: str, path: str, **kwargs: Any) -> requests.Response:
+    url = f"{_realm_url()}{path}"
+    for attempt in (1, 2):
+        try:
+            resp = requests.request(
+                method,
+                url,
+                headers={"Authorization": f"Bearer {_token()}"},
+                timeout=TIMEOUT,
+                **kwargs,
+            )
+        except requests.RequestException as exc:
+            raise KeycloakAdminError("Keycloak is unreachable.") from exc
+        if resp.status_code == 401 and attempt == 1:
+            cache.delete(TOKEN_CACHE_KEY)  # expired/rotated token: fetch a new one once
+            continue
+        if resp.status_code >= 400:
+            logger.warning("Keycloak admin %s %s -> %s", method, path, resp.status_code)
+            raise KeycloakAdminError("Keycloak admin request failed.", status=resp.status_code)
+        return resp
+    raise KeycloakAdminError("Keycloak admin request failed.")  # pragma: no cover
+
+
+def find_user_by_email(email: str) -> dict[str, Any] | None:
+    resp = _request("GET", "/users", params={"email": email, "exact": "true", "max": 2})
+    users: list[dict[str, Any]] = resp.json()
+    return users[0] if users else None
+
+
+def create_user(
+    *,
+    email: str,
+    first_name: str = "",
+    last_name: str = "",
+    enabled: bool = True,
+    email_verified: bool = False,
+    required_actions: list[str] | None = None,
+    temporary_password: str | None = None,
+    password: str | None = None,
+) -> str:
+    """Create a user and return its Keycloak id.
+
+    `password` is permanent; `temporary_password` forces a change at first login.
+    """
+    body: dict[str, Any] = {
+        "username": email,
+        "email": email,
+        "firstName": first_name,
+        "lastName": last_name,
+        "enabled": enabled,
+        "emailVerified": email_verified,
+        "requiredActions": required_actions or [],
+    }
+    secret, temporary = (temporary_password, True) if temporary_password else (password, False)
+    if secret:
+        body["credentials"] = [{"type": "password", "value": secret, "temporary": temporary}]
+    resp = _request("POST", "/users", json=body)
+    location = resp.headers.get("Location", "")
+    user_id = location.rstrip("/").rsplit("/", 1)[-1]
+    if not user_id:
+        raise KeycloakAdminError("Keycloak did not return the new user id.")
+    return user_id
+
+
+def set_required_actions(user_id: str, actions: list[str]) -> None:
+    _request("PUT", f"/users/{user_id}", json={"requiredActions": actions})
+
+
+def set_email_verified(user_id: str, verified: bool = True) -> None:
+    _request("PUT", f"/users/{user_id}", json={"emailVerified": verified})
+
+
+def assign_realm_role(user_id: str, role_name: str) -> None:
+    """Assign a realm role. Idempotent.
+
+    The role is looked up through the user's own role mappings (covered by manage-users), because
+    reading realm roles directly would need the broader `view-realm` permission.
+    """
+    current = _request("GET", f"/users/{user_id}/role-mappings/realm").json()
+    if any(r.get("name") == role_name for r in current):
+        return
+    available = _request("GET", f"/users/{user_id}/role-mappings/realm/available").json()
+    role = next((r for r in available if r.get("name") == role_name), None)
+    if role is None:
+        raise KeycloakAdminError(f"Realm role '{role_name}' not found.")
+    _request(
+        "POST",
+        f"/users/{user_id}/role-mappings/realm",
+        json=[{"id": role["id"], "name": role["name"]}],
+    )
+
+
+def list_events(
+    *, types: list[str], date_from: str, max_results: int = 500
+) -> list[dict[str, Any]]:
+    """User events since `date_from` (YYYY-MM-DD), newest first (Keycloak order)."""
+    resp = _request(
+        "GET",
+        "/events",
+        params={"type": types, "dateFrom": date_from, "max": max_results},
+    )
+    events: list[dict[str, Any]] = resp.json()
+    return events

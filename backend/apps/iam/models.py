@@ -6,7 +6,7 @@ from typing import Any, ClassVar
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 
-from .enums import Language, Theme, UserType
+from .enums import Language, LoginResult, LoginSource, Theme, UserType
 
 
 class UserManager(BaseUserManager["User"]):
@@ -72,3 +72,30 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+
+class LoginEvent(models.Model):
+    """Append-only login history synced from Keycloak events (DATABASE.md §4 `iam_login_event`).
+
+    Keycloak events carry no id, so `kc_event_id` is a SHA-256 over the event's identifying
+    fields; it makes the periodic sync idempotent.
+    """
+
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    at = models.DateTimeField()
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(blank=True)
+    result = models.CharField(max_length=12, choices=LoginResult.choices)
+    source = models.CharField(
+        max_length=16, choices=LoginSource.choices, default=LoginSource.KEYCLOAK_EVENT
+    )
+    kc_event_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "at"]), models.Index(fields=["at"])]
+        ordering = ["-at"]
+
+    def __str__(self) -> str:
+        return f"{self.at:%Y-%m-%d %H:%M} {self.result} {self.user_id or '-'}"

@@ -18,3 +18,15 @@ class Theme(models.TextChoices):
     DSCC = "DSCC", _("DSCC")
     LIGHT = "LIGHT", _("Light")
     DARK = "DARK", _("Dark")
+
+
+class LoginResult(models.TextChoices):
+    SUCCESS = "SUCCESS", _("Success")
+    FAILURE = "FAILURE", _("Failure")
+    LOCKED = "LOCKED", _("Locked")
+    MFA_FAILED = "MFA_FAILED", _("MFA failed")
+
+
+class LoginSource(models.TextChoices):
+    KEYCLOAK_EVENT = "KEYCLOAK_EVENT", _("Keycloak event")
+    API = "API", _("API")

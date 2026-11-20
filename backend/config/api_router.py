@@ -20,6 +20,7 @@ APP_ROUTES = [
 
 urlpatterns = [
     path("", include("apps.core.urls")),
+    path("public/", include("apps.iam.public_urls")),
     *[path(f"{app}/", include(f"apps.{app}.urls")) for app in APP_ROUTES],
     # keep last: unmatched /api/v1/ paths return the JSON error envelope (also when DEBUG=True)
     re_path(r"^.*$", ApiNotFoundView.as_view()),
