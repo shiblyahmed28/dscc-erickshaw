@@ -57,6 +57,13 @@ class Office(MasterModel):
     address_bn = models.TextField(blank=True)
     address_en = models.TextField(blank=True)
     phone = models.CharField(max_length=20, blank=True)
+    # zone links (string references: iam never imports geo)
+    op_zone = models.ForeignKey(
+        "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="offices"
+    )
+    admin_zone = models.ForeignKey(
+        "geo.AdminZone", null=True, blank=True, on_delete=models.PROTECT, related_name="offices"
+    )
     is_sample = models.BooleanField(default=False)
 
     class Meta:

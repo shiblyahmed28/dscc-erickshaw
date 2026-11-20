@@ -1,0 +1,21 @@
+{
+  "source": "SAMPLE: schematic roads and areas inside the sample outline, not real places",
+  "routes": [
+    {"code": "R-SAMPLE-1", "zone": "Z1", "name_bn": "নমুনা রুট ১", "name_en": "Sample route 1",
+     "geometry": {"type": "LineString", "coordinates": [[90.395, 23.700], [90.402, 23.712], [90.408, 23.724]]}},
+    {"code": "R-SAMPLE-2", "zone": "Z3", "name_bn": "নমুনা রুট ২", "name_en": "Sample route 2",
+     "geometry": {"type": "LineString", "coordinates": [[90.430, 23.700], [90.436, 23.714], [90.440, 23.728]]}}
+  ],
+  "restricted_roads": [
+    {"name_bn": "নমুনা নিষিদ্ধ সড়ক ১", "name_en": "Sample restricted road 1", "reason": "EXPRESSWAY",
+     "geometry": {"type": "LineString", "coordinates": [[90.388, 23.715], [90.415, 23.718], [90.446, 23.720]]}},
+    {"name_bn": "নমুনা নিষিদ্ধ সড়ক ২", "name_en": "Sample restricted road 2", "reason": "BRT_CORRIDOR",
+     "geometry": {"type": "LineString", "coordinates": [[90.415, 23.692], [90.418, 23.715], [90.420, 23.742]]}}
+  ],
+  "slow_areas": [
+    {"name_bn": "নমুনা বিদ্যালয় এলাকা", "name_en": "Sample school area", "kind": "SCHOOL",
+     "geometry": {"type": "Polygon", "coordinates": [[[90.400, 23.708], [90.404, 23.708], [90.404, 23.712], [90.400, 23.712], [90.400, 23.708]]]}},
+    {"name_bn": "নমুনা হাসপাতাল এলাকা", "name_en": "Sample hospital area", "kind": "HOSPITAL",
+     "geometry": {"type": "Polygon", "coordinates": [[[90.428, 23.722], [90.432, 23.722], [90.432, 23.726], [90.428, 23.726], [90.428, 23.722]]]}}
+  ]
+}

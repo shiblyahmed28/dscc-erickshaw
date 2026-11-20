@@ -95,8 +95,8 @@ def test_super_admin_always_receives_new_permissions(seeded):
 
 
 def test_seed_offices_is_idempotent():
-    assert run("seed_offices").strip() == "seed_offices: 5 created"
-    assert run("seed_offices").strip() == "seed_offices: 0 created"
+    assert run("seed_offices").strip() == "seed_offices: 5 created, 0 zone links set"
+    assert run("seed_offices").strip() == "seed_offices: 0 created, 0 zone links set"
     assert Office.objects.get(code="HQ").is_sample is False
     assert Office.objects.filter(is_sample=True).count() == 4
 
@@ -106,7 +106,7 @@ def test_seed_all_runs_everything_twice_without_changes():
     second = run("seed_all")
     assert "seed_permissions: 0 created, 0 updated, 0 deactivated" in second
     assert "seed_roles: 0 created, 0 reset, 0 super_admin grants added" in second
-    assert "seed_offices: 0 created" in second
+    assert "seed_offices: 0 created, 0 zone links set" in second
 
 
 def test_user_role_scope_constraints(django_user_model):

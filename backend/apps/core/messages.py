@@ -115,6 +115,50 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "The password needs at least 12 characters with upper-case, lower-case and a digit, "
         "and must not be the email name.",
     ),
+    "COLOUR_INVALID": (
+        "রঙের মান #RRGGBB আকারে দিন।",
+        "Enter the colour as #RRGGBB.",
+    ),
+    "COLOUR_LOW_CONTRAST": (
+        "এই রঙে সাদা লেখা স্পষ্ট পড়া যায় না (কনট্রাস্ট {ratio}:১; অন্তত {minimum}:১ প্রয়োজন)।",
+        "White text on this colour is not legible "
+        "(contrast {ratio}:1; at least {minimum}:1 needed).",
+    ),
+    "COLOUR_STATUS_CLASH": (
+        "এই রঙটি একটি অবস্থা-রঙের (সবুজ/হলুদ/লাল) সাথে মিলে যায়; অন্য রং বাছাই করুন।",
+        "This colour is a status colour (green, amber, red); choose another.",
+    ),
+    "QUOTA_INVALID": (
+        "কোটা শূন্য বা তার বেশি পূর্ণসংখ্যা হতে হবে।",
+        "The quota must be a whole number of 0 or more.",
+    ),
+    "QUOTA_NEEDS_APPROVAL": (
+        "কোটা বদলাতে সরকারি অনুমোদনের সূত্র দিতে হবে।",
+        "Changing the quota needs the approval reference.",
+    ),
+    "AREA_CODE_INVALID": (
+        "অঞ্চলের কোড একটি বাংলা অক্ষর হতে হবে এবং ইংরেজি রূপ দিতে হবে।",
+        "The area code must be one Bangla letter with its English form.",
+    ),
+    "AREA_CODE_IN_USE": (
+        "এই অঞ্চলের কোড নিবন্ধনে ব্যবহৃত হচ্ছে, তাই বদলানো যাবে না।",
+        "The area code is used by registrations and cannot be changed.",
+    ),
+    "ZONE_NOT_FOUND": ("অঞ্চলটি পাওয়া যায়নি।", "The operating zone was not found."),
+    "WARD_UNKNOWN": ("এক বা একাধিক ওয়ার্ড পাওয়া যায়নি।", "One or more wards were not found."),
+    "GEOMETRY_TYPE": (
+        "জ্যামিতির ধরন সঠিক নয় বা তথ্য পড়া যায়নি।",
+        "The geometry type is wrong or the data could not be read.",
+    ),
+    "GEOMETRY_INVALID": (
+        "জ্যামিতিটি বৈধ নয় (যেমন নিজেকে কেটেছে)।",
+        "The geometry is not valid (for example it crosses itself).",
+    ),
+    "GEOMETRY_OUTSIDE_BBOX": (
+        "জ্যামিতিটি ডিএসসিসি এলাকার বাইরে।",
+        "The geometry lies outside the DSCC area.",
+    ),
+    "CODE_EXISTS": ("এই কোডটি ইতিমধ্যে আছে।", "This code already exists."),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

@@ -96,6 +96,8 @@ class OfficeSerializer(s.ModelSerializer[Office]):
             "address_bn",
             "address_en",
             "phone",
+            "op_zone",
+            "admin_zone",
             "is_active",
             "is_sample",
         ]
@@ -109,6 +111,8 @@ class OfficeUpdateSerializer(s.Serializer[Office]):
     address_bn = s.CharField(allow_blank=True, required=False)
     address_en = s.CharField(allow_blank=True, required=False)
     phone = s.CharField(max_length=20, allow_blank=True, required=False)
+    op_zone_id = s.UUIDField(allow_null=True, required=False)
+    admin_zone_id = s.UUIDField(allow_null=True, required=False)
     is_active = s.BooleanField(required=False)
 
 

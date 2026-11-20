@@ -21,7 +21,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("super_admin", "ALL"),
+        "rbac": ("super_admin", "ALL", None),
     },
     {
         "email": "officer@dscc.local",
@@ -31,7 +31,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("officer", "HQ"),  # a zone scope replaces this in P1.3
+        "rbac": ("officer", "OP_ZONE", "Z3"),
     },
     # DEV/TEST ONLY: skips TOTP so e2e tests can sign in (realm role mfa-exempt-e2e)
     {
@@ -42,7 +42,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": [],
         "role": "mfa-exempt-e2e",
         "password": True,
-        "rbac": ("admin", "ALL"),
+        "rbac": ("admin", "ALL", None),
     },
     {
         "email": "operator@dscc.local",
@@ -52,7 +52,17 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("operator", "HQ"),
+        "rbac": ("operator", "OFFICE", "HQ"),
+    },
+    {
+        "email": "approver.z1@dscc.local",
+        "type": UserType.STAFF,
+        "super": False,
+        "name": "Approver Zone 1",
+        "actions": ["CONFIGURE_TOTP"],
+        "role": None,
+        "password": True,
+        "rbac": ("approver", "OP_ZONE", "Z1"),
     },
     {
         "email": "citizen@example.com",
@@ -71,21 +81,28 @@ class Command(BaseCommand):
     help = "Create the dev users in Keycloak and Django (DEBUG only)."
 
     @staticmethod
-    def _assign_role(user: User, rbac: tuple[str, str] | None) -> None:
-        """Give the dev user its role once (``ALL`` or limited to the head office)."""
+    def _assign_role(user: User, rbac: tuple[str, str, str | None] | None) -> None:
+        """Give the dev user its role: all of DSCC, one office, or one operating zone. An existing
+        assignment of the same role is moved to the wanted scope."""
         if rbac is None:
             return
-        role_code, scope = rbac
+        role_code, scope_type, target = rbac
         role = Role.objects.get(code=role_code)
-        if UserRole.objects.filter(user=user, role=role).exists():
-            return
-        hq = Office.objects.get(code="HQ")
-        UserRole.objects.create(
-            user=user,
-            role=role,
-            scope_type="ALL" if scope == "ALL" else "OFFICE",
-            scope_ids=[] if scope == "ALL" else [hq.pk],
-        )
+        scope_ids: list[Any] = []
+        if scope_type == "OFFICE":
+            scope_ids = [Office.objects.get(code=target).pk]
+        elif scope_type == "OP_ZONE":
+            from apps.geo.models import OpZone
+
+            scope_ids = [OpZone.objects.get(code=target).pk]
+        assignment = UserRole.objects.filter(user=user, role=role).first()
+        if assignment is None:
+            UserRole.objects.create(
+                user=user, role=role, scope_type=scope_type, scope_ids=scope_ids
+            )
+        elif (assignment.scope_type, assignment.scope_ids) != (scope_type, scope_ids):
+            assignment.scope_type, assignment.scope_ids = scope_type, scope_ids
+            assignment.save(update_fields=["scope_type", "scope_ids", "updated_at"])
         access.bump_user_version(user.pk)
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -95,7 +112,7 @@ class Command(BaseCommand):
         if len(password) < 12:
             raise CommandError("Set DEV_SEED_PASSWORD (at least 12 characters) in .env.")
 
-        for name in ("seed_permissions", "seed_roles", "seed_offices"):
+        for name in ("seed_geo", "seed_permissions", "seed_roles", "seed_offices"):
             call_command(name, stdout=self.stdout)  # roles must exist before they are assigned
 
         for spec in DEV_USERS:

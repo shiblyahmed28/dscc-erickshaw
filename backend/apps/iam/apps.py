@@ -13,3 +13,11 @@ class IamConfig(AppConfig):
         from .selectors import has_permission
 
         register_checker(has_permission)
+
+        from .models import Office
+        from .scoping import register_scope_validator
+
+        register_scope_validator(
+            "OFFICE",
+            lambda ids: Office.objects.filter(pk__in=ids, is_active=True).count() == len(ids),
+        )

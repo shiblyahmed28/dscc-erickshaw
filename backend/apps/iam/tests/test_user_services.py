@@ -15,6 +15,21 @@ from apps.iam.services._common import AssignmentInput, generate_temporary_passwo
 pytestmark = pytest.mark.django_db
 
 
+def _zone(code):
+    from apps.geo.models import OpZone
+
+    return OpZone.objects.create(
+        code=code,
+        area_code_bn="ক" if code == "Z1" else "খ",
+        area_code_en=code,
+        name_bn="অ",
+        name_en="Z",
+        colour_name_bn="ক",
+        colour_name_en="x",
+        colour_hex="#1F6FD1",
+    )
+
+
 def role_id(code):
     return Role.objects.get(code=code).pk
 
@@ -239,11 +254,12 @@ def test_citizens_are_not_administered_here(make_actor, kc, django_user_model):
 
 def test_add_update_and_end_an_assignment_with_history(make_actor, kc):
     admin, clerk = make_actor("admin"), make_actor("operator")
+    zone = _zone("Z1")
     a = svc.add_assignment(
-        actor=admin, user=clerk, item=AssignmentInput(role_id("officer"), "OP_ZONE", [uuid.uuid4()])
+        actor=admin, user=clerk, item=AssignmentInput(role_id("officer"), "OP_ZONE", [zone.pk])
     )
     assert "vehicle.manage" in effective_access(clerk).permissions
-    zone = uuid.uuid4()
+    zone = _zone("Z2").pk
     svc.update_assignment(actor=admin, assignment=a, changes={"scope_ids": [zone]})
     a.refresh_from_db()
     assert a.scope_ids == [zone]

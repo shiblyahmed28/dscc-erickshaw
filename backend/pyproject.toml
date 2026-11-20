@@ -28,6 +28,11 @@ exclude = ["migrations/"]
 module = ["jsonschema.*", "django_filters.*", "filetype.*", "celery.*", "environ.*", "storages.*", "boto3.*", "botocore.*", "pythonjsonlogger.*", "drf_spectacular.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# geometry fields are typed as optional by django-stubs; tests assert on them directly
+module = ["apps.geo.tests.*"]
+disable_error_code = ["index", "union-attr", "misc", "operator", "arg-type"]
+
 [tool.django-stubs]
 django_settings_module = "config.settings.test"
 

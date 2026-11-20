@@ -4,6 +4,7 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 
+from apps.geo.models import OpZone
 from apps.iam.enums import OfficeType
 from apps.iam.models import Office
 
@@ -50,8 +51,18 @@ class Command(BaseCommand):
     help = "Create the head office and the sample zonal offices if missing."
 
     def handle(self, *args: Any, **options: Any) -> None:
-        created = 0
+        created = linked = 0
+        zones = {z.code: z for z in OpZone.objects.all()}
         for spec in OFFICES:
-            _, was_created = Office.objects.get_or_create(code=spec["code"], defaults=spec)
+            office, was_created = Office.objects.get_or_create(code=spec["code"], defaults=spec)
             created += was_created
-        self.stdout.write(f"seed_offices: {created} created")
+            zone = (
+                zones.get("Z" + spec["code"].removeprefix("ZONAL-"))
+                if spec["code"].startswith("ZONAL-")
+                else None
+            )
+            if zone is not None and office.op_zone_id is None:
+                office.op_zone = zone  # only fills an empty link; later edits are kept
+                office.save(update_fields=["op_zone", "updated_at"])
+                linked += 1
+        self.stdout.write(f"seed_offices: {created} created, {linked} zone links set")

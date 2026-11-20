@@ -19,6 +19,8 @@ OFFICE_FIELDS = (
     "address_bn",
     "address_en",
     "phone",
+    "op_zone_id",
+    "admin_zone_id",
     "is_active",
 )
 CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,29}$")
@@ -39,7 +41,8 @@ def create_office(*, actor: User, data: dict[str, Any]) -> Office:
             "An office with this code already exists.",
         )
     with transaction.atomic():
-        office = Office(**{k: v for k, v in data.items() if k in OFFICE_FIELDS})
+        values = {k: v for k, v in data.items() if k in {*OFFICE_FIELDS, "op_zone", "admin_zone"}}
+        office = Office(**values)
         office.stamp(actor)
         office.save()
         audit.record(
@@ -54,6 +57,8 @@ def create_office(*, actor: User, data: dict[str, Any]) -> Office:
 
 def update_office(*, actor: User, office: Office, changes: dict[str, Any]) -> Office:
     changes = {k: v for k, v in changes.items() if k in OFFICE_FIELDS and k != "code"}
+    for field in ("op_zone", "admin_zone"):
+        _check_link(field, changes.get(f"{field}_id"))
     with transaction.atomic():
         office = Office.objects.select_for_update().get(pk=office.pk)
         before = audit.snapshot(office, OFFICE_FIELDS)
@@ -70,3 +75,13 @@ def update_office(*, actor: User, office: Office, changes: dict[str, Any]) -> Of
             after=audit.snapshot(office, OFFICE_FIELDS),
         )
     return office
+
+
+def _check_link(field: str, pk: Any) -> None:
+    """A zone link must point at an existing, active zone (checked through the FK's model so that
+    ``iam`` never imports ``geo``)."""
+    if pk is None:
+        return
+    related = Office._meta.get_field(field).related_model
+    if related is None or not related.objects.filter(pk=pk, is_active=True).exists():  # type: ignore[attr-defined]
+        raise BusinessRuleError("ZONE_NOT_FOUND", "অঞ্চলটি পাওয়া যায়নি।", "The zone was not found.")

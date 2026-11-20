@@ -169,7 +169,11 @@ def test_user_roles_endpoints(admin, make_actor, kc):
     assert len(c.get(base).json()) == 1
     added = c.post(
         base,
-        {"role_id": rid("officer"), "scope_type": "OFFICE", "scope_ids": [str(uuid.uuid4())]},
+        {
+            "role_id": rid("officer"),
+            "scope_type": "OFFICE",
+            "scope_ids": [str(Office.objects.get(code="HQ").pk)],
+        },
         format="json",
     )
     assert added.status_code == 201 and added.json()["scope_type"] == "OFFICE"
@@ -327,3 +331,35 @@ def test_users_who_can_open_the_user_list_can_read_offices_to_pick_one(make_acto
     grant(clerk, "page.users")  # not page.settings
     assert api(clerk).get(OFF).status_code == 200
     assert api(clerk).post(OFF, {}, format="json").status_code == 403  # writes stay restricted
+
+
+def test_scope_ids_must_exist_for_their_type(admin, make_actor, kc):
+    clerk = make_actor("operator")
+    base = f"{U}{clerk.pk}/roles/"
+    ghost = str(uuid.uuid4())
+    for scope_type in ("OFFICE", "OP_ZONE", "WARD"):
+        resp = api(admin).post(
+            base,
+            {"role_id": rid("officer"), "scope_type": scope_type, "scope_ids": [ghost]},
+            format="json",
+        )
+        assert resp.status_code == 422 and resp.json()["code"] == "SCOPE_INVALID", scope_type
+    hq, other = Office.objects.get(code="HQ"), Office.objects.get(code="ZONAL-1")
+    ok = api(admin).post(
+        base,
+        {
+            "role_id": rid("officer"),
+            "scope_type": "OFFICE",
+            "scope_ids": [str(hq.pk), str(other.pk)],
+        },
+        format="json",
+    )
+    assert ok.status_code == 201
+    other.is_active = False
+    other.save()  # an inactive office is no valid scope target any more
+    again = api(admin).post(
+        base,
+        {"role_id": rid("officer"), "scope_type": "OFFICE", "scope_ids": [str(other.pk)]},
+        format="json",
+    )
+    assert again.status_code == 422

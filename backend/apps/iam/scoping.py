@@ -5,22 +5,31 @@ records of zone Z3. Out-of-scope rows are filtered out of the queryset, so an ob
 scope is a 404, never a 403. Anything unmapped fails closed (empty queryset).
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from django.db.models import Q, QuerySet
 from rest_framework import exceptions
 
-from apps.core.permissions import permission_code_for
+from apps.core.permissions import permission_codes_for
 
 from .enums import ScopeType
 from .selectors import effective_access
 
+_validators: dict[str, Callable[[list[Any]], bool]] = {}
+
+
+def register_scope_validator(scope_type: str, validator: Callable[[list[Any]], bool]) -> None:
+    """Install the check that ids of a scope type exist (``geo`` registers OP_ZONE and WARD, so
+    ``iam`` never imports ``geo``)."""
+    _validators[scope_type] = validator
+
 
 def validate_ids(scope_type: str, ids: Iterable[Any]) -> bool:
-    """Do the ids exist for this scope type? Zones and wards exist from P1.3 on."""
-    # TODO(P1.3): check op zones, wards and offices against their tables
-    return True
+    """Do all ids exist (and are active) for this scope type? No validator installed: refuse."""
+    unique = list({str(i) for i in ids})
+    validator = _validators.get(scope_type)
+    return bool(unique) and validator is not None and validator(unique)
 
 
 def scope_queryset(
@@ -64,13 +73,16 @@ class ScopedQuerySetMixin:
 
     def get_queryset(self) -> QuerySet[Any]:
         qs: QuerySet[Any] = super().get_queryset()  # type: ignore[misc]
-        code = permission_code_for(self, self.request)  # type: ignore[attr-defined]
-        if code is None:
+        codes = permission_codes_for(self, self.request)  # type: ignore[attr-defined]
+        if not codes:
             raise exceptions.PermissionDenied()
-        return scope_queryset(
-            qs,
-            self.request.user,  # type: ignore[attr-defined]
-            code,
-            scope_field=self.scope_field,
-            scope_paths=self.scope_paths,
-        )
+        user = self.request.user  # type: ignore[attr-defined]
+        access = effective_access(user)
+        held = [c for c in codes if access.has(c)] or list(codes[:1])
+        result: QuerySet[Any] = qs.none()
+        for code in held:  # several codes may grant the view: the user sees the union
+            part = scope_queryset(
+                qs, user, code, scope_field=self.scope_field, scope_paths=self.scope_paths
+            )
+            result = result | part
+        return result
