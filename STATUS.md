@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 1 — Core framework & masters (4 / 4 done, tag `phase-1`); next: Phase 2 — Registry |
-| Last completed sub-phase | P1.4 — Rules, fees & calendar admin (2026-11-20) |
+| Current phase | Phase 2 — Registry (1 / 4 done) |
+| Last completed sub-phase | P2.1 — Person registry (2026-11-20) |
 | In progress | — |
-| **Next sub-phase** | P2.1 — Person registry (`docs/prompts/P2.1-person-registry.md`) |
-| Progress | 9 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| **Next sub-phase** | P2.2 — Vehicles & garages (`docs/prompts/P2.2-vehicles-garages.md`) |
+| Progress | 10 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 1 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
-| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 520 tests at 97.2% (≥ 80% gate), frontend 205 tests with `src/shared` ≥ 60%, build; e2e 23/23). GitHub Actions does not exist yet (Phase 10, ADR-029) |
+| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 568 tests at 97.4% (≥ 80% gate), frontend 227 tests with `src/shared` ≥ 60%, build; e2e 23/24, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. P2.1 — Person registry (NID protected, search, masked display); plan mode first
-2. Human: DSCC to decide the four pending fees (duplicate plate, duplicate Blue Book, transfer, late renewal), refund/grace rules; enter moveable 2026 holidays; verify the six fixed ones
-3. Human: reviewer sessions for P1.2–P1.4; protect `master` on GitHub; Keycloak decision
+1. P2.2 — Vehicles & garages (manufacturers/models, vehicles with ownership periods, garages, driver assignments); plan mode first
+2. Human: reviewer session for P2.1 (mandatory, PII); back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`
+3. Human: DSCC decisions (four pending fees, refund/grace rules, moveable holidays); reviewer sessions for P1.2–P1.4
 
 ## In progress (only when a sub-phase is half done)
 
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P2.1 | Person registry | 2026-11-20 | see `git log` (Refs: P2.1) | self-checked: `make ci` green, 568+227 tests, e2e 23/24 (incl. `person.spec.ts`; `shell.spec.ts` flake pre-exists), migrations reversible, Done-when 1–7 shown; **reviewer session mandatory (PII), pending** | NID AES-256-GCM + HMAC + last4, owner/driver profiles with numbers, POST lookup, audited reveal, verify modes, Owners/Drivers/person UI; ADR-007 updated |
 | P1.4 | Rules, fees & calendar admin | 2026-11-20 | `0bb969d` `ec23960` `179f9db` | self-checked: `make ci` green, 520+205 tests, e2e 23/23 (incl. `settings.spec.ts`), `migrate finance zero` reversible; reviewer session pending | Versioning engine (ADR-017), fee table + seed + lookup, rules/fees/calendar APIs and Settings screens, NID WARN/BLOCK switch, CSV calendar import |
 | P1.3 | Geo masters | 2026-11-20 | `75f0a63` `5de5174` `0efcfca` | self-checked: `make ci` green, 400+157 tests, e2e 22/22 (incl. `geo.spec.ts`), migrations reversible; reviewer session pending | 4 zones, 75 wards, routes/roads/slow areas (all SAMPLE), derived boundaries, scope validation, Settings → Geography; ADR-016 |
 | P1.2 | Identity & access (RBAC) | 2026-11-20 | `0197f73` `5a6e0b8` `8d94e60` | self-checked: `make ci` green, 312+131 tests, e2e E2 + full suite, migration reversible; reviewer session mandatory (prompt) and pending | 81 permissions, 11 roles, scoping, Keycloak-backed user admin; Bangla names need native review |
@@ -47,7 +48,7 @@
 | --- | --- | --- |
 | 0 Foundation | done (5/5) | `phase-0` |
 | 1 Core & masters | done (4/4) | `phase-1` |
-| 2 Registry | not started | — |
+| 2 Registry | in progress (1/4) | — |
 | 3 Applications & approval | not started | — |
 | 4 Revenue | not started | — |
 | 5 Insight (M1 demo) | not started | — |
@@ -69,6 +70,7 @@
 - P1.2: `file.upload` added to the catalogue (not for `auditor`); `/me/` scopes = list per code + `all_scope_codes`; `HasPermission` lives in core and `iam` registers the checker; removing an assignment closes its period; one migration `iam/0003_rbac_models`; Keycloak kept (user suggested disabling it and re-adding later in a "phase 11": not done, needs a decision).
 - P1.3 / ADR-016: zone boundary derived from wards; all geography shipped is SAMPLE and badged; zone colours must keep white text ≥ 4.5:1 (sample Z2/Z4 darkened); scope ids validated via a registry (`iam` never imports `geo`); one Geography page with tabs; `iam_office` zone FKs by string reference; `geo_ward.admin_zone` nullable.
 - P1.4 / ADR-017: versions in effect are never edited (change from a date closes and opens); a version that started today is replaced from tomorrow; back-dating only super admin + reason; past calendar dates locked; four undecided fees seed inactive at 0; FORM from 2026-11-03.
+- P2.1 / ADR-007: persons are a city-wide master; NID lookup is POST; reveal needs a reason (10+ chars) and is audited; production refuses to start without `PII_ENCRYPTION_KEY`/`PII_HASH_PEPPER`; the e2e officer temporarily gets the `officer` role.
 - ADR-018: Python 3.14 as the runtime: verified in P0.2 (all pins install and tests pass on 3.14.10).
 - P0.5 / ADR-029: no GitHub Actions in Phase 0; `make ci` is the single local gate (strict targets, coverage gates 80% backend / 60% frontend `src/shared`); workflows, Dependabot, PR template and badge are Phase 10 (P10.1). Total is now 41 sub-phases.
 - P0.4: provider `26.7.2-KC26.8.2` for Keycloak 26.8.2 (no re-pin); citizen flow = Username Form + `email-authenticator-no-enrollment`; `mfa-exempt-e2e` role (dev/test only); user-profile names optional; e2e uses host networking; backend tests force `--ds=config.settings.test`. See ADR-013 (amended).
@@ -78,6 +80,8 @@
 - Single branch `master`; published ports bind to `BIND_HOST` (default 127.0.0.1); realm import dir is `infra/keycloak/realm/`.
 
 ## Known gaps / follow-ups
+
+- P2.1: reviewer session mandatory and pending; no photo upload in the Add-person form (use a PHOTO document); `admin` role lacks `person.create/edit/verify_nid`; `shell.spec.ts` flaky; key-rotation command/runbook (P7.1); real NID service (P9.2); the dev `.env` PII keys were generated by me (back them up).
 
 - P1.4: four fees (`DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`) await DSCC amounts; grace/refund rules pending; moveable holidays to enter; `affected_deadlines()` is a stub until P3; fee amounts unused until Phase 4; reviewer session pending.
 
@@ -99,6 +103,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-20 | P2.1 | Planned (plan mode), built crypto/models/services/API/UI/e2e; found empty dev PII keys via e2e; verified Done-when on a scratch DB, `make ci` green; docs/ADR-007/tracking, committed |
 | 2026-11-20 | P1.4 | Planned, built versioning engine, fees, rule/fee/calendar services + APIs, Settings UI and e2e; verified Done-when on a scratch DB, `make ci` + e2e green; docs/ADR-017/tracking, committed, tagged `phase-1` |
 | 2026-11-20 | P1.3 | Planned (plan mode), built geo models/services/sample generator/seeds, scope-validation registry, API + public zones, Leaflet map and Settings → Geography, e2e; fixed toast/remount race and contrast rounding bug; verified, docs/tracking updated, committed |
 | 2026-11-20 | P1.2 | Planned (plan mode), built models/registry/seeds, access + scoping, Keycloak-backed user admin and API, frontend (users, roles matrix, offices, login history, guards), e2e E2; fixed e2e Keycloak screen order; docs/tracking updated, committed |

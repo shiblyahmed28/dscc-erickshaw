@@ -147,14 +147,14 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `KEYCLOAK_VERSION` / `EMAIL_OTP_PROVIDER_VERSION` / `PUBLIC_BASE_URL` / `KEYCLOAK_AUTOPROVISION_STAFF` / `DEV_SEED_PASSWORD` | Keycloak image pins (provider suffix `-KC<version>` must equal the Keycloak version), public base URL, **dev-only** staff auto-provisioning (must be `false` in production), dev seed password |
 | `KC_` | `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` |
 | `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
-| `PII_` | `PII_ENCRYPTION_KEY` (AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search) |
+| `PII_` | `PII_ENCRYPTION_KEY` (base64 of 32 bytes, AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search), optional `PII_KEY_ID` (default 1) and `PII_OLD_KEYS` (`id:base64,…` for rotation). Generate with `infra/scripts/gen-secrets.sh`; **back them up**: lost keys mean stored NIDs cannot be read. Production refuses to start without the first two |
 | `QR_` | `QR_SIGNING_PRIVATE_KEY`, `QR_VERIFY_BASE_URL` |
 | `MINIO_` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` (MinIO admin; the app uses the limited `S3_*` user) |
 | `S3_` | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
 | `PAYMENT_` | `PAYMENT_MODE=mock|live`, per-channel merchant credentials |
 | `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `MAILPIT_SMTP_HOST`, `MAILPIT_SMTP_PORT`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
 | `SMS_` | `SMS_PROVIDER=mock` (optional notification channel; not used for login) |
-| `NID_VERIFY_MODE` | `off` \| `manual` \| `api` |
+| `NID_VERIFY_MODE` | `off` \| `manual` (default: needs a verified NID copy) \| `api` (mock service until P9.2); `NID_MOCK_DELAY_SECONDS` (default 0.3) |
 
 Never commit `.env`. Secrets in production come from the server's secret store.
 

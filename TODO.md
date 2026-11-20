@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P2.1 — Person registry (Phase 1 complete, tagged `phase-1`)
+**Current sub-phase:** P2.2 — Vehicles & garages (P2.1 Person registry done on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -89,11 +89,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 2 — Registry
 
-### [ ] P2.1 Person registry
-- [ ] `person_person` with NID encryption/hash/mask (10/13/17 digits); owner & driver profiles; driver_no generation; `MIN_DRIVER_AGE` rule
-- [ ] Search (NID exact via hash, name trigram, mobile, owner_no, driver_no)
-- [ ] NID verification modes (off/manual/api-mock) via `NidVerifier`
-- [ ] Person documents upload
+### [x] P2.1 Person registry
+- [x] `person_person` with NID encryption/hash/mask (10/13/17 digits); owner & driver profiles; driver_no generation; `MIN_DRIVER_AGE` rule (already seeded in P1.1)
+- [x] Search (NID exact via hash in a POST lookup, name trigram, mobile, owner_no, driver_no, last 4)
+- [x] NID verification modes (off/manual/api-mock) via `NidVerifier`
+- [x] Person documents upload; reveal with reason + `VIEW_SENSITIVE` audit; Owners/Drivers lists, Add person, person page
+- Decisions: persons are city-wide (no zone scope); lookup is POST; reveal needs a reason of 10+ characters and shows for 30 s; AES-256-GCM blob = key id ‖ nonce ‖ ciphertext (ADR-007); production refuses to start without the PII keys.
 
 ### [ ] P2.2 Vehicles & garages
 - [ ] Manufacturers, approved models (capacity 2/4)
@@ -285,3 +286,80 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **P1.3 follow-ups (remaining):** (a) Area-code immutability hook (`geo.services.register_area_code_check`) is wired but does nothing until P3.4. (b) Map tiles need internet (public OSM server, dev only; production needs its own tile provider, ADR-012). (c) The e2e leaves inactive test roads and audit rows in the dev DB (now hidden by default in the lists). (d) Admin zones have no boundaries yet.
 - **P1.3 follow-up fixes (done):** layer lists hide inactive rows by default ("show inactive" switch, inactive chip) and the form has an Active switch; admin zones can be created, renamed and switched off (API + Geography tab, audited); the frontend image was rebuilt with `npm ci` against the new lockfile.
 - **P1.4 follow-ups:** (a) The four undecided fees (`DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`) stay inactive until DSCC sets amounts; `RENEWAL_GRACE_DAYS`, refund rules and `REFUNDABLE_FEE_CODES` are also pending DSCC decisions (Settings → Rules). (b) `calendar.affected_deadlines()` returns an empty list until workflow deadlines exist (`TODO(P3)`). (c) Moveable 2026 holidays are still to be entered by a person (Settings → Calendar or CSV). (d) A rule/fee version that started today can only be changed from tomorrow; a wrong same-day entry needs a super admin back-dating. (e) Rule and fee names are stored in the database; changing seeded wording later needs an admin edit (seeds never overwrite). (f) Fee amounts are not yet used by anything (billing is Phase 4).
+
+---
+
+# Progress logs (kept up to date after every message, sub-phase and phase)
+
+> Standing rule (from the human): after **each of the 5 messages** of a sub-phase, say what was done and what to do next; after **each sub-phase** update TODO.md + STATUS.md (this file's sections below, too) and give the final report; after **each phase** also tag it. Never write P2.x files before the plan is approved.
+
+## A. What has been done so far (changes by sub-phase)
+
+| Sub-phase | Main changes | Commits / tag |
+| --- | --- | --- |
+| P0.1–P0.5 Foundation | Monorepo, 11-service Docker stack, backend skeleton (health, error envelope, `iam.User`), Vite/React shell (3 themes, bn/en), Keycloak login (staff + passwordless citizen, TOTP, lockout), local quality gate `make ci` | tag `phase-0` |
+| P1.1 Core framework | Rules/calendar/numbering/files/audit, Audit-log page, `FileUpload`; ADR-014/015 | `6d79c81` `23f3bb6` `70981c3` |
+| P1.2 RBAC | 81 permissions, 11 roles, zone/ward scoping, Keycloak-backed user admin, users/roles/offices/login-history screens | `0197f73` `5a6e0b8` `8d94e60` (+ fixes `7d17161`) |
+| P1.3 Geo masters | 4 zones, 75 wards, routes/roads/slow areas (SAMPLE data), derived boundaries, Leaflet map, Settings → Geography; ADR-016 | `75f0a63` `5de5174` `0efcfca` (+ fixes `ae9db32`) |
+| P1.4 Rules, fees & calendar | Versioning engine (ADR-017), fee table + seed + `get_fee`, rule/fee/calendar services and APIs, NID WARN/BLOCK switch, Settings hub/Rules/Fees/Calendar (+ CSV import), `is_super_admin` on `/iam/me/` | `0bb969d` `ec23960` `179f9db` `4dce1c2`, tag `phase-1` |
+| P2.1 Person registry | NID crypto (`core/pii.py`), person/owner/driver/document/training models, audited services, POST NID lookup, reveal with reason, NID verification modes, Owners/Drivers/Add person/person pages | see STATUS.md |
+
+Test totals at the last green `make ci`: backend 568 tests (97.4% coverage), frontend 227 tests, e2e 23/24 (the one failure is the pre-existing `shell.spec.ts` flake).
+
+## B. Gaps (open, not fixed yet)
+
+- P2.1: reviewer session is **mandatory** (PII) and pending; the Add-person form has no photo upload (add a PHOTO document); the seeded `admin` role has no `person.create/edit/verify_nid` (e2e grants itself `officer` for the run: one closed assignment row per run); `shell.spec.ts` is flaky (also on the previous commit); no key-rotation command yet (blob format supports it, runbook in P7.1); real NID service is P9.2; person list has no ward filter UI.
+
+- **DSCC decisions:** amounts for `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`; refund window and refundable fee codes; `RENEWAL_GRACE_DAYS`; moveable 2026 holidays; verification of the six fixed holidays; official copy of S.R.O. 392-Law/2026.
+- **All geography is SAMPLE** (zones, wards, routes, roads, slow areas, colours) and must be replaced with DSCC data.
+- **Reviewer sessions pending** for P1.2, P1.3, P1.4 (fresh session checks the commits against AGENTS.md §4).
+- `calendar.affected_deadlines()` is a stub until Phase 3; fee amounts are unused until Phase 4; area-code immutability hook inert until P3.4.
+- Bangla names of permissions/roles/screens are my draft and need native review.
+- Keycloak: login-code mails through Gmail not yet checked by the human; whether to keep Keycloak was raised (kept; replacement would be its own sub-phase).
+- GitHub: protect `master`; GitHub Actions deferred to Phase 10 (ADR-029).
+- Production items waiting for P7.1: audit-write alerting, DB grants, GDAL 3.6.2 warning, MinIO upstream archived.
+
+## C. Fixes made (after review or during verification)
+
+- P2.1 (during build/verify): empty `PII_*` keys in the dev `.env` found by the e2e (generated with `gen-secrets.sh`; production now refuses to start without them); circular import `pii` ↔ `exceptions` (late import); wrong page title on the person page; reverse migration run on the dev DB dropped two synthetic e2e persons (use a scratch DB next time).
+
+- P0.1: second review fixed smoke wait, Makefile guards, profile comment.
+- P1.2 (`7d17161`): offices list readable with `page.users`; auth events audited; e2e Keycloak screen-order handling.
+- P1.3 (`ae9db32`): inactive layer rows hidden with switch/chip and an Active switch; admin-zone write API + "Admin zones" tab; frontend image rebuilt with `npm ci`; toast lost after remount (`mutateAsync`); colour contrast rounding.
+- P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
+
+## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P1.4 (do these in the browser at http://localhost:8080/officer/):**
+- [ ] Settings → Fees: change a fee from a future date, read the summary, confirm; today's price must stay; then delete the scheduled version.
+- [ ] Settings → Rules: change a rule value from a future date; read the NID-limit card Bangla text for WARN and BLOCK.
+- [ ] Settings → Calendar: mark a future holiday; try a past date (must be locked); import a small CSV with one bad line (nothing must import).
+- [ ] Read the Bangla wording of the new Settings screens and dialogs.
+- [ ] Give DSCC the list of the four undecided fees.
+
+**P2.1 (browser, http://localhost:8080/officer/; creating needs `person.create`, e.g. `officer@dscc.local` / `operator@dscc.local`):**
+- [ ] Add a person with an NID typed in Bangla digits; tick "driver"; confirm a `DSCC-DRV-…` number and a masked NID.
+- [ ] Add the same NID again: the "already registered, open existing" card appears.
+- [ ] Reveal the NID: needs a 10+ character reason, shows 30 s, masks again; check Audit log for `VIEW_SENSITIVE`.
+- [ ] As a user without `person.view_full_nid`: no reveal button; mobile masked.
+- [ ] Upload an NID copy, verify it, then "Verify NID".
+- [ ] Read the Bangla wording of the new screens; **back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`**.
+- [ ] Start a fresh reviewer session for P2.1 (mandatory, PII).
+
+**Earlier sub-phases (still open):**
+- [ ] P0.4: Keycloak login-code mail through Gmail (`EMAIL_MODE=gmail`, `make kc-config`, register a citizen, check the inbox).
+- [ ] P1.2: review the Bangla permission and role names; sign in as a non-admin dev user and check the menu shows only allowed pages.
+- [ ] P1.3: look at Settings → Geography (map, ward move, colour contrast); replace SAMPLE data when DSCC supplies it.
+- [ ] Set the GitHub default branch to `master` and protect it.
+
+## E. Logs
+
+| Date | Sub-phase | Message | Outcome / what to do next |
+| --- | --- | --- | --- |
+| 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
+| 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
+| 2026-11-20 | P2.1 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.2 (plan only) |
+| 2026-11-20 | P2.1 | 3 Verify | Verify commands, Done-when 1–7, make ci, e2e, visual check done; fixed a wrong page title; next: Message 4 (docs, commit) on approval |
+| 2026-11-20 | P2.1 | 2 Build | Built (crypto, models, services, API, UI, tests, e2e); all green locally; not committed; next: Message 3 Verify on approval |
+
+(Detailed history: `STATUS.md` session log, `CHANGELOG.md`, `git log`.)

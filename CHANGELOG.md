@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [P2.1] — 2026-11-20 — Person registry
+### Added
+- `core/pii.py`: NID normalise/validate (10, 13 or 17 digits; Bangla digits ok), AES-256-GCM `encrypt`/`decrypt` with key ids and `PII_OLD_KEYS`, HMAC-SHA256 `nid_hash`, `mask_nid`, `mask_mobile`; `MaskedField` serializer field.
+- `apps/person`: `Person`, `OwnerProfile`, `DriverProfile`, `PersonDocument`, `TrainingRecord`; services (create with 409 on a known NID, update with NID-change reason, profiles with `OWN-`/`DSCC-DRV-` numbers, documents, training, NID verification `off`/`manual`/`api`, audited reveal); selectors (hash lookup, search).
+- `integrations/nid`: `NidVerification`, `MockNidVerifier` (NIDs ending `0000` fail), `get_verifier`, `verify_mode`.
+- API `/person/persons/` (+ `lookup/` POST, `reveal-nid/`, `verify-nid/`, `profiles/`, `documents/`, `training/`), `/person/owners/`, `/person/drivers/`; PERSON_DOC files readable by staff with `page.owners`/`page.drivers`.
+- Frontend: Owners, Drivers, Add person (NID first), person page (masked NID with reason-and-30-second reveal, documents, training, driver details), edit; `NidInput`; bn/en `person` namespace; e2e `person.spec.ts`.
+### Changed
+- `iam_user` gains `person` and `person_link_verified`; production settings refuse to start without the PII keys; frontend `ApiError` carries `data`; `RequirePermission` accepts several codes.
+### Database (migrations: person/0001_person_registry, iam/0005_user_person_link)
+- Person tables with trigram GIN indexes on names; reversible.
+### Docs
+- ADR-007 (blob format, rotation), API, DATABASE §6, BUSINESS_RULES §9, RBAC, SECURITY §1, README.
+### Known gaps
+- Reviewer session mandatory (PII) and pending; no photo upload in the Add-person form; key-rotation runbook in P7.1; real NID service in P9.2.
+
 ## [P1.4] — 2026-11-20 — Rules, fees & calendar admin
 ### Added
 - Versioning engine (`core/versioning.py`): changes close the version in effect and open a new one; versions in effect are never edited; future versions editable/deletable; back-dating only for a super admin with a reason; dry run.

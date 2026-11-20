@@ -69,6 +69,8 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 ### ADR-007 NID protection
 **Decision:** encrypt (AES-256-GCM, key from env/secret store), HMAC-SHA256 hash with pepper for equality search, keep last 4 digits; unmask by permission with audit. **Consequence:** no partial NID search beyond last 4; key rotation procedure in runbook.
 
+**Implementation (P2.1):** stored blob = `key_id (1 byte) ‖ nonce (12) ‖ ciphertext ‖ GCM tag`. `PII_KEY_ID` (1–255) names the current key; `PII_OLD_KEYS="id:base64,…"` keeps older blobs readable, so rotation is: add the new key as current, keep the old one in `PII_OLD_KEYS`, re-encrypt in a data migration, then retire the old key. Changing `PII_HASH_PEPPER` invalidates every `nid_hash` (rehash needs the plain NIDs: do it together with re-encryption). NIDs are normalised to ASCII digits (10, 13 or 17) before hashing. `decrypt` is called only by the reveal service (reason of 10+ characters, `VIEW_SENSITIVE` audit without the number) and by the NID verification service. Lookup is `POST /person/persons/lookup/` so the NID never appears in a URL or access log; the search endpoint never matches a full NID. Production settings refuse to start without the keys; a per-test fixture fails any person test that leaves a plain NID in logs or audit rows.
+
 ### ADR-008 Adapters with mock defaults
 **Decision:** `PaymentGateway`, `SmsSender`, `NidVerifier`, `InterCcRegistry` protocols; mock implementations are default outside production. **Why:** demo must run offline; credentials arrive late.
 

@@ -226,7 +226,7 @@ Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid
 | nid_verify_status | enum (UNVERIFIED/MANUAL_VERIFIED/API_VERIFIED/FAILED) | |
 | nid_verified_by_id, nid_verified_at | | |
 
-Indexes: trigram on `name_bn`, `name_en`; btree on `mobile`, `nid_last4`.
+Indexes: trigram GIN on `name_bn`, `name_en` (`person_name_bn_trgm`, `person_name_en_trgm`); btree on `mobile`, `nid_last4`; UNIQUE `nid_hash`. **As built (P2.1):** `nid_encrypted` blob = key id ‖ nonce ‖ ciphertext ‖ tag (ADR-007); `nid_hash` is a 64-character hex HMAC; there is no plain-NID column or property; unset text fields are `''`, not NULL; `present_ward_id` and `photo_file_id` reference `geo_ward` / `core_file`; `iam_user.person_id` (nullable, unique) and `person_link_verified` now exist (migration `iam/0005`).
 
 ### person_owner_profile
 `person_id UNIQUE`, `owner_no UNIQUE` (`OWN-2026-000001`), `declared_regs_other_cc smallint default 0` (self-declared registrations in other City Corporations), `over_limit_flag bool`, `over_limit_flagged_at`.

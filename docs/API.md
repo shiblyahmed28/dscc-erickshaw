@@ -89,12 +89,19 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### person
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/person/persons/` | R C U | `?nid=` exact (hashed server-side), `?search=` | P2.1 |
-| `/person/persons/{id}/reveal-nid/` | A | FIELD permission; audited | P2.1 |
-| `/person/persons/{id}/verify-nid/` | A | manual/api | P2.1 |
-| `/person/persons/{id}/documents/` | R C | | P2.1 |
+| `/person/persons/` | GET POST | list/search (`?q=` name, owner_no, driver_no, mobile or last 4 NID digits; `is_owner`, `is_driver`, `verify_status`, `ward`; **never a full NID**); create `{nid, name_bn, date_of_birth, gender, …, as_owner, as_driver}` → 201, 409 `PERSON_EXISTS` with `data{person_id,name_bn,nid_masked}`, 422 `NID_INVALID_FORMAT`, `PERSON_TOO_YOUNG_OWNER/DRIVER`. View `page.owners`/`page.drivers`, create `person.create`. NID always as `nid_masked`; mobile masked unless `person.view_mobile` | P2.1 |
+| `/person/persons/{id}/` | GET PATCH | detail; update (`person.edit`); a new `nid` needs `reason` (422 `NID_CHANGE_REASON_REQUIRED`) and resets verification | P2.1 |
+| `/person/persons/lookup/` | POST | `{nid}` → 200 person (masked) or 404 `PERSON_NOT_FOUND`; POST so the NID is never in a URL | P2.1 |
+| `/person/persons/{id}/reveal-nid/` | POST | `{reason}` (10+ chars, else 422 `REVEAL_REASON_REQUIRED`) → `{nid, expires_in: 30}`, `Cache-Control: no-store`; FIELD permission `person.view_full_nid` (403 otherwise); audited `VIEW_SENSITIVE` | P2.1 |
+| `/person/persons/{id}/verify-nid/` | POST | `person.verify_nid`; mode from `NID_VERIFY_MODE`: `off` → 422 `NID_VERIFY_DISABLED`; `manual` needs a VERIFIED NID_COPY document (422 `NID_COPY_REQUIRED`); `api` uses the adapter (mock) | P2.1 |
+| `/person/persons/{id}/profiles/` | POST | `{owner?, driver?}` creates the profile(s) with their numbers (`person.edit`) | P2.1 |
+| `/person/persons/{id}/documents/` | GET POST | list (`page.owners`/`page.drivers`); add `{doc_type, file_id}` for a PERSON_DOC file (`person.edit`/`person.create`) | P2.1 |
+| `/person/persons/{id}/documents/{doc_id}/verify/` | POST | `{status: VERIFIED\|REJECTED, remarks}` (`person.verify_nid`) | P2.1 |
+| `/person/persons/{id}/training/` | GET POST | training records (`person.edit` to add; completing one marks the driver's training COMPLETED) | P2.1 |
+| `/person/owners/` | GET | persons with an owner profile (`page.owners`) | P2.1 |
 | `/person/owners/{id}/summary/` | GET | vehicles, limit meter, dues | P2.4 |
-| `/person/drivers/` | R C U | driver_no | P2.1 |
+| `/person/drivers/` | GET | persons with a driver profile, incl. blood group, training, card status (`page.drivers`) | P2.1 |
+| `/person/drivers/{person_id}/` | PATCH | driver profile fields `blood_group, brta_licence_no, brta_licence_expiry, training_status` (`person.edit`) | P2.1 |
 | `/person/drivers/{id}/issue-card/` | A | | P2.4 |
 
 ### fleet

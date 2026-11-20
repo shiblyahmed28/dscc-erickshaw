@@ -150,7 +150,7 @@ Re-checked inside the approval transaction with `select_for_update` on the perso
 
 ## 9. Other rules
 
-- One person = one `person_person` row (NID unique). Owner, driver and garage owner are roles on the same row.
+- One person = one `person_person` row (NID unique). Owner, driver and garage owner are roles on the same row. A second registration with a known NID is refused (409) and the existing record is offered. NID format: 10, 13 or 17 digits (Bangla digits accepted; no checksum is public). An owner must be at least `MIN_AGE` and a driver at least `MIN_DRIVER_AGE` years old on the day the profile is created (both read from the rule table). Every driver gets a system driver number (`DSCC-DRV-YYYY-NNNNNN`) at once; the driver ID card stays optional (P2.4). Manual NID verification needs a verified NID copy document.
 - Chassis and motor numbers are unique across all vehicles ever registered.
 - A driver may hold DAY on one vehicle and NIGHT on another, but not two of the same shift; FULL blocks both.
 - Ownership transfer: closes the old period, opens a new one, re-checks the new owner's NID limit, re-issues Blue Book; plate and registration number stay.

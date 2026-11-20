@@ -99,7 +99,8 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 
 - `HasPermission` reads `permission_map[action]`; missing entry = deny (fail closed).
 - `ScopedQuerySetMixin` filters by `scope_field` (or `scope_path` like `registration__op_zone_id`, `ward__op_zone_id`).
-- FIELD permissions are applied in serializers via `MaskedField(perm="person.view_full_nid")`; unmasking writes `VIEW_SENSITIVE` audit.
+- FIELD permissions are applied in serializers via `MaskedField(perm=...)` (`core/serializers.py`; fails closed without a request). The mobile number uses `person.view_mobile`. The full NID is never in a serializer: it comes only from `POST /person/persons/{id}/reveal-nid/` (`person.view_full_nid`, reason required, `VIEW_SENSITIVE` audit).
+- **Persons are a city-wide master** (P2.1): no zone scope on `person_person`, because de-duplication by NID must see every person. Lists show only non-sensitive columns; vehicle lists inside a person's profile are scoped (P2.4). The seeded `admin` role does not hold `person.create`, `person.edit` or `person.verify_nid`.
 - Tests: every viewset has a test for (no permission → 403), (permission, out-of-scope record → 404), (permission, in scope → 200).
 
 ## 7. User administration rules

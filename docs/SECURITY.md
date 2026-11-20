@@ -4,11 +4,13 @@
 
 | Class | Examples | Handling |
 | --- | --- | --- |
-| Restricted PII | NID number | AES-256-GCM encrypted at rest + HMAC-SHA256 hash for lookup + last 4 for display; never logged; unmask needs `person.view_full_nid` and is audited |
+| Restricted PII | NID number | AES-256-GCM encrypted at rest + HMAC-SHA256 hash for lookup + last 4 for display; never logged; unmask needs `person.view_full_nid` and is audited (reason of 10+ characters) |
 | Personal | names, DOB, mobile, addresses, photos | masked mobile in lists (`017••••4521`) unless `person.view_mobile`; private file storage |
 | Financial | payments, gateway payloads | secrets stripped from stored payloads; finance permissions only |
 | Operational | registrations, zones, KPIs | role + zone scope |
 | Public | verify page fields | plate, zone, status, valid until, owner initials only |
+
+**Implementation notes (P2.1):** the NID is normalised to ASCII digits, hashed with `HMAC-SHA256(PII_HASH_PEPPER)` and encrypted with AES-256-GCM (`core/pii.py`, blob format and key rotation in ADR-007). Lookup is a POST body, never a URL; search never matches a full NID; error messages and audit rows never carry it; the reveal response is `no-store`; production refuses to start without `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER`; synthetic test NIDs start with `999` and a fixture fails any test that leaks one into logs or audit rows. **Back up the two keys: without them stored NIDs cannot be read or found.**
 
 ## 2. Authentication (Keycloak)
 
