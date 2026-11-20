@@ -11,7 +11,7 @@
 | In progress | — |
 | **Next sub-phase** | P0.3 — Frontend shell (`docs/prompts/P0.3-frontend-shell.md`) |
 | Progress | 2 / 40 sub-phases · Phase 0: 2 / 5 · Milestone M1 (demo) needs 28 |
-| Git | branch `master` (only branch) · P0.2 commit: see `git log` (Refs: P0.2) · last tag — |
+| Git | branch `master` (only branch) · P0.2 commits `4c54fc5` (code) + `5679afc` (docs), pushed · last tag — |
 | `make ci` on last commit | n/a: target arrives in P0.5. P0.2 gate: `make lint` (backend) ✅, `make test-be` ✅ 29 passed, `make smoke` ✅, `pre-commit` ✅ |
 
 ## Next to-do (top 3, from TODO.md)
@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P0.2 | Backend skeleton | 2026-11-20 | see `git log` (Refs: P0.2) | self-checked (lint, 29 tests, smoke); reviewer session pending | Python 3.14.10 verified; health + error envelope + `iam.User`; no JWT yet |
+| P0.2 | Backend skeleton | 2026-11-20 | `4c54fc5` + `5679afc` | self-checked (lint, 29 tests, smoke); reviewer session pending | Python 3.14.10 verified; health + error envelope + `iam.User`; no JWT yet |
 | P0.1 | Repository & Docker stack | 2026-11-20 | `dbcfc52` + review-2 fixes (see `git log`, Refs: P0.1) | done twice (2nd review fixed: smoke wait, guarded Makefile targets, profile comment) | 8-service stack healthy; smoke test 34 checks; MinIO built from source |
 
 ## Phases
