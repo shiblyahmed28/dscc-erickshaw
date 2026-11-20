@@ -1,14 +1,25 @@
-import { screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OFFICER_MENU } from '@/apps/officer/menu'
 import { routes } from '@/apps/officer/routes'
-import { render } from '@testing-library/react'
-import { I18nextProvider } from 'react-i18next'
-import { QueryClientProvider } from '@tanstack/react-query'
 import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
+
+const mocks = vi.hoisted(() => ({ me: { data: undefined as unknown, isError: false } }))
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+const ALL_CODES = OFFICER_MENU.flatMap((g) => g.items.map((i) => i.permission))
+const meWith = (permissions: string[]) => ({
+  data: { permissions, scopes: {}, all_scope_codes: permissions },
+  isError: false,
+})
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -23,14 +34,38 @@ function renderAt(path: string) {
   )
 }
 
+beforeEach(() => {
+  mocks.me = meWith(ALL_CODES)
+})
+
 describe('OfficerLayout', () => {
-  it('renders every menu group and item from the config', async () => {
+  it('renders every menu group and item the user may open', async () => {
     renderAt('/')
     const nav = await screen.findByRole('navigation')
     const total = OFFICER_MENU.reduce((n, g) => n + g.items.length, 0)
     expect(within(nav).getAllByRole('link')).toHaveLength(total)
     expect(within(nav).getByText('নিবন্ধন')).toBeInTheDocument()
     expect(within(nav).getByText('প্রশাসন')).toBeInTheDocument()
+  })
+
+  it('shows only permitted items and hides groups that end up empty', async () => {
+    mocks.me = meWith(['page.dashboard', 'page.users'])
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['ড্যাশবোর্ড', 'ব্যবহারকারী'])
+    expect(within(nav).getByText('প্রশাসন')).toBeInTheDocument() // group with a visible item
+    expect(within(nav).queryByText('নিবন্ধন')).toBeNull() // group without any
+  })
+
+  it('shows no menu entries while the permissions are unknown', async () => {
+    mocks.me = { data: undefined, isError: false }
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    expect(within(nav).queryAllByRole('link')).toHaveLength(0)
   })
 
   it('highlights the active item', async () => {
@@ -49,5 +84,25 @@ describe('OfficerLayout', () => {
   it('shows the 403 page', async () => {
     renderAt('/403')
     expect(await screen.findByText('অনুমতি নেই')).toBeInTheDocument()
+  })
+
+  it('opens the 403 page instead of a screen the user may not use', async () => {
+    mocks.me = meWith(['page.dashboard'])
+    renderAt('/applications')
+    expect(await screen.findByText('অনুমতি নেই')).toBeInTheDocument()
+  })
+
+  it('opens a screen the user may use', async () => {
+    mocks.me = meWith(['page.dashboard', 'page.applications'])
+    renderAt('/applications')
+    expect(await screen.findAllByText('আবেদনসমূহ')).not.toHaveLength(0)
+    expect(screen.queryByText('অনুমতি নেই')).toBeNull()
+  })
+
+  it('waits for the permissions before deciding', async () => {
+    mocks.me = { data: undefined, isError: false }
+    renderAt('/applications')
+    expect((await screen.findAllByRole('status')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('অনুমতি নেই')).toBeNull()
   })
 })

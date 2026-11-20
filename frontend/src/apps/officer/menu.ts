@@ -1,21 +1,23 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  Bike,
+  Building2,
   CalendarCheck,
   ClipboardList,
   FileBarChart,
   FileSearch,
   Gauge,
+  History,
   Inbox,
   KeyRound,
   LayoutDashboard,
   Map,
   Settings,
   ShieldAlert,
-  Users,
   UserSquare,
+  Users,
   Wallet,
   Warehouse,
-  Bike,
 } from 'lucide-react'
 
 export interface MenuItem {
@@ -131,8 +133,30 @@ export const OFFICER_MENU: MenuGroup[] = [
   {
     key: 'administration',
     items: [
-      { key: 'users', path: '/users', icon: Users, permission: 'page.users', phase: 'P1.2' },
-      { key: 'roles', path: '/roles', icon: KeyRound, permission: 'page.roles', phase: 'P1.2' },
+      {
+        key: 'users',
+        path: '/users',
+        icon: Users,
+        permission: 'page.users',
+        phase: 'P1.2',
+        ready: true,
+      },
+      {
+        key: 'roles',
+        path: '/roles',
+        icon: KeyRound,
+        permission: 'page.roles',
+        phase: 'P1.2',
+        ready: true,
+      },
+      {
+        key: 'offices',
+        path: '/settings/offices',
+        icon: Building2,
+        permission: 'page.settings',
+        phase: 'P1.2',
+        ready: true,
+      },
       {
         key: 'settings',
         path: '/settings',
@@ -146,6 +170,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: FileSearch,
         permission: 'page.audit',
         phase: 'P1.1',
+        ready: true,
+      },
+      {
+        key: 'loginEvents',
+        path: '/login-events',
+        icon: History,
+        permission: 'audit.view',
+        phase: 'P1.2',
         ready: true,
       },
     ],

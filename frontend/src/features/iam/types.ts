@@ -1,0 +1,75 @@
+import type { components } from '@/shared/api/schema'
+
+type S = components['schemas']
+
+export interface Paginated<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export type ScopeType = 'ALL' | 'OP_ZONE' | 'WARD' | 'OFFICE'
+export type PermissionKind = 'PAGE' | 'ACTION' | 'FIELD' | 'REPORT'
+export const PERMISSION_KINDS: PermissionKind[] = ['PAGE', 'ACTION', 'FIELD', 'REPORT']
+
+export type OfficeBrief = S['OfficeBrief']
+export type Office = S['Office']
+export type RoleBrief = S['RoleBrief']
+export type Role = S['Role']
+export type Permission = Omit<S['Permission'], 'kind'> & { readonly kind: PermissionKind }
+export type Assignment = Omit<S['Assignment'], 'status'> & {
+  readonly status: 'ACTIVE' | 'ENDED' | 'FUTURE'
+}
+export type UserRow = Omit<S['UserAdmin'], 'posting_office' | 'roles'> & {
+  readonly posting_office: OfficeBrief | null
+  readonly roles: Assignment[]
+}
+export type LoginEvent = Omit<S['LoginEvent'], 'user'> & {
+  readonly user: { id: string; email: string; full_name_bn: string; full_name_en: string } | null
+}
+
+/** One role assignment as edited in a form (ids are strings; empty list for ALL). */
+export interface AssignmentDraft {
+  role_id: string
+  scope_type: ScopeType
+  scope_ids: string[]
+  valid_from: string
+  valid_to: string
+}
+
+export const EMPTY_ASSIGNMENT: AssignmentDraft = {
+  role_id: '',
+  scope_type: 'ALL',
+  scope_ids: [],
+  valid_from: '',
+  valid_to: '',
+}
+
+export type AssignmentError = 'role' | 'scopeIds' | 'period' | null
+
+/** Client-side mirror of the server rules (the API remains the authority). */
+export function assignmentError(a: AssignmentDraft): AssignmentError {
+  if (!a.role_id) return 'role'
+  if ((a.scope_type === 'ALL') !== (a.scope_ids.length === 0)) return 'scopeIds'
+  if (a.valid_from && a.valid_to && a.valid_to < a.valid_from) return 'period'
+  return null
+}
+
+export function assignmentBody(a: AssignmentDraft) {
+  return {
+    role_id: a.role_id,
+    scope_type: a.scope_type,
+    scope_ids: a.scope_ids,
+    valid_from: a.valid_from || null,
+    valid_to: a.valid_to || null,
+  }
+}
+
+/** Permission codes added to / removed from a role, for the confirmation before saving. */
+export function permissionDiff(before: ReadonlySet<string>, after: ReadonlySet<string>) {
+  return {
+    added: [...after].filter((c) => !before.has(c)).sort(),
+    removed: [...before].filter((c) => !after.has(c)).sort(),
+  }
+}

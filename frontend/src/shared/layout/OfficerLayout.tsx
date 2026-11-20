@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useMatches } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { OFFICER_MENU, type MenuGroup } from '@/apps/officer/menu'
+import { useAccess } from '@/shared/auth/useAccess'
 import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { cn } from '@/shared/utils/cn'
@@ -21,8 +22,17 @@ function usePageTitle(): string | undefined {
   return titleKey ? t(titleKey) : undefined
 }
 
-function Sidebar({ groups }: { groups: MenuGroup[] }) {
+/** Only the items the user may open; groups left empty disappear (UX only: the API enforces). */
+function visibleGroups(groups: MenuGroup[], has: (code: string) => boolean): MenuGroup[] {
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => has(i.permission)) }))
+    .filter((g) => g.items.length > 0)
+}
+
+function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
   const { t } = useTranslation(['nav', 'common'])
+  const access = useAccess()
+  const groups = visibleGroups(allGroups, access.has)
   return (
     <aside className="sticky top-0 h-screen overflow-auto border-r border-line bg-side px-3 py-[18px] text-side-ink max-[820px]:static max-[820px]:h-auto max-[820px]:border-r-0">
       <Brand />

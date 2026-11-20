@@ -10,8 +10,11 @@ export interface Me {
   user_type: 'STAFF' | 'CITIZEN'
   preferred_language: 'BN' | 'EN'
   preferred_theme: 'DSCC' | 'LIGHT' | 'DARK'
+  /** Permission codes the user holds today (docs/RBAC.md). */
   permissions: string[]
-  scopes: Record<string, string[]>
+  /** Narrowed grants per code; codes held for all of DSCC are in `all_scope_codes` instead. */
+  scopes: Record<string, { type: 'OP_ZONE' | 'WARD' | 'OFFICE'; ids: string[] }[]>
+  all_scope_codes: string[]
 }
 
 /** The signed-in user from `GET /api/v1/iam/me/` (only fetched when authenticated). */

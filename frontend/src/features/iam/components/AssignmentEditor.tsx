@@ -1,0 +1,130 @@
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/components/ui/button'
+import { useLang } from '@/shared/i18n/useLang'
+import { pickLang } from '@/shared/i18n/format'
+import {
+  assignmentError,
+  type AssignmentDraft,
+  type Office,
+  type Role,
+  type ScopeType,
+} from '../types'
+import { Field, selectClass, TextField } from './fields'
+
+const SCOPES: ScopeType[] = ['ALL', 'OP_ZONE', 'WARD', 'OFFICE']
+
+interface Props {
+  value: AssignmentDraft
+  onChange: (next: AssignmentDraft) => void
+  roles: Role[]
+  offices: Office[]
+  /** Show validation messages (after the first submit attempt). */
+  showErrors?: boolean
+  onRemove?: () => void
+}
+
+/** One role + scope + validity row. Zone and ward pickers wait for the geography data (P1.3). */
+export function AssignmentEditor({ value, onChange, roles, offices, showErrors, onRemove }: Props) {
+  const { t } = useTranslation('iam')
+  const lang = useLang()
+  const error = showErrors ? assignmentError(value) : null
+  const set = (patch: Partial<AssignmentDraft>) => onChange({ ...value, ...patch })
+  const name = (o: Record<string, unknown>) => pickLang(o, 'name', lang)
+
+  const toggleOffice = (id: string) =>
+    set({
+      scope_ids: value.scope_ids.includes(id)
+        ? value.scope_ids.filter((x) => x !== id)
+        : [...value.scope_ids, id],
+    })
+
+  return (
+    <fieldset className="grid gap-3 rounded-lg border border-line p-3">
+      <legend className="sr-only">{t('form.role')}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t('form.role')} error={error === 'role' ? t('validation.role') : undefined}>
+          {(id, describedBy) => (
+            <select
+              id={id}
+              aria-describedby={describedBy}
+              className={selectClass}
+              value={value.role_id}
+              onChange={(e) => set({ role_id: e.target.value })}
+            >
+              <option value="">{t('form.selectRole')}</option>
+              {roles
+                .filter((r) => r.is_active)
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {name(r)}
+                  </option>
+                ))}
+            </select>
+          )}
+        </Field>
+        <Field label={t('form.scopeType')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={value.scope_type}
+              onChange={(e) => set({ scope_type: e.target.value as ScopeType, scope_ids: [] })}
+            >
+              {SCOPES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`scope.${s}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+
+      {value.scope_type === 'OFFICE' ? (
+        <div role="group" aria-label={t('form.scopeIds')} className="grid gap-1">
+          {offices.map((o) => (
+            <label key={o.id} className="flex min-h-9 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={value.scope_ids.includes(o.id)}
+                onChange={() => toggleOffice(o.id)}
+              />
+              <span>{name(o)}</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+      {value.scope_type === 'OP_ZONE' || value.scope_type === 'WARD' ? (
+        <p className="m-0 text-sm text-muted">{t('scope.pending')}</p>
+      ) : null}
+      {error === 'scopeIds' ? (
+        <p role="alert" className="m-0 text-[12.5px] text-bad">
+          {t('validation.scopeIds')}
+        </p>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField
+          label={t('form.validFrom')}
+          type="date"
+          value={value.valid_from}
+          onChange={(e) => set({ valid_from: e.target.value })}
+        />
+        <TextField
+          label={t('form.validTo')}
+          type="date"
+          value={value.valid_to}
+          error={error === 'period' ? t('validation.period') : undefined}
+          onChange={(e) => set({ valid_to: e.target.value })}
+        />
+      </div>
+      {onRemove ? (
+        <div>
+          <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+            {t('form.removeRow')}
+          </Button>
+        </div>
+      ) : null}
+    </fieldset>
+  )
+}

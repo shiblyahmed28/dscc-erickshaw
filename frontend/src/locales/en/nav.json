@@ -21,6 +21,8 @@
     "users": "Users",
     "roles": "Roles & permissions",
     "settings": "Settings & rules",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "offices": "Offices",
+    "loginEvents": "Login history"
   }
 }

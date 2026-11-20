@@ -1,21 +1,41 @@
-import { lazy } from 'react'
+import { lazy, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 import { OfficerLayout } from '@/shared/layout/OfficerLayout'
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage'
+import { RequirePermission } from '@/shared/auth/RequirePermission'
 import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
 import { ALL_MENU_ITEMS } from './menu'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const AuditLogPage = lazy(() => import('@/features/audit/pages/AuditLogPage'))
+const UsersPage = lazy(() => import('@/features/users/pages/UsersPage'))
+const UserCreatePage = lazy(() => import('@/features/users/pages/UserCreatePage'))
+const UserDetailPage = lazy(() => import('@/features/users/pages/UserDetailPage'))
+const RolesPage = lazy(() => import('@/features/roles/pages/RolesPage'))
+const RoleEditorPage = lazy(() => import('@/features/roles/pages/RoleEditorPage'))
+const OfficesPage = lazy(() => import('@/features/offices/pages/OfficesPage'))
+const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 
 const placeholderRoutes: RouteObject[] = ALL_MENU_ITEMS.filter(
   (i) => i.path !== '/' && !i.ready,
 ).map((i) => ({
   path: i.path.slice(1),
-  element: <PlaceholderPage titleKey={`nav:item.${i.key}`} phase={i.phase} />,
+  element: (
+    <RequirePermission perm={i.permission}>
+      <PlaceholderPage titleKey={`nav:item.${i.key}`} phase={i.phase} />
+    </RequirePermission>
+  ),
   handle: { titleKey: `nav:item.${i.key}` },
 }))
+
+function guarded(path: string, perm: string, element: ReactNode, titleKey: string): RouteObject {
+  return {
+    path,
+    element: <RequirePermission perm={perm}>{element}</RequirePermission>,
+    handle: { titleKey },
+  }
+}
 
 export const routes: RouteObject[] = [
   {
@@ -23,11 +43,15 @@ export const routes: RouteObject[] = [
     element: <OfficerLayout />,
     children: [
       { index: true, element: <DashboardPage />, handle: { titleKey: 'nav:item.dashboard' } },
-      {
-        path: 'admin/audit',
-        element: <AuditLogPage />,
-        handle: { titleKey: 'nav:item.audit' },
-      },
+      guarded('admin/audit', 'page.audit', <AuditLogPage />, 'nav:item.audit'),
+      guarded('users', 'page.users', <UsersPage />, 'nav:item.users'),
+      guarded('users/new', 'user.manage', <UserCreatePage />, 'iam:users.new'),
+      guarded('users/:id', 'page.users', <UserDetailPage />, 'nav:item.users'),
+      guarded('roles', 'page.roles', <RolesPage />, 'nav:item.roles'),
+      guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
+      guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),
+      guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
+      guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),
       ...placeholderRoutes,

@@ -1,0 +1,256 @@
+{
+  "users": {
+    "title": "Users",
+    "subtitle": "Staff accounts, their roles and where they may work",
+    "new": "New user",
+    "search": "Search name, email or job",
+    "empty": "No users found",
+    "never": "Never",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "active": "Active",
+      "inactive": "Disabled"
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "designation": "Designation",
+      "office": "Office",
+      "roles": "Roles",
+      "status": "Status",
+      "lastLogin": "Last login"
+    }
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Disabled"
+  },
+  "assignmentStatus": {
+    "ACTIVE": "Active",
+    "ENDED": "Ended",
+    "FUTURE": "Starts later"
+  },
+  "scope": {
+    "ALL": "All DSCC",
+    "OP_ZONE": "Operating zones",
+    "WARD": "Wards",
+    "OFFICE": "Offices",
+    "pending": "Zone and ward pickers become available with the geography data (P1.3).",
+    "none": "No scope selected"
+  },
+  "form": {
+    "email": "Email (used to sign in)",
+    "fullNameBn": "Full name (Bangla)",
+    "fullNameEn": "Full name (English)",
+    "phone": "Phone",
+    "jobRole": "Job role",
+    "designationBn": "Designation (Bangla)",
+    "designationEn": "Designation (English)",
+    "office": "Posting office",
+    "noOffice": "No office",
+    "passwordMode": "First sign-in",
+    "modeTemporary": "Temporary password",
+    "modeTemporaryHint": "A password is shown once; the user must change it and set up the authenticator app at the first sign-in.",
+    "modeEmailLink": "Email a setup link",
+    "modeEmailLinkHint": "The user receives a link (valid 72 hours) to choose a password and set up the authenticator app.",
+    "customPassword": "Choose the password myself",
+    "customPasswordHint": "At least 12 characters with upper-case, lower-case and a digit. Leave empty to generate one.",
+    "roles": "Roles and scope",
+    "addRole": "Add role",
+    "role": "Role",
+    "selectRole": "Select a role",
+    "scopeType": "Scope",
+    "scopeIds": "Where",
+    "validFrom": "From",
+    "validTo": "Until",
+    "removeRow": "Remove",
+    "noRoles": "No role yet: the user can sign in but sees nothing.",
+    "create": "Create user",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Enter a valid email address",
+    "scopeIds": "Pick at least one place, or choose All DSCC",
+    "period": "The end date cannot be before the start date",
+    "role": "Select a role"
+  },
+  "detail": {
+    "profile": "Profile and roles",
+    "logins": "Login history",
+    "edit": "Edit profile",
+    "disable": "Disable",
+    "enable": "Enable",
+    "reset": "Reset password",
+    "resend": "Resend setup email",
+    "addRole": "Add role",
+    "endRole": "End",
+    "assignments": "Roles",
+    "noAssignments": "No roles assigned",
+    "disableTitle": "Disable this user?",
+    "disableBody": "The user is signed out and cannot sign in until enabled again. Enter the reason.",
+    "enableTitle": "Enable this user?",
+    "enableBody": "The user can sign in again.",
+    "resetTitle": "Reset password",
+    "resetBody": "Choose how the user gets a new password.",
+    "resetTemporary": "Show a temporary password",
+    "resetEmail": "Email a link",
+    "resetDone": "A password reset link was emailed.",
+    "resendDone": "The setup email was sent.",
+    "endTitle": "End this role?",
+    "endBody": "The role stops applying today. The record stays in the history.",
+    "saved": "Saved",
+    "disabled": "User disabled",
+    "enabled": "User enabled",
+    "editTitle": "Edit profile",
+    "notFound": "User not found"
+  },
+  "password": {
+    "title": "Temporary password",
+    "body": "Give this password to the user now. It is shown only once and is not stored.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "I have noted it"
+  },
+  "roles": {
+    "title": "Roles & permissions",
+    "subtitle": "What each role may do (permissions) and the roles you created",
+    "new": "New role",
+    "empty": "No roles",
+    "system": "System",
+    "custom": "Custom",
+    "columns": {
+      "name": "Role",
+      "code": "Code",
+      "rank": "Rank",
+      "users": "Users",
+      "permissions": "Permissions",
+      "kind": "Type"
+    }
+  },
+  "roleEditor": {
+    "basics": "Role details",
+    "code": "Code (letters, digits, underscore; cannot be changed later)",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "descBn": "Description (Bangla)",
+    "descEn": "Description (English)",
+    "rank": "Rank (higher = more senior, 0–100)",
+    "copyFrom": "Start from an existing role",
+    "noCopy": "Empty role",
+    "matrix": "Permissions",
+    "save": "Save",
+    "create": "Create role",
+    "delete": "Delete role",
+    "deleteTitle": "Delete this role?",
+    "deleteBody": "Only a role that was never assigned can be deleted.",
+    "diffTitle": "Confirm permission changes",
+    "diffAdded": "Added ({{count}})",
+    "diffRemoved": "Removed ({{count}})",
+    "diffNone": "No permission changes",
+    "diffSummary": "+{{added}} / −{{removed}}",
+    "saved": "Role saved",
+    "created": "Role created",
+    "deleted": "Role deleted",
+    "systemNote": "System role: the code cannot change and the role cannot be deleted.",
+    "superAdminNote": "The super administrator always holds every permission.",
+    "unsaved": "You have unsaved changes",
+    "notFound": "Role not found",
+    "newTitle": "New role"
+  },
+  "matrix": {
+    "module": "Module",
+    "selectRow": "Select all in {{module}}",
+    "selectColumn": "Select all {{kind}}",
+    "kind": {
+      "PAGE": "Pages",
+      "ACTION": "Actions",
+      "FIELD": "Fields",
+      "REPORT": "Reports"
+    },
+    "modules": {
+      "dashboard": "Dashboard & map",
+      "applications": "Applications",
+      "approvals": "Approvals",
+      "registration": "Registration",
+      "person": "Owners & drivers",
+      "garage": "Garages",
+      "fitness": "Fitness",
+      "finance": "Finance",
+      "enforcement": "Enforcement",
+      "reports": "Reports",
+      "notifications": "Notifications",
+      "admin": "Administration",
+      "assistant": "Assistant",
+      "fleet": "Fleet masters",
+      "accidents": "Accidents",
+      "data_import": "Data import",
+      "gps": "GPS",
+      "intercc": "Inter-CC exchange",
+      "files": "Files"
+    }
+  },
+  "offices": {
+    "title": "Offices",
+    "subtitle": "DSCC offices where staff are posted",
+    "new": "New office",
+    "edit": "Edit office",
+    "empty": "No offices",
+    "sample": "Sample",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "type": "Type",
+      "phone": "Phone",
+      "status": "Status"
+    },
+    "form": {
+      "code": "Code (upper-case letters, digits, dash)",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "type": "Type",
+      "addressBn": "Address (Bangla)",
+      "addressEn": "Address (English)",
+      "phone": "Phone",
+      "active": "Active"
+    },
+    "type": {
+      "HQ": "Headquarters",
+      "ZONAL": "Zonal office",
+      "WARD": "Ward office",
+      "COUNTER": "Service counter",
+      "INSPECTION": "Inspection centre"
+    },
+    "saved": "Office saved"
+  },
+  "loginEvents": {
+    "title": "Login history",
+    "subtitle": "Sign-in attempts from the login service (Keycloak)",
+    "empty": "No login events",
+    "filters": {
+      "email": "User (email)",
+      "result": "Result",
+      "from": "From date",
+      "to": "To date",
+      "all": "All",
+      "search": "Search",
+      "clear": "Clear"
+    },
+    "columns": {
+      "at": "Time",
+      "user": "User",
+      "result": "Result",
+      "ip": "IP address",
+      "source": "Source"
+    },
+    "result": {
+      "SUCCESS": "Success",
+      "FAILURE": "Failed",
+      "LOCKED": "Locked",
+      "MFA_FAILED": "Code failed"
+    },
+    "unknown": "Unknown user"
+  }
+}

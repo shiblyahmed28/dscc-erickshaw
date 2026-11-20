@@ -116,3 +116,28 @@ export function totp(base32Secret: string, at = Date.now()): string {
   const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000
   return String(code).padStart(6, '0')
 }
+
+/** Keycloak id of a user by email (to clean up users created through the UI). */
+export async function findKeycloakUserId(email: string): Promise<string> {
+  const token = await adminToken()
+  const res = await fetch(
+    `${KC}/admin/realms/dscc/users?email=${encodeURIComponent(email)}&exact=true`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  )
+  const users = (await res.json()) as Array<{ id: string }>
+  return users[0]?.id ?? ''
+}
+
+/** Status of an API call made with the page's own access token (the signed-in user's rights). */
+export async function apiStatus(page: Page, path: string): Promise<number> {
+  return page.evaluate(async (p) => {
+    const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))
+    const token = key
+      ? (JSON.parse(sessionStorage.getItem(key) ?? '{}') as { access_token?: string }).access_token
+      : ''
+    const res = await fetch(`/api/v1${p}`, { headers: { Authorization: `Bearer ${token}` } })
+    return res.status
+  }, path)
+}
