@@ -82,7 +82,7 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 | | Field & enforcement (scans, violations, cases, complaints, accidents) | `page.enforcement` |
 | | Reports | `page.reports` |
 | Administration | Users · Roles & permissions · Login history | `page.users`, `page.roles` |
-| | Settings: rules, fees, calendar, zones & wards, routes, approval policies, notification templates | `page.settings` |
+| | Settings hub (`/settings`): Regulatory rules · Fees · NID limit card · Working calendar · Geography · Offices; later approval policies and notification templates | `page.settings` (writes: `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`) |
 | | Audit log | `page.audit` |
 
 ### Citizen Portal
@@ -110,3 +110,6 @@ Labels on every input; keyboard reachable; visible focus ring (`--accent`); 44 p
 
 ## 8. Map layers (`src/shared/map/`)
 `BaseMap` = Leaflet on OpenStreetMap tiles (`VITE_MAP_TILE_URL`; public OSM only in development), attribution "© OpenStreetMap contributors" always visible, fit-to-bounds. Layer styling comes from the data, never hard-coded colours except the two fixed signals: **zones** — outline and 25% fill in the zone colour, area-code label; **wards** — 20% fill in their zone's colour, selected wards drawn with a thick black outline and 55% fill; **routes** — 4 px line in the zone colour; **restricted roads** — red `#D62839`, dashed (`8 6`), 4 px; **slow areas** — amber `#C98A00`, dotted outline, 35% fill. SAMPLE data always carries a visible "নমুনা / Sample" badge. A zone colour must keep white text at ≥ 4.5:1 and must not equal a status colour (`#1A8F5A`, `#C98A00`, `#D62839`).
+
+## 9. Versioned settings (rules, fees, calendar)
+Every change opens the same dialog: **effective date + Gazette/approval reference + reason**, then a **dry-run summary** from the server (which version ends when, which starts, open deadlines that would move) and only then **Confirm**. The date picker starts at today for administrators; only a super administrator can pick a past date (and is warned). A version that started today can be changed from tomorrow. Rule value inputs are generated from the rule's JSON Schema (number, switch, select, comma list, object fields). Amounts use `formatMoney` (৳ ৮,০০০); pending DSCC fees show "নির্ধারণ বাকি" and cannot be billed. The calendar shows 12 months (Friday/Saturday shaded, holidays red, special working days green, today outlined, past days locked).

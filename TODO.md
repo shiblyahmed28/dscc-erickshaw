@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P1.4 — Rules, fees & calendar admin (P1.3 Geo masters done on `master`)
+**Current sub-phase:** P2.1 — Person registry (Phase 1 complete, tagged `phase-1`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -77,10 +77,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] `BaseMap`, `ZoneLayer`, `GeoJsonLayer`; Settings → Geography page (tabs); e2e journey `geo.spec.ts`
 - Decisions: one Geography page with tabs; `iam_office` FKs by string reference; `geo_ward.admin_zone` nullable until DSCC gives the list; sample colours darkened to pass 4.5:1 (`#996600`, `#0B7A7A`); bbox `90.33,23.66,90.50,23.78`.
 
-### [ ] P1.4 Rules, fees & calendar admin
-- [ ] `finance_fee_type` + `seed_fees` (Schedule II + form fee) + `get_fee()` lookup
-- [ ] Versioned changes (never edit an effective row); Settings hub; rules editor (schema-driven), fees, working calendar (+ CSV import)
-- [ ] Rule `MAX_REG_PER_NID` mode switch WARN/BLOCK
+### [x] P1.4 Rules, fees & calendar admin
+- [x] `finance_fee_type` (overlap constraint) + `seed_fees` (10 codes: Schedule II, FORM from 2026-11-03, 4 pending inactive) + `get_fee()` / `fee_for_registration` / `fee_for_renewal` lookup
+- [x] Versioning engine (`core/versioning.py`): changes close the version in effect and open a new one; versions in effect are never edited; future ones can be edited/deleted; back-dating only for a super admin with a reason; dry run
+- [x] Rule and fee change services (reference + reason, schema validation, audit); calendar services (past dates locked, CSV preview-then-commit); `/core/rules`, `/core/calendar`, `/finance/fee-types`, `/finance/fees/quote` APIs; `is_super_admin` on `/iam/me/`
+- [x] Settings hub, Rules (schema-driven forms), NID-limit WARN/BLOCK card, Fees, Calendar (12 months, CSV wizard, working-days helper), shared change dialog with dry-run summary; e2e `settings.spec.ts`
+- Decisions: a version that started today cannot be replaced today (switch back from tomorrow); CSV import goes through the existing upload (purpose IMPORT); one Settings hub with sub-pages; an override equal to the normal week removes the calendar exception.
+- **Phase 1 complete** (P1.1–P1.4); tag `phase-1`.
 
 ---
 
@@ -281,3 +284,4 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **P1.2 follow-up fixes (done):** offices list readable with `page.users`; auth events audited (account provisioning, email linking, refused sign-ins once per account and reason per 10 min).
 - **P1.3 follow-ups (remaining):** (a) Area-code immutability hook (`geo.services.register_area_code_check`) is wired but does nothing until P3.4. (b) Map tiles need internet (public OSM server, dev only; production needs its own tile provider, ADR-012). (c) The e2e leaves inactive test roads and audit rows in the dev DB (now hidden by default in the lists). (d) Admin zones have no boundaries yet.
 - **P1.3 follow-up fixes (done):** layer lists hide inactive rows by default ("show inactive" switch, inactive chip) and the form has an Active switch; admin zones can be created, renamed and switched off (API + Geography tab, audited); the frontend image was rebuilt with `npm ci` against the new lockfile.
+- **P1.4 follow-ups:** (a) The four undecided fees (`DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`) stay inactive until DSCC sets amounts; `RENEWAL_GRACE_DAYS`, refund rules and `REFUNDABLE_FEE_CODES` are also pending DSCC decisions (Settings → Rules). (b) `calendar.affected_deadlines()` returns an empty list until workflow deadlines exist (`TODO(P3)`). (c) Moveable 2026 holidays are still to be entered by a person (Settings → Calendar or CSV). (d) A rule/fee version that started today can only be changed from tomorrow; a wrong same-day entry needs a super admin back-dating. (e) Rule and fee names are stored in the database; changing seeded wording later needs an admin edit (seeds never overwrite). (f) Fee amounts are not yet used by anything (billing is Phase 4).

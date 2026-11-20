@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [P1.4] — 2026-11-20 — Rules, fees & calendar admin
+### Added
+- Versioning engine (`core/versioning.py`): changes close the version in effect and open a new one; versions in effect are never edited; future versions editable/deletable; back-dating only for a super admin with a reason; dry run.
+- Fees: `finance_fee_type` (overlap-proof), `seed_fees` (Schedule II, FORM from 2026-11-03, four undecided fees inactive at 0), `get_fee` / `fee_for_registration` / `fee_for_renewal`.
+- Services and audit for rule, fee and calendar changes; calendar CSV import (preview, all-or-nothing commit); `is_super_admin` on `/iam/me/`.
+- API: `/core/rules/…`, `/core/calendar/…`, `/finance/fee-types/…`, `/finance/fees/quote/`.
+- Frontend: Settings hub, Rules (schema-driven), NID-limit WARN/BLOCK card, Fees, Working calendar with CSV wizard, shared change dialog with dry-run summary; bn/en `settings` namespace; e2e `settings.spec.ts`.
+### Database (migrations: finance/0001_initial, finance/0002_fee_period_exclusion)
+- `finance_fee_type` with `EXCLUDE (code, daterange)`; reversible (`migrate finance zero`).
+### Docs
+- ADR-017; API, DATABASE, BUSINESS_RULES, UI_GUIDE, README.
+### Known gaps
+- Four fees await DSCC amounts; `affected_deadlines()` is a stub until P3; reviewer session pending.
+
 ## [P1.3-followups] — 2026-11-20 — Review gaps
 ### Added
 - Admin zones: `POST/PATCH /geo/admin-zones/` (number, names, `is_active`; audited) and an "Admin zones" tab in Settings → Geography.

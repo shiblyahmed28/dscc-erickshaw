@@ -45,11 +45,18 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/health/` | GET | db, redis, s3, keycloak, celery; `ok`/`degraded` → 200, `down` → 503 | P0.2 |
 | `/core/files/` | C | multipart `file` + `purpose` → file metadata (staff only); type by magic bytes, size ≤ `FILE_MAX_MB`; writes an audit row | P1.1 |
 | `/core/files/{id}/url/` | GET | `{url, expires_at}` presigned link (5 min); 404 unless uploader or staff | P1.1 |
-| `/core/rules/` | R U | regulatory rules (versioned) | P1.4 |
-| `/core/calendar/` | R C U | working days | P1.4 |
+| `/core/rules/` | GET | one row per rule code: `current` and `next` version, description, JSON `schema`, `version_count` (`page.settings`) | P1.4 |
+| `/core/rules/schemas/` | GET | JSON Schema of every rule value (drives the editor) | P1.4 |
+| `/core/rules/{code}/history/` | GET | all versions with `status` (PAST / CURRENT / FUTURE) and `editable` | P1.4 |
+| `/core/rules/{code}/versions/` | POST | `{value, effective_from, gazette_ref, reason}` (`settings.rules_manage`); `?dry_run=true` returns `{plan}` only; response `{plan, rule}`; 422 `RULE_INVALID`, `REFERENCE_REQUIRED`, `REASON_REQUIRED`, `VERSION_START_EXISTS` (a version already starts that day), `VERSION_PAST_LOCKED` (back-dating needs a super admin) | P1.4 |
+| `/core/rules/versions/{id}/` | PATCH DELETE | versions that have not started yet (409-style 422 `VERSION_IN_EFFECT` otherwise); body `{reason, …}`; `?dry_run=true` | P1.4 |
+| `/core/calendar/` | GET | `?year=` → `{year, today, weekend_days, exceptions[]}` | P1.4 |
+| `/core/calendar/{date}/` | PUT DELETE | set a holiday / special working day (`is_working_day`, `note_bn/en`, `reason`) or go back to the normal week; past dates 422 `CALENDAR_PAST_LOCKED` unless super admin | P1.4 |
+| `/core/calendar/import/` | POST | `{file_id, commit, reason}` for a file uploaded with purpose `IMPORT`; `commit=false` returns the per-line report; commit is all-or-nothing (422 `CSV_INVALID` with the report) | P1.4 |
+| `/core/calendar/working-days/` | GET | `?from=&n=` → the date `n` working days later | P1.4 |
 | `/core/audit-logs/` | R | staff only; filters `entity`, `entity_id`, `action`, `actor` (email contains or UUID), `date_from`, `date_to`; newest first | P1.1 |
 | `/core/audit-logs/{id}/` | R | detail with `before`/`after` (PII shown as `<redacted>`), `ip`, `user_agent` | P1.1 |
-| `/iam/me/` | GET | `{id, email, full_name_bn, full_name_en, user_type, preferred_language, preferred_theme, permissions: [codes], scopes: {code: [{type, ids}]}, all_scope_codes: [codes]}`. `scopes` lists only narrowed grants (one entry per scope type, ids sorted); codes held for all of DSCC are in `all_scope_codes`. Example: `{"permissions": ["page.dashboard","page.vehicles"], "scopes": {"page.vehicles": [{"type": "OP_ZONE", "ids": ["…"]}]}, "all_scope_codes": ["page.dashboard"]}` | P0.4 / P1.2 |
+| `/iam/me/` | GET | `{id, email, full_name_bn, full_name_en, user_type, preferred_language, preferred_theme, is_super_admin, permissions: [codes], scopes: {code: [{type, ids}]}, all_scope_codes: [codes]}`. `scopes` lists only narrowed grants (one entry per scope type, ids sorted); codes held for all of DSCC are in `all_scope_codes`. Example: `{"permissions": ["page.dashboard","page.vehicles"], "scopes": {"page.vehicles": [{"type": "OP_ZONE", "ids": ["…"]}]}, "all_scope_codes": ["page.dashboard"]}` | P0.4 / P1.2 |
 | `/iam/me/preferences/` | PATCH | `preferred_language` (BN/EN), `preferred_theme` (DSCC/LIGHT/DARK); case-insensitive input | P0.4 |
 | `/iam/users/` | GET POST | list (staff only; `search`, `role`, `office`, `is_active`; needs `page.users`); create (`user.manage`) with `roles[]` and `password_mode` `temporary` (response carries `temporary_password` once, `Cache-Control: no-store`) or `email_link` | P1.2 |
 | `/iam/users/{id}/` | GET PATCH | profile fields and `posting_office_id` (`user.manage`) | P1.2 |
@@ -128,7 +135,10 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### finance
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/finance/fee-types/` | R C U | | P1.4 |
+| `/finance/fee-types/` | GET | one row per fee code: `current`, `next`, `pending`, amounts as strings with 2 decimals (`page.settings`) | P1.4 |
+| `/finance/fee-types/{code}/versions/` | GET POST | history; change `{amount, effective_from, gazette_ref, reason, is_active?}` (`settings.fees_manage`), `?dry_run=true`; 422 `FEE_AMOUNT_INVALID` | P1.4 |
+| `/finance/fee-types/versions/{id}/` | PATCH DELETE | versions that have not started yet | P1.4 |
+| `/finance/fees/quote/` | GET | `?code=&capacity=&on=` → `{code, amount, fee_type_id, gazette_ref, on}`; 422 `FEE_NOT_CONFIGURED` (unknown, inactive or not in effect), `FEE_CAPACITY_INVALID` | P1.4 |
 | `/finance/invoices/` | R C | | P4.1 |
 | `/finance/invoices/{id}/pay/` | A | `{channel}` → redirect URL or counter form | P4.2 |
 | `/finance/payments/` | R | | P4.2 |

@@ -35,6 +35,8 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 
 ## 2. Regulatory rule seed (`core_regulatory_rule`)
 
+**Versioning policy (ADR-017):** a rule or fee is never edited once it is in effect. A change "from a date" closes the version in effect on that date and starts a new one, so history (and every decision made under it) stays intact. A version that started today cannot be replaced today; scheduled (future) versions can be edited or deleted; changing the past (back-dating) is for a super administrator with a reason. Every change records a Gazette/approval reference and a reason in the audit log.
+
 | Code | Value | Source |
 | --- | --- | --- |
 | `MIN_AGE` | 18 | Rule 4(1), S.R.O. 392 |
@@ -64,7 +66,7 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 
 | Code | Amount (Tk) | When charged |
 | --- | --- | --- |
-| `FORM` | 100 | application form (DSCC) |
+| `FORM` | 100 | application form (DSCC notice, in effect from 2026-11-03) |
 | `REG_2P` / `REG_4P` | 8,000 / 10,000 | once, paid **with the application** (receipt required by Rule 4(2)(c)); refundable on rejection only by decision (P4.3) |
 | `RENEW_2P` / `RENEW_4P` | 4,000 / 5,000 | each year from the 1st anniversary (cycles 2–12) |
 | `FITNESS` | 1,000 | each inspection; paid before the inspection is completed when `FITNESS_FEE_BEFORE_INSPECTION` is on |

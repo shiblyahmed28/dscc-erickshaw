@@ -75,7 +75,7 @@ Seed values: see `docs/BUSINESS_RULES.md` §2. `value` is validated against a JS
 `id bigint`, `code varchar(80)`, `payload jsonb` (no PII), `actor_user_id NULL`, `at`. Every domain event emitted by `core.events`; index `(code, at)`.
 
 ### core_working_day
-`date date PK`, `is_working_day bool`, `note_bn`, `note_en`. Holds **exceptions only** (holidays, special working days); any date without a row follows the default rule: Sun–Thu working, Fri–Sat off. Past dates are not editable except by `super_admin` with a reason (P1.4).
+`date date PK`, `is_working_day bool`, `note_bn`, `note_en`. Holds **exceptions only** (holidays, special working days); any date without a row follows the default rule: Sun–Thu working, Fri–Sat off. Past dates are not editable except by `super_admin` with a reason (P1.4): deadlines already computed must not shift. A setting equal to the default week rule deletes the exception row instead of storing a redundant one.
 
 ### core_number_sequence
 `key varchar(64) PK` (e.g. `APP-2026`, `PLATE-KA`), `next_value bigint`, `updated_at`. Accessed only through `numbering.next_value(key)` / `numbering.next_number(key, fmt=…)` (plus helpers such as `application_no`, `registration_no`, `plate_serial`), inside `transaction.atomic()` with `SELECT … FOR UPDATE`; calling outside a transaction raises.
@@ -438,7 +438,7 @@ Snapshot of the policy steps copied at submission (`application_id`, `step_no`, 
 | gazette_ref | varchar(120) | |
 | effective_from, effective_to | date | |
 
-`EXCLUDE (code WITH =, daterange(effective_from, effective_to) WITH &&)`. Seed from Schedule II: REG_2P 8,000; REG_4P 10,000; RENEW_2P 4,000; RENEW_4P 5,000; FITNESS 1,000; FORM 100 (DSCC). DUP_*, TRANSFER, LATE_RENEWAL = DSCC decision (seed 0, inactive).
+`EXCLUDE (code WITH =, daterange(effective_from, effective_to) WITH &&)` (migration `finance/0002`, reversible). Versions are changed by closing the one in effect and inserting a new one (ADR-017); `amount` has a CHECK ≥ 0, `passenger_capacity` is 2, 4 or NULL (REG_2P/RENEW_2P = 2, REG_4P/RENEW_4P = 4). Seed from Schedule II: REG_2P 8,000; REG_4P 10,000; RENEW_2P 4,000; RENEW_4P 5,000; FITNESS 1,000; FORM 100 (DSCC). DUP_*, TRANSFER, LATE_RENEWAL = DSCC decision (seed 0, `is_active = false`, note "pending DSCC decision"); `FORM` starts 2026-11-03 (DSCC notice), the others 2026-10-29.
 
 ### finance_invoice
 `invoice_no UNIQUE` (`INV-2026-000001`), `payer_person_id`, `application_id NULL`, `registration_id NULL`, `annual_cycle_id NULL`, `inspection_id NULL`, `case_id uuid NULL` (plain UUID until P6.2 adds the FK), `issue_date`, `due_date`, `subtotal`, `penalty`, `discount`, `total`, `paid_total`, `status` (UNPAID/PARTIAL/PAID/CANCELLED/REFUNDED). CHECK `total = subtotal + penalty - discount`.
