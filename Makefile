@@ -17,7 +17,7 @@ BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; t
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
-	migrate makemigrations shell createsuperuser celery-ping test test-be test-fe e2e lint fmt seed seed-demo api-types
+	migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -82,6 +82,13 @@ shell: ## Django shell_plus
 	$(call BE,P0.2,python manage.py shell_plus)
 createsuperuser: ## Create a Django admin superuser (email-based)
 	@if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend python manage.py createsuperuser; else echo "Not available yet — start the backend: COMPOSE_PROFILES=backend make up"; fi
+kc-config: ## Re-apply env-dependent Keycloak settings (SMTP, secrets, redirect URIs)
+	$(DC) run --rm keycloak-config
+kc-export: ## Export the dscc realm to infra/keycloak/realm-dscc.export.json (for diffing; never overwrites the source)
+	$(DC) exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null && /opt/keycloak/bin/kcadm.sh create partial-export -r dscc -s exportClients=true -s exportGroupsAndRoles=true -o' > infra/keycloak/realm-dscc.export.json
+	@echo "wrote infra/keycloak/realm-dscc.export.json (secrets are masked)"
+seed-dev-users: ## Create the dev users in Keycloak and Django (DJANGO_DEBUG=true only)
+	$(call BE,P0.4,python manage.py seed_dev_users)
 celery-ping: ## Ping the Celery worker
 	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
 test: test-be test-fe ## Backend + frontend unit tests

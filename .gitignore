@@ -38,3 +38,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Keycloak realm exports for diffing
+infra/keycloak/*.export.json
