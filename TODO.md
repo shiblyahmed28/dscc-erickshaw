@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P0.2 / P0.3 (P0.1 done on branch `p0.1-repo-docker`, not yet merged)
+**Current sub-phase:** P0.2 / P0.3 (P0.1 done and merged into `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 
 ---
