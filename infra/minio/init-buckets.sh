@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Idempotent: creates the private app bucket and a bucket-limited app user.
+# Idempotent and strict: any failure fails the container (no swallowed errors).
+# Creates the private app bucket and a bucket-limited app user.
 set -euo pipefail
 
 : "${MINIO_ROOT_USER:?}" "${MINIO_ROOT_PASSWORD:?}" "${S3_BUCKET:?}" "${S3_ACCESS_KEY:?}" "${S3_SECRET_KEY:?}"
@@ -20,9 +21,13 @@ cat > /tmp/policy.json <<POLICY
 POLICY
 
 POLICY_NAME="${S3_BUCKET}-rw"
-mc admin policy create local "$POLICY_NAME" /tmp/policy.json 2>/dev/null \
-  || mc admin policy create local "$POLICY_NAME" /tmp/policy.json
-mc admin user add local "$S3_ACCESS_KEY" "$S3_SECRET_KEY" 2>/dev/null || true
-mc admin policy attach local "$POLICY_NAME" --user "$S3_ACCESS_KEY" 2>/dev/null || true
+mc admin policy create local "$POLICY_NAME" /tmp/policy.json   # creates or updates
+mc admin user add local "$S3_ACCESS_KEY" "$S3_SECRET_KEY"      # creates or updates the secret
+# Attach only when missing (re-attaching an attached policy is an error).
+if ! mc admin user info local "$S3_ACCESS_KEY" | grep -q "$POLICY_NAME"; then
+  mc admin policy attach local "$POLICY_NAME" --user "$S3_ACCESS_KEY"
+fi
+mc admin user info local "$S3_ACCESS_KEY" | grep -q "$POLICY_NAME" \
+  || { echo "minio-init: policy $POLICY_NAME is not attached to $S3_ACCESS_KEY" >&2; exit 1; }
 
 echo "minio-init: bucket '${S3_BUCKET}' ready (private), user '${S3_ACCESS_KEY}' limited to it."

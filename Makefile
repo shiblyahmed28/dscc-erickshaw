@@ -49,15 +49,18 @@ mail-test: ## Send a test email in the current EMAIL_MODE: make mail-test TO=you
 smoke: ## Run all infra smoke tests
 	@for f in infra/scripts/smoke-p0.*.sh; do echo "== $$f"; bash $$f || exit 1; done
 
-backup: ## pg_dump the app DB to backups/
+backup: ## pg_dump a database to backups/ (default: app DB; DB=<name> for another)
 	@mkdir -p backups
-	$(DC) exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" "$$POSTGRES_DB"' | gzip > backups/dscc_$$(date +%Y%m%d_%H%M%S).sql.gz
+	$(DC) exec -T -e DB_NAME="$(DB)" db sh -c 'pg_dump -U "$$POSTGRES_USER" "$${DB_NAME:-$$POSTGRES_DB}"' | gzip > backups/dscc_$$(date +%Y%m%d_%H%M%S).sql.gz
 	@ls -1t backups/*.sql.gz | head -1
 
-restore: ## Restore: make restore f=backups/<file>.sql.gz (asks for confirmation)
-	@test -n "$(f)" || { echo "usage: make restore f=backups/<file>.sql.gz"; exit 1; }
-	@read -p "This overwrites the app database. Type 'yes' to continue: " a; [ "$$a" = "yes" ] || { echo "aborted"; exit 1; }
-	gunzip -c $(f) | $(DC) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+restore: ## DROPS and recreates the DB, then loads: make restore f=backups/<file>.sql.gz [DB=<name>]
+	@test -n "$(f)" || { echo "usage: make restore f=backups/<file>.sql.gz [DB=<name>]"; exit 1; }
+	@test -f "$(f)" || { echo "no such file: $(f)"; exit 1; }
+	@read -p "This DROPS and recreates database '$(if $(DB),$(DB),the app DB)' and loads $(f). Type 'yes' to continue: " a; [ "$$a" = "yes" ] || { echo "aborted"; exit 1; }
+	$(DC) exec -T -e DB_NAME="$(DB)" db sh -c 'D="$${DB_NAME:-$$POSTGRES_DB}"; psql -U "$$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$$D\" WITH (FORCE)" -c "CREATE DATABASE \"$$D\""'
+	gunzip -c $(f) | $(DC) exec -T -e DB_NAME="$(DB)" db sh -c 'psql -U "$$POSTGRES_USER" -d "$${DB_NAME:-$$POSTGRES_DB}" -v ON_ERROR_STOP=1 -1 -q'
+	@echo "restore: done"
 
 nuke: ## DESTRUCTIVE: stop and delete all volumes (asks for 'yes')
 	@read -p "This DELETES all data volumes. Type 'yes' to continue: " a; [ "$$a" = "yes" ] || { echo "aborted"; exit 1; }

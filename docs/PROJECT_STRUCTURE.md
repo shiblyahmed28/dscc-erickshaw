@@ -36,7 +36,7 @@ dscc-erickshaw/
 │   ├── keycloak/
 │   │   ├── Dockerfile              # Keycloak + pinned email-OTP provider JAR (SHA-checked) [P0.4]
 │   │   ├── configure.sh            # env-driven kcadm step: SMTP (Mailpit/Gmail), secrets, URLs [P0.4]
-│   │   ├── realm-dscc.json         # realm import (clients, flows, required actions; no secrets) [P0.4]
+│   │   ├── realm/realm-dscc.json   # realm import dir mounted at /opt/keycloak/data/import — put ONLY realm files here [P0.4]
 │   │   ├── themes/dscc/            # login page theme (bn/en)                       [P0.4]
 │   │   └── providers/              # (empty; provider JAR is fetched in the Dockerfile)   [P0.4]
 │   ├── postgres/

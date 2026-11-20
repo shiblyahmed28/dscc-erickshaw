@@ -66,6 +66,10 @@ Gmail limits daily sending (roughly 500 recipients/day on free Gmail); fine for 
 | http://localhost:8081/ | Keycloak admin console |
 | http://localhost:8025/ | Mailpit (catches all outgoing email in dev, incl. login OTP codes) |
 | http://localhost:9001/ | MinIO console |
+| http://localhost:9002/ | MinIO S3 API (app uses `minio:9000` inside the network) |
+| 127.0.0.1:5433 | PostgreSQL (localhost only) |
+
+All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows login codes and the dev passwords in `.env.example` are guessable, so do not set `BIND_HOST=0.0.0.0` on an untrusted network without changing them.
 
 ## Common commands
 
@@ -91,12 +95,15 @@ All configuration comes from environment variables (`.env`). Key groups:
 | --- | --- |
 | `DJANGO_` | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SETTINGS_MODULE` |
 | `POSTGRES_` | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` |
-| `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
+| `COMPOSE_` / `BIND_HOST` | `COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES` (`backend,frontend` after P0.2/P0.3), `BIND_HOST` (published-port interface; default `127.0.0.1`, set `0.0.0.0` only for LAN/phone testing) |
+| `KC_` | `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` |
+| `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
 | `PII_` | `PII_ENCRYPTION_KEY` (AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search) |
 | `QR_` | `QR_SIGNING_PRIVATE_KEY`, `QR_VERIFY_BASE_URL` |
+| `MINIO_` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` (MinIO admin; the app uses the limited `S3_*` user) |
 | `S3_` | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
 | `PAYMENT_` | `PAYMENT_MODE=mock|live`, per-channel merchant credentials |
-| `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
+| `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `MAILPIT_SMTP_HOST`, `MAILPIT_SMTP_PORT`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
 | `SMS_` | `SMS_PROVIDER=mock` (optional notification channel; not used for login) |
 | `NID_VERIFY_MODE` | `off` \| `manual` \| `api` |
 

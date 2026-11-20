@@ -29,6 +29,21 @@ Entry template:
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 
+## [P0.1-review] — 2026-11-20 — Review fixes on `master`
+### Changed
+- Published ports bind to `BIND_HOST` (default `127.0.0.1`); Postgres stays localhost-only.
+- App services receive explicit per-service environment instead of the whole `.env` (frontend: `VITE_*` only; beat: no mail/S3 secrets).
+- Keycloak imports realms only from `infra/keycloak/realm/` (was the whole `infra/keycloak/`); realm path updated in TODO, PROJECT_STRUCTURE, P0.4 prompt.
+- `make backup` / `make restore` rewritten: restore drops and recreates the database, stops on first error, single transaction; both accept `DB=<name>`.
+- `minio-init` no longer swallows errors; verifies the policy is attached.
+- MinIO Dockerfile: base images pinned by digest, sources verified against commit SHAs, BuildKit cache mounts.
+- `mail-test.sh` and the smoke test parse `.env` with `infra/scripts/lib-env.sh` (no shell execution; handles unquoted values with spaces) and no longer put credentials on process command lines.
+### Added
+- Smoke checks: app S3 user access and denial elsewhere, port exposure, `make nuke` refusal, backup/restore round trip on a scratch database.
+- README config table and ports table completed; ADR-018 (Python 3.14); ADR-001 MinIO pins.
+### Known gaps
+- Follow-ups for P0.2–P0.5 and P7.1 recorded in `TODO.md`.
+
 ## [Unreleased]
 
 ### Changed
