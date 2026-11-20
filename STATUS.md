@@ -11,7 +11,7 @@
 | In progress | — |
 | **Next sub-phase** | P1.2 — Identity & access (RBAC) (`docs/prompts/P1.2-identity-access.md`) |
 | Progress | 6 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 1 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P1.1 commit: see Completed table · tag `phase-0` |
+| Git | branch `master` (only branch) · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 192 tests at 96.5% ≥ 80%, frontend 93 tests with `src/shared` ≥ 60% (overall 75%), build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P1.1 | Core framework | 2026-11-20 | see `git log` (`Refs: P1.1`) | self-checked: `make ci` green, 192+93 tests, 3 new e2e, real MinIO check, migrations reversible; reviewer session pending | Rules/calendar/numbering/files/audit + Audit log page + FileUpload; ADR-014/015 |
+| P1.1 | Core framework | 2026-11-20 | `6d79c81` `23f3bb6` `70981c3` | self-checked: `make ci` green, 192+93 tests, 3 new e2e, real MinIO check, migrations reversible; reviewer session pending | Rules/calendar/numbering/files/audit + Audit log page + FileUpload; ADR-014/015 |
 | P0.5 | Quality gates (local CI) | 2026-11-20 | `9fd1cb0` + `32c026f` | self-checked: `make ci` green; failing test → red; coverage gates proven; reviewer session pending | GitHub Actions moved to Phase 10 (ADR-029) |
 | P0.4 | Keycloak & authentication | 2026-11-20 | `c23c997` `1b30598` `bf9dd75` `30380cb` | self-checked (lint, 82+58 tests, 17 e2e incl. TOTP and lockout, smoke); reviewer session pending | Provider 26.7.2-KC26.8.2 matches KC 26.8.2; passwordless citizen flow works; Gmail leg for the human |
 | P0.3 | Frontend shell | 2026-11-20 | `48d9712` + `7cb444f` | self-checked (lint, 45+29 tests, 6 e2e, smoke, visual check 3 themes × 2 languages, HMR); reviewer session pending | Vite 8 / React 19 / Tailwind 4; TypeScript 5.9 + ESLint 9 pinned for plugin compatibility |
