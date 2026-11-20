@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P2.3 — Assisted entry wizard (Message 1: plan, waiting for approval; P2.2 done on `master`)
+**Current sub-phase:** P2.3 — Assisted entry wizard (Message 1 plan approved; next: Message 2 Build)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -373,7 +373,7 @@ Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), fro
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
-| 2026-11-20 | P2.3 | 1 Plan | In progress: plan being written (read-only); waiting for approval |
+| 2026-11-20 | P2.3 | 1 Plan | Plan approved (7 decisions listed in the plan); next: Message 2 Build on "go" |
 | 2026-11-20 | P2.2 | 5 Final report | Reported; waiting for "start P2.3" (plan only) |
 | 2026-11-20 | P2.2 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.3 (plan only) |
 | 2026-11-20 | P2.2 | 3 Verify | Verify commands, Done-when 1–6 (+ DB-level constraint refusals), make ci, e2e 25/25, visual check done; fixed Bangla duplicate message and the ward-override reason rule; next: Message 4 (docs, commit) on approval |
