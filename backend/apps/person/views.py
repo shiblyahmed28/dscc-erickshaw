@@ -1,1 +1,281 @@
-"""Person registry: persons (NID protected), owner and driver profiles, documents, training."""
+"""Person API (docs/API.md `person`): registry, lookup, reveal, verification, documents, training.
+
+Persons are a city-wide master (no zone scope, RBAC.md): lists show only non-sensitive columns and
+serializers mask the NID and mobile. The plain NID is returned only by ``reveal-nid`` (audited).
+Lookup is a POST so the NID never appears in a URL or an access log.
+"""
+
+from typing import Any, cast
+
+from django.db.models import QuerySet
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
+from apps.core.permissions import HasPermission
+from apps.iam.models import User
+
+from . import selectors, serializers, services
+from .models import Person, PersonDocument
+
+READ = ("page.owners", "page.drivers")
+REVEAL_SECONDS = 30
+
+
+def _flag(value: str | None) -> bool | None:
+    if value is None or value == "":
+        return None
+    return str(value).lower() in {"1", "true", "yes"}
+
+
+def _person_data(request: Request, person: Person) -> dict[str, Any]:
+    fresh = selectors.person_queryset().get(pk=person.pk)
+    return cast(
+        dict[str, Any], serializers.PersonDetailSerializer(fresh, context={"request": request}).data
+    )
+
+
+def _user(request: Request) -> User:
+    return cast(User, request.user)
+
+
+class _PersonListMixin(viewsets.GenericViewSet):
+    """Shared query-string filters (never the NID: see ``selectors.search_persons``)."""
+
+    fixed: dict[str, bool] = {}
+
+    def get_queryset(self) -> QuerySet[Person]:
+        q = self.request.query_params
+        return selectors.search_persons(
+            q=q.get("q", ""),
+            is_owner=self.fixed.get("is_owner", _flag(q.get("is_owner"))),
+            is_driver=self.fixed.get("is_driver", _flag(q.get("is_driver"))),
+            verify_status=q.get("verify_status", ""),
+            ward=q.get("ward", ""),
+        )
+
+
+class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin):
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": READ,
+        "retrieve": READ,
+        "create": "person.create",
+        "partial_update": "person.edit",
+        "lookup": (*READ, "person.create"),
+        "reveal_nid": "person.view_full_nid",
+        "verify_nid": "person.verify_nid",
+        "profiles": "person.edit",
+        "documents": READ,
+        "add_document": ("person.edit", "person.create"),
+        "verify_document": "person.verify_nid",
+        "training": READ,
+        "add_training": "person.edit",
+    }
+
+    def get_serializer_class(self) -> Any:
+        return (
+            serializers.PersonListSerializer
+            if self.action == "list"
+            else serializers.PersonDetailSerializer
+        )
+
+    @extend_schema(
+        request=serializers.PersonCreateSerializer,
+        responses={201: serializers.PersonDetailSerializer},
+    )
+    def create(self, request: Request) -> Response:
+        ser = serializers.PersonCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = dict(ser.validated_data)
+        person = services.create_person(
+            actor=_user(request),
+            nid=data.pop("nid"),
+            as_owner=data.pop("as_owner"),
+            as_driver=data.pop("as_driver"),
+            request=request,
+            **data,
+        )
+        return Response(_person_data(request, person), status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        request=serializers.PersonUpdateSerializer, responses=serializers.PersonDetailSerializer
+    )
+    def partial_update(self, request: Request, pk: str) -> Response:
+        ser = serializers.PersonUpdateSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        data = dict(ser.validated_data)
+        person = services.update_person(
+            actor=_user(request),
+            person=self.get_object(),
+            nid=data.pop("nid", None),
+            reason=data.pop("reason", ""),
+            request=request,
+            **data,
+        )
+        return Response(_person_data(request, person))
+
+    @extend_schema(
+        request=serializers.NidLookupSerializer, responses=serializers.PersonDetailSerializer
+    )
+    @action(detail=False, methods=["post"])
+    def lookup(self, request: Request) -> Response:
+        ser = serializers.NidLookupSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        person = selectors.lookup_by_nid(ser.validated_data["nid"])
+        if person is None:
+            bn, en = message_pair("PERSON_NOT_FOUND")
+            raise BusinessRuleError("PERSON_NOT_FOUND", bn, en, status=404)
+        return Response(_person_data(request, person))
+
+    @extend_schema(request=serializers.RevealSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="reveal-nid")
+    def reveal_nid(self, request: Request, pk: str) -> Response:
+        ser = serializers.RevealSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        nid = services.reveal_nid(
+            actor=_user(request),
+            person=self.get_object(),
+            reason=ser.validated_data["reason"],
+            request=request,
+        )
+        response = Response({"nid": nid, "expires_in": REVEAL_SECONDS})
+        response["Cache-Control"] = "no-store"
+        return response
+
+    @extend_schema(request=None, responses=serializers.PersonDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="verify-nid")
+    def verify_nid(self, request: Request, pk: str) -> Response:
+        person = services.verify_nid(
+            actor=_user(request), person=self.get_object(), request=request
+        )
+        return Response(_person_data(request, person))
+
+    @extend_schema(
+        request=serializers.ProfilesSerializer, responses=serializers.PersonDetailSerializer
+    )
+    @action(detail=True, methods=["post"])
+    def profiles(self, request: Request, pk: str) -> Response:
+        ser = serializers.ProfilesSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        person = self.get_object()
+        if ser.validated_data["owner"]:
+            services.ensure_owner_profile(actor=_user(request), person=person, request=request)
+        if ser.validated_data["driver"]:
+            services.ensure_driver_profile(actor=_user(request), person=person, request=request)
+        return Response(_person_data(request, person))
+
+    # -- documents
+    @extend_schema(responses=serializers.DocumentSerializer(many=True))
+    @action(detail=True, methods=["get"], url_path="documents", pagination_class=None)
+    def documents(self, request: Request, pk: str) -> Response:
+        rows = self.get_object().documents.select_related("file")
+        return Response(serializers.DocumentSerializer(rows, many=True).data)
+
+    @extend_schema(
+        request=serializers.DocumentCreateSerializer,
+        responses={201: serializers.DocumentSerializer},
+    )
+    @documents.mapping.post
+    def add_document(self, request: Request, pk: str) -> Response:
+        ser = serializers.DocumentCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        doc = services.add_document(
+            actor=_user(request),
+            person=self.get_object(),
+            doc_type=ser.validated_data["doc_type"],
+            file_id=ser.validated_data["file_id"],
+            request=request,
+        )
+        return Response(serializers.DocumentSerializer(doc).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        request=serializers.DocumentVerifySerializer, responses=serializers.DocumentSerializer
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path=r"documents/(?P<doc_id>[0-9a-f-]{36})/verify",
+    )
+    def verify_document(self, request: Request, pk: str, doc_id: str) -> Response:
+        person = self.get_object()
+        document = get_object_or_404(
+            PersonDocument.objects.select_related("file"), pk=doc_id, person=person
+        )
+        ser = serializers.DocumentVerifySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        document = services.verify_document(
+            actor=_user(request),
+            document=document,
+            status=ser.validated_data["status"],
+            remarks=ser.validated_data.get("remarks", ""),
+            request=request,
+        )
+        return Response(serializers.DocumentSerializer(document).data)
+
+    # -- training
+    @extend_schema(responses=serializers.TrainingSerializer(many=True))
+    @action(detail=True, methods=["get"], url_path="training", pagination_class=None)
+    def training(self, request: Request, pk: str) -> Response:
+        return Response(
+            serializers.TrainingSerializer(self.get_object().training_records.all(), many=True).data
+        )
+
+    @extend_schema(
+        request=serializers.TrainingCreateSerializer,
+        responses={201: serializers.TrainingSerializer},
+    )
+    @training.mapping.post
+    def add_training(self, request: Request, pk: str) -> Response:
+        ser = serializers.TrainingCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        record = services.add_training_record(
+            actor=_user(request),
+            person=self.get_object(),
+            provider=d["provider"],
+            course=d["course"],
+            completed_on=d["completed_on"],
+            certificate_no=d.get("certificate_no", ""),
+            file_id=d.get("file_id"),
+            request=request,
+        )
+        return Response(serializers.TrainingSerializer(record).data, status=status.HTTP_201_CREATED)
+
+
+class OwnerViewSet(_PersonListMixin, mixins.ListModelMixin):
+    """``GET /person/owners/``: persons with an owner profile."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"list": "page.owners"}
+    serializer_class = serializers.PersonListSerializer
+    fixed = {"is_owner": True}
+
+
+class DriverViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.UpdateModelMixin):
+    """``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"list": "page.drivers", "partial_update": "person.edit"}
+    serializer_class = serializers.DriverListSerializer
+    fixed = {"is_driver": True}
+
+    @extend_schema(
+        request=serializers.DriverProfileWriteSerializer, responses=serializers.DriverListSerializer
+    )
+    def partial_update(self, request: Request, pk: str) -> Response:
+        ser = serializers.DriverProfileWriteSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        person = self.get_object()
+        services.update_driver_profile(
+            actor=_user(request), person=person, request=request, **ser.validated_data
+        )
+        fresh = selectors.person_queryset().get(pk=person.pk)
+        return Response(serializers.DriverListSerializer(fresh, context={"request": request}).data)
+
+    update = partial_update

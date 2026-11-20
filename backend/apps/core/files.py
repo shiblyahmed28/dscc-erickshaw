@@ -116,8 +116,12 @@ def upload(
 
 
 def can_access(user: Any, file: File) -> bool:
-    """Who may download a file: its uploader, or staff who may read the audit log (later modules
-    extend this with the permission tied to the file's purpose)."""
+    """Who may download a file: its uploader, or staff who may read the audit log. Person documents
+    are also readable by staff who may open the owner or driver lists (later modules add theirs)."""
     if not getattr(user, "is_authenticated", False):
         return False
-    return file.uploaded_by_id == user.pk or user_has_permission(user, "page.audit")
+    if file.uploaded_by_id == user.pk or user_has_permission(user, "page.audit"):
+        return True
+    if file.purpose == FilePurpose.PERSON_DOC:
+        return user_has_permission(user, "page.owners") or user_has_permission(user, "page.drivers")
+    return False

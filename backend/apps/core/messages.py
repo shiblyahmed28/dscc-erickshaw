@@ -207,6 +207,44 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সিএসভি ফাইলটি সঠিক নয়; ভুলগুলো ঠিক করে আবার চেষ্টা করুন।",
         "The CSV file is not valid; fix the errors and try again.",
     ),
+    "NID_INVALID_FORMAT": (
+        "এনআইডি নম্বর ১০, ১৩ বা ১৭ অঙ্কের হতে হবে।",
+        "The NID must have 10, 13 or 17 digits.",
+    ),
+    "PERSON_EXISTS": (
+        "এই এনআইডি দিয়ে আগেই একজন ব্যক্তি নিবন্ধিত আছেন।",
+        "A person with this NID is already registered.",
+    ),
+    "PERSON_NOT_FOUND": ("ব্যক্তি খুঁজে পাওয়া যায়নি।", "Person not found."),
+    "REVEAL_REASON_REQUIRED": (
+        "এনআইডি দেখতে কমপক্ষে ১০ অক্ষরের কারণ লিখুন।",
+        "Give a reason of at least 10 characters to view the NID.",
+    ),
+    "NID_CHANGE_REASON_REQUIRED": (
+        "এনআইডি বদলাতে কারণ লিখুন।",
+        "A reason is required to change the NID.",
+    ),
+    "PERSON_TOO_YOUNG_OWNER": (
+        "মালিকের বয়স কমপক্ষে {min_age} বছর হতে হবে।",
+        "An owner must be at least {min_age} years old.",
+    ),
+    "PERSON_TOO_YOUNG_DRIVER": (
+        "চালকের বয়স কমপক্ষে {min_age} বছর হতে হবে।",
+        "A driver must be at least {min_age} years old.",
+    ),
+    "NID_VERIFY_DISABLED": (
+        "এনআইডি যাচাই বন্ধ আছে।",
+        "NID verification is switched off.",
+    ),
+    "NID_COPY_REQUIRED": (
+        "ম্যানুয়াল যাচাইয়ের আগে এনআইডি কপি আপলোড ও যাচাই করুন।",
+        "Upload and verify an NID copy before manual verification.",
+    ),
+    "DOCUMENT_NOT_FOUND": ("নথি খুঁজে পাওয়া যায়নি।", "Document not found."),
+    "DRIVER_PROFILE_REQUIRED": (
+        "এই ব্যক্তির চালক প্রোফাইল নেই।",
+        "This person has no driver profile.",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

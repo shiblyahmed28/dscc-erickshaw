@@ -1,1 +1,433 @@
-"""Person registry: persons (NID protected), owner and driver profiles, documents, training."""
+"""Person write paths (AGENTS.md hard rules 2, 4, 5, 6).
+
+The NID enters through ``create_person`` / ``update_person`` (validated, hashed, encrypted) and
+leaves only through ``reveal_nid`` (reason required, audited). It is never logged, put in an
+audit row or an error message.
+"""
+
+from collections.abc import Mapping
+from datetime import date
+from typing import Any
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.core import audit, numbering, pii, rules
+from apps.core.enums import AuditAction, FilePurpose
+from apps.core.exceptions import BusinessRuleError, ConflictError
+from apps.core.messages import message_pair
+from apps.core.models import File
+from integrations.nid import get_verifier, verify_mode
+
+from .enums import DocumentStatus, DocumentType, NidVerifyStatus, TrainingStatus
+from .models import DriverProfile, OwnerProfile, Person, PersonDocument, TrainingRecord
+
+REVEAL_REASON_MIN = 10
+
+# fields a caller may set on a person (the NID has its own path)
+PERSON_FIELDS = (
+    "name_bn",
+    "name_en",
+    "father_name",
+    "mother_name",
+    "spouse_name",
+    "date_of_birth",
+    "gender",
+    "mobile",
+    "email",
+    "occupation",
+    "education",
+    "marital_status",
+    "dependants_count",
+    "present_address",
+    "permanent_address",
+    "present_ward",
+    "photo_file",
+)
+DRIVER_FIELDS = (
+    "blood_group",
+    "brta_licence_no",
+    "brta_licence_expiry",
+    "training_status",
+)
+_SNAPSHOT = (
+    "nid_last4",
+    *PERSON_FIELDS,
+    "nid_verify_status",
+    "nid_verified_by",
+    "nid_verified_at",
+)
+_SNAPSHOT_FKS = {"present_ward": "present_ward_id", "photo_file": "photo_file_id"}
+
+
+def _snap(person: Person) -> dict[str, Any]:
+    wanted = [_SNAPSHOT_FKS.get(f, f) for f in _SNAPSHOT]
+    return audit.snapshot(person, wanted)
+
+
+def _today() -> date:
+    return timezone.localdate()
+
+
+def _exists_error(person: Person) -> ConflictError:
+    bn, en = message_pair("PERSON_EXISTS")
+    return ConflictError(
+        "PERSON_EXISTS",
+        bn,
+        en,
+        data={
+            "person_id": str(person.pk),
+            "name_bn": person.name_bn,
+            "nid_masked": pii.mask_nid(person.nid_last4),
+        },
+    )
+
+
+def _clean(fields: Mapping[str, Any]) -> dict[str, Any]:
+    unknown = set(fields) - set(PERSON_FIELDS)
+    if unknown:
+        raise TypeError(f"unknown person fields: {sorted(unknown)}")
+    return dict(fields)
+
+
+# ------------------------------------------------------------------ eligibility
+
+
+def assert_owner_eligible(person: Person, on: date | None = None) -> None:
+    """Rule ``MIN_AGE`` (Rule 4(1)): an owner must be old enough on ``on`` (default today)."""
+    when = on or _today()
+    minimum = rules.int_("MIN_AGE", when)
+    if person.age_on(when) < minimum:
+        raise BusinessRuleError.from_code("PERSON_TOO_YOUNG_OWNER", min_age=minimum)
+
+
+def assert_driver_eligible(person: Person, on: date | None = None) -> None:
+    """Rule ``MIN_DRIVER_AGE`` (DSCC policy): a driver must be old enough on ``on``."""
+    when = on or _today()
+    minimum = rules.int_("MIN_DRIVER_AGE", when)
+    if person.age_on(when) < minimum:
+        raise BusinessRuleError.from_code("PERSON_TOO_YOUNG_DRIVER", min_age=minimum)
+
+
+# ------------------------------------------------------------------ persons
+
+
+def create_person(
+    *,
+    actor: Any,
+    nid: str,
+    as_owner: bool = False,
+    as_driver: bool = False,
+    request: Any = None,
+    **fields: Any,
+) -> Person:
+    """Register a person. 409 ``PERSON_EXISTS`` (with the existing id) when the NID is known."""
+    clean = _clean(fields)
+    normalised = pii.validate_nid(nid)
+    digest = pii.nid_hash(normalised)
+    with transaction.atomic():
+        existing = Person.objects.filter(nid_hash=digest).first()
+        if existing is not None:
+            raise _exists_error(existing)
+        person = Person(
+            nid_hash=digest,
+            nid_encrypted=pii.encrypt(normalised),
+            nid_last4=normalised[-4:],
+            **clean,
+        )
+        person.stamp(actor)
+        try:
+            with transaction.atomic():  # a lost race becomes the same 409, not a 500
+                person.save()
+        except IntegrityError:
+            winner = Person.objects.filter(nid_hash=digest).first()
+            if winner is None:
+                raise
+            raise _exists_error(winner) from None
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="person.person",
+            entity_id=person.pk,
+            after=_snap(person),
+            request=request,
+        )
+        if as_owner:
+            ensure_owner_profile(actor=actor, person=person, request=request)
+        if as_driver:
+            ensure_driver_profile(actor=actor, person=person, request=request)
+    return person
+
+
+def update_person(
+    *,
+    actor: Any,
+    person: Person,
+    nid: str | None = None,
+    reason: str = "",
+    request: Any = None,
+    **fields: Any,
+) -> Person:
+    """Change person details. A new NID needs a reason, re-hashes, and resets verification."""
+    clean = _clean(fields)
+    with transaction.atomic():
+        locked = Person.objects.select_for_update().get(pk=person.pk)
+        before = _snap(locked)
+        for name, value in clean.items():
+            setattr(locked, name, value)
+        extra: dict[str, Any] = {}
+        if nid is not None:
+            normalised = pii.validate_nid(nid)
+            digest = pii.nid_hash(normalised)
+            if digest != locked.nid_hash:
+                if not reason.strip():
+                    raise BusinessRuleError.from_code("NID_CHANGE_REASON_REQUIRED")
+                other = Person.objects.filter(nid_hash=digest).exclude(pk=locked.pk).first()
+                if other is not None:
+                    raise _exists_error(other)
+                locked.nid_hash = digest
+                locked.nid_encrypted = pii.encrypt(normalised)
+                locked.nid_last4 = normalised[-4:]
+                locked.nid_verify_status = NidVerifyStatus.UNVERIFIED
+                locked.nid_verified_by = None
+                locked.nid_verified_at = None
+                extra = {"nid_changed": True, "reason": reason.strip()}
+        locked.stamp(actor)
+        locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="person.person",
+            entity_id=locked.pk,
+            before=before,
+            after={**_snap(locked), **extra},
+            request=request,
+        )
+    return locked
+
+
+# ------------------------------------------------------------------ profiles
+
+
+def ensure_owner_profile(*, actor: Any, person: Person, request: Any = None) -> OwnerProfile:
+    """The owner profile, created with its ``owner_no`` on first use (idempotent)."""
+    with transaction.atomic():
+        locked = Person.objects.select_for_update().get(pk=person.pk)
+        existing = OwnerProfile.objects.filter(person=locked).first()
+        if existing is not None:
+            return existing
+        assert_owner_eligible(locked)
+        profile = OwnerProfile(person=locked, owner_no=numbering.owner_no(_today().year))
+        profile.stamp(actor)
+        profile.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="person.owner_profile",
+            entity_id=profile.pk,
+            after={"person_id": str(locked.pk), "owner_no": profile.owner_no},
+            request=request,
+        )
+        return profile
+
+
+def ensure_driver_profile(*, actor: Any, person: Person, request: Any = None) -> DriverProfile:
+    """The driver profile, created with its system ``driver_no`` at once (idempotent)."""
+    with transaction.atomic():
+        locked = Person.objects.select_for_update().get(pk=person.pk)
+        existing = DriverProfile.objects.filter(person=locked).first()
+        if existing is not None:
+            return existing
+        assert_driver_eligible(locked)
+        profile = DriverProfile(person=locked, driver_no=numbering.driver_no(_today().year))
+        profile.stamp(actor)
+        profile.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="person.driver_profile",
+            entity_id=profile.pk,
+            after={"person_id": str(locked.pk), "driver_no": profile.driver_no},
+            request=request,
+        )
+        return profile
+
+
+def update_driver_profile(
+    *, actor: Any, person: Person, request: Any = None, **fields: Any
+) -> DriverProfile:
+    unknown = set(fields) - set(DRIVER_FIELDS)
+    if unknown:
+        raise TypeError(f"unknown driver fields: {sorted(unknown)}")
+    with transaction.atomic():
+        profile = DriverProfile.objects.select_for_update().filter(person=person).first()
+        if profile is None:
+            raise BusinessRuleError.from_code("DRIVER_PROFILE_REQUIRED")
+        before = audit.snapshot(profile, DRIVER_FIELDS)
+        for name, value in fields.items():
+            setattr(profile, name, value)
+        profile.stamp(actor)
+        profile.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="person.driver_profile",
+            entity_id=profile.pk,
+            before=before,
+            after=audit.snapshot(profile, DRIVER_FIELDS),
+            request=request,
+        )
+    return profile
+
+
+# ------------------------------------------------------------------ documents & training
+
+
+def _person_file(file_id: Any) -> File:
+    file = File.objects.filter(pk=file_id, purpose=FilePurpose.PERSON_DOC).first()
+    if file is None:
+        raise BusinessRuleError.from_code("DOCUMENT_NOT_FOUND")
+    return file
+
+
+def add_document(
+    *, actor: Any, person: Person, doc_type: str, file_id: Any, request: Any = None
+) -> PersonDocument:
+    file = _person_file(file_id)
+    doc = PersonDocument(person=person, doc_type=DocumentType(doc_type), file=file)
+    doc.stamp(actor)
+    with transaction.atomic():
+        doc.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="person.document",
+            entity_id=doc.pk,
+            after={"person_id": str(person.pk), "doc_type": doc.doc_type, "file_id": str(file.pk)},
+            request=request,
+        )
+    return doc
+
+
+def verify_document(
+    *, actor: Any, document: PersonDocument, status: str, remarks: str = "", request: Any = None
+) -> PersonDocument:
+    if status not in (DocumentStatus.VERIFIED, DocumentStatus.REJECTED):
+        raise ValueError("status must be VERIFIED or REJECTED")
+    with transaction.atomic():
+        before = {"status": document.status}
+        document.status = DocumentStatus(status)
+        document.remarks = remarks
+        document.verified_by = actor
+        document.verified_at = timezone.now()
+        document.stamp(actor)
+        document.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="person.document",
+            entity_id=document.pk,
+            before=before,
+            after={"status": document.status, "remarks": remarks},
+            request=request,
+        )
+    return document
+
+
+def add_training_record(
+    *,
+    actor: Any,
+    person: Person,
+    provider: str,
+    course: str,
+    completed_on: date,
+    certificate_no: str = "",
+    file_id: Any = None,
+    request: Any = None,
+) -> TrainingRecord:
+    file = _person_file(file_id) if file_id else None
+    with transaction.atomic():
+        record = TrainingRecord(
+            person=person,
+            provider=provider,
+            course=course,
+            completed_on=completed_on,
+            certificate_no=certificate_no,
+            file=file,
+        )
+        record.stamp(actor)
+        record.save()
+        profile = DriverProfile.objects.filter(person=person).first()
+        if profile is not None and profile.training_status != TrainingStatus.COMPLETED:
+            profile.training_status = TrainingStatus.COMPLETED
+            profile.stamp(actor)
+            profile.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="person.training_record",
+            entity_id=record.pk,
+            after={"person_id": str(person.pk), "course": course, "completed_on": completed_on},
+            request=request,
+        )
+    return record
+
+
+# ------------------------------------------------------------------ NID verification & reveal
+
+
+def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
+    """Check the NID according to ``NID_VERIFY_MODE`` and record who/when."""
+    mode = verify_mode()
+    if mode == "off":
+        raise BusinessRuleError.from_code("NID_VERIFY_DISABLED")
+    with transaction.atomic():
+        locked = Person.objects.select_for_update().get(pk=person.pk)
+        before = {"nid_verify_status": locked.nid_verify_status}
+        if mode == "manual":
+            has_copy = PersonDocument.objects.filter(
+                person=locked, doc_type=DocumentType.NID_COPY, status=DocumentStatus.VERIFIED
+            ).exists()
+            if not has_copy:
+                raise BusinessRuleError.from_code("NID_COPY_REQUIRED")
+            status = NidVerifyStatus.MANUAL_VERIFIED
+        else:
+            result = get_verifier().verify(
+                pii.decrypt(bytes(locked.nid_encrypted)),
+                locked.date_of_birth.isoformat(),
+                locked.name_en or locked.name_bn,
+            )
+            status = NidVerifyStatus.API_VERIFIED if result.ok else NidVerifyStatus.FAILED
+        locked.nid_verify_status = status
+        locked.nid_verified_by = actor
+        locked.nid_verified_at = timezone.now()
+        locked.stamp(actor)
+        locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="person.person",
+            entity_id=locked.pk,
+            before=before,
+            after={"nid_verify_status": status, "mode": mode},
+            request=request,
+        )
+    return locked
+
+
+def reveal_nid(*, actor: Any, person: Person, reason: str, request: Any = None) -> str:
+    """The full NID, after a reason of at least 10 characters. Every call writes an audit row
+    (action ``VIEW_SENSITIVE``) that records who and why, never the number."""
+    reason = reason.strip()
+    if len(reason) < REVEAL_REASON_MIN:
+        raise BusinessRuleError.from_code("REVEAL_REASON_REQUIRED")
+    nid = pii.decrypt(bytes(person.nid_encrypted))
+    audit.record(
+        actor=actor,
+        action=AuditAction.VIEW_SENSITIVE,
+        entity="person.person",
+        entity_id=person.pk,
+        after={"field": "nid", "reason": reason},
+        request=request,
+    )
+    return nid

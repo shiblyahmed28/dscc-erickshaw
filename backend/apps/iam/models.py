@@ -78,7 +78,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     Keycloak authenticates; Django authorises (ADR-003). Django's built-in ``Permission`` and
     ``Group`` tables are NOT used for application RBAC; ``is_staff``/``is_superuser`` only gate
-    the Django admin. ``person`` / ``person_link_verified`` (P2.1) are added later (nullable).
+    the Django admin. ``person`` / ``person_link_verified`` link an account to its person (P2.1).
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -98,6 +98,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     posting_office = models.ForeignKey(
         Office, null=True, blank=True, on_delete=models.PROTECT, related_name="staff"
     )
+    # string reference: iam never imports person (layering). Set for citizen accounts (P3.1) and
+    # staff who are also owners/drivers; verified by NID match, never trusted from the client.
+    person = models.OneToOneField(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="user"
+    )
+    person_link_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -189,6 +189,18 @@ KEYCLOAK_JWKS_CACHE_SECONDS = 600
 # Password for `manage.py seed_dev_users` (only usable when DEBUG=True).
 DEV_SEED_PASSWORD = env.str("DEV_SEED_PASSWORD", default="")
 
+# --- Personal data protection (ADR-007, P2.1) ---
+# PII_ENCRYPTION_KEY: base64 of 32 random bytes (AES-256-GCM). PII_KEY_ID (1-255) names it
+# inside every stored blob so keys can be rotated; PII_OLD_KEYS = "id:base64,id:base64" keeps
+# old blobs readable.
+PII_ENCRYPTION_KEY = env.str("PII_ENCRYPTION_KEY", default="")
+PII_KEY_ID = env.int("PII_KEY_ID", default=1)
+PII_OLD_KEYS = env.str("PII_OLD_KEYS", default="")
+PII_HASH_PEPPER = env.str("PII_HASH_PEPPER", default="")
+# off | manual | api (api uses the mock adapter until the real EC integration, P9.2)
+NID_VERIFY_MODE = env.str("NID_VERIFY_MODE", default="manual")
+NID_MOCK_DELAY_SECONDS = env.float("NID_MOCK_DELAY_SECONDS", default=0.3)
+
 # --- Email (ADR-013) ---
 globals().update(email_settings(env))
 

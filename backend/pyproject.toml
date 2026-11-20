@@ -30,7 +30,7 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # optional-typed fields (geometry, audit snapshots, services' results): tests assert on them directly
-module = ["apps.geo.tests.*", "apps.finance.tests.*", "apps.core.tests.test_rule_services", "apps.core.tests.test_calendar_services", "apps.core.tests.test_config_api"]
+module = ["apps.geo.tests.*", "apps.finance.tests.*", "apps.core.tests.test_rule_services", "apps.core.tests.test_calendar_services", "apps.core.tests.test_config_api", "apps.person.tests.*"]
 disable_error_code = ["index", "union-attr", "misc", "operator", "arg-type"]
 
 [tool.django-stubs]

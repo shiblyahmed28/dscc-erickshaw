@@ -1,1 +1,75 @@
-"""Person registry: persons (NID protected), owner and driver profiles, documents, training."""
+"""Person enums (values UPPER_SNAKE, DATABASE.md §6 and §12)."""
+
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class Gender(models.TextChoices):
+    MALE = "MALE", _("Male")
+    FEMALE = "FEMALE", _("Female")
+    THIRD_GENDER = "THIRD_GENDER", _("Third gender")
+
+
+class MaritalStatus(models.TextChoices):
+    SINGLE = "SINGLE", _("Single")
+    MARRIED = "MARRIED", _("Married")
+    WIDOWED = "WIDOWED", _("Widowed")
+    DIVORCED = "DIVORCED", _("Divorced")
+    SEPARATED = "SEPARATED", _("Separated")
+
+
+class Education(models.TextChoices):
+    NONE = "NONE", _("None")
+    PRIMARY = "PRIMARY", _("Primary")
+    JSC = "JSC", _("JSC")
+    SSC = "SSC", _("SSC")
+    HSC = "HSC", _("HSC")
+    DIPLOMA = "DIPLOMA", _("Diploma")
+    BACHELOR = "BACHELOR", _("Bachelor")
+    MASTERS = "MASTERS", _("Masters")
+    OTHER = "OTHER", _("Other")
+
+
+class NidVerifyStatus(models.TextChoices):
+    UNVERIFIED = "UNVERIFIED", _("Unverified")
+    MANUAL_VERIFIED = "MANUAL_VERIFIED", _("Verified manually")
+    API_VERIFIED = "API_VERIFIED", _("Verified by the NID service")
+    FAILED = "FAILED", _("Verification failed")
+
+
+class BloodGroup(models.TextChoices):
+    A_POS = "A+", "A+"
+    A_NEG = "A-", "A-"
+    B_POS = "B+", "B+"
+    B_NEG = "B-", "B-"
+    AB_POS = "AB+", "AB+"
+    AB_NEG = "AB-", "AB-"
+    O_POS = "O+", "O+"
+    O_NEG = "O-", "O-"
+
+
+class TrainingStatus(models.TextChoices):
+    NONE = "NONE", _("None")
+    ENROLLED = "ENROLLED", _("Enrolled")
+    COMPLETED = "COMPLETED", _("Completed")
+
+
+class CardStatus(models.TextChoices):
+    NOT_ISSUED = "NOT_ISSUED", _("Not issued")
+    ACTIVE = "ACTIVE", _("Active")
+    LOST = "LOST", _("Lost")
+    REVOKED = "REVOKED", _("Revoked")
+
+
+class DocumentType(models.TextChoices):
+    NID_COPY = "NID_COPY", _("NID copy")
+    PHOTO = "PHOTO", _("Photo")
+    TRAINING_CERT = "TRAINING_CERT", _("Training certificate")
+    MEDICAL = "MEDICAL", _("Medical certificate")
+    OTHER = "OTHER", _("Other")
+
+
+class DocumentStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    VERIFIED = "VERIFIED", _("Verified")
+    REJECTED = "REJECTED", _("Rejected")

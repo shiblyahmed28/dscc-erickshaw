@@ -17,3 +17,12 @@ STORAGES = {
 MIDDLEWARE = [m for m in MIDDLEWARE if "whitenoise" not in m]
 
 INSTALLED_APPS = [*INSTALLED_APPS, "apps.core.testing"]  # ScopedThing for scoping tests
+
+# Deterministic, obviously fake keys (never used outside tests).
+# base64 of 32 ASCII bytes; fake, tests only
+PII_ENCRYPTION_KEY = "dGVzdC1rZXktMzItYnl0ZXMtdGVzdC1rZXktMzItYnk="  # gitleaks:allow
+PII_KEY_ID = 1
+PII_OLD_KEYS = ""
+PII_HASH_PEPPER = "test-pepper-not-secret"
+NID_VERIFY_MODE = "manual"
+NID_MOCK_DELAY_SECONDS = 0
