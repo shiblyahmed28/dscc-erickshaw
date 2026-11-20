@@ -168,6 +168,7 @@ Phase 7 exit check: `HOW_TO_USE.md` §13.5. Ask DSCC for servers, hostnames, TLS
 
 | Date | Phase.Part | What was done | Status change | Next |
 | --- | --- | --- | --- | --- |
+| 2026-11-20 | P0.1 verify | Ran prompt §7 verify commands (all green, incl. down/up persistence); fixed mail-test.sh so a caller-set EMAIL_MODE overrides .env (stops smoke test sending via Gmail); human confirmed Keycloak login, Mailpit and Gmail mail; decision: keep `master` | P0.1 stays `[~]` until merge | Merge P0.1, then P0.2/P0.3 |
 | 2026-11-20 | P0.1 §5.1–§5.9 | Built infra stack (8 services healthy), MinIO from source, Makefile, scripts, smoke test (all PASS, survives down/up), docs; 4 feature commits + docs commit on `p0.1-repo-docker` | P0.1 `[ ]` → `[~]` | Human checks, merge, then P0.2/P0.3 |
 | 2026-11-20 | Orientation | Read all project docs and P0.1–P0.5 prompts; verified tools (nothing missing); wrote this complete workplan | none | P0.1 plan (waiting for the human's instruction) |
 
@@ -175,7 +176,7 @@ Phase 7 exit check: `HOW_TO_USE.md` §13.5. Ask DSCC for servers, hostnames, TLS
 
 **Decisions needed from the human**
 - [ ] Python 3.14.7: approve a new ADR and the resulting changes (Docker image, ruff/mypy targets, CI) and the package-compatibility check at P0.2
-- [ ] Rename `master` → `main`, or keep `master` (needed before merge instructions in the playbook make sense)
+- [x] Keep `master` as the main branch (decided 2026-11-20); read "main" as "master" in the playbook
 - [ ] Node: keep Node 22 in containers (docs) or move to 24
 
 **Human-only tasks coming up:** Gmail app password (P0.1/P0.4) · authenticator app for TOTP (P0.4) · GitHub repo + branch protection (P0.5) · verify 2026 holiday list (P1.1) · keep PII key/pepper and QR signing key safe (P2.1/P3.4).

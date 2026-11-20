@@ -3,7 +3,10 @@
 # Usage: infra/scripts/mail-test.sh [recipient]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# A caller-supplied EMAIL_MODE (e.g. the smoke test forcing mailpit) wins over .env.
+CALLER_MODE="${EMAIL_MODE:-}"
 set -a; . ./.env; set +a
+[ -z "$CALLER_MODE" ] || EMAIL_MODE="$CALLER_MODE"
 
 CURL_IMAGE="curlimages/curl:8.11.1"
 TO="${1:-}"
