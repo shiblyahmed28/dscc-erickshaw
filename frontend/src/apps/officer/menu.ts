@@ -86,6 +86,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Bike,
         permission: 'page.vehicles',
         phase: 'P2.2',
+        ready: true,
       },
       {
         key: 'owners',
@@ -109,6 +110,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Warehouse,
         permission: 'page.garages',
         phase: 'P2.2',
+        ready: true,
       },
     ],
   },

@@ -24,6 +24,27 @@ const DriversPage = lazy(() => import('@/features/drivers/pages/DriversPage'))
 const PersonCreatePage = lazy(() => import('@/features/person/pages/PersonCreatePage'))
 const PersonDetailPage = lazy(() => import('@/features/person/pages/PersonDetailPage'))
 const PersonEditPage = lazy(() => import('@/features/person/pages/PersonEditPage'))
+const VehiclesPage = lazy(() => import('@/features/vehicles/pages/VehiclesPage'))
+const VehicleCreatePage = lazy(() => import('@/features/vehicles/pages/VehicleCreatePage'))
+const VehicleDetailPage = lazy(() => import('@/features/vehicles/pages/VehicleDetailPage'))
+const VehicleEditPage = lazy(() => import('@/features/vehicles/pages/VehicleEditPage'))
+const GaragesPage = lazy(() => import('@/features/garages/pages/GaragesPage'))
+const ChargingPointsPage = lazy(() => import('@/features/garages/pages/ChargingPointsPage'))
+const ParkingAreasPage = lazy(() => import('@/features/garages/pages/ParkingAreasPage'))
+const GarageFormPage = lazy(() =>
+  import('@/features/garages/pages/PlaceFormPages').then((m) => ({ default: m.GarageFormPage })),
+)
+const ChargingPointFormPage = lazy(() =>
+  import('@/features/garages/pages/PlaceFormPages').then((m) => ({
+    default: m.ChargingPointFormPage,
+  })),
+)
+const ParkingAreaFormPage = lazy(() =>
+  import('@/features/garages/pages/PlaceFormPages').then((m) => ({
+    default: m.ParkingAreaFormPage,
+  })),
+)
+const FleetMastersPage = lazy(() => import('@/features/settings/pages/FleetMastersPage'))
 const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 
@@ -82,6 +103,51 @@ export const routes: RouteObject[] = [
         'person:detail.title',
       ),
       guarded('persons/:id/edit', 'person.edit', <PersonEditPage />, 'person:detail.edit'),
+      guarded('vehicles', 'page.vehicles', <VehiclesPage />, 'nav:item.vehicles'),
+      // /vehicles/new before /vehicles/:id so "new" is never read as an id
+      guarded('vehicles/new', 'vehicle.manage', <VehicleCreatePage />, 'fleet:form.newTitle'),
+      guarded('vehicles/:id', 'page.vehicles', <VehicleDetailPage />, 'fleet:detail.title'),
+      guarded('vehicles/:id/edit', 'vehicle.manage', <VehicleEditPage />, 'fleet:form.editTitle'),
+      guarded('garages', 'page.garages', <GaragesPage />, 'nav:item.garages'),
+      guarded('garages/new', 'garage.manage', <GarageFormPage />, 'fleet:place.newTitle.garage'),
+      guarded('garages/:id/edit', 'garage.manage', <GarageFormPage />, 'fleet:place.editTitle'),
+      guarded(
+        'charging-points',
+        'page.garages',
+        <ChargingPointsPage />,
+        'fleet:garages.kinds.charging_point',
+      ),
+      guarded(
+        'charging-points/new',
+        'garage.manage',
+        <ChargingPointFormPage />,
+        'fleet:place.newTitle.charging_point',
+      ),
+      guarded(
+        'charging-points/:id/edit',
+        'garage.manage',
+        <ChargingPointFormPage />,
+        'fleet:place.editTitle',
+      ),
+      guarded(
+        'parking-areas',
+        'page.garages',
+        <ParkingAreasPage />,
+        'fleet:garages.kinds.parking_area',
+      ),
+      guarded(
+        'parking-areas/new',
+        'garage.manage',
+        <ParkingAreaFormPage />,
+        'fleet:place.newTitle.parking_area',
+      ),
+      guarded(
+        'parking-areas/:id/edit',
+        'garage.manage',
+        <ParkingAreaFormPage />,
+        'fleet:place.editTitle',
+      ),
+      guarded('settings/fleet', ['page.settings'], <FleetMastersPage />, 'fleet:masters.title'),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),

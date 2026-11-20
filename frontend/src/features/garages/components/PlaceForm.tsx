@@ -1,0 +1,301 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useWards, useWardsGeoJson } from '@/features/geo/api/geoApi'
+import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { PersonPicker } from '@/features/person/components/PersonPicker'
+import { Button } from '@/shared/components/ui/button'
+import { pickLang, formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { GeoJsonLayer } from '@/shared/map/GeoJsonLayer'
+import { featureAt } from '@/shared/map/geo'
+import { LocationPicker, type LonLat } from '@/shared/map/LocationPicker'
+import type { Place, PlaceBody, PlaceKind } from '../types'
+
+interface Props {
+  kind: PlaceKind
+  initial?: Place
+  submitting: boolean
+  error: string | null
+  onSubmit: (body: Partial<PlaceBody>) => void
+  onCancel: () => void
+}
+
+/**
+ * Garage / charging point / parking area form. Click the map to place the pin: the ward is
+ * detected from the pin (the server decides on save); choosing a different ward needs a reason.
+ */
+export function PlaceForm({ kind, initial, submitting, error, onSubmit, onCancel }: Props) {
+  const { t } = useTranslation('fleet')
+  const lang = useLang()
+  const wardsGeo = useWardsGeoJson()
+  const wards = useWards()
+  const [name, setName] = useState({ bn: initial?.name_bn ?? '', en: initial?.name_en ?? '' })
+  const [pin, setPin] = useState<LonLat | null>(
+    initial ? { lon: initial.lon, lat: initial.lat } : null,
+  )
+  const [override, setOverride] = useState(false)
+  const [ward, setWard] = useState('')
+  const [reason, setReason] = useState('')
+  const [capacity, setCapacity] = useState(String(initial?.capacity ?? 0))
+  const [owner, setOwner] = useState<{ id: string | null; name: string }>({
+    id: initial?.owner_person ?? null,
+    name: initial?.owner_name ?? '',
+  })
+  const [extra, setExtra] = useState({
+    address_bn: initial?.address_bn ?? '',
+    address_en: initial?.address_en ?? '',
+    has_charging: initial?.has_charging ?? false,
+    uses_solar: initial?.uses_solar ?? false,
+    charging_licence_no: initial?.charging_licence_no ?? '',
+    charging_licence_valid_to: initial?.charging_licence_valid_to ?? '',
+    licence_no: initial?.licence_no ?? '',
+    licence_valid_to: initial?.licence_valid_to ?? '',
+    operator_name: initial?.operator_name ?? '',
+  })
+  const [missing, setMissing] = useState<Set<string>>(new Set())
+
+  const detected = pin ? featureAt(wardsGeo.data, pin.lon, pin.lat) : null
+  const detectedNumber = detected ? Number(detected.properties.number) : null
+  const req = (k: string) => (missing.has(k) ? t('place.required') : undefined)
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const lacking = new Set<string>()
+    if (!name.bn.trim()) lacking.add('name_bn')
+    if (!name.en.trim()) lacking.add('name_en')
+    if (!pin) lacking.add('pin')
+    // a reason is needed only when the pin sits in a different ward (or detection is unavailable)
+    const reasonNeeded = !wardsGeo.data || detected !== null
+    if (override && (!ward || (reasonNeeded && !reason.trim()))) lacking.add('ward')
+    setMissing(lacking)
+    if (lacking.size > 0 || !pin) return
+    const body: Partial<PlaceBody> = {
+      name_bn: name.bn.trim(),
+      name_en: name.en.trim(),
+      lon: pin.lon,
+      lat: pin.lat,
+      capacity: Number(capacity) || 0,
+    }
+    if (override) {
+      body.ward = ward
+      body.ward_override_reason = reason.trim()
+    }
+    if (kind === 'garage') {
+      body.owner_person = owner.id
+      body.address_bn = extra.address_bn
+      body.address_en = extra.address_en
+      body.has_charging = extra.has_charging
+      body.uses_solar = extra.uses_solar
+      body.charging_licence_no = extra.charging_licence_no
+      body.charging_licence_valid_to = extra.charging_licence_valid_to || null
+    } else {
+      body.licence_no = extra.licence_no
+      body.licence_valid_to = extra.licence_valid_to || null
+      body.operator_name = extra.operator_name
+    }
+    onSubmit(body)
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-4">
+      <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+        <TextField
+          label={t('place.nameBn')}
+          value={name.bn}
+          onChange={(e) => setName({ ...name, bn: e.target.value })}
+          error={req('name_bn')}
+        />
+        <TextField
+          label={t('place.nameEn')}
+          value={name.en}
+          onChange={(e) => setName({ ...name, en: e.target.value })}
+          error={req('name_en')}
+        />
+        <TextField
+          label={t('place.capacity')}
+          type="number"
+          min={0}
+          value={capacity}
+          onChange={(e) => setCapacity(e.target.value)}
+        />
+      </fieldset>
+
+      <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+        <p className="m-0 text-sm text-muted">{t('place.pick')}</p>
+        <LocationPicker value={pin} onChange={setPin} label={t('place.pick')}>
+          {wardsGeo.data ? <GeoJsonLayer kind="wards" data={wardsGeo.data} /> : null}
+        </LocationPicker>
+        {missing.has('pin') ? (
+          <p role="alert" className="m-0 text-[12.5px] text-bad">
+            {t('place.pick')}
+          </p>
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            label={t('place.lon')}
+            type="number"
+            step="any"
+            value={pin?.lon ?? ''}
+            onChange={(e) => setPin({ lon: Number(e.target.value), lat: pin?.lat ?? 23.72 })}
+            dir="ltr"
+          />
+          <TextField
+            label={t('place.lat')}
+            type="number"
+            step="any"
+            value={pin?.lat ?? ''}
+            onChange={(e) => setPin({ lon: pin?.lon ?? 90.41, lat: Number(e.target.value) })}
+            dir="ltr"
+          />
+        </div>
+        {pin ? (
+          <p className="m-0 text-sm" data-testid="ward-note">
+            {detectedNumber !== null
+              ? t('place.wardDetected', { n: formatNumber(detectedNumber, lang) })
+              : t('place.wardNone')}
+          </p>
+        ) : null}
+        {pin ? (
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={override}
+              onChange={(e) => setOverride(e.target.checked)}
+            />
+            {t('place.wardOverride')}
+          </label>
+        ) : null}
+        {override ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('place.ward')} error={req('ward')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className={selectClass}
+                  value={ward}
+                  onChange={(e) => setWard(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {(wards.data ?? []).map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {formatNumber(w.number, lang)} ·{' '}
+                      {pickLang(w as unknown as Record<string, unknown>, 'name', lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <TextField
+              label={t('place.overrideReason')}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
+        ) : null}
+      </fieldset>
+
+      {kind === 'garage' ? (
+        <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+          <TextField
+            label={t('place.address_bn')}
+            value={extra.address_bn}
+            onChange={(e) => setExtra({ ...extra, address_bn: e.target.value })}
+          />
+          <TextField
+            label={t('place.address_en')}
+            value={extra.address_en}
+            onChange={(e) => setExtra({ ...extra, address_en: e.target.value })}
+          />
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={extra.has_charging}
+              onChange={(e) => setExtra({ ...extra, has_charging: e.target.checked })}
+            />
+            {t('place.hasCharging')}
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={extra.uses_solar}
+              onChange={(e) => setExtra({ ...extra, uses_solar: e.target.checked })}
+            />
+            {t('place.usesSolar')}
+          </label>
+          <TextField
+            label={t('place.chargingLicence')}
+            value={extra.charging_licence_no}
+            onChange={(e) => setExtra({ ...extra, charging_licence_no: e.target.value })}
+          />
+          <TextField
+            label={t('place.chargingLicenceTo')}
+            type="date"
+            value={extra.charging_licence_valid_to}
+            onChange={(e) => setExtra({ ...extra, charging_licence_valid_to: e.target.value })}
+          />
+          <div className="grid gap-2 sm:col-span-2">
+            <strong className="text-sm">{t('place.owner')}</strong>
+            {owner.id ? (
+              <p className="m-0 flex items-center gap-2">
+                {owner.name || owner.id}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setOwner({ id: null, name: '' })}
+                >
+                  {t('place.ownerNone')}
+                </Button>
+              </p>
+            ) : (
+              <PersonPicker
+                label={t('form.ownerSearch')}
+                kind="persons"
+                emptyText={t('form.ownerNone')}
+                onPick={(p) =>
+                  setOwner({
+                    id: p.id,
+                    name: pickLang(p as unknown as Record<string, unknown>, 'name', lang),
+                  })
+                }
+              />
+            )}
+          </div>
+        </fieldset>
+      ) : (
+        <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+          <TextField
+            label={t('place.licence')}
+            value={extra.licence_no}
+            onChange={(e) => setExtra({ ...extra, licence_no: e.target.value })}
+          />
+          <TextField
+            label={t('place.licenceTo')}
+            type="date"
+            value={extra.licence_valid_to}
+            onChange={(e) => setExtra({ ...extra, licence_valid_to: e.target.value })}
+          />
+          <TextField
+            label={t('place.operator')}
+            value={extra.operator_name}
+            onChange={(e) => setExtra({ ...extra, operator_name: e.target.value })}
+          />
+        </fieldset>
+      )}
+
+      {error ? (
+        <p role="alert" className="m-0 text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={submitting}>
+          {submitting ? t('place.saving') : t('place.save')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('place.cancel')}
+        </Button>
+      </div>
+    </form>
+  )
+}

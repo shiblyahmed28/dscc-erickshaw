@@ -317,6 +317,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/manufacturers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_manufacturers_list"];
+        put?: never;
+        post: operations["fleet_manufacturers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/manufacturers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["fleet_manufacturers_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["fleet_manufacturers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/fleet/models/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_models_list"];
+        put?: never;
+        post: operations["fleet_models_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/models/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_models_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_vehicles_list"];
+        put?: never;
+        post: operations["fleet_vehicles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_vehicles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["fleet_vehicles_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/assign-driver/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_vehicles_assign_driver_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/assign-garage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_vehicles_assign_garage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/end-assignment/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_vehicles_end_assignment_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_vehicles_photos_list"];
+        put?: never;
+        post: operations["fleet_vehicles_photos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/check-duplicates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Live form check: vehicles already using this chassis or motor number (any status).
+         *     The owner is shown by name and masked NID only.
+         */
+        get: operations["fleet_vehicles_check_duplicates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geo/admin-zones/": {
         parameters: {
             query?: never;
@@ -347,6 +527,182 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["geo_admin_zones_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/charging-points/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_charging_points_list"];
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_charging_points_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/charging-points/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_charging_points_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_charging_points_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/charging-points/{id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_charging_points_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/charging-points/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_charging_points_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/garages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_garages_list"];
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_garages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/garages/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_garages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_garages_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/garages/{id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_garages_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/garages/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_garages_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/geo/op-zones/": {
@@ -409,6 +765,94 @@ export interface paths {
          *     needs (``permission_map``). Put it before the DRF base class.
          */
         get: operations["geo_op_zones_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/parking-areas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_parking_areas_list"];
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_parking_areas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/parking-areas/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_parking_areas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_parking_areas_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/parking-areas/{id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_parking_areas_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/parking-areas/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_parking_areas_geojson_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1235,6 +1679,12 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * @description * `NEW` - NEW
+         *     * `MIGRATION` - MIGRATION
+         * @enum {string}
+         */
+        AcquiredByEnum: "NEW" | "MIGRATION";
+        /**
          * @description * `CREATE` - Create
          *     * `UPDATE` - Update
          *     * `DELETE` - Delete
@@ -1283,6 +1733,42 @@ export interface components {
             name_bn: string;
             name_en: string;
             is_active?: boolean;
+        };
+        ApprovedModel: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly manufacturer: string;
+            readonly manufacturer_name_bn: string;
+            readonly manufacturer_name_en: string;
+            readonly model_name: string;
+            readonly passenger_capacity: number;
+            readonly buet_ref: string;
+            /** Format: date */
+            readonly approved_on: string | null;
+            readonly status: components["schemas"]["ApprovedModelStatusEnum"];
+            readonly is_sample: boolean;
+        };
+        /**
+         * @description * `APPROVED` - Approved
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        ApprovedModelStatusEnum: "APPROVED" | "WITHDRAWN";
+        AssignDriver: {
+            /** Format: uuid */
+            driver_person: string;
+            shift: components["schemas"]["ShiftEnum"];
+            /** Format: date */
+            start?: string;
+        };
+        AssignGarage: {
+            /** Format: uuid */
+            garage: string;
+            /** @default true */
+            primary: boolean;
+            /** Format: date */
+            start?: string;
         };
         Assignment: {
             /** Format: uuid */
@@ -1383,6 +1869,30 @@ export interface components {
          * @enum {string}
          */
         CardStatusEnum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
+        ChargingPoint: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** Format: uuid */
+            readonly ward: string;
+            readonly ward_number: number;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** Format: double */
+            readonly lon: number;
+            /** Format: double */
+            readonly lat: number;
+            readonly capacity: number;
+            readonly status: components["schemas"]["Status57fEnum"];
+            readonly is_sample: boolean;
+            readonly is_active: boolean;
+            readonly licence_no: string;
+            /** Format: date */
+            readonly licence_valid_to: string | null;
+            readonly operator_name: string;
+        };
         CitizenSignup: {
             /** Format: email */
             email: string;
@@ -1520,6 +2030,11 @@ export interface components {
          * @enum {string}
          */
         EducationEnum: "NONE" | "PRIMARY" | "JSC" | "SSC" | "HSC" | "DIPLOMA" | "BACHELOR" | "MASTERS" | "OTHER";
+        EndAssignment: {
+            /** Format: uuid */
+            assignment: string;
+            reason: string;
+        };
         FeeChange: {
             amount: unknown;
             /** Format: date */
@@ -1562,6 +2077,37 @@ export interface components {
             file: string;
             purpose: components["schemas"]["PurposeEnum"];
         };
+        /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
+        Garage: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** Format: uuid */
+            readonly ward: string;
+            readonly ward_number: number;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** Format: double */
+            readonly lon: number;
+            /** Format: double */
+            readonly lat: number;
+            readonly capacity: number;
+            readonly status: components["schemas"]["Status57fEnum"];
+            readonly is_sample: boolean;
+            readonly is_active: boolean;
+            readonly garage_no: string;
+            /** Format: uuid */
+            readonly owner_person: string | null;
+            readonly owner_name: string;
+            readonly address_bn: string;
+            readonly address_en: string;
+            readonly has_charging: boolean;
+            readonly uses_solar: boolean;
+            readonly charging_licence_no: string;
+            /** Format: date */
+            readonly charging_licence_valid_to: string | null;
+        };
         /**
          * @description * `MALE` - Male
          *     * `FEMALE` - Female
@@ -1586,6 +2132,29 @@ export interface components {
             readonly source: components["schemas"]["SourceEnum"];
             readonly ip: string | null;
             readonly user_agent: string;
+        };
+        Manufacturer: {
+            /** Format: uuid */
+            readonly id: string;
+            name_bn: string;
+            name_en: string;
+            licence_no?: string;
+            /** Format: date */
+            licence_valid_to?: string | null;
+            address?: string;
+            status?: components["schemas"]["Status2ecEnum"];
+            is_active?: boolean;
+            is_sample?: boolean;
+        };
+        ManufacturerWrite: {
+            name_bn: string;
+            name_en: string;
+            licence_no?: string;
+            /** Format: date */
+            licence_valid_to?: string | null;
+            address?: string;
+            status?: components["schemas"]["Status2ecEnum"];
+            is_active?: boolean;
         };
         /**
          * @description * `SINGLE` - Single
@@ -1617,6 +2186,15 @@ export interface components {
          * @enum {string}
          */
         ModeEnum: "temporary" | "email_link";
+        ModelWrite: {
+            /** Format: uuid */
+            manufacturer: string;
+            model_name: string;
+            passenger_capacity: components["schemas"]["PassengerCapacityEnum"];
+            buet_ref?: string;
+            /** Format: date */
+            approved_on?: string | null;
+        };
         NidLookup: {
             nid: string;
         };
@@ -1794,6 +2372,51 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["UserAdmin"][];
         };
+        PaginatedVehicleListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["VehicleList"][];
+        };
+        /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
+        ParkingArea: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** Format: uuid */
+            readonly ward: string;
+            readonly ward_number: number;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** Format: double */
+            readonly lon: number;
+            /** Format: double */
+            readonly lat: number;
+            readonly capacity: number;
+            readonly status: components["schemas"]["Status57fEnum"];
+            readonly is_sample: boolean;
+            readonly is_active: boolean;
+            readonly licence_no: string;
+            /** Format: date */
+            readonly licence_valid_to: string | null;
+            readonly operator_name: string;
+        };
+        /**
+         * @description * `2` - 2
+         *     * `4` - 4
+         * @enum {integer}
+         */
+        PassengerCapacityEnum: 2 | 4;
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -1828,6 +2451,16 @@ export interface components {
             gazette_ref?: string;
             is_active?: boolean;
             reason?: string;
+        };
+        PatchedManufacturerWrite: {
+            name_bn?: string;
+            name_en?: string;
+            licence_no?: string;
+            /** Format: date */
+            licence_valid_to?: string | null;
+            address?: string;
+            status?: components["schemas"]["Status2ecEnum"];
+            is_active?: boolean;
         };
         PatchedOfficeUpdate: {
             name_bn?: string;
@@ -1881,6 +2514,23 @@ export interface components {
             present_ward?: string | null;
             nid?: string;
             reason?: string;
+        };
+        PatchedPlaceWrite: {
+            name_bn?: string;
+            name_en?: string;
+            /** Format: double */
+            lon?: number;
+            /** Format: double */
+            lat?: number;
+            /** Format: uuid */
+            ward?: string | null;
+            ward_override_reason?: string;
+            capacity?: number;
+            is_sample?: boolean;
+            licence_no?: string;
+            /** Format: date */
+            licence_valid_to?: string | null;
+            operator_name?: string;
         };
         PatchedPreferences: {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
@@ -1951,6 +2601,23 @@ export interface components {
             designation_en?: string;
             /** Format: uuid */
             posting_office_id?: string | null;
+        };
+        PatchedVehicleUpdate: {
+            chassis_no?: string;
+            motor_no?: string;
+            /** Format: uuid */
+            model?: string | null;
+            passenger_capacity?: components["schemas"]["PassengerCapacityEnum"];
+            /** Format: uuid */
+            op_zone?: string | null;
+            controller_no?: string;
+            manufacturer_name_text?: string;
+            body_colour?: string;
+            manufacture_year?: number | null;
+            insurance_policy_no?: string;
+            battery_type?: string;
+            battery_count?: number | null;
+            reason?: string;
         };
         PatchedWardUpdate: {
             name_bn?: string;
@@ -2059,6 +2726,42 @@ export interface components {
             readonly present_ward_number: number | null;
             readonly nid_verify_status: components["schemas"]["NidVerifyStatusEnum"];
         };
+        Photo: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly view: components["schemas"]["ViewEnum"];
+            /** Format: uuid */
+            readonly file: string;
+            /** Format: date-time */
+            readonly taken_at: string;
+            readonly is_current: boolean;
+        };
+        PhotoWrite: {
+            view: components["schemas"]["ViewEnum"];
+            /** Format: uuid */
+            file_id: string;
+        };
+        PlaceStatus: {
+            status: components["schemas"]["Status57fEnum"];
+            reason?: string;
+        };
+        PlaceWrite: {
+            name_bn: string;
+            name_en: string;
+            /** Format: double */
+            lon: number;
+            /** Format: double */
+            lat: number;
+            /** Format: uuid */
+            ward?: string | null;
+            ward_override_reason?: string;
+            capacity?: number;
+            is_sample?: boolean;
+            licence_no?: string;
+            /** Format: date */
+            licence_valid_to?: string | null;
+            operator_name?: string;
+        };
         /**
          * @description * `BN` - Bangla
          *     * `EN` - ইংলিশ
@@ -2100,6 +2803,9 @@ export interface components {
          * @enum {string}
          */
         PurposeEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        Reason: {
+            reason: string;
+        };
         /**
          * @description * `NATIONAL_HIGHWAY` - National highway
          *     * `EXPRESSWAY` - Expressway
@@ -2274,6 +2980,13 @@ export interface components {
          * @enum {string}
          */
         ScopeTypeEnum: "ALL" | "OP_ZONE" | "WARD" | "OFFICE";
+        /**
+         * @description * `DAY` - Day
+         *     * `NIGHT` - Night
+         *     * `FULL` - Full day
+         * @enum {string}
+         */
+        ShiftEnum: "DAY" | "NIGHT" | "FULL";
         SlowArea: {
             /** Format: uuid */
             readonly id: string;
@@ -2304,12 +3017,35 @@ export interface components {
          */
         SourceEnum: "KEYCLOAK_EVENT" | "API";
         /**
+         * @description * `ACTIVE` - Active
+         *     * `SUSPENDED` - Suspended
+         * @enum {string}
+         */
+        Status2ecEnum: "ACTIVE" | "SUSPENDED";
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `REGISTERED` - Registered
+         *     * `SUSPENDED` - Suspended
+         *     * `CANCELLED` - Cancelled
+         *     * `END_OF_LIFE` - End of life
+         * @enum {string}
+         */
+        Status538Enum: "DRAFT" | "REGISTERED" | "SUSPENDED" | "CANCELLED" | "END_OF_LIFE";
+        /**
          * @description * `DRAFT` - Draft
          *     * `APPROVED` - Approved
          *     * `SUSPENDED` - Suspended
          * @enum {string}
          */
         Status565Enum: "DRAFT" | "APPROVED" | "SUSPENDED";
+        /**
+         * @description * `PENDING` - Pending
+         *     * `APPROVED` - Approved
+         *     * `SUSPENDED` - Suspended
+         *     * `CLOSED` - Closed
+         * @enum {string}
+         */
+        Status57fEnum: "PENDING" | "APPROVED" | "SUSPENDED" | "CLOSED";
         Training: {
             /** Format: uuid */
             readonly id: string;
@@ -2389,6 +3125,90 @@ export interface components {
             /** Format: uuid */
             posting_office_id?: string | null;
         };
+        VehicleCreate: {
+            chassis_no: string;
+            motor_no: string;
+            /** Format: uuid */
+            model?: string | null;
+            passenger_capacity?: components["schemas"]["PassengerCapacityEnum"];
+            /** Format: uuid */
+            op_zone?: string | null;
+            controller_no?: string;
+            manufacturer_name_text?: string;
+            body_colour?: string;
+            manufacture_year?: number | null;
+            insurance_policy_no?: string;
+            battery_type?: string;
+            battery_count?: number | null;
+            /** Format: uuid */
+            owner_person: string;
+            /** @default NEW */
+            acquired_by: components["schemas"]["AcquiredByEnum"];
+        };
+        VehicleDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly chassis_no: string;
+            readonly motor_no: string;
+            /** Format: uuid */
+            readonly model: string | null;
+            /** @default  */
+            readonly model_name: string;
+            readonly manufacturer_name_text: string;
+            readonly passenger_capacity: number;
+            readonly status: components["schemas"]["Status538Enum"];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            readonly owner_name_bn: string;
+            readonly owner_name_en: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly chassis_no_raw: string;
+            readonly motor_no_raw: string;
+            readonly controller_no: string;
+            readonly body_colour: string;
+            readonly manufacture_year: number | null;
+            readonly insurance_policy_no: string;
+            readonly battery_type: string;
+            readonly battery_count: number | null;
+            readonly owner: unknown;
+            readonly garage: unknown;
+            readonly drivers: unknown;
+            readonly photos: unknown;
+        };
+        VehicleList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly chassis_no: string;
+            readonly motor_no: string;
+            /** Format: uuid */
+            readonly model: string | null;
+            /** @default  */
+            readonly model_name: string;
+            readonly manufacturer_name_text: string;
+            readonly passenger_capacity: number;
+            readonly status: components["schemas"]["Status538Enum"];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            readonly owner_name_bn: string;
+            readonly owner_name_en: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `FRONT` - Front
+         *     * `BACK` - Back
+         *     * `LEFT` - Left
+         *     * `RIGHT` - Right
+         *     * `CHASSIS_NO` - Chassis number
+         *     * `MOTOR_NO` - Motor number
+         * @enum {string}
+         */
+        ViewEnum: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "CHASSIS_NO" | "MOTOR_NO";
         Ward: {
             /** Format: uuid */
             readonly id: string;
@@ -3076,6 +3896,455 @@ export interface operations {
             };
         };
     };
+    fleet_manufacturers_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Manufacturer"][];
+                };
+            };
+        };
+    };
+    fleet_manufacturers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManufacturerWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ManufacturerWrite"];
+                "multipart/form-data": components["schemas"]["ManufacturerWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Manufacturer"];
+                };
+            };
+        };
+    };
+    fleet_manufacturers_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this manufacturer. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManufacturerWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ManufacturerWrite"];
+                "multipart/form-data": components["schemas"]["ManufacturerWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Manufacturer"];
+                };
+            };
+        };
+    };
+    fleet_manufacturers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this manufacturer. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedManufacturerWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedManufacturerWrite"];
+                "multipart/form-data": components["schemas"]["PatchedManufacturerWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Manufacturer"];
+                };
+            };
+        };
+    };
+    fleet_models_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovedModel"][];
+                };
+            };
+        };
+    };
+    fleet_models_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ModelWrite"];
+                "multipart/form-data": components["schemas"]["ModelWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovedModel"];
+                };
+            };
+        };
+    };
+    fleet_models_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approved model. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovedModel"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedVehicleListList"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["VehicleCreate"];
+                "multipart/form-data": components["schemas"]["VehicleCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedVehicleUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedVehicleUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedVehicleUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_assign_driver_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignDriver"];
+                "application/x-www-form-urlencoded": components["schemas"]["AssignDriver"];
+                "multipart/form-data": components["schemas"]["AssignDriver"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_assign_garage_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignGarage"];
+                "application/x-www-form-urlencoded": components["schemas"]["AssignGarage"];
+                "multipart/form-data": components["schemas"]["AssignGarage"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_end_assignment_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndAssignment"];
+                "application/x-www-form-urlencoded": components["schemas"]["EndAssignment"];
+                "multipart/form-data": components["schemas"]["EndAssignment"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetail"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_photos_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"][];
+                };
+            };
+        };
+    };
+    fleet_vehicles_photos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PhotoWrite"];
+                "multipart/form-data": components["schemas"]["PhotoWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_check_duplicates_retrieve: {
+        parameters: {
+            query?: {
+                chassis_no?: string;
+                exclude?: string;
+                motor_no?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     geo_admin_zones_list: {
         parameters: {
             query?: never;
@@ -3198,6 +4467,292 @@ export interface operations {
             };
         };
     };
+    geo_charging_points_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingPoint"][];
+                };
+            };
+        };
+    };
+    geo_charging_points_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceWrite"];
+                "multipart/form-data": components["schemas"]["PlaceWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingPoint"];
+                };
+            };
+        };
+    };
+    geo_charging_points_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this charging point. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingPoint"];
+                };
+            };
+        };
+    };
+    geo_charging_points_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this charging point. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPlaceWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPlaceWrite"];
+                "multipart/form-data": components["schemas"]["PatchedPlaceWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingPoint"];
+                };
+            };
+        };
+    };
+    geo_charging_points_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this charging point. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceStatus"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceStatus"];
+                "multipart/form-data": components["schemas"]["PlaceStatus"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargingPoint"];
+                };
+            };
+        };
+    };
+    geo_charging_points_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_garages_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Garage"][];
+                };
+            };
+        };
+    };
+    geo_garages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceWrite"];
+                "multipart/form-data": components["schemas"]["PlaceWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Garage"];
+                };
+            };
+        };
+    };
+    geo_garages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this garage. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Garage"];
+                };
+            };
+        };
+    };
+    geo_garages_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this garage. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPlaceWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPlaceWrite"];
+                "multipart/form-data": components["schemas"]["PatchedPlaceWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Garage"];
+                };
+            };
+        };
+    };
+    geo_garages_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this garage. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceStatus"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceStatus"];
+                "multipart/form-data": components["schemas"]["PlaceStatus"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Garage"];
+                };
+            };
+        };
+    };
+    geo_garages_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     geo_op_zones_list: {
         parameters: {
             query?: never;
@@ -3296,6 +4851,149 @@ export interface operations {
         };
     };
     geo_op_zones_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_parking_areas_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkingArea"][];
+                };
+            };
+        };
+    };
+    geo_parking_areas_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceWrite"];
+                "multipart/form-data": components["schemas"]["PlaceWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkingArea"];
+                };
+            };
+        };
+    };
+    geo_parking_areas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this parking area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkingArea"];
+                };
+            };
+        };
+    };
+    geo_parking_areas_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this parking area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPlaceWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPlaceWrite"];
+                "multipart/form-data": components["schemas"]["PatchedPlaceWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkingArea"];
+                };
+            };
+        };
+    };
+    geo_parking_areas_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this parking area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceStatus"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlaceStatus"];
+                "multipart/form-data": components["schemas"]["PlaceStatus"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParkingArea"];
+                };
+            };
+        };
+    };
+    geo_parking_areas_geojson_retrieve: {
         parameters: {
             query?: never;
             header?: never;

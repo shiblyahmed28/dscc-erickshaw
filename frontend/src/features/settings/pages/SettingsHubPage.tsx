@@ -1,10 +1,11 @@
 import type { LucideIcon } from 'lucide-react'
-import { Building2, CalendarDays, MapPinned, Scale, ShieldAlert, Wallet } from 'lucide-react'
+import { Bike, Building2, CalendarDays, MapPinned, Scale, ShieldAlert, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useManufacturers, useModels } from '@/features/vehicles/api/vehicleApi'
 import { useCalendar, useFees, useRules } from '../api/settingsApi'
 import { NidLimitCard } from '../components/NidLimitCard'
 import { todayDhaka } from '../lib/dates'
@@ -39,6 +40,9 @@ export default function SettingsHubPage() {
   const fees = useFees()
   const year = Number(todayDhaka().slice(0, 4))
   const calendar = useCalendar(year)
+  const { t: tf } = useTranslation('fleet')
+  const makers = useManufacturers()
+  const models = useModels()
   const nid = rules.data?.find((r) => r.code === 'MAX_REG_PER_NID')?.current?.value as
     { limit: number; mode: string } | undefined
   const reg = fees.data?.find((f) => f.code === 'REG_2P')?.current
@@ -91,6 +95,15 @@ export default function SettingsHubPage() {
           icon={MapPinned}
           title={t('hub.geography.title')}
           summary={t('hub.geography.summary')}
+        />
+        <HubCard
+          to="/settings/fleet"
+          icon={Bike}
+          title={tf('hub.title')}
+          summary={tf('hub.summary', {
+            makers: formatNumber(makers.data?.length ?? 0, lang),
+            models: formatNumber(models.data?.length ?? 0, lang),
+          })}
         />
         <HubCard
           to="/settings/offices"
