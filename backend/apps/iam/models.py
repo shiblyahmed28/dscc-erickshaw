@@ -4,9 +4,22 @@ import uuid
 from typing import Any, ClassVar
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.db.models import F, Q
 
-from .enums import Language, LoginResult, LoginSource, Theme, UserType
+from apps.core.models import BaseModel, MasterModel
+
+from .enums import (
+    Language,
+    LoginResult,
+    LoginSource,
+    OfficeType,
+    PermissionKind,
+    ScopeType,
+    Theme,
+    UserType,
+)
 
 
 class UserManager(BaseUserManager["User"]):
@@ -34,13 +47,31 @@ class UserManager(BaseUserManager["User"]):
         return self._create(email, password, **extra)
 
 
+class Office(MasterModel):
+    """A DSCC office (HQ, zonal, ward, counter, inspection). Zone links arrive in P1.3."""
+
+    code = models.CharField(max_length=30, unique=True)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    office_type = models.CharField(max_length=12, choices=OfficeType.choices)
+    address_bn = models.TextField(blank=True)
+    address_en = models.TextField(blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+
 class User(AbstractBaseUser, PermissionsMixin):
     """Application user (AUTH_USER_MODEL), table ``iam_user`` (DATABASE.md §4).
 
     Keycloak authenticates; Django authorises (ADR-003). Django's built-in ``Permission`` and
     ``Group`` tables are NOT used for application RBAC; ``is_staff``/``is_superuser`` only gate
-    the Django admin. ``posting_office`` (P1.2) and ``person`` / ``person_link_verified`` (P2.1)
-    are added later as nullable columns.
+    the Django admin. ``person`` / ``person_link_verified`` (P2.1) are added later (nullable).
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -57,6 +88,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         max_length=2, choices=Language.choices, default=Language.BN
     )
     preferred_theme = models.CharField(max_length=5, choices=Theme.choices, default=Theme.DSCC)
+    posting_office = models.ForeignKey(
+        Office, null=True, blank=True, on_delete=models.PROTECT, related_name="staff"
+    )
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -99,3 +133,88 @@ class LoginEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.at:%Y-%m-%d %H:%M} {self.result} {self.user_id or '-'}"
+
+
+class Role(MasterModel):
+    """A named bundle of permissions (docs/RBAC.md §4). System roles keep their code forever."""
+
+    code = models.CharField(max_length=50, unique=True)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    description_bn = models.TextField(blank=True)
+    description_en = models.TextField(blank=True)
+    rank = models.SmallIntegerField(default=0)
+    is_system = models.BooleanField(default=False)
+    permissions: models.ManyToManyField[Permission, RolePermission] = models.ManyToManyField(
+        "Permission", through="RolePermission", related_name="roles"
+    )
+
+    class Meta:
+        ordering = ["-rank", "code"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class Permission(BaseModel):
+    """One entry of the catalogue in ``apps/iam/registry.py``; never deleted, only deactivated."""
+
+    code = models.CharField(max_length=80, unique=True)
+    module = models.CharField(max_length=40)
+    kind = models.CharField(max_length=8, choices=PermissionKind.choices)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    description_bn = models.TextField(blank=True)
+    description_en = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["module", "kind", "code"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class RolePermission(BaseModel):
+    role = models.ForeignKey(Role, on_delete=models.CASCADE, related_name="role_permissions")
+    permission = models.ForeignKey(
+        Permission, on_delete=models.PROTECT, related_name="role_permissions"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["role", "permission"], name="iam_role_permission_uniq")
+        ]
+
+
+class UserRole(BaseModel):
+    """A role granted to a user with a scope and an optional validity period."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="role_assignments")
+    role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="assignments")
+    scope_type = models.CharField(max_length=8, choices=ScopeType.choices, default=ScopeType.ALL)
+    scope_ids = ArrayField(models.UUIDField(), default=list, blank=True)
+    valid_from = models.DateField(null=True, blank=True)
+    valid_to = models.DateField(null=True, blank=True)
+    granted_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user"]), models.Index(fields=["role"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(scope_type=ScopeType.ALL, scope_ids__len=0)
+                    | (~Q(scope_type=ScopeType.ALL) & Q(scope_ids__len__gte=1))
+                ),
+                name="iam_user_role_scope_consistent",
+            ),
+            models.CheckConstraint(
+                condition=Q(valid_to__isnull=True)
+                | Q(valid_from__isnull=True)
+                | Q(valid_to__gte=F("valid_from")),
+                name="iam_user_role_valid_period",
+            ),
+        ]

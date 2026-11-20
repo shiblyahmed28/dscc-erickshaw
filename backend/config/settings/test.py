@@ -1,5 +1,5 @@
 from .base import *
-from .base import MIDDLEWARE
+from .base import INSTALLED_APPS, MIDDLEWARE
 
 DEBUG = False
 AUDIT_RAISE_ON_FAILURE = True  # a broken audit write must fail tests loudly
@@ -15,3 +15,5 @@ STORAGES = {
 
 # WhiteNoise serves static files in prod only; runserver/staticfiles handle them here.
 MIDDLEWARE = [m for m in MIDDLEWARE if "whitenoise" not in m]
+
+INSTALLED_APPS = [*INSTALLED_APPS, "apps.core.testing"]  # ScopedThing for scoping tests

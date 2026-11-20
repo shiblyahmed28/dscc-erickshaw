@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from . import files, health, storage
 from .filters import AuditLogFilter
 from .models import AuditLog, File
-from .permissions import IsStaffUser
+from .permissions import HasPermission
 from .serializers import (
     AuditLogDetailSerializer,
     AuditLogSerializer,
@@ -63,8 +63,8 @@ class ApiNotFoundView(APIView):
 class FileUploadView(APIView):
     """``POST /api/v1/core/files/``: multipart ``file`` + ``purpose``."""
 
-    # TODO(P1.2): permission "file.upload" (HasPermission replaces IsStaffUser)
-    permission_classes = [IsStaffUser]
+    permission_classes = [HasPermission]
+    required_permission = "file.upload"
     parser_classes = [MultiPartParser]
 
     @extend_schema(request=FileUploadSerializer, responses={201: FileSerializer})
@@ -97,8 +97,8 @@ class FileUrlView(APIView):
 class AuditLogListView(generics.ListAPIView):
     """``GET /api/v1/core/audit-logs/``: newest first; filter by entity, actor, action, dates."""
 
-    # TODO(P1.2): permission "audit.view"
-    permission_classes = [IsStaffUser]
+    permission_classes = [HasPermission]
+    required_permission = "audit.view"
     serializer_class = AuditLogSerializer
     filterset_class = AuditLogFilter
     queryset = AuditLog.objects.select_related("actor_user").order_by("-at", "-id")
@@ -107,7 +107,7 @@ class AuditLogListView(generics.ListAPIView):
 class AuditLogDetailView(generics.RetrieveAPIView):
     """``GET /api/v1/core/audit-logs/{id}/``: includes the redacted before/after snapshots."""
 
-    # TODO(P1.2): permission "audit.view"
-    permission_classes = [IsStaffUser]
+    permission_classes = [HasPermission]
+    required_permission = "audit.view"
     serializer_class = AuditLogDetailSerializer
     queryset = AuditLog.objects.select_related("actor_user")

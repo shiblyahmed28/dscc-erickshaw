@@ -16,8 +16,10 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def staff():
-    return User.objects.create_user("staff@dscc.local", "pw-12345-test", user_type="STAFF")
+def staff(grant):
+    user = User.objects.create_user("staff@dscc.local", "pw-12345-test", user_type="STAFF")
+    grant(user, "file.upload", "audit.view", "page.audit")
+    return user
 
 
 @pytest.fixture

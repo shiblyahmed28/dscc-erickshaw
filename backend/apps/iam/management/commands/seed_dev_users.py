@@ -3,12 +3,13 @@
 from typing import Any
 
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.iam import keycloak_admin
+from apps.iam import access, keycloak_admin
 from apps.iam.enums import UserType
 from apps.iam.keycloak_admin import KeycloakAdminError
-from apps.iam.models import User
+from apps.iam.models import Office, Role, User, UserRole
 
 # (email, user_type, django superuser, Keycloak required actions, realm role, has password)
 DEV_USERS: list[dict[str, Any]] = [
@@ -20,6 +21,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
+        "rbac": ("super_admin", "ALL"),
     },
     {
         "email": "officer@dscc.local",
@@ -29,6 +31,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
+        "rbac": ("officer", "HQ"),  # a zone scope replaces this in P1.3
     },
     # DEV/TEST ONLY: skips TOTP so e2e tests can sign in (realm role mfa-exempt-e2e)
     {
@@ -39,6 +42,17 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": [],
         "role": "mfa-exempt-e2e",
         "password": True,
+        "rbac": ("admin", "ALL"),
+    },
+    {
+        "email": "operator@dscc.local",
+        "type": UserType.STAFF,
+        "super": False,
+        "name": "DSCC Operator",
+        "actions": ["CONFIGURE_TOTP"],
+        "role": None,
+        "password": True,
+        "rbac": ("operator", "HQ"),
     },
     {
         "email": "citizen@example.com",
@@ -48,6 +62,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": [],
         "role": None,
         "password": False,
+        "rbac": None,
     },
 ]
 
@@ -55,12 +70,33 @@ DEV_USERS: list[dict[str, Any]] = [
 class Command(BaseCommand):
     help = "Create the dev users in Keycloak and Django (DEBUG only)."
 
+    @staticmethod
+    def _assign_role(user: User, rbac: tuple[str, str] | None) -> None:
+        """Give the dev user its role once (``ALL`` or limited to the head office)."""
+        if rbac is None:
+            return
+        role_code, scope = rbac
+        role = Role.objects.get(code=role_code)
+        if UserRole.objects.filter(user=user, role=role).exists():
+            return
+        hq = Office.objects.get(code="HQ")
+        UserRole.objects.create(
+            user=user,
+            role=role,
+            scope_type="ALL" if scope == "ALL" else "OFFICE",
+            scope_ids=[] if scope == "ALL" else [hq.pk],
+        )
+        access.bump_user_version(user.pk)
+
     def handle(self, *args: Any, **options: Any) -> None:
         if not settings.DEBUG:
             raise CommandError("seed_dev_users only runs with DJANGO_DEBUG=true.")
         password = settings.DEV_SEED_PASSWORD
         if len(password) < 12:
             raise CommandError("Set DEV_SEED_PASSWORD (at least 12 characters) in .env.")
+
+        for name in ("seed_permissions", "seed_roles", "seed_offices"):
+            call_command(name, stdout=self.stdout)  # roles must exist before they are assigned
 
         for spec in DEV_USERS:
             email = spec["email"]
@@ -91,6 +127,7 @@ class Command(BaseCommand):
             user.is_staff = user.is_superuser = bool(spec["super"])
             user.set_unusable_password()
             user.save()
+            self._assign_role(user, spec["rbac"])
             self.stdout.write(
                 f"{'created' if created else 'exists '}  {email}  ({spec['type']}"
                 f"{', superuser' if spec['super'] else ''}"

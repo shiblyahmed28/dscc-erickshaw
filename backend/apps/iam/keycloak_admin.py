@@ -122,6 +122,61 @@ def set_required_actions(user_id: str, actions: list[str]) -> None:
     _request("PUT", f"/users/{user_id}", json={"requiredActions": actions})
 
 
+def update_user(
+    user_id: str,
+    *,
+    first_name: str | None = None,
+    last_name: str | None = None,
+    enabled: bool | None = None,
+) -> None:
+    """Partial update (only the given fields change)."""
+    body: dict[str, Any] = {}
+    if first_name is not None:
+        body["firstName"] = first_name
+    if last_name is not None:
+        body["lastName"] = last_name
+    if enabled is not None:
+        body["enabled"] = enabled
+    _request("PUT", f"/users/{user_id}", json=body)
+
+
+def set_enabled(user_id: str, enabled: bool) -> None:
+    update_user(user_id, enabled=enabled)
+
+
+def logout_user(user_id: str) -> None:
+    """Revoke every session of the user (refresh tokens stop working)."""
+    _request("POST", f"/users/{user_id}/logout")
+
+
+def reset_password(user_id: str, password: str, *, temporary: bool = True) -> None:
+    _request(
+        "PUT",
+        f"/users/{user_id}/reset-password",
+        json={"type": "password", "value": password, "temporary": temporary},
+    )
+
+
+def execute_actions_email(
+    user_id: str,
+    actions: list[str],
+    *,
+    lifespan_seconds: int = 72 * 3600,
+    client_id: str | None = None,
+    redirect_uri: str | None = None,
+) -> None:
+    """Email the user a link that performs the required actions (set password, enrol TOTP)."""
+    params: dict[str, Any] = {"lifespan": lifespan_seconds}
+    if client_id and redirect_uri:
+        params.update({"client_id": client_id, "redirect_uri": redirect_uri})
+    _request("PUT", f"/users/{user_id}/execute-actions-email", params=params, json=actions)
+
+
+def delete_user(user_id: str) -> None:
+    """Remove a user (used only to undo a half-finished create)."""
+    _request("DELETE", f"/users/{user_id}")
+
+
 def set_email_verified(user_id: str, verified: bool = True) -> None:
     _request("PUT", f"/users/{user_id}", json={"emailVerified": verified})
 

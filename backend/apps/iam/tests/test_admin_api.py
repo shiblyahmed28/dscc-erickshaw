@@ -1,0 +1,321 @@
+import uuid
+from datetime import UTC, datetime
+
+import pytest
+from rest_framework.test import APIClient
+
+from apps.iam.models import LoginEvent, Office, Role
+
+pytestmark = pytest.mark.django_db
+U, R, OFF = "/api/v1/iam/users/", "/api/v1/iam/roles/", "/api/v1/iam/offices/"
+
+
+def api(user) -> APIClient:
+    c = APIClient()
+    c.force_authenticate(user)
+    return c
+
+
+@pytest.fixture
+def admin(make_actor, kc):
+    return make_actor("admin")
+
+
+def rid(code):
+    return str(Role.objects.get(code=code).pk)
+
+
+# ---------------------------------------------------------------- permissions matrix
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "needs"),
+    [
+        ("get", U, "page.users"),
+        ("post", U, "user.manage"),
+        ("get", R, "page.roles"),
+        ("post", R, "role.manage"),
+        ("get", "/api/v1/iam/permissions/", "page.roles"),
+        ("get", OFF, "page.settings"),
+        ("post", OFF, "settings.geo_manage"),
+        ("get", "/api/v1/iam/login-events/", "audit.view"),
+    ],
+)
+def test_each_endpoint_needs_its_code(make_actor, grant, method, path, needs, kc):
+    user = make_actor("operator")  # holds none of them
+    assert getattr(api(user), method)(path, {}, format="json").status_code == 403
+    grant(user, needs)
+    assert getattr(api(user), method)(path, {}, format="json").status_code != 403
+
+
+def test_anonymous_and_citizen_are_refused(api_client, django_user_model, grant):
+    assert api_client.get(U).status_code == 401
+    citizen = django_user_model.objects.create_user("c@example.com", user_type="CITIZEN")
+    grant(citizen, "page.users")
+    assert api(citizen).get(U).status_code == 403
+
+
+# ---------------------------------------------------------------- users
+
+
+def test_create_user_returns_the_password_once_and_no_store(admin, kc):
+    resp = api(admin).post(
+        U,
+        {
+            "email": "clerk1@example.com",
+            "full_name_bn": "কেরানি",
+            "roles": [{"role_id": rid("operator"), "scope_type": "ALL"}],
+        },
+        format="json",
+    )
+    assert resp.status_code == 201, resp.content
+    body = resp.json()
+    assert len(body["temporary_password"]) == 16
+    assert resp["Cache-Control"] == "no-store"
+    assert body["roles"][0]["role"]["code"] == "operator" and body["roles"][0]["status"] == "ACTIVE"
+    detail = api(admin).get(f"{U}{body['id']}/").json()
+    assert "temporary_password" not in detail
+
+
+def test_create_user_validation_and_conflicts(admin, kc):
+    assert api(admin).post(U, {"email": "bad"}, format="json").status_code == 400
+    ok = {"email": "x@example.com", "full_name_bn": "ক"}
+    assert api(admin).post(U, ok, format="json").status_code == 201
+    dup = api(admin).post(U, ok, format="json")
+    assert dup.status_code == 409 and dup.json()["code"] == "USER_EMAIL_EXISTS"
+    bad_scope = {
+        "email": "y@example.com",
+        "full_name_bn": "ক",
+        "roles": [{"role_id": rid("operator"), "scope_type": "OP_ZONE", "scope_ids": []}],
+    }
+    resp = api(admin).post(U, bad_scope, format="json")
+    assert resp.status_code == 422 and resp.json()["code"] == "SCOPE_INVALID"
+    assert resp.json()["message_bn"] and resp.json()["message_en"]
+
+
+def test_keycloak_down_is_a_503_envelope(admin, kc):
+    kc.fail.add("find_user_by_email")
+    resp = api(admin).post(U, {"email": "x@example.com", "full_name_bn": "ক"}, format="json")
+    assert resp.status_code == 503 and resp.json()["type"] == "server"
+
+
+def test_list_search_and_filters(admin, make_actor, kc):
+    clerk = make_actor("operator", full_name_en="Rahim Clerk")
+    other = make_actor("officer")
+    hq = Office.objects.get(code="HQ")
+    clerk.posting_office = hq
+    clerk.save()
+    other.is_active = False
+    other.save()
+    get = lambda q: {u["email"] for u in api(admin).get(U + q).json()["results"]}  # noqa: E731
+    assert clerk.email in get("") and other.email in get("")
+    assert get("?search=rahim") == {clerk.email}
+    assert get(f"?role={rid('officer')}") == {other.email}
+    assert get(f"?office={hq.pk}") == {clerk.email}
+    assert other.email not in get("?is_active=true") and get("?is_active=false") == {other.email}
+
+
+def test_citizens_are_not_in_the_staff_list(admin, django_user_model):
+    django_user_model.objects.create_user("cit@example.com", user_type="CITIZEN")
+    emails = {u["email"] for u in api(admin).get(U).json()["results"]}
+    assert "cit@example.com" not in emails
+
+
+def test_update_enable_disable_reset_resend(admin, make_actor, kc):
+    clerk = make_actor("operator")
+    c = api(admin)
+    resp = c.patch(
+        f"{U}{clerk.pk}/", {"job_role": "Clerk", "full_name_en": "Clerk One"}, format="json"
+    )
+    assert resp.status_code == 200 and resp.json()["job_role"] == "Clerk"
+    assert (
+        c.post(f"{U}{clerk.pk}/disable/", {}, format="json").status_code == 400
+    )  # reason required
+    off = c.post(f"{U}{clerk.pk}/disable/", {"reason": "left"}, format="json")
+    assert off.status_code == 200 and off.json()["is_active"] is False
+    on = c.post(f"{U}{clerk.pk}/enable/", {}, format="json")
+    assert on.json()["is_active"] is True
+    pw = c.post(f"{U}{clerk.pk}/reset-password/", {}, format="json")
+    assert pw.status_code == 200 and len(pw.json()["temporary_password"]) == 16
+    assert pw["Cache-Control"] == "no-store"
+    link = c.post(f"{U}{clerk.pk}/reset-password/", {"mode": "email_link"}, format="json")
+    assert link.json() == {"temporary_password": None}
+    assert c.post(f"{U}{clerk.pk}/resend-setup/").status_code == 204
+
+
+def test_reset_password_has_its_own_permission(make_actor, grant, kc):
+    clerk = make_actor("operator")
+    helper = make_actor("operator")
+    grant(helper, "page.users", "user.manage")
+    assert api(helper).post(f"{U}{clerk.pk}/reset-password/", {}, format="json").status_code == 403
+    grant(helper, "user.reset_password")
+    assert api(helper).post(f"{U}{clerk.pk}/reset-password/", {}, format="json").status_code == 200
+
+
+def test_guard_rails_surface_as_409(admin, make_actor, kc):
+    resp = api(admin).post(f"{U}{admin.pk}/disable/", {"reason": "oops"}, format="json")
+    assert resp.status_code == 409 and resp.json()["code"] == "SELF_DISABLE"
+    assert resp.json()["type"] == "conflict"
+
+
+def test_unknown_user_is_404(admin):
+    assert api(admin).get(f"{U}{uuid.uuid4()}/").status_code == 404
+
+
+def test_user_roles_endpoints(admin, make_actor, kc):
+    clerk = make_actor("operator")
+    c = api(admin)
+    base = f"{U}{clerk.pk}/roles/"
+    assert len(c.get(base).json()) == 1
+    added = c.post(
+        base,
+        {"role_id": rid("officer"), "scope_type": "OFFICE", "scope_ids": [str(uuid.uuid4())]},
+        format="json",
+    )
+    assert added.status_code == 201 and added.json()["scope_type"] == "OFFICE"
+    one = f"{base}{added.json()['id']}/"
+    patched = c.patch(one, {"valid_to": "2099-01-01"}, format="json")
+    assert patched.status_code == 200 and patched.json()["valid_to"] == "2099-01-01"
+    ended = c.delete(one)
+    assert ended.status_code == 200 and ended.json()["status"] == "ENDED"
+    assert len(c.get(base).json()) == 2  # history is kept
+    assert c.patch(f"{base}{uuid.uuid4()}/", {}, format="json").status_code == 404
+    assert c.get(f"{U}{uuid.uuid4()}/roles/").status_code == 404
+
+
+# ---------------------------------------------------------------- roles & permissions
+
+
+def test_role_list_has_counts_and_is_ordered_by_rank(admin, make_actor):
+    make_actor("operator")
+    rows = api(admin).get(R).json()
+    assert [r["code"] for r in rows][:2] == ["super_admin", "admin"]
+    operator = next(r for r in rows if r["code"] == "operator")
+    assert (
+        operator["user_count"] == 1 and operator["permission_count"] > 5 and operator["is_system"]
+    )
+
+
+def test_role_crud_and_matrix(admin, kc):
+    c = api(admin)
+    created = c.post(
+        R,
+        {
+            "code": "zone_clerk",
+            "name_bn": "জোন কেরানি",
+            "name_en": "Zone clerk",
+            "copy_from": rid("operator"),
+        },
+        format="json",
+    )
+    assert created.status_code == 201, created.content
+    role_id = created.json()["id"]
+    assert created.json()["is_system"] is False and created.json()["permission_count"] > 5
+    codes = c.get(f"{R}{role_id}/permissions/").json()["codes"]
+    assert "payment.record_counter" in codes
+    new = sorted((set(codes) - {"payment.record_counter"}) | {"page.vehicles"})
+    put = c.put(f"{R}{role_id}/permissions/", {"codes": new}, format="json")
+    assert put.status_code == 200
+    assert put.json()["added"] == ["page.vehicles"] and put.json()["removed"] == [
+        "payment.record_counter"
+    ]
+    assert (
+        c.put(f"{R}{role_id}/permissions/", {"codes": ["no.such"]}, format="json").json()["code"]
+        == "PERMISSION_UNKNOWN"
+    )
+    assert c.patch(f"{R}{role_id}/", {"rank": 15}, format="json").json()["rank"] == 15
+    assert c.delete(f"{R}{role_id}/").status_code == 204
+    assert c.get(f"{R}{role_id}/").status_code == 404
+
+
+def test_role_api_refusals(admin, kc):
+    c = api(admin)
+    assert (
+        c.post(R, {"code": "operator", "name_bn": "ক", "name_en": "x"}, format="json").status_code
+        == 409
+    )
+    assert (
+        c.post(R, {"code": "BAD", "name_bn": "ক", "name_en": "x"}, format="json").status_code == 422
+    )
+    assert c.delete(f"{R}{rid('operator')}/").status_code == 409
+    assert (
+        c.put(f"{R}{rid('super_admin')}/permissions/", {"codes": []}, format="json").status_code
+        == 409
+    )
+    assert c.get(f"/api/v1/iam/roles/{uuid.uuid4()}/permissions/").status_code == 404
+
+
+def test_permission_catalogue(admin):
+    body = api(admin).get("/api/v1/iam/permissions/").json()
+    assert len(body) == 81 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
+    assert all(p["name_bn"] and p["name_en"] for p in body)
+
+
+# ---------------------------------------------------------------- offices, login events
+
+
+def test_offices_crud(admin):
+    c = api(admin)
+    assert len(c.get(OFF).json()) == 5
+    made = c.post(
+        OFF,
+        {"code": "WARD-9", "name_bn": "ওয়ার্ড ৯", "name_en": "Ward 9", "office_type": "WARD"},
+        format="json",
+    )
+    assert made.status_code == 201 and made.json()["is_sample"] is False
+    pk = made.json()["id"]
+    edited = c.patch(
+        f"{OFF}{pk}/", {"phone": "0200000000", "is_active": False, "code": "IGNORED"}, format="json"
+    )
+    assert edited.json()["phone"] == "0200000000" and edited.json()["code"] == "WARD-9"
+    assert (
+        c.post(
+            OFF,
+            {"code": "WARD-9", "name_bn": "ক", "name_en": "x", "office_type": "WARD"},
+            format="json",
+        ).status_code
+        == 400  # the unique-code check of the serializer answers first
+    )
+    assert (
+        c.post(
+            OFF,
+            {"code": "bad code", "name_bn": "ক", "name_en": "x", "office_type": "WARD"},
+            format="json",
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(
+            OFF,
+            {"code": "X1", "name_bn": "ক", "name_en": "x", "office_type": "NOPE"},
+            format="json",
+        ).status_code
+        == 400
+    )
+
+
+def test_login_events_list_and_filters(admin, make_actor):
+    clerk = make_actor("operator")
+    LoginEvent.objects.create(
+        user=clerk,
+        at=datetime(2026, 11, 1, 5, tzinfo=UTC),
+        result="SUCCESS",
+        ip="10.0.0.1",
+        kc_event_id="a",
+    )
+    LoginEvent.objects.create(
+        user=None, at=datetime(2026, 11, 3, 5, tzinfo=UTC), result="FAILURE", kc_event_id="b"
+    )
+    from apps.iam.models import Permission  # admin holds audit.view through the seeded role
+
+    assert Permission.objects.filter(code="audit.view").exists()
+    c = api(admin)
+    get = lambda q: [e["result"] for e in c.get("/api/v1/iam/login-events/" + q).json()["results"]]  # noqa: E731
+    assert get("") == ["FAILURE", "SUCCESS"]
+    assert get("?result=SUCCESS") == ["SUCCESS"]
+    assert get(f"?user={clerk.pk}") == ["SUCCESS"]
+    assert get("?date_from=2026-11-02") == ["FAILURE"]
+    assert get("?date_to=2026-11-02") == ["SUCCESS"]
+    assert get(f"?email={clerk.email[:5]}") == ["SUCCESS"]
+    first = c.get("/api/v1/iam/login-events/").json()["results"][1]
+    assert first["user"]["email"] == clerk.email and first["ip"] == "10.0.0.1"

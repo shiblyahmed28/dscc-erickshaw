@@ -1,0 +1,76 @@
+"""Create the default system roles. Existing roles keep their admin edits unless asked."""
+
+from typing import Any
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from apps.iam import access
+from apps.iam.models import Permission, Role, RolePermission
+from apps.iam.registry import DEFAULT_ROLES
+
+
+class Command(BaseCommand):
+    help = "Create the 11 default staff roles if missing (--reset-defaults re-applies them)."
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument(
+            "--reset-defaults",
+            action="store_true",
+            help="Overwrite names, rank and permissions of the system roles with the defaults.",
+        )
+
+    @transaction.atomic
+    def handle(self, *args: Any, **options: Any) -> None:
+        reset = options["reset_defaults"]
+        by_code = {p.code: p for p in Permission.objects.filter(is_active=True)}
+        created = reset_count = synced = 0
+        for definition in DEFAULT_ROLES:
+            role = Role.objects.filter(code=definition.code).first()
+            is_new = role is None
+            if role is None:
+                role = Role.objects.create(
+                    code=definition.code,
+                    name_bn=definition.name_bn,
+                    name_en=definition.name_en,
+                    description_bn=definition.description_bn,
+                    description_en=definition.description_en,
+                    rank=definition.rank,
+                    is_system=True,
+                )
+                created += 1
+            elif reset:
+                role.name_bn, role.name_en = definition.name_bn, definition.name_en
+                role.description_bn = definition.description_bn
+                role.description_en = definition.description_en
+                role.rank, role.is_system, role.is_active = definition.rank, True, True
+                role.save()
+                reset_count += 1
+            if is_new or reset:
+                self._set_permissions(role, definition.permissions, by_code)
+            elif role.code == "super_admin":
+                # super_admin always holds every active permission, new ones included
+                synced += self._set_permissions(role, set(by_code), by_code, only_add=True)
+        if created or reset_count or synced:
+            access.bump_global_version()
+        self.stdout.write(
+            f"seed_roles: {created} created, {reset_count} reset, {synced} super_admin grants added"
+        )
+
+    @staticmethod
+    def _set_permissions(
+        role: Role,
+        codes: Any,
+        by_code: dict[str, Permission],
+        *,
+        only_add: bool = False,
+    ) -> int:
+        wanted = {c for c in codes if c in by_code}
+        have = set(role.role_permissions.values_list("permission__code", flat=True))
+        add = wanted - have
+        RolePermission.objects.bulk_create(
+            [RolePermission(role=role, permission=by_code[c]) for c in sorted(add)]
+        )
+        if not only_add:
+            role.role_permissions.filter(permission__code__in=have - wanted).delete()
+        return len(add)

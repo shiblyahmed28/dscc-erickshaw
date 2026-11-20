@@ -1,3 +1,4 @@
+import uuid
 from typing import Any
 
 import pytest
@@ -48,7 +49,7 @@ def test_requires_a_strong_seed_password(kc):
 def test_creates_users_once_and_is_idempotent(kc):
     call_command("seed_dev_users")
     call_command("seed_dev_users")
-    assert len(kc["created"]) == 4  # second run creates nothing new in Keycloak
+    assert len(kc["created"]) == 5  # second run creates nothing new in Keycloak
     admin = User.objects.get(email="admin@dscc.local")
     assert admin.is_superuser and admin.is_staff and admin.keycloak_sub
     assert User.objects.get(email="citizen@example.com").user_type == "CITIZEN"
@@ -61,3 +62,27 @@ def test_creates_users_once_and_is_idempotent(kc):
         r for _, r in kc["roles"] if r == "mfa-exempt-e2e"
     ]  # only the e2e user holds the exempt role
     assert all(r == "mfa-exempt-e2e" for _, r in kc["roles"])
+
+
+@override_settings(DEBUG=True, DEV_SEED_PASSWORD="Long-Enough-Pw-1")
+def test_dev_users_get_their_roles_once(kc):
+    from apps.iam.models import Office, UserRole
+    from apps.iam.selectors import effective_access
+
+    call_command("seed_dev_users")
+    call_command("seed_dev_users")
+    roles = {
+        u.email: list(u.role_assignments.values_list("role__code", "scope_type"))
+        for u in User.objects.filter(user_type="STAFF")
+    }
+    assert roles == {
+        "admin@dscc.local": [("super_admin", "ALL")],
+        "officer@dscc.local": [("officer", "OFFICE")],
+        "e2e.officer@dscc.local": [("admin", "ALL")],
+        "operator@dscc.local": [("operator", "OFFICE")],
+    }
+    hq = str(Office.objects.get(code="HQ").pk)
+    assert UserRole.objects.get(user__email="officer@dscc.local").scope_ids == [uuid.UUID(hq)]
+    assert effective_access(User.objects.get(email="e2e.officer@dscc.local")).has("user.manage")
+    assert not effective_access(User.objects.get(email="operator@dscc.local")).has("user.manage")
+    assert not User.objects.get(email="citizen@example.com").role_assignments.exists()

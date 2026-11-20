@@ -12,7 +12,7 @@ from . import audit, storage
 from .enums import AuditAction, FilePurpose
 from .exceptions import BusinessRuleError
 from .models import File
-from .permissions import is_staff_user
+from .permissions import user_has_permission
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +116,8 @@ def upload(
 
 
 def can_access(user: Any, file: File) -> bool:
-    """Who may download a file: its uploader or staff (later modules extend this)."""
+    """Who may download a file: its uploader, or staff who may read the audit log (later modules
+    extend this with the permission tied to the file's purpose)."""
     if not getattr(user, "is_authenticated", False):
         return False
-    return file.uploaded_by_id == user.pk or is_staff_user(user)
+    return file.uploaded_by_id == user.pk or user_has_permission(user, "page.audit")

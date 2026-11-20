@@ -58,6 +58,63 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "নম্বর তৈরি করা যায়নি। আবার চেষ্টা করুন।",
         "Could not generate a number. Please try again.",
     ),
+    "USER_EMAIL_EXISTS": (
+        "এই ইমেইল ঠিকানায় ইতিমধ্যে একটি অ্যাকাউন্ট আছে।",
+        "An account with this email address already exists.",
+    ),
+    "USER_NOT_STAFF": (
+        "এই ব্যবহারকারী কর্মকর্তা অ্যাকাউন্ট নন।",
+        "This user is not a staff account.",
+    ),
+    "SCOPE_INVALID": (
+        "পরিসর সঠিক নয়: সব হলে কোনো আইডি দেওয়া যাবে না, অন্যথায় অন্তত একটি আইডি দিন।",
+        "Invalid scope: give no ids for ALL, otherwise at least one id.",
+    ),
+    "VALIDITY_INVALID": (
+        "মেয়াদের শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।",
+        "The end date cannot be before the start date.",
+    ),
+    "ROLE_NOT_FOUND": ("রোলটি পাওয়া যায়নি বা নিষ্ক্রিয়।", "The role was not found or is inactive."),
+    "ROLE_CODE_INVALID": (
+        "রোল কোডে শুধু ছোট ইংরেজি অক্ষর, সংখ্যা ও আন্ডারস্কোর থাকবে (৩ থেকে ৫০ অক্ষর)।",
+        "The role code may only contain lowercase letters, digits and underscores "
+        "(3 to 50 characters).",
+    ),
+    "ROLE_CODE_EXISTS": ("এই কোডের একটি রোল আছে।", "A role with this code already exists."),
+    "ROLE_IN_USE": (
+        "রোলটি কাউকে দেওয়া হয়েছে, তাই মোছা যাবে না।",
+        "The role has been assigned to users and cannot be deleted.",
+    ),
+    "SYSTEM_ROLE_LOCKED": (
+        "সিস্টেম রোলের এই অংশ পরিবর্তন করা যায় না।",
+        "This part of a system role cannot be changed.",
+    ),
+    "PERMISSION_UNKNOWN": (
+        "অজানা বা নিষ্ক্রিয় অনুমতি কোড।",
+        "Unknown or inactive permission code.",
+    ),
+    "SUPER_ADMIN_ONLY": (
+        "শুধু সুপার অ্যাডমিন সুপার অ্যাডমিন রোল দিতে পারেন।",
+        "Only a super administrator can grant the super administrator role.",
+    ),
+    "LAST_ADMIN": (
+        "এটি শেষ সক্রিয় অ্যাডমিন; এই পরিবর্তন করা যাবে না।",
+        "This is the last active holder of an administrator role; the change is not allowed.",
+    ),
+    "SELF_DISABLE": (
+        "নিজের অ্যাকাউন্ট বন্ধ করা যায় না।",
+        "You cannot disable your own account.",
+    ),
+    "SELF_LOCKOUT": (
+        "এই পরিবর্তনে আপনি নিজেই ব্যবহারকারী বা রোল ব্যবস্থাপনার অনুমতি হারাবেন।",
+        "This change would remove your own user or role management permission.",
+    ),
+    "PASSWORD_POLICY": (
+        "পাসওয়ার্ডে অন্তত ১২ অক্ষর, বড় হাতের ও ছোট হাতের অক্ষর এবং সংখ্যা থাকতে হবে "
+        "এবং ইমেইলের নাম হওয়া চলবে না।",
+        "The password needs at least 12 characters with upper-case, lower-case and a digit, "
+        "and must not be the email name.",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

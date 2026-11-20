@@ -32,6 +32,7 @@ def test_me_shape(staff):
         "preferred_theme": "DSCC",
         "permissions": [],
         "scopes": {},
+        "all_scope_codes": [],
     }
 
 
@@ -75,3 +76,23 @@ def test_preferences_validation(staff, payload):
 
 def test_preferences_require_authentication(api_client):
     assert api_client.patch(PREFS, {"preferred_language": "en"}, format="json").status_code == 401
+
+
+def test_me_returns_permissions_and_scopes(staff, grant):
+    from apps.iam.enums import ScopeType
+
+    user, client = staff
+    zone = "11111111-1111-1111-1111-111111111111"
+    office = "22222222-2222-2222-2222-222222222222"
+    grant(user, "page.dashboard", "page.map")  # ALL
+    grant(user, "page.vehicles", scope_type=ScopeType.OP_ZONE, scope_ids=[zone])
+    grant(user, "page.vehicles", scope_type=ScopeType.OFFICE, scope_ids=[office])
+    body = client.get(ME).json()
+    assert body["permissions"] == ["page.dashboard", "page.map", "page.vehicles"]
+    assert body["all_scope_codes"] == ["page.dashboard", "page.map"]
+    assert body["scopes"] == {
+        "page.vehicles": [
+            {"type": "OFFICE", "ids": [office]},
+            {"type": "OP_ZONE", "ids": [zone]},
+        ]
+    }

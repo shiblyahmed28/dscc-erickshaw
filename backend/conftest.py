@@ -30,3 +30,53 @@ def user_factory(db):  # type: ignore[no-untyped-def]
         return User.objects.create_user(**kwargs)
 
     return make
+
+
+@pytest.fixture
+def grant(db):  # type: ignore[no-untyped-def]
+    """``grant(user, "audit.view", ...)``: give a user a throw-away role holding those codes.
+
+    ``scope_type``/``scope_ids`` narrow the assignment (default: all of DSCC); each call makes its
+    own role, so one user can be given several roles with different scopes.
+    """
+    import itertools
+    import uuid
+
+    from apps.iam import access
+    from apps.iam.enums import ScopeType
+    from apps.iam.models import Permission, Role, RolePermission, UserRole
+    from apps.iam.registry import PERMISSIONS
+
+    counter = itertools.count(1)
+
+    def make(user, *codes, scope_type=ScopeType.ALL, scope_ids=(), valid_from=None, valid_to=None):  # type: ignore[no-untyped-def]
+        known = {p.code: p for p in PERMISSIONS}
+        role = Role.objects.create(
+            code=f"test_role_{next(counter)}_{uuid.uuid4().hex[:6]}",
+            name_bn="পরীক্ষা",
+            name_en="Test",
+        )
+        for code in codes:
+            d = known[code]  # a typo in a test fails here, not silently
+            perm, _ = Permission.objects.get_or_create(
+                code=code,
+                defaults={
+                    "module": d.module,
+                    "kind": d.kind,
+                    "name_bn": d.name_bn,
+                    "name_en": d.name_en,
+                },
+            )
+            RolePermission.objects.create(role=role, permission=perm)
+        assignment = UserRole.objects.create(
+            user=user,
+            role=role,
+            scope_type=scope_type,
+            scope_ids=list(scope_ids),
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
+        access.bump_user_version(user.pk)
+        return assignment
+
+    return make

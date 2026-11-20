@@ -1,0 +1,844 @@
+"""The permission catalogue and the default roles, defined in code (docs/RBAC.md §3-4).
+
+``seed_permissions`` upserts ``PERMISSIONS`` into ``iam_permission`` (codes removed here are
+deactivated, never deleted); ``seed_roles`` creates ``DEFAULT_ROLES`` once (admin edits survive).
+Adding a permission = add it here + RBAC.md §3 + a test using it. Bangla wording follows
+docs/GLOSSARY.md and is reviewed by DSCC staff.
+"""
+
+from dataclasses import dataclass
+
+from .enums import PermissionKind
+
+PAGE = PermissionKind.PAGE
+ACTION = PermissionKind.ACTION
+FIELD = PermissionKind.FIELD
+REPORT = PermissionKind.REPORT
+
+
+@dataclass(frozen=True)
+class PermissionDef:
+    code: str
+    module: str
+    kind: str
+    name_bn: str
+    name_en: str
+    description_en: str = ""
+    description_bn: str = ""
+
+
+def _p(
+    code: str, module: str, kind: str, bn: str, en: str, desc_en: str = "", desc_bn: str = ""
+) -> PermissionDef:
+    return PermissionDef(code, module, kind, bn, en, desc_en, desc_bn)
+
+
+PERMISSIONS: tuple[PermissionDef, ...] = (
+    # Dashboard & map
+    _p("page.dashboard", "dashboard", PAGE, "ড্যাশবোর্ড", "Dashboard", "Open the main dashboard"),
+    _p(
+        "page.zone_dashboard",
+        "dashboard",
+        PAGE,
+        "অঞ্চল ড্যাশবোর্ড",
+        "Zone dashboard",
+        "Open the zone-by-zone dashboard",
+    ),
+    _p("page.map", "dashboard", PAGE, "ম্যাপ ভিউ", "Map view", "Open the fleet map"),
+    # Applications
+    _p("page.applications", "applications", PAGE, "আবেদনসমূহ", "Applications", "List applications"),
+    _p(
+        "application.create_counter",
+        "applications",
+        ACTION,
+        "কাউন্টারে আবেদন গ্রহণ",
+        "Create counter application",
+        "Enter an application on behalf of an applicant",
+    ),
+    _p(
+        "application.view",
+        "applications",
+        ACTION,
+        "আবেদন দেখা",
+        "View application",
+        "Open one application",
+    ),
+    _p(
+        "application.edit_draft",
+        "applications",
+        ACTION,
+        "খসড়া আবেদন সম্পাদনা",
+        "Edit draft application",
+        "Change an application that is still a draft",
+    ),
+    _p(
+        "application.verify_documents",
+        "applications",
+        ACTION,
+        "নথি যাচাই",
+        "Verify documents",
+        "Mark submitted documents as verified",
+    ),
+    _p(
+        "application.return",
+        "applications",
+        ACTION,
+        "সংশোধনের জন্য ফেরত",
+        "Return for correction",
+        "Send an application back to the applicant",
+    ),
+    _p(
+        "application.request_clarification",
+        "applications",
+        ACTION,
+        "ব্যাখ্যা চাওয়া",
+        "Request clarification",
+        "Ask the applicant a question (pauses the deadline)",
+    ),
+    _p(
+        "application.withdraw",
+        "applications",
+        ACTION,
+        "আবেদন প্রত্যাহার",
+        "Withdraw application",
+        "Withdraw an application on the applicant's request",
+    ),
+    # Approvals
+    _p(
+        "page.approvals", "approvals", PAGE, "আমার অনুমোদন", "My approvals", "Open the approval inbox"
+    ),
+    _p(
+        "approval.act",
+        "approvals",
+        ACTION,
+        "অনুমোদন কার্যক্রম",
+        "Act on approval tasks",
+        "Approve, reject or return tasks assigned to the user's roles",
+    ),
+    _p(
+        "approval.escalate",
+        "approvals",
+        ACTION,
+        "ঊর্ধ্বতনের কাছে পাঠান",
+        "Escalate task",
+        "Send a task to a higher authority",
+    ),
+    _p(
+        "approval.reassign",
+        "approvals",
+        ACTION,
+        "কাজ পুনর্বণ্টন",
+        "Reassign task",
+        "Move a task to another user",
+    ),
+    _p(
+        "approval.view_all",
+        "approvals",
+        ACTION,
+        "সব অনুমোদন কাজ দেখা",
+        "View all approval tasks",
+        "See tasks not assigned to the user",
+    ),
+    # Registration
+    _p(
+        "page.vehicles",
+        "registration",
+        PAGE,
+        "ই-রিকশা প্রোফাইল",
+        "E-rickshaw profiles",
+        "List registrations",
+    ),
+    _p(
+        "registration.approve_final",
+        "registration",
+        ACTION,
+        "চূড়ান্ত অনুমোদন",
+        "Final approval",
+        "Take the final decision on an application",
+    ),
+    _p(
+        "registration.reject",
+        "registration",
+        ACTION,
+        "নিবন্ধন প্রত্যাখ্যান",
+        "Reject registration",
+        "Reject an application with a reason",
+    ),
+    _p(
+        "registration.issue_documents",
+        "registration",
+        ACTION,
+        "নথি ইস্যু",
+        "Issue documents",
+        "Issue the registration certificate and Blue Book",
+    ),
+    _p(
+        "registration.suspend",
+        "registration",
+        ACTION,
+        "নিবন্ধন স্থগিত",
+        "Suspend registration",
+        "Suspend a registration",
+    ),
+    _p(
+        "registration.cancel",
+        "registration",
+        ACTION,
+        "নিবন্ধন বাতিল",
+        "Cancel registration",
+        "Cancel a registration",
+    ),
+    _p(
+        "registration.transfer",
+        "registration",
+        ACTION,
+        "মালিকানা হস্তান্তর",
+        "Transfer ownership",
+        "Record a change of owner",
+    ),
+    _p(
+        "registration.print_plate",
+        "registration",
+        ACTION,
+        "নম্বর প্লেট প্রিন্ট",
+        "Print plate",
+        "Print or reprint the number plate",
+    ),
+    # Person
+    _p("page.owners", "person", PAGE, "মালিক প্রোফাইল", "Owner profiles", "List owners"),
+    _p("page.drivers", "person", PAGE, "চালক প্রোফাইল", "Driver profiles", "List drivers"),
+    _p("person.create", "person", ACTION, "ব্যক্তি তৈরি", "Create person", "Add an owner or driver"),
+    _p("person.edit", "person", ACTION, "ব্যক্তি সম্পাদনা", "Edit person", "Change person details"),
+    _p(
+        "person.verify_nid",
+        "person",
+        ACTION,
+        "এনআইডি যাচাই",
+        "Verify NID",
+        "Confirm a person's NID against the document",
+    ),
+    _p(
+        "person.view_full_nid",
+        "person",
+        FIELD,
+        "পূর্ণ এনআইডি দেখা",
+        "View full NID",
+        "See the NID unmasked (every view is audited)",
+    ),
+    _p(
+        "person.view_mobile",
+        "person",
+        FIELD,
+        "মোবাইল নম্বর দেখা",
+        "View mobile number",
+        "See the mobile number unmasked",
+    ),
+    _p(
+        "driver.issue_card",
+        "person",
+        ACTION,
+        "চালক পরিচয়পত্র ইস্যু",
+        "Issue driver card",
+        "Issue the driver ID card",
+    ),
+    # Garage
+    _p("page.garages", "garage", PAGE, "গ্যারেজ ও চার্জিং", "Garages & charging", "List garages"),
+    _p(
+        "garage.manage",
+        "garage",
+        ACTION,
+        "গ্যারেজ ব্যবস্থাপনা",
+        "Manage garages",
+        "Create and edit garages",
+    ),
+    # Fitness
+    _p(
+        "page.fitness", "fitness", PAGE, "ফিটনেস পরিদর্শন", "Fitness inspections", "List inspections"
+    ),
+    _p(
+        "inspection.record",
+        "fitness",
+        ACTION,
+        "পরিদর্শন নথিভুক্তি",
+        "Record inspection",
+        "Record the result of a fitness inspection",
+    ),
+    _p(
+        "fitness.countersign",
+        "fitness",
+        ACTION,
+        "ফিটনেস প্রতিস্বাক্ষর",
+        "Countersign fitness",
+        "Traffic Division countersignature",
+    ),
+    # Finance
+    _p("page.revenue", "finance", PAGE, "ফি ও রাজস্ব", "Fees & revenue", "Open revenue pages"),
+    _p("invoice.create", "finance", ACTION, "চালান তৈরি", "Create invoice", "Raise an invoice"),
+    _p(
+        "invoice.cancel",
+        "finance",
+        ACTION,
+        "চালান বাতিল",
+        "Cancel invoice",
+        "Cancel an unpaid invoice",
+    ),
+    _p(
+        "payment.record_counter",
+        "finance",
+        ACTION,
+        "কাউন্টারে পরিশোধ গ্রহণ",
+        "Record counter payment",
+        "Record a cash or bank payment at the counter",
+    ),
+    _p(
+        "payment.reverse",
+        "finance",
+        ACTION,
+        "পরিশোধ বাতিল",
+        "Reverse payment",
+        "Reverse a recorded payment",
+    ),
+    _p(
+        "reconciliation.manage",
+        "finance",
+        ACTION,
+        "মিলকরণ",
+        "Manage reconciliation",
+        "Match payments with bank statements",
+    ),
+    _p(
+        "finance.refund_decide",
+        "finance",
+        ACTION,
+        "ফেরত সিদ্ধান্ত",
+        "Decide refunds",
+        "Approve or reject refund requests",
+    ),
+    _p("cycle.waive", "finance", ACTION, "ফি মওকুফ", "Waive fee cycle", "Waive a renewal fee cycle"),
+    # Enforcement
+    _p(
+        "page.enforcement",
+        "enforcement",
+        PAGE,
+        "মাঠ যাচাই ও আইন প্রয়োগ",
+        "Field & enforcement",
+        "Open enforcement pages",
+    ),
+    _p(
+        "scan.perform",
+        "enforcement",
+        ACTION,
+        "কিউআর স্ক্যান",
+        "Scan QR",
+        "Scan a plate QR code in the field",
+    ),
+    _p(
+        "violation.record",
+        "enforcement",
+        ACTION,
+        "অপরাধ নথিভুক্তি",
+        "Record violation",
+        "Record an observed violation",
+    ),
+    _p(
+        "case.manage", "enforcement", ACTION, "মামলা ব্যবস্থাপনা", "Manage cases", "Open and update cases"
+    ),
+    _p(
+        "case.action_suspend",
+        "enforcement",
+        ACTION,
+        "মামলায় স্থগিতাদেশ",
+        "Suspend through a case",
+        "Suspend a registration as a case outcome",
+    ),
+    _p(
+        "case.action_fine",
+        "enforcement",
+        ACTION,
+        "মামলায় জরিমানা",
+        "Fine through a case",
+        "Impose a fine as a case outcome",
+    ),
+    _p(
+        "appeal.decide", "enforcement", ACTION, "আপিল নিষ্পত্তি", "Decide appeals", "Decide an appeal"
+    ),
+    # Reports
+    _p("page.reports", "reports", PAGE, "রিপোর্ট", "Reports", "Open the reports page"),
+    _p(
+        "report.operations",
+        "reports",
+        REPORT,
+        "পরিচালন রিপোর্ট",
+        "Operations reports",
+        "Run fleet and zone reports",
+    ),
+    _p(
+        "report.revenue", "reports", REPORT, "রাজস্ব রিপোর্ট", "Revenue reports", "Run revenue reports"
+    ),
+    _p(
+        "report.export",
+        "reports",
+        REPORT,
+        "রিপোর্ট এক্সপোর্ট",
+        "Export reports",
+        "Download reports as files",
+    ),
+    _p(
+        "report.schedule",
+        "reports",
+        REPORT,
+        "রিপোর্ট নির্ধারণ",
+        "Schedule reports",
+        "Set up recurring reports",
+    ),
+    # Notifications
+    _p(
+        "notification.templates_manage",
+        "notifications",
+        ACTION,
+        "বিজ্ঞপ্তি টেমপ্লেট",
+        "Manage notification templates",
+        "Edit message templates",
+    ),
+    _p(
+        "notification.log_view",
+        "notifications",
+        ACTION,
+        "বিজ্ঞপ্তি লগ",
+        "View notification log",
+        "See sent messages",
+    ),
+    # Admin
+    _p("page.users", "admin", PAGE, "ব্যবহারকারী", "Users", "Open the user list"),
+    _p(
+        "user.manage",
+        "admin",
+        ACTION,
+        "ব্যবহারকারী ব্যবস্থাপনা",
+        "Manage users",
+        "Create, edit, enable and disable users",
+    ),
+    _p(
+        "user.reset_password",
+        "admin",
+        ACTION,
+        "পাসওয়ার্ড রিসেট",
+        "Reset password",
+        "Reset a user's password or resend the setup email",
+    ),
+    _p("page.roles", "admin", PAGE, "রোল ও অনুমতি", "Roles & permissions", "Open the role list"),
+    _p(
+        "role.manage",
+        "admin",
+        ACTION,
+        "রোল ব্যবস্থাপনা",
+        "Manage roles",
+        "Create roles and change their permissions",
+    ),
+    _p(
+        "page.settings",
+        "admin",
+        PAGE,
+        "সেটিংস ও নিয়ম",
+        "Settings & rules",
+        "Open the settings area",
+    ),
+    _p(
+        "settings.rules_manage",
+        "admin",
+        ACTION,
+        "নিয়ম ব্যবস্থাপনা",
+        "Manage rules",
+        "Change regulatory rule values",
+    ),
+    _p("settings.fees_manage", "admin", ACTION, "ফি ব্যবস্থাপনা", "Manage fees", "Change fee tables"),
+    _p(
+        "settings.geo_manage",
+        "admin",
+        ACTION,
+        "ভূগোল ও অফিস ব্যবস্থাপনা",
+        "Manage geography & offices",
+        "Edit zones, wards, routes and offices",
+    ),
+    _p(
+        "settings.policies_manage",
+        "admin",
+        ACTION,
+        "অনুমোদন নীতি ব্যবস্থাপনা",
+        "Manage approval policies",
+        "Edit approval chains",
+    ),
+    _p("page.audit", "admin", PAGE, "অডিট লগ", "Audit log", "Open the audit log page"),
+    _p(
+        "audit.view",
+        "admin",
+        ACTION,
+        "অডিট লগ দেখা",
+        "View audit data",
+        "Read audit and login history records",
+    ),
+    # Assistant
+    _p(
+        "assistant.use", "assistant", ACTION, "সহকারী ব্যবহার", "Use assistant", "Ask the AI assistant"
+    ),
+    # Fleet masters & vehicles
+    _p(
+        "vehicle.manage",
+        "fleet",
+        ACTION,
+        "যানবাহন ব্যবস্থাপনা",
+        "Manage vehicles",
+        "Create and edit vehicle records",
+    ),
+    _p(
+        "settings.fleet_masters_manage",
+        "fleet",
+        ACTION,
+        "যানবাহন মাস্টার ডেটা",
+        "Manage fleet masters",
+        "Edit makes, models and other vehicle lists",
+    ),
+    # Accidents
+    _p(
+        "accident.record",
+        "accidents",
+        ACTION,
+        "দুর্ঘটনা নথিভুক্তি",
+        "Record accident",
+        "Record an accident",
+    ),
+    # Data import
+    _p("data.import", "data_import", ACTION, "ডেটা আমদানি", "Import data", "Bulk-import records"),
+    # GPS (optional)
+    _p(
+        "gps.view_live",
+        "gps",
+        ACTION,
+        "লাইভ অবস্থান দেখা",
+        "View live GPS",
+        "See live vehicle positions",
+    ),
+    _p(
+        "gps.view_tracks",
+        "gps",
+        ACTION,
+        "যাত্রাপথ দেখা",
+        "View GPS tracks",
+        "See historical tracks (audited)",
+    ),
+    _p(
+        "gps.manage_devices",
+        "gps",
+        ACTION,
+        "জিপিএস ডিভাইস ব্যবস্থাপনা",
+        "Manage GPS devices",
+        "Register and retire devices",
+    ),
+    # Inter-CC sharing
+    _p(
+        "intercc.manage",
+        "intercc",
+        ACTION,
+        "আন্তঃসিটি কর্পোরেশন আদান-প্রদান",
+        "Manage inter-CC exchange",
+        "Exchange registry data with other city corporations",
+    ),
+    # Files (added in P1.2 for the P1.1 upload endpoint)
+    _p("file.upload", "files", ACTION, "ফাইল আপলোড", "Upload files", "Upload documents and photos"),
+)
+
+PERMISSION_CODES: frozenset[str] = frozenset(p.code for p in PERMISSIONS)
+_BY_CODE = {p.code: p for p in PERMISSIONS}
+
+
+def codes_of_kind(*kinds: str) -> set[str]:
+    return {p.code for p in PERMISSIONS if p.kind in kinds}
+
+
+@dataclass(frozen=True)
+class RoleDef:
+    code: str
+    name_bn: str
+    name_en: str
+    rank: int
+    description_bn: str
+    description_en: str
+    permissions: frozenset[str]
+
+
+_ALL_PAGES = codes_of_kind(PAGE)
+_ASSISTANT = {"assistant.use"}
+_BASE = {"page.dashboard", "file.upload"}
+
+_ADMIN = (
+    _ALL_PAGES
+    | {
+        "user.manage",
+        "user.reset_password",
+        "role.manage",
+        "settings.rules_manage",
+        "settings.fees_manage",
+        "settings.geo_manage",
+        "settings.policies_manage",
+        "settings.fleet_masters_manage",
+        "audit.view",
+        "data.import",
+        "intercc.manage",
+        "gps.manage_devices",
+        "notification.templates_manage",
+        "notification.log_view",
+        "person.view_full_nid",
+        "person.view_mobile",
+        "report.operations",
+    }
+    | _ASSISTANT
+    | {"file.upload"}
+)
+
+
+def _role(
+    code: str,
+    bn: str,
+    en: str,
+    rank: int,
+    desc_bn: str,
+    desc_en: str,
+    permissions: set[str],
+) -> RoleDef:
+    unknown = permissions - PERMISSION_CODES
+    if unknown:  # a typo in a default role must fail at import, not silently grant nothing
+        raise ValueError(f"Role {code}: unknown permission codes {sorted(unknown)}")
+    return RoleDef(code, bn, en, rank, desc_bn, desc_en, frozenset(permissions))
+
+
+DEFAULT_ROLES: tuple[RoleDef, ...] = (
+    _role(
+        "super_admin",
+        "সুপার অ্যাডমিন",
+        "Super administrator",
+        90,
+        "ভেন্ডর/আইটি সুপারইউজার",
+        "Vendor / IT superuser: every permission",
+        set(PERMISSION_CODES),
+    ),
+    _role(
+        "admin",
+        "অ্যাডমিন",
+        "Administrator",
+        80,
+        "ডিএসসিসির সিস্টেম প্রশাসক",
+        "DSCC system administrator",
+        set(_ADMIN),
+    ),
+    _role(
+        "approver",
+        "অনুমোদনকারী",
+        "Approver",
+        50,
+        "আবেদনের চূড়ান্ত সিদ্ধান্ত",
+        "Final decision on applications",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.zone_dashboard",
+            "page.map",
+            "page.applications",
+            "application.view",
+            "page.approvals",
+            "approval.act",
+            "approval.escalate",
+            "approval.view_all",
+            "page.vehicles",
+            "registration.approve_final",
+            "registration.reject",
+            "registration.suspend",
+            "page.enforcement",
+            "appeal.decide",
+            "page.reports",
+            "report.operations",
+            "gps.view_live",
+        },
+    ),
+    _role(
+        "traffic_countersigner",
+        "ট্রাফিক প্রতিস্বাক্ষরকারী",
+        "Traffic countersigner",
+        40,
+        "ট্রাফিক বিভাগের প্রতিস্বাক্ষর",
+        "Traffic Division countersignature",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.fitness",
+            "fitness.countersign",
+            "page.approvals",
+            "approval.act",
+            "page.vehicles",
+        },
+    ),
+    _role(
+        "reviewer",
+        "পর্যালোচক",
+        "Reviewer",
+        30,
+        "নথি ও যোগ্যতা যাচাই",
+        "Document and eligibility check",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.map",
+            "page.applications",
+            "application.view",
+            "application.verify_documents",
+            "application.return",
+            "application.request_clarification",
+            "person.verify_nid",
+            "person.view_full_nid",
+            "person.view_mobile",
+            "page.approvals",
+            "approval.act",
+            "page.owners",
+            "page.drivers",
+        },
+    ),
+    _role(
+        "inspector",
+        "পরিদর্শক",
+        "Inspector",
+        30,
+        "ফিটনেস পরিদর্শন ও মাঠ স্ক্যান",
+        "Fitness inspection and field scans",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.map",
+            "page.fitness",
+            "inspection.record",
+            "scan.perform",
+            "violation.record",
+            "page.enforcement",
+            "page.approvals",
+            "approval.act",
+            "page.vehicles",
+        },
+    ),
+    _role(
+        "enforcement_officer",
+        "প্রয়োগকারী কর্মকর্তা",
+        "Enforcement officer",
+        30,
+        "মামলা ও ব্যবস্থা গ্রহণ",
+        "Cases and enforcement actions",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.zone_dashboard",
+            "page.map",
+            "page.enforcement",
+            "page.vehicles",
+            "case.manage",
+            "case.action_suspend",
+            "case.action_fine",
+            "violation.record",
+            "scan.perform",
+            "accident.record",
+            "gps.view_live",
+            "gps.view_tracks",
+            "page.reports",
+            "report.operations",
+        },
+    ),
+    _role(
+        "tax_officer",
+        "কর কর্মকর্তা",
+        "Tax officer",
+        30,
+        "রাজস্ব ও মিলকরণ",
+        "Revenue and reconciliation",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.zone_dashboard",
+            "page.revenue",
+            "invoice.create",
+            "invoice.cancel",
+            "payment.record_counter",
+            "payment.reverse",
+            "reconciliation.manage",
+            "finance.refund_decide",
+            "cycle.waive",
+            "page.reports",
+            "report.operations",
+            "report.revenue",
+            "report.export",
+            "report.schedule",
+        },
+    ),
+    _role(
+        "officer",
+        "কর্মকর্তা",
+        "Officer",
+        20,
+        "প্রক্রিয়াকরণ, প্রোফাইল ও নথি ইস্যু",
+        "Processing, profiles and issuing documents",
+        _BASE
+        | _ASSISTANT
+        | {
+            "page.zone_dashboard",
+            "page.map",
+            "page.applications",
+            "application.view",
+            "application.edit_draft",
+            "page.approvals",
+            "approval.act",
+            "page.vehicles",
+            "vehicle.manage",
+            "registration.issue_documents",
+            "registration.print_plate",
+            "page.owners",
+            "page.drivers",
+            "person.create",
+            "person.edit",
+            "person.view_full_nid",
+            "person.view_mobile",
+            "driver.issue_card",
+            "page.garages",
+            "garage.manage",
+            "accident.record",
+            "page.reports",
+            "report.operations",
+        },
+    ),
+    _role(
+        "operator",
+        "অপারেটর",
+        "Operator",
+        10,
+        "কাউন্টারে তথ্য এন্ট্রি",
+        "Counter data entry",
+        _BASE
+        | {
+            "page.applications",
+            "application.create_counter",
+            "application.edit_draft",
+            "application.view",
+            "page.owners",
+            "page.drivers",
+            "person.create",
+            "vehicle.manage",
+            "page.revenue",
+            "payment.record_counter",
+        },
+    ),
+    _role(
+        "auditor",
+        "নিরীক্ষক",
+        "Auditor",
+        0,
+        "শুধু পড়ার অধিকার নিয়ে তদারকি",
+        "Read-only oversight",
+        set(_ALL_PAGES) | codes_of_kind(REPORT) | _ASSISTANT | {"audit.view", "gps.view_live"},
+    ),
+)
+
+ROLE_CODES: frozenset[str] = frozenset(r.code for r in DEFAULT_ROLES)

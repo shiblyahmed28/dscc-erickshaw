@@ -1,0 +1,181 @@
+"""Roles and their permissions (docs/RBAC.md §4). Every change is audited as CONFIG_CHANGE."""
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from django.db import transaction
+
+from apps.core import audit
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError, ConflictError
+
+from .. import selectors
+from ..models import Permission, Role, RolePermission, User, UserRole
+from . import _common as c
+
+CODE_RE = re.compile(r"^[a-z][a-z0-9_]{2,49}$")
+ROLE_AUDIT_FIELDS = (
+    "code",
+    "name_bn",
+    "name_en",
+    "description_bn",
+    "description_en",
+    "rank",
+    "is_system",
+    "is_active",
+)
+
+
+@dataclass(frozen=True)
+class PermissionDiff:
+    added: list[str]
+    removed: list[str]
+
+
+def role_permission_codes(role: Role) -> list[str]:
+    return sorted(role.role_permissions.values_list("permission__code", flat=True))
+
+
+def _snapshot(role: Role) -> dict[str, Any]:
+    return {**audit.snapshot(role, ROLE_AUDIT_FIELDS), "permissions": role_permission_codes(role)}
+
+
+def _active_permissions(codes: list[str]) -> dict[str, Permission]:
+    found = {p.code: p for p in Permission.objects.filter(code__in=codes, is_active=True)}
+    missing = sorted(set(codes) - set(found))
+    if missing:
+        raise BusinessRuleError.from_code("PERMISSION_UNKNOWN", data={"codes": missing})
+    return found
+
+
+def _replace_permissions(role: Role, wanted: dict[str, Permission]) -> PermissionDiff:
+    have = {rp.permission.code: rp for rp in role.role_permissions.select_related("permission")}
+    add = sorted(set(wanted) - set(have))
+    remove = sorted(set(have) - set(wanted))
+    RolePermission.objects.bulk_create(
+        [RolePermission(role=role, permission=wanted[k]) for k in add]
+    )
+    if remove:
+        role.role_permissions.filter(permission__code__in=remove).delete()
+    return PermissionDiff(added=add, removed=remove)
+
+
+def create_role(
+    *,
+    actor: User,
+    code: str,
+    name_bn: str,
+    name_en: str,
+    description_bn: str = "",
+    description_en: str = "",
+    rank: int = 0,
+    copy_from_id: Any = None,
+    permission_codes: list[str] | None = None,
+) -> Role:
+    if not CODE_RE.match(code):
+        raise BusinessRuleError.from_code("ROLE_CODE_INVALID")
+    if Role.objects.filter(code=code).exists():
+        raise ConflictError.from_code("ROLE_CODE_EXISTS")
+    codes = list(permission_codes or [])
+    if copy_from_id is not None:
+        source = Role.objects.filter(pk=copy_from_id).first()
+        if source is None:
+            raise BusinessRuleError.from_code("ROLE_NOT_FOUND")
+        codes = sorted(set(codes) | set(role_permission_codes(source)))
+    wanted = _active_permissions(codes)
+    with transaction.atomic():
+        role = Role(
+            code=code,
+            name_bn=name_bn,
+            name_en=name_en,
+            description_bn=description_bn,
+            description_en=description_en,
+            rank=rank,
+            is_system=False,
+        )
+        role.stamp(actor)
+        role.save()
+        _replace_permissions(role, wanted)
+        c.bump_all()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CONFIG_CHANGE,
+            entity="iam.role",
+            entity_id=role.pk,
+            after={**_snapshot(role), "copied_from": str(copy_from_id) if copy_from_id else None},
+        )
+    return role
+
+
+def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
+    allowed = {"name_bn", "name_en", "description_bn", "description_en", "rank", "is_active"}
+    if set(changes) - allowed:
+        raise BusinessRuleError("VALIDATION", "অনুমোদিত নয় এমন ক্ষেত্র।", "Fields not allowed.")
+    with transaction.atomic():
+        role = Role.objects.select_for_update().get(pk=role.pk)
+        if role.is_system and "is_active" in changes and changes["is_active"] is not True:
+            raise ConflictError.from_code("SYSTEM_ROLE_LOCKED")
+        before_access = selectors.effective_access(actor)
+        before = _snapshot(role)
+        for field, value in changes.items():
+            setattr(role, field, value)
+        role.stamp(actor)
+        role.save()
+        c.bump_all()
+        c.assert_no_self_lockout(actor, before_access)
+        audit.record(
+            actor=actor,
+            action=AuditAction.CONFIG_CHANGE,
+            entity="iam.role",
+            entity_id=role.pk,
+            before=before,
+            after=_snapshot(role),
+        )
+    return role
+
+
+def delete_role(*, actor: User, role: Role) -> None:
+    """Only a custom role that was never assigned can be removed (assignments are history)."""
+    with transaction.atomic():
+        role = Role.objects.select_for_update().get(pk=role.pk)
+        if role.is_system:
+            raise ConflictError.from_code("SYSTEM_ROLE_LOCKED")
+        if UserRole.objects.filter(role=role).exists():
+            raise ConflictError.from_code("ROLE_IN_USE")
+        before = _snapshot(role)
+        pk = role.pk
+        role.role_permissions.all().delete()
+        role.delete()
+        c.bump_all()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CONFIG_CHANGE,
+            entity="iam.role",
+            entity_id=pk,
+            before=before,
+        )
+
+
+def set_role_permissions(*, actor: User, role: Role, codes: list[str]) -> PermissionDiff:
+    """Replace the permissions of a role (full list) and report what changed."""
+    wanted = _active_permissions(list(dict.fromkeys(codes)))
+    with transaction.atomic():
+        role = Role.objects.select_for_update().get(pk=role.pk)
+        if role.code == "super_admin":
+            raise ConflictError.from_code("SYSTEM_ROLE_LOCKED")  # always holds every permission
+        before_access = selectors.effective_access(actor)
+        before = _snapshot(role)
+        diff = _replace_permissions(role, wanted)
+        if diff.added or diff.removed:
+            c.bump_all()
+            c.assert_no_self_lockout(actor, before_access)
+            audit.record(
+                actor=actor,
+                action=AuditAction.CONFIG_CHANGE,
+                entity="iam.role",
+                entity_id=role.pk,
+                before=before,
+                after={**_snapshot(role), "added": diff.added, "removed": diff.removed},
+            )
+    return diff

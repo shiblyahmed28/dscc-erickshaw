@@ -30,3 +30,25 @@ class LoginResult(models.TextChoices):
 class LoginSource(models.TextChoices):
     KEYCLOAK_EVENT = "KEYCLOAK_EVENT", _("Keycloak event")
     API = "API", _("API")
+
+
+class OfficeType(models.TextChoices):
+    HQ = "HQ", _("Headquarters")
+    ZONAL = "ZONAL", _("Zonal office")
+    WARD = "WARD", _("Ward office")
+    COUNTER = "COUNTER", _("Service counter")
+    INSPECTION = "INSPECTION", _("Inspection centre")
+
+
+class PermissionKind(models.TextChoices):
+    PAGE = "PAGE", _("Page")
+    ACTION = "ACTION", _("Action")
+    FIELD = "FIELD", _("Field")
+    REPORT = "REPORT", _("Report")
+
+
+class ScopeType(models.TextChoices):
+    ALL = "ALL", _("All DSCC")
+    OP_ZONE = "OP_ZONE", _("Operating zones")
+    WARD = "WARD", _("Wards")
+    OFFICE = "OFFICE", _("Offices")

@@ -10,16 +10,16 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from . import keycloak_admin
-from .enums import Language, LoginResult, LoginSource, Theme, UserType
-from .exceptions import (
+from .. import keycloak_admin
+from ..enums import Language, LoginResult, LoginSource, Theme, UserType
+from ..exceptions import (
     AccountDisabled,
     AccountNotProvisioned,
     AccountTypeMismatch,
     ServiceUnavailable,
 )
-from .keycloak_admin import KeycloakAdminError
-from .models import LoginEvent, User
+from ..keycloak_admin import KeycloakAdminError
+from ..models import LoginEvent, User
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ def resolve_user_from_claims(claims: dict[str, Any]) -> User:
     user.save(update_fields=["full_name_en", "last_login", "updated_at"])
 
     if wanted_type == UserType.CITIZEN and not email_verified:
-        from .tasks import mark_citizen_email_verified  # local import: avoids a circular import
+        from ..tasks import mark_citizen_email_verified  # local import: avoids a circular import
 
         mark_citizen_email_verified.delay(sub)
     return user
