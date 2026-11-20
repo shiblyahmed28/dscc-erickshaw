@@ -35,6 +35,24 @@ Entry template:
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 
+## [P0.3] — 2026-11-20 — Frontend shell
+### Added
+- `frontend/`: Vite 8 multi-page React 19 + TypeScript (strict, `noUncheckedIndexedAccess`) app with four entries (`officer`, `citizen`, `field`, `verify`), served through Nginx at `/officer/ /citizen/ /field/ /verify/` (`/` redirects to `/officer/`); dev SPA-fallback plugin; HMR through port 8080 (`/__hmr`).
+- Theme system: three skins (DSCC/Light/Dark) as CSS variables on `<html data-skin>`, Tailwind v4 utilities (`bg-surface`, `text-ink`, `bg-brand`, `border-line`, ...), shadcn/ui primitives mapped onto the skin, `ThemeProvider` + footer `ThemeSwitch`, no flash on load.
+- i18n: i18next/react-i18next (`bn` default, `en`), locale files for `common`, `nav`, `errors`, `validation`, `বাং | EN` switch, `format.ts` (Bangla digits, Indian grouping, money incl. কোটি/লাখ, Dhaka-timezone dates, plates, `pickLang`).
+- Layouts and routing: Officer (sidebar from static `menu.ts`, top bar, footer with version/backend status/theme switch), Citizen, Field, Verify; lazy placeholder pages for every menu item, in-app 403/404, per-app error boundary with request ID, sample dashboard KPIs.
+- Shared components: `PageHeader`, `KpiTile`, `StatusChip`, `ZoneSwatch`, `PlateBadge`, `EmptyState`, `LoadingState`, `ErrorState`, `ConfirmDialog`, `PlaceholderPage` + shadcn primitives.
+- API client (`apiFetch`, error envelope -> `ApiError`, `X-Request-ID`, 15 s timeout, `setAuthTokenGetter` hook), React Query defaults, `useApiError`, placeholder `schema.d.ts` + `make api-types`.
+- Tooling: ESLint 9 flat config (typescript-eslint, react-hooks, jsx-a11y), Prettier, Vitest + Testing Library (45 tests), Playwright e2e in Docker (`make e2e`), pre-commit hooks for the frontend, `infra/scripts/smoke-p0.3.sh`.
+- Compose: `frontend` service (node:22-alpine, bind mount + `node_modules` volume, health check) and on-demand `e2e` service; Nginx routes with websocket upgrade.
+### Changed
+- `.env.example`: `COMPOSE_PROFILES=backend,frontend`, `VITE_APP_VERSION`. Makefile `test-fe`, `e2e`, frontend parts of `lint`/`fmt`/`api-types` are real; BE/FE guards work whatever `COMPOSE_PROFILES` holds.
+### Docs
+- ADR-001 frontend versions and the two deliberate non-latest pins (TypeScript 5.9, ESLint 9); README (frontend section), `docs/PROJECT_STRUCTURE.md` (Tailwind v4 files), `docs/UI_GUIDE.md` (token class names).
+### Known gaps
+- No login or permission-based menu yet (P0.4 / P1.2); menu items already carry `permission` codes.
+- `@tanstack/react-table` is the new v9 major (installed only).
+
 ## [P0.2] — 2026-11-20 — Backend skeleton
 ### Added
 - `backend/`: Django 5.2.19 project `config/` (settings base/dev/test/prod, env via django-environ, `_email.py` for `EMAIL_MODE`), 12 app skeletons with the standard layout, `integrations/{payments,sms,nid,intercc}` Protocols, Dockerfile (`python:3.14-slim-bookworm`, GDAL/GEOS/PROJ + WeasyPrint libs, non-root `app`), pinned `requirements/{base,dev,prod}.txt`, `docker/entrypoint.sh` (waits for the DB, no auto-migrate).

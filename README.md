@@ -20,7 +20,7 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React + TypeScript + Vite, TanStack Query/Table, React Hook Form + Zod, react-i18next, Tailwind CSS + shadcn/ui, Leaflet, Apache ECharts |
+| Frontend | React 19 + TypeScript 5.9 + Vite 8 (Node 22), TanStack Query/Table, React Hook Form + Zod, react-i18next, Tailwind CSS + shadcn/ui, Leaflet, Apache ECharts |
 | Backend | Python 3.14, Django 5.2 LTS, Django REST Framework, GeoDjango, drf-spectacular, Celery |
 | Auth | Keycloak 26 (OIDC, Authorization Code + PKCE) |
 | Data | PostgreSQL 16 + PostGIS 3, Redis 7, MinIO (S3 API) |
@@ -47,6 +47,17 @@ make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5
 `COMPOSE_PROFILES` in `.env` selects the app services: `backend` (P0.2, backend + worker + beat), `frontend` (P0.3), or `app` for all; the default `.env.example` value is `backend`. Backend code is bind-mounted, so edits reload without rebuilding (rebuild with `docker compose build backend` after changing requirements).
 
 The whole system is deployed from `docker-compose.yml`. The first `make up` **builds MinIO from source** (MinIO no longer publishes images; see ADR-001) and takes roughly 15–20 minutes; later starts reuse the image. Keycloak needs about 2–3 minutes to become healthy on a cold start.
+
+### Frontend (React shell, P0.3)
+
+With `frontend` in `COMPOSE_PROFILES`, `make up` also starts the Vite dev server behind Nginx on **http://localhost:8080** (hot reload works through port 8080):
+
+| URL | App |
+| --- | --- |
+| `/officer/` (also `/`) | Officer Portal (sidebar, language and theme switches) |
+| `/citizen/` · `/field/` · `/verify/<token>` | Citizen portal · field PWA · public verify page |
+
+Source is bind-mounted; `node_modules` lives in a Docker volume. After changing `package.json` run `docker compose exec frontend npm install`. Other scripts: `docker compose exec frontend npm run typecheck|build|coverage`.
 
 ### Using Gmail for email
 
@@ -83,7 +94,7 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make shell` | Django shell_plus |
 | `make migrate` / `make makemigrations` | Database migrations |
 | `make test` | Backend + frontend unit tests |
-| `make test-be` / `make test-fe` / `make e2e` | One suite |
+| `make test-be` / `make test-fe` / `make e2e` | One suite (`e2e` runs Playwright in Docker against Nginx) |
 | `make lint` | ruff, mypy, eslint, tsc, prettier --check |
 | `make fmt` | Auto-format both sides |
 | `make api-types` | Regenerate `frontend/src/shared/api/schema.d.ts` from OpenAPI |
@@ -98,7 +109,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | --- | --- |
 | `DJANGO_` | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SETTINGS_MODULE` |
 | `POSTGRES_` | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` |
-| `COMPOSE_` / `BIND_HOST` | `COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES` (`backend,frontend` after P0.2/P0.3), `BIND_HOST` (published-port interface; default `127.0.0.1`, set `0.0.0.0` only for LAN/phone testing) |
+| `COMPOSE_` / `BIND_HOST` | `COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES` (`backend,frontend`), `BIND_HOST` (published-port interface; default `127.0.0.1`, set `0.0.0.0` only for LAN/phone testing) |
 | `KC_` | `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` |
 | `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
 | `PII_` | `PII_ENCRYPTION_KEY` (AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search) |

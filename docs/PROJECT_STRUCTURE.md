@@ -109,10 +109,11 @@ dscc-erickshaw/
 └── frontend/
     ├── Dockerfile
     ├── package.json  package-lock.json  tsconfig.json  vite.config.ts
-    ├── tailwind.config.ts  postcss.config.js  eslint.config.js  .prettierrc
+    ├── vitest.config.ts  playwright.config.ts  components.json (shadcn)  eslint.config.js  .prettierrc
+    │   # Tailwind v4 is CSS-first: no tailwind.config.ts / postcss.config.js; tokens live in src/shared/theme/tokens.css
     ├── officer/index.html  citizen/index.html  field/index.html  verify/index.html   # Vite multi-page entries
     ├── public/        logo placeholders, manifest.webmanifest (field PWA)
-    ├── e2e/           playwright specs                                          [P0.5+]
+    ├── e2e/           playwright specs (run in Docker: make e2e)
     └── src/
         ├── apps/
         │   ├── officer/   main.tsx  App.tsx  routes.tsx  menu.ts

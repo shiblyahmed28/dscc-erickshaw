@@ -25,6 +25,24 @@ Status colours (all themes): good `#1a8f5a`, warning `#c98a00`, critical = `--ac
 
 The DSCC theme uses the national-portal green with a red accent. Replace the placeholder emblem with DSCC's official logo only when DSCC supplies it for this project.
 
+### Tailwind class names for the tokens (P0.3, `src/shared/theme/tokens.css`)
+
+| Token | Utility classes |
+| --- | --- |
+| `--bg` | `bg-canvas` |
+| `--surface` | `bg-surface` |
+| `--ink` | `text-ink` |
+| `--muted` | `text-muted` (muted **text**; shadcn's `bg-muted` is rewritten to `bg-soft` in `ui/`) |
+| `--brand`, `--brand2` | `bg-brand` `text-brand` `border-brand` · `bg-brand2` |
+| `--side`, `--side-ink`, `--side-active` | `bg-side` · `text-side-ink` · `bg-side-active` |
+| `--top`, `--top-ink` | `bg-top` · `text-top-ink` |
+| `--accent` | `text-accent` `bg-accent` (alert red; focus ring uses it). shadcn's hover "accent" is `bg-soft` in `ui/` |
+| `--line` | `border-line` |
+| `--soft` | `bg-soft` |
+| `--good`, `--warn`, `--bad` | `text-good` `bg-good/15` · `text-warn` · `text-bad` |
+
+Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, key `dscc.skin`); language key is `dscc.lang`. Never hard-code a colour; zone colours are passed as props from the API.
+
 ## 2. Typography
 
 - Font: **Hind Siliguri** (Bangla + Latin) 400/500/600/700; fallback Noto Sans Bengali, system-ui. Load via `@fontsource` packages (no runtime Google dependency in production).
