@@ -235,6 +235,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ## Follow-ups (found during work, not yet scheduled)
 
 - **P0.2:** replace the guarded Makefile targets (do not wrap them); extend `x-beat-env`/`x-backend-env` in `docker-compose.yml` if settings need more variables; verify all pins on Python 3.14 (ADR-018); update `AGENTS.md` §6 and the README stack table to 3.14.
+- **P0.2:** `backend` currently `depends_on` Keycloak healthy (60-90 s wait on every start): relax if it slows dev/CI; settle the profile scheme (one `app` profile vs `backend`/`frontend`; `.env.example` says `app`) and the Makefile `BE`/`FE` guards already call `python manage.py …`, `pytest -q --cov`, `ruff`, `mypy`, `npm run test|e2e|lint|fmt|api-types`: make those scripts exist.
 - **P0.3:** the frontend service gets only `VITE_*` variables (see `docker-compose.yml`); add any new `VITE_*` there.
 - **P0.4:** Keycloak realm files live in `infra/keycloak/realm/` (only that dir is imported); re-pinning Keycloak to the email-OTP provider's version may be a downgrade, which Keycloak's database does not support: run `make nuke` after re-pinning.
 - **P0.5:** the MinIO image build takes ~17 min cold; CI must cache it (BuildKit/gha cache) or publish a prebuilt image to a registry, otherwise every e2e run pays it. Also add a smoke check that the Keycloak realm import succeeded.

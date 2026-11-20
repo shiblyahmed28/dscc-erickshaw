@@ -13,6 +13,19 @@ check() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fai
 DC="docker compose"
 BIND="${BIND_HOST:-127.0.0.1}"
 
+# 0. wait (up to SMOKE_WAIT seconds, default 240) for every infra service to become healthy,
+#    so the test is reliable right after `make up` (Keycloak needs 60-90 s).
+deadline=$(( $(date +%s) + ${SMOKE_WAIT:-240} ))
+while :; do
+  pending=0
+  for s in db keycloak-db redis minio mailpit keycloak nginx; do
+    [ "$($DC ps --format '{{.Service}} {{.Health}}' | awk -v s="$s" '$1==s{print $2}')" = "healthy" ] || pending=1
+  done
+  [ "$pending" = 0 ] && break
+  [ "$(date +%s)" -ge "$deadline" ] && break
+  sleep 3
+done
+
 # 1. service health
 for s in db keycloak-db redis minio mailpit keycloak nginx; do
   st=$($DC ps --format '{{.Service}} {{.Health}}' | awk -v s="$s" '$1==s{print $2}')

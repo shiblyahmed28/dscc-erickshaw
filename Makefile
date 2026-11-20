@@ -2,12 +2,17 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 # Compose reads .env natively; the Makefile only insists it exists.
+ifneq ($(MAKECMDGOALS),help)
 ifeq ($(wildcard .env),)
 $(error .env is missing. Run: cp .env.example .env)
 endif
+endif
 
 DC := docker compose
-NOT_YET = @echo "Not available yet — arrives in $(1)"
+# BE/FE run a command in the backend/frontend container when it is running; otherwise they
+# print a notice and succeed (until P0.2/P0.3 add the services). $(1)=phase, $(2)=command.
+BE = @if $(DC) ps --status running --services 2>/dev/null | grep -qx backend; then $(DC) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
+FE = @if $(DC) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DC) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
 	migrate makemigrations shell test test-be test-fe e2e lint fmt seed seed-demo api-types
@@ -66,28 +71,29 @@ nuke: ## DESTRUCTIVE: stop and delete all volumes (asks for 'yes')
 	@read -p "This DELETES all data volumes. Type 'yes' to continue: " a; [ "$$a" = "yes" ] || { echo "aborted"; exit 1; }
 	$(DC) --profile app down -v
 
-# ---- Guarded targets: real implementations arrive with P0.2 / P0.3 ----
+# ---- Guarded targets: run in the container if it is up, else "Not available yet" ----
 migrate: ## Apply migrations (P0.2)
-	$(call NOT_YET,P0.2)
+	$(call BE,P0.2,python manage.py migrate)
 makemigrations: ## Create migrations (P0.2)
-	$(call NOT_YET,P0.2)
-shell: ## Django shell_plus (P0.2)
-	$(call NOT_YET,P0.2)
-test: ## Backend + frontend unit tests (P0.2/P0.3)
-	$(call NOT_YET,P0.2/P0.3)
+	$(call BE,P0.2,python manage.py makemigrations)
+shell: ## Django shell (P0.2)
+	$(call BE,P0.2,python manage.py shell)
+test: test-be test-fe ## Backend + frontend unit tests
 test-be: ## Backend tests (P0.2)
-	$(call NOT_YET,P0.2)
+	$(call BE,P0.2,pytest -q --cov)
 test-fe: ## Frontend tests (P0.3)
-	$(call NOT_YET,P0.3)
+	$(call FE,P0.3,npm run test)
 e2e: ## Playwright e2e (P0.3)
-	$(call NOT_YET,P0.3)
-lint: ## All linters (P0.2/P0.3)
-	$(call NOT_YET,P0.2/P0.3)
-fmt: ## Auto-format (P0.2/P0.3)
-	$(call NOT_YET,P0.2/P0.3)
+	$(call FE,P0.3,npm run e2e)
+lint: ## All linters + type checks
+	$(call BE,P0.2,sh -c 'ruff check . && ruff format --check . && mypy .')
+	$(call FE,P0.3,npm run lint)
+fmt: ## Auto-format
+	$(call BE,P0.2,sh -c 'ruff check --fix . && ruff format .')
+	$(call FE,P0.3,npm run fmt)
 seed: ## Load masters (P1.1+)
-	$(call NOT_YET,P1.1)
+	$(call BE,P1.1,python manage.py seed)
 seed-demo: ## Load demo data (P5.5)
-	$(call NOT_YET,P5.5)
+	$(call BE,P5.5,python manage.py seed_demo)
 api-types: ## Regenerate frontend API types (P0.3)
-	$(call NOT_YET,P0.3)
+	$(call FE,P0.3,npm run api-types)

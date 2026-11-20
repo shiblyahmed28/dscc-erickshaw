@@ -11,7 +11,7 @@
 | In progress | — |
 | **Next sub-phase** | P0.2 — Backend skeleton (`docs/prompts/P0.2-backend-skeleton.md`) |
 | Progress | 1 / 40 sub-phases · Phase 0: 1 / 5 · Milestone M1 (demo) needs 28 |
-| Git | branch `master` (only branch) · last commit `dbcfc52` pushed to `origin/master` · last tag — |
+| Git | branch `master` (only branch) · P0.1 commit `dbcfc52`; review fixes + tracking committed after `c5ac739` · last tag — |
 | `make ci` on last commit | n/a: target arrives in P0.5. P0.1 gate (`make config`, `make smoke`, `pre-commit`) green |
 
 ## Next to-do (top 3, from TODO.md)
@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P0.1 | Repository & Docker stack | 2026-11-20 | `dbcfc52` | done (findings fixed in the same commit) | 8-service stack healthy; smoke test 34 checks; MinIO built from source |
+| P0.1 | Repository & Docker stack | 2026-11-20 | `dbcfc52` + review-2 fixes (see `git log`, Refs: P0.1) | done twice (2nd review fixed: smoke wait, guarded Makefile targets, profile comment) | 8-service stack healthy; smoke test 34 checks; MinIO built from source |
 
 ## Phases
 
@@ -61,6 +61,9 @@
 
 ## Known gaps / follow-ups
 
+- Not verified by the agent (human): Gmail delivery with the app password; Keycloak admin console login at http://localhost:8081.
+- Cold start: MinIO source build ~17 min exceeds the prompt's ~3 min target (accepted exception).
+- P0.2 to-dos from review 2: profile scheme (`app` vs `backend`/`frontend`), `backend` depends on Keycloak healthy (slow), Makefile `BE`/`FE` guards call commands P0.2/P0.3 must provide.
 - MinIO upstream is archived (no security fixes): decide before P7.1. Cold MinIO build ~17 min: CI must cache it (P0.5).
 - AGENTS.md §6 and README still say Python 3.12: update in P0.2 once 3.14 is confirmed.
 - Per-phase follow-ups (P0.2–P0.5) are listed in `TODO.md` → Follow-ups.
@@ -69,4 +72,5 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-20 | P0.1 | Second (fresh-session) review: fixed smoke wait, Makefile guards, `.env.example` profile comment; re-ran Verify green; committed with tracking |
 | 2026-11-20 | P0.1 | Built, verified, reviewed and fixed; switched to single-branch `master` workflow (v2 docs copied in, uncommitted at this point); pushed `master` |

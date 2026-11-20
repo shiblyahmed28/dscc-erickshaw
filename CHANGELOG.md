@@ -35,6 +35,15 @@ Entry template:
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 
+## [P0.1-review-2] — 2026-11-20 — Second review of P0.1 (fresh session)
+### Changed
+- `infra/scripts/smoke-p0.1.sh` waits (up to `SMOKE_WAIT`, default 240 s) for every service to be healthy, so `make up && make smoke` no longer fails spuriously while Keycloak starts.
+- Makefile: `migrate`, `makemigrations`, `shell`, `test*`, `e2e`, `lint`, `fmt`, `seed*`, `api-types` now run in the backend/frontend container when it is running and print "Not available yet" otherwise (as the P0.1 prompt specified); `make help` works without `.env`.
+- `.env.example`: `COMPOSE_PROFILES` comment now names the real profile (`app`).
+### Known gaps
+- Cold MinIO build (~17 min) still exceeds the "~3 minutes" target; accepted exception (ADR-001), CI caching in P0.5.
+- Not verified by the agent: Gmail delivery, Keycloak admin console login (human checks).
+
 ## [P0.1-review] — 2026-11-20 — Review fixes on `master`
 ### Changed
 - Published ports bind to `BIND_HOST` (default `127.0.0.1`); Postgres stays localhost-only.
