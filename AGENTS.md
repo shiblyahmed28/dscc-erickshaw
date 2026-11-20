@@ -61,7 +61,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 
 ## 6. Backend conventions (Django)
 
-- Python 3.12, Django 5.2, DRF. Format with `ruff format`; lint with `ruff`; type-check with `mypy` + `django-stubs`.
+- Python 3.14 (ADR-018), Django 5.2, DRF. Format with `ruff format`; lint with `ruff`; type-check with `mypy` + `django-stubs`.
 - Each app: `models.py`, `services.py`, `selectors.py`, `serializers.py`, `views.py`, `urls.py`, `permissions.py`, `admin.py`, `tasks.py`, `enums.py`, `tests/`.
 - Models inherit `apps.core.models.BaseModel` (UUID `id`, `created_at/by`, `updated_at/by`). Masters add `is_active`.
 - Enums: `models.TextChoices` in `enums.py`, values UPPER_SNAKE, labels via `gettext_lazy` with Bangla in locale.

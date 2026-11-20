@@ -21,7 +21,7 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 | Layer | Technology |
 | --- | --- |
 | Frontend | React + TypeScript + Vite, TanStack Query/Table, React Hook Form + Zod, react-i18next, Tailwind CSS + shadcn/ui, Leaflet, Apache ECharts |
-| Backend | Python 3.12, Django 5.2 LTS, Django REST Framework, GeoDjango, drf-spectacular, Celery |
+| Backend | Python 3.14, Django 5.2 LTS, Django REST Framework, GeoDjango, drf-spectacular, Celery |
 | Auth | Keycloak 26 (OIDC, Authorization Code + PKCE) |
 | Data | PostgreSQL 16 + PostGIS 3, Redis 7, MinIO (S3 API) |
 | Infra | Docker Compose, Nginx, Mailpit (dev mail), GitHub Actions |
@@ -35,13 +35,16 @@ git clone <repo-url> dscc-erickshaw && cd dscc-erickshaw
 cp .env.example .env                 # defaults work for local dev
 infra/scripts/gen-secrets.sh         # optional: prints fresh random secrets to paste into .env
 make config                          # validate docker-compose.yml
-make up                              # docker compose up -d (db, keycloak-db, redis, minio, mailpit, keycloak, nginx)
-make smoke                           # prove the stack works
-# From P0.2 on:
-make migrate                         # apply migrations
+make up                              # starts infra, plus backend/worker/beat when COMPOSE_PROFILES includes "backend"
+make migrate                         # apply migrations (needs the backend profile)
+make createsuperuser                 # email-based Django admin user -> http://localhost:8080/admin/
+make smoke                           # prove the stack works (API docs: http://localhost:8080/api/docs/)
+# Later phases:
 make seed                            # masters: zones, wards, fees, rules, roles, permissions
 make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5.5)
 ```
+
+`COMPOSE_PROFILES` in `.env` selects the app services: `backend` (P0.2, backend + worker + beat), `frontend` (P0.3), or `app` for all; the default `.env.example` value is `backend`. Backend code is bind-mounted, so edits reload without rebuilding (rebuild with `docker compose build backend` after changing requirements).
 
 The whole system is deployed from `docker-compose.yml`. The first `make up` **builds MinIO from source** (MinIO no longer publishes images; see ADR-001) and takes roughly 15–20 minutes; later starts reuse the image. Keycloak needs about 2–3 minutes to become healthy on a cold start.
 

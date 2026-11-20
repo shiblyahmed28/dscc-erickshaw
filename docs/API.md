@@ -39,7 +39,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### core / iam
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/health/` | GET | db, redis, s3, keycloak | P0.2 |
+| `/health/live/` | GET | process liveness, no dependency checks (`{"status":"ok"}`) | P0.2 |
+| `/health/` | GET | db, redis, s3, keycloak, celery; `ok`/`degraded` → 200, `down` → 503 | P0.2 |
 | `/core/files/` | C | upload | P1.1 |
 | `/core/files/{id}/url/` | GET | presigned URL | P1.1 |
 | `/core/rules/` | R U | regulatory rules (versioned) | P1.4 |

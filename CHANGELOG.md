@@ -35,6 +35,23 @@ Entry template:
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 
+## [P0.2] — 2026-11-20 — Backend skeleton
+### Added
+- `backend/`: Django 5.2.19 project `config/` (settings base/dev/test/prod, env via django-environ, `_email.py` for `EMAIL_MODE`), 12 app skeletons with the standard layout, `integrations/{payments,sms,nid,intercc}` Protocols, Dockerfile (`python:3.14-slim-bookworm`, GDAL/GEOS/PROJ + WeasyPrint libs, non-root `app`), pinned `requirements/{base,dev,prod}.txt`, `docker/entrypoint.sh` (waits for the DB, no auto-migrate).
+- `iam.User` (UUID pk, email login, `keycloak_sub`, bilingual names, language/theme) + `iam/0001_initial`; `AUTH_USER_MODEL='iam.User'`; Django admin registration.
+- Core plumbing: request-ID middleware, JSON logging with `request_id`, `StandardPagination` (25/100), bilingual error envelope (`api_exception_handler`, catch-all 404 under `/api/v1/`), health endpoints `/api/v1/health/live/` and `/api/v1/health/` (database, redis, s3, keycloak, celery), Celery app + `core.ping` task, OpenAPI at `/api/schema/` and Swagger at `/api/docs/`.
+- Compose: `backend`, `worker`, `beat` (profiles `app` and `backend`, health checks, code bind-mounted); Nginx routes `/api/`, `/admin/`, `/static/` (Docker-DNS resolver, `X-Request-ID`, `X-Forwarded-*`, 10 MB body limit).
+- Makefile: real `migrate`, `makemigrations`, `shell` (shell_plus), `test-be`, `lint`/`fmt` (ruff + mypy), `createsuperuser`, `celery-ping`; pre-commit ruff + ruff-format; `infra/scripts/smoke-p0.2.sh`.
+- Tests (29): settings, health, error envelope, request id, user model, pagination, celery.
+### Changed
+- Python 3.14 instead of 3.12 (ADR-018 verified); `COMPOSE_PROFILES=backend` in `.env.example`; `backend` no longer waits for Keycloak to be healthy.
+### Docs
+- ADR-001 package versions; README quick start and stack table; AGENTS.md §6 (Python 3.14); DATABASE.md §4 note; `docs/API.md` `/health/live/`.
+### Known gaps
+- GDAL 3.6.2 (bookworm): `gis.W001` silenced; revisit in P7.1.
+- Auth is `SessionAuthentication` only (admin); Keycloak JWT arrives in P0.4. No CI yet (P0.5).
+- `gunicorn`/prod image not exercised.
+
 ## [P0.1-review-2] — 2026-11-20 — Second review of P0.1 (fresh session)
 ### Changed
 - `infra/scripts/smoke-p0.1.sh` waits (up to `SMOKE_WAIT`, default 240 s) for every service to be healthy, so `make up && make smoke` no longer fails spuriously while Keycloak starts.

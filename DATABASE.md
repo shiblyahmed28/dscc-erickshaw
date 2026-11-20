@@ -99,6 +99,8 @@ DB grant: application role has INSERT/SELECT only (no UPDATE/DELETE) — set in 
 ## 4. `iam` — users, roles, permissions
 
 ### iam_user (AUTH_USER_MODEL)
+> P0.2 creates the table with every column below **except** `posting_office_id` (added in P1.2), `person_id` and `person_link_verified` (added in P2.1, as nullable columns). `is_staff` (Django admin access only) and `created_at`/`updated_at` are also present.
+
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | uuid PK | |

@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P0.2 (P0.1 done and committed on `master`)
+**Current sub-phase:** P0.3 (P0.2 done and committed on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 
 ---
@@ -16,12 +16,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Health checks for every service
 - [x] Version pins recorded in `docs/DECISIONS.md` ADR-001
 
-### [ ] P0.2 Backend skeleton
-- [ ] Django project `config/` with `settings/{base,dev,test,prod}.py`
-- [ ] Empty apps: core, iam, geo, person, fleet, compliance, workflow, finance, ops, notify, reports, citizen
-- [ ] DRF, drf-spectacular (`/api/docs/`), django-filter, CORS, Celery wiring
-- [ ] `/api/v1/health/` (db, redis, s3, keycloak reachability)
-- [ ] pytest-django, factory_boy, ruff, mypy configured
+### [x] P0.2 Backend skeleton
+- [x] Django project `config/` with `settings/{base,dev,test,prod}.py`
+- [x] Empty apps: core, iam, geo, person, fleet, compliance, workflow, finance, ops, notify, reports, citizen
+- [x] DRF, drf-spectacular (`/api/docs/`), django-filter, CORS, Celery wiring
+- [x] `/api/v1/health/` (db, redis, s3, keycloak reachability)
+- [x] pytest-django, factory_boy, ruff, mypy configured
 
 ### [ ] P0.3 Frontend shell
 - [ ] Vite + React + TS; entry points: officer, citizen, field, verify
@@ -234,8 +234,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Follow-ups (found during work, not yet scheduled)
 
-- **P0.2:** replace the guarded Makefile targets (do not wrap them); extend `x-beat-env`/`x-backend-env` in `docker-compose.yml` if settings need more variables; verify all pins on Python 3.14 (ADR-018); update `AGENTS.md` §6 and the README stack table to 3.14.
-- **P0.2:** `backend` currently `depends_on` Keycloak healthy (60-90 s wait on every start): relax if it slows dev/CI; settle the profile scheme (one `app` profile vs `backend`/`frontend`; `.env.example` says `app`) and the Makefile `BE`/`FE` guards already call `python manage.py …`, `pytest -q --cov`, `ruff`, `mypy`, `npm run test|e2e|lint|fmt|api-types`: make those scripts exist.
+- **P0.3:** `make lint`/`make test` already call the frontend with `npm run lint|test|e2e|fmt|api-types`: create those scripts; add `frontend` to `COMPOSE_PROFILES` in `.env.example` (final value `backend,frontend`) and the `/officer/` etc. Nginx routes.
+- **P0.4:** replace `SessionAuthentication` (temporary, `config/settings/base.py`) with Keycloak JWT; `iam.User` has `keycloak_sub` ready; `person_id`/`posting_office_id` columns come with P2.1/P1.2.
+- **P1.1:** `BaseModel` (audit columns) is not applied to `iam.User` yet (it has `created_at`/`updated_at` only); decide there whether to migrate it. `core/0001` must create the Postgres extensions listed in DATABASE.md §1 (the dev DB already has them from `infra/postgres/init`; CI/test DBs need the migration).
+- **P7.1:** GDAL 3.6.2 in `python:3.14-slim-bookworm` triggers `gis.W001` (silenced in `base.py`); move to a newer base image or accept. Run `check --deploy` and gunicorn/`prod.txt` image (not exercised in P0.2).
 - **P0.3:** the frontend service gets only `VITE_*` variables (see `docker-compose.yml`); add any new `VITE_*` there.
 - **P0.4:** Keycloak realm files live in `infra/keycloak/realm/` (only that dir is imported); re-pinning Keycloak to the email-OTP provider's version may be a downgrade, which Keycloak's database does not support: run `make nuke` after re-pinning.
 - **P0.5:** the MinIO image build takes ~17 min cold; CI must cache it (BuildKit/gha cache) or publish a prebuilt image to a registry, otherwise every e2e run pays it. Also add a smoke check that the Keycloak realm import succeeded.
