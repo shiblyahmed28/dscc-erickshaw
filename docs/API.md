@@ -123,7 +123,6 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/registrations/` | R | `?op_zone=&status=&eligible=` | P3.4 |
 | `/fleet/registrations/{id}/plate-pdf/` `/blue-book-pdf/` | GET | file URL | P3.4 |
 | `/fleet/registrations/{id}/suspend/` `/reinstate/` `/cancel/` | A | | P6.2 |
-| `/fleet/assisted-entry/` | C U | wizard draft | P2.3 |
 
 ### compliance
 | Endpoint | Methods | Notes | Phase |
@@ -138,9 +137,16 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### workflow
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/workflow/applications/` | R C U | officer side | P3.1 |
-| `/workflow/applications/{id}/submit/` `/withdraw/` | A | | P3.1 |
-| `/workflow/applications/{id}/timeline/` | GET | events | P3.1 |
+| `/workflow/drafts/` | GET POST | counter drafts (P2.3): `?mine=true` lists the caller's drafts; create `{type: NEW\|REGULARISE}` → DRAFT with its `application_no` (`application.create_counter`; others' drafts need `application.edit_draft` in scope). The response carries `steps` (`saved`, `valid`, `errors`, `warnings` per step) and `valid`; encrypted NIDs are never returned | P2.3 |
+| `/workflow/drafts/{id}/` | GET | one draft (404 once submitted or withdrawn) | P2.3 |
+| `/workflow/drafts/{id}/steps/{step}/` | PUT | `step` ∈ `owner, vehicle, zone_garage, drivers, documents, declaration`; body is the step's data; **always stores** the normalised data and answers `{step, data, valid, errors[], warnings[], flags[], draft}` (errors: `{code, field, message_bn, message_en}`; warnings: `{flag, message_bn, message_en}`). A new person's NID may be sent in plain once; it is stored encrypted only. 422 `STEP_UNKNOWN`, `APPLICATION_NOT_DRAFT` | P2.3 |
+| `/workflow/drafts/{id}/submit/` | POST | one transaction creating/reusing owner, vehicle, garage, drivers, assignments and documents, setting `sla_due_on` (30 working days) and state SUBMITTED; 422 `STEP_INVALID` with `data.steps{step: [errors]}`; a failing sub-step adds `data.step`; full rollback on any failure | P2.3 |
+| `/workflow/drafts/{id}/withdraw/` | POST | `{reason}` → WITHDRAWN (draft kept as history) | P2.3 |
+| `/workflow/applications/` | GET | submitted applications, scoped (zone scope; the creator always sees their own): `?q=` (number, owner name, chassis/motor), `state`, `type`, `zone`, `flags=A,B`, `date_from`, `date_to`; read `page.applications` / `application.view` | P2.3 |
+| `/workflow/applications/{id}/` | GET | read-only detail (Schedule I data without encrypted NIDs, mobile masked without `person.view_mobile`, documents, flags) | P2.3 |
+| `/workflow/wizard/zones/` `/garages/` `/models/` `/wards/` `/vehicles/?chassis_no=` | GET | lookups for the counter wizard, gated by `application.create_counter` only (zone colour/quota/usage, usable garages, approved models, ward outlines, vehicles by chassis with masked owner) | P2.3 |
+| `/workflow/applications/{id}/ (online)` | C U | citizen/online side reuses the draft services | P3.1 |
+| `/workflow/applications/{id}/timeline/` | GET | events (`CREATED`, `SUBMITTED`, …) | P2.3 |
 | `/workflow/approval-tasks/` | R | `?mine=true&status=PENDING` | P3.2 |
 | `/workflow/approval-tasks/{id}/claim/` `/approve/` `/reject/` `/return/` `/clarify/` `/escalate/` `/reassign/` | A | | P3.2 |
 | `/workflow/policies/` | R C U | with steps | P3.2 |

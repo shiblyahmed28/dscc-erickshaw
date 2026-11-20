@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P2.3 — Assisted entry wizard (Message 1 plan approved; next: Message 2 Build)
+**Current sub-phase:** P2.4 — Profiles (360°) (P2.3 Assisted entry wizard done on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -103,10 +103,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Driver assignment (DAY/NIGHT/FULL, exclusion constraints + FULL rule in the service); Vehicles and Garages screens, vehicle page with photos and assignment dialogs
 - Decisions: no new permission codes; garage logic in `geo` with a string FK to person; vehicle ward scope = current primary garage's ward; exclusion constraints as raw SQL; same-shift rules in the DB, FULL rule in the service.
 
-### [ ] P2.3 Assisted entry wizard (Officer "Add e-rickshaw")
-- [ ] Steps: owner (find or create by NID) → vehicle → garage → driver(s) → documents → review
-- [ ] Draft save/resume; duplicate chassis/motor/NID warnings inline
-- [ ] Introduces `workflow_application`, `_document`, `_event` models; creates a SUBMITTED COUNTER application (approval engine in P3.2)
+### [x] P2.3 Assisted entry wizard (Officer "Add e-rickshaw")
+- [x] Steps: owner (find or create by NID) → vehicle → zone & garage → driver(s) → documents → review & submit; autosave, resume from "My drafts"
+- [x] Duplicate chassis/motor/NID-limit/quota/NID-unverified/missing-fitness flags inline; owner below `MIN_AGE` blocks
+- [x] `workflow_application`, `_document`, `_event` models; submit creates a SUBMITTED COUNTER application (one transaction, full rollback; SLA = 30 working days); read-only application detail, list, timeline, acknowledgement print view; wizard lookups for the operator role
+- Decisions: a draft is an Application in DRAFT (nothing created before submit); new persons' NIDs kept only encrypted until submit; duplicate chassis/motor is flagged and **no second vehicle is created**; NID count through a registered-counter list; creator always sees their own applications; acknowledgement is a browser print view (no PDF).
 
 ### [ ] P2.4 Profiles (360°)
 - [ ] E-rickshaw profile (all fields in `docs/UI_GUIDE.md` §6)
@@ -305,10 +306,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 | P1.4 Rules, fees & calendar | Versioning engine (ADR-017), fee table + seed + `get_fee`, rule/fee/calendar services and APIs, NID WARN/BLOCK switch, Settings hub/Rules/Fees/Calendar (+ CSV import), `is_super_admin` on `/iam/me/` | `0bb969d` `ec23960` `179f9db` `4dce1c2`, tag `phase-1` |
 | P2.1 Person registry | NID crypto (`core/pii.py`), person/owner/driver/document/training models, audited services, POST NID lookup, reveal with reason, NID verification modes, Owners/Drivers/Add person/person pages | see STATUS.md |
 | P2.2 Vehicles & garages | Manufacturers/models, vehicles (normalised unique chassis/motor, photos with history, DRAFT), ownership/garage/driver-assignment history with DB exclusion constraints, garages/charging points/parking areas with ward detection, vehicle and garage screens, fleet masters page | see STATUS.md |
+| P2.3 Assisted entry wizard | `workflow_application/_document/_event`, draft + step validation + flags + atomic submit services, drafts/applications API and operator wizard lookups, six-step counter wizard with autosave/resume, My drafts, application list/detail, acknowledgement print view | see STATUS.md |
 
-Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), frontend 248 tests, e2e 25/25.
+Test totals at the last green `make ci`: backend 673 tests (97.4% coverage), frontend 272 tests, e2e 25/26 (the one failure is the pre-existing `shell.spec.ts` flake).
 
 ## B. Gaps (open, not fixed yet)
+
+- P2.3: reviewer session pending; a duplicate chassis/motor submits without creating a vehicle (Phase 3 must offer link/return/reject); no sidebar quick action (the button is on the Applications page); the acknowledgement is a browser print view, not a PDF (P3.4); `INSURANCE_REQUIRED` and fitness documents are not enforced (optional documents); person NID copies attached to an application are not copied to the person's own documents; E3 runs as `admin` + a temporary `operator` role (the API tests prove operator-only access); abandoned drafts stay in the dev DB (withdrawn by hand).
 
 - P2.2: reviewer session pending; `operator` can create vehicles but not list them (holds `vehicle.manage` without `page.vehicles`: decide for P2.3); every manufacturer, model, garage, charging point and parking area seeded is SAMPLE (replace with BUET-approved models and DSCC registries); no ownership transfer yet (P3.5); no vehicle status transitions (P3.x); photos need MinIO and are limited to the upload types/size of `FileUpload`; the e2e leaves vehicles, persons and one closed garage per run in the dev DB; place lists are not paginated (fine for hundreds).
 
@@ -324,6 +328,8 @@ Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), fro
 - Production items waiting for P7.1: audit-write alerting, DB grants, GDAL 3.6.2 warning, MinIO upstream archived.
 
 ## C. Fixes made (after review or during verification)
+
+- P2.3 (during build/verify): receipt field saved on blur and swallowed the first "Save and continue" click (no save on blur now); drivers step could send an already-taken shift after a day driver was added; submit raced a draft refetch (404 redirect won over the confirmation page); a submitted application's old draft URL showed a raw 404 (now redirects to the read-only page); blank/bad ids in step data crashed lookups (now "unknown"); a saved new person's NID could not be re-sent unchanged (server restores it by last four digits).
 
 - P2.2 (during build/verify): a driver assignment back-dated before the age rule took effect failed the rule lookup (now checked on the later of start and today); Bangla duplicate message contained the English word "chassis" (separate bn/en labels); the garage form asked for an override reason even outside every ward (now only when a ward was detected); ruff/mypy nits in migrations naming.
 
@@ -360,6 +366,13 @@ Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), fro
 - [ ] Settings → Manufacturers & models: read the sample badges and the Bangla wording.
 - [ ] Start a reviewer session for P2.2.
 
+**P2.3 (browser, http://localhost:8080/officer/; counter users need `application.create_counter`, e.g. `operator@dscc.local`):**
+- [ ] Applications → New counter application → NEW; enter an NID in Bangla digits and a new owner; leave after the vehicle step and resume from "My drafts" (it must reopen at the zone step).
+- [ ] Choose a zone, add a garage by coordinates, add a day driver (the owner) and a night driver (new person), upload the documents, enter the receipt number.
+- [ ] Review: summary correct in Bangla and English; Submit disabled until the declaration is ticked; after Submit read the number and decision date; print the acknowledgement.
+- [ ] As a zone approver (e.g. `approver.z1@dscc.local`) open the application: read-only; as an officer of another zone: not visible.
+- [ ] Start a reviewer session for P2.3.
+
 **Earlier sub-phases (still open):**
 - [ ] P0.4: Keycloak login-code mail through Gmail (`EMAIL_MODE=gmail`, `make kc-config`, register a citizen, check the inbox).
 - [ ] P1.2: review the Bangla permission and role names; sign in as a non-admin dev user and check the menu shows only allowed pages.
@@ -373,6 +386,9 @@ Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), fro
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P2.3 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.4 (plan only) |
+| 2026-11-21 | P2.3 | 3 Verify | Verify commands, Done-when 1–6, make ci, full e2e (25/26; only the known shell.spec flake), visual check done; next: Message 4 (docs, commit) on approval |
+| 2026-11-21 | P2.3 | 2 Build | Built (models, services, API, wizard UI, tests, e2e E3); all green locally; not committed; next: Message 3 Verify on approval |
 | 2026-11-20 | P2.3 | 1 Plan | Plan approved (7 decisions listed in the plan); next: Message 2 Build on "go" |
 | 2026-11-20 | P2.2 | 5 Final report | Reported; waiting for "start P2.3" (plan only) |
 | 2026-11-20 | P2.2 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.3 (plan only) |

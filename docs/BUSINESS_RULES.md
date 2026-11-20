@@ -85,7 +85,7 @@ IN_REVIEW ──reject (reason bn/en)──► REJECTED ──appeal ≤ 10 WD�
                                                                   └─upheld──► REJECTED (final)
 DRAFT | SUBMITTED | RETURNED ──withdraw──► WITHDRAWN
 ```
-AWAITING_PAYMENT sits between DRAFT and SUBMITTED for ONLINE applications when the form fee is unpaid. Every transition writes `workflow_application_event` and emits a notification event.
+**Counter drafts (P2.3):** a DRAFT is the whole wizard state in `form_data`; persons, vehicles and garages are created only when the draft is submitted (one transaction, full rollback on failure). SUBMITTED sets `submitted_at`, `sla_due_on = add_working_days(submit date, DECISION_SLA_WD)` (holidays respected) and the flags. Only DRAFT can be withdrawn here (state WITHDRAWN, reason required); SUBMITTED applications are no longer edited by the counter. Submit is refused only for hard errors (owner below `MIN_AGE`, driver below `MIN_DRIVER_AGE`, missing required documents/declaration, invalid zone/garage); everything else is a flag. A chassis or motor number that already belongs to a vehicle is flagged and **no second vehicle is created** (the application keeps the typed vehicle data; Phase 3 decides). AWAITING_PAYMENT sits between DRAFT and SUBMITTED for ONLINE applications when the form fee is unpaid. Every transition writes `workflow_application_event` and emits a notification event.
 
 ### 4.2 Registration
 `ACTIVE ⇄ SUSPENDED` (enforcement action / lifted) · `ACTIVE|SUSPENDED → CANCELLED` (owner request, enforcement, economic life end) · `ACTIVE → EXPIRED` (valid_until passed — with 12-year validity this coincides with life end). History row on every change.
@@ -121,7 +121,7 @@ if count + 1 > limit:
     mode WARN  → allow submission, add flag OVER_NID_LIMIT, notify approvers, show red banner on task
     mode BLOCK → refuse submission with BusinessRuleError("NID_LIMIT_EXCEEDED")
 ```
-Re-checked inside the approval transaction with `select_for_update` on the person row. A nightly job flags existing owners above the limit (`over_limit_flag`).
+Before registrations exist (P2.3) the count is: open applications of the person (state SUBMITTED, IN_REVIEW or APPROVED) + `owner_profile.declared_regs_other_cc`; `person.selectors.nid_registration_count` sums counters registered by the apps above it (workflow now, registrations in P3.4), and the wizard only **flags** `OVER_NID_LIMIT` (BLOCK mode is P3.5). Re-checked inside the approval transaction with `select_for_update` on the person row. A nightly job flags existing owners above the limit (`over_limit_flag`).
 
 ## 7. Number plate (Schedule III)
 

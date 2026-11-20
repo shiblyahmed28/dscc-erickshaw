@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [P2.3] — 2026-11-21 — Assisted entry wizard (counter application)
+### Added
+- `apps/workflow`: `Application`, `ApplicationDocument`, `ApplicationEvent` (append-only); enums for type, state, channel, flags, documents, events; `required_documents.py`.
+- Services: `start_draft`, `save_step` (stores even incomplete steps; restores a saved NID by last four digits), `validate_all`, `submit_application` (one transaction: owner, vehicle + photos, garage + primary link, drivers + assignments, documents, SLA = 30 working days, event + audit; full rollback), `withdraw_draft`, `record_event`; step validators with bn/en errors and warnings; flags (`DUPLICATE_CHASSIS/MOTOR`, `OVER_NID_LIMIT`, `NID_UNVERIFIED`, `QUOTA_FULL`, `MISSING_FITNESS`; owner below `MIN_AGE` blocks).
+- `person.selectors.nid_registration_count` with a registered-counter list (workflow registers open applications).
+- API: `/workflow/drafts/` (+ steps, submit, withdraw), `/workflow/applications/` (+ detail, timeline), `/workflow/wizard/…` lookups for the operator role; application documents downloadable with `page.applications`.
+- Frontend: Applications list with filters, "My drafts", six-step wizard (autosave every 30 s, resume), review with flags and declaration, confirmation + print acknowledgement, read-only application detail; `PersonEntry`; bn/en `applications` namespace; e2e E3 `applications.spec.ts`.
+### Changed
+- `PersonForm`, `VehicleForm`, `PlaceForm` gained embedded options (nothing created by them in the wizard); `useModels`/`useWardsGeoJson`/`useWards` can be disabled.
+### Database (migrations: workflow/0001_application_models)
+- Application tables with indexes `(state, op_zone)`, `(applicant_person)`, partial `(sla_due_on)`; reversible.
+### Docs
+- API (drafts/applications/wizard), DATABASE §9, BUSINESS_RULES §4.1 and §6, RBAC, UI_GUIDE §10 (wizard pattern).
+### Known gaps
+- Reviewer session pending; duplicate-vehicle applications need Phase 3 handling; acknowledgement is a print view (PDF in P3.4).
+
 ## [P2.2] — 2026-11-20 — Vehicles, ownership, garages & driver assignments
 ### Added
 - `apps/fleet`: `Manufacturer`, `ApprovedModel`, `Vehicle` (normalised unique chassis/motor, `*_raw`, DRAFT), `VehiclePhoto` (history, one current per view), `VehicleOwnership`, `VehicleGarage`, `DriverAssignment`; services (duplicate check with 409, ownership + owner profile on create, DRAFT-only chassis/motor edits with a reason, photo replacement, primary-garage change, driver assignment with FULL/DAY/NIGHT rules and age check, end assignment, `transfer_ownership` stub for P3.5); selectors with zone / ward-of-primary-garage / creator scoping.

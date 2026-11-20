@@ -389,6 +389,8 @@ UNIQUE(registration_id, cycle_no). Model + cycle 1 created at issuance (P3.4); l
 
 Indexes: `(state, op_zone_id)`, `(applicant_person_id)`, `(sla_due_on) WHERE state IN ('SUBMITTED','IN_REVIEW')`.
 
+**As built (P2.3, migration `workflow/0001_application_models`):** `applicant_person_id`, `vehicle_id` and `op_zone_id` are **nullable** because a counter draft creates no person, vehicle or garage until it is submitted (the zone is set as soon as it is chosen in the wizard); `registration_id` is a plain nullable UUID until `fleet_registration` exists (P3.4); `policy_id` is added in P3.2; `flags` is a varchar[] (`DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS`); `form_data` holds the wizard state per step (`owner, vehicle, zone_garage, drivers, documents, declaration`, `valid` map, `schema_version` 1). A new person's NID is stored there only as `nid_encrypted` (base64 AES-GCM) + `nid_hash` + `nid_last4` and is dropped at submit, when the person exists. `workflow_application_document` also has `subtype` (e.g. `SIGNED_FORM` for `OTHER`) and `reference` (the counter receipt number; `file_id` may be NULL for a receipt-number-only fee receipt). `workflow_application_event` is append-only (no updates, no deletes).
+
 ### workflow_application_document
 `application_id`, `doc_type` (NID_COPY/PHOTO/FEE_RECEIPT/FITNESS_CERT/BUET_CLEARANCE/INSURANCE/OWNERSHIP_PROOF/OTHER), `file_id`, `status`, `verified_by_id`, `remarks`.
 
