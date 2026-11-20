@@ -11,7 +11,7 @@
 | In progress | — |
 | **Next sub-phase** | P0.5 — CI & quality gates (`docs/prompts/P0.5-ci-quality-gates.md`) |
 | Progress | 4 / 40 sub-phases · Phase 0: 4 / 5 · Milestone M1 (demo) needs 28 |
-| Git | branch `master` (only branch) · P0.4 commits: see `git log` (Refs: P0.4) · last tag — |
+| Git | branch `master` (only branch) · P0.4 commits `c23c997` (keycloak) + `1b30598` (backend) + `bf9dd75` (frontend) + `30380cb` (docs), pushed · last tag — |
 | `make ci` on last commit | n/a: target arrives in P0.5. P0.4 gate: `make lint` ✅, `make test` ✅ (82 backend + 58 frontend), `make e2e` ✅ (17), `make smoke` ✅ (P0.1–P0.4, Keycloak on Mailpit), `pre-commit` ✅ |
 
 ## Next to-do (top 3, from TODO.md)
@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P0.4 | Keycloak & authentication | 2026-11-20 | see `git log` (Refs: P0.4) | self-checked (lint, 82+58 tests, 17 e2e incl. TOTP and lockout, smoke); reviewer session pending | Provider 26.7.2-KC26.8.2 matches KC 26.8.2; passwordless citizen flow works; Gmail leg for the human |
+| P0.4 | Keycloak & authentication | 2026-11-20 | `c23c997` `1b30598` `bf9dd75` `30380cb` | self-checked (lint, 82+58 tests, 17 e2e incl. TOTP and lockout, smoke); reviewer session pending | Provider 26.7.2-KC26.8.2 matches KC 26.8.2; passwordless citizen flow works; Gmail leg for the human |
 | P0.3 | Frontend shell | 2026-11-20 | `48d9712` + `7cb444f` | self-checked (lint, 45+29 tests, 6 e2e, smoke, visual check 3 themes × 2 languages, HMR); reviewer session pending | Vite 8 / React 19 / Tailwind 4; TypeScript 5.9 + ESLint 9 pinned for plugin compatibility |
 | P0.2 | Backend skeleton | 2026-11-20 | `4c54fc5` + `5679afc` | self-checked (lint, 29 tests, smoke); reviewer session pending | Python 3.14.10 verified; health + error envelope + `iam.User`; no JWT yet |
 | P0.1 | Repository & Docker stack | 2026-11-20 | `dbcfc52` + review-2 fixes (see `git log`, Refs: P0.1) | done twice (2nd review fixed: smoke wait, guarded Makefile targets, profile comment) | 8-service stack healthy; smoke test 34 checks; MinIO built from source |
