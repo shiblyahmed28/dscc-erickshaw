@@ -1,6 +1,7 @@
 """Person reads. Persons are a city-wide master (no zone scope, RBAC.md): lists carry only
 non-sensitive columns and the serializers mask the NID and mobile by permission."""
 
+from collections.abc import Callable
 from uuid import UUID
 
 from django.db.models import Q, QuerySet
@@ -63,3 +64,25 @@ def search_persons(
 def get_person(person_id: UUID | str) -> Person | None:
     """One person by id (other apps call this instead of touching the model)."""
     return Person.objects.filter(pk=person_id).first()
+
+
+# Counters of registrations/applications held by a person elsewhere in the system. Apps above
+# `person` (workflow now, fleet registrations in P3.4) register theirs; person never imports them.
+_registration_counters: list[Callable[[Person], int]] = []
+
+
+def register_registration_counter(counter: Callable[[Person], int]) -> None:
+    if counter not in _registration_counters:
+        _registration_counters.append(counter)
+
+
+def nid_registration_count(person: Person) -> int:
+    """Registrations and open applications counted against this person's NID (BUSINESS_RULES §6):
+    everything the registered counters report plus the declared registrations in other City
+    Corporations. The caller compares ``count + 1`` with the limit."""
+    declared = getattr(getattr(person, "owner_profile", None), "declared_regs_other_cc", 0)
+    return declared + sum(counter(person) for counter in _registration_counters)
+
+
+def get_by_nid_hash(digest: str) -> Person | None:
+    return Person.objects.filter(nid_hash=digest).first()

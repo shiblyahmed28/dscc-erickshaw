@@ -1,0 +1,523 @@
+"""The six steps of the counter wizard: validation and normalisation (no database writes).
+
+Every validator takes the raw input of one step (or the already normalised data saved earlier) and
+returns a ``StepResult``: the normalised data to store, ``errors`` (the step is not valid yet) and
+``warnings`` (flags that never block). Saving a step stores its data even when it has errors, so a
+half-filled draft can be resumed; ``submit`` needs every step valid.
+
+A new person's NID arrives as plain text once, is validated, and is stored only as ``nid_encrypted``
+(base64 AES-256-GCM), ``nid_hash`` and ``nid_last4`` (AGENTS.md hard rule 2).
+"""
+
+import base64
+import binascii
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from django.utils import timezone
+
+from apps.core import pii, rules
+from apps.core.enums import FilePurpose
+from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
+from apps.core.models import File
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet import services as fleet_services
+from apps.fleet.enums import PhotoView
+from apps.fleet.serializers import VehicleWriteSerializer
+from apps.geo import place_services
+from apps.geo import selectors as geo_selectors
+from apps.person import selectors as person_selectors
+from apps.person.serializers import PersonWriteSerializer
+
+from .enums import OPEN_STATES, ApplicationType, Flag
+from .models import Application
+from .required_documents import documents_for
+
+STEPS = ("owner", "vehicle", "zone_garage", "drivers", "documents", "declaration")
+PERSON_KEYS = tuple(PersonWriteSerializer().fields)
+
+
+@dataclass
+class StepResult:
+    data: dict[str, Any]
+    errors: list[dict[str, Any]] = field(default_factory=list)
+    warnings: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def valid(self) -> bool:
+        return not self.errors
+
+
+def issue(code: str, fld: str = "", **fmt: Any) -> dict[str, Any]:
+    bn, en = message_pair(code, **fmt)
+    return {"code": code, "field": fld, "message_bn": bn, "message_en": en}
+
+
+def warning(flag: str, **fmt: Any) -> dict[str, Any]:
+    bn, en = message_pair(f"WARN_{flag}", **fmt)
+    return {"flag": flag, "message_bn": bn, "message_en": en}
+
+
+def _from_exc(exc: BusinessRuleError, fld: str = "") -> dict[str, Any]:
+    return {
+        "code": exc.code,
+        "field": fld,
+        "message_bn": exc.message_bn,
+        "message_en": exc.message_en,
+    }
+
+
+def _lookup(getter: Any, value: Any) -> Any:
+    """``getter(value)`` for a well-formed UUID, else ``None`` (a bad id is simply unknown)."""
+    try:
+        return getter(UUID(str(value)))
+    except ValueError, TypeError:
+        return None
+
+
+def _file_ok(file_id: Any, purpose: str) -> bool:
+    try:
+        return File.objects.filter(pk=UUID(str(file_id)), purpose=purpose).exists()
+    except ValueError, TypeError:
+        return False
+
+
+def age_on(dob: date, on: date) -> int:
+    return on.year - dob.year - ((on.month, on.day) < (dob.month, dob.day))
+
+
+def _today() -> date:
+    return timezone.localdate()
+
+
+def _flatten(errors: Any, prefix: str = "") -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for key, value in dict(errors).items():
+        name = f"{prefix}{key}"
+        first = value[0] if isinstance(value, list) and value else value
+        code = (
+            "FIELD_REQUIRED"
+            if getattr(first, "code", "") in ("required", "blank", "null")
+            else "FIELD_INVALID"
+        )
+        out.append(issue(code, name))
+    return out
+
+
+# ------------------------------------------------------------------ people
+
+
+def _new_person(
+    raw: dict[str, Any], prefix: str
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Validate and normalise the data of a person who does not exist yet."""
+    errors: list[dict[str, Any]] = []
+    fields = {k: v for k, v in raw.items() if k in PERSON_KEYS}
+    ser = PersonWriteSerializer(data=fields)
+    if not ser.is_valid():
+        errors += _flatten(ser.errors, prefix)
+        data: dict[str, Any] = {
+            k: v for k, v in fields.items() if isinstance(v, str | int | bool | type(None))
+        }
+    else:
+        data = {}
+        for key, value in ser.validated_data.items():
+            if hasattr(value, "pk"):
+                value = str(value.pk)
+            elif isinstance(value, date):
+                value = value.isoformat()
+            data[key] = value
+    # the NID: plain once (new input), encrypted afterwards (saved data)
+    if raw.get("nid"):
+        try:
+            nid = pii.validate_nid(str(raw["nid"]))
+        except BusinessRuleError as exc:
+            errors.append(_from_exc(exc, f"{prefix}nid"))
+        else:
+            data["nid_encrypted"] = base64.b64encode(pii.encrypt(nid)).decode()
+            data["nid_hash"] = pii.nid_hash(nid)
+            data["nid_last4"] = nid[-4:]
+    elif raw.get("nid_encrypted") and raw.get("nid_hash"):
+        try:
+            pii.decrypt(base64.b64decode(raw["nid_encrypted"], validate=True))
+        except ValueError, binascii.Error:
+            errors.append(issue("FIELD_INVALID", f"{prefix}nid"))
+        else:
+            data["nid_encrypted"] = raw["nid_encrypted"]
+            data["nid_hash"] = raw["nid_hash"]
+            data["nid_last4"] = raw.get("nid_last4", "")
+    else:
+        errors.append(issue("FIELD_REQUIRED", f"{prefix}nid"))
+    digest = data.get("nid_hash")
+    if digest:
+        known = person_selectors.get_by_nid_hash(str(digest))
+        if known is not None:
+            exists = issue("PERSON_EXISTS", f"{prefix}nid")
+            exists["data"] = {"person_id": str(known.pk), "name_bn": known.name_bn}
+            errors.append(exists)
+    return (data if data else None), errors
+
+
+def decrypt_nid(person_data: dict[str, Any]) -> str:
+    """The plain NID of a saved new-person block (only ``submit`` calls this)."""
+    return pii.decrypt(base64.b64decode(person_data["nid_encrypted"]))
+
+
+def _person_summary(person: Any) -> dict[str, Any]:
+    return {
+        "name_bn": person.name_bn,
+        "name_en": person.name_en,
+        "nid_masked": pii.mask_nid(person.nid_last4),
+        "age": age_on(person.date_of_birth, _today()),
+    }
+
+
+def _new_person_summary(data: dict[str, Any]) -> dict[str, Any]:
+    dob = date.fromisoformat(data["date_of_birth"]) if data.get("date_of_birth") else None
+    return {
+        "name_bn": data.get("name_bn", ""),
+        "name_en": data.get("name_en", ""),
+        "nid_masked": pii.mask_nid(data.get("nid_last4", "")),
+        "age": age_on(dob, _today()) if dob else None,
+    }
+
+
+def _person_block(
+    raw: dict[str, Any], prefix: str
+) -> tuple[dict[str, Any], Any, list[dict[str, Any]]]:
+    """(stored block, existing person or None, errors) for ``{"mode": "existing"|"new", ...}``."""
+    mode = raw.get("mode")
+    if mode == "existing":
+        person = _lookup(person_selectors.get_person, raw.get("person_id"))
+        if person is None:
+            return {"mode": "existing"}, None, [issue("PERSON_NOT_FOUND", f"{prefix}person_id")]
+        return (
+            {"mode": "existing", "person_id": str(person.pk), "summary": _person_summary(person)},
+            person,
+            [],
+        )
+    if mode == "new":
+        data, errors = _new_person(raw.get("person") or {}, f"{prefix}person.")
+        block: dict[str, Any] = {"mode": "new", "person": data or {}}
+        if data:
+            block["summary"] = _new_person_summary(data)
+        return block, None, errors
+    return (
+        {},
+        None,
+        [issue("OWNER_REQUIRED" if prefix == "" else "FIELD_REQUIRED", prefix.rstrip("."))],
+    )
+
+
+# ------------------------------------------------------------------ steps
+
+
+def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
+    block, person, errors = _person_block(raw, "")
+    result = StepResult(block, errors)
+    today = _today()
+    min_age = rules.int_("MIN_AGE", today)
+    summary = block.get("summary") or {}
+    if summary.get("age") is not None and summary["age"] < min_age:
+        result.errors.append(
+            issue("PERSON_TOO_YOUNG_OWNER", "person.date_of_birth", min_age=min_age)
+        )
+    if person is not None:
+        count = person_selectors.nid_registration_count(person)
+        limit = rules.nid_limit(today).limit
+        if count + 1 > limit:
+            result.warnings.append(warning(Flag.OVER_NID_LIMIT, count=count, limit=limit))
+            block["nid_count"] = count
+        if person.nid_verify_status == "UNVERIFIED":
+            result.warnings.append(warning(Flag.NID_UNVERIFIED))
+    elif block.get("mode") == "new":
+        result.warnings.append(warning(Flag.NID_UNVERIFIED))
+    return result
+
+
+def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
+    mode = raw.get("mode")
+    notes = (
+        str(raw.get("condition_notes", ""))[:500] if app.type == ApplicationType.REGULARISE else ""
+    )
+    if mode == "existing":
+        vehicle = _lookup(fleet_selectors.get_vehicle, raw.get("vehicle_id"))
+        if vehicle is None:
+            return StepResult({"mode": "existing"}, [issue("VEHICLE_NOT_FOUND", "vehicle_id")])
+        existing: dict[str, Any] = {
+            "mode": "existing",
+            "vehicle_id": str(vehicle.pk),
+            "condition_notes": notes,
+            "summary": {
+                "chassis_no": vehicle.chassis_no,
+                "motor_no": vehicle.motor_no,
+                "capacity": vehicle.passenger_capacity,
+            },
+        }
+        return StepResult(existing)
+    if mode != "new":
+        return StepResult({}, [issue("VEHICLE_REQUIRED", "mode")])
+    errors: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+    fields: dict[str, Any] = {k: v for k, v in (raw.get("vehicle") or {}).items() if k != "op_zone"}
+    ser = VehicleWriteSerializer(data=fields)
+    data: dict[str, Any]
+    if ser.is_valid():
+        data = {
+            k: (
+                str(v) if k == "model" and v else (int(v) if k == "passenger_capacity" and v else v)
+            )
+            for k, v in ser.validated_data.items()
+        }
+    else:
+        errors += _flatten(ser.errors, "vehicle.")
+        data = {k: v for k, v in fields.items() if isinstance(v, str | int | type(None))}
+    model = None
+    if data.get("model"):
+        model = _lookup(fleet_selectors.get_approved_model, data["model"])
+        if model is None or model.status != "APPROVED":
+            errors.append(issue("MODEL_WITHDRAWN" if model else "MODEL_NOT_FOUND", "vehicle.model"))
+        else:
+            data["passenger_capacity"] = model.passenger_capacity
+            data.setdefault("manufacturer_name_text", model.manufacturer.name_en)
+    elif app.type == ApplicationType.NEW:
+        errors.append(issue("MODEL_REQUIRED", "vehicle.model"))
+    if data.get("passenger_capacity") not in (2, 4) and not any(
+        e["field"] == "vehicle.passenger_capacity" for e in errors
+    ):
+        errors.append(issue("CAPACITY_INVALID", "vehicle.passenger_capacity"))
+    duplicates: list[str] = []
+    for found, other in fleet_services.find_duplicates(
+        chassis_no=str(data.get("chassis_no", "")), motor_no=str(data.get("motor_no", ""))
+    ):
+        warnings.append(
+            warning(Flag.DUPLICATE_CHASSIS if found == "chassis" else Flag.DUPLICATE_MOTOR)
+        )
+        duplicates.append(str(other.pk))
+    photos: dict[str, str] = {}
+    for view, file_id in (raw.get("photos") or {}).items():
+        if (
+            view not in PhotoView.values
+            or not File.objects.filter(pk=file_id, purpose=FilePurpose.VEHICLE_PHOTO).exists()
+        ):
+            errors.append(issue("PHOTO_FILE_INVALID", f"photos.{view}"))
+        else:
+            photos[view] = str(file_id)
+    block = {
+        "mode": "new",
+        "vehicle": data,
+        "photos": photos,
+        "condition_notes": notes,
+        "duplicate_vehicle_ids": sorted(set(duplicates)),
+        "summary": {
+            "chassis_no": fleet_services.normalise_serial(str(data.get("chassis_no", ""))),
+            "motor_no": fleet_services.normalise_serial(str(data.get("motor_no", ""))),
+            "capacity": data.get("passenger_capacity"),
+        },
+    }
+    return StepResult(block, errors, warnings)
+
+
+def _zone_usage(app: Application, zone: Any) -> int:
+    return (
+        Application.objects.filter(op_zone=zone, state__in=OPEN_STATES).exclude(pk=app.pk).count()
+    )
+
+
+def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
+    errors: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+    block: dict[str, Any] = {"owner_is_garage_owner": bool(raw.get("owner_is_garage_owner"))}
+    zone = _lookup(geo_selectors.get_op_zone, raw.get("op_zone_id"))
+    if zone is None:
+        errors.append(issue("ZONE_REQUIRED", "op_zone_id"))
+    else:
+        block["op_zone_id"] = str(zone.pk)
+        block["zone_summary"] = {
+            "code": zone.code,
+            "name_bn": zone.name_bn,
+            "name_en": zone.name_en,
+        }
+        if zone.quota is not None:
+            used = _zone_usage(app, zone)
+            if used >= zone.quota:
+                warnings.append(warning(Flag.QUOTA_FULL, used=used, quota=zone.quota))
+    garage_raw = raw.get("garage") or {}
+    mode = garage_raw.get("mode")
+    if mode == "existing":
+        garage = _lookup(geo_selectors.get_garage, garage_raw.get("garage_id"))
+        if garage is None:
+            errors.append(issue("GARAGE_NOT_FOUND", "garage.garage_id"))
+            block["garage"] = {"mode": "existing"}
+        elif garage.status in ("CLOSED", "SUSPENDED"):
+            errors.append(issue("GARAGE_NOT_USABLE", "garage.garage_id"))
+            block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
+        else:
+            block["garage"] = {
+                "mode": "existing",
+                "garage_id": str(garage.pk),
+                "summary": {
+                    "garage_no": garage.garage_no,
+                    "name_bn": garage.name_bn,
+                    "name_en": garage.name_en,
+                },
+            }
+    elif mode == "new":
+        new = {k: v for k, v in (garage_raw.get("garage") or {}).items() if k in _GARAGE_KEYS}
+        block["garage"] = {
+            "mode": "new",
+            "garage": new,
+            "summary": {"name_bn": new.get("name_bn", ""), "name_en": new.get("name_en", "")},
+        }
+        for key in ("name_bn", "name_en"):
+            if not str(new.get(key, "")).strip():
+                errors.append(issue("FIELD_REQUIRED", f"garage.{key}"))
+        try:
+            point = place_services.make_point(new.get("lon"), new.get("lat"))
+            place_services.resolve_ward(
+                point, new.get("ward") or None, str(new.get("ward_override_reason", ""))
+            )
+        except BusinessRuleError as exc:
+            errors.append(_from_exc(exc, "garage.location"))
+    else:
+        errors.append(issue("GARAGE_REQUIRED", "garage.mode"))
+        block["garage"] = {}
+    return StepResult(block, errors, warnings)
+
+
+_GARAGE_KEYS = (
+    "name_bn",
+    "name_en",
+    "lon",
+    "lat",
+    "ward",
+    "ward_override_reason",
+    "capacity",
+    "address_bn",
+    "address_en",
+    "has_charging",
+    "uses_solar",
+    "charging_licence_no",
+    "charging_licence_valid_to",
+)
+
+
+def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
+    errors: list[dict[str, Any]] = []
+    entries_raw = list(raw.get("drivers") or [])
+    entries: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    min_age = rules.int_("MIN_DRIVER_AGE", _today())
+    for i, item in enumerate(entries_raw[:4]):
+        shift = item.get("shift")
+        who = item.get("who")
+        entry: dict[str, Any] = {"shift": shift, "who": who}
+        if shift not in ("DAY", "NIGHT", "FULL"):
+            errors.append(issue("FIELD_INVALID", f"drivers.{i}.shift"))
+        if who == "owner":
+            pass
+        elif who in ("existing", "new"):
+            block, person, errs = _person_block(
+                {"mode": who, "person_id": item.get("person_id"), "person": item.get("person")},
+                f"drivers.{i}.",
+            )
+            errors += errs
+            entry.update({k: v for k, v in block.items() if k != "mode"})
+            summary = block.get("summary") or {}
+            if summary.get("age") is not None and summary["age"] < min_age:
+                errors.append(
+                    issue("PERSON_TOO_YOUNG_DRIVER", f"drivers.{i}.person", min_age=min_age)
+                )
+            if person is not None:
+                if str(person.pk) in seen:
+                    errors.append(issue("DRIVER_DUPLICATE", f"drivers.{i}.person_id"))
+                seen.add(str(person.pk))
+        else:
+            errors.append(issue("FIELD_INVALID", f"drivers.{i}.who"))
+        entries.append(entry)
+    if not entries:
+        errors.append(issue("DRIVER_REQUIRED", "drivers"))
+    shifts = [e.get("shift") for e in entries]
+    if (
+        len(entries_raw) > 2
+        or len(set(shifts)) != len(shifts)
+        or ("FULL" in shifts and len(shifts) > 1)
+    ):
+        errors.append(issue("DRIVER_SHIFTS_INVALID", "drivers"))
+    if sum(1 for e in entries if e.get("who") == "owner") > 1:
+        errors.append(issue("DRIVER_DUPLICATE", "drivers"))
+    return StepResult({"drivers": entries}, errors)
+
+
+def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
+    errors: list[dict[str, Any]] = []
+    spec = {d.key: d for d in documents_for(app.type)}
+    items: list[dict[str, str]] = []
+    for i, item in enumerate(raw.get("items") or []):
+        key = str(item.get("key", ""))
+        if key not in spec:
+            errors.append(issue("FIELD_INVALID", f"items.{i}.key"))
+            continue
+        file_id = item.get("file_id")
+        if (
+            not file_id
+            or not File.objects.filter(pk=file_id, purpose=FilePurpose.APPLICATION_DOC).exists()
+        ):
+            errors.append(issue("DOCUMENT_FILE_INVALID", f"items.{i}.file_id"))
+            continue
+        items.append({"key": key, "file_id": str(file_id)})
+    receipt = str(raw.get("receipt_no", "")).strip()[:60]
+    for doc in spec.values():
+        have = sum(1 for it in items if it["key"] == doc.key)
+        if doc.key == "fee_receipt":
+            if not receipt and have == 0:
+                errors.append(issue("RECEIPT_REQUIRED", "receipt_no"))
+        elif doc.required and have < doc.count:
+            errors.append(issue("DOCUMENT_MISSING", f"items.{doc.key}", doc=doc.key))
+    warnings = []
+    if not any(it["key"] == "fitness_cert" for it in items):
+        warnings.append(warning(Flag.MISSING_FITNESS))
+    return StepResult({"receipt_no": receipt, "items": items}, errors, warnings)
+
+
+def validate_declaration(app: Application, raw: dict[str, Any]) -> StepResult:
+    signed = bool(raw.get("signed"))
+    errors = [] if signed else [issue("DECLARATION_REQUIRED", "signed")]
+    return StepResult({"signed": signed}, errors)
+
+
+VALIDATORS = {
+    "owner": validate_owner,
+    "vehicle": validate_vehicle,
+    "zone_garage": validate_zone_garage,
+    "drivers": validate_drivers,
+    "documents": validate_documents,
+    "declaration": validate_declaration,
+}
+
+
+def validate_step(app: Application, step: str, raw: dict[str, Any]) -> StepResult:
+    if step not in VALIDATORS:
+        raise BusinessRuleError.from_code("STEP_UNKNOWN")
+    return VALIDATORS[step](app, raw)
+
+
+def evaluate(app: Application) -> dict[str, StepResult]:
+    """Re-validate the saved data of every step (a step never saved is simply invalid)."""
+    out: dict[str, StepResult] = {}
+    for step in STEPS:
+        saved = (app.form_data or {}).get(step)
+        out[step] = validate_step(app, step, saved or {})
+    return out
+
+
+def flags_of(results: dict[str, StepResult]) -> list[str]:
+    seen: list[str] = []
+    for step in STEPS:
+        for w in results[step].warnings:
+            if w["flag"] not in seen:
+                seen.append(w["flag"])
+    return seen

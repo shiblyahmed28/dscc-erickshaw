@@ -1,1 +1,90 @@
-"""Workflow: applications, approval engine, clarifications, appeals."""
+"""Workflow enums (values UPPER_SNAKE, DATABASE.md §9 and §12)."""
+
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class ApplicationType(models.TextChoices):
+    NEW = "NEW", _("New registration")
+    REGULARISE = "REGULARISE", _("Regularise an existing vehicle")
+    TRANSFER = "TRANSFER", _("Ownership transfer")
+    DUPLICATE_PLATE = "DUPLICATE_PLATE", _("Duplicate number plate")
+    DUPLICATE_BLUE_BOOK = "DUPLICATE_BLUE_BOOK", _("Duplicate Blue Book")
+    CANCEL = "CANCEL", _("Cancellation")
+    DRIVER_CARD = "DRIVER_CARD", _("Driver card")
+    GARAGE_LICENCE = "GARAGE_LICENCE", _("Garage licence")
+
+
+class Channel(models.TextChoices):
+    ONLINE = "ONLINE", _("Online")
+    COUNTER = "COUNTER", _("Counter")
+
+
+class ApplicationState(models.TextChoices):
+    DRAFT = "DRAFT", _("Draft")
+    AWAITING_PAYMENT = "AWAITING_PAYMENT", _("Awaiting payment")
+    SUBMITTED = "SUBMITTED", _("Submitted")
+    IN_REVIEW = "IN_REVIEW", _("In review")
+    RETURNED = "RETURNED", _("Returned")
+    APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")
+    ISSUED = "ISSUED", _("Issued")
+    APPEALED = "APPEALED", _("Appealed")
+    WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+
+
+# states in which an application counts towards a person's limit and a zone's quota (§6)
+OPEN_STATES = (ApplicationState.SUBMITTED, ApplicationState.IN_REVIEW, ApplicationState.APPROVED)
+
+
+class Decision(models.TextChoices):
+    APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")
+
+
+class DocType(models.TextChoices):
+    NID_COPY = "NID_COPY", _("NID copy")
+    PHOTO = "PHOTO", _("Photo")
+    FEE_RECEIPT = "FEE_RECEIPT", _("Fee receipt")
+    FITNESS_CERT = "FITNESS_CERT", _("Fitness certificate")
+    BUET_CLEARANCE = "BUET_CLEARANCE", _("BUET clearance")
+    INSURANCE = "INSURANCE", _("Insurance")
+    OWNERSHIP_PROOF = "OWNERSHIP_PROOF", _("Ownership proof")
+    OTHER = "OTHER", _("Other")
+
+
+class DocStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    VERIFIED = "VERIFIED", _("Verified")
+    REJECTED = "REJECTED", _("Rejected")
+
+
+class EventType(models.TextChoices):
+    CREATED = "CREATED", _("Created")
+    SUBMITTED = "SUBMITTED", _("Submitted")
+    STEP_APPROVED = "STEP_APPROVED", _("Step approved")
+    RETURNED = "RETURNED", _("Returned")
+    CLARIFICATION_REQUESTED = "CLARIFICATION_REQUESTED", _("Clarification requested")
+    CLARIFIED = "CLARIFIED", _("Clarified")
+    ESCALATED = "ESCALATED", _("Escalated")
+    APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")
+    ISSUED = "ISSUED", _("Issued")
+    APPEALED = "APPEALED", _("Appealed")
+    WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+    COMMENT = "COMMENT", _("Comment")
+
+
+class Flag(models.TextChoices):
+    """Warnings attached to an application (never blocking here, except AGE_CHECK at submit)."""
+
+    DUPLICATE_CHASSIS = "DUPLICATE_CHASSIS", _("Duplicate chassis number")
+    DUPLICATE_MOTOR = "DUPLICATE_MOTOR", _("Duplicate motor number")
+    OVER_NID_LIMIT = "OVER_NID_LIMIT", _("Over the per-NID limit")
+    NID_UNVERIFIED = "NID_UNVERIFIED", _("NID not verified")
+    AGE_CHECK = "AGE_CHECK", _("Owner below the minimum age")
+    QUOTA_FULL = "QUOTA_FULL", _("Zone quota reached")
+    MISSING_FITNESS = "MISSING_FITNESS", _("No fitness certificate yet")
+
+
+BLOCKING_FLAGS = (Flag.AGE_CHECK,)

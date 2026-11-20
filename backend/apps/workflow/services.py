@@ -1,1 +1,413 @@
-"""Workflow: applications, approval engine, clarifications, appeals."""
+"""Application write paths (AGENTS.md hard rules 4-6). Counter drafts now; the citizen form (P3.1)
+and the approval engine (P3.2) reuse and extend these functions.
+
+A draft is an ``Application`` in DRAFT whose ``form_data`` holds the wizard state. People, vehicles
+and garages are created only by ``submit_application``, in one transaction (full rollback on any
+failure), through the P2.1 / P2.2 services: nothing is duplicated here.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date
+from typing import Any
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import audit, calendar, numbering, rules
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from apps.core.models import File
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet import services as fleet_services
+from apps.fleet.enums import AcquiredBy
+from apps.geo import place_services
+from apps.geo import selectors as geo_selectors
+from apps.person import selectors as person_selectors
+from apps.person import services as person_services
+from apps.person.models import Person
+
+from . import steps
+from .enums import ApplicationState, ApplicationType, Channel, DocType, EventType
+from .models import Application, ApplicationDocument, ApplicationEvent
+from .required_documents import by_key
+
+SCHEMA_VERSION = 1
+COUNTER_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
+
+
+def record_event(
+    *, application: Application, event: str, actor: Any = None, data: dict[str, Any] | None = None
+) -> ApplicationEvent:
+    """Append one row to the application timeline."""
+    row = ApplicationEvent(
+        application=application,
+        event=EventType(event),
+        actor=actor if getattr(actor, "pk", None) else None,
+        actor_type="USER" if getattr(actor, "pk", None) else "SYSTEM",
+        data=data or {},
+    )
+    row.save()
+    return row
+
+
+def start_draft(
+    *, actor: Any, type: str, channel: str = Channel.COUNTER, request: Any = None
+) -> Application:
+    """A new DRAFT with its application number (so it can be written on the paper form)."""
+    if type not in COUNTER_TYPES:
+        raise BusinessRuleError.from_code("APPLICATION_TYPE_INVALID")
+    with transaction.atomic():
+        app = Application(
+            application_no=numbering.application_no(timezone.localdate().year),
+            type=type,
+            channel=Channel(channel),
+            state=ApplicationState.DRAFT,
+            assisted_by=actor if getattr(actor, "pk", None) else None,
+            form_data={"schema_version": SCHEMA_VERSION, "valid": {}},
+        )
+        app.stamp(actor)
+        app.save()
+        record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="workflow.application",
+            entity_id=app.pk,
+            after={"application_no": app.application_no, "type": type, "channel": channel},
+            request=request,
+        )
+    return app
+
+
+def _lock_draft(application: Application) -> Application:
+    app = Application.objects.select_for_update().get(pk=application.pk)
+    if app.state != ApplicationState.DRAFT:
+        raise BusinessRuleError.from_code("APPLICATION_NOT_DRAFT")
+    return app
+
+
+def _restore_nids(saved: dict[str, Any] | None, data: dict[str, Any], step: str) -> dict[str, Any]:
+    """The browser never receives a saved NID blob, so an unchanged new person comes back without
+    ``nid``: reuse the stored encrypted NID when the last four digits match."""
+
+    def restore(incoming: dict[str, Any] | None, stored: dict[str, Any] | None) -> None:
+        if not isinstance(incoming, dict) or not isinstance(stored, dict):
+            return
+        if incoming.get("nid") or incoming.get("nid_encrypted"):
+            return
+        if stored.get("nid_encrypted") and incoming.get("nid_last4") == stored.get("nid_last4"):
+            for key in ("nid_encrypted", "nid_hash", "nid_last4"):
+                incoming[key] = stored[key]
+
+    out = dict(data)
+    saved = saved or {}
+    if step == "owner" and out.get("mode") == "new":
+        person = dict(out.get("person") or {})
+        restore(person, (saved.get("person") if saved.get("mode") == "new" else None))
+        out["person"] = person
+    elif step == "drivers":
+        old = saved.get("drivers") or []
+        rows = []
+        for i, entry in enumerate(out.get("drivers") or []):
+            row = dict(entry)
+            if row.get("who") == "new":
+                person = dict(row.get("person") or {})
+                stored = (
+                    old[i].get("person") if i < len(old) and old[i].get("who") == "new" else None
+                )
+                restore(person, stored)
+                row["person"] = person
+            rows.append(row)
+        out["drivers"] = rows
+    return out
+
+
+def save_step(
+    *, actor: Any, application: Application, step: str, data: dict[str, Any], request: Any = None
+) -> tuple[Application, steps.StepResult]:
+    """Validate one step and store its normalised data (even when it still has errors, so a
+    half-filled draft can be resumed). Returns the draft and the step's result."""
+    if step not in steps.VALIDATORS:
+        raise BusinessRuleError.from_code("STEP_UNKNOWN")
+    with transaction.atomic():
+        app = _lock_draft(application)
+        data = _restore_nids((app.form_data or {}).get(step), data, step)
+        result = steps.validate_step(app, step, data)
+        form = dict(app.form_data or {})
+        form[step] = result.data
+        valid = dict(form.get("valid") or {})
+        valid[step] = result.valid
+        form["valid"] = valid
+        form["schema_version"] = SCHEMA_VERSION
+        app.form_data = form
+        if step == "zone_garage" and result.data.get("op_zone_id"):
+            app.op_zone = geo_selectors.get_op_zone(result.data["op_zone_id"])
+        app.flags = steps.flags_of(steps.evaluate(app))
+        app.stamp(actor)
+        app.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application",
+            entity_id=app.pk,
+            after={"step": step, "valid": result.valid, "flags": app.flags},
+            request=request,
+        )
+    return app, result
+
+
+def validate_all(application: Application) -> dict[str, steps.StepResult]:
+    """Every step re-validated from its saved data."""
+    return steps.evaluate(application)
+
+
+def withdraw_draft(
+    *, actor: Any, application: Application, reason: str, request: Any = None
+) -> Application:
+    """Discard a draft (state WITHDRAWN, kept as history)."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        app = _lock_draft(application)
+        app.state = ApplicationState.WITHDRAWN
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app, event=EventType.WITHDRAWN, actor=actor, data={"reason": reason.strip()}
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.CANCEL,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before={"state": ApplicationState.DRAFT},
+            after={"state": ApplicationState.WITHDRAWN, "reason": reason.strip()},
+            request=request,
+        )
+    return app
+
+
+# ------------------------------------------------------------------ submit
+
+
+@contextmanager
+def _in_step(name: str) -> Iterator[None]:
+    """Tag a business-rule failure with the wizard step it came from."""
+    try:
+        yield
+    except BusinessRuleError as exc:
+        exc.data = {**(exc.data or {}), "step": name}
+        raise
+
+
+def _person_kwargs(block: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key in person_services.PERSON_FIELDS:
+        if key not in block:
+            continue
+        value = block[key]
+        if key == "date_of_birth" and isinstance(value, str):
+            value = date.fromisoformat(value)
+        elif key == "present_ward":
+            value = geo_selectors.get_ward(value) if value else None
+        elif key == "photo_file":
+            continue
+        out[key] = value
+    return out
+
+
+def _resolve_person(
+    actor: Any, block: dict[str, Any], *, as_owner: bool, as_driver: bool, request: Any
+) -> Person:
+    """The existing person of a block, or the new one created now (with the needed profile)."""
+    if block["mode"] == "existing":
+        person = person_selectors.get_person(block["person_id"])
+        if person is None:
+            raise BusinessRuleError.from_code("PERSON_NOT_FOUND")
+        if as_owner:
+            person_services.ensure_owner_profile(actor=actor, person=person, request=request)
+        if as_driver:
+            person_services.ensure_driver_profile(actor=actor, person=person, request=request)
+        return person
+    data = block["person"]
+    return person_services.create_person(
+        actor=actor,
+        nid=steps.decrypt_nid(data),
+        as_owner=as_owner,
+        as_driver=as_driver,
+        request=request,
+        **_person_kwargs(data),
+    )
+
+
+def submit_application(*, actor: Any, application: Application, request: Any = None) -> Application:
+    """Submit a counter draft. One transaction: every step is re-validated, the owner, vehicle,
+    garage, drivers and assignments are created or reused, the documents attached, the SLA date set
+    and the state becomes SUBMITTED. Any failure rolls everything back."""
+    with transaction.atomic():
+        app = _lock_draft(application)
+        results = steps.evaluate(app)
+        invalid = {name: res.errors for name, res in results.items() if res.errors}
+        if invalid:
+            raise BusinessRuleError.from_code("STEP_INVALID", data={"steps": invalid})
+        flags = steps.flags_of(results)
+        form = dict(app.form_data)
+        today = timezone.localdate()
+
+        with _in_step("owner"):
+            owner = _resolve_person(
+                actor, form["owner"], as_owner=True, as_driver=False, request=request
+            )
+
+        zone = geo_selectors.get_op_zone(form["zone_garage"]["op_zone_id"])
+        vehicle = None
+        vehicle_data = results["vehicle"].data
+        with _in_step("vehicle"):
+            if vehicle_data["mode"] == "existing":
+                vehicle = fleet_selectors.get_vehicle(vehicle_data["vehicle_id"])
+            elif not vehicle_data.get("duplicate_vehicle_ids"):
+                v = vehicle_data["vehicle"]
+                extras = {k: v[k] for k in fleet_services.VEHICLE_FIELDS if k in v}
+                vehicle = fleet_services.create_vehicle(
+                    actor=actor,
+                    owner_person_id=owner.pk,
+                    chassis_no=v["chassis_no"],
+                    motor_no=v["motor_no"],
+                    model_id=v.get("model"),
+                    passenger_capacity=v.get("passenger_capacity"),
+                    op_zone_id=zone.pk if zone else None,
+                    acquired_by=(
+                        AcquiredBy.MIGRATION
+                        if app.type == ApplicationType.REGULARISE
+                        else AcquiredBy.NEW
+                    ),
+                    request=request,
+                    **extras,
+                )
+                for view, file_id in vehicle_data.get("photos", {}).items():
+                    fleet_services.set_vehicle_photo(
+                        actor=actor, vehicle=vehicle, view=view, file_id=file_id, request=request
+                    )
+
+        with _in_step("zone_garage"):
+            garage_block = form["zone_garage"]["garage"]
+            if garage_block["mode"] == "existing":
+                garage = geo_selectors.get_garage(garage_block["garage_id"])
+            else:
+                g = dict(garage_block["garage"])
+                lon, lat = g.pop("lon"), g.pop("lat")
+                ward_id, reason = g.pop("ward", None), g.pop("ward_override_reason", "")
+                valid_to = g.get("charging_licence_valid_to")
+                g["charging_licence_valid_to"] = date.fromisoformat(valid_to) if valid_to else None
+                garage = place_services.create_place(
+                    actor=actor,
+                    kind="garage",
+                    lon=lon,
+                    lat=lat,
+                    ward_id=ward_id or None,
+                    ward_override_reason=reason,
+                    owner_person_id=owner.pk
+                    if form["zone_garage"].get("owner_is_garage_owner")
+                    else None,
+                    request=request,
+                    **{k: v for k, v in g.items() if k in place_services.FIELDS["garage"]},
+                )
+            if vehicle is not None and garage is not None:
+                fleet_services.assign_garage(
+                    actor=actor, vehicle=vehicle, garage_id=garage.pk, request=request
+                )
+
+        with _in_step("drivers"):
+            for entry in form["drivers"]["drivers"]:
+                who = entry["who"]
+                block = (
+                    {"mode": "existing", "person_id": str(owner.pk)}
+                    if who == "owner"
+                    else {
+                        "mode": who,
+                        **{k: entry[k] for k in ("person_id", "person") if k in entry},
+                    }
+                )
+                driver = _resolve_person(
+                    actor, block, as_owner=False, as_driver=True, request=request
+                )
+                if vehicle is not None:
+                    fleet_services.assign_driver(
+                        actor=actor,
+                        vehicle=vehicle,
+                        driver_person_id=driver.pk,
+                        shift=entry["shift"],
+                        start=today,
+                        request=request,
+                    )
+                if who == "new":  # the stored NID is no longer needed once the person exists
+                    entry.pop("person", None)
+                    entry["who"] = "existing"
+                    entry["person_id"] = str(driver.pk)
+
+        with _in_step("documents"):
+            docs = form["documents"]
+            for item in docs["items"]:
+                spec = by_key(app.type, item["key"])
+                if spec is None:  # validated above; never reached with valid data
+                    continue
+                row = ApplicationDocument(
+                    application=app,
+                    doc_type=spec.doc_type,
+                    subtype=spec.subtype,
+                    file=File.objects.get(pk=item["file_id"]),
+                    reference=docs["receipt_no"] if spec.key == "fee_receipt" else "",
+                )
+                row.stamp(actor)
+                row.save()
+            if docs["receipt_no"] and not any(i["key"] == "fee_receipt" for i in docs["items"]):
+                row = ApplicationDocument(
+                    application=app, doc_type=DocType.FEE_RECEIPT, reference=docs["receipt_no"]
+                )
+                row.stamp(actor)
+                row.save()
+
+        # the applicant now exists: keep references, drop the saved encrypted NID
+        form["owner"] = {
+            "mode": "existing",
+            "person_id": str(owner.pk),
+            "summary": form["owner"].get("summary", {}),
+        }
+        app.form_data = form
+        app.applicant_person = owner
+        app.vehicle = vehicle
+        app.op_zone = zone
+        app.state = ApplicationState.SUBMITTED
+        app.submitted_at = timezone.now()
+        app.sla_due_on = calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today))
+        app.flags = flags
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.SUBMITTED,
+            actor=actor,
+            data={
+                "flags": flags,
+                "vehicle_id": str(vehicle.pk) if vehicle else None,
+                "duplicate_vehicle_ids": vehicle_data.get("duplicate_vehicle_ids", []),
+                "sla_due_on": app.sla_due_on.isoformat(),
+            },
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.SUBMIT,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before={"state": ApplicationState.DRAFT},
+            after={
+                "state": ApplicationState.SUBMITTED,
+                "flags": flags,
+                "applicant_person_id": str(owner.pk),
+                "vehicle_id": str(vehicle.pk) if vehicle else None,
+                "sla_due_on": app.sla_due_on.isoformat(),
+            },
+            request=request,
+        )
+    return app

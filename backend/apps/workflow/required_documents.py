@@ -1,0 +1,44 @@
+"""Documents an application must carry (Rule 4(2) and Schedule I), keyed by application type.
+
+``key`` is what the wizard's document step stores; the pair ``doc_type`` + ``subtype`` is what ends
+up on ``workflow_application_document``. ``count`` is how many files are needed. The counter fee
+receipt is satisfied by a receipt *number* (a scan is optional); the signed paper form is a scan.
+"""
+
+from dataclasses import dataclass
+
+from .enums import ApplicationType, DocType
+
+
+@dataclass(frozen=True)
+class RequiredDocument:
+    key: str
+    doc_type: DocType
+    subtype: str = ""
+    count: int = 1
+    required: bool = True
+    needs_file: bool = True  # False: a reference (receipt number) is enough
+
+
+NID_COPY = RequiredDocument("nid_copy", DocType.NID_COPY)
+PHOTO = RequiredDocument("photo", DocType.PHOTO, count=2)
+FEE_RECEIPT = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, needs_file=False)
+SIGNED_FORM = RequiredDocument("signed_form", DocType.OTHER, subtype="SIGNED_FORM")
+FITNESS = RequiredDocument("fitness_cert", DocType.FITNESS_CERT, required=False)
+BUET = RequiredDocument("buet_clearance", DocType.BUET_CLEARANCE, required=False)
+INSURANCE = RequiredDocument("insurance", DocType.INSURANCE, required=False)
+
+_COMMON = (NID_COPY, PHOTO, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
+
+REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
+    ApplicationType.NEW: _COMMON,
+    ApplicationType.REGULARISE: _COMMON,
+}
+
+
+def documents_for(application_type: str) -> tuple[RequiredDocument, ...]:
+    return REQUIRED.get(application_type, ())
+
+
+def by_key(application_type: str, key: str) -> RequiredDocument | None:
+    return next((d for d in documents_for(application_type) if d.key == key), None)

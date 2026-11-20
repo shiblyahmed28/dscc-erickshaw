@@ -1,1 +1,184 @@
-"""Workflow: applications, approval engine, clarifications, appeals."""
+"""Application serializers. A saved draft never exposes the encrypted NID blobs; submitted
+applications also mask mobile numbers unless the viewer holds ``person.view_mobile``."""
+
+import copy
+from typing import Any
+
+from rest_framework import serializers as s
+
+from apps.core import pii
+from apps.core.permissions import user_has_permission
+
+from .enums import ApplicationType
+from .models import Application, ApplicationDocument, ApplicationEvent
+from .steps import STEPS
+
+_HIDDEN = ("nid_encrypted", "nid_hash")
+
+
+def clean_form_data(form: dict[str, Any], *, mask_mobile: bool) -> dict[str, Any]:
+    """A copy of ``form_data`` safe to send: no encrypted NID, optionally masked mobile numbers."""
+    data = copy.deepcopy(form or {})
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key in _HIDDEN:
+                node.pop(key, None)
+            if mask_mobile and isinstance(node.get("mobile"), str):
+                node["mobile"] = pii.mask_mobile(node["mobile"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(data)
+    return data
+
+
+class DraftCreateSerializer(s.Serializer[None]):
+    type = s.ChoiceField(choices=[ApplicationType.NEW, ApplicationType.REGULARISE])
+
+
+class StepDataSerializer(s.Serializer[None]):
+    """The body of ``PUT drafts/{id}/steps/{step}/`` is the step's data, taken as it comes."""
+
+
+class WithdrawSerializer(s.Serializer[None]):
+    reason = s.CharField(max_length=300, allow_blank=True)
+
+
+class DocumentSerializer(s.ModelSerializer[ApplicationDocument]):
+    original_name = s.CharField(source="file.original_name", default="", read_only=True)
+
+    class Meta:
+        model = ApplicationDocument
+        fields = [
+            "id",
+            "doc_type",
+            "subtype",
+            "file",
+            "original_name",
+            "reference",
+            "status",
+            "remarks",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+class EventSerializer(s.ModelSerializer[ApplicationEvent]):
+    actor_name = s.SerializerMethodField()
+
+    class Meta:
+        model = ApplicationEvent
+        fields = ["id", "event", "actor_type", "actor_name", "data", "at"]
+        read_only_fields = fields
+
+    def get_actor_name(self, obj: ApplicationEvent) -> str:
+        user = obj.actor
+        return (user.full_name_bn or user.full_name_en or user.email) if user else ""
+
+
+class ApplicationListSerializer(s.ModelSerializer[Application]):
+    owner_name_bn = s.CharField(source="applicant_person.name_bn", default="", read_only=True)
+    owner_name_en = s.CharField(source="applicant_person.name_en", default="", read_only=True)
+    chassis_no = s.CharField(source="vehicle.chassis_no", default="", read_only=True)
+    op_zone_code = s.CharField(source="op_zone.code", default=None, read_only=True)
+    colour_hex = s.CharField(source="op_zone.colour_hex", default=None, read_only=True)
+
+    class Meta:
+        model = Application
+        fields = [
+            "id",
+            "application_no",
+            "type",
+            "channel",
+            "state",
+            "flags",
+            "op_zone",
+            "op_zone_code",
+            "colour_hex",
+            "owner_name_bn",
+            "owner_name_en",
+            "chassis_no",
+            "submitted_at",
+            "sla_due_on",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class ApplicationDetailSerializer(ApplicationListSerializer):
+    form_data = s.SerializerMethodField()
+    documents = DocumentSerializer(many=True, read_only=True)
+    vehicle_id = s.UUIDField(read_only=True)
+    applicant_person_id = s.UUIDField(read_only=True)
+    assisted_by_name = s.SerializerMethodField()
+    can_edit = s.SerializerMethodField()
+
+    class Meta(ApplicationListSerializer.Meta):
+        fields = [
+            *ApplicationListSerializer.Meta.fields,
+            "form_data",
+            "documents",
+            "vehicle_id",
+            "applicant_person_id",
+            "assisted_by_name",
+            "can_edit",
+        ]
+        read_only_fields = fields
+
+    def _user(self) -> Any:
+        request = self.context.get("request")
+        return getattr(request, "user", None)
+
+    def get_form_data(self, obj: Application) -> dict[str, Any]:
+        user = self._user()
+        may_see = user is not None and user_has_permission(user, "person.view_mobile")
+        editing = obj.state == "DRAFT" and user is not None and obj.created_by_id == user.pk
+        return clean_form_data(obj.form_data, mask_mobile=not (may_see or editing))
+
+    def get_assisted_by_name(self, obj: Application) -> str:
+        user = obj.assisted_by
+        return (user.full_name_bn or user.full_name_en or user.email) if user else ""
+
+    def get_can_edit(self, obj: Application) -> bool:
+        return obj.state == "DRAFT"
+
+
+class DraftSerializer(ApplicationDetailSerializer):
+    """A draft plus the validity (errors and warnings) of each step, for the stepper."""
+
+    steps = s.SerializerMethodField()
+    valid = s.SerializerMethodField()
+
+    class Meta(ApplicationDetailSerializer.Meta):
+        fields = [*ApplicationDetailSerializer.Meta.fields, "steps", "valid"]
+        read_only_fields = fields
+
+    def _results(self, obj: Application) -> dict[str, Any]:
+        cache: dict[Any, Any] = self.__dict__.setdefault("_results_cache", {})
+        if obj.pk not in cache:
+            from .steps import evaluate
+
+            cache[obj.pk] = evaluate(obj)
+        result: dict[str, Any] = cache[obj.pk]
+        return result
+
+    def get_steps(self, obj: Application) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        saved = (obj.form_data or {}).get("valid") or {}
+        for name, res in self._results(obj).items():
+            out[name] = {
+                "saved": name in saved,
+                "valid": res.valid and name in saved,
+                "errors": res.errors,
+                "warnings": res.warnings,
+            }
+        return out
+
+    def get_valid(self, obj: Application) -> bool:
+        saved = (obj.form_data or {}).get("valid") or {}
+        return all(self._results(obj)[n].valid and n in saved for n in STEPS)

@@ -1,0 +1,135 @@
+"""Inputs for the wizard steps, valid by default so a test changes only what it is about."""
+
+import itertools
+from datetime import date
+from typing import Any
+
+from apps.core.models import File
+from apps.fleet import services as fleet_services
+from apps.fleet.tests.factories import make_garage, make_ward, make_zone
+from apps.person.tests.factories import fake_nid
+from apps.workflow import services
+from apps.workflow.models import Application
+
+_n = itertools.count(1)
+IN_WARD = (90.405, 23.705)  # inside the ward made by make_ward(.., 90.40, 23.70)
+
+
+def app_file(purpose: str = "APPLICATION_DOC") -> File:
+    n = File.objects.count() + 1
+    return File.objects.create(
+        bucket="b",
+        object_key=f"w/{n}-{next(_n)}.pdf",
+        original_name="x.pdf",
+        mime_type="application/pdf",
+        size_bytes=1,
+        sha256="0" * 64,
+        purpose=purpose,
+    )
+
+
+def person_input(**over: Any) -> dict[str, Any]:
+    base = {
+        "name_bn": "রহিম উদ্দিন",
+        "name_en": "RAHIM UDDIN",
+        "date_of_birth": "1988-03-12",
+        "gender": "MALE",
+        "mobile": "01712344521",
+        "nid": fake_nid(),
+    }
+    base.update(over)
+    return base
+
+
+def owner_new(**over: Any) -> dict[str, Any]:
+    return {"mode": "new", "person": person_input(**over)}
+
+
+def vehicle_new(model_id: Any, **over: Any) -> dict[str, Any]:
+    n = next(_n)
+    veh = {"chassis_no": f"WCH{n:06d}", "motor_no": f"WMT{n:06d}", "model": str(model_id)}
+    veh.update(over)
+    return {"mode": "new", "vehicle": veh}
+
+
+def zone_garage(zone: Any, **over: Any) -> dict[str, Any]:
+    data = {
+        "op_zone_id": str(zone.pk),
+        "garage": {
+            "mode": "new",
+            "garage": {
+                "name_bn": "গ্যারেজ",
+                "name_en": "Garage",
+                "lon": IN_WARD[0],
+                "lat": IN_WARD[1],
+                "capacity": 10,
+            },
+        },
+        "owner_is_garage_owner": True,
+    }
+    data.update(over)
+    return data
+
+
+def drivers_two() -> dict[str, Any]:
+    return {
+        "drivers": [
+            {
+                "shift": "DAY",
+                "who": "new",
+                "person": person_input(name_en="DRIVER ONE", date_of_birth="1990-01-01"),
+            },
+            {
+                "shift": "NIGHT",
+                "who": "new",
+                "person": person_input(name_en="DRIVER TWO", date_of_birth="1991-01-01"),
+            },
+        ]
+    }
+
+
+def documents_full() -> dict[str, Any]:
+    items = [
+        {"key": "nid_copy", "file_id": str(app_file().pk)},
+        {"key": "photo", "file_id": str(app_file().pk)},
+        {"key": "photo", "file_id": str(app_file().pk)},
+        {"key": "signed_form", "file_id": str(app_file().pk)},
+    ]
+    return {"receipt_no": "R-1001", "items": items}
+
+
+class World:
+    """A zone with one ward, an approved model and a manufacturer."""
+
+    def __init__(self, actor: Any) -> None:
+        self.actor = actor
+        self.zone = make_zone("Z9", "গ", "GA")
+        self.ward = make_ward(1, self.zone)
+        self.maker = fleet_services.create_manufacturer(
+            actor=actor, name_bn="নমুনা", name_en="Sample Motors"
+        )
+        self.model = fleet_services.create_model(
+            actor=actor, manufacturer_id=self.maker.pk, model_name="S4", passenger_capacity=4
+        )
+        self.garage = make_garage(self.ward)
+
+    def draft(self, type: str = "NEW") -> Application:
+        return services.start_draft(actor=self.actor, type=type)
+
+    def fill(self, app: Application, **over: Any) -> Application:
+        """Save all six steps with valid data; ``over`` replaces the data of named steps."""
+        data = {
+            "owner": owner_new(),
+            "vehicle": vehicle_new(self.model.pk),
+            "zone_garage": zone_garage(self.zone),
+            "drivers": drivers_two(),
+            "documents": documents_full(),
+            "declaration": {"signed": True},
+        }
+        data.update(over)
+        for step, payload in data.items():
+            app, _ = services.save_step(actor=self.actor, application=app, step=step, data=payload)
+        return app
+
+
+__all__ = ["World", "date"]

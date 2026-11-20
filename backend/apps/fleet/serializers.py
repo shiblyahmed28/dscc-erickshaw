@@ -258,6 +258,10 @@ class _VehicleWrite(s.Serializer[None]):
     battery_count = s.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
 
 
+# public name for other apps (the counter wizard validates vehicle fields with it)
+VehicleWriteSerializer = _VehicleWrite
+
+
 class VehicleCreateSerializer(_VehicleWrite):
     owner_person = s.UUIDField()
     acquired_by = s.ChoiceField(

@@ -117,3 +117,14 @@ def driver_vehicles(person: Any, user: Any) -> QuerySet[Vehicle]:
         driver_person=person, period__contains=_today()
     ).values("vehicle")
     return scope_vehicles(user).filter(pk__in=driven)
+
+
+def get_vehicle(vehicle_id: Any) -> Vehicle | None:
+    """One vehicle by id (other apps call this instead of touching the model)."""
+    return Vehicle.objects.filter(pk=vehicle_id).first()
+
+
+def get_approved_model(model_id: Any) -> Any:
+    from .models import ApprovedModel
+
+    return ApprovedModel.objects.select_related("manufacturer").filter(pk=model_id).first()

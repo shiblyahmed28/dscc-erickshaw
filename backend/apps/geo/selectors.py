@@ -191,3 +191,7 @@ def garages_geojson(qs: QuerySet[Garage]) -> dict[str, Any]:
 def places_geojson(qs: QuerySet[Any], kind: str) -> dict[str, Any]:
     rows = qs.select_related("ward__op_zone").order_by("name_en")
     return collection([feature(p.location, _place_props(p, {"kind": kind}), p.pk) for p in rows])
+
+
+def get_ward(ward_id: Any) -> Ward | None:
+    return Ward.objects.filter(pk=ward_id, is_active=True).first()

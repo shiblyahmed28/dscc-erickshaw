@@ -316,6 +316,79 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "মানচিত্রে শনাক্ত ওয়ার্ডের বদলে অন্য ওয়ার্ড বাছলে কারণ লিখুন।",
         "Give a reason to choose a ward other than the one detected on the map.",
     ),
+    "STEP_INVALID": (
+        "আবেদনের কিছু ধাপে ভুল বা অসম্পূর্ণ তথ্য আছে।",
+        "Some steps of the application have errors or missing information.",
+    ),
+    "APPLICATION_NOT_FOUND": ("আবেদন খুঁজে পাওয়া যায়নি।", "Application not found."),
+    "APPLICATION_NOT_DRAFT": (
+        "শুধু খসড়া আবেদন বদলানো যায়।",
+        "Only a draft application can be changed.",
+    ),
+    "APPLICATION_TYPE_INVALID": (
+        "কাউন্টারে শুধু নতুন নিবন্ধন বা বিদ্যমান যানবাহন নিয়মিতকরণের আবেদন নেওয়া যায়।",
+        "The counter accepts only new registrations and regularisations.",
+    ),
+    "STEP_UNKNOWN": ("অজানা ধাপ।", "Unknown step."),
+    "FIELD_REQUIRED": ("এই তথ্যটি দিতে হবে।", "This field is required."),
+    "FIELD_INVALID": ("এই তথ্যটি সঠিক নয়।", "This value is not valid."),
+    "OWNER_REQUIRED": (
+        "মালিক বেছে নিন বা নতুন মালিকের তথ্য দিন।",
+        "Choose the owner or enter a new owner.",
+    ),
+    "VEHICLE_REQUIRED": (
+        "যানবাহন বেছে নিন বা নতুন যানবাহনের তথ্য দিন।",
+        "Choose a vehicle or enter a new one.",
+    ),
+    "MODEL_REQUIRED": (
+        "নতুন নিবন্ধনে অনুমোদিত মডেল বেছে নিতে হবে।",
+        "A new registration needs an approved model.",
+    ),
+    "ZONE_REQUIRED": ("পরিচালনা অঞ্চল বেছে নিন।", "Choose the operating zone."),
+    "GARAGE_REQUIRED": (
+        "গ্যারেজ বেছে নিন বা নতুন গ্যারেজের তথ্য দিন।",
+        "Choose a garage or enter a new one.",
+    ),
+    "DRIVER_REQUIRED": ("কমপক্ষে একজন চালক দিন।", "Add at least one driver."),
+    "DRIVER_SHIFTS_INVALID": (
+        "সর্বোচ্চ দুটি শিফট: একটি দিন ও একটি রাত, অথবা একটি পূর্ণ দিন।",
+        "At most two shifts: one day and one night, or one full-day shift.",
+    ),
+    "DRIVER_DUPLICATE": (
+        "একই ব্যক্তিকে দুইবার চালক দেওয়া যায় না।",
+        "The same person cannot be added as a driver twice.",
+    ),
+    "DOCUMENT_MISSING": ("প্রয়োজনীয় নথি নেই: {doc}।", "A required document is missing: {doc}."),
+    "DOCUMENT_FILE_INVALID": (
+        "নথির ফাইলটি সঠিক নয়। আবেদনের নথি হিসেবে আপলোড করুন।",
+        "The document file is not valid. Upload it as an application document.",
+    ),
+    "RECEIPT_REQUIRED": ("কাউন্টারের রসিদ নম্বর লিখুন।", "Enter the counter receipt number."),
+    "DECLARATION_REQUIRED": (
+        "আবেদনকারী ঘোষণাপত্রে স্বাক্ষর করেছেন তা নিশ্চিত করুন।",
+        "Confirm that the applicant signed the declaration.",
+    ),
+    "WARN_OVER_NID_LIMIT": (
+        "এই এনআইডিতে {count}টি নিবন্ধন/আবেদন আছে; সীমা {limit}টি।",
+        "This NID already has {count} registrations or open applications; the limit is {limit}.",
+    ),
+    "WARN_NID_UNVERIFIED": ("এনআইডি এখনও যাচাই হয়নি।", "The NID has not been verified yet."),
+    "WARN_DUPLICATE_CHASSIS": (
+        "এই চেসিস নম্বরে আগেই একটি যানবাহন আছে।",
+        "A vehicle with this chassis number already exists.",
+    ),
+    "WARN_DUPLICATE_MOTOR": (
+        "এই মোটর নম্বরে আগেই একটি যানবাহন আছে।",
+        "A vehicle with this motor number already exists.",
+    ),
+    "WARN_QUOTA_FULL": (
+        "এই অঞ্চলের কোটা পূর্ণ হয়েছে ({used}/{quota})।",
+        "The quota of this zone is full ({used}/{quota}).",
+    ),
+    "WARN_MISSING_FITNESS": (
+        "ফিটনেস সনদ এখনও নেই (পরিদর্শন পরবর্তী ধাপে)।",
+        "No fitness certificate yet (inspection comes later).",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

@@ -118,7 +118,8 @@ def upload(
 def can_access(user: Any, file: File) -> bool:
     """Who may download a file: its uploader, or staff who may read the audit log. Person documents
     are also readable by staff who may open the owner or driver lists, vehicle photos by staff who
-    may open the vehicle list (later modules add theirs)."""
+    may open the vehicle list, application documents by staff who may open the applications list
+    (later modules add theirs)."""
     if not getattr(user, "is_authenticated", False):
         return False
     if file.uploaded_by_id == user.pk or user_has_permission(user, "page.audit"):
@@ -127,4 +128,6 @@ def can_access(user: Any, file: File) -> bool:
         return user_has_permission(user, "page.owners") or user_has_permission(user, "page.drivers")
     if file.purpose == FilePurpose.VEHICLE_PHOTO:
         return user_has_permission(user, "page.vehicles")
+    if file.purpose == FilePurpose.APPLICATION_DOC:
+        return user_has_permission(user, "page.applications")
     return False
