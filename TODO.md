@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P2.2 — Vehicles & garages (Message 1 plan approved; next: Message 2 Build)
+**Current sub-phase:** P2.3 — Assisted entry wizard (P2.2 Vehicles & garages done on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -96,11 +96,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Person documents upload; reveal with reason + `VIEW_SENSITIVE` audit; Owners/Drivers lists, Add person, person page
 - Decisions: persons are city-wide (no zone scope); lookup is POST; reveal needs a reason of 10+ characters and shows for 30 s; AES-256-GCM blob = key id ‖ nonce ‖ ciphertext (ADR-007); production refuses to start without the PII keys.
 
-### [ ] P2.2 Vehicles & garages
-- [ ] Manufacturers, approved models (capacity 2/4)
-- [ ] `fleet_vehicle` (+ photos, `op_zone_id` for scoping), ownership history with exclusion constraint; permissions `vehicle.manage`, `settings.fleet_masters_manage`
-- [ ] `geo_garage` (+ owner link), charging points, parking; vehicle↔garage assignment
-- [ ] Driver assignment (shifts, exclusion constraints)
+### [x] P2.2 Vehicles & garages
+- [x] Manufacturers, approved models (capacity 2/4); `seed_fleet_masters` (SAMPLE data); Settings → Manufacturers & models; permissions already existed (`vehicle.manage`, `settings.fleet_masters_manage`)
+- [x] `fleet_vehicle` (+ photos with history, `op_zone_id` for scoping, normalised unique chassis/motor), ownership history with exclusion constraint
+- [x] `geo_garage` (+ owner link), charging points, parking areas on the map with ward detection; vehicle↔garage assignment (one primary at a time)
+- [x] Driver assignment (DAY/NIGHT/FULL, exclusion constraints + FULL rule in the service); Vehicles and Garages screens, vehicle page with photos and assignment dialogs
+- Decisions: no new permission codes; garage logic in `geo` with a string FK to person; vehicle ward scope = current primary garage's ward; exclusion constraints as raw SQL; same-shift rules in the DB, FULL rule in the service.
 
 ### [ ] P2.3 Assisted entry wizard (Officer "Add e-rickshaw")
 - [ ] Steps: owner (find or create by NID) → vehicle → garage → driver(s) → documents → review
@@ -303,10 +304,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 | P1.3 Geo masters | 4 zones, 75 wards, routes/roads/slow areas (SAMPLE data), derived boundaries, Leaflet map, Settings → Geography; ADR-016 | `75f0a63` `5de5174` `0efcfca` (+ fixes `ae9db32`) |
 | P1.4 Rules, fees & calendar | Versioning engine (ADR-017), fee table + seed + `get_fee`, rule/fee/calendar services and APIs, NID WARN/BLOCK switch, Settings hub/Rules/Fees/Calendar (+ CSV import), `is_super_admin` on `/iam/me/` | `0bb969d` `ec23960` `179f9db` `4dce1c2`, tag `phase-1` |
 | P2.1 Person registry | NID crypto (`core/pii.py`), person/owner/driver/document/training models, audited services, POST NID lookup, reveal with reason, NID verification modes, Owners/Drivers/Add person/person pages | see STATUS.md |
+| P2.2 Vehicles & garages | Manufacturers/models, vehicles (normalised unique chassis/motor, photos with history, DRAFT), ownership/garage/driver-assignment history with DB exclusion constraints, garages/charging points/parking areas with ward detection, vehicle and garage screens, fleet masters page | see STATUS.md |
 
-Test totals at the last green `make ci`: backend 568 tests (97.4% coverage), frontend 227 tests, e2e 23/24 (the one failure is the pre-existing `shell.spec.ts` flake).
+Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), frontend 248 tests, e2e 25/25.
 
 ## B. Gaps (open, not fixed yet)
+
+- P2.2: reviewer session pending; `operator` can create vehicles but not list them (holds `vehicle.manage` without `page.vehicles`: decide for P2.3); every manufacturer, model, garage, charging point and parking area seeded is SAMPLE (replace with BUET-approved models and DSCC registries); no ownership transfer yet (P3.5); no vehicle status transitions (P3.x); photos need MinIO and are limited to the upload types/size of `FileUpload`; the e2e leaves vehicles, persons and one closed garage per run in the dev DB; place lists are not paginated (fine for hundreds).
 
 - P2.1: reviewer session is **mandatory** (PII) and pending; the Add-person form has no photo upload (add a PHOTO document); the seeded `admin` role has no `person.create/edit/verify_nid` (e2e grants itself `officer` for the run: one closed assignment row per run); `shell.spec.ts` is flaky (also on the previous commit); no key-rotation command yet (blob format supports it, runbook in P7.1); real NID service is P9.2; person list has no ward filter UI.
 
@@ -320,6 +324,8 @@ Test totals at the last green `make ci`: backend 568 tests (97.4% coverage), fro
 - Production items waiting for P7.1: audit-write alerting, DB grants, GDAL 3.6.2 warning, MinIO upstream archived.
 
 ## C. Fixes made (after review or during verification)
+
+- P2.2 (during build/verify): a driver assignment back-dated before the age rule took effect failed the rule lookup (now checked on the later of start and today); Bangla duplicate message contained the English word "chassis" (separate bn/en labels); the garage form asked for an override reason even outside every ward (now only when a ward was detected); ruff/mypy nits in migrations naming.
 
 - P2.1 (during build/verify): empty `PII_*` keys in the dev `.env` found by the e2e (generated with `gen-secrets.sh`; production now refuses to start without them); circular import `pii` ↔ `exceptions` (late import); wrong page title on the person page; reverse migration run on the dev DB dropped two synthetic e2e persons (use a scratch DB next time).
 
@@ -346,6 +352,14 @@ Test totals at the last green `make ci`: backend 568 tests (97.4% coverage), fro
 - [ ] Read the Bangla wording of the new screens; **back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`**.
 - [ ] Start a fresh reviewer session for P2.1 (mandatory, PII).
 
+**P2.2 (browser, http://localhost:8080/officer/; creating needs `vehicle.manage` / `garage.manage`, e.g. `officer@dscc.local`):**
+- [ ] Add an e-rickshaw: pick an owner, type a chassis number with spaces/dashes (shows normalised); the same chassis again warns live and saving is refused.
+- [ ] Upload photos in the six slots and replace one.
+- [ ] Assign a day and a night driver, then a third: read the Bangla conflict message.
+- [ ] Add a garage by clicking the map: the ward note shows; assign it as primary garage; "garage owner is vehicle owner" badge.
+- [ ] Settings → Manufacturers & models: read the sample badges and the Bangla wording.
+- [ ] Start a reviewer session for P2.2.
+
 **Earlier sub-phases (still open):**
 - [ ] P0.4: Keycloak login-code mail through Gmail (`EMAIL_MODE=gmail`, `make kc-config`, register a citizen, check the inbox).
 - [ ] P1.2: review the Bangla permission and role names; sign in as a non-admin dev user and check the menu shows only allowed pages.
@@ -359,6 +373,9 @@ Test totals at the last green `make ci`: backend 568 tests (97.4% coverage), fro
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-20 | P2.2 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.3 (plan only) |
+| 2026-11-20 | P2.2 | 3 Verify | Verify commands, Done-when 1–6 (+ DB-level constraint refusals), make ci, e2e 25/25, visual check done; fixed Bangla duplicate message and the ward-override reason rule; next: Message 4 (docs, commit) on approval |
+| 2026-11-20 | P2.2 | 2 Build | Built (models, services, API, UI, tests, e2e); all green locally; not committed; next: Message 3 Verify on approval |
 | 2026-11-20 | P2.2 | 1 Plan | Plan approved (7 decisions listed in the plan); next: Message 2 Build on "go" |
 | 2026-11-20 | P2.1 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.2 (plan only) |
 | 2026-11-20 | P2.1 | 3 Verify | Verify commands, Done-when 1–7, make ci, e2e, visual check done; fixed a wrong page title; next: Message 4 (docs, commit) on approval |

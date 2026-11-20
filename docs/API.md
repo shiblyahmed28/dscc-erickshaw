@@ -83,8 +83,11 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/geo/wards/assign/` | POST | `{zone, wards: [ids]}` moves wards in one transaction, recomputes both zone boundaries, audits each ward; needs `settings.geo_manage` for all of DSCC | P1.3 |
 | `/geo/routes/`, `/geo/restricted-roads/`, `/geo/slow-areas/` | GET POST PATCH (+ `/geojson/`) | write body takes a GeoJSON geometry or Feature (`geometry`) and optional `make_valid`; errors 422 `GEOMETRY_TYPE`, `GEOMETRY_INVALID`, `GEOMETRY_OUTSIDE_BBOX` (bbox in `data`); slow-area `speed_limit_kmh` defaults to rule `SLOW_AREA_SPEED_KMH`; routes are zone-scoped | P1.3 |
 | `/public/zones/` | GET | no login; `code`, `area_code_bn/en`, `name_bn/en`, `colour_name_bn/en`, `colour_hex`; no geometry; cached 5 min | P1.3 |
-| `/geo/garages/` (+ `/geojson/`) | R C U | | P2.2 |
-| `/geo/charging-points/`, `/geo/parking-areas/` | R C U | | P2.2 |
+| `/geo/garages/` | GET POST | list (scoped by the ward's zone/ward; `?ward=&status=&active=`), create `{name_bn, name_en, lon, lat, ward?, ward_override_reason?, owner_person?, capacity, address_*, has_charging, uses_solar, charging_licence_*}`. The ward is detected from the pin; a different `ward` needs a reason (422 `WARD_OVERRIDE_REASON_REQUIRED`), outside every ward one must be given (422 `WARD_NOT_FOUND`), `GEOMETRY_OUTSIDE_BBOX`. Read `page.garages` or `page.map`, write `garage.manage` | P2.2 |
+| `/geo/garages/{id}/` | GET PATCH | detail; update (moving the pin re-detects the ward) | P2.2 |
+| `/geo/garages/{id}/status/` | POST | `{status: PENDING\|APPROVED\|SUSPENDED\|CLOSED, reason}`; suspending or closing needs a reason (`garage.manage`) | P2.2 |
+| `/geo/garages/geojson/` | GET | FeatureCollection of Points (`kind`, `garage_no`, `colour_hex`, `has_charging`, `is_sample`) | P2.2 |
+| `/geo/charging-points/`, `/geo/parking-areas/` (+ `{id}/`, `{id}/status/`, `geojson/`) | GET POST PATCH | same pattern as garages with `licence_no`, `licence_valid_to`, `operator_name` | P2.2 |
 
 ### person
 | Endpoint | Methods | Notes | Phase |
@@ -107,11 +110,16 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### fleet
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/fleet/manufacturers/`, `/fleet/models/` | R C U | | P2.2 |
-| `/fleet/vehicles/` | R C U | | P2.2 |
+| `/fleet/manufacturers/` | GET POST PATCH | list (`page.settings`); create/update (`settings.fleet_masters_manage`), audited `CONFIG_CHANGE` | P2.2 |
+| `/fleet/models/` | GET POST | `?manufacturer=&status=`; create `{manufacturer, model_name, passenger_capacity: 2\|4, buet_ref, approved_on}` (422 `MODEL_EXISTS`, `CAPACITY_INVALID`) | P2.2 |
+| `/fleet/models/{id}/withdraw/` | POST | `{reason}`; vehicles already using the model keep it | P2.2 |
+| `/fleet/vehicles/` | GET POST | list (`?q=` chassis/motor/owner name, `status`, `capacity`, `zone`; scoped, see RBAC.md); create `{owner_person, chassis_no, motor_no, model?, passenger_capacity?, op_zone?, …}` → DRAFT vehicle + open ownership period + owner profile; 409 `VEHICLE_DUPLICATE` (`data{field, vehicle_id, status}`), 422 `SERIAL_REQUIRED`, `CAPACITY_INVALID`, `MODEL_WITHDRAWN`. Read `page.vehicles`, write `vehicle.manage` | P2.2 |
+| `/fleet/vehicles/{id}/` | GET PATCH | detail (owner masked, current garage with `owner_is_vehicle_owner`, current drivers per shift, current photos); update (chassis/motor only while DRAFT and with `reason`: 422 `VEHICLE_EDIT_LOCKED`, `REASON_REQUIRED`) | P2.2 |
+| `/fleet/vehicles/check-duplicates/` | GET | `?chassis_no=&motor_no=&exclude=` → `{duplicates:[{field, vehicle_id, status, owner_name_bn/en, owner_nid_masked}]}` (any status; never a full NID) | P2.2 |
+| `/fleet/vehicles/{id}/photos/` | GET POST | all photos incl. history; set the current photo `{view: FRONT\|BACK\|LEFT\|RIGHT\|CHASSIS_NO\|MOTOR_NO, file_id}` for a `VEHICLE_PHOTO` file (the old one stays, `is_current=false`) | P2.2 |
 | `/fleet/vehicles/{id}/profile/` | GET | 360° payload | P2.4 |
-| `/fleet/vehicles/{id}/assign-driver/` `/end-assignment/` | A | | P2.2 |
-| `/fleet/vehicles/{id}/assign-garage/` | A | | P2.2 |
+| `/fleet/vehicles/{id}/assign-driver/`, `/end-assignment/` | POST | `{driver_person, shift: DAY\|NIGHT\|FULL, start?}` → 422 `ASSIGNMENT_VEHICLE_SHIFT_TAKEN`, `ASSIGNMENT_DRIVER_SHIFT_TAKEN`, `ASSIGNMENT_FULL_CONFLICT_VEHICLE`, `ASSIGNMENT_FULL_CONFLICT_DRIVER`, `DRIVER_PROFILE_REQUIRED`, `PERSON_TOO_YOUNG_DRIVER`; end `{assignment, reason}` (404 `ASSIGNMENT_NOT_FOUND`, 422 `ASSIGNMENT_NOT_ACTIVE`) | P2.2 |
+| `/fleet/vehicles/{id}/assign-garage/` | POST | `{garage, primary=true, start?}`; a new primary closes the old one; 422 `GARAGE_NOT_USABLE` (closed/suspended), `GARAGE_NOT_FOUND`, `VEHICLE_CLOSED` | P2.2 |
 | `/fleet/registrations/` | R | `?op_zone=&status=&eligible=` | P3.4 |
 | `/fleet/registrations/{id}/plate-pdf/` `/blue-book-pdf/` | GET | file URL | P3.4 |
 | `/fleet/registrations/{id}/suspend/` `/reinstate/` `/cancel/` | A | | P6.2 |

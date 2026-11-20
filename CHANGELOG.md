@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [P2.2] — 2026-11-20 — Vehicles, ownership, garages & driver assignments
+### Added
+- `apps/fleet`: `Manufacturer`, `ApprovedModel`, `Vehicle` (normalised unique chassis/motor, `*_raw`, DRAFT), `VehiclePhoto` (history, one current per view), `VehicleOwnership`, `VehicleGarage`, `DriverAssignment`; services (duplicate check with 409, ownership + owner profile on create, DRAFT-only chassis/motor edits with a reason, photo replacement, primary-garage change, driver assignment with FULL/DAY/NIGHT rules and age check, end assignment, `transfer_ownership` stub for P3.5); selectors with zone / ward-of-primary-garage / creator scoping.
+- `apps/geo`: `Garage`, `ChargingPoint`, `ParkingArea` with ward detection from the map pin, audited ward override, status changes, GeoJSON.
+- API under `/fleet/` and `/geo/` (see docs/API.md); `check-duplicates`; vehicle photos downloadable with `page.vehicles`.
+- `seed_fleet_masters` (SAMPLE manufacturers, models, garages, charging points, parking areas), run by `seed_all`.
+- Frontend: Vehicles list/add/edit/page (photo slots, assign-driver and assign-garage dialogs), Garages & charging (list + map, add/edit with click-to-place pin), Settings → Manufacturers & models, `LocationPicker`, `PersonPicker`; bn/en `fleet` namespace; e2e `fleet.spec.ts`.
+### Changed
+- `RequirePermission`/`guarded` already accept several codes (P2.1); menu entries Vehicles and Garages are live.
+### Database (migrations: geo/0002_garage_charging_parking, fleet/0001_fleet_models, 0002_fleet_relations, 0003_period_exclusions)
+- Four exclusion constraints as reversible raw SQL (one owner, one primary garage, one driver per vehicle+shift, one vehicle per driver+shift); capacity CHECKs; partial unique index for current photos.
+### Docs
+- API, DATABASE §5/§7 (as built), RBAC (vehicle/garage scoping), BUSINESS_RULES §9 (assignment rules final).
+### Known gaps
+- Reviewer session pending; `operator` cannot list vehicles; seeded masters are SAMPLE; ownership transfer in P3.5.
+
 ## [P2.1] — 2026-11-20 — Person registry
 ### Added
 - `core/pii.py`: NID normalise/validate (10, 13 or 17 digits; Bangla digits ok), AES-256-GCM `encrypt`/`decrypt` with key ids and `PII_OLD_KEYS`, HMAC-SHA256 `nid_hash`, `mask_nid`, `mask_mobile`; `MaskedField` serializer field.

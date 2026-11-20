@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 2 — Registry (1 / 4 done) |
-| Last completed sub-phase | P2.1 — Person registry (2026-11-20) |
+| Current phase | Phase 2 — Registry (2 / 4 done) |
+| Last completed sub-phase | P2.2 — Vehicles & garages (2026-11-20) |
 | In progress | — |
-| **Next sub-phase** | P2.2 — Vehicles & garages (`docs/prompts/P2.2-vehicles-garages.md`) |
-| Progress | 10 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 1 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
-| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 568 tests at 97.4% (≥ 80% gate), frontend 227 tests with `src/shared` ≥ 60%, build; e2e 23/24, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
+| **Next sub-phase** | P2.3 — Assisted entry wizard (`docs/prompts/P2.3-assisted-entry-wizard.md`) |
+| Progress | 11 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 2 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| Git | branch `master` (only branch) · P2.2 commits: see Completed table, pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
+| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 628 tests at 97.4% (≥ 80% gate), frontend 248 tests with `src/shared` ≥ 60%, build; e2e 25/25). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. P2.2 — Vehicles & garages (manufacturers/models, vehicles with ownership periods, garages, driver assignments); plan mode first
-2. Human: reviewer session for P2.1 (mandatory, PII); back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`
-3. Human: DSCC decisions (four pending fees, refund/grace rules, moveable holidays); reviewer sessions for P1.2–P1.4
+1. P2.3 — Assisted entry wizard (6-step "Add e-rickshaw" with draft resume; introduces the workflow application models); plan mode first
+2. Human: reviewer sessions for P2.1 (mandatory, PII) and P2.2; back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`
+3. Human: DSCC decisions (four pending fees, refund/grace rules, moveable holidays, real BUET-approved models and garage registry); decide the `operator` read access to vehicles
 
 ## In progress (only when a sub-phase is half done)
 
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P2.2 | Vehicles & garages | 2026-11-20 | see `git log` (Refs: P2.2) | self-checked: `make ci` green, 628+248 tests, e2e 25/25 (incl. `fleet.spec.ts`), migrations reversible, Done-when 1–6 + DB-level refusals shown; reviewer session pending | Manufacturers/models, vehicles with normalised unique chassis/motor and photo history, ownership/garage/assignment periods with exclusion constraints, garages/charging/parking on the map with ward detection; all seeded masters are SAMPLE |
 | P2.1 | Person registry | 2026-11-20 | `94ddf81` `57ce36c` `2c68810` | self-checked: `make ci` green, 568+227 tests, e2e 23/24 (incl. `person.spec.ts`; `shell.spec.ts` flake pre-exists), migrations reversible, Done-when 1–7 shown; **reviewer session mandatory (PII), pending** | NID AES-256-GCM + HMAC + last4, owner/driver profiles with numbers, POST lookup, audited reveal, verify modes, Owners/Drivers/person UI; ADR-007 updated |
 | P1.4 | Rules, fees & calendar admin | 2026-11-20 | `0bb969d` `ec23960` `179f9db` | self-checked: `make ci` green, 520+205 tests, e2e 23/23 (incl. `settings.spec.ts`), `migrate finance zero` reversible; reviewer session pending | Versioning engine (ADR-017), fee table + seed + lookup, rules/fees/calendar APIs and Settings screens, NID WARN/BLOCK switch, CSV calendar import |
 | P1.3 | Geo masters | 2026-11-20 | `75f0a63` `5de5174` `0efcfca` | self-checked: `make ci` green, 400+157 tests, e2e 22/22 (incl. `geo.spec.ts`), migrations reversible; reviewer session pending | 4 zones, 75 wards, routes/roads/slow areas (all SAMPLE), derived boundaries, scope validation, Settings → Geography; ADR-016 |
@@ -48,7 +49,7 @@
 | --- | --- | --- |
 | 0 Foundation | done (5/5) | `phase-0` |
 | 1 Core & masters | done (4/4) | `phase-1` |
-| 2 Registry | in progress (1/4) | — |
+| 2 Registry | in progress (2/4) | — |
 | 3 Applications & approval | not started | — |
 | 4 Revenue | not started | — |
 | 5 Insight (M1 demo) | not started | — |
@@ -71,6 +72,7 @@
 - P1.3 / ADR-016: zone boundary derived from wards; all geography shipped is SAMPLE and badged; zone colours must keep white text ≥ 4.5:1 (sample Z2/Z4 darkened); scope ids validated via a registry (`iam` never imports `geo`); one Geography page with tabs; `iam_office` zone FKs by string reference; `geo_ward.admin_zone` nullable.
 - P1.4 / ADR-017: versions in effect are never edited (change from a date closes and opens); a version that started today is replaced from tomorrow; back-dating only super admin + reason; past calendar dates locked; four undecided fees seed inactive at 0; FORM from 2026-11-03.
 - P2.1 / ADR-007: persons are a city-wide master; NID lookup is POST; reveal needs a reason (10+ chars) and is audited; production refuses to start without `PII_ENCRYPTION_KEY`/`PII_HASH_PEPPER`; the e2e officer temporarily gets the `officer` role.
+- P2.2: no new permission codes (they existed); garage logic in `geo` with a string FK to person; vehicle ward scope = current primary garage's ward, zone-less vehicles only for ALL scope and creator; exclusion constraints as raw SQL; FULL-vs-DAY/NIGHT in the service under row locks.
 - ADR-018: Python 3.14 as the runtime: verified in P0.2 (all pins install and tests pass on 3.14.10).
 - P0.5 / ADR-029: no GitHub Actions in Phase 0; `make ci` is the single local gate (strict targets, coverage gates 80% backend / 60% frontend `src/shared`); workflows, Dependabot, PR template and badge are Phase 10 (P10.1). Total is now 41 sub-phases.
 - P0.4: provider `26.7.2-KC26.8.2` for Keycloak 26.8.2 (no re-pin); citizen flow = Username Form + `email-authenticator-no-enrollment`; `mfa-exempt-e2e` role (dev/test only); user-profile names optional; e2e uses host networking; backend tests force `--ds=config.settings.test`. See ADR-013 (amended).
@@ -80,6 +82,8 @@
 - Single branch `master`; published ports bind to `BIND_HOST` (default 127.0.0.1); realm import dir is `infra/keycloak/realm/`.
 
 ## Known gaps / follow-ups
+
+- P2.2: reviewer session pending; `operator` can create but not list vehicles; all seeded masters are SAMPLE; no ownership transfer (P3.5) or vehicle status transitions yet; the e2e leaves vehicles/persons/a closed garage per run in the dev DB.
 
 - P2.1: reviewer session mandatory and pending; no photo upload in the Add-person form (use a PHOTO document); `admin` role lacks `person.create/edit/verify_nid`; `shell.spec.ts` flaky; key-rotation command/runbook (P7.1); real NID service (P9.2); the dev `.env` PII keys were generated by me (back them up).
 
@@ -103,6 +107,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-20 | P2.2 | Planned (plan mode), built models/constraints/services/API/UI/e2e; verified Done-when on a scratch DB, `make ci` + e2e green; fixed Bangla duplicate message and ward-override rule; docs/tracking, committed |
 | 2026-11-20 | P2.1 | Planned (plan mode), built crypto/models/services/API/UI/e2e; found empty dev PII keys via e2e; verified Done-when on a scratch DB, `make ci` green; docs/ADR-007/tracking, committed |
 | 2026-11-20 | P1.4 | Planned, built versioning engine, fees, rule/fee/calendar services + APIs, Settings UI and e2e; verified Done-when on a scratch DB, `make ci` + e2e green; docs/ADR-017/tracking, committed, tagged `phase-1` |
 | 2026-11-20 | P1.3 | Planned (plan mode), built geo models/services/sample generator/seeds, scope-validation registry, API + public zones, Leaflet map and Settings → Geography, e2e; fixed toast/remount race and contrast rounding bug; verified, docs/tracking updated, committed |

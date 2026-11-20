@@ -202,6 +202,8 @@ Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid
 ### geo_charging_point, geo_parking_area
 `name_bn/en`, `ward_id`, `location Point`, `capacity`, `licence_no`, `licence_valid_to`, `operator_name`, `status`.
 
+
+**As built (P2.2):** `geo_garage`, `geo_charging_point` and `geo_parking_area` inherit `MasterModel` (`is_active`, audit columns) and add `is_sample` (the seeded demo rows); all three have a GiST-indexed `location` Point (SRID 4326, inside `GEO_DSCC_BBOX`) and a `ward_id` detected from the pin by `ward_for_point` (an override is audited with its reason); `geo_garage.owner_person_id` is a string FK to `person_person` (geo sits below person); `garage_no` comes from `numbering.garage_no()`. Migration `geo/0002_garage_charging_parking`.
 ## 6. `person` — owners and drivers
 
 ### person_person
@@ -270,7 +272,7 @@ Indexes: trigram GIN on `name_bn`, `name_en` (`person_name_bn_trgm`, `person_nam
 
 ### fleet_vehicle_ownership
 `vehicle_id`, `person_id`, `period daterange`, `acquired_by` (NEW/TRANSFER/INHERITANCE/MIGRATION), `application_id NULL`.
-`EXCLUDE USING gist (vehicle_id WITH =, period WITH &&)` → one owner at a time.
+`EXCLUDE USING gist (vehicle_id WITH =, period WITH &&)` → one owner at a time. **As built:** the constraints of §7 are raw SQL in `fleet/0003_period_exclusions` (reversible): `fleet_ownership_no_overlap`, `fleet_primary_garage_no_overlap` (WHERE is_primary), `fleet_assignment_vehicle_shift_no_overlap`, `fleet_assignment_driver_shift_no_overlap`. `period` is a half-open `daterange`; ending an assignment or a primary garage on the day it started leaves an empty range (the row is kept as history). `fleet_vehicle` also has CHECK capacity IN (2,4), `chassis_no_raw`/`motor_no_raw` (empty string when equal to the normalised value), nullable `op_zone_id` and `model_id`; `fleet_approvedmodel` and `fleet_manufacturer` carry `is_sample`; `fleet_vehiclephoto` has the partial unique index `fleet_photo_one_current_per_view`. Migrations `fleet/0001_fleet_models`, `0002_fleet_relations`.
 
 ### fleet_registration
 | Column | Type | Notes |
