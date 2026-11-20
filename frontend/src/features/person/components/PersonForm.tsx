@@ -1,0 +1,355 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import { Button } from '@/shared/components/ui/button'
+import { NidInput } from '@/shared/components/NidInput'
+import { ageOn } from '../lib/age'
+import { nidState } from '../lib/nid'
+import { formatDate, formatNumber, pickLang } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import type { PersonBody, PersonDetail } from '../types'
+
+const GENDERS = ['MALE', 'FEMALE', 'THIRD_GENDER']
+const MARITAL = ['SINGLE', 'MARRIED', 'WIDOWED', 'DIVORCED', 'SEPARATED']
+const EDUCATION = [
+  'NONE',
+  'PRIMARY',
+  'JSC',
+  'SSC',
+  'HSC',
+  'DIPLOMA',
+  'BACHELOR',
+  'MASTERS',
+  'OTHER',
+]
+
+interface Ward {
+  id: string
+  number: number
+  name_bn: string
+  name_en: string
+}
+
+export interface FormResult {
+  /** Create: every field. Edit: only what changed (a masked mobile is never sent back). */
+  body: Partial<PersonBody>
+  asOwner: boolean
+  asDriver: boolean
+  /** Only on edit, only when the user filled both. */
+  nid?: string
+  reason?: string
+}
+
+interface Props {
+  mode: 'create' | 'edit'
+  initial?: PersonDetail
+  submitting: boolean
+  error: string | null
+  onSubmit: (r: FormResult) => void
+  onCancel: () => void
+}
+
+const EMPTY: PersonBody = {
+  name_bn: '',
+  name_en: '',
+  father_name: '',
+  mother_name: '',
+  spouse_name: '',
+  date_of_birth: '',
+  gender: '',
+  mobile: '',
+  email: '',
+  occupation: '',
+  education: 'NONE',
+  marital_status: '',
+  dependants_count: null,
+  present_address: '',
+  permanent_address: '',
+  present_ward: null,
+}
+
+function fromDetail(p: PersonDetail): PersonBody {
+  return {
+    name_bn: p.name_bn,
+    name_en: p.name_en,
+    father_name: p.father_name,
+    mother_name: p.mother_name,
+    spouse_name: p.spouse_name,
+    date_of_birth: p.date_of_birth,
+    gender: p.gender,
+    // an edit starts from what the viewer is allowed to see: a masked mobile is never sent back
+    mobile: p.mobile.includes('•') ? '' : p.mobile,
+    email: p.email,
+    occupation: p.occupation,
+    education: p.education,
+    marital_status: p.marital_status,
+    dependants_count: p.dependants_count,
+    present_address: p.present_address,
+    permanent_address: p.permanent_address,
+    present_ward: p.present_ward,
+  }
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+      <legend className="px-1 text-sm font-semibold">{title}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
+/** Schedule I fields for a person (docs/GLOSSARY.md). Used by "Add person" and "Edit". */
+export function PersonForm({ mode, initial, submitting, error, onSubmit, onCancel }: Props) {
+  const { t } = useTranslation('person')
+  const lang = useLang()
+  const [body, setBody] = useState<PersonBody>(initial ? fromDetail(initial) : EMPTY)
+  const [asOwner, setAsOwner] = useState(false)
+  const [asDriver, setAsDriver] = useState(false)
+  const [same, setSame] = useState(false)
+  const [newNid, setNewNid] = useState('')
+  const [reason, setReason] = useState('')
+  const [missing, setMissing] = useState<Set<string>>(new Set())
+
+  // wards are optional context: a user without map/settings access simply does not get the select
+  const wards = useQuery({
+    queryKey: ['geo', 'wards', 'select'],
+    queryFn: () => apiFetch<Ward[]>('/geo/wards/'),
+    retry: false,
+    staleTime: 5 * 60_000,
+  })
+
+  const set = <K extends keyof PersonBody>(key: K, value: PersonBody[K]) =>
+    setBody((b) => ({ ...b, [key]: value }))
+  const age = ageOn(body.date_of_birth)
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const required: Array<keyof PersonBody> = ['name_bn', 'date_of_birth', 'gender']
+    const lacking = new Set(required.filter((k) => !body[k]))
+    setMissing(lacking)
+    if (lacking.size > 0) return
+    const full: PersonBody = {
+      ...body,
+      permanent_address: same ? body.present_address : body.permanent_address,
+    }
+    let out: Partial<PersonBody> = full
+    if (mode === 'edit' && initial) {
+      const before = fromDetail(initial)
+      out = Object.fromEntries(
+        (Object.keys(full) as Array<keyof PersonBody>)
+          .filter((k) => full[k] !== before[k])
+          .map((k) => [k, full[k]]),
+      ) as Partial<PersonBody>
+    }
+    const result: FormResult = { body: out, asOwner, asDriver }
+    const corrected = nidState(newNid)
+    if (mode === 'edit' && corrected.state === 'valid') {
+      result.nid = corrected.digits
+      result.reason = reason.trim()
+    }
+    onSubmit(result)
+  }
+
+  const req = (key: keyof PersonBody) => (missing.has(key) ? t('form.required') : undefined)
+  const text = (key: keyof PersonBody, label: string, extra: Record<string, unknown> = {}) => (
+    <TextField
+      label={label}
+      value={String(body[key] ?? '')}
+      onChange={(e) => set(key, e.target.value as never)}
+      error={req(key)}
+      {...extra}
+    />
+  )
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-4">
+      <Section title={t('form.identity')}>
+        {text('name_bn', t('form.nameBn'))}
+        {text('name_en', t('form.nameEn'))}
+        {text('father_name', t('form.father'))}
+        {text('mother_name', t('form.mother'))}
+        {text('spouse_name', t('form.spouse'))}
+        <div className="grid gap-1">
+          <TextField
+            label={t('form.dob')}
+            type="date"
+            value={body.date_of_birth}
+            onChange={(e) => set('date_of_birth', e.target.value)}
+            error={req('date_of_birth')}
+          />
+          {age !== null ? (
+            <p className="m-0 text-[12.5px] text-muted">
+              {t('form.age', { years: formatNumber(age, lang) })}
+              {body.date_of_birth ? ` · ${formatDate(body.date_of_birth, lang)}` : ''}
+            </p>
+          ) : null}
+        </div>
+        <Field label={t('form.gender')} error={req('gender')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={body.gender}
+              onChange={(e) => set('gender', e.target.value)}
+            >
+              <option value="">—</option>
+              {GENDERS.map((g) => (
+                <option key={g} value={g}>
+                  {t(`gender.${g}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label={t('form.marital')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={body.marital_status}
+              onChange={(e) => set('marital_status', e.target.value)}
+            >
+              <option value="">—</option>
+              {MARITAL.map((m) => (
+                <option key={m} value={m}>
+                  {t(`marital.${m}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <TextField
+          label={t('form.dependants')}
+          type="number"
+          min={0}
+          max={60}
+          value={body.dependants_count ?? ''}
+          onChange={(e) =>
+            set('dependants_count', e.target.value === '' ? null : Number(e.target.value))
+          }
+        />
+        <Field label={t('form.education')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={body.education}
+              onChange={(e) => set('education', e.target.value)}
+            >
+              {EDUCATION.map((o) => (
+                <option key={o} value={o}>
+                  {t(`education.${o}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {text('occupation', t('form.occupation'))}
+      </Section>
+
+      <Section title={t('form.contact')}>
+        {text('mobile', t('form.mobile'), { inputMode: 'tel', dir: 'ltr' })}
+        {text('email', t('form.email'), { type: 'email', dir: 'ltr' })}
+      </Section>
+
+      <Section title={t('form.address')}>
+        <Field label={t('form.presentAddress')} className="sm:col-span-2">
+          {(id) => (
+            <textarea
+              id={id}
+              rows={2}
+              className="w-full rounded-md border border-line bg-surface p-2 text-ink"
+              value={body.present_address}
+              onChange={(e) => set('present_address', e.target.value)}
+            />
+          )}
+        </Field>
+        <label className="flex min-h-11 items-center gap-2 sm:col-span-2">
+          <input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} />
+          {t('form.sameAddress')}
+        </label>
+        {same ? null : (
+          <Field label={t('form.permanentAddress')} className="sm:col-span-2">
+            {(id) => (
+              <textarea
+                id={id}
+                rows={2}
+                className="w-full rounded-md border border-line bg-surface p-2 text-ink"
+                value={body.permanent_address}
+                onChange={(e) => set('permanent_address', e.target.value)}
+              />
+            )}
+          </Field>
+        )}
+        {wards.data && wards.data.length > 0 ? (
+          <Field label={t('form.ward')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={body.present_ward ?? ''}
+                onChange={(e) => set('present_ward', e.target.value || null)}
+              >
+                <option value="">{t('form.noWard')}</option>
+                {wards.data.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {t('list.ward', { n: formatNumber(w.number, lang) })} ·{' '}
+                    {pickLang(w as unknown as Record<string, unknown>, 'name', lang)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        ) : null}
+      </Section>
+
+      {mode === 'create' ? (
+        <Section title={t('form.roles')}>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={asOwner}
+              onChange={(e) => setAsOwner(e.target.checked)}
+            />
+            {t('form.asOwner')}
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={asDriver}
+              onChange={(e) => setAsDriver(e.target.checked)}
+            />
+            {t('form.asDriver')}
+          </label>
+        </Section>
+      ) : (
+        <Section title={t('form.changeNid')}>
+          <NidInput label={t('form.newNid')} value={newNid} onValueChange={setNewNid} />
+          <TextField
+            label={t('form.changeReason')}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required={newNid !== ''}
+          />
+        </Section>
+      )}
+
+      {error ? (
+        <p role="alert" className="m-0 text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={submitting}>
+          {submitting ? t('form.saving') : t('form.save')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('form.cancel')}
+        </Button>
+      </div>
+    </form>
+  )
+}

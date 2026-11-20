@@ -5,6 +5,8 @@ export interface ApiErrorBody {
   message_bn?: string
   message_en?: string
   errors?: Record<string, unknown>
+  /** Extra machine-readable details (e.g. the existing person on a 409). */
+  data?: Record<string, unknown>
   request_id?: string
 }
 
@@ -15,6 +17,7 @@ export class ApiError extends Error {
   readonly messageBn: string
   readonly messageEn: string
   readonly errors: Record<string, unknown> | undefined
+  readonly data: Record<string, unknown> | undefined
   readonly requestId: string | undefined
 
   constructor(init: {
@@ -24,6 +27,7 @@ export class ApiError extends Error {
     messageBn: string
     messageEn: string
     errors?: Record<string, unknown> | undefined
+    data?: Record<string, unknown> | undefined
     requestId?: string | undefined
   }) {
     super(init.messageEn || init.code)
@@ -34,6 +38,7 @@ export class ApiError extends Error {
     this.messageBn = init.messageBn
     this.messageEn = init.messageEn
     this.errors = init.errors
+    this.data = init.data
     this.requestId = init.requestId
   }
 }
@@ -55,6 +60,7 @@ export function apiErrorFromBody(
     messageBn: body?.message_bn ?? '',
     messageEn: body?.message_en ?? fallback.statusText ?? '',
     errors: body?.errors,
+    data: body?.data,
     requestId: body?.request_id ?? fallback.requestId,
   })
 }

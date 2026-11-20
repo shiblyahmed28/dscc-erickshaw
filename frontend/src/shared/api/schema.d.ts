@@ -984,6 +984,215 @@ export interface paths {
         patch: operations["iam_users_roles_partial_update"];
         trace?: never;
     };
+    "/api/v1/person/drivers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile). */
+        get: operations["person_drivers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/drivers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile). */
+        put: operations["person_drivers_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description ``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile). */
+        patch: operations["person_drivers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/person/owners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /person/owners/``: persons with an owner profile. */
+        get: operations["person_owners_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        get: operations["person_persons_list"];
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        get: operations["person_persons_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        patch: operations["person_persons_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        get: operations["person_persons_documents_list"];
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/documents/{doc_id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_documents_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/profiles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_profiles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/reveal-nid/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_reveal_nid_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/training/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        get: operations["person_persons_training_list"];
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_training_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/verify-nid/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_verify_nid_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/lookup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
+        post: operations["person_persons_lookup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/citizen-signup/": {
         parameters: {
             query?: never;
@@ -1129,6 +1338,20 @@ export interface components {
             readonly after: unknown;
             readonly user_agent: string;
         };
+        /** @enum {unknown} */
+        BlankEnum: "";
+        /**
+         * @description * `A+` - A+
+         *     * `A-` - A-
+         *     * `B+` - B+
+         *     * `B-` - B-
+         *     * `AB+` - AB+
+         *     * `AB-` - AB-
+         *     * `O+` - O+
+         *     * `O-` - O-
+         * @enum {string}
+         */
+        BloodGroupEnum: "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
         /**
          * @description * `OFFICIAL` - Official
          *     * `OSM` - OpenStreetMap
@@ -1152,6 +1375,14 @@ export interface components {
             /** @default  */
             reason: string;
         };
+        /**
+         * @description * `NOT_ISSUED` - Not issued
+         *     * `ACTIVE` - Active
+         *     * `LOST` - Lost
+         *     * `REVOKED` - Revoked
+         * @enum {string}
+         */
+        CardStatusEnum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
         CitizenSignup: {
             /** Format: email */
             email: string;
@@ -1176,6 +1407,119 @@ export interface components {
         Disable: {
             reason: string;
         };
+        /**
+         * @description * `NID_COPY` - NID copy
+         *     * `PHOTO` - Photo
+         *     * `TRAINING_CERT` - Training certificate
+         *     * `MEDICAL` - Medical certificate
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        DocTypeEnum: "NID_COPY" | "PHOTO" | "TRAINING_CERT" | "MEDICAL" | "OTHER";
+        Document: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly doc_type: components["schemas"]["DocTypeEnum"];
+            /** Format: uuid */
+            readonly file: string;
+            readonly original_name: string;
+            readonly status: components["schemas"]["DocumentStatusEnum"];
+            /** Format: date-time */
+            readonly verified_at: string | null;
+            readonly remarks: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        DocumentCreate: {
+            doc_type: components["schemas"]["DocTypeEnum"];
+            /** Format: uuid */
+            file_id: string;
+        };
+        /**
+         * @description * `PENDING` - Pending
+         *     * `VERIFIED` - Verified
+         *     * `REJECTED` - Rejected
+         * @enum {string}
+         */
+        DocumentStatusEnum: "PENDING" | "VERIFIED" | "REJECTED";
+        DocumentVerify: {
+            status: components["schemas"]["DocumentVerifyStatusEnum"];
+            remarks?: string;
+        };
+        /**
+         * @description * `VERIFIED` - VERIFIED
+         *     * `REJECTED` - REJECTED
+         * @enum {string}
+         */
+        DocumentVerifyStatusEnum: "VERIFIED" | "REJECTED";
+        DriverList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly nid_masked: string;
+            readonly mobile: string;
+            readonly owner_no: string | null;
+            readonly driver_no: string | null;
+            readonly is_owner: boolean;
+            readonly is_driver: boolean;
+            /** Format: uuid */
+            readonly present_ward: string | null;
+            readonly present_ward_number: number | null;
+            readonly nid_verify_status: components["schemas"]["NidVerifyStatusEnum"];
+            /** @default  */
+            blood_group: string;
+            /** @default  */
+            training_status: string;
+            /** Format: date */
+            brta_licence_expiry?: string;
+            /** @default  */
+            card_status: string;
+        };
+        DriverProfile: {
+            readonly driver_no: string;
+            readonly blood_group: components["schemas"]["BloodGroupEnum"];
+            readonly brta_licence_no: string;
+            /** Format: date */
+            readonly brta_licence_expiry: string | null;
+            readonly training_status: components["schemas"]["DriverProfileTrainingStatusEnum"];
+            readonly card_no: string | null;
+            readonly card_status: components["schemas"]["CardStatusEnum"];
+        };
+        /**
+         * @description * `NONE` - কিছু না
+         *     * `ENROLLED` - Enrolled
+         *     * `COMPLETED` - Completed
+         * @enum {string}
+         */
+        DriverProfileTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
+        DriverProfileWrite: {
+            blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
+            brta_licence_no?: string;
+            /** Format: date */
+            brta_licence_expiry?: string | null;
+            training_status?: components["schemas"]["DriverProfileWriteTrainingStatusEnum"];
+        };
+        /**
+         * @description * `NONE` - None
+         *     * `ENROLLED` - Enrolled
+         *     * `COMPLETED` - Completed
+         * @enum {string}
+         */
+        DriverProfileWriteTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
+        /**
+         * @description * `NONE` - কিছু না
+         *     * `PRIMARY` - Primary
+         *     * `JSC` - JSC
+         *     * `SSC` - SSC
+         *     * `HSC` - HSC
+         *     * `DIPLOMA` - Diploma
+         *     * `BACHELOR` - Bachelor
+         *     * `MASTERS` - Masters
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        EducationEnum: "NONE" | "PRIMARY" | "JSC" | "SSC" | "HSC" | "DIPLOMA" | "BACHELOR" | "MASTERS" | "OTHER";
         FeeChange: {
             amount: unknown;
             /** Format: date */
@@ -1219,6 +1563,13 @@ export interface components {
             purpose: components["schemas"]["PurposeEnum"];
         };
         /**
+         * @description * `MALE` - Male
+         *     * `FEMALE` - Female
+         *     * `THIRD_GENDER` - Third gender
+         * @enum {string}
+         */
+        GenderEnum: "MALE" | "FEMALE" | "THIRD_GENDER";
+        /**
          * @description * `SCHOOL` - School
          *     * `HOSPITAL` - Hospital
          *     * `WORSHIP` - Place of worship
@@ -1236,6 +1587,15 @@ export interface components {
             readonly ip: string | null;
             readonly user_agent: string;
         };
+        /**
+         * @description * `SINGLE` - Single
+         *     * `MARRIED` - Married
+         *     * `WIDOWED` - Widowed
+         *     * `DIVORCED` - Divorced
+         *     * `SEPARATED` - Separated
+         * @enum {string}
+         */
+        MaritalStatusEnum: "SINGLE" | "MARRIED" | "WIDOWED" | "DIVORCED" | "SEPARATED";
         Me: {
             /** Format: uuid */
             readonly id: string;
@@ -1257,6 +1617,17 @@ export interface components {
          * @enum {string}
          */
         ModeEnum: "temporary" | "email_link";
+        NidLookup: {
+            nid: string;
+        };
+        /**
+         * @description * `UNVERIFIED` - Unverified
+         *     * `MANUAL_VERIFIED` - Verified manually
+         *     * `API_VERIFIED` - Verified by the NID service
+         *     * `FAILED` - Verification failed
+         * @enum {string}
+         */
+        NidVerifyStatusEnum: "UNVERIFIED" | "MANUAL_VERIFIED" | "API_VERIFIED" | "FAILED";
         Office: {
             /** Format: uuid */
             readonly id: string;
@@ -1343,6 +1714,11 @@ export interface components {
             effective_to?: string | null;
             is_active?: boolean;
         };
+        OwnerProfile: {
+            readonly owner_no: string;
+            readonly declared_regs_other_cc: number;
+            readonly over_limit_flag: boolean;
+        };
         PaginatedAuditLogList: {
             /** @example 123 */
             count: number;
@@ -1358,6 +1734,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["AuditLog"][];
         };
+        PaginatedDriverListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["DriverList"][];
+        };
         PaginatedLoginEventList: {
             /** @example 123 */
             count: number;
@@ -1372,6 +1763,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["LoginEvent"][];
+        };
+        PaginatedPersonListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PersonList"][];
         };
         PaginatedUserAdminList: {
             /** @example 123 */
@@ -1407,6 +1813,13 @@ export interface components {
             valid_from?: string | null;
             /** Format: date */
             valid_to?: string | null;
+        };
+        PatchedDriverProfileWrite: {
+            blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
+            brta_licence_no?: string;
+            /** Format: date */
+            brta_licence_expiry?: string | null;
+            training_status?: components["schemas"]["DriverProfileWriteTrainingStatusEnum"];
         };
         PatchedFeeEdit: {
             amount?: unknown;
@@ -1446,6 +1859,29 @@ export interface components {
             effective_to?: string | null;
             is_active?: boolean;
         };
+        /** @description Fields shared by create and update (all optional on update). */
+        PatchedPersonUpdate: {
+            name_bn?: string;
+            name_en?: string;
+            father_name?: string;
+            mother_name?: string;
+            spouse_name?: string;
+            /** Format: date */
+            date_of_birth?: string;
+            gender?: components["schemas"]["GenderEnum"];
+            mobile?: string;
+            email?: string;
+            occupation?: string;
+            education?: components["schemas"]["EducationEnum"];
+            marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
+            dependants_count?: number | null;
+            present_address?: string;
+            permanent_address?: string;
+            /** Format: uuid */
+            present_ward?: string | null;
+            nid?: string;
+            reason?: string;
+        };
         PatchedPreferences: {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
             preferred_theme?: components["schemas"]["PreferredThemeEnum"];
@@ -1480,7 +1916,7 @@ export interface components {
             readonly code?: string;
             readonly name_bn?: string;
             readonly name_en?: string;
-            readonly status?: components["schemas"]["StatusEnum"];
+            readonly status?: components["schemas"]["Status565Enum"];
             readonly approval_ref?: string;
             /** Format: date */
             readonly valid_from?: string | null;
@@ -1544,6 +1980,85 @@ export interface components {
          * @enum {string}
          */
         PermissionKindEnum: "PAGE" | "ACTION" | "FIELD" | "REPORT";
+        /** @description Fields shared by create and update (all optional on update). */
+        PersonCreate: {
+            name_bn: string;
+            name_en?: string;
+            father_name?: string;
+            mother_name?: string;
+            spouse_name?: string;
+            /** Format: date */
+            date_of_birth: string;
+            gender: components["schemas"]["GenderEnum"];
+            mobile?: string;
+            email?: string;
+            occupation?: string;
+            education?: components["schemas"]["EducationEnum"];
+            marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
+            dependants_count?: number | null;
+            present_address?: string;
+            permanent_address?: string;
+            /** Format: uuid */
+            present_ward?: string | null;
+            nid: string;
+            /** @default false */
+            as_owner: boolean;
+            /** @default false */
+            as_driver: boolean;
+        };
+        PersonDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly nid_masked: string;
+            readonly mobile: string;
+            readonly owner_no: string | null;
+            readonly driver_no: string | null;
+            readonly is_owner: boolean;
+            readonly is_driver: boolean;
+            /** Format: uuid */
+            readonly present_ward: string | null;
+            readonly present_ward_number: number | null;
+            readonly nid_verify_status: components["schemas"]["NidVerifyStatusEnum"];
+            readonly father_name: string;
+            readonly mother_name: string;
+            readonly spouse_name: string;
+            /** Format: date */
+            readonly date_of_birth: string;
+            readonly gender: components["schemas"]["GenderEnum"];
+            /** Format: email */
+            readonly email: string;
+            readonly occupation: string;
+            readonly education: components["schemas"]["EducationEnum"];
+            readonly marital_status: components["schemas"]["MaritalStatusEnum"];
+            readonly dependants_count: number | null;
+            readonly present_address: string;
+            readonly permanent_address: string;
+            /** Format: uuid */
+            readonly photo_file: string | null;
+            /** Format: date-time */
+            readonly nid_verified_at: string | null;
+            readonly owner_profile: components["schemas"]["OwnerProfile"];
+            readonly driver_profile: components["schemas"]["DriverProfile"];
+            readonly nid_verify_mode: string;
+        };
+        PersonList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly nid_masked: string;
+            readonly mobile: string;
+            readonly owner_no: string | null;
+            readonly driver_no: string | null;
+            readonly is_owner: boolean;
+            readonly is_driver: boolean;
+            /** Format: uuid */
+            readonly present_ward: string | null;
+            readonly present_ward_number: number | null;
+            readonly nid_verify_status: components["schemas"]["NidVerifyStatusEnum"];
+        };
         /**
          * @description * `BN` - Bangla
          *     * `EN` - ইংলিশ
@@ -1557,6 +2072,12 @@ export interface components {
          * @enum {string}
          */
         PreferredThemeEnum: "DSCC" | "LIGHT" | "DARK";
+        Profiles: {
+            /** @default false */
+            owner: boolean;
+            /** @default false */
+            driver: boolean;
+        };
         PublicZone: {
             readonly code: string;
             readonly area_code_bn: string;
@@ -1634,6 +2155,9 @@ export interface components {
          * @enum {string}
          */
         ResultEnum: "SUCCESS" | "FAILURE" | "LOCKED" | "MFA_FAILED";
+        Reveal: {
+            reason: string;
+        };
         Role: {
             /** Format: uuid */
             readonly id: string;
@@ -1691,7 +2215,7 @@ export interface components {
             readonly code: string;
             readonly name_bn: string;
             readonly name_en: string;
-            readonly status: components["schemas"]["StatusEnum"];
+            readonly status: components["schemas"]["Status565Enum"];
             readonly approval_ref: string;
             /** Format: date */
             readonly valid_from: string | null;
@@ -1708,7 +2232,7 @@ export interface components {
             readonly code: string;
             readonly name_bn: string;
             readonly name_en: string;
-            readonly status: components["schemas"]["StatusEnum"];
+            readonly status: components["schemas"]["Status565Enum"];
             readonly approval_ref: string;
             /** Format: date */
             readonly valid_from: string | null;
@@ -1785,7 +2309,27 @@ export interface components {
          *     * `SUSPENDED` - Suspended
          * @enum {string}
          */
-        StatusEnum: "DRAFT" | "APPROVED" | "SUSPENDED";
+        Status565Enum: "DRAFT" | "APPROVED" | "SUSPENDED";
+        Training: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly provider: string;
+            readonly course: string;
+            /** Format: date */
+            readonly completed_on: string;
+            readonly certificate_no: string;
+            /** Format: uuid */
+            readonly file: string | null;
+        };
+        TrainingCreate: {
+            provider: string;
+            course: string;
+            /** Format: date */
+            completed_on: string;
+            certificate_no?: string;
+            /** Format: uuid */
+            file_id?: string | null;
+        };
         UserAdmin: {
             /** Format: uuid */
             readonly id: string;
@@ -4144,6 +4688,465 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Assignment"];
+                };
+            };
+        };
+    };
+    person_drivers_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDriverListList"];
+                };
+            };
+        };
+    };
+    person_drivers_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DriverProfileWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["DriverProfileWrite"];
+                "multipart/form-data": components["schemas"]["DriverProfileWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverList"];
+                };
+            };
+        };
+    };
+    person_drivers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDriverProfileWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDriverProfileWrite"];
+                "multipart/form-data": components["schemas"]["PatchedDriverProfileWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverList"];
+                };
+            };
+        };
+    };
+    person_owners_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPersonListList"];
+                };
+            };
+        };
+    };
+    person_persons_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPersonListList"];
+                };
+            };
+        };
+    };
+    person_persons_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PersonCreate"];
+                "multipart/form-data": components["schemas"]["PersonCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+        };
+    };
+    person_persons_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+        };
+    };
+    person_persons_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPersonUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPersonUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedPersonUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+        };
+    };
+    person_persons_documents_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"][];
+                };
+            };
+        };
+    };
+    person_persons_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentCreate"];
+                "multipart/form-data": components["schemas"]["DocumentCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+        };
+    };
+    person_persons_documents_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentVerify"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentVerify"];
+                "multipart/form-data": components["schemas"]["DocumentVerify"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+        };
+    };
+    person_persons_profiles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Profiles"];
+                "application/x-www-form-urlencoded": components["schemas"]["Profiles"];
+                "multipart/form-data": components["schemas"]["Profiles"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+        };
+    };
+    person_persons_reveal_nid_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reveal"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reveal"];
+                "multipart/form-data": components["schemas"]["Reveal"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    person_persons_training_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Training"][];
+                };
+            };
+        };
+    };
+    person_persons_training_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrainingCreate"];
+                "multipart/form-data": components["schemas"]["TrainingCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Training"];
+                };
+            };
+        };
+    };
+    person_persons_verify_nid_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+        };
+    };
+    person_persons_lookup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NidLookup"];
+                "application/x-www-form-urlencoded": components["schemas"]["NidLookup"];
+                "multipart/form-data": components["schemas"]["NidLookup"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
                 };
             };
         };

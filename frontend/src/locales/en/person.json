@@ -1,0 +1,199 @@
+{
+  "nid": {
+    "label": "NID number",
+    "hint": "{{count}} digits typed. A valid NID has {{a}}, {{b}} or {{c}} digits (Bangla digits are fine).",
+    "valid": "{{count}} digits: format accepted.",
+    "invalid": "Enter a valid NID: 10, 13 or 17 digits.",
+    "masked": "NID number (masked)",
+    "reveal": "Show",
+    "hide": "Hide",
+    "revealTitle": "View the full NID",
+    "revealDescription": "The full number is shown for {{seconds}} seconds. Every view is recorded in the audit log with your name and reason.",
+    "revealReason": "Reason (at least 10 characters)",
+    "revealReasonShort": "Write a reason of at least 10 characters.",
+    "revealConfirm": "Show the NID",
+    "shownFor": "Shown for {{seconds}} more seconds"
+  },
+  "owners": {
+    "title": "Owner profiles",
+    "subtitle": "People who own, or can own, e-rickshaws."
+  },
+  "drivers": {
+    "title": "Driver profiles",
+    "subtitle": "People who drive e-rickshaws."
+  },
+  "list": {
+    "search": "Search name, owner no., driver no., mobile or last 4 NID digits",
+    "status": "NID check",
+    "allStatuses": "All",
+    "add": "Add person",
+    "columns": {
+      "name": "Name",
+      "number": "Number",
+      "nid": "NID",
+      "mobile": "Mobile",
+      "ward": "Ward",
+      "status": "NID check",
+      "training": "Training",
+      "card": "Card"
+    },
+    "ward": "Ward {{n}}",
+    "searchButton": "Search"
+  },
+  "status": {
+    "UNVERIFIED": "Not verified",
+    "MANUAL_VERIFIED": "Verified manually",
+    "API_VERIFIED": "Verified by NID service",
+    "FAILED": "Check failed"
+  },
+  "training": {
+    "NONE": "None",
+    "ENROLLED": "Enrolled",
+    "COMPLETED": "Completed"
+  },
+  "card": {
+    "NOT_ISSUED": "Not issued",
+    "ACTIVE": "Active",
+    "LOST": "Lost",
+    "REVOKED": "Revoked"
+  },
+  "role": {
+    "owner": "Owner",
+    "driver": "Driver"
+  },
+  "new": {
+    "title": "Add a person",
+    "subtitle": "Start with the NID: one person is one record, whether owner, driver or both.",
+    "check": "Check NID",
+    "checking": "Checking…",
+    "exists": "This NID is already registered",
+    "openExisting": "Open existing record",
+    "notFound": "No record with this NID. Fill in the details below.",
+    "nidNote": "The NID is saved encrypted and shown masked."
+  },
+  "form": {
+    "identity": "Identity",
+    "contact": "Contact",
+    "address": "Address",
+    "roles": "Roles",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English, block letters)",
+    "father": "Father's name",
+    "mother": "Mother's name",
+    "spouse": "Spouse's name",
+    "dob": "Date of birth",
+    "age": "Age: {{years}} years",
+    "gender": "Gender",
+    "mobile": "Mobile number",
+    "email": "Email",
+    "occupation": "Occupation",
+    "education": "Education",
+    "marital": "Marital status",
+    "dependants": "Number of dependants",
+    "presentAddress": "Present address",
+    "permanentAddress": "Permanent address",
+    "sameAddress": "Permanent address is the same as the present address",
+    "ward": "Present ward",
+    "noWard": "Not selected",
+    "asOwner": "This person is an owner",
+    "asDriver": "This person is a driver",
+    "save": "Save person",
+    "saving": "Saving…",
+    "created": "Person saved",
+    "updated": "Person updated",
+    "required": "This field is required.",
+    "changeNid": "Correct the NID",
+    "newNid": "New NID number",
+    "changeReason": "Reason for the change",
+    "cancel": "Cancel"
+  },
+  "gender": {
+    "MALE": "Male",
+    "FEMALE": "Female",
+    "THIRD_GENDER": "Third gender"
+  },
+  "marital": {
+    "SINGLE": "Single",
+    "MARRIED": "Married",
+    "WIDOWED": "Widowed",
+    "DIVORCED": "Divorced",
+    "SEPARATED": "Separated"
+  },
+  "education": {
+    "NONE": "None",
+    "PRIMARY": "Primary",
+    "JSC": "JSC",
+    "SSC": "SSC",
+    "HSC": "HSC",
+    "DIPLOMA": "Diploma",
+    "BACHELOR": "Bachelor",
+    "MASTERS": "Masters",
+    "OTHER": "Other"
+  },
+  "detail": {
+    "back": "Back to the list",
+    "edit": "Edit",
+    "dob": "Date of birth",
+    "mobile": "Mobile",
+    "email": "Email",
+    "father": "Father",
+    "mother": "Mother",
+    "spouse": "Spouse",
+    "address": "Present address",
+    "occupation": "Occupation",
+    "verifyNid": "Verify NID",
+    "verified": "NID check recorded",
+    "verifyOff": "NID verification is switched off.",
+    "makeOwner": "Register as owner",
+    "makeDriver": "Register as driver",
+    "profileSaved": "Profile created",
+    "notFound": "Person not found.",
+    "tabs": {
+      "documents": "Documents",
+      "training": "Training",
+      "driver": "Driver details"
+    },
+    "title": "Person profile"
+  },
+  "documents": {
+    "title": "Documents",
+    "type": "Document type",
+    "upload": "Upload a document",
+    "empty": "No documents yet.",
+    "verify": "Mark verified",
+    "reject": "Reject",
+    "saved": "Document saved",
+    "types": {
+      "NID_COPY": "NID copy",
+      "PHOTO": "Photo",
+      "TRAINING_CERT": "Training certificate",
+      "MEDICAL": "Medical certificate",
+      "OTHER": "Other"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "VERIFIED": "Verified",
+      "REJECTED": "Rejected"
+    },
+    "manualNote": "Manual NID verification needs an NID copy that is marked verified."
+  },
+  "trainingTab": {
+    "provider": "Provider",
+    "course": "Course",
+    "completedOn": "Completed on",
+    "certificate": "Certificate no.",
+    "add": "Add training record",
+    "empty": "No training records yet.",
+    "saved": "Training record saved"
+  },
+  "driver": {
+    "number": "Driver number",
+    "blood": "Blood group",
+    "licence": "BRTA licence no.",
+    "licenceExpiry": "Licence expiry",
+    "training": "Training status",
+    "card": "Card status",
+    "save": "Save driver details",
+    "saved": "Driver details saved"
+  }
+}

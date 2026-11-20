@@ -19,6 +19,11 @@ const FeesPage = lazy(() => import('@/features/settings/pages/FeesPage'))
 const CalendarPage = lazy(() => import('@/features/settings/pages/CalendarPage'))
 const GeographyPage = lazy(() => import('@/features/geo/pages/GeographyPage'))
 const OfficesPage = lazy(() => import('@/features/offices/pages/OfficesPage'))
+const OwnersPage = lazy(() => import('@/features/owners/pages/OwnersPage'))
+const DriversPage = lazy(() => import('@/features/drivers/pages/DriversPage'))
+const PersonCreatePage = lazy(() => import('@/features/person/pages/PersonCreatePage'))
+const PersonDetailPage = lazy(() => import('@/features/person/pages/PersonDetailPage'))
+const PersonEditPage = lazy(() => import('@/features/person/pages/PersonEditPage'))
 const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 
@@ -34,7 +39,12 @@ const placeholderRoutes: RouteObject[] = ALL_MENU_ITEMS.filter(
   handle: { titleKey: `nav:item.${i.key}` },
 }))
 
-function guarded(path: string, perm: string, element: ReactNode, titleKey: string): RouteObject {
+function guarded(
+  path: string,
+  perm: string | string[],
+  element: ReactNode,
+  titleKey: string,
+): RouteObject {
   return {
     path,
     element: <RequirePermission perm={perm}>{element}</RequirePermission>,
@@ -61,6 +71,17 @@ export const routes: RouteObject[] = [
       guarded('settings/calendar', 'page.settings', <CalendarPage />, 'settings:calendar.title'),
       guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
+      guarded('owners', 'page.owners', <OwnersPage />, 'nav:item.owners'),
+      guarded('drivers', 'page.drivers', <DriversPage />, 'nav:item.drivers'),
+      // /persons/new before /persons/:id so "new" is never read as an id
+      guarded('persons/new', 'person.create', <PersonCreatePage />, 'person:new.title'),
+      guarded(
+        'persons/:id',
+        ['page.owners', 'page.drivers'],
+        <PersonDetailPage />,
+        'person:detail.title',
+      ),
+      guarded('persons/:id/edit', 'person.edit', <PersonEditPage />, 'person:detail.edit'),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),

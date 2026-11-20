@@ -6,10 +6,17 @@ import { ForbiddenPage } from '@/shared/pages/ErrorPages'
 import { useAccess } from './useAccess'
 
 /** Route guard: the 403 page unless the user holds the permission. */
-export function RequirePermission({ perm, children }: { perm: string; children: ReactNode }) {
+export function RequirePermission({
+  perm,
+  children,
+}: {
+  /** One code, or several of which any one is enough. */
+  perm: string | string[]
+  children: ReactNode
+}) {
   const access = useAccess()
   const { t } = useTranslation('common')
-  if (access.has(perm)) return <>{children}</>
+  if (access.hasAny(...(Array.isArray(perm) ? perm : [perm]))) return <>{children}</>
   if (access.isError) return <ErrorState message={t('state.error')} />
   if (!access.ready) return <LoadingState />
   return <ForbiddenPage />

@@ -93,8 +93,16 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: UserSquare,
         permission: 'page.owners',
         phase: 'P2.1',
+        ready: true,
       },
-      { key: 'drivers', path: '/drivers', icon: Users, permission: 'page.drivers', phase: 'P2.1' },
+      {
+        key: 'drivers',
+        path: '/drivers',
+        icon: Users,
+        permission: 'page.drivers',
+        phase: 'P2.1',
+        ready: true,
+      },
       {
         key: 'garages',
         path: '/garages',
