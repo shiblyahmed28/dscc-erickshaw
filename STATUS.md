@@ -11,7 +11,7 @@
 | In progress | — |
 | **Next sub-phase** | P2.2 — Vehicles & garages (`docs/prompts/P2.2-vehicles-garages.md`) |
 | Progress | 10 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 1 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
+| Git | branch `master` (only branch) · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 568 tests at 97.4% (≥ 80% gate), frontend 227 tests with `src/shared` ≥ 60%, build; e2e 23/24, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P2.1 | Person registry | 2026-11-20 | see `git log` (Refs: P2.1) | self-checked: `make ci` green, 568+227 tests, e2e 23/24 (incl. `person.spec.ts`; `shell.spec.ts` flake pre-exists), migrations reversible, Done-when 1–7 shown; **reviewer session mandatory (PII), pending** | NID AES-256-GCM + HMAC + last4, owner/driver profiles with numbers, POST lookup, audited reveal, verify modes, Owners/Drivers/person UI; ADR-007 updated |
+| P2.1 | Person registry | 2026-11-20 | `94ddf81` `57ce36c` `2c68810` | self-checked: `make ci` green, 568+227 tests, e2e 23/24 (incl. `person.spec.ts`; `shell.spec.ts` flake pre-exists), migrations reversible, Done-when 1–7 shown; **reviewer session mandatory (PII), pending** | NID AES-256-GCM + HMAC + last4, owner/driver profiles with numbers, POST lookup, audited reveal, verify modes, Owners/Drivers/person UI; ADR-007 updated |
 | P1.4 | Rules, fees & calendar admin | 2026-11-20 | `0bb969d` `ec23960` `179f9db` | self-checked: `make ci` green, 520+205 tests, e2e 23/23 (incl. `settings.spec.ts`), `migrate finance zero` reversible; reviewer session pending | Versioning engine (ADR-017), fee table + seed + lookup, rules/fees/calendar APIs and Settings screens, NID WARN/BLOCK switch, CSV calendar import |
 | P1.3 | Geo masters | 2026-11-20 | `75f0a63` `5de5174` `0efcfca` | self-checked: `make ci` green, 400+157 tests, e2e 22/22 (incl. `geo.spec.ts`), migrations reversible; reviewer session pending | 4 zones, 75 wards, routes/roads/slow areas (all SAMPLE), derived boundaries, scope validation, Settings → Geography; ADR-016 |
 | P1.2 | Identity & access (RBAC) | 2026-11-20 | `0197f73` `5a6e0b8` `8d94e60` | self-checked: `make ci` green, 312+131 tests, e2e E2 + full suite, migration reversible; reviewer session mandatory (prompt) and pending | 81 permissions, 11 roles, scoping, Keycloak-backed user admin; Bangla names need native review |
