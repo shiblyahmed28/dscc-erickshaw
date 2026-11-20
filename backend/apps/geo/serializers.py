@@ -2,9 +2,19 @@ from typing import Any
 
 from rest_framework import serializers as s
 
-from .enums import RestrictedReason, RouteStatus, SlowAreaKind
+from .enums import GarageStatus, RestrictedReason, RouteStatus, SlowAreaKind
 from .geometry import as_geojson
-from .models import AdminZone, OpZone, RestrictedRoad, Route, SlowArea, Ward
+from .models import (
+    AdminZone,
+    ChargingPoint,
+    Garage,
+    OpZone,
+    ParkingArea,
+    RestrictedRoad,
+    Route,
+    SlowArea,
+    Ward,
+)
 
 
 class OpZoneSerializer(s.ModelSerializer[OpZone]):
@@ -222,3 +232,105 @@ class PublicZoneSerializer(s.ModelSerializer[OpZone]):
             "colour_hex",
         ]
         read_only_fields = fields
+
+
+class PlaceSerializer(s.ModelSerializer[Any]):
+    """Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates."""
+
+    ward_number = s.IntegerField(source="ward.number", read_only=True)
+    op_zone_code = s.CharField(source="ward.op_zone.code", read_only=True)
+    colour_hex = s.CharField(source="ward.op_zone.colour_hex", read_only=True)
+    lon = s.SerializerMethodField()
+    lat = s.SerializerMethodField()
+
+    def get_lon(self, obj: Any) -> float:
+        return round(float(obj.location.x), 6)
+
+    def get_lat(self, obj: Any) -> float:
+        return round(float(obj.location.y), 6)
+
+    _common = [
+        "id",
+        "name_bn",
+        "name_en",
+        "ward",
+        "ward_number",
+        "op_zone_code",
+        "colour_hex",
+        "lon",
+        "lat",
+        "capacity",
+        "status",
+        "is_sample",
+        "is_active",
+    ]
+
+
+class GarageSerializer(PlaceSerializer):
+    owner_name = s.SerializerMethodField()
+
+    class Meta:
+        model = Garage
+        fields = [
+            *PlaceSerializer._common,
+            "garage_no",
+            "owner_person",
+            "owner_name",
+            "address_bn",
+            "address_en",
+            "has_charging",
+            "uses_solar",
+            "charging_licence_no",
+            "charging_licence_valid_to",
+        ]
+        read_only_fields = fields
+
+    def get_owner_name(self, obj: Garage) -> str:
+        owner = obj.owner_person
+        return (owner.name_bn or owner.name_en) if owner else ""
+
+
+class ChargingPointSerializer(PlaceSerializer):
+    class Meta:
+        model = ChargingPoint
+        fields = [*PlaceSerializer._common, "licence_no", "licence_valid_to", "operator_name"]
+        read_only_fields = fields
+
+
+class ParkingAreaSerializer(ChargingPointSerializer):
+    class Meta:
+        model = ParkingArea
+        fields = ChargingPointSerializer.Meta.fields
+        read_only_fields = fields
+
+
+class _PlaceWrite(s.Serializer[None]):
+    name_bn = s.CharField(max_length=150)
+    name_en = s.CharField(max_length=150)
+    lon = s.FloatField()
+    lat = s.FloatField()
+    ward = s.UUIDField(required=False, allow_null=True)
+    ward_override_reason = s.CharField(max_length=300, required=False, allow_blank=True)
+    capacity = s.IntegerField(min_value=0, max_value=100000, required=False)
+    is_sample = s.BooleanField(required=False)
+
+
+class GarageWriteSerializer(_PlaceWrite):
+    owner_person = s.UUIDField(required=False, allow_null=True)
+    address_bn = s.CharField(required=False, allow_blank=True)
+    address_en = s.CharField(required=False, allow_blank=True)
+    has_charging = s.BooleanField(required=False)
+    uses_solar = s.BooleanField(required=False)
+    charging_licence_no = s.CharField(max_length=50, required=False, allow_blank=True)
+    charging_licence_valid_to = s.DateField(required=False, allow_null=True)
+
+
+class PlaceWriteSerializer(_PlaceWrite):
+    licence_no = s.CharField(max_length=50, required=False, allow_blank=True)
+    licence_valid_to = s.DateField(required=False, allow_null=True)
+    operator_name = s.CharField(max_length=150, required=False, allow_blank=True)
+
+
+class PlaceStatusSerializer(s.Serializer[None]):
+    status = s.ChoiceField(choices=GarageStatus.choices)
+    reason = s.CharField(max_length=300, required=False, allow_blank=True)

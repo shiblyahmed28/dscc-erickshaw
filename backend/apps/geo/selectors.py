@@ -6,7 +6,7 @@ from django.contrib.gis.geos import Point
 from django.db.models import QuerySet
 
 from .geometry import as_geojson
-from .models import SRID, OpZone, RestrictedRoad, Route, SlowArea, Ward
+from .models import SRID, Garage, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 
 def feature(geom: Any, properties: dict[str, Any], feature_id: Any) -> dict[str, Any]:
@@ -142,3 +142,52 @@ def ward_for_point(lon: float, lat: float) -> Ward | None:
         .order_by("number")
         .first()
     )
+
+
+def get_op_zone(zone_id: Any) -> OpZone | None:
+    return OpZone.objects.filter(pk=zone_id, is_active=True).first()
+
+
+def get_garage(garage_id: Any) -> Garage | None:
+    return Garage.objects.select_related("ward__op_zone").filter(pk=garage_id).first()
+
+
+def _place_props(obj: Any, extra: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "name_bn": obj.name_bn,
+        "name_en": obj.name_en,
+        "ward": obj.ward.number,
+        "op_zone": obj.ward.op_zone.code,
+        "colour_hex": obj.ward.op_zone.colour_hex,
+        "capacity": obj.capacity,
+        "status": obj.status,
+        "is_sample": obj.is_sample,
+        **extra,
+    }
+
+
+def garages_geojson(qs: QuerySet[Garage]) -> dict[str, Any]:
+    rows = qs.select_related("ward__op_zone").order_by("garage_no")
+    return collection(
+        [
+            feature(
+                g.location,
+                _place_props(
+                    g,
+                    {
+                        "kind": "GARAGE",
+                        "garage_no": g.garage_no,
+                        "has_charging": g.has_charging,
+                        "uses_solar": g.uses_solar,
+                    },
+                ),
+                g.pk,
+            )
+            for g in rows
+        ]
+    )
+
+
+def places_geojson(qs: QuerySet[Any], kind: str) -> dict[str, Any]:
+    rows = qs.select_related("ward__op_zone").order_by("name_en")
+    return collection([feature(p.location, _place_props(p, {"kind": kind}), p.pk) for p in rows])

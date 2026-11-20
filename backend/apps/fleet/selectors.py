@@ -1,3 +1,119 @@
-"""Vehicles and registrations: manufacturers, models, ownership, registrations, QR, Blue Book,
-driver assignments.
-"""
+"""Fleet reads. Vehicle visibility (docs/RBAC.md): OP_ZONE scope → ``op_zone_id``; WARD scope → the
+ward of the vehicle's current primary garage; vehicles with no zone are visible only to ALL-scope
+users and to the user who created them."""
+
+from datetime import date
+from typing import Any
+
+from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.utils import timezone
+
+from apps.iam.enums import ScopeType
+from apps.iam.selectors import effective_access
+
+from .models import DriverAssignment, Vehicle, VehicleGarage, VehicleOwnership
+
+PAGE_PERMISSION = "page.vehicles"
+
+
+def _today() -> date:
+    return timezone.localdate()
+
+
+def vehicle_queryset() -> QuerySet[Vehicle]:
+    return Vehicle.objects.select_related("model__manufacturer", "op_zone").order_by("-created_at")
+
+
+def scope_vehicles(
+    user: Any, qs: QuerySet[Vehicle] | None = None, permission: str = PAGE_PERMISSION
+) -> QuerySet[Vehicle]:
+    """Vehicles ``user`` may see through ``permission`` (see the module docstring)."""
+    qs = vehicle_queryset() if qs is None else qs
+    scopes = effective_access(user).scopes_for(permission)
+    if not scopes:
+        return qs.none()
+    if any(s.type == ScopeType.ALL for s in scopes):
+        return qs
+    zone_ids = [i for s in scopes if s.type == ScopeType.OP_ZONE for i in s.ids]
+    ward_ids = [i for s in scopes if s.type == ScopeType.WARD for i in s.ids]
+    today = _today()
+    cond: Any = Q(created_by=user, op_zone__isnull=True)
+    if zone_ids:
+        cond |= Q(op_zone_id__in=zone_ids)
+    if ward_ids:
+        primary_in_ward = VehicleGarage.objects.filter(
+            vehicle=OuterRef("pk"),
+            is_primary=True,
+            period__contains=today,
+            garage__ward_id__in=ward_ids,
+        )
+        cond |= Exists(primary_in_ward)
+    return qs.filter(cond)
+
+
+def current_owner(vehicle: Vehicle, on: date | None = None) -> VehicleOwnership | None:
+    return (
+        VehicleOwnership.objects.select_related("person")
+        .filter(vehicle=vehicle, period__contains=on or _today())
+        .first()
+    )
+
+
+def current_drivers(vehicle: Vehicle, on: date | None = None) -> list[DriverAssignment]:
+    return list(
+        DriverAssignment.objects.select_related("driver_person__driver_profile")
+        .filter(vehicle=vehicle, period__contains=on or _today())
+        .order_by("shift")
+    )
+
+
+def current_garage(vehicle: Vehicle, on: date | None = None) -> VehicleGarage | None:
+    return (
+        VehicleGarage.objects.select_related("garage__ward__op_zone")
+        .filter(vehicle=vehicle, is_primary=True, period__contains=on or _today())
+        .first()
+    )
+
+
+def vehicle_search(
+    qs: QuerySet[Vehicle],
+    *,
+    q: str = "",
+    status: str = "",
+    capacity: str = "",
+    zone: str = "",
+) -> QuerySet[Vehicle]:
+    """Filter a (scoped) queryset: ``q`` matches chassis/motor (normalised) or the current owner's
+    name; the NID is never matched."""
+    from .services import normalise_serial
+
+    term = q.strip()
+    if term:
+        norm = normalise_serial(term)
+        owner_name = Exists(
+            VehicleOwnership.objects.filter(vehicle=OuterRef("pk"), period__upper_inf=True).filter(
+                Q(person__name_bn__icontains=term) | Q(person__name_en__icontains=term)
+            )
+        )
+        qs = qs.filter(Q(chassis_no__contains=norm) | Q(motor_no__contains=norm) | owner_name)
+    if status:
+        qs = qs.filter(status=status)
+    if capacity:
+        qs = qs.filter(passenger_capacity=capacity)
+    if zone:
+        qs = qs.filter(op_zone__pk=zone)
+    return qs
+
+
+def owner_vehicles(person: Any, user: Any) -> QuerySet[Vehicle]:
+    """Vehicles currently owned by ``person`` that ``user`` may see."""
+    owned = VehicleOwnership.objects.filter(person=person, period__upper_inf=True).values("vehicle")
+    return scope_vehicles(user).filter(pk__in=owned)
+
+
+def driver_vehicles(person: Any, user: Any) -> QuerySet[Vehicle]:
+    """Vehicles ``person`` currently drives that ``user`` may see."""
+    driven = DriverAssignment.objects.filter(
+        driver_person=person, period__contains=_today()
+    ).values("vehicle")
+    return scope_vehicles(user).filter(pk__in=driven)

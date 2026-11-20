@@ -1,3 +1,44 @@
-"""Vehicles and registrations: manufacturers, models, ownership, registrations, QR, Blue Book,
-driver assignments.
-"""
+"""Fleet enums (values UPPER_SNAKE, DATABASE.md §7 and §12)."""
+
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class ManufacturerStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", _("Active")
+    SUSPENDED = "SUSPENDED", _("Suspended")
+
+
+class ModelStatus(models.TextChoices):
+    APPROVED = "APPROVED", _("Approved")
+    WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+
+
+class VehicleStatus(models.TextChoices):
+    DRAFT = "DRAFT", _("Draft")
+    REGISTERED = "REGISTERED", _("Registered")
+    SUSPENDED = "SUSPENDED", _("Suspended")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    END_OF_LIFE = "END_OF_LIFE", _("End of life")
+
+
+class PhotoView(models.TextChoices):
+    FRONT = "FRONT", _("Front")
+    BACK = "BACK", _("Back")
+    LEFT = "LEFT", _("Left")
+    RIGHT = "RIGHT", _("Right")
+    CHASSIS_NO = "CHASSIS_NO", _("Chassis number")
+    MOTOR_NO = "MOTOR_NO", _("Motor number")
+
+
+class AcquiredBy(models.TextChoices):
+    NEW = "NEW", _("New")
+    TRANSFER = "TRANSFER", _("Transfer")
+    INHERITANCE = "INHERITANCE", _("Inheritance")
+    MIGRATION = "MIGRATION", _("Migration of an existing vehicle")
+
+
+class Shift(models.TextChoices):
+    DAY = "DAY", _("Day")
+    NIGHT = "NIGHT", _("Night")
+    FULL = "FULL", _("Full day")

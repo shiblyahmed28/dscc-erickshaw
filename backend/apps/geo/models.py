@@ -1,6 +1,6 @@
-"""Geography: operating zones, admin zones, wards, routes, restricted roads, slow areas.
+"""Geography: operating zones, admin zones, wards, routes, restricted roads, slow areas, garages,
+charging points and parking areas.
 
-Zone boundaries are derived from their wards (ADR-016); everything shipped by the project is
 SAMPLE data (``boundary_source``) until DSCC provides the official shapes.
 """
 
@@ -10,7 +10,7 @@ from django.db.models import Q
 
 from apps.core.models import MasterModel
 
-from .enums import BoundarySource, RestrictedReason, RouteStatus, SlowAreaKind
+from .enums import BoundarySource, GarageStatus, RestrictedReason, RouteStatus, SlowAreaKind
 
 SRID = 4326
 WARD_COUNT = 75  # DSCC has 75 wards (docs/BUSINESS_RULES.md); a structural fact, not a rule value
@@ -139,3 +139,66 @@ class SlowArea(MasterModel):
 
     def __str__(self) -> str:
         return self.name_en
+
+
+class Garage(MasterModel):
+    """An e-rickshaw garage (Rule 11). The owner link lets us tell when the garage owner is also
+    the vehicle owner; it is a string reference because geo sits below person (layering)."""
+
+    garage_no = models.CharField(max_length=20, unique=True)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    owner_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    address_bn = models.TextField(blank=True)
+    address_en = models.TextField(blank=True)
+    ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="garages")
+    location = gis.PointField(srid=SRID)
+    capacity = models.PositiveIntegerField(default=0)
+    has_charging = models.BooleanField(default=False)
+    uses_solar = models.BooleanField(default=False)  # Rule 11(2)
+    charging_licence_no = models.CharField(max_length=50, blank=True)
+    charging_licence_valid_to = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=10, choices=GarageStatus.choices, default=GarageStatus.PENDING
+    )
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["garage_no"]
+
+    def __str__(self) -> str:
+        return self.garage_no
+
+
+class _Place(MasterModel):
+    """Shared columns of charging points and parking areas (DATABASE.md §5)."""
+
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="+")
+    location = gis.PointField(srid=SRID)
+    capacity = models.PositiveIntegerField(default=0)
+    licence_no = models.CharField(max_length=50, blank=True)
+    licence_valid_to = models.DateField(null=True, blank=True)
+    operator_name = models.CharField(max_length=150, blank=True)
+    status = models.CharField(
+        max_length=10, choices=GarageStatus.choices, default=GarageStatus.PENDING
+    )
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+        ordering = ["name_en"]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+
+class ChargingPoint(_Place):
+    pass
+
+
+class ParkingArea(_Place):
+    pass

@@ -30,3 +30,10 @@ class SlowAreaKind(models.TextChoices):
     HOSPITAL = "HOSPITAL", _("Hospital")
     WORSHIP = "WORSHIP", _("Place of worship")
     CROWDED = "CROWDED", _("Crowded area")
+
+
+class GarageStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    APPROVED = "APPROVED", _("Approved")
+    SUSPENDED = "SUSPENDED", _("Suspended")
+    CLOSED = "CLOSED", _("Closed")

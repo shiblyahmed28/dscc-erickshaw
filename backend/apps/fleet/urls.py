@@ -2,6 +2,14 @@
 driver assignments.
 """
 
-from django.urls import URLPattern, URLResolver
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from . import views
+
+router = SimpleRouter()
+router.register("manufacturers", views.ManufacturerViewSet, basename="fleet-manufacturer")
+router.register("models", views.ModelViewSet, basename="fleet-model")
+router.register("vehicles", views.VehicleViewSet, basename="fleet-vehicle")
+
+urlpatterns = [path("", include(router.urls))]

@@ -1,0 +1,142 @@
+"""Garages, charging points and parking areas API (docs/API.md `geo`).
+
+Read needs ``page.garages`` (garages also ``page.map``); every write needs ``garage.manage``. Lists
+are scoped by the place's ward: OP_ZONE scope → the ward's zone, WARD scope → the ward itself.
+"""
+
+from typing import Any, cast
+
+from django.db.models import QuerySet
+from drf_spectacular.utils import extend_schema
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from apps.core.permissions import HasPermission
+from apps.iam.models import User
+from apps.iam.scoping import ScopedQuerySetMixin
+
+from . import place_services, selectors, serializers
+from .models import ChargingPoint, Garage, ParkingArea
+
+READ = ("page.garages", "page.map")
+WRITE = "garage.manage"
+
+
+class _PlaceViewSet(
+    ScopedQuerySetMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": READ,
+        "retrieve": READ,
+        "geojson": READ,
+        "create": WRITE,
+        "partial_update": WRITE,
+        "set_status": WRITE,
+    }
+    scope_paths = {"OP_ZONE": "ward__op_zone_id", "WARD": "ward_id"}
+    pagination_class = None
+    filter_backends: list[Any] = []
+    kind = ""
+    write_serializer: Any = serializers.PlaceWriteSerializer
+
+    def get_queryset(self) -> QuerySet[Any]:
+        qs = super().get_queryset().select_related("ward__op_zone")
+        params = self.request.query_params
+        if params.get("ward"):
+            qs = qs.filter(ward_id=params["ward"])
+        if params.get("status"):
+            qs = qs.filter(status=params["status"])
+        if params.get("active") in {"1", "true"}:
+            qs = qs.filter(is_active=True)
+        return qs
+
+    def geojson_of(self, qs: QuerySet[Any]) -> dict[str, Any]:
+        return selectors.places_geojson(qs, self.kind.upper())
+
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=["get"])
+    def geojson(self, request: Request) -> Response:
+        return Response(self.geojson_of(self.filter_queryset(self.get_queryset())))
+
+    def _data(self, request: Request, partial: bool) -> dict[str, Any]:
+        ser = self.write_serializer(data=request.data, partial=partial)
+        ser.is_valid(raise_exception=True)
+        data = dict(ser.validated_data)
+        if "ward" in data:
+            data["ward_id"] = data.pop("ward")
+        return data
+
+    def _out(self, obj: Any) -> Response:
+        fresh = self.get_queryset().get(pk=obj.pk)
+        return Response(self.get_serializer(fresh).data)
+
+    @extend_schema(request=serializers.PlaceWriteSerializer)
+    def create(self, request: Request) -> Response:
+        obj = place_services.create_place(
+            actor=cast(User, request.user),
+            kind=self.kind,
+            request=request,
+            **self._data(request, False),
+        )
+        fresh = self.get_queryset().model.objects.select_related("ward__op_zone").get(pk=obj.pk)
+        return Response(self.get_serializer(fresh).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=serializers.PlaceWriteSerializer)
+    def partial_update(self, request: Request, pk: str) -> Response:
+        obj = place_services.update_place(
+            actor=cast(User, request.user),
+            obj=self.get_object(),
+            kind=self.kind,
+            request=request,
+            **self._data(request, True),
+        )
+        return self._out(obj)
+
+    @extend_schema(request=serializers.PlaceStatusSerializer)
+    @action(detail=True, methods=["post"], url_path="status")
+    def set_status(self, request: Request, pk: str) -> Response:
+        ser = serializers.PlaceStatusSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        obj = place_services.set_place_status(
+            actor=cast(User, request.user),
+            obj=self.get_object(),
+            kind=self.kind,
+            status=ser.validated_data["status"],
+            reason=ser.validated_data.get("reason", ""),
+            request=request,
+        )
+        return self._out(obj)
+
+
+class GarageViewSet(_PlaceViewSet):
+    kind = "garage"
+    queryset = Garage.objects.select_related("owner_person")
+    serializer_class = serializers.GarageSerializer
+    write_serializer = serializers.GarageWriteSerializer
+
+    def _data(self, request: Request, partial: bool) -> dict[str, Any]:
+        data = super()._data(request, partial)
+        if "owner_person" in data:
+            data["owner_person_id"] = data.pop("owner_person")
+        return data
+
+    def geojson_of(self, qs: QuerySet[Any]) -> dict[str, Any]:
+        return selectors.garages_geojson(qs)
+
+
+class ChargingPointViewSet(_PlaceViewSet):
+    kind = "charging_point"
+    queryset = ChargingPoint.objects.all()
+    serializer_class = serializers.ChargingPointSerializer
+
+
+class ParkingAreaViewSet(_PlaceViewSet):
+    kind = "parking_area"
+    queryset = ParkingArea.objects.all()
+    serializer_class = serializers.ParkingAreaSerializer

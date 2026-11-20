@@ -245,6 +245,77 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ব্যক্তির চালক প্রোফাইল নেই।",
         "This person has no driver profile.",
     ),
+    "VEHICLE_DUPLICATE": (
+        "এই {field_bn} নম্বরে আগেই একটি যানবাহন নথিভুক্ত আছে।",
+        "A vehicle with this {field_en} number is already recorded.",
+    ),
+    "VEHICLE_NOT_FOUND": ("যানবাহন খুঁজে পাওয়া যায়নি।", "Vehicle not found."),
+    "VEHICLE_EDIT_LOCKED": (
+        "খসড়া অবস্থার পরে চেসিস ও মোটর নম্বর বদলানো যায় না।",
+        "Chassis and motor numbers can only be changed while the vehicle is a draft.",
+    ),
+    "VEHICLE_CLOSED": (
+        "বাতিল বা মেয়াদোত্তীর্ণ যানবাহনে এটি করা যায় না।",
+        "This cannot be done for a cancelled or end-of-life vehicle.",
+    ),
+    "SERIAL_REQUIRED": ("{field_bn} নম্বর লিখুন।", "Enter the {field_en} number."),
+    "CAPACITY_INVALID": (
+        "যাত্রী ধারণক্ষমতা দুই বা চার হতে হবে।",
+        "Passenger capacity must be 2 or 4.",
+    ),
+    "MODEL_NOT_FOUND": ("মডেল খুঁজে পাওয়া যায়নি।", "Model not found."),
+    "MODEL_WITHDRAWN": (
+        "এই মডেলের অনুমোদন প্রত্যাহার করা হয়েছে।",
+        "The approval of this model has been withdrawn.",
+    ),
+    "MANUFACTURER_NOT_FOUND": ("প্রস্তুতকারক খুঁজে পাওয়া যায়নি।", "Manufacturer not found."),
+    "PHOTO_FILE_INVALID": (
+        "ছবির ফাইলটি সঠিক নয়। যানবাহনের ছবি হিসেবে আপলোড করুন।",
+        "The photo file is not valid. Upload it as a vehicle photo.",
+    ),
+    "ASSIGNMENT_VEHICLE_SHIFT_TAKEN": (
+        "এই যানবাহনে {shift} শিফটে আগেই একজন চালক আছেন।",
+        "This vehicle already has a driver for the {shift} shift.",
+    ),
+    "ASSIGNMENT_DRIVER_SHIFT_TAKEN": (
+        "এই চালক {shift} শিফটে অন্য যানবাহনে নিযুক্ত আছেন।",
+        "This driver is already assigned to another vehicle for the {shift} shift.",
+    ),
+    "ASSIGNMENT_FULL_CONFLICT_VEHICLE": (
+        "পূর্ণ দিনের নিয়োগ এই যানবাহনের দিন বা রাতের নিয়োগের সঙ্গে মেলে না।",
+        "A full-day assignment conflicts with a day or night assignment on this vehicle.",
+    ),
+    "ASSIGNMENT_FULL_CONFLICT_DRIVER": (
+        "এই চালকের অন্য যানবাহনে নিয়োগের সঙ্গে এই শিফট মেলে না।",
+        "This shift conflicts with the driver's assignment on another vehicle.",
+    ),
+    "ASSIGNMENT_NOT_FOUND": ("নিয়োগ খুঁজে পাওয়া যায়নি।", "Assignment not found."),
+    "ASSIGNMENT_NOT_ACTIVE": (
+        "এই নিয়োগ ইতিমধ্যে শেষ হয়েছে।",
+        "This assignment has already ended.",
+    ),
+    "OWNERSHIP_TRANSFER_NOT_AVAILABLE": (
+        "মালিকানা হস্তান্তর পরবর্তী ধাপে আসছে।",
+        "Ownership transfer arrives in a later step.",
+    ),
+    "GARAGE_NOT_FOUND": ("গ্যারেজ খুঁজে পাওয়া যায়নি।", "Garage not found."),
+    "GARAGE_NOT_USABLE": (
+        "বন্ধ বা স্থগিত গ্যারেজে যানবাহন নিযুক্ত করা যায় না।",
+        "A vehicle cannot be assigned to a closed or suspended garage.",
+    ),
+    "PLACE_NOT_FOUND": ("স্থানটি খুঁজে পাওয়া যায়নি।", "Place not found."),
+    "LOCATION_INVALID": (
+        "অবস্থান (অক্ষাংশ ও দ্রাঘিমাংশ) সঠিক নয়।",
+        "The location (latitude and longitude) is not valid.",
+    ),
+    "WARD_NOT_FOUND": (
+        "এই অবস্থানের ওয়ার্ড পাওয়া যায়নি; ওয়ার্ড বেছে নিন।",
+        "No ward was found for this location; choose a ward.",
+    ),
+    "WARD_OVERRIDE_REASON_REQUIRED": (
+        "মানচিত্রে শনাক্ত ওয়ার্ডের বদলে অন্য ওয়ার্ড বাছলে কারণ লিখুন।",
+        "Give a reason to choose a ward other than the one detected on the map.",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

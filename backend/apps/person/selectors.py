@@ -1,6 +1,8 @@
 """Person reads. Persons are a city-wide master (no zone scope, RBAC.md): lists carry only
 non-sensitive columns and the serializers mask the NID and mobile by permission."""
 
+from uuid import UUID
+
 from django.db.models import Q, QuerySet
 
 from apps.core import pii
@@ -56,3 +58,8 @@ def search_persons(
     if ward:
         qs = qs.filter(present_ward__pk=ward)
     return qs
+
+
+def get_person(person_id: UUID | str) -> Person | None:
+    """One person by id (other apps call this instead of touching the model)."""
+    return Person.objects.filter(pk=person_id).first()

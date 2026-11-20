@@ -1,0 +1,218 @@
+"""Garages, charging points and parking areas (Rule 11): create, update, status.
+
+The ward is detected from the map location (``ward_for_point``); choosing a different ward is an
+audited override that needs a reason. Garages keep an optional owner person; geo sits below person
+in the layering, so the owner is checked through the app registry, not by importing it.
+"""
+
+import math
+from datetime import date
+from typing import Any
+
+from django.apps import apps
+from django.contrib.gis.geos import Point
+from django.db import transaction
+
+from apps.core import audit, numbering
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+
+from . import geometry
+from .enums import GarageStatus
+from .models import SRID, ChargingPoint, Garage, ParkingArea, Ward
+from .selectors import ward_for_point
+
+KINDS: dict[str, type[Any]] = {
+    "garage": Garage,
+    "charging_point": ChargingPoint,
+    "parking_area": ParkingArea,
+}
+_COMMON = ("name_bn", "name_en", "capacity")
+FIELDS: dict[str, tuple[str, ...]] = {
+    "garage": (
+        *_COMMON,
+        "address_bn",
+        "address_en",
+        "has_charging",
+        "uses_solar",
+        "charging_licence_no",
+        "charging_licence_valid_to",
+        "is_sample",
+    ),
+    "charging_point": (*_COMMON, "licence_no", "licence_valid_to", "operator_name", "is_sample"),
+    "parking_area": (*_COMMON, "licence_no", "licence_valid_to", "operator_name", "is_sample"),
+}
+ENTITY = {
+    "garage": "geo.garage",
+    "charging_point": "geo.charging_point",
+    "parking_area": "geo.parking_area",
+}
+
+
+def _snap(obj: Any, kind: str) -> dict[str, Any]:
+    wanted = [*FIELDS[kind], "status", "ward_id", "is_active"]
+    if kind == "garage":
+        wanted += ["garage_no", "owner_person_id"]
+    data = audit.snapshot(obj, wanted)
+    data["location"] = [obj.location.x, obj.location.y]
+    return data
+
+
+def make_point(lon: Any, lat: Any) -> Point:
+    """A validated point inside the DSCC bounding box (GEO_DSCC_BBOX)."""
+    try:
+        x, y = float(lon), float(lat)
+    except TypeError, ValueError:
+        raise BusinessRuleError.from_code("LOCATION_INVALID") from None
+    if not (math.isfinite(x) and math.isfinite(y) and -180 <= x <= 180 and -90 <= y <= 90):
+        raise BusinessRuleError.from_code("LOCATION_INVALID")
+    point = Point(x, y, srid=SRID)
+    geometry.check_bbox(point)
+    return point
+
+
+def resolve_ward(
+    point: Point, ward_id: Any = None, reason: str = ""
+) -> tuple[Ward, dict[str, Any]]:
+    """The ward for a location. Without ``ward_id`` the detected ward is used (``WARD_NOT_FOUND``
+    outside every ward); a different ``ward_id`` than the detected one needs a reason."""
+    detected = ward_for_point(point.x, point.y)
+    if ward_id is None:
+        if detected is None:
+            raise BusinessRuleError.from_code("WARD_NOT_FOUND")
+        return detected, {}
+    ward = Ward.objects.select_related("op_zone").filter(pk=ward_id, is_active=True).first()
+    if ward is None:
+        raise BusinessRuleError.from_code("WARD_NOT_FOUND")
+    if detected is not None and detected.pk != ward.pk:
+        if not reason.strip():
+            raise BusinessRuleError.from_code("WARD_OVERRIDE_REASON_REQUIRED")
+        return ward, {"ward_override_reason": reason.strip(), "detected_ward_id": str(detected.pk)}
+    return ward, {}
+
+
+def _check_owner(owner_person_id: Any) -> None:
+    person_model = apps.get_model("person", "Person")
+    if not person_model.objects.filter(pk=owner_person_id).exists():
+        raise BusinessRuleError.from_code("PERSON_NOT_FOUND")
+
+
+def _clean(kind: str, fields: dict[str, Any]) -> dict[str, Any]:
+    unknown = set(fields) - set(FIELDS[kind])
+    if unknown:
+        raise TypeError(f"unknown {kind} fields: {sorted(unknown)}")
+    return dict(fields)
+
+
+def create_place(
+    *,
+    actor: Any,
+    kind: str,
+    lon: Any,
+    lat: Any,
+    ward_id: Any = None,
+    ward_override_reason: str = "",
+    owner_person_id: Any = None,
+    request: Any = None,
+    **fields: Any,
+) -> Any:
+    model = KINDS[kind]
+    clean = _clean(kind, fields)
+    point = make_point(lon, lat)
+    with transaction.atomic():
+        ward, extra = resolve_ward(point, ward_id, ward_override_reason)
+        extras: dict[str, Any] = {}
+        if kind == "garage":
+            if owner_person_id is not None:
+                _check_owner(owner_person_id)
+            extras = {"garage_no": numbering.garage_no(), "owner_person_id": owner_person_id}
+        obj = model(ward=ward, location=point, **clean, **extras)
+        obj.stamp(actor)
+        obj.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity=ENTITY[kind],
+            entity_id=obj.pk,
+            after={**_snap(obj, kind), **extra},
+            request=request,
+        )
+    return obj
+
+
+def update_place(
+    *,
+    actor: Any,
+    obj: Any,
+    kind: str,
+    lon: Any = None,
+    lat: Any = None,
+    ward_id: Any = None,
+    ward_override_reason: str = "",
+    owner_person_id: Any = ...,
+    request: Any = None,
+    **fields: Any,
+) -> Any:
+    clean = _clean(kind, fields)
+    model = KINDS[kind]
+    with transaction.atomic():
+        locked = model.objects.select_for_update().select_related("ward").get(pk=obj.pk)
+        before = _snap(locked, kind)
+        extra: dict[str, Any] = {}
+        moved = lon is not None or lat is not None
+        if moved:
+            point = make_point(
+                locked.location.x if lon is None else lon, locked.location.y if lat is None else lat
+            )
+            locked.location = point
+        if moved or ward_id is not None:
+            ward, extra = resolve_ward(locked.location, ward_id, ward_override_reason)
+            locked.ward = ward
+        if kind == "garage" and owner_person_id is not ...:
+            if owner_person_id is not None:
+                _check_owner(owner_person_id)
+            locked.owner_person_id = owner_person_id
+        for name, value in clean.items():
+            setattr(locked, name, value)
+        locked.stamp(actor)
+        locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity=ENTITY[kind],
+            entity_id=locked.pk,
+            before=before,
+            after={**_snap(locked, kind), **extra},
+            request=request,
+        )
+    return locked
+
+
+def set_place_status(
+    *, actor: Any, obj: Any, kind: str, status: str, reason: str = "", request: Any = None
+) -> Any:
+    """Approve, suspend or close. Closing and suspending need a reason; nothing is deleted."""
+    status = GarageStatus(status)
+    if status in (GarageStatus.SUSPENDED, GarageStatus.CLOSED) and not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        locked = KINDS[kind].objects.select_for_update().get(pk=obj.pk)
+        before = {"status": locked.status}
+        locked.status = status
+        locked.stamp(actor)
+        locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity=ENTITY[kind],
+            entity_id=locked.pk,
+            before=before,
+            after={"status": status.value, "reason": reason.strip()},
+            request=request,
+        )
+    return locked
+
+
+def licence_valid(valid_to: date | None, on: date) -> bool:
+    """True when there is no expiry or it has not passed (helper for later compliance checks)."""
+    return valid_to is None or valid_to >= on
