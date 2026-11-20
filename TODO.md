@@ -2,14 +2,14 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P0.1 (awaiting human checks and merge) → next P0.2 / P0.3
+**Current sub-phase:** P0.2 / P0.3 (P0.1 done on branch `p0.1-repo-docker`, not yet merged)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 
 ---
 
 ## Phase 0 — Foundation
 
-### [~] P0.1 (built; awaiting human checks) Repository & Docker stack
+### [x] P0.1 Repository & Docker stack
 - [x] Monorepo folders per `docs/PROJECT_STRUCTURE.md`
 - [x] `docker-compose.yml`: postgres-postgis, redis, minio, keycloak (+ its own db), mailpit, backend, worker, beat, frontend, nginx
 - [x] `.env.example`, `Makefile`, `.editorconfig`, `.gitignore`, pre-commit config

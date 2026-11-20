@@ -18,11 +18,14 @@ Entry template:
 - `docker-compose.yml` (project `dscc`, network `dscc_net`): PostGIS 16, Keycloak 26.8.2 + its own Postgres, Redis, MinIO (+ `minio-init` bucket/user bootstrap), Mailpit, Nginx placeholder; health checks on every service; app services (`backend`, `worker`, `beat`, `frontend`) declared behind the `app` profile.
 - `infra/minio/Dockerfile`: MinIO server and `mc` built from source (upstream no longer publishes images).
 - `.env.example`, `Makefile` (stack, DB, mail-test, smoke, backup/restore, guarded `nuke`, placeholders for P0.2/P0.3 targets), `infra/scripts/{gen-secrets,mail-test,smoke-p0.1}.sh`.
+- `mail-test.sh` lets a caller-set `EMAIL_MODE` override `.env` (keeps the smoke test off Gmail).
 - `.gitignore`, `.gitattributes`, `.editorconfig`, `.pre-commit-config.yaml` (hygiene hooks + gitleaks), folder skeleton, `STATUS.md`.
 ### Docs
-- README quick start and "Using Gmail for email"; ADR-001 infrastructure image pins and the MinIO exception.
+- PROJECT_STRUCTURE (minio Dockerfile, nginx placeholder, script names); README quick start and "Using Gmail for email"; ADR-001 infrastructure image pins and the MinIO exception.
 ### Known gaps
-- Gmail delivery not tested by the agent (needs the human's app password).
+- Gmail delivery verified by the human (not by the agent).
+- `make ci` does not exist yet; it arrives in P0.5. P0.1's gate is `make config` + `make smoke` + `pre-commit run --all-files`.
+- Cold `docker compose up` occasionally aborts with "keycloak-db is unhealthy" on a loaded machine; re-running `make up` fixes it (health-check tolerance raised).
 - MinIO upstream is archived: no security fixes; decide before production (P7.1/P7.3).
 - First `make up` builds MinIO (~17 min); Keycloak cold start ~2.5 min.
 

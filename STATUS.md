@@ -10,13 +10,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (r
 
 | | |
 | --- | --- |
-| **Last updated** | 2026-11-20 (P0.1 built, awaiting human checks) |
+| **Last updated** | 2026-11-20 (P0.1 done, unmerged) |
 | **Current phase** | Phase 0 — Foundation |
-| **Current sub-phase** | P0.1 — Repository & Docker stack (**built**, awaiting your checks and merge) |
+| **Current sub-phase** | P0.1 — Repository & Docker stack (**done**, verified by human, branch not merged) |
 | **Last part worked on** | P0.1 all parts §5.1–§5.9 (git, hygiene, skeleton, Makefile, `.env.example`, compose, init files, smoke test, README/ADR/docs) |
-| **Next part** | Your P0.1 checks (Keycloak console :8081, Mailpit :8025, Gmail `make mail-test`), then merge. Then P0.2 and/or P0.3 |
+| **Next part** | Merge P0.1 into `master` (on your instruction), then P0.2 Backend skeleton and/or P0.3 Frontend shell |
 | **Next sub-phase after that** | P0.2 Backend skeleton (can run in parallel with P0.3); P0.2 needs the Python 3.14.7 ADR |
-| **Milestone progress** | M0 0/5 (P0.1 built, unmerged) · M1 0/28 · overall 0/40 |
+| **Milestone progress** | M0 1/5 (P0.1 done, unmerged) · M1 0/28 · overall 1/40 |
 
 ## 2. Working agreement (how every instruction is handled)
 
@@ -62,7 +62,7 @@ Columns: **Branch** · **Needs merged** · **Model** (per playbook) · **★** =
 
 | ID | Sub-phase | Branch | Needs | Model | ★ | Done when | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P0.1 | Repository & Docker stack (infra only: postgis, keycloak(+db), redis, minio, mailpit, nginx; Makefile; `.env.example`; pre-commit; smoke test) | `p0.1-repo-docker` | — | Sonnet | | `make up` → all healthy; `make smoke` PASS; Keycloak console at :8081; Mailpit shows test mail; Gmail send verified by human | [~] built; human checks pending |
+| P0.1 | Repository & Docker stack (infra only: postgis, keycloak(+db), redis, minio, mailpit, nginx; Makefile; `.env.example`; pre-commit; smoke test) | `p0.1-repo-docker` | — | Sonnet | | `make up` → all healthy; `make smoke` PASS; Keycloak console at :8081; Mailpit shows test mail; Gmail send verified by human | [x] done (unmerged) |
 | P0.2 | Backend skeleton (Django, 12 apps, `iam.User`, DRF envelope, health, Celery, JSON logs) | `p0.2-backend-skeleton` | P0.1 | Sonnet | | `/api/v1/health/` all ok; `/api/docs/` lists health; admin login; `make test-be` + `make lint` green | [ ] |
 | P0.3 | Frontend shell (4 entries, themes, i18n bn/en, layouts, API client, Vitest/Playwright) | `p0.3-frontend-shell` | P0.1 (‖ P0.2) | Sonnet | | `/officer/` matches mockup in 3 themes × 2 languages; choices survive reload; `make test-fe`, build, e2e green | [ ] |
 | P0.4 | Keycloak & authentication (staff TOTP, citizen email OTP, JWT auth, OIDC front end) | `p0.4-keycloak-auth` | P0.2, P0.3 | **Opus** | ★ | Staff forced TOTP enrolment; citizen logs in with emailed code; lockout works; login events stored | [ ] |
@@ -168,6 +168,7 @@ Phase 7 exit check: `HOW_TO_USE.md` §13.5. Ask DSCC for servers, hostnames, TLS
 
 | Date | Phase.Part | What was done | Status change | Next |
 | --- | --- | --- | --- | --- |
+| 2026-11-20 | P0.1 docs | Updated PROJECT_STRUCTURE, CHANGELOG, TODO (P0.1 ticked), STATUS; DATABASE/API/RBAC/BUSINESS_RULES unchanged (no facts changed); `make ci` not yet available (P0.5) | P0.1 `[~]` → `[x]` (unmerged) | Merge, then P0.2/P0.3 |
 | 2026-11-20 | P0.1 verify | Ran prompt §7 verify commands (all green, incl. down/up persistence); fixed mail-test.sh so a caller-set EMAIL_MODE overrides .env (stops smoke test sending via Gmail); human confirmed Keycloak login, Mailpit and Gmail mail; decision: keep `master` | P0.1 stays `[~]` until merge | Merge P0.1, then P0.2/P0.3 |
 | 2026-11-20 | P0.1 §5.1–§5.9 | Built infra stack (8 services healthy), MinIO from source, Makefile, scripts, smoke test (all PASS, survives down/up), docs; 4 feature commits + docs commit on `p0.1-repo-docker` | P0.1 `[ ]` → `[~]` | Human checks, merge, then P0.2/P0.3 |
 | 2026-11-20 | Orientation | Read all project docs and P0.1–P0.5 prompts; verified tools (nothing missing); wrote this complete workplan | none | P0.1 plan (waiting for the human's instruction) |

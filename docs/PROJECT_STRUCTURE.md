@@ -30,7 +30,8 @@ dscc-erickshaw/
 │
 ├── infra/
 │   ├── nginx/
-│   │   ├── nginx.conf              # routes /officer /citizen /field /verify /api /auth
+│   │   ├── nginx.conf              # routes /officer /citizen /field /verify /api /auth (P0.1: /healthz + placeholder only)
+│   │   ├── placeholder/index.html  # bilingual "setting up" page until the apps exist [P0.1]
 │   │   └── security-headers.conf   # CSP, HSTS…                                    [P7.1]
 │   ├── keycloak/
 │   │   ├── Dockerfile              # Keycloak + pinned email-OTP provider JAR (SHA-checked) [P0.4]
@@ -40,8 +41,10 @@ dscc-erickshaw/
 │   │   └── providers/              # (empty; provider JAR is fetched in the Dockerfile)   [P0.4]
 │   ├── postgres/
 │   │   └── init/01-extensions.sql  # postgis, btree_gist, pg_trgm, unaccent
-│   ├── minio/init-buckets.sh
-│   ├── scripts/                    # backup.sh, restore.sh, wait-for.sh
+│   ├── minio/
+│   │   ├── Dockerfile              # MinIO server + mc built from source (no official images; ADR-001) [P0.1]
+│   │   └── init-buckets.sh
+│   ├── scripts/                    # gen-secrets.sh, mail-test.sh, smoke-p0.*.sh (P0.1); backup/restore via Makefile; wait-for.sh later
 │   └── monitoring/                 # prometheus/grafana configs                    [P7.3]
 │
 ├── backend/
