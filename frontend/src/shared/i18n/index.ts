@@ -6,7 +6,15 @@ import { resources } from './resources'
 export const LANG_STORAGE_KEY = 'dscc.lang'
 export const LANGS: readonly Lang[] = ['bn', 'en']
 export const DEFAULT_LANG: Lang = 'bn'
-export const NAMESPACES = ['common', 'nav', 'errors', 'validation', 'auth'] as const
+export const NAMESPACES = [
+  'common',
+  'nav',
+  'errors',
+  'validation',
+  'auth',
+  'audit',
+  'files',
+] as const
 
 export function isLang(value: unknown): value is Lang {
   return value === 'bn' || value === 'en'

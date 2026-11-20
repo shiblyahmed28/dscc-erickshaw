@@ -1,0 +1,63 @@
+{
+  "title": "Audit log",
+  "subtitle": "Who changed what in the system and when. Personal data stays hidden.",
+  "filters": {
+    "entity": "Entity (e.g. core.file)",
+    "entityId": "Entity ID",
+    "actor": "User (email)",
+    "action": "Action",
+    "all": "All",
+    "dateFrom": "From date",
+    "dateTo": "To date",
+    "search": "Search",
+    "reset": "Clear",
+    "label": "Filters"
+  },
+  "columns": {
+    "at": "Time",
+    "actor": "User",
+    "action": "Action",
+    "entity": "Entity",
+    "entityId": "ID",
+    "ip": "IP"
+  },
+  "system": "System",
+  "empty": "No audit records found",
+  "error": "Could not load the audit log",
+  "detail": {
+    "title": "Audit record",
+    "before": "Before",
+    "after": "After",
+    "field": "Field",
+    "none": "No data",
+    "hidden": "Hidden",
+    "changed": "Changed",
+    "requestId": "Request ID",
+    "userAgent": "Browser / device",
+    "close": "Close",
+    "loading": "Loading…",
+    "noChanges": "No fields were recorded"
+  },
+  "action": {
+    "CREATE": "Create",
+    "UPDATE": "Update",
+    "DELETE": "Delete",
+    "APPROVE": "Approve",
+    "REJECT": "Reject",
+    "RETURN": "Return",
+    "ESCALATE": "Escalate",
+    "SUBMIT": "Submit",
+    "ISSUE": "Issue",
+    "CANCEL": "Cancel",
+    "SUSPEND": "Suspend",
+    "REINSTATE": "Reinstate",
+    "PAYMENT": "Payment",
+    "REFUND": "Refund",
+    "VIEW_SENSITIVE": "View sensitive",
+    "EXPORT": "Export",
+    "LOGIN": "Login",
+    "LOGOUT": "Logout",
+    "CONFIG_CHANGE": "Config change",
+    "IMPORT": "Import"
+  }
+}

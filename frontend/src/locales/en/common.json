@@ -77,5 +77,12 @@
   "verify": {
     "title": "Registration verify",
     "token": "Verification code"
+  },
+  "table": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
+    "total": "{{count}} in total",
+    "rowsLabel": "List"
   }
 }

@@ -41,3 +41,20 @@ export class ApiError extends Error {
 export function isApiError(e: unknown): e is ApiError {
   return e instanceof ApiError
 }
+
+/** Builds an ApiError from a parsed error body (or null for non-JSON responses). */
+export function apiErrorFromBody(
+  status: number,
+  body: ApiErrorBody | null,
+  fallback: { requestId: string; statusText?: string },
+): ApiError {
+  return new ApiError({
+    status,
+    type: body?.type ?? (status >= 500 ? 'server' : 'unknown'),
+    code: body?.code ?? `HTTP_${status}`,
+    messageBn: body?.message_bn ?? '',
+    messageEn: body?.message_en ?? fallback.statusText ?? '',
+    errors: body?.errors,
+    requestId: body?.request_id ?? fallback.requestId,
+  })
+}

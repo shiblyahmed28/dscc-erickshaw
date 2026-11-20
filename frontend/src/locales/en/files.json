@@ -1,0 +1,38 @@
+{
+  "upload": {
+    "drop": "Drag a file here or choose one",
+    "choose": "Choose file",
+    "hint": "Allowed: {{types}}. Maximum {{max}} MB.",
+    "uploading": "Uploading… {{percent}}",
+    "done": "Upload complete",
+    "hash": "SHA-256: {{hash}}",
+    "remove": "Remove",
+    "failed": "Upload failed"
+  },
+  "problem": {
+    "empty": "The file is empty.",
+    "tooLarge": "The file is too large. Maximum {{max}} MB.",
+    "type": "This file type is not allowed."
+  },
+  "download": {
+    "open": "Open file",
+    "expires": "The link is valid for 5 minutes.",
+    "failed": "Could not create the link"
+  },
+  "dev": {
+    "title": "File upload (development only)",
+    "intro": "This page exists in development mode only. The upload shows up in the audit log.",
+    "purpose": "Purpose",
+    "auditLink": "Open the audit log"
+  },
+  "purpose": {
+    "PERSON_DOC": "Person document",
+    "APPLICATION_DOC": "Application document",
+    "VEHICLE_PHOTO": "Vehicle photo",
+    "EVIDENCE": "Evidence",
+    "GENERATED_PDF": "Generated PDF",
+    "IMPORT": "Import file",
+    "REPORT_EXPORT": "Report export",
+    "OTHER": "Other"
+  }
+}

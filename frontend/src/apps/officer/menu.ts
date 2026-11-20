@@ -28,6 +28,8 @@ export interface MenuItem {
   permission: string
   /** Sub-phase in which the real page arrives (shown on the placeholder). */
   phase: string
+  /** True once the real page exists (no placeholder route is generated). */
+  ready?: boolean
 }
 
 export interface MenuGroup {
@@ -138,7 +140,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         permission: 'page.settings',
         phase: 'P1.4',
       },
-      { key: 'audit', path: '/audit', icon: FileSearch, permission: 'page.audit', phase: 'P1.1' },
+      {
+        key: 'audit',
+        path: '/admin/audit',
+        icon: FileSearch,
+        permission: 'page.audit',
+        phase: 'P1.1',
+        ready: true,
+      },
     ],
   },
 ]
