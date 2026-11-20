@@ -6,7 +6,7 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 ## Session start checklist
 
-1. Read `TODO.md` and find the sub-phase the human named (or the first unchecked one, and confirm it).
+1. Read `STATUS.md`, then `TODO.md`; tell the human the last completed sub-phase, anything in progress, and the next sub-phase (AGENTS.md §10b). Work on the sub-phase the human names (or the next one, after confirming).
 2. Read that sub-phase in `docs/WORKPLAN.md` and the docs it points to.
 3. Run `git status` and `make test-be -q` (or note why it can't run) so you know the starting state.
 4. Use **plan mode** for any sub-phase that creates models, migrations, or more than ~10 files. Show the plan; wait for approval.
@@ -48,11 +48,16 @@ Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker
 ## Report format at the end of a sub-phase
 
 ```
+✅ Completed: P<n.m> — <name>  (Phase <n>: <done>/<total> · overall <x>/40)
+➡️ Next sub-phase: P<n.m+1> — <name> (docs/prompts/<file>)
+📋 Next to-do: 1) … 2) … 3) …
+⚠️ Needs you: …
+
 ## P<n.m> — <name>: done | partially done
 Built: …
 Files: (grouped by backend / frontend / docs)
 Migrations: …
 Checks: make lint ✅ | make test ✅ (N passed) | manual check: …
 Gaps / follow-ups: …
-Next: P<n.m+1> — <name>
+Tracking: TODO.md ✅ STATUS.md ✅ committed in <hash>
 ```

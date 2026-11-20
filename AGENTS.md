@@ -55,7 +55,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 9. **Bilingual data** uses paired fields `*_bn` / `*_en`; the API returns both.
 10. **External systems only through adapters** in `backend/integrations/` (`PaymentGateway`, `SmsSender`, `NidVerifier`, `InterCcRegistry`). Mock adapter is the default in dev and tests.
 11. **No secrets in git.** New settings → `.env.example` with a safe placeholder + README config table.
-12. **Do not edit generated files** by hand (`schema.d.ts`, migrations after merge, lockfiles except via the package manager).
+12. **Do not edit generated files** by hand (`schema.d.ts`, migrations after they are committed, lockfiles except via the package manager).
 13. **Don't add a dependency** without stating why in the report; prefer what's already in the stack.
 14. **Never weaken a test to make it pass.** Fix the code or ask.
 
@@ -83,14 +83,31 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 
 ## 8. Git
 
-- Branch per sub-phase: `p2.1-person-registry`. Conventional commits: `feat(person): …`, `fix(finance): …`, `test(workflow): …`, `docs: …`.
-- Commit message footer: `Refs: P2.1`.
-- Never push to `main` directly; never force-push shared branches; never commit `.env`, dumps, or real personal data.
+- **Single branch: all work happens directly on `master`.** Do not create branches, worktrees or pull requests, and do not merge. If a prompt mentions a branch, merging or a PR, ignore that part; "dependency merged" means "the earlier sub-phase is committed on `master` and its Verify section passed".
+- **Commit at the end of every sub-phase**, only after its Verify section is green: one commit (or a few if the change is large) with a conventional message, e.g. `feat(person): person registry with protected NID`, and footer `Refs: P2.1`. Never leave a finished sub-phase uncommitted, and never commit red tests.
+- **End of each phase:** after the phase exit check, commit any remaining docs and tag it: `git tag -a phase-<n> -m "Phase <n> complete"` (e.g. `phase-0`). Push `master` and tags if a remote exists.
+- Before starting a sub-phase, `git status` must be clean; if not, stop and tell the human.
+- Never force-push, never rewrite history (`rebase -i`, `reset --hard` on pushed commits); never commit `.env`, dumps, or real personal data.
 
 ## 9. When you are unsure
 
 Stop and ask when: a Gazette rule is ambiguous, a change would alter a table in `DATABASE.md` beyond the sub-phase, a test needs real credentials, or a requirement conflicts with a hard rule. Write the question with the options you see and your recommendation.
 
+## 10b. Progress tracking (TODO.md + STATUS.md)
+
+Sessions are cleared often; these two files are the project's memory.
+- **Session start:** read `STATUS.md` first, then `TODO.md`. Tell the human in 3 lines: last completed sub-phase, what is in progress, the next sub-phase.
+- **End of every sub-phase** (before the commit, included in it): tick the items in `TODO.md`, set its "Current sub-phase" line to the next sub-phase; update `STATUS.md` (Now table, Next to-do top 3, Completed row with date/commit/review, Phases table, blockers, decisions, gaps, one session-log line). The two files must agree.
+- **Stopping with unfinished work** (context long, human ends the day, blocked): fill the "In progress" section of `STATUS.md` (done so far, remaining, whether tests are red) and mark the sub-phase `[~]` in `TODO.md`. Commit this only if tests are green; otherwise leave it uncommitted and say so.
+- **End of a phase:** set the phase row to done with its tag.
+- **Every final report starts with:**
+  ```
+  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · overall <x>/40)
+  ➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>)
+  📋 Next to-do: 1) … 2) … 3) …
+  ⚠️ Needs you: … (human checks, inputs from DSCC)
+  ```
+
 ## 10. Multi-agent use
 
-If several agents work in parallel: one sub-phase per agent, separate branches, and a **reviewer agent** (different model or fresh session) checks each branch against §4 and `docs/TESTING.md` before merge. Agents never edit the same migration folder concurrently — schema changes merge in order of `TODO.md`.
+Work is sequential: one sub-phase at a time on `master`, in the order of `TODO.md`. A **reviewer session** (fresh session or different model) may check the latest sub-phase's commit(s) (`git show` / `git diff phase-<n>..HEAD`) against §4 and `docs/TESTING.md`; fixes become a new commit `fix(...): review findings, Refs: <ID>`.

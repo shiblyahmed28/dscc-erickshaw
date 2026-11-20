@@ -1,181 +1,180 @@
 # Claude Code playbook — building the DSCC E-Rickshaw system phase by phase
 
-This is the operating manual for you (the human lead) and Claude Code. It says **exactly what to type**, **when**, and **what to check** for every one of the 40 sub-phases. The prompts in `docs/prompts/` describe *what* to build; this playbook describes *how to drive Claude Code* through them. For free/other models, use the chunk tables in `HOW_TO_USE.md` instead of the single kickoff.
+This is the manual for **you** (the human driving Claude Code). It is not pasted into Claude Code. Claude Code reads the repository files by itself; you send short messages that point it at one sub-phase at a time.
+
+**Git workflow: one branch, `master`.** No feature branches, no merges. Claude Code commits on `master` at the end of every sub-phase (only after its checks pass) and tags `phase-<n>` at the end of each phase. These rules are in `AGENTS.md` §8, so Claude Code follows them automatically.
 
 ---
 
-## Part A — One-time setup (do this once)
+## Part A — One-time setup (you, in a terminal)
 
-1. **Install:** Git, Docker Desktop (or Docker Engine + Compose v2), Node 22 LTS, Python 3.12, `pre-commit`, GitHub CLI (`gh`, optional), and Claude Code (follow Anthropic's current install instructions).
+1. **Install:** Git, Docker Desktop (or Docker Engine + Compose v2), Node 22 LTS, Python 3.12, `pre-commit`, GitHub CLI `gh` (optional), and Claude Code.
 2. **Create the repository:**
    ```bash
-   unzip dscc-erickshaw-docs.zip && cd dscc-erickshaw
-   git init -b main
-   git add . && git commit -m "docs: initial documentation pack"
-   gh repo create dscc-erickshaw --private --source . --push     # or create on github.com and push
+   unzip dscc-erickshaw-docs.zip
+   cd dscc-erickshaw
+   git init -b master
+   git add .
+   git commit -m "docs: initial documentation pack"
+   # optional backup on GitHub:
+   gh repo create dscc-erickshaw --private --source . --push
    ```
-3. **Gmail for email codes:** dedicated project account → 2-Step Verification on → App passwords → create one → keep it for `.env` (P0.1 creates `.env`). Never paste it into the chat.
-4. **Phone ready:** an authenticator app (Google Authenticator/Aegis) for staff TOTP; later (P6.1) the mkcert root certificate for local HTTPS.
+3. **Gmail for email codes:** a dedicated project account → 2-Step Verification on → App passwords → create one. You will type it into `.env` yourself after P0.1. Never paste it into Claude Code.
+4. **Phone:** an authenticator app (Google Authenticator/Aegis) for staff TOTP.
 5. **Start Claude Code in the repo:**
    ```bash
-   cd dscc-erickshaw
    claude
    ```
-   Claude Code automatically loads `CLAUDE.md`, which imports `AGENTS.md` (the rules). You don't need `/init`.
-6. **Useful Claude Code controls:** `Shift+Tab` toggles **plan mode** (Claude plans without editing files) · `/clear` starts a fresh context · `/compact` shrinks a long session · `/model` switches model (Sonnet/Opus if your plan has it) · `Esc` interrupts. When Claude asks permission to run commands, allow `docker compose`, `make`, `git`, `npm`, `pip`, `pytest`; **deny** anything that deletes volumes, drops databases or rewrites git history unless you asked for it.
+6. **Controls:** `Shift+Tab` toggles plan mode · `/clear` fresh session · `/model` switch model · `Esc` interrupt. Allow `docker compose`, `make`, `git add/commit/tag/push`, `npm`, `pip`, `pytest`. **Deny** deleting volumes, dropping databases, `git reset --hard`, `git push --force`.
+
+### Start of any new session (when you don't remember where you were)
+```
+Read STATUS.md and TODO.md. Tell me: the last completed sub-phase, anything in
+progress, and the next sub-phase with its prompt file. Do not change anything.
+```
+
+### First message (once per project)
+```
+Read STATUS.md, TODO.md, CLAUDE.md, AGENTS.md, docs/WORKPLAN.md and
+docs/prompts/CLAUDE_CODE_PLAYBOOK.md. Do not build anything.
+Check which tools are installed (git, docker, docker compose, node, python3,
+pre-commit) and their versions, and tell me what is missing.
+Confirm the git rules you will follow (AGENTS.md §8) in 3 lines.
+```
 
 ---
 
-## Part B — The standard loop (every sub-phase)
+## Part B — The 5 messages for every sub-phase
 
+Replace `P0.1` with the sub-phase ID from Part C. Nothing else changes.
+
+**Message 1 — plan** (press `Shift+Tab` until plan mode shows first)
 ```
-1 branch → 2 new session + plan mode → 3 KICKOFF → 4 review plan → 5 APPROVE → 6 build
-→ 7 VERIFY → 8 DOCS+COMMIT → 9 REPORT → 10 you check → 11 (REVIEW session) → 12 merge → 13 next
+We are starting sub-phase P0.1 on master.
+Find its section in docs/prompts/CLAUDE_CODE_PLAYBOOK.md Part C.
+1. Read STATUS.md, TODO.md, CLAUDE.md, AGENTS.md and the prompt file in full,
+   plus every file in its "Read first" section.
+2. Check git status is clean and the dependencies are committed on master (git log).
+3. Apply the "Extra instruction" from the playbook.
+4. Give me your plan: files to create or change in order, migrations, tests,
+   and anything unclear or conflicting with the docs.
+Do not write any files until I approve.
 ```
+Read the plan. If something is out of scope: `Remove X, it belongs to P3.2. Show the plan again.`
 
-### Step 1 — create the branch (in your terminal)
-```bash
-git checkout main && git pull
-git checkout -b <branch-name-from-the-tables-below>
+**Message 2 — build** (press `Shift+Tab` to leave plan mode)
 ```
-
-### Step 2 — fresh session in plan mode
-In Claude Code type `/clear` (or start `claude` again), choose the model with `/model`, press `Shift+Tab` until it shows **plan mode**.
-
-### Step 3 — KICKOFF (paste; replace `<ID>`, `<FILE>`, and the extra line)
-```
-We are starting sub-phase <ID> of the DSCC E-Rickshaw project.
-
-1. Read CLAUDE.md, AGENTS.md, TODO.md, and docs/prompts/<FILE> in full,
-   plus every file listed in its "Read first" section.
-2. Confirm we are on branch <branch> and that its dependencies are merged into main
-   (check git log). Tell me if anything is missing.
-3. Give me your plan: the files you will create or change, in order, the migrations,
-   the tests you will write, and anything unclear or conflicting with the docs.
-   Do not write any files until I approve.
-
-Extra for this sub-phase: <EXTRA LINE FROM THE TABLE>
-
-Follow the prompt exactly and stay inside its scope.
+Plan approved. Implement it step by step on master. Do not commit yet.
+Run the relevant tests after each step. If a decision is not covered by the
+docs, stop and ask me.
 ```
 
-### Step 4 — review the plan (you)
-Check: only files in the prompt's scope · migrations named and listed · tests named · no new dependency without a reason · open questions answered. If something is off, reply e.g. `Remove X — it's P3.2 scope. Add tests for Y. Then show the plan again.`
-
-### Step 5 — APPROVE (switch plan mode off with Shift+Tab, then paste)
+**Message 3 — verify**
 ```
-Plan approved. Implement it step by step, committing after each logical step with
-conventional commit messages ending in "Refs: <ID>". Run the relevant tests after
-each step. If you hit a decision not covered by the docs, stop and ask me.
+Run every command in the "Verify" section of the P0.1 prompt file and paste the
+real outputs. Fix anything red and run again. Then list the "Done when" items
+and the "You check" items from the playbook that need me.
 ```
+Now do the **You check** items from Part C yourself.
 
-### Step 6 — while it builds
-Answer its questions. If it proposes skipping tests, deleting a check, hard-coding a fee/limit, or touching another sub-phase's scope, say **no** and point to `AGENTS.md` §5.
-
-### Step 7 — VERIFY (paste)
+**Message 4 — docs + commit**
 ```
-Now run every command in section 8 ("Verify") of docs/prompts/<FILE>, plus the
-"Done when" checks you can perform yourself. Paste the real outputs (not a summary).
-Fix anything red, then run them again. Tell me which "Done when" items need me.
+Update the docs listed in the prompt's docs section (CHANGELOG.md and any others whose
+facts changed), then update TODO.md and STATUS.md as in AGENTS.md §10b. Run `make ci`
+(once it exists). If everything is green, commit on master with a conventional message
+and footer "Refs: P0.1".
+Push if a remote exists. Show me `git log --oneline -5`.
 ```
 
-### Step 8 — DOCS + COMMIT (paste)
+**Message 5 — report**
 ```
-Update the docs listed in section 9 of the prompt (TODO.md ticks, CHANGELOG.md entry,
-DATABASE.md / API.md / RBAC.md / BUSINESS_RULES.md / DECISIONS.md where facts changed).
-Then make sure `make ci` is green and everything is committed. Do not merge to main.
-```
-
-### Step 9 — REPORT (paste)
-```
-Give me the final report in the CLAUDE.md format: what was built, files by area,
-migrations, commands run with results, deviations from the prompt, gaps, and next sub-phase.
-```
-Save the report (copy into `docs/reports/<ID>.md` or keep it for the chat with me).
-
-### Step 10 — you check
-Run the commands in the sub-phase table below and do the **human checks**. If something fails, use the FIX message.
-
-### Step 11 — REVIEW session (mandatory where marked ★, recommended elsewhere)
-`/clear` (better: a different model via `/model`, or another tool), then paste:
-```
-Review branch <branch> against main. Do not change any code.
-Read AGENTS.md §4–5, docs/TESTING.md §6, and docs/prompts/<FILE>
-(plus the "Extra review points" for this phase in docs/prompts/HOW_TO_USE.md).
-Report, ranked by severity with file:line:
-1) scope violations, 2) hard-rule violations (regulated values in code, missing zone
-scope, missing audit, missing transaction/lock, PII leaks), 3) missing or weak tests,
-4) bn/en string gaps, 5) risks for later phases.
-```
-Then give the findings to a build session:
-```
-Fix review findings 1–N below on branch <branch>. Keep scope. Re-run section 8
-of the prompt and paste outputs.
-<paste findings>
+Give me the final report in the CLAUDE.md format, starting with the
+Completed / Next sub-phase / Next to-do / Needs you block.
 ```
 
-### Step 12 — merge (terminal)
-```bash
-git checkout main && git pull
-git merge --no-ff <branch> -m "merge: <ID> <name>"
-git push
-```
-(With branch protection from P0.5: push the branch, open a PR, wait for green checks, merge on GitHub.)
+Then `/clear` and start the next sub-phase.
 
-### Step 13 — next
-Go to the next sub-phase in the tables. At the end of each phase, run its **exit check** in `HOW_TO_USE.md`.
+### End of each phase (after its last sub-phase)
+```
+Phase <n> is complete. Run the phase exit check in docs/prompts/HOW_TO_USE.md
+for Phase <n>, paste the outputs, mark the phase done in STATUS.md, commit, then create
+the tag: git tag -a phase-<n> -m "Phase <n> complete". Push master and tags if a
+remote exists.
+```
+The tag is your restore point: `git diff phase-2..HEAD` shows everything since Phase 2.
+
+### Review (required for ★ sub-phases; 10 minutes, saves days)
+After Message 5, type `/clear`, then:
+```
+Review the last commit(s) for <ID> on master (git log, git show). Do not change code.
+Read AGENTS.md §4–5, docs/TESTING.md §6, the prompt file for <ID>, and the extra review
+points for this phase in docs/prompts/HOW_TO_USE.md. Report ranked by severity with
+file:line: scope violations, hard-rule violations (regulated values in code, missing
+zone scope, missing audit, missing transaction/lock, PII leaks), missing tests,
+missing Bangla/English strings, risks for later phases.
+```
+If it finds problems:
+```
+Fix review findings 1–N for <ID>. Stay inside scope. Run the Verify section again,
+paste outputs, then commit on master as "fix(<area>): review findings" with "Refs: <ID>".
+```
 
 ### Recovery messages
-**Session got long / confused**
+**Session long or confused**
 ```
-Stop. Summarise what is done and what remains for <ID> in 10 lines,
-commit the current work, then I will start a fresh session.
+Stop. Fill the "In progress" section of STATUS.md and mark <ID> [~] in TODO.md
+(AGENTS.md §10b). Commit only if tests are green; otherwise tell me.
 ```
 then `/clear` and:
 ```
-Continue sub-phase <ID>. Read CLAUDE.md, AGENTS.md, TODO.md, docs/prompts/<FILE>,
-`git log --oneline -20` and `git status`. Tell me what is done and what remains,
-then continue with the remaining steps only.
+Continue sub-phase <ID>. Read STATUS.md, TODO.md, CLAUDE.md, AGENTS.md, the prompt
+file, git status and git diff. Tell me what is done and what remains, then continue
+with that only.
 ```
 **Same error three times**
 ```
-Stop changing code. Read the error below and the related files, explain the root
-cause and two possible fixes with trade-offs. Wait for my choice.
+Stop changing code. Explain the root cause of the error below and two possible
+fixes with trade-offs. Wait for my choice.
 <paste error>
 ```
-**It wants to weaken a test / check**
+**It wants to weaken a test or check**
 ```
 No. AGENTS.md hard rule 14: fix the code, not the test. Show me why the test fails.
 ```
-**Decision needed that isn't in the docs**
+**A sub-phase went badly and you want to throw away uncommitted work**
 ```
-Decision: <your answer>. Record it in docs/DECISIONS.md as a new ADR (context, decision,
-consequences) and continue.
+Show me git status and git diff --stat. Then discard all uncommitted changes
+(git restore . and git clean -fd for new files) after I confirm.
+```
+**Decision not in the docs**
+```
+Decision: <your answer>. Record it in docs/DECISIONS.md as a new ADR and continue.
 ```
 
 ---
 
-## Part C — Phase by phase
+## Part C — Sub-phases in order
+
+Run them strictly top to bottom. "Needs done" = committed on `master` with Verify green.
 
 
 ### Phase 0 — Foundation
 
-Goal: a running stack with login (staff TOTP, citizen email code), bilingual themed shells and CI. **Exit:** `HOW_TO_USE.md` §6.6.
+Goal: running stack, login (staff TOTP, citizen email code), bilingual themed shells, CI. **Exit:** `HOW_TO_USE.md` §6.6, then tag `phase-0`.
 
-#### P0.1 — Repository & Docker stack
+#### 1. P0.1 — Repository & Docker stack
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P0.1-repo-docker.md` |
-| Branch | `p0.1-repo-docker` |
+| Prompt file | `docs/prompts/P0.1-repo-docker.md` |
 | Model | Sonnet |
-| Needs merged | nothing (docs committed on main) |
-| Extra line for KICKOFF | Infrastructure only: no Django or React code. Pin every image tag and verify each tag exists. |
-| Watch for (say no) | Using `latest` tags; trying to create Django/React files; removing a health check to make it 'pass'. |
+| Needs done | nothing (docs committed on master) |
+| Extra instruction | Infrastructure only: no Django or React code. Pin every image tag and verify each tag exists. |
+| Say no to | Using `latest` tags; trying to create Django/React files; removing a health check to make it 'pass'. |
 | You check | Keycloak console opens at :8081; test mail visible in Mailpit (:8025); then set `EMAIL_MODE=gmail` + app password in `.env` and run `make mail-test TO=<you>` once. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 cp .env.example .env
 make config
 make up && make ps
@@ -183,864 +182,804 @@ make smoke
 make mail-test
 ```
 
-Kickoff shortcut: `<ID>` = `P0.1`, `<FILE>` = `P0.1-repo-docker.md`, `<branch>` = `p0.1-repo-docker`.
+In Messages 1–5 use `P0.1`. Commit footer `Refs: P0.1`.
 
-#### P0.2 — Backend skeleton
+#### 2. P0.2 — Backend skeleton
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P0.2-backend-skeleton.md` |
-| Branch | `p0.2-backend-skeleton` |
+| Prompt file | `docs/prompts/P0.2-backend-skeleton.md` |
 | Model | Sonnet |
-| Needs merged | P0.1 |
-| Extra line for KICKOFF | Create `AUTH_USER_MODEL='iam.User'` before the first migration. No domain models besides the minimal user. |
-| Watch for (say no) | Running `migrate` before the custom user exists; auto-migrating in the entrypoint. |
+| Needs done | P0.1 |
+| Extra instruction | Create `AUTH_USER_MODEL='iam.User'` before the first migration. No domain models besides the minimal user. |
+| Say no to | Running `migrate` before the custom user exists; auto-migrating in the entrypoint. |
 | You check | `/api/docs/` loads; `make createsuperuser` then log in at `/admin/`. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 COMPOSE_PROFILES=backend make up
 make migrate
 make test-be && make lint
 curl -s localhost:8080/api/v1/health/ | jq
 ```
 
-Kickoff shortcut: `<ID>` = `P0.2`, `<FILE>` = `P0.2-backend-skeleton.md`, `<branch>` = `p0.2-backend-skeleton`.
+In Messages 1–5 use `P0.2`. Commit footer `Refs: P0.2`.
 
-#### P0.3 — Frontend shell
+#### 3. P0.3 — Frontend shell
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P0.3-frontend-shell.md` |
-| Branch | `p0.3-frontend-shell` |
+| Prompt file | `docs/prompts/P0.3-frontend-shell.md` |
 | Model | Sonnet |
-| Needs merged | P0.1 (parallel with P0.2) |
-| Extra line for KICKOFF | Match `docs/design/dscc-dashboard.html` for layout and tokens. Every string through i18n, both languages. |
-| Watch for (say no) | Hard-coded colours or text; Google Fonts loaded at runtime; deep links 404ing in Vite. |
+| Needs done | P0.1, P0.2 |
+| Extra instruction | Match `docs/design/dscc-dashboard.html` for layout and tokens. Every string through i18n, both languages. |
+| Say no to | Hard-coded colours or text; Google Fonts loaded at runtime; deep links 404ing in Vite. |
 | You check | Open `/officer/` at desktop and phone width; switch বাং/EN and the three themes; reload keeps both. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make up
 make test-fe && make lint
 docker compose exec frontend npm run build
 make e2e
 ```
 
-Kickoff shortcut: `<ID>` = `P0.3`, `<FILE>` = `P0.3-frontend-shell.md`, `<branch>` = `p0.3-frontend-shell`.
+In Messages 1–5 use `P0.3`. Commit footer `Refs: P0.3`.
 
-#### P0.4 — Keycloak & authentication ★ review mandatory
+#### 4. P0.4 — Keycloak & authentication ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P0.4-keycloak-auth.md` |
-| Branch | `p0.4-keycloak-auth` |
+| Prompt file | `docs/prompts/P0.4-keycloak-auth.md` |
 | Model | Opus if available |
-| Needs merged | P0.2 and P0.3 |
-| Extra line for KICKOFF | Citizen login = email + one-time code via the community email-OTP provider; pin Keycloak to the provider's target version. If passwordless citizen login cannot work with it, STOP and report before writing any custom SPI. |
-| Watch for (say no) | Secrets in the realm JSON; Direct Access Grants enabled; skipping TOTP for real staff. |
+| Needs done | P0.2 and P0.3 |
+| Extra instruction | Citizen login = email + one-time code via the community email-OTP provider; pin Keycloak to the provider's target version. If passwordless citizen login cannot work with it, STOP and report before writing any custom SPI. |
+| Say no to | Secrets in the realm JSON; Direct Access Grants enabled; skipping TOTP for real staff. |
 | You check | Log in as `officer@dscc.local` and enrol TOTP with your phone; register a citizen and use the emailed code (Mailpit, then Gmail); try 5 wrong passwords; log out. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make nuke && make up && make migrate && make seed-dev-users
 make kc-config
 make test && make e2e && make smoke
 ```
 
-Kickoff shortcut: `<ID>` = `P0.4`, `<FILE>` = `P0.4-keycloak-auth.md`, `<branch>` = `p0.4-keycloak-auth`.
+In Messages 1–5 use `P0.4`. Commit footer `Refs: P0.4`.
 
-#### P0.5 — CI & quality gates
+#### 5. P0.5 — CI & quality gates
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P0.5-ci-quality-gates.md` |
-| Branch | `p0.5-ci` |
+| Prompt file | `docs/prompts/P0.5-ci-quality-gates.md` |
 | Model | Sonnet |
-| Needs merged | P0.2–P0.4 |
-| Extra line for KICKOFF | Local `make ci` must run the same checks as GitHub Actions. Never lower a coverage gate. |
-| Watch for (say no) | Workflows that call different commands than the Makefile; unpinned third-party actions. |
-| You check | Push the branch, open a PR on GitHub, see all checks green; set branch protection on `main` (README instructions). |
+| Needs done | P0.2–P0.4 |
+| Extra instruction | Local `make ci` must run the same checks as GitHub Actions. Never lower a coverage gate. |
+| Say no to | Workflows that call different commands than the Makefile; unpinned third-party actions. |
+| You check | Push `master` to GitHub and see all checks green; block force pushes on `master` (README instructions). |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make ci
 docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest
 ```
 
-Kickoff shortcut: `<ID>` = `P0.5`, `<FILE>` = `P0.5-ci-quality-gates.md`, `<branch>` = `p0.5-ci`.
+In Messages 1–5 use `P0.5`. Commit footer `Refs: P0.5`.
 
 
 ### Phase 1 — Core framework & masters
 
-Goal: shared machinery (rules, calendar, numbering, files, audit), RBAC with custom roles and zone scope, geography, fees/rules admin. **Exit:** §7.5.
+Goal: rules, calendar, numbering, files, audit, RBAC with custom roles and zone scope, geography, fees admin. **Exit:** §7.5, tag `phase-1`.
 
-#### P1.1 — Core framework
+#### 6. P1.1 — Core framework
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P1.1-core-framework.md` |
-| Branch | `p1.1-core-framework` |
+| Prompt file | `docs/prompts/P1.1-core-framework.md` |
 | Model | Sonnet |
-| Needs merged | Phase 0 |
-| Extra line for KICKOFF | Regulated values only through `core_regulatory_rule`; seed REG_VALIDITY_YEARS as two versions (5 then 12 from 2026-11-01). Do not invent holiday dates. |
-| Watch for (say no) | Magic numbers in code; audit rows containing PII; non-reversible migrations. |
+| Needs done | Phase 0 |
+| Extra instruction | Regulated values only through `core_regulatory_rule`; seed REG_VALIDITY_YEARS as two versions (5 then 12 from 2026-11-01). Do not invent holiday dates. |
+| Say no to | Magic numbers in code; audit rows containing PII; non-reversible migrations. |
 | You check | Check the loaded 2026 holidays against the official government list and add missing ones; upload a PDF on `/officer/dev/upload` and find it in the Audit log. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make seed
 make test && make lint && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P1.1`, `<FILE>` = `P1.1-core-framework.md`, `<branch>` = `p1.1-core-framework`.
+In Messages 1–5 use `P1.1`. Commit footer `Refs: P1.1`.
 
-#### P1.2 — Identity & access ★ review mandatory
+#### 7. P1.2 — Identity & access ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P1.2-identity-access.md` |
-| Branch | `p1.2-identity-access` |
+| Prompt file | `docs/prompts/P1.2-identity-access.md` |
 | Model | Opus if available |
-| Needs merged | P1.1 |
-| Extra line for KICKOFF | Every viewset declares a permission map; missing mapping = deny. Out-of-scope records return 404. |
-| Watch for (say no) | Permission checks only in the UI; caching access without invalidation; admin able to lock themselves out. |
+| Needs done | P1.1 |
+| Extra instruction | Every viewset declares a permission map; missing mapping = deny. Out-of-scope records return 404. |
+| Say no to | Permission checks only in the UI; caching access without invalidation; admin able to lock themselves out. |
 | You check | Create a custom role + user in the UI, log in as that user in a private window, confirm menu/403/disable work. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make seed-dev-users
 make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P1.2`, `<FILE>` = `P1.2-identity-access.md`, `<branch>` = `p1.2-identity-access`.
+In Messages 1–5 use `P1.2`. Commit footer `Refs: P1.2`.
 
-#### P1.3 — Geo masters
+#### 8. P1.3 — Geo masters
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P1.3-geo-masters.md` |
-| Branch | `p1.3-geo-masters` |
+| Prompt file | `docs/prompts/P1.3-geo-masters.md` |
 | Model | Sonnet |
-| Needs merged | P1.2 |
-| Extra line for KICKOFF | All geography is SAMPLE until DSCC provides official data; zone boundary = union of its wards. |
-| Watch for (say no) | Invented ward names presented as official; colours failing the white-text contrast check. |
+| Needs done | P1.2 |
+| Extra instruction | All geography is SAMPLE until DSCC provides official data; zone boundary = union of its wards. |
+| Say no to | Invented ward names presented as official; colours failing the white-text contrast check. |
 | You check | Change a zone colour (contrast check), move 3 wards between zones, see the map update. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed
 make test && make ci
 curl -s localhost:8080/api/v1/public/zones/ | jq
 ```
 
-Kickoff shortcut: `<ID>` = `P1.3`, `<FILE>` = `P1.3-geo-masters.md`, `<branch>` = `p1.3-geo-masters`.
+In Messages 1–5 use `P1.3`. Commit footer `Refs: P1.3`.
 
-#### P1.4 — Rules, fees & calendar admin
+#### 9. P1.4 — Rules, fees & calendar admin
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P1.4-rules-fees-calendar.md` |
-| Branch | `p1.4-rules-fees-calendar` |
+| Prompt file | `docs/prompts/P1.4-rules-fees-calendar.md` |
 | Model | Sonnet |
-| Needs merged | P1.1, P1.2 |
-| Extra line for KICKOFF | Never edit an effective row in place: change = new version from a date. Fees from Schedule II; four DSCC-pending fees inactive. |
-| Watch for (say no) | Float money; back-dating without super_admin + reason. |
+| Needs done | P1.1, P1.2 |
+| Extra instruction | Never edit an effective row in place: change = new version from a date. Fees from Schedule II; four DSCC-pending fees inactive. |
+| Say no to | Float money; back-dating without super_admin + reason. |
 | You check | Change REG_2P from next month and confirm today's quote is unchanged; flip NID limit WARN↔BLOCK; mark a holiday. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed
 make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P1.4`, `<FILE>` = `P1.4-rules-fees-calendar.md`, `<branch>` = `p1.4-rules-fees-calendar`.
+In Messages 1–5 use `P1.4`. Commit footer `Refs: P1.4`.
 
 
 ### Phase 2 — Registry
 
-Goal: persons (NID-protected), vehicles, garages, driver shifts, the counter wizard, and 360° profiles. **Exit:** §8.5.
+Goal: persons (protected NID), vehicles, garages, driver shifts, counter wizard, profiles. **Exit:** §8.5, tag `phase-2`.
 
-#### P2.1 — Person registry ★ review mandatory
+#### 10. P2.1 — Person registry ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P2.1-person-registry.md` |
-| Branch | `p2.1-person-registry` |
+| Prompt file | `docs/prompts/P2.1-person-registry.md` |
 | Model | Opus if available |
-| Needs merged | Phase 1 |
-| Extra line for KICKOFF | NID: encrypt + HMAC hash + last 4 only; never log it; reveal requires permission + reason + audit. Test data NIDs start with 999. |
-| Watch for (say no) | Plain NIDs in logs, fixtures, URLs or error messages; changing the pepper. |
+| Needs done | Phase 1 |
+| Extra instruction | NID: encrypt + HMAC hash + last 4 only; never log it; reveal requires permission + reason + audit. Test data NIDs start with 999. |
+| Say no to | Plain NIDs in logs, fixtures, URLs or error messages; changing the pepper. |
 | You check | Create a person with a Bangla-digit NID; create again (409); reveal with reason; check the Audit log. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make ci
 make psql  # select nid_last4, length(nid_encrypted) from person_person limit 3;
 ```
 
-Kickoff shortcut: `<ID>` = `P2.1`, `<FILE>` = `P2.1-person-registry.md`, `<branch>` = `p2.1-person-registry`.
+In Messages 1–5 use `P2.1`. Commit footer `Refs: P2.1`.
 
-#### P2.2 — Vehicles, ownership, garages & assignments
+#### 11. P2.2 — Vehicles, ownership, garages & assignments
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P2.2-vehicles-garages.md` |
-| Branch | `p2.2-vehicles-garages` |
+| Prompt file | `docs/prompts/P2.2-vehicles-garages.md` |
 | Model | Sonnet |
-| Needs merged | P2.1 |
-| Extra line for KICKOFF | Use DB exclusion constraints for ownership, driver shifts and primary garage, with tests that hit the database. |
-| Watch for (say no) | Overlap checks only in Python; chassis/motor not normalised before the unique check. |
+| Needs done | P2.1 |
+| Extra instruction | Use DB exclusion constraints for ownership, driver shifts and primary garage, with tests that hit the database. |
+| Say no to | Overlap checks only in Python; chassis/motor not normalised before the unique check. |
 | You check | Assign DAY + NIGHT drivers, try a second DAY (refused); place a garage on the map and check the ward. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P2.2`, `<FILE>` = `P2.2-vehicles-garages.md`, `<branch>` = `p2.2-vehicles-garages`.
+In Messages 1–5 use `P2.2`. Commit footer `Refs: P2.2`.
 
-#### P2.3 — Assisted entry wizard
+#### 12. P2.3 — Assisted entry wizard
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P2.3-assisted-entry-wizard.md` |
-| Branch | `p2.3-assisted-entry` |
+| Prompt file | `docs/prompts/P2.3-assisted-entry-wizard.md` |
 | Model | Sonnet (Opus for submit transaction) |
-| Needs merged | P2.2 (parallel with P2.4) |
-| Extra line for KICKOFF | Persons/vehicles are created only on submit, in one transaction. Reuse P2.1/P2.2 services; no duplicated logic. |
-| Watch for (say no) | Half-created records from abandoned drafts; SLA computed in calendar days instead of working days. |
+| Needs done | P2.2 |
+| Extra instruction | Persons/vehicles are created only on submit, in one transaction. Reuse P2.1/P2.2 services; no duplicated logic. |
+| Say no to | Half-created records from abandoned drafts; SLA computed in calendar days instead of working days. |
 | You check | Walk the whole wizard as `operator@dscc.local`; leave half-way and resume; check the SLA date. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed-dev-users
 make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P2.3`, `<FILE>` = `P2.3-assisted-entry-wizard.md`, `<branch>` = `p2.3-assisted-entry`.
+In Messages 1–5 use `P2.3`. Commit footer `Refs: P2.3`.
 
-#### P2.4 — Profiles & timeline
+#### 13. P2.4 — Profiles & timeline
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P2.4-profiles-360.md` |
-| Branch | `p2.4-profiles` |
+| Prompt file | `docs/prompts/P2.4-profiles-360.md` |
 | Model | Sonnet |
-| Needs merged | P2.2 (P2.3 recommended) |
-| Extra line for KICKOFF | Freeze the profile payload field names (contract for later phases); not-yet-available sections return null. |
-| Watch for (say no) | Profiles leaking out-of-scope vehicles; broken Bangla in the driver card PDF. |
+| Needs done | P2.2 (P2.3 recommended) |
+| Extra instruction | Freeze the profile payload field names (contract for later phases); not-yet-available sections return null. |
+| Say no to | Profiles leaking out-of-scope vehicles; broken Bangla in the driver card PDF. |
 | You check | Open the 3 profiles for the wizard's application; print one; check the driver card PDF Bangla carefully. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P2.4`, `<FILE>` = `P2.4-profiles-360.md`, `<branch>` = `p2.4-profiles`.
+In Messages 1–5 use `P2.4`. Commit footer `Refs: P2.4`.
 
 
 ### Phase 3 — Applications & approval
 
-Goal: citizen applications, approval engine, fitness, plate/QR/Blue Book issuance, limits and appeals, notifications. Go slower here. **Exit:** §9.5.
+Goal: citizen applications, approval engine, fitness, plate/QR/Blue Book, limits and appeals, notifications. Go slower here. **Exit:** §9.5, tag `phase-3`.
 
-#### P3.1 — Citizen apply & track
+#### 14. P3.1 — Citizen apply & track
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P3.1-citizen-apply-track.md` |
-| Branch | `p3.1-citizen-apply` |
+| Prompt file | `docs/prompts/P3.1-citizen-apply-track.md` |
 | Model | Sonnet |
-| Needs merged | Phase 2 |
-| Extra line for KICKOFF | Reuse the P2.3 submit services (channel ONLINE). Citizen NID linking refusals must use one neutral message. |
-| Watch for (say no) | Citizen endpoints without object-level checks; revealing whether an NID exists. |
+| Needs done | Phase 2 |
+| Extra instruction | Reuse the P2.3 submit services (channel ONLINE). Citizen NID linking refusals must use one neutral message. |
+| Say no to | Citizen endpoints without object-level checks; revealing whether an NID exists. |
 | You check | Do the whole citizen journey on your phone (use the LAN IP); try linking someone else's NID. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P3.1`, `<FILE>` = `P3.1-citizen-apply-track.md`, `<branch>` = `p3.1-citizen-apply`.
+In Messages 1–5 use `P3.1`. Commit footer `Refs: P3.1`.
 
-#### P3.2 — Approval engine ★ review mandatory
+#### 15. P3.2 — Approval engine ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P3.2-approval-engine.md` |
-| Branch | `p3.2-approval-engine` |
+| Prompt file | `docs/prompts/P3.2-approval-engine.md` |
 | Model | Opus if available |
-| Needs merged | P3.1 |
-| Extra line for KICKOFF | Snapshot policy steps per application. All task actions under `select_for_update` on the application. Events via `core.events` on commit. |
-| Watch for (say no) | Two approvers both completing the same task; editing a policy changing running applications. |
+| Needs done | P3.1 |
+| Extra instruction | Snapshot policy steps per application. All task actions under `select_for_update` on the application. Events via `core.events` on commit. |
+| Say no to | Two approvers both completing the same task; editing a policy changing running applications. |
 | You check | Run one application through Reviewer → Inspector → Traffic → Approver; return/resubmit; clarification; escalate. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P3.2`, `<FILE>` = `P3.2-approval-engine.md`, `<branch>` = `p3.2-approval-engine`.
+In Messages 1–5 use `P3.2`. Commit footer `Refs: P3.2`.
 
-#### P3.3 — Fitness & inspection
+#### 16. P3.3 — Fitness & inspection
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P3.3-fitness-inspection.md` |
-| Branch | `p3.3-fitness` |
+| Prompt file | `docs/prompts/P3.3-fitness-inspection.md` |
 | Model | Sonnet |
-| Needs merged | P3.2 |
-| Extra line for KICKOFF | Limits (horn 40 dB, speed 25 km/h) read from rules at inspection time and stored on the result. |
-| Watch for (say no) | Inspector able to override a measured failure; certificate valid before countersign. |
+| Needs done | P3.2 |
+| Extra instruction | Limits (horn 40 dB, speed 25 km/h) read from rules at inspection time and stored on the result. |
+| Say no to | Inspector able to override a measured failure; certificate valid before countersign. |
 | You check | Pass and fail inspections; countersign from the Traffic task; open both PDFs. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P3.3`, `<FILE>` = `P3.3-fitness-inspection.md`, `<branch>` = `p3.3-fitness`.
+In Messages 1–5 use `P3.3`. Commit footer `Refs: P3.3`.
 
-#### P3.4 — Registration issuance ★ review mandatory
+#### 17. P3.4 — Registration issuance ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P3.4-registration-issuance.md` |
-| Branch | `p3.4-issuance` |
+| Prompt file | `docs/prompts/P3.4-registration-issuance.md` |
 | Model | Opus if available |
-| Needs merged | P3.3 |
-| Extra line for KICKOFF | Issue registration atomically under locks; generate PDFs after commit; QR = token + Ed25519 signature. |
-| Watch for (say no) | Duplicate plate serials under concurrency; PDF errors rolling back registrations. |
+| Needs done | P3.3 |
+| Extra instruction | Issue registration atomically under locks; generate PDFs after commit; QR = token + Ed25519 signature. |
+| Say no to | Duplicate plate serials under concurrency; PDF errors rolling back registrations. |
 | You check | View the plate PDF, scan its QR with your phone, tamper the `s=` value and see invalid signature; read the Blue Book. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P3.4`, `<FILE>` = `P3.4-registration-issuance.md`, `<branch>` = `p3.4-issuance`.
+In Messages 1–5 use `P3.4`. Commit footer `Refs: P3.4`.
 
-#### P3.5 — Limits, rejection, appeals, other types ★ review mandatory
+#### 18. P3.5 — Limits, rejection, appeals, other types ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P3.5-limits-rejection-appeals.md` |
-| Branch | `p3.5-limits-appeals` |
+| Prompt file | `docs/prompts/P3.5-limits-rejection-appeals.md` |
 | Model | Opus if available |
-| Needs merged | P3.4 |
-| Extra line for KICKOFF | NID limit and zone quota re-checked under row locks at issuance, with thread-based tests. |
-| Watch for (say no) | Counting rules duplicated in several places; appeals decided by same-rank users. |
+| Needs done | P3.4 |
+| Extra instruction | NID limit and zone quota re-checked under row locks at issuance, with thread-based tests. |
+| Say no to | Counting rules duplicated in several places; appeals decided by same-rank users. |
 | You check | 6th vehicle with WARN then BLOCK; reject → letter → appeal → overturn; transfer; cancel. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P3.5`, `<FILE>` = `P3.5-limits-rejection-appeals.md`, `<branch>` = `p3.5-limits-appeals`.
+In Messages 1–5 use `P3.5`. Commit footer `Refs: P3.5`.
 
-#### P3.6 — Notifications
+#### 19. P3.6 — Notifications
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P3.6-notifications.md` |
-| Branch | `p3.6-notifications` |
+| Prompt file | `docs/prompts/P3.6-notifications.md` |
 | Model | Sonnet |
-| Needs merged | P3.2 (P3.5 recommended) |
-| Extra line for KICKOFF | Recipients' language; no NID in any message; Gmail rate guard; retries with dedup key. |
-| Watch for (say no) | Emails sent synchronously in requests; templates missing one language. |
+| Needs done | P3.2 (P3.5 recommended) |
+| Extra instruction | Recipients' language; no NID in any message; Gmail rate guard; retries with dedup key. |
+| Say no to | Emails sent synchronously in requests; templates missing one language. |
 | You check | Watch Mailpit during a full application run; once with `EMAIL_MODE=gmail` to your inbox; check Bangla text. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P3.6`, `<FILE>` = `P3.6-notifications.md`, `<branch>` = `p3.6-notifications`.
+In Messages 1–5 use `P3.6`. Commit footer `Refs: P3.6`.
 
 
 ### Phase 4 — Revenue
 
-Goal: invoices and yearly renewals, payments on every channel (mock first), reconciliation and refunds. **Exit:** §10.5. Ask DSCC for merchant accounts now.
+Goal: invoices and yearly renewals, payments (mock first), reconciliation, refunds. **Exit:** §10.5, tag `phase-4`. Ask DSCC for merchant accounts now.
 
-#### P4.1 — Invoices, dues & annual cycles
+#### 20. P4.1 — Invoices, dues & annual cycles
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P4.1-invoices-annual-cycles.md` |
-| Branch | `p4.1-invoices-cycles` |
+| Prompt file | `docs/prompts/P4.1-invoices-annual-cycles.md` |
 | Model | Sonnet (Opus for cycles) |
-| Needs merged | Phase 3 |
-| Extra line for KICKOFF | Registration fee is invoiced with the application (Rule 4(2)(c)). Add `make simulate-days` for time travel. |
-| Watch for (say no) | Fee amounts recomputed on old invoices; cycles beyond economic life. |
+| Needs done | Phase 3 |
+| Extra instruction | Registration fee is invoiced with the application (Rule 4(2)(c)). Add `make simulate-days` for time travel. |
+| Say no to | Fee amounts recomputed on old invoices; cycles beyond economic life. |
 | You check | Read one invoice PDF (Bangla amount in words); watch a vehicle go OVERDUE then eligible again after paying. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make ci
 make simulate-days DAYS=320
 ```
 
-Kickoff shortcut: `<ID>` = `P4.1`, `<FILE>` = `P4.1-invoices-annual-cycles.md`, `<branch>` = `p4.1-invoices-cycles`.
+In Messages 1–5 use `P4.1`. Commit footer `Refs: P4.1`.
 
-#### P4.2 — Payment channels ★ review mandatory
+#### 21. P4.2 — Payment channels ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P4.2-payment-channels.md` |
-| Branch | `p4.2-payments` |
+| Prompt file | `docs/prompts/P4.2-payment-channels.md` |
 | Model | Opus if available |
-| Needs merged | P4.1 |
-| Extra line for KICKOFF | Real gateway adapters only from official provider docs; anything unverified marked TODO(PAYMENT-DOCS) and disabled. Mark paid only after query() confirms. |
-| Watch for (say no) | Guessed endpoints/fields; float money; double application on duplicate callbacks. |
+| Needs done | P4.1 |
+| Extra instruction | Real gateway adapters only from official provider docs; anything unverified marked TODO(PAYMENT-DOCS) and disabled. Mark paid only after query() confirms. |
+| Say no to | Guessed endpoints/fields; float money; double application on duplicate callbacks. |
 | You check | Pay through every mock channel with Success/Fail/Cancel/Delay; counter cash; bank slip; reverse one payment. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P4.2`, `<FILE>` = `P4.2-payment-channels.md`, `<branch>` = `p4.2-payments`.
+In Messages 1–5 use `P4.2`. Commit footer `Refs: P4.2`.
 
-#### P4.3 — Finance operations
+#### 22. P4.3 — Finance operations
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P4.3-finance-operations.md` |
-| Branch | `p4.3-finance-ops` |
+| Prompt file | `docs/prompts/P4.3-finance-operations.md` |
 | Model | Sonnet |
-| Needs merged | P4.2 |
-| Extra line for KICKOFF | Maker/checker for missing payments and refunds; revenue = SUCCESS minus REVERSED; fiscal year Jul–Jun. |
-| Watch for (say no) | Same user able to decide and record a refund. |
+| Needs done | P4.2 |
+| Extra instruction | Maker/checker for missing payments and refunds; revenue = SUCCESS minus REVERSED; fiscal year Jul–Jun. |
+| Say no to | Same user able to decide and record a refund. |
 | You check | Reconcile a mock statement; resolve 2 mismatches; refund with two different users; close a counter day. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make ci
 make mock-statement CHANNEL=bkash DATE=$(date +%F)
 ```
 
-Kickoff shortcut: `<ID>` = `P4.3`, `<FILE>` = `P4.3-finance-operations.md`, `<branch>` = `p4.3-finance-ops`.
+In Messages 1–5 use `P4.3`. Commit footer `Refs: P4.3`.
 
 
 ### Phase 5 — Insight (demo milestone)
 
-Goal: KPI layer, dashboard, map, reports, demo data. **Order:** P5.1 → (P5.2 ‖ P5.3 ‖ P5.4) → **P6.1** → P5.5. **Exit (M1 demo):** §11.5.
+Goal: KPI layer, dashboard, map, reports, demo data. **Order:** P5.1 → P5.2 → P5.3 → P5.4 → **P6.1** → P5.5. **Exit (M1 demo):** §11.5, tag `phase-5`.
 
-#### P5.1 — Status view & KPI layer ★ review mandatory
+#### 23. P5.1 — Status view & KPI layer ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P5.1-status-kpi-layer.md` |
-| Branch | `p5.1-kpi-layer` |
+| Prompt file | `docs/prompts/P5.1-status-kpi-layer.md` |
 | Model | Opus if available |
-| Needs merged | Phase 4 |
-| Extra line for KICKOFF | SQL view must give the same eligibility as `fleet/eligibility.py` (parity test). 'Operating now' always labelled observed. |
-| Watch for (say no) | Pages computing their own KPIs; un-scoped queries in selectors. |
+| Needs done | Phase 4 |
+| Extra instruction | SQL view must give the same eligibility as `fleet/eligibility.py` (parity test). 'Operating now' always labelled observed. |
+| Say no to | Pages computing their own KPIs; un-scoped queries in selectors. |
 | You check | Read `/reports/questions/` for today and for Zone গ this month; check numbers make sense. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make ci
 make refresh-kpis
 ```
 
-Kickoff shortcut: `<ID>` = `P5.1`, `<FILE>` = `P5.1-status-kpi-layer.md`, `<branch>` = `p5.1-kpi-layer`.
+In Messages 1–5 use `P5.1`. Commit footer `Refs: P5.1`.
 
-#### P5.2 — Admin & zone dashboards
+#### 24. P5.2 — Admin & zone dashboards
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P5.2-admin-dashboard.md` |
-| Branch | `p5.2-dashboard` |
+| Prompt file | `docs/prompts/P5.2-admin-dashboard.md` |
 | Model | Sonnet |
-| Needs merged | P5.1 (parallel with P5.3/P5.4) |
-| Extra line for KICKOFF | Match the mockup; every tile drills down; filters in the URL; numbers only from P5.1 endpoints. |
-| Watch for (say no) | Charts ignoring theme/language; tiles visible without permission. |
+| Needs done | P5.1 |
+| Extra instruction | Match the mockup; every tile drills down; filters in the URL; numbers only from P5.1 endpoints. |
+| Say no to | Charts ignoring theme/language; tiles visible without permission. |
 | You check | Compare with the mockup in 3 themes × 2 languages; click every tile. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P5.2`, `<FILE>` = `P5.2-admin-dashboard.md`, `<branch>` = `p5.2-dashboard`.
+In Messages 1–5 use `P5.2`. Commit footer `Refs: P5.2`.
 
-#### P5.3 — Map view
+#### 25. P5.3 — Map view
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P5.3-map-view.md` |
-| Branch | `p5.3-map` |
+| Prompt file | `docs/prompts/P5.3-map-view.md` |
 | Model | Sonnet |
-| Needs merged | P5.1 |
-| Extra line for KICKOFF | Tiles only from `VITE_MAP_TILE_URL`; GeoJSON simplified by zoom and cached; scope on counts and garages. |
-| Watch for (say no) | Raw scan points sent to the browser; hard-coded tile host. |
+| Needs done | P5.1 |
+| Extra instruction | Tiles only from `VITE_MAP_TILE_URL`; GeoJSON simplified by zoom and cached; scope on counts and garages. |
+| Say no to | Raw scan points sent to the browser; hard-coded tile host. |
 | You check | Toggle every layer; click a zone and a garage; search a plate; try on your phone. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P5.3`, `<FILE>` = `P5.3-map-view.md`, `<branch>` = `p5.3-map`.
+In Messages 1–5 use `P5.3`. Commit footer `Refs: P5.3`.
 
-#### P5.4 — Reports
+#### 26. P5.4 — Reports
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P5.4-reports.md` |
-| Branch | `p5.4-reports` |
+| Prompt file | `docs/prompts/P5.4-reports.md` |
 | Model | Sonnet |
-| Needs merged | P5.1 |
-| Extra line for KICKOFF | Async exports with expiry; emails carry links, never attachments; Bangla in PDF, Excel and CSV. |
-| Watch for (say no) | Exports bypassing scope; huge exports in the request thread. |
+| Needs done | P5.1 |
+| Extra instruction | Async exports with expiry; emails carry links, never attachments; Bangla in PDF, Excel and CSV. |
+| Say no to | Exports bypassing scope; huge exports in the request thread. |
 | You check | Export one report in PDF, Excel, CSV and open each. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P5.4`, `<FILE>` = `P5.4-reports.md`, `<branch>` = `p5.4-reports`.
+In Messages 1–5 use `P5.4`. Commit footer `Refs: P5.4`.
 
-#### P6.1 — QR scan & verify (run before P5.5)
+#### 27. P6.1 — QR scan & verify (run before P5.5)
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P6.1-scan-verify.md` |
-| Branch | `p6.1-scan-verify` |
+| Prompt file | `docs/prompts/P6.1-scan-verify.md` |
 | Model | Sonnet (Opus for offline sync) |
-| Needs merged | P3.4, P5.1 |
-| Extra line for KICKOFF | Public verify shows no personal data beyond initials. Field app works offline with signature check; server recomputes results. Add `make dev-https` for phone testing. |
-| Watch for (say no) | Trusting client-side scan results; camera tested only on localhost. |
+| Needs done | P3.4, P5.1 |
+| Extra instruction | Public verify shows no personal data beyond initials. Field app works offline with signature check; server recomputes results. Add `make dev-https` for phone testing. |
+| Say no to | Trusting client-side scan results; camera tested only on localhost. |
 | You check | Scan a plate with your phone camera (verify page) and with the field app; airplane-mode test. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make e2e && make ci
 make dev-https
 ```
 
-Kickoff shortcut: `<ID>` = `P6.1`, `<FILE>` = `P6.1-scan-verify.md`, `<branch>` = `p6.1-scan-verify`.
+In Messages 1–5 use `P6.1`. Commit footer `Refs: P6.1`.
 
-#### P5.5 — Demo data & demo script
+#### 28. P5.5 — Demo data & demo script
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P5.5-demo-data.md` |
-| Branch | `p5.5-demo` |
+| Prompt file | `docs/prompts/P5.5-demo-data.md` |
 | Model | Sonnet |
-| Needs merged | P5.2–P5.4 (+ P6.1) |
-| Extra line for KICKOFF | Build demo data through real services with time travel; only 999-prefix NIDs; demo exemptions only in DEMO_MODE. |
-| Watch for (say no) | Raw inserts skipping audit/numbering; demo data mixed into a real database. |
+| Needs done | P5.2–P5.4 (+ P6.1) |
+| Extra instruction | Build demo data through real services with time travel; only 999-prefix NIDs; demo exemptions only in DEMO_MODE. |
+| Say no to | Raw inserts skipping audit/numbering; demo data mixed into a real database. |
 | You check | Rehearse `docs/demo/DEMO_SCRIPT.md` twice on the presentation machine, timing it. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make demo-reset && make demo-check
 make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P5.5`, `<FILE>` = `P5.5-demo-data.md`, `<branch>` = `p5.5-demo`.
+In Messages 1–5 use `P5.5`. Commit footer `Refs: P5.5`.
 
 
 ### Phase 6 — Field & enforcement
 
-Goal: QR scan/verify (already done before P5.5), enforcement, complaints and accidents. **Exit:** §12.5. Ask DSCC for fine amounts.
+Goal: enforcement, complaints and accidents (P6.1 already done before P5.5). **Exit:** §12.5, tag `phase-6`. Ask DSCC for fine amounts.
 
-#### P6.2 — Enforcement ★ review mandatory
+#### 29. P6.2 — Enforcement ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P6.2-enforcement.md` |
-| Branch | `p6.2-enforcement` |
+| Prompt file | `docs/prompts/P6.2-enforcement.md` |
 | Model | Opus if available |
-| Needs merged | P6.1 |
-| Extra line for KICKOFF | Fine amounts are configurable (none in the Gazette). Evidence append-only with SHA-256. No automatic penalties. |
-| Watch for (say no) | Deleting evidence; actions without legal_ref/audit; appeal overturn not reversing effects. |
+| Needs done | P6.1 |
+| Extra instruction | Fine amounts are configurable (none in the Gazette). Evidence append-only with SHA-256. No automatic penalties. |
+| Say no to | Deleting evidence; actions without legal_ref/audit; appeal overturn not reversing effects. |
 | You check | Record a violation from the field app; confirm; fine → pay; suspend → QR shows SUSPENDED; appeal overturn. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P6.2`, `<FILE>` = `P6.2-enforcement.md`, `<branch>` = `p6.2-enforcement`.
+In Messages 1–5 use `P6.2`. Commit footer `Refs: P6.2`.
 
-#### P6.3 — Complaints & accidents
+#### 30. P6.3 — Complaints & accidents
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P6.3-complaints-accidents.md` |
-| Branch | `p6.3-complaints-accidents` |
+| Prompt file | `docs/prompts/P6.3-complaints-accidents.md` |
 | Model | Sonnet |
-| Needs merged | P6.2 |
-| Extra line for KICKOFF | Public complaints need an email code; complainant contact visible only to `case.manage`. |
-| Watch for (say no) | Public status page showing internal notes or officer names. |
+| Needs done | P6.2 |
+| Extra instruction | Public complaints need an email code; complainant contact visible only to `case.manage`. |
+| Say no to | Public status page showing internal notes or officer names. |
 | You check | File a complaint from a plate's verify page on your phone; check the status page; record an accident. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make seed && make test && make e2e && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P6.3`, `<FILE>` = `P6.3-complaints-accidents.md`, `<branch>` = `p6.3-complaints-accidents`.
+In Messages 1–5 use `P6.3`. Commit footer `Refs: P6.3`.
 
 
 ### Phase 7 — Production readiness
 
-Goal: secure, fast, deployed, imported, trained. Ask DSCC for servers, hostnames, certificates, backup storage, SMTP, retention periods, legacy data **at the start**. **Exit (M2 pilot):** §13.5.
+Goal: secure, fast, deployed, imported, trained. Ask DSCC for servers, hostnames, certificates, backup storage, retention periods and legacy data at the start. **Exit (M2 pilot):** §13.5, tag `phase-7`.
 
-#### P7.1 — Security hardening ★ review mandatory
+#### 31. P7.1 — Security hardening ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P7.1-security-hardening.md` |
-| Branch | `p7.1-security` |
+| Prompt file | `docs/prompts/P7.1-security-hardening.md` |
 | Model | Opus if available |
-| Needs merged | Phase 6 |
-| Extra line for KICKOFF | Endpoint coverage test must reach zero gaps. App DB role cannot UPDATE/DELETE append-only tables. |
-| Watch for (say no) | Weakening CSP to make something work; allow-listing vulnerabilities without expiry. |
+| Needs done | Phase 6 |
+| Extra instruction | Endpoint coverage test must reach zero gaps. App DB role cannot UPDATE/DELETE append-only tables. |
+| Say no to | Weakening CSP to make something work; allow-listing vulnerabilities without expiry. |
 | You check | Read the ZAP and scanner reports; click through every major screen under the new CSP. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make ci && make e2e
 docker compose exec backend python manage.py check --deploy --settings=config.settings.prod
 docker compose exec backend python manage.py check_prod_safety
 ```
 
-Kickoff shortcut: `<ID>` = `P7.1`, `<FILE>` = `P7.1-security-hardening.md`, `<branch>` = `p7.1-security`.
+In Messages 1–5 use `P7.1`. Commit footer `Refs: P7.1`.
 
-#### P7.2 — Performance & scalability
+#### 32. P7.2 — Performance & scalability
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P7.2-performance.md` |
-| Branch | `p7.2-performance` |
+| Prompt file | `docs/prompts/P7.2-performance.md` |
 | Model | Sonnet (Opus for partitioning) |
-| Needs merged | P7.1 |
-| Extra line for KICKOFF | Perf work only on the separate perf database. Partition migration must be resumable. |
-| Watch for (say no) | Running the perf generator against the dev DB; removing tests to speed CI. |
+| Needs done | P7.1 |
+| Extra instruction | Perf work only on the separate perf database. Partition migration must be resumable. |
+| Say no to | Running the perf generator against the dev DB; removing tests to speed CI. |
 | You check | Read the baseline vs final table; confirm the reference VM matches what DSCC will provide. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make perf-data && make perf-up
 k6 run perf/k6/officer_mix.js
 make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P7.2`, `<FILE>` = `P7.2-performance.md`, `<branch>` = `p7.2-performance`.
+In Messages 1–5 use `P7.2`. Commit footer `Refs: P7.2`.
 
-#### P7.3 — Deployment & operations
+#### 33. P7.3 — Deployment & operations
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P7.3-deployment-operations.md` |
-| Branch | `p7.3-deploy-ops` |
+| Prompt file | `docs/prompts/P7.3-deployment-operations.md` |
 | Model | Sonnet |
-| Needs merged | P7.2 |
-| Extra line for KICKOFF | Secrets as files; migrations expand/contract; backups encrypted and off-host; restore actually performed. |
-| Watch for (say no) | Secrets in compose files or git; backups on the same host. |
+| Needs done | P7.2 |
+| Extra instruction | Secrets as files; migrations expand/contract; backups encrypted and off-host; restore actually performed. |
+| Say no to | Secrets in compose files or git; backups on the same host. |
 | You check | Deploy to a staging VM yourself; receive a test alert email; roll back once. Keep the backup private key offline. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make ci
 make deploy ENV=staging VERSION=<tag>
 make restore-drill HOST=<scratch>
 ```
 
-Kickoff shortcut: `<ID>` = `P7.3`, `<FILE>` = `P7.3-deployment-operations.md`, `<branch>` = `p7.3-deploy-ops`.
+In Messages 1–5 use `P7.3`. Commit footer `Refs: P7.3`.
 
-#### P7.4 — UAT, data migration, training & go-live
+#### 34. P7.4 — UAT, data migration, training & go-live
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P7.4-uat-migration-training.md` |
-| Branch | `p7.4-uat-golive` |
+| Prompt file | `docs/prompts/P7.4-uat-migration-training.md` |
 | Model | Sonnet |
-| Needs merged | P7.3 |
-| Extra line for KICKOFF | Imports use the app's validators/services; every imported record has provenance; rollback by batch. |
-| Watch for (say no) | Import code bypassing business rules; plate serial conflicts ignored. |
+| Needs done | P7.3 |
+| Extra instruction | Imports use the app's validators/services; every imported record has provenance; rollback by batch. |
+| Say no to | Import code bypassing business rules; plate serial conflicts ignored. |
 | You check | Import the sample file, read the error report, roll back, re-import; read one Bangla manual end to end. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make ci
 make import-dry-run TYPE=registrations FILE=docs/uat/import-templates/samples/registrations_sample.xlsx
 ```
 
-Kickoff shortcut: `<ID>` = `P7.4`, `<FILE>` = `P7.4-uat-migration-training.md`, `<branch>` = `p7.4-uat-golive`.
+In Messages 1–5 use `P7.4`. Commit footer `Refs: P7.4`.
 
 
 ### Phase 8 — AI assistant
 
-Goal: Bangla/English assistant on a local Qwen model, measured on the 200-question set. **Exit (M3):** §14.5.
+Goal: Bangla/English assistant on a local Qwen model, measured on the 200-question set. **Exit (M3):** §14.5, tag `phase-8`.
 
-#### P8.1 — Assistant tools & query understanding
+#### 35. P8.1 — Assistant tools & query understanding
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P8.1-assistant-tools.md` |
-| Branch | `p8.1-ai-tools` |
+| Prompt file | `docs/prompts/P8.1-assistant-tools.md` |
 | Model | Sonnet |
-| Needs merged | Phase 7 (at least P5.1, P6.3) |
-| Extra line for KICKOFF | Read-only tools only; tools must cover every expected tool/param in `docs/ai/eval/questions_v1.yaml`. Tune with the dev split only. |
-| Watch for (say no) | Tools returning NID/mobile/address; new SQL inside tools instead of selectors. |
+| Needs done | Phase 7 (at least P5.1, P6.3) |
+| Extra instruction | Read-only tools only; tools must cover every expected tool/param in `docs/ai/eval/questions_v1.yaml`. Tune with the dev split only. |
+| Say no to | Tools returning NID/mobile/address; new SQL inside tools instead of selectors. |
 | You check | Read the router baseline per language; check sample Bangla template answers. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make ci
 docker compose exec backend python manage.py assistant_router_baseline --split dev
 ```
 
-Kickoff shortcut: `<ID>` = `P8.1`, `<FILE>` = `P8.1-assistant-tools.md`, `<branch>` = `p8.1-ai-tools`.
+In Messages 1–5 use `P8.1`. Commit footer `Refs: P8.1`.
 
-#### P8.2 — Local LLM runtime & Ask panel
+#### 36. P8.2 — Local LLM runtime & Ask panel
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P8.2-local-llm-ask-panel.md` |
-| Branch | `p8.2-ai-runtime` |
+| Prompt file | `docs/prompts/P8.2-local-llm-ask-panel.md` |
 | Model | Sonnet (Opus for orchestrator) |
-| Needs merged | P8.1 |
-| Extra line for KICKOFF | Start with a small Qwen 2.5 via Ollama (verify exact tag). Default answer mode hybrid; every number must come from tool results. |
-| Watch for (say no) | Calling external AI APIs; few-shot examples taken from the test split. |
+| Needs done | P8.1 |
+| Extra instruction | Start with a small Qwen 2.5 via Ollama (verify exact tag). Default answer mode hybrid; every number must come from tool results. |
+| Say no to | Calling external AI APIs; few-shot examples taken from the test split. |
 | You check | Ask 10 questions in Bangla and 10 in English; try the PII and delete refusals. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make ai-up && make ai-pull MODEL=qwen2.5:3b
 make test && make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P8.2`, `<FILE>` = `P8.2-local-llm-ask-panel.md`, `<branch>` = `p8.2-ai-runtime`.
+In Messages 1–5 use `P8.2`. Commit footer `Refs: P8.2`.
 
-#### P8.3 — Evaluation & model choice
+#### 37. P8.3 — Evaluation & model choice
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P8.3-evaluation-model-choice.md` |
-| Branch | `p8.3-ai-eval` |
+| Prompt file | `docs/prompts/P8.3-evaluation-model-choice.md` |
 | Model | Sonnet |
-| Needs merged | P8.2 |
-| Extra line for KICKOFF | Run all 400 prompts; test split max 3 runs; if Qwen 2.5 misses targets, try `qwen3.5:9b` (verify tag). Record decision in ADR-025. |
-| Watch for (say no) | Tuning on test questions; editing questions_v1 after the first test run. |
+| Needs done | P8.2 |
+| Extra instruction | Run all 400 prompts; test split max 3 runs; if Qwen 2.5 misses targets, try `qwen3.5:9b` (verify tag). Record decision in ADR-025. |
+| Say no to | Tuning on test questions; editing questions_v1 after the first test run. |
 | You check | Read the comparison table; score 40 Bangla answers in the human review sheet; agree the model decision. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make eval-db
 docker compose exec backend python manage.py ai_eval --model qwen2.5:3b --mode hybrid --lang both --split dev
 make ci
 ```
 
-Kickoff shortcut: `<ID>` = `P8.3`, `<FILE>` = `P8.3-evaluation-model-choice.md`, `<branch>` = `p8.3-ai-eval`.
+In Messages 1–5 use `P8.3`. Commit footer `Refs: P8.3`.
 
 
 ### Phase 9 — Integrations (GPS optional; no EC/BRTA)
 
-Goal: NID ownership summary + DNCC data sharing (no EC/BRTA); GPS only if adopted. **Order:** P9.3 any time after Phase 7; P9.1 → P9.2 only with GPS. **Exit (M4):** §15.4.
+Goal: NID ownership summary and DNCC sharing (no EC/BRTA); GPS only if adopted. **Order:** P9.3, then P9.1 → P9.2 only with GPS. **Exit (M4):** §15.4, tag `phase-9`.
 
-#### P9.3 — NID ownership & DNCC sharing ★ review mandatory
+#### 38. P9.3 — NID ownership & DNCC sharing ★ review required
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P9.3-nid-ownership-dncc-sharing.md` |
-| Branch | `p9.3-nid-ownership-intercc` |
+| Prompt file | `docs/prompts/P9.3-nid-ownership-dncc-sharing.md` |
 | Model | Sonnet (Opus for signing) |
-| Needs merged | Phase 7 |
-| Extra line for KICKOFF | One ownership-count service used everywhere. No EC or BRTA calls. Exchange shares only hash + count, signed; sharing off by default. |
-| Watch for (say no) | Duplicate counting code left in old places; raw NIDs in export files. |
+| Needs done | Phase 7 |
+| Extra instruction | One ownership-count service used everywhere. No EC or BRTA calls. Exchange shares only hash + count, signed; sharing off by default. |
+| Say no to | Duplicate counting code left in old places; raw NIDs in export files. |
 | You check | Check the Owner profile card for 4 kinds of owner; run the counter check; open an export file. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make migrate && make test && make ci
 docker compose exec backend python manage.py intercc_export --dry-run
 ```
 
-Kickoff shortcut: `<ID>` = `P9.3`, `<FILE>` = `P9.3-nid-ownership-dncc-sharing.md`, `<branch>` = `p9.3-nid-ownership-intercc`.
+In Messages 1–5 use `P9.3`. Commit footer `Refs: P9.3`.
 
-#### P9.1 — GPS devices & ingestion (only if GPS adopted)
+#### 39. P9.1 — GPS devices & ingestion (only if GPS adopted)
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P9.1-gps-devices-ingestion.md` |
-| Branch | `p9.1-gps-ingestion` |
+| Prompt file | `docs/prompts/P9.1-gps-devices-ingestion.md` |
 | Model | Sonnet |
-| Needs merged | Phase 7 |
-| Extra line for KICKOFF | Everything behind `GPS_ENABLED` (default false). Traccar config only from its official docs. |
-| Watch for (say no) | GPS features visible with the flag off; track history without permission/audit. |
+| Needs done | Phase 7 |
+| Extra instruction | Everything behind `GPS_ENABLED` (default false). Traccar config only from its official docs. |
+| Say no to | GPS features visible with the flag off; track history without permission/audit. |
 | You check | Watch 'Tracked now'; switch the flag off and confirm everything disappears. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make ci
 GPS_ENABLED=true make up
 docker compose exec backend python manage.py gps_simulate --devices 200 --minutes 10 --speed fast
 ```
 
-Kickoff shortcut: `<ID>` = `P9.1`, `<FILE>` = `P9.1-gps-devices-ingestion.md`, `<branch>` = `p9.1-gps-ingestion`.
+In Messages 1–5 use `P9.1`. Commit footer `Refs: P9.1`.
 
-#### P9.2 — Geofencing, live map & replay (only if GPS adopted)
+#### 40. P9.2 — Geofencing, live map & replay (only if GPS adopted)
 
 | | |
 | --- | --- |
-| Prompt | `docs/prompts/P9.2-geofencing-live-map.md` |
-| Branch | `p9.2-gps-geofence` |
+| Prompt file | `docs/prompts/P9.2-geofencing-live-map.md` |
 | Model | Opus if available |
-| Needs merged | P9.1 |
-| Extra line for KICKOFF | Debounced events; GPS creates reviewable drafts only — never automatic penalties. |
-| Watch for (say no) | Alert flapping on GPS noise; auto-confirmed violations. |
+| Needs done | P9.1 |
+| Extra instruction | Debounced events; GPS creates reviewable drafts only — never automatic penalties. |
+| Say no to | Alert flapping on GPS noise; auto-confirmed violations. |
 | You check | Run the leave-zone and school-area scenarios; turn one event into a violation draft; replay a track. |
 
 ```bash
-# your verification after Claude's report
+# commands you can run yourself after Message 3
 make test && make ci
 docker compose exec backend python manage.py gps_simulate --scenario leave_zone --devices 5 --speed fast
 ```
 
-Kickoff shortcut: `<ID>` = `P9.2`, `<FILE>` = `P9.2-geofencing-live-map.md`, `<branch>` = `p9.2-gps-geofence`.
+In Messages 1–5 use `P9.2`. Commit footer `Refs: P9.2`.
 
 
 ---
 
-## Part D — Parallel work with two Claude Code sessions (optional)
+## Part D — What to bring back to the chat with me
 
-Safe pairs: P0.2 ‖ P0.3 · P2.3 ‖ P2.4 · P3.6 ‖ P3.3 · P5.2 ‖ P5.3 ‖ P5.4 · P9.3 ‖ Phase 8.
+After each phase, paste the sub-phase reports or a short note of deviations, new ADRs, items pending from DSCC, and anything later prompts must account for. I'll adjust the remaining prompts before you run them.
 
-```bash
-git worktree add ../dscc-a -b <branch-a> main
-git worktree add ../dscc-b -b <branch-b> main
-# terminal 1: cd ../dscc-a && claude     terminal 2: cd ../dscc-b && claude
-```
-Only one worktree runs the Docker stack at a time (ports). Merge one branch, then in the other session:
-```
-Rebase this branch on main, resolve conflicts keeping both sides' changes
-(Makefile targets, compose services, nginx routes, migrations order), re-run
-section 8 of the prompt and paste outputs.
-```
-Never let two sessions create migrations for the **same app** at the same time.
-
----
-
-## Part E — What to bring back to the chat with me
-
-After each phase (or whenever something deviates), paste the sub-phase reports or a short summary of: deviations from the prompt, new decisions/ADRs, items still pending from DSCC, and anything the next prompts must account for. I'll adjust the later prompts before you run them.
-
----
-
-## Part F — Weekly rhythm (suggested)
+## Part E — Daily rhythm
 
 | When | Do |
 | --- | --- |
-| Start of day | `git pull`; read `TODO.md`; pick the next sub-phase; create branch |
-| During | Standard loop (Part B); one sub-phase per session |
-| End of day | Commit; push branch; note blockers in `TODO.md` Follow-ups |
-| End of phase | Exit check in `HOW_TO_USE.md`; tag the release (`git tag v0.<phase>.0 && git push --tags`); send me the reports |
+| Start of day | `git status` clean; read `TODO.md`; next sub-phase from Part C; `/clear` |
+| During | Messages 1–5 (Part B); one sub-phase per session |
+| End of day | If a sub-phase is half done, ask Claude Code to summarise what remains and note it in `TODO.md` Follow-ups (commit only if tests are green) |
+| End of phase | Phase exit message (Part B) → tag `phase-<n>` → send me the reports |
 | Before DSCC meetings | `make demo-reset`, rehearse `docs/demo/DEMO_SCRIPT.md` |

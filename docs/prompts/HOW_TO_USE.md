@@ -1,6 +1,8 @@
 # How to run the prompts with an AI coding agent
 
-Each prompt in this folder is a **work order for one sub-phase**. You don't paste the whole project into the chat; the agent reads the repository files itself. Your job is to start each session the same way, approve the plan, check the result, and merge.
+Each prompt in this folder is a **work order for one sub-phase**. You don't paste the whole project into the chat; the agent reads the repository files itself. Your job is to start each session the same way, approve the plan, check the result, and let the agent commit.
+
+> **Git workflow: single branch `master`.** No feature branches, worktrees, PRs or merges. The agent commits on `master` at the end of every sub-phase (after Verify is green) and tags `phase-<n>` at the end of each phase (AGENTS.md §8). Wherever this guide or a table still shows a branch name, ignore it; "merged" means "committed on `master`". The step-by-step messages are in [`CLAUDE_CODE_PLAYBOOK.md`](CLAUDE_CODE_PLAYBOOK.md).
 
 ## 1. One-time setup
 
@@ -9,9 +11,9 @@ Each prompt in this folder is a **work order for one sub-phase**. You don't past
    ```bash
    unzip dscc-erickshaw-docs.zip        # creates ./dscc-erickshaw with all docs
    cd dscc-erickshaw
-   git init -b main && git add . && git commit -m "docs: initial documentation pack"
+   git init -b master && git add . && git commit -m "docs: initial documentation pack"
    ```
-   (Optional) create an empty private repo on GitHub and `git remote add origin …; git push -u origin main`.
+   (Optional) create an empty private repo on GitHub and `git remote add origin …; git push -u origin master`.
 3. **Prepare Gmail for email OTP and notifications** (needed from P0.1's Gmail check, required from P0.4):
    1. Use a dedicated project Gmail (or Google Workspace) account — not your personal one.
    2. Google Account → Security → turn on **2-Step Verification**.
@@ -24,17 +26,17 @@ Each prompt in this folder is a **work order for one sub-phase**. You don't past
 
 ```
 ① new session → ② kickoff message → ③ review the plan → ④ let it build → ⑤ read the report
-→ ⑥ verify yourself → ⑦ (optional) review session → ⑧ merge → ⑨ ask Claude (chat) for the next prompt
+→ ⑥ verify yourself → ⑦ (optional) review session → ⑧ commit on master → ⑨ ask Claude (chat) for the next prompt
 ```
 
 1. **Start a fresh session** for each sub-phase (Claude Code: `/clear`, or quit and run `claude` again). Old context makes agents sloppy.
-2. **Put the prompt file in the repo** at `docs/prompts/P<n.m>-<slug>.md` and commit it on `main` first, so the agent reads it from disk.
+2. **Put the prompt file in the repo** at `docs/prompts/P<n.m>-<slug>.md` and commit it on `master` first, so the agent reads it from disk.
 3. **Send the kickoff message** (§3). Use plan mode for the first message.
 4. **Review the plan.** Check that it touches only what the prompt's scope allows. If it plans extras, say "remove X, it's out of scope". Approve.
 5. **Let it build.** Answer its questions. Don't accept "I'll skip the tests for now".
 6. **Read the report.** It must list commands run and their results. "Should work" isn't a result.
 7. **Verify yourself:** run the commands in the prompt's "Done when" and "Verify" sections. Look at the app in the browser where relevant.
-8. **Merge:** `git checkout main && git merge --no-ff p0.1-repo-docker && git push`.
+8. **Commit:** tell the agent "Commit this sub-phase on master" (and `git push` if you use GitHub).
 9. Come back to the chat and ask for the next prompt (paste the agent's report if anything deviated — the next prompt will account for it).
 
 ## 3. Kickoff messages (copy-paste)
@@ -89,10 +91,10 @@ Tips for free models:
 
 ## 4. Review session (recommended for P1–P4)
 
-Open a fresh session (a different model is even better) on the feature branch:
+Open a fresh session (a different model is even better):
 
 ```
-Review branch p0.1-repo-docker against main.
+Review the latest commit(s) for P0.1 on master (git log, git show).
 Read AGENTS.md (§4 Definition of done, §5 Hard rules), docs/TESTING.md §6,
 and docs/prompts/P0.1-repo-docker.md.
 Do not change code. List: (1) scope violations, (2) hard-rule violations,
@@ -123,27 +125,17 @@ P0.1 ──► P0.2 ─┐
      └─► P0.3 ─┴─► P0.4 ──► P0.5 ──► Phase 0 review ──► Phase 1 prompts
 ```
 
-| Prompt | Branch | Suggested model | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Human checkpoint before committing |
 | --- | --- | --- | --- |
 | P0.1 Repo & Docker | `p0.1-repo-docker` | Sonnet / any | `make smoke` green; Keycloak console opens; `make mail-test` (Mailpit), then once with Gmail |
 | P0.2 Backend skeleton | `p0.2-backend-skeleton` | Sonnet | `/api/v1/health/` all ok; `/admin/` login; `make test-be` |
 | P0.3 Frontend shell | `p0.3-frontend-shell` | Sonnet | Compare `/officer/` with the mockup in all 3 themes and both languages, at desktop and phone width |
 | P0.4 Keycloak & auth | `p0.4-keycloak-auth` | **Opus if available**, else Sonnet (most complex in Phase 0) | Enrol TOTP with an authenticator app; citizen register + email code (Mailpit and Gmail); logout; lockout |
-| P0.5 CI | `p0.5-ci` | Sonnet / any | Push to GitHub, open PR, all checks green; run the e2e workflow once |
+| P0.5 CI | `p0.5-ci` | Sonnet / any | Push to GitHub, all checks green on master; run the e2e workflow once |
 
-### 6.2 Running P0.2 and P0.3 in parallel (optional)
+### 6.2 Order
 
-Two sessions at once save time. Use **git worktrees** so they don't trample each other:
-
-```bash
-# after P0.1 is merged into main
-git worktree add ../dscc-be -b p0.2-backend-skeleton main
-git worktree add ../dscc-fe -b p0.3-frontend-shell  main
-# terminal 1: cd ../dscc-be && claude      → kickoff for P0.2
-# terminal 2: cd ../dscc-fe && claude      → kickoff for P0.3
-```
-
-Only one stack can use ports 8080/8081/… at a time: let the backend session own `make up`; tell the frontend session to run `npm run dev` and tests inside its container only when the other stack is down, or run them one after another. Merge P0.2 first, then rebase P0.3 on `main` (expect small conflicts in `Makefile`, `.env.example`, `nginx.conf`, `docker-compose.yml`; ask the P0.3 session to resolve them: "Rebase on main and resolve conflicts, keeping both sides' targets/routes; final `COMPOSE_PROFILES=backend,frontend`."). If this feels like too much, just run P0.2 then P0.3.
+Run P0.2, then P0.3, one after the other on `master` (single-branch workflow).
 
 ### 6.3 Kickoff message for any Phase 0 prompt (Claude Code)
 
@@ -154,7 +146,7 @@ We are starting sub-phase <ID> of the DSCC E-Rickshaw project.
 
 1. Read CLAUDE.md, AGENTS.md, TODO.md, and docs/prompts/<FILE> in full,
    plus every file listed in its "Read first" section.
-2. Check that its dependencies are merged (git log main) and tell me if not.
+2. Check that its dependencies are committed on master (git log) and tell me if not.
 3. Give me your plan: files you will create or change, in order, and anything
    unclear or conflicting with the docs. Do not write files until I approve.
 
@@ -187,7 +179,7 @@ Send the kickoff for free models (§3), then one chunk at a time. Check each chu
 
 - Create the Gmail app password and put it in `.env` (never paste it into the chat with the agent if you can avoid it — edit `.env` yourself).
 - Scan the TOTP QR code with your phone (P0.4).
-- Create the GitHub repository, push, and set branch protection (P0.5).
+- Create the GitHub repository, push `master`, and block force pushes (P0.5).
 - Decide if anything the agent flags as "needs decision" goes into `docs/DECISIONS.md`.
 
 ### 6.6 Phase 0 exit check (milestone M0)
@@ -197,7 +189,7 @@ Before asking for the Phase 1 prompts, confirm:
 - [ ] `make nuke && make up && make migrate && make seed-dev-users && make smoke` works from scratch
 - [ ] Staff login with TOTP and citizen login with email code both work; logout works
 - [ ] Officer Portal shell matches the mockup in 3 themes × 2 languages
-- [ ] `make ci` green locally; GitHub checks green on `main`
+- [ ] `make ci` green locally; GitHub checks green on `master`
 - [ ] `TODO.md` shows P0.1–P0.5 ticked; `CHANGELOG.md` has 5 entries; ADR-001 has real versions
 
 Then send the agent reports (or a summary of deviations) back in this chat and ask for the Phase 1 prompts.
@@ -211,7 +203,7 @@ P1.1 ──► P1.2 ──► P1.3 ──► P1.4 ──► Phase 1 review ─�
                   (P1.4 may start after P1.2 if you want two sessions; it only needs P1.1 + P1.2)
 ```
 
-| Prompt | Branch | Suggested model | Review session | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review session | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P1.1 Core framework | `p1.1-core-framework` | Sonnet | yes | `make seed` twice (no changes 2nd time); upload a PDF on `/officer/dev/upload`, open the link, see it in the Audit log; **check the holiday list** the agent loaded against the official 2026 government holiday notice and add the missing dates |
 | P1.2 Identity & access | `p1.2-identity-access` | **Opus if available** | **mandatory** | Create a custom role + user in the UI; log in as that user in a private window; confirm restricted menu, 403 page, disable/enable |
@@ -241,7 +233,7 @@ Always end each chunk with: `Run make test-be (or test-fe) and paste the real ou
 ### 7.3 Review prompt (use after each Phase 1 sub-phase)
 
 ```
-Review branch <branch> against main. Read AGENTS.md §4–5, docs/TESTING.md §6,
+Review the latest commit(s) for <ID> on master (git log, git show). Read AGENTS.md §4–5, docs/TESTING.md §6,
 and docs/prompts/<FILE>. Do not change code.
 Report, ranked by severity with file:line:
 1) scope violations, 2) hard-rule violations (regulated values in code, missing
@@ -278,9 +270,9 @@ P2.1 ──► P2.2 ──┬─► P2.3 ──┐
                 └─► P2.4 ──┴─► Phase 2 review ──► Phase 3
 ```
 
-P2.3 and P2.4 can run in parallel after P2.2 (two worktrees, as in §6.2). Merge P2.3 first: P2.4's profile shows the application created by the wizard.
+P2.3 and P2.4 can run in parallel after P2.2 — but on a single branch run P2.3 first: P2.4's profile shows the application created by the wizard.
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P2.1 Person registry | `p2.1-person-registry` | **Opus if available** (encryption) | **mandatory** | Create a person with a Bangla-digit NID; check in `make psql` that only ciphertext/hash/last 4 are stored; try the same NID again (409); reveal with reason and see it in the Audit log |
 | P2.2 Vehicles & garages | `p2.2-vehicles-garages` | Sonnet | yes | Duplicate chassis warning; DAY+NIGHT drivers ok, second DAY refused; garage placed on the map gets the right ward |
@@ -343,7 +335,7 @@ P3.1 ──► P3.2 ──► P3.3 ──► P3.4 ──► P3.5 ──► Phase
 
 Phase 3 is the heart of the system. Go slower here: one sub-phase per day is fine.
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P3.1 Citizen apply & track | `p3.1-citizen-apply` | Sonnet | yes | Do the whole citizen journey on your phone (LAN IP); try linking someone else's NID → neutral refusal |
 | P3.2 Approval engine | `p3.2-approval-engine` | **Opus if available** | **mandatory** | Run one application through all 4 steps with the dev users; return → resubmit; clarification; escalate; watch SLA chips |
@@ -415,7 +407,7 @@ Then ask for the Phase 4 prompts.
 P4.1 ──► P4.2 ──► P4.3 ──► Phase 4 review ──► Phase 5
 ```
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P4.1 Invoices & cycles | `p4.1-invoices-cycles` | Sonnet (Opus for the cycle/status logic if available) | yes | Check one invoice PDF (Bangla amount in words); run `make simulate-days DAYS=320` and watch a vehicle become not eligible, then eligible after paying |
 | P4.2 Payments | `p4.2-payments` | **Opus if available** | **mandatory** | Pay via each mock channel; try Success/Fail/Cancel/Delay; counter cash + bank slip; reverse one payment |
@@ -477,10 +469,10 @@ P5.1 ──┬─► P5.2 ──┐
        └─► P5.4 ──┘
 ```
 
-- P5.2, P5.3 and P5.4 only need P5.1, so up to three sessions can run in parallel (worktrees, §6.2). If you work alone, do P5.2 → P5.3 → P5.4.
+- P5.2, P5.3 and P5.4 only need P5.1, so run them one after another: P5.2 → P5.3 → P5.4.
 - Run **P6.1 (QR scan & verify, next phase's first prompt) before P5.5**, so the demo includes the field-scan scenes. If P6.1 isn't ready, run P5.5 anyway and re-run its script later.
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P5.1 KPI layer | `p5.1-kpi-layer` | **Opus if available** (SQL view parity) | **mandatory** | Read the Q1–Q13 JSON for "today" and "Zone গ / month"; check numbers make sense; benchmark timings |
 | P5.2 Dashboard | `p5.2-dashboard` | Sonnet | yes | Compare with `docs/design/dscc-dashboard.html` in 3 themes × 2 languages; click every tile |
@@ -544,7 +536,7 @@ Then ask for the Phase 6 prompts (scan & verify, enforcement, complaints & accid
 (after P5.1–P5.4)  P6.1 ──► P5.5 (demo, milestone M1) ──► P6.2 ──► P6.3 ──► Phase 6 review ──► Phase 7
 ```
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P6.1 Scan & verify | `p6.1-scan-verify` | Sonnet (Opus for offline sync if available) | yes | With `make dev-https`, scan a plate with your phone camera (verify page) and with the field app; airplane-mode test; tamper the QR link |
 | P6.2 Enforcement | `p6.2-enforcement` | **Opus if available** | **mandatory** | Record a violation from the field app; confirm; fine → pay; suspend → QR shows SUSPENDED; appeal overturn reverses effects |
@@ -603,7 +595,7 @@ P7.1 ──► P7.2 ──► P7.3 ──► P7.4 ──► Pilot / go-live (mil
 
 Phase 7 needs things from DSCC (servers, hostnames, certificates, backup storage, SMTP, merchant accounts, legacy records, retention periods). Start asking for them **when you start P7.1**, not at the end.
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P7.1 Security | `p7.1-security` | **Opus if available** | **mandatory — use a different model or an external reviewer** | Read the ZAP and scanner reports; click through every major screen under the new CSP; run `check_prod_safety` |
 | P7.2 Performance | `p7.2-performance` | Sonnet (Opus for partitioning) | yes | Read baseline vs final k6 table; confirm the reference VM is similar to what DSCC will provide |
@@ -666,7 +658,7 @@ P8.1 (tools, no LLM) ──► P8.2 (Qwen via Ollama + Ask panel) ──► P8.3
 
 The evaluation set is already in the repo: `docs/ai/eval/questions_v1.yaml` (+ `.csv` for reading). Read a few questions in each category before you start, and correct any Bangla wording you'd phrase differently **before** P8.3's first test-split run (after that, v1 is frozen).
 
-| Prompt | Branch | Suggested model (for coding) | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model (for coding) | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P8.1 Tools | `p8.1-ai-tools` | Sonnet | yes | Read the router baseline (no LLM) per language; check a few Bangla template answers for naturalness |
 | P8.2 Runtime & Ask panel | `p8.2-ai-runtime` | Sonnet (Opus for the orchestrator/guardrails if available) | yes | Pull a small Qwen 2.5, ask 10 questions in Bangla and 10 in English yourself; try the PII and "delete" refusals |
@@ -727,7 +719,7 @@ P9.1 ──► P9.2                         ── only if DSCC decides to use G
 - **No EC or BRTA integration.** NID ownership is counted from DSCC's own records plus what owners declare and what DNCC shares later.
 - **GPS is optional.** If DSCC doesn't adopt trackers, skip P9.1/P9.2; with `GPS_ENABLED=false` the system shows "GPS not enabled" wherever a tracked number would appear.
 
-| Prompt | Branch | Suggested model | Review | Human checkpoint before merging |
+| Prompt | Branch | Suggested model | Review | Human checkpoint before committing |
 | --- | --- | --- | --- | --- |
 | P9.3 NID ownership & DNCC | `p9.3-nid-ownership-intercc` | Sonnet (Opus for the exchange signing if available) | **mandatory** (NID data) | Check the Owner profile card for 4 types of owner; run the counter check; export a file and confirm it contains only hashes and counts |
 | P9.1 GPS ingestion (optional) | `p9.1-gps-ingestion` | Sonnet | yes | Run the simulator with 200 devices; watch "Tracked now"; switch the flag off and confirm everything disappears |
@@ -779,4 +771,4 @@ Kickoff: §6.3 with
 | 8 AI assistant | P8.1–P8.3 (+ 200 bn/en questions) | **M3 smart** |
 | 9 Integrations | P9.1–P9.3 (GPS optional; no EC/BRTA) | **M4 connected** |
 
-40 prompts in total. Run them in the order of each phase runbook; after every merge, update `TODO.md` and keep the review habit.
+40 prompts in total. Run them in the order of each phase runbook; after every sub-phase commit, update `TODO.md` and keep the review habit.

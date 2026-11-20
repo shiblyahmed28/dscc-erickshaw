@@ -40,17 +40,17 @@ Every development prompt (written later, one per sub-phase) follows the same sha
 | --- | --- | --- |
 | 1. Context | Reads AGENTS.md, TODO.md row, this file's sub-phase, linked docs | List of files to touch |
 | 2. Plan | Models → services → API → UI → tests; asks if > 10 files | Approved plan |
-| 3. Develop | Implements in small commits on branch `p<n.m>-<slug>` | Code |
+| 3. Develop | Implements on `master`; commits when the sub-phase's Verify is green | Code |
 | 4. Verify | `make lint`, `make test`, migrations forward/back, manual check below | Green checks |
 | 5. Test | Unit (services/selectors), API (permissions + scope), UI (components), E2E where listed | Tests |
 | 6. Document | TODO.md, CHANGELOG.md, DATABASE.md / API.md / RBAC.md if changed | Docs |
 | 7. Report | Format in CLAUDE.md | Hand-off |
 
-A **review pass** (fresh session or second model) checks the branch against AGENTS.md §4 before merge for every sub-phase in P1–P4 (they set foundations everything else builds on).
+A **review pass** (fresh session or second model) checks the sub-phase's commit(s) against AGENTS.md §4 for every sub-phase in P1–P4 (they set foundations everything else builds on).
 
 ## 4. Sub-phases in detail
 
-Legend — **Deps**: must be merged first. **Done when**: the manual acceptance check. **Tests**: minimum automated tests.
+Legend — **Deps**: must be done (committed on `master`) first. **Done when**: the manual acceptance check. **Tests**: minimum automated tests.
 
 ### Phase 0 — Foundation
 
@@ -144,7 +144,7 @@ Legend — **Deps**: must be merged first. **Done when**: the manual acceptance 
 
 ## 5. Estimation guide
 
-Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 review). M1 = 28 sub-phases; all phases = 40. Plan human review time for every merge; it is the real bottleneck.
+Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 review). M1 = 28 sub-phases; all phases = 40. Plan human review time for every sub-phase; it is the real bottleneck.
 
 ## 6. M1 demo script (P5.5 acceptance)
 

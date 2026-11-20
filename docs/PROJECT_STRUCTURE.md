@@ -44,7 +44,7 @@ dscc-erickshaw/
 │   ├── minio/
 │   │   ├── Dockerfile              # MinIO server + mc built from source (no official images; ADR-001) [P0.1]
 │   │   └── init-buckets.sh
-│   ├── scripts/                    # gen-secrets.sh, mail-test.sh, smoke-p0.*.sh (P0.1); backup/restore via Makefile; wait-for.sh later
+│   ├── scripts/                    # gen-secrets.sh, mail-test.sh, lib-env.sh, smoke-p0.*.sh (P0.1); backup/restore via Makefile; wait-for.sh later
 │   └── monitoring/                 # prometheus/grafana configs                    [P7.3]
 │
 ├── backend/
@@ -155,4 +155,5 @@ dscc-erickshaw/
 | React component | PascalCase file | `OwnerProfilePage.tsx` |
 | Hook | `use` + noun | `useRegistrations()` |
 | i18n key | `namespace:section.key` | `vehicle:profile.chassisNo` |
-| Branch | `p<n.m>-<slug>` | `p3.2-approval-engine` |
+| Branch | `master` only (no feature branches) | `master` |
+| Phase tag | `phase-<n>` | `phase-3` |

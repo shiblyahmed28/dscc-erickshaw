@@ -117,6 +117,7 @@ Never commit `.env`. Secrets in production come from the server's secret store.
 | [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md) |
 | [`docs/prompts/CLAUDE_CODE_PLAYBOOK.md`](docs/prompts/CLAUDE_CODE_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step |
 | [`TODO.md`](TODO.md) | Picking the next task; tracking progress |
+| [`STATUS.md`](STATUS.md) | Where the project stands now: last done, next sub-phase, blockers |
 | [`DATABASE.md`](DATABASE.md) | Touching models, migrations, queries |
 | [`docs/WORKPLAN.md`](docs/WORKPLAN.md) | Phases, sub-phases, dependencies, per-task workflow |
 | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Where a file belongs |

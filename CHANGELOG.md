@@ -13,6 +13,12 @@ Entry template:
 ### Known gaps
 ```
 
+## [docs] Single-branch workflow and progress tracking
+
+- Added `STATUS.md`; AGENTS.md §10b makes the agent update TODO.md and STATUS.md every sub-phase and start every report with Completed / Next.
+
+- Work happens on `master` only: no feature branches or merges; commit per sub-phase, tag `phase-<n>` per phase (AGENTS.md §8, playbook, HOW_TO_USE, prompt headers).
+
 ## [P0.1] — 2026-11-20 — Repository & Docker stack
 ### Added
 - `docker-compose.yml` (project `dscc`, network `dscc_net`): PostGIS 16, Keycloak 26.8.2 + its own Postgres, Redis, MinIO (+ `minio-init` bucket/user bootstrap), Mailpit, Nginx placeholder; health checks on every service; app services (`backend`, `worker`, `beat`, `frontend`) declared behind the `app` profile.
