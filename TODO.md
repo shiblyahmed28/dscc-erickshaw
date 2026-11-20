@@ -373,6 +373,7 @@ Test totals at the last green `make ci`: backend 628 tests (97.4% coverage), fro
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-20 | P2.2 | 5 Final report | Reported; waiting for "start P2.3" (plan only) |
 | 2026-11-20 | P2.2 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.3 (plan only) |
 | 2026-11-20 | P2.2 | 3 Verify | Verify commands, Done-when 1–6 (+ DB-level constraint refusals), make ci, e2e 25/25, visual check done; fixed Bangla duplicate message and the ward-override reason rule; next: Message 4 (docs, commit) on approval |
 | 2026-11-20 | P2.2 | 2 Build | Built (models, services, API, UI, tests, e2e); all green locally; not committed; next: Message 3 Verify on approval |
