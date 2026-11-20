@@ -10,13 +10,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (r
 
 | | |
 | --- | --- |
-| **Last updated** | 2026-11-20 |
+| **Last updated** | 2026-11-20 (P0.1 built, awaiting human checks) |
 | **Current phase** | Phase 0 — Foundation |
-| **Current sub-phase** | P0.1 — Repository & Docker stack (not started) |
-| **Last part worked on** | Orientation only: all docs read, tool check done, nothing built |
-| **Next part** | P0.1 §5.1 Git → §5.2 hygiene files → §5.3 folder skeleton → §5.4 Makefile → §5.5 `.env.example` → §5.6 compose → §5.7 init files → §5.8 smoke test → §5.9 README |
-| **Next sub-phase after that** | P0.2 Backend skeleton (can run in parallel with P0.3) |
-| **Milestone progress** | M0 0/5 · M1 0/28 · overall 0/40 |
+| **Current sub-phase** | P0.1 — Repository & Docker stack (**built**, awaiting your checks and merge) |
+| **Last part worked on** | P0.1 all parts §5.1–§5.9 (git, hygiene, skeleton, Makefile, `.env.example`, compose, init files, smoke test, README/ADR/docs) |
+| **Next part** | Your P0.1 checks (Keycloak console :8081, Mailpit :8025, Gmail `make mail-test`), then merge. Then P0.2 and/or P0.3 |
+| **Next sub-phase after that** | P0.2 Backend skeleton (can run in parallel with P0.3); P0.2 needs the Python 3.14.7 ADR |
+| **Milestone progress** | M0 0/5 (P0.1 built, unmerged) · M1 0/28 · overall 0/40 |
 
 ## 2. Working agreement (how every instruction is handled)
 
@@ -39,7 +39,8 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (r
 | Docker / Compose | 29.9.3 / v5.7.1, daemon running | |
 | Tools present | git 2.53, pre-commit 4.7, make 4.4, gh 2.46, jq 1.8, mkcert 1.4.4 | nothing missing |
 | Git default branch | `master` (docs say `main`) | rename or treat `master` as main — to confirm |
-| Gmail app password | not yet created | needed for P0.1 check 6 and P0.4; human creates it, never pastes it in chat |
+| Gmail app password | human will put it in `.env` themselves | needed for P0.1 check 6 and P0.4; never pasted in chat |
+| Object store | MinIO built from source | upstream no longer publishes images (ADR-001 exception); archived upstream = revisit before production |
 
 ## 4. Milestones
 
@@ -61,7 +62,7 @@ Columns: **Branch** · **Needs merged** · **Model** (per playbook) · **★** =
 
 | ID | Sub-phase | Branch | Needs | Model | ★ | Done when | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P0.1 | Repository & Docker stack (infra only: postgis, keycloak(+db), redis, minio, mailpit, nginx; Makefile; `.env.example`; pre-commit; smoke test) | `p0.1-repo-docker` | — | Sonnet | | `make up` → all healthy; `make smoke` PASS; Keycloak console at :8081; Mailpit shows test mail; Gmail send verified by human | [ ] |
+| P0.1 | Repository & Docker stack (infra only: postgis, keycloak(+db), redis, minio, mailpit, nginx; Makefile; `.env.example`; pre-commit; smoke test) | `p0.1-repo-docker` | — | Sonnet | | `make up` → all healthy; `make smoke` PASS; Keycloak console at :8081; Mailpit shows test mail; Gmail send verified by human | [~] built; human checks pending |
 | P0.2 | Backend skeleton (Django, 12 apps, `iam.User`, DRF envelope, health, Celery, JSON logs) | `p0.2-backend-skeleton` | P0.1 | Sonnet | | `/api/v1/health/` all ok; `/api/docs/` lists health; admin login; `make test-be` + `make lint` green | [ ] |
 | P0.3 | Frontend shell (4 entries, themes, i18n bn/en, layouts, API client, Vitest/Playwright) | `p0.3-frontend-shell` | P0.1 (‖ P0.2) | Sonnet | | `/officer/` matches mockup in 3 themes × 2 languages; choices survive reload; `make test-fe`, build, e2e green | [ ] |
 | P0.4 | Keycloak & authentication (staff TOTP, citizen email OTP, JWT auth, OIDC front end) | `p0.4-keycloak-auth` | P0.2, P0.3 | **Opus** | ★ | Staff forced TOTP enrolment; citizen logs in with emailed code; lockout works; login events stored | [ ] |
@@ -167,13 +168,14 @@ Phase 7 exit check: `HOW_TO_USE.md` §13.5. Ask DSCC for servers, hostnames, TLS
 
 | Date | Phase.Part | What was done | Status change | Next |
 | --- | --- | --- | --- | --- |
+| 2026-11-20 | P0.1 §5.1–§5.9 | Built infra stack (8 services healthy), MinIO from source, Makefile, scripts, smoke test (all PASS, survives down/up), docs; 4 feature commits + docs commit on `p0.1-repo-docker` | P0.1 `[ ]` → `[~]` | Human checks, merge, then P0.2/P0.3 |
 | 2026-11-20 | Orientation | Read all project docs and P0.1–P0.5 prompts; verified tools (nothing missing); wrote this complete workplan | none | P0.1 plan (waiting for the human's instruction) |
 
 ## 7. Open items
 
 **Decisions needed from the human**
 - [ ] Python 3.14.7: approve a new ADR and the resulting changes (Docker image, ruff/mypy targets, CI) and the package-compatibility check at P0.2
-- [ ] Rename `master` → `main`, or keep `master`
+- [ ] Rename `master` → `main`, or keep `master` (needed before merge instructions in the playbook make sense)
 - [ ] Node: keep Node 22 in containers (docs) or move to 24
 
 **Human-only tasks coming up:** Gmail app password (P0.1/P0.4) · authenticator app for TOTP (P0.4) · GitHub repo + branch protection (P0.5) · verify 2026 holiday list (P1.1) · keep PII key/pepper and QR signing key safe (P2.1/P3.4).

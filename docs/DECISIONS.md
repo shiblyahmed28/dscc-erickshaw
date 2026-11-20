@@ -32,7 +32,22 @@ Add a new ADR when you change or make a decision that affects more than one modu
 ### ADR-001 Stack and version pinning
 **Context:** Team uses React, Django, PostgreSQL. **Decision:** Python 3.12, Django 5.2 LTS, DRF, GeoDjango, Celery + Redis, PostgreSQL 16 + PostGIS 3, Keycloak 26, React + TypeScript + Vite, Tailwind + shadcn/ui, TanStack Query/Table, React Hook Form + Zod, react-i18next, Leaflet, Apache ECharts, WeasyPrint, MinIO. Exact versions pinned in P0.1 (lockfiles) and listed here. **Consequences:** upgrades are deliberate ADR updates.
 
-_Pinned versions (fill in P0.1):_ Python …, Django …, DRF …, Celery …, PostgreSQL …, PostGIS …, Keycloak …, Node …, React …, Vite …
+_Pinned versions:_ Python … (3.14.7 chosen by the project lead on 2026-11-20 instead of 3.12; to be confirmed against package support in P0.2), Django …, DRF …, Celery …, Node …, React …, Vite … (filled in P0.2/P0.3).
+
+_Infrastructure images (P0.1, verified to exist 2026-11-20):_
+
+| Service | Image / source |
+| --- | --- |
+| PostgreSQL + PostGIS | `postgis/postgis:16-3.4` |
+| Keycloak database | `postgres:16-alpine` |
+| Redis | `redis:7-alpine` |
+| Keycloak | `quay.io/keycloak/keycloak:26.8.2` (P0.4 re-pins to the version the email-OTP provider targets) |
+| Mailpit | `axllent/mailpit:v1.34.0` |
+| Nginx | `nginx:1.27-alpine` |
+| curl (mail test) | `curlimages/curl:8.11.1` |
+| MinIO server + `mc` | built from source, see below |
+
+**MinIO exception (2026-11-20).** MinIO no longer distributes the community edition: `minio/minio` and `minio/mc` do not exist on Docker Hub, quay.io returns 401, `dl.min.io` returns 410, and the GitHub repository `minio/minio` is archived. Decision (project lead): build from the last tagged source releases in `infra/minio/Dockerfile` — server `RELEASE.2025-10-15T17-29-55Z`, client `RELEASE.2025-08-13T08-35-41Z`, Go `golang:1.25-alpine`, runtime `alpine:3.21`, local image `dscc/minio:RELEASE.2025-10-15T17-29-55Z`. **Consequences:** the first build takes ~15–20 minutes; the archived upstream receives no security fixes, so before production (P7.1/P7.3) we must either accept this risk, or switch to an actively maintained S3-compatible store (the app only uses the S3 API, so the swap is limited to infra and settings) — this needs its own ADR then.
 
 ### ADR-002 Modular monolith
 **Decision:** one Django project, apps per module with enforced import direction (ARCHITECTURE.md §2). **Why:** small team, demo timeline, transactional integrity across registration/payment. **Consequence:** module boundaries kept clean so `telematics` or `reports` can be split later.
@@ -41,7 +56,7 @@ _Pinned versions (fill in P0.1):_ Python …, Django …, DRF …, Celery …, P
 **Decision:** Keycloak handles SSO, MFA, passwords, OTP; Django holds roles, permissions, scopes. User administration happens in the Officer Portal, which calls the Keycloak Admin API. **Why:** custom roles with page/action/field permissions and zone scope are domain data and must be audited with it. **Consequence:** Keycloak realm roles are not used for app permissions.
 
 ### ADR-004 Apps as namespaces instead of Postgres schemas
-**Decision:** default Django table names `<app>_<model>`; no multiple Postgres schemas. **Why:** Django's multi-schema support is awkward; app prefixes give the same grouping. 
+**Decision:** default Django table names `<app>_<model>`; no multiple Postgres schemas. **Why:** Django's multi-schema support is awkward; app prefixes give the same grouping.
 
 ### ADR-005 Citizen login by mobile + SMS OTP in Keycloak — *Superseded by ADR-013 (20 Nov 2026)*
 **Decision:** citizen client uses a Keycloak authentication flow with phone-number username and an SMS OTP authenticator provider (community extension or a small custom SPI) whose SMS sender calls DSCC's SMS gateway; in dev the code goes to Mailpit/log. **Risk:** extension maintenance across Keycloak upgrades. **Fallback for the demo** if the provider is not ready: citizen login with email OTP or password + TOTP, same client, switchable without app changes.
@@ -62,7 +77,7 @@ _Pinned versions (fill in P0.1):_ Python …, Django …, DRF …, Celery …, P
 **Decision:** until GPS exists, "operating now" = distinct vehicles observed by field/checkpoint scans in the last 2 hours (configurable), always labelled "observed". **Why:** a registration database cannot prove a vehicle is on the road.
 
 ### ADR-011 API format
-**Decision:** snake_case JSON end to end; TS types generated from OpenAPI (`openapi-typescript`), no hand-written API types. 
+**Decision:** snake_case JSON end to end; TS types generated from OpenAPI (`openapi-typescript`), no hand-written API types.
 
 ### ADR-012 Maps
 **Decision:** Leaflet with OpenStreetMap data. Public OSM tile servers are for development only (usage policy); production uses a self-hosted tile server or a commercial OSM tile provider configured by `VITE_MAP_TILE_URL`.

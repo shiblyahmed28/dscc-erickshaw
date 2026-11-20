@@ -32,12 +32,29 @@ Exact versions are pinned in `backend/requirements/*.txt` and `frontend/package-
 
 ```bash
 git clone <repo-url> dscc-erickshaw && cd dscc-erickshaw
-cp .env.example .env                 # fill secrets; defaults work for local dev
-make up                              # docker compose up -d (db, redis, minio, keycloak, mailpit, backend, worker, frontend, nginx)
+cp .env.example .env                 # defaults work for local dev
+infra/scripts/gen-secrets.sh         # optional: prints fresh random secrets to paste into .env
+make config                          # validate docker-compose.yml
+make up                              # docker compose up -d (db, keycloak-db, redis, minio, mailpit, keycloak, nginx)
+make smoke                           # prove the stack works
+# From P0.2 on:
 make migrate                         # apply migrations
 make seed                            # masters: zones, wards, fees, rules, roles, permissions
 make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5.5)
 ```
+
+The whole system is deployed from `docker-compose.yml`. The first `make up` **builds MinIO from source** (MinIO no longer publishes images; see ADR-001) and takes roughly 15–20 minutes; later starts reuse the image. Keycloak needs about 2–3 minutes to become healthy on a cold start.
+
+### Using Gmail for email
+
+Email defaults to Mailpit (`EMAIL_MODE=mailpit`, nothing leaves your machine). To send real mail (ADR-013):
+
+1. Use a dedicated project Gmail/Workspace account, not a personal one.
+2. Turn on 2-Step Verification, then Google Account → Security → **App passwords** → create `DSCC E-Rickshaw`.
+3. Edit `.env` yourself: `EMAIL_MODE=gmail`, `EMAIL_HOST_USER=<gmail address>`, `EMAIL_HOST_PASSWORD=<16-char app password>`, `DEFAULT_FROM_EMAIL="DSCC E-Rickshaw <gmail address>"`. Never paste the password into a chat or commit it.
+4. Run `make mail-test TO=you@example.com` and check the inbox.
+
+Gmail limits daily sending (roughly 500 recipients/day on free Gmail); fine for the demo, revisit before go-live.
 
 | URL (local) | What |
 | --- | --- |
