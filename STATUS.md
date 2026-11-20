@@ -11,7 +11,7 @@
 | In progress | — |
 | **Next sub-phase** | P1.1 — Core framework (`docs/prompts/P1.1-core-framework.md`) |
 | Progress | 5 / 41 sub-phases · Phase 0: 5 / 5 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P0.5 commits: see `git log` (Refs: P0.5) · tag `phase-0` · pushed |
+| Git | branch `master` (only branch) · P0.5 commits `9fd1cb0` (make+gates) + `32c026f` (docs) · tag `phase-0` · pushed |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 82 tests at 94.9% ≥ 80%, frontend 58 tests with `src/shared` 66.5% ≥ 60%, build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -31,7 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P0.5 | Quality gates (local CI) | 2026-11-20 | see `git log` (Refs: P0.5) | self-checked: `make ci` green; failing test → red; coverage gates proven; reviewer session pending | GitHub Actions moved to Phase 10 (ADR-029) |
+| P0.5 | Quality gates (local CI) | 2026-11-20 | `9fd1cb0` + `32c026f` | self-checked: `make ci` green; failing test → red; coverage gates proven; reviewer session pending | GitHub Actions moved to Phase 10 (ADR-029) |
 | P0.4 | Keycloak & authentication | 2026-11-20 | `c23c997` `1b30598` `bf9dd75` `30380cb` | self-checked (lint, 82+58 tests, 17 e2e incl. TOTP and lockout, smoke); reviewer session pending | Provider 26.7.2-KC26.8.2 matches KC 26.8.2; passwordless citizen flow works; Gmail leg for the human |
 | P0.3 | Frontend shell | 2026-11-20 | `48d9712` + `7cb444f` | self-checked (lint, 45+29 tests, 6 e2e, smoke, visual check 3 themes × 2 languages, HMR); reviewer session pending | Vite 8 / React 19 / Tailwind 4; TypeScript 5.9 + ESLint 9 pinned for plugin compatibility |
 | P0.2 | Backend skeleton | 2026-11-20 | `4c54fc5` + `5679afc` | self-checked (lint, 29 tests, smoke); reviewer session pending | Python 3.14.10 verified; health + error envelope + `iam.User`; no JWT yet |
