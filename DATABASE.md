@@ -69,7 +69,7 @@ geo_op_zone ──< geo_ward ; geo_op_zone ──< geo_route ; geo_ward ──< 
 | effective_to | date NULL | |
 
 Constraint: `EXCLUDE USING gist (code WITH =, daterange(effective_from, effective_to, '[)') WITH &&)`.
-Seed values: see `docs/BUSINESS_RULES.md` §2.
+Seed values: see `docs/BUSINESS_RULES.md` §2. `value` is validated against a JSON schema per code (`apps/core/rule_schemas.py`) on every save. A change of a value is a **new row** (close the old one with `effective_to`), never an update: `REG_VALIDITY_YEARS` is seeded as two rows (5 until 2026-11-01, 12 from then). Read only through `apps.core.rules` (`get`, `int_`, `bool_`, `nid_limit`), which caches per code and date.
 
 ### core_event_log (P3.2)
 `id bigint`, `code varchar(80)`, `payload jsonb` (no PII), `actor_user_id NULL`, `at`. Every domain event emitted by `core.events`; index `(code, at)`.
@@ -78,7 +78,7 @@ Seed values: see `docs/BUSINESS_RULES.md` §2.
 `date date PK`, `is_working_day bool`, `note_bn`, `note_en`. Holds **exceptions only** (holidays, special working days); any date without a row follows the default rule: Sun–Thu working, Fri–Sat off. Past dates are not editable except by `super_admin` with a reason (P1.4).
 
 ### core_number_sequence
-`key varchar(64) PK` (e.g. `APP-2026`, `PLATE-KA`), `next_value bigint`, `updated_at`. Accessed only through `numbering.next(key)` with `SELECT … FOR UPDATE`.
+`key varchar(64) PK` (e.g. `APP-2026`, `PLATE-KA`), `next_value bigint`, `updated_at`. Accessed only through `numbering.next_value(key)` / `numbering.next_number(key, fmt=…)` (plus helpers such as `application_no`, `registration_no`, `plate_serial`), inside `transaction.atomic()` with `SELECT … FOR UPDATE`; calling outside a transaction raises.
 
 ### core_file
 | Column | Type | Notes |
@@ -89,12 +89,14 @@ Seed values: see `docs/BUSINESS_RULES.md` §2.
 | mime_type | varchar(100) | validated on upload |
 | size_bytes | bigint | |
 | sha256 | char(64) | index |
-| purpose | enum FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, EVIDENCE, GENERATED_PDF, IMPORT, REPORT_EXPORT, OTHER |
+| purpose | varchar(20) FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, EVIDENCE, GENERATED_PDF, IMPORT, REPORT_EXPORT, OTHER |
 | uploaded_by_id | FK iam_user NULL | NULL for system-generated files |
 
+Type is detected from magic bytes (PDF, JPEG, PNG, WebP; CSV/XLSX only for `IMPORT`), not from the extension or client MIME type. `object_key` is unique. Download only through a presigned URL (default 300 s).
+
 ### core_audit_log (append-only, BIGINT PK, partitioned monthly in P7.2)
-`id bigint`, `at timestamptz`, `actor_user_id uuid NULL`, `actor_type` (USER/CITIZEN/SYSTEM), `action` (CREATE/UPDATE/DELETE/APPROVE/REJECT/VIEW_SENSITIVE/LOGIN/EXPORT/…), `entity varchar(64)`, `entity_id varchar(64)`, `before jsonb NULL`, `after jsonb NULL` (PII fields redacted), `ip inet`, `user_agent text`, `request_id uuid`. Indexes: `(entity, entity_id)`, `(actor_user_id, at)`, `(at)`.
-DB grant: application role has INSERT/SELECT only (no UPDATE/DELETE) — set in P7.1.
+`id bigint`, `at timestamptz`, `actor_user_id uuid NULL`, `actor_type` (USER/CITIZEN/SYSTEM), `action` (CREATE/UPDATE/DELETE/APPROVE/REJECT/VIEW_SENSITIVE/LOGIN/EXPORT/…), `entity varchar(64)`, `entity_id varchar(64)`, `before jsonb NULL`, `after jsonb NULL` (PII fields redacted), `ip inet NULL`, `user_agent text`, `request_id varchar(64)` (the `X-Request-ID` value, not always a UUID). Indexes: `(entity, entity_id)`, `(actor_user_id, at)`, `(at)`.
+The ORM refuses update/delete (`AppendOnlyError`; the queryset blocks `update`, `delete`, `bulk_update`). DB grant: application role has INSERT/SELECT only (no UPDATE/DELETE) — set in P7.1.
 
 ## 4. `iam` — users, roles, permissions
 

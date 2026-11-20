@@ -13,6 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [P1.1] — 2026-11-20 — Core framework
+### Added
+- `apps.core`: `BaseModel`/`MasterModel` (`stamp(actor)`), `BusinessRuleError` and `ConflictError` with the `business_rule`/`conflict` envelope types, bilingual message catalogue with Bangla digits.
+- Regulatory rules: `core_regulatory_rule`, per-code JSON schemas, cached `rules.get/int_/bool_/nid_limit`, `seed_rules` (22 codes, 23 rows; `REG_VALIDITY_YEARS` 5 then 12 from 2026-11-01).
+- Working calendar: `core_working_day` (exceptions only), `calendar.add_working_days` and helpers, `seed_calendar` (six fixed 2026 holidays, all flagged to verify).
+- `core_number_sequence` with concurrency-safe `numbering.next_number` and the numbering helpers.
+- Files: `core_file`, MinIO storage (internal and public presign clients), magic-byte type check, `POST /core/files/`, `GET /core/files/{id}/url/`.
+- Audit: append-only `core_audit_log`, `AuditContextMiddleware`, `audit.record` with recursive PII redaction, `GET /core/audit-logs/` and detail.
+- `make seed` runs `seed_all`. New settings `S3_PUBLIC_ENDPOINT`, `FILE_MAX_MB`, `FILE_URL_EXPIRES_SECONDS`, `TRUSTED_PROXY_COUNT`, `AUDIT_REDACT_FIELDS`, `AUDIT_RAISE_ON_FAILURE`.
+- Frontend: shared `DataTable` (TanStack Table v9), Audit log page (`/admin/audit`) with filters and before/after diff, `FileUpload` + `useFileUrl`, dev-only `/officer/dev/upload`, locale namespaces `audit` and `files`.
+- Dependencies: `filetype` (magic-byte detection), `jsonschema` now pinned.
+### Changed
+- `IsStaffUser`/`IsCitizenUser` moved to `apps/core/permissions.py` (`iam.permissions` re-exports) to keep `core` independent of `iam`.
+- Root `conftest.py` clears caches before every test.
+### Database (migrations: core/0001_extensions … core/0007_audit_log)
+- Extensions, regulatory rule (+ gist exclusion constraint), working day, number sequence, file, audit log. All reversible (`migrate core zero` verified).
+### Docs
+- ADR-014, ADR-015; DATABASE §3, API (core rows, envelope types), BUSINESS_RULES §2, README (seeding, holidays), AGENTS §6.
+### Known gaps
+- Fixed holidays unverified, moveable holidays missing; audit alerting and DB grants in P7.1; hand-written frontend API types until `make api-types`.
+
 ## [docs] Single-branch workflow and progress tracking
 
 - Added `STATUS.md`; AGENTS.md §10b makes the agent update TODO.md and STATUS.md every sub-phase and start every report with Completed / Next.

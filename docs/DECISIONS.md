@@ -17,8 +17,8 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-011 | snake_case JSON and generated TS types | Accepted |
 | ADR-012 | Leaflet + OSM; self-hosted tiles for production | Accepted |
 | ADR-013 | Citizen login by email one-time code; mail sent through Gmail SMTP | Accepted |
-| ADR-014 | Audit write-failure policy | To be written in P1.1 |
-| ADR-015 | Calendar = default weekend rule + exception rows | To be written in P1.1 |
+| ADR-014 | Audit write-failure policy | Accepted (P1.1) |
+| ADR-015 | Calendar = default weekend rule + exception rows | Accepted (P1.1) |
 | ADR-016 | Derived zone boundaries; sample geography policy | To be written in P1.3 |
 | ADR-017 | Versioned configuration (rules, fees, calendar) | To be written in P1.4 |
 | ADR-018 | Python 3.14 as the project runtime | Accepted (verified in P0.2) |
@@ -94,6 +94,12 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 - **Staff flow** `dscc-staff-browser`: Cookie → Username/Password → OTP. The OTP form is required unless the user holds the realm role **`mfa-exempt-e2e`**, which exists only so that automated e2e tests can sign in without a phone. It is assigned only by `seed_dev_users` (DEBUG only); **P7.1 must verify that no production user holds it** (docs/SECURITY.md §9).
 - **Keycloak 26.8 Admin API audience check:** service-account tokens need the `kc-admin-api` client scope (assigned to `backend-admin`); the role set stays minimal (`manage-users`, `view-users`, `query-users`, `view-events`), so realm roles are resolved through the user's own role mappings, not `view-realm`.
 - **User profile:** `firstName`/`lastName` are optional in the realm user profile (citizens give one name; names live in Django); otherwise Keycloak forces a "Verify profile" step after the code.
+
+### ADR-014 Audit write-failure policy
+**Context:** an audit row records who changed what; losing it silently is a compliance gap, but an audit outage must not stop officers working in production. **Decision:** `audit.record()` writes inside a savepoint, so a failed audit insert never poisons the surrounding transaction. The setting `AUDIT_RAISE_ON_FAILURE` decides what happens next: `True` re-raises (default when `DEBUG`, forced in tests, so a missing audit row is a failing test); `False` logs the failure (without PII) and carries on. Production sets `False` until P7.1, where alerting on audit-write failures is added. PII fields (`AUDIT_REDACT_FIELDS`, NID, mobile, addresses) are replaced by `<redacted>` recursively before storing; the client IP is the proxy-appended hop (`TRUSTED_PROXY_COUNT`), not the first `X-Forwarded-For` entry. **Consequences:** every write path calls `audit.record`; the model is append-only (the ORM refuses update/delete; DB grants follow in P7.1).
+
+### ADR-015 Calendar = default weekend rule + exception rows
+**Context:** statutory deadlines are in working days (Rule 4(3), 4(6), 4(7)). **Decision:** `core_working_day` stores exceptions only. A date without a row is working unless it is Friday or Saturday (`WEEKEND_DAYS = {4, 5}`); a row sets `is_working_day` true or false (holiday or special working day). `add_working_days(start, n)` counts working days after `start` (for `n = 0` it returns `start` if working, otherwise the next working day). Holidays come from `fixtures/holidays_2026.json` through `seed_calendar`; every entry is flagged `verify` and its note gets "[to verify]" until a human checks it against the official notification. Moveable holidays (Eid, Buddha Purnima, etc.) are not invented: they are added by the administrator (P1.4) or via `seed_calendar --file`. **Consequences:** no yearly pre-population of weekends; each year is cached separately and invalidated on save.
 
 ### ADR-018 Python 3.14 as the project runtime
 **Context:** ADR-001, `AGENTS.md` §6 and the prompts specify Python 3.12. On 2026-11-20 the project lead decided to build on Python 3.14.7, the default on the development machine. **Decision:** the backend targets Python 3.14 (Docker base image, ruff `target-version`, mypy `python_version`, CI interpreter). **Consequences:** at P0.2 every pinned dependency (Django 5.2 LTS, psycopg, GDAL/GeoDjango bindings, WeasyPrint, Celery, django-stubs, PyJWT, etc.) must be verified to install and pass tests on 3.14; any that do not are reported before choosing a workaround or falling back to 3.13/3.12 (which would supersede this ADR). **Verified in P0.2:** every pinned package installs and the backend test suite passes on Python 3.14.10; `AGENTS.md` §6 and the README now say 3.14. Known caveat: Debian bookworm ships GDAL 3.6.2, so Django check `gis.W001` is silenced (revisit in P7.1 or move to a newer base image).

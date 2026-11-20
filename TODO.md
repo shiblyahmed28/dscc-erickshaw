@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P1.1 (Phase 0 / milestone M0 complete: P0.5 done on `master`, tagged `phase-0`)
+**Current sub-phase:** P1.2 — Identity & access (RBAC) (P1.1 Core framework done on `master`)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -50,13 +50,14 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 1 — Core framework & masters
 
-### [ ] P1.1 Core framework
-- [ ] `BaseModel`, `MasterModel`, `BusinessRuleError`, error envelope
-- [ ] `core_regulatory_rule` + `rules.get(code, on=date)` with cache
-- [ ] `core_working_day` + `calendar.add_working_days()`; `seed_calendar`
-- [ ] `core_number_sequence` + `numbering.next()`
-- [ ] `core_file` + MinIO storage + upload endpoint (type/size/sha256)
-- [ ] Audit middleware + `audit.record()`; PII redaction; Audit log page; `FileUpload` component
+### [x] P1.1 Core framework
+- [x] `BaseModel`, `MasterModel`, `BusinessRuleError` (+ `ConflictError`), error envelope; `core/0001` creates the Postgres extensions
+- [x] `core_regulatory_rule` + `rules.get(code, on=date)` with cache; JSON schemas; `seed_rules` (`REG_VALIDITY_YEARS` as two versions)
+- [x] `core_working_day` + `calendar.add_working_days()`; `seed_calendar` (6 fixed holidays, all flagged to verify)
+- [x] `core_number_sequence` + `numbering.next_number()` (50-thread concurrency test)
+- [x] `core_file` + MinIO storage + upload and presigned-URL endpoints (magic-byte type, size, sha256)
+- [x] Audit middleware + `audit.record()`; PII redaction; Audit log page; `FileUpload` component; `make seed` runs `seed_all`
+- Decision: `iam.User` is **not** moved onto `BaseModel` (it keeps `created_at`/`updated_at`); revisit only if P1.2 needs `created_by`.
 
 ### [ ] P1.2 Identity & access (RBAC)
 - [ ] `iam_*` models (+ role rank); offices master (zone links in P1.3); `seed_permissions` from code registry; `seed_roles` (defaults in `docs/RBAC.md`)
@@ -246,17 +247,17 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Follow-ups (found during work, not yet scheduled)
 
-- **P1.1:** `BaseModel` (audit columns) is not applied to `iam.User` yet (it has `created_at`/`updated_at` only); decide there whether to migrate it. `core/0001` must create the Postgres extensions listed in DATABASE.md §1 (the dev DB already has them from `infra/postgres/init`; CI/test DBs need the migration).
+- ~~P1.1 BaseModel for `iam.User`, extensions migration~~ done/decided in P1.1 (see above).
 - **P7.1:** GDAL 3.6.2 in `python:3.14-slim-bookworm` triggers `gis.W001` (silenced in `base.py`); move to a newer base image or accept. Run `check --deploy` and gunicorn/`prod.txt` image (not exercised in P0.2).
 - **Frontend env:** the `frontend` service gets only `VITE_*` variables (see `docker-compose.yml`); add any new `VITE_*` there and in `src/vite-env.d.ts`.
 - **P1.2:** `<Can>` / route guards and menu filtering by `permission` (already on each `menu.ts` item); `/iam/me/` returns empty `permissions`/`scopes` until then. Role/permission checks replace the coarse `IsStaffUser`/`IsCitizenUser`.
 - **P10.1:** CI must run the frontend gate in Node 22 (`npm ci`, `lint`, `format:check`, `typecheck`, `test`, `build`); e2e uses the Playwright image `mcr.microsoft.com/playwright:v1.65.1-noble` (large pull: cache it). pre-commit frontend hooks skip when the container is not running, so CI is the hard gate. ESLint is pinned at 9.x (jsx-a11y), TypeScript at 5.9 (typescript-eslint/openapi-typescript): revisit.
 - **P10.1:** the e2e job needs Docker with **host networking** (Linux runner) and Keycloak/Mailpit on `EMAIL_MODE=mailpit`; `make e2e` needs `make seed-dev-users` first (dev users) and `KEYCLOAK_ADMIN_CLIENT_SECRET`/`DEV_SEED_PASSWORD` in the env. Backend tests run with `--ds=config.settings.test` forced (the container env `DJANGO_SETTINGS_MODULE=config.settings.dev` would otherwise win).
 - **P1.2:** user administration creates Keycloak users through `apps/iam/keycloak_admin.py` (`create_user`, `set_required_actions`, `assign_realm_role` already exist). `iam_login_event` is filled by the beat task `iam.sync_login_events` (user agent is not available from Keycloak events). Assigning realm roles uses the user's own role mappings (backend-admin has no `view-realm`).
-- **P1.1:** audit the auth paths: `KeycloakJWTAuthentication` logins and account-linking events are not in `core_audit_log` yet (that table arrives with P1.1).
+- **P1.2:** audit the auth paths: `KeycloakJWTAuthentication` logins and account-linking events are not in `core_audit_log` yet (the table and `audit.record` exist since P1.1).
 - **P7.1:** production must set `KEYCLOAK_AUTOPROVISION_STAFF=false`, never run `seed_dev_users`, verify no user has `mfa-exempt-e2e`, replace the realm's `sslRequired=external`/HTTP redirect URIs with the HTTPS public URL, and review that a staff SSO session reused by the citizen client is refused (`account_type_mismatch`, covered by a test).
 - **Gmail verification:** run `make kc-config` with `EMAIL_MODE=gmail` to send Keycloak's codes through Gmail (human verifies delivery; Keycloak is currently left on Mailpit).
-- **P1.1:** `src/shared/api/schema.d.ts` is a placeholder: run `make api-types` once the backend schema has endpoints worth typing.
+- **P1.2:** `src/shared/api/schema.d.ts` is still a placeholder; P1.1 uses small hand-written types in `features/audit/types.ts` and `shared/files/`. Run `make api-types` and switch them over when RBAC endpoints arrive.
 - **Keycloak realm file:** `infra/keycloak/realm/realm-dscc.json` is generated-style export JSON with explicit flow IDs for the two custom flows (client flow overrides need them); the builtin object IDs were stripped so it imports next to any other realm. Edit it carefully (validate with a throwaway import) and keep secrets/SMTP/users out of it.
 - **P10.1:** the MinIO image build takes ~17 min cold; CI must cache it (BuildKit/gha cache) or publish a prebuilt image to a registry, otherwise every e2e run pays it. (The Keycloak realm import is already checked by `smoke-p0.4.sh`.) The Keycloak image (`infra/keycloak/Dockerfile`) downloads the provider JAR from Maven Central at build time.
 - **P7.1/P7.3 (decide before P7.1):** MinIO upstream is archived (no security fixes). Accept the risk or move to a maintained S3-compatible store (new ADR).
@@ -271,3 +272,4 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [ ] Merchant accounts per channel; Rocket integration route (direct or via SSLCommerz)
 - [ ] Official copy of S.R.O. 392-Law/2026
 - [ ] Data retention periods; hostnames, TLS certificates, backup storage, production SMTP; existing offline registration records for import
+- **P1.1 follow-ups:** (a) `FILE_PURPOSE` access is staff-only upload; citizen uploads (P3.x) need a per-purpose rule. (b) Audit write-failure alerting and DB grants: P7.1. (c) Moveable 2026 holidays (Eid etc.) must be added by the human or via P1.4. (d) Audit list endpoint has no `ordering`/search params beyond the filters. (e) The dev DB holds one `minio-check.pdf` test file from verification.

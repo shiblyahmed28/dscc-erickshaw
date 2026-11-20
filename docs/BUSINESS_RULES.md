@@ -40,7 +40,7 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `MIN_AGE` | 18 | Rule 4(1), S.R.O. 392 |
 | `MIN_DRIVER_AGE` | 18 | DSCC policy (driver eligibility; not in the Gazette) |
 | `MAX_REG_PER_NID` | `{"limit": 5, "mode": "WARN"}` | Rule 4(8); mode = DSCC decision |
-| `REG_VALIDITY_YEARS` | 12 | Rule 4(5) as amended |
+| `REG_VALIDITY_YEARS` | 5 until 2026-11-01 (original S.R.O. 384), then 12 from 2026-11-01 (S.R.O. 392): **two rows** with `effective_to`/`effective_from`, so a registration is checked against the rule in force on its `valid_from` | Rule 4(5) as amended |
 | `ECONOMIC_LIFE_YEARS` | 12 | Rule 5(2) |
 | `FITNESS_VALIDITY_MONTHS` | 12 | DSCC practice (annual check) |
 | `DECISION_SLA_WD` | 30 | Rule 4(3) |

@@ -1,0 +1,63 @@
+---
+description: Audit a finished DSCC phase against its prompts, sub-phase by sub-phase; build missing parts and fix bugs on master
+argument-hint: <phase number 0-9>
+---
+
+# Audit Phase $ARGUMENTS
+
+Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and works. Where something is missing, build it; where something is broken, fix it. Work only on `master`; never create branches. Stop and ask the human only for the cases in "When to ask" at the end.
+
+## 0. Setup
+
+1. Read `STATUS.md`, `TODO.md`, `CLAUDE.md`, `AGENTS.md`, `docs/WORKPLAN.md` (Phase $ARGUMENTS), and the Phase $ARGUMENTS exit check and "Extra review points" in `docs/prompts/HOW_TO_USE.md`.
+2. List the sub-phase prompts: `ls docs/prompts/P$ARGUMENTS.*.md`, in numeric order. Skip a sub-phase only if `TODO.md`/`STATUS.md` mark it "skipped" with a reason (e.g. P9.1/P9.2 when GPS is not adopted) — list it as skipped in the report.
+3. Pre-flight: on `master`, `git status` clean (if not, show the changes and ask). Start the stack (`make up`, `make migrate`, seeds as the prompts require) and run the full suite once (`make ci`, `make e2e` if it exists) to get a **baseline**: note every failing test.
+4. Create `docs/reports/audit-phase-$ARGUMENTS.md` with a table: Sub-phase | Items checked | Gaps | Bugs | Fixed | Deferred (waiting on DSCC/human) | Result. Update it as you go — it is also your resume point if the session runs out of context.
+
+## 1. Audit each sub-phase, in order
+
+For every sub-phase prompt file, launch the `subphase-auditor` subagent with the sub-phase ID and file path. It returns a numbered checklist with a status per item (DONE / PARTIAL / MISSING / BROKEN / DEFERRED / DEVIATION-RECORDED) and evidence (file:line, command output).
+
+Then, yourself, for that sub-phase:
+1. Re-run its **Verify** commands and paste the real outputs into the audit report (short form).
+2. **MISSING / PARTIAL** items → build them exactly as the prompt says (scope, decisions table, hard rules). Add the tests the prompt requires.
+3. **BROKEN** items and failing tests → find the root cause and fix the code. Add a regression test for every bug. Never weaken or delete a test to make it pass (hard rule 14).
+4. **DEFERRED** items (things the docs say wait for DSCC: `TODO(PAYMENT-DOCS)`, SAMPLE geography, pending fees/fines, official holidays, server details) → do not invent them; list them under "Deferred" and in `STATUS.md` blockers.
+5. **DEVIATION-RECORDED** (an ADR or CHANGELOG note explains the difference) → accept; note it.
+6. Re-run that sub-phase's Verify until green. Update the audit report row.
+7. Commit on `master` once the sub-phase is clean: `fix(<area>): audit Phase $ARGUMENTS — <ID> gaps and bugs` with footer `Refs: <ID>, audit`. If nothing changed, no commit.
+
+Keep each fix inside the sub-phase it belongs to. If a fix needs something a **later** phase builds, do not build it — record it as a follow-up in `TODO.md`.
+
+## 2. Phase-level checks (after all sub-phases)
+
+1. Integration across the sub-phases: run the Phase $ARGUMENTS exit check from `HOW_TO_USE.md` end to end.
+2. Regression: full `make ci` (and `make e2e` if present) from a clean state (`make migrate`, seed). Everything that failed in the baseline must now pass, and nothing new may fail.
+3. Cross-cutting rules over the whole phase's code: permission map on every endpoint, zone scoping, audit on writes, no plain NID/mobile/address in logs or responses, no regulated values in code, bn+en strings complete, migrations reversible. Fix what you find (with tests).
+4. Docs match reality: `TODO.md` ticks, `DATABASE.md`, `docs/API.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md`, `docs/DECISIONS.md` updated where facts changed.
+
+## 3. Close
+
+1. Finish `docs/reports/audit-phase-$ARGUMENTS.md`: summary, table, fixed list (with commits), deferred list, remaining risks, test counts before/after, coverage.
+2. Update `STATUS.md` (Phases table: "done, audited"; blockers; gaps; session-log line) and `TODO.md` follow-ups.
+3. Commit on `master`: `docs: Phase $ARGUMENTS audit report` with footer `Refs: Phase $ARGUMENTS, audit`. Then `git tag -a phase-$ARGUMENTS-audited -m "Phase $ARGUMENTS audited"`. Push master and tags if a remote exists.
+4. Report to the human:
+```
+🔎 Audit Phase $ARGUMENTS: PASS | PASS WITH DEFERRED ITEMS | FAIL
+Sub-phases checked: <list> · Gaps built: N · Bugs fixed: N · Tests before → after: a → b (all green?)
+⏳ Deferred (needs DSCC/you): …
+⚠️ Needs you: manual checks to repeat (browser/phone), decisions taken (ADRs)
+➡️ Next: /subphase <first ID of the next phase>   (or /audit-phase <n> if a phase was skipped)
+```
+
+## When to ask the human (only these)
+
+1. A gap could be filled in more than one reasonable way and the docs don't decide — ask one question with options and your recommendation; record the answer as an ADR.
+2. A secret, password, API key or real account is needed.
+3. A fix would be destructive (delete data/volumes, rewrite history) or would change a migration that is already committed in a way that loses data.
+4. A fix belongs to a different phase's scope and is large.
+5. Something stays red after 3 honest attempts — explain the root cause and two options.
+
+## If the context gets long
+
+The audit report file is the resume point. Before stopping, update it (current sub-phase, items left) and `STATUS.md` "In progress". The human can then `/clear` and run `/audit-phase $ARGUMENTS` again; continue from the first sub-phase not marked done in the report.

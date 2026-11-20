@@ -41,7 +41,7 @@ make seed-dev-users                  # dev users in Keycloak + Django (see "Sign
 make createsuperuser                 # optional: email-based Django admin user -> http://localhost:8080/admin/
 make smoke                           # prove the stack works (API docs: http://localhost:8080/api/docs/)
 # Later phases:
-make seed                            # masters: zones, wards, fees, rules, roles, permissions
+make seed                            # masters: regulatory rules + working calendar so far (zones, wards, fees, roles come with P1.2–P1.4); safe to repeat
 make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5.5)
 ```
 
@@ -190,3 +190,9 @@ Every regulated value (fees, limits, durations) lives in the `core_regulatory_ru
 ## Licence
 
 Proprietary demo for DSCC evaluation. Set the copyright holder and licence terms before any handover.
+
+### Seeding rules and the working calendar (P1.1)
+
+`make seed` runs `seed_rules` (the 22 regulatory rule codes, `backend/apps/core/fixtures/regulatory_rules.json`) and `seed_calendar` for the current year. Both are idempotent: a second run reports `0 created, 0 updated`.
+
+**Official holidays:** `fixtures/holidays_2026.json` holds only the fixed national days (21 Feb, 26 Mar, 14 Apr, 1 May, 16 Dec, 25 Dec), each marked `verify`; the command lists them after every run. Eid, Buddha Purnima, Durga Puja and other moveable holidays are not guessed. To load the official list, copy the format of that file (`year` and an `entries` list of `date`, `note_bn`, `note_en`, `verify`) into a new file under `backend/` and run `docker compose exec backend python manage.py seed_calendar --year 2027 --file /app/holidays_2027.json`; until P1.4 adds the admin page this is how the notification is applied. Weekends (Friday and Saturday) need no rows.

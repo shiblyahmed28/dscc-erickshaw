@@ -30,6 +30,8 @@ Base path `/api/v1/`. OpenAPI at `/api/docs/` (Swagger) and `/api/schema/` (YAML
   "request_id": "…"
 }
 ```
+`business_rule` (422) comes from `BusinessRuleError` and may carry a `data` object; `conflict` (409) from `ConflictError`. Both have `code`, `message_bn`, `message_en`.
+
 HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or out of scope, 409 conflict/state, 422 business rule, 429 throttled.
 
 ## 2. Endpoint catalogue
@@ -41,11 +43,12 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | --- | --- | --- | --- |
 | `/health/live/` | GET | process liveness, no dependency checks (`{"status":"ok"}`) | P0.2 |
 | `/health/` | GET | db, redis, s3, keycloak, celery; `ok`/`degraded` → 200, `down` → 503 | P0.2 |
-| `/core/files/` | C | upload | P1.1 |
-| `/core/files/{id}/url/` | GET | presigned URL | P1.1 |
+| `/core/files/` | C | multipart `file` + `purpose` → file metadata (staff only); type by magic bytes, size ≤ `FILE_MAX_MB`; writes an audit row | P1.1 |
+| `/core/files/{id}/url/` | GET | `{url, expires_at}` presigned link (5 min); 404 unless uploader or staff | P1.1 |
 | `/core/rules/` | R U | regulatory rules (versioned) | P1.4 |
 | `/core/calendar/` | R C U | working days | P1.4 |
-| `/core/audit-logs/` | R | filter by entity, actor, date | P1.1 |
+| `/core/audit-logs/` | R | staff only; filters `entity`, `entity_id`, `action`, `actor` (email contains or UUID), `date_from`, `date_to`; newest first | P1.1 |
+| `/core/audit-logs/{id}/` | R | detail with `before`/`after` (PII shown as `<redacted>`), `ip`, `user_agent` | P1.1 |
 | `/iam/me/` | GET | `{id, email, full_name_bn, full_name_en, user_type, preferred_language, preferred_theme, permissions: [], scopes: {}}` (permissions/scopes filled from P1.2) | P0.4 |
 | `/iam/me/preferences/` | PATCH | `preferred_language` (BN/EN), `preferred_theme` (DSCC/LIGHT/DARK); case-insensitive input | P0.4 |
 | `/iam/users/` | R C U | Keycloak-backed | P1.2 |

@@ -65,7 +65,8 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 - Each app: `models.py`, `services.py`, `selectors.py`, `serializers.py`, `views.py`, `urls.py`, `permissions.py`, `admin.py`, `tasks.py`, `enums.py`, `tests/`.
 - Models inherit `apps.core.models.BaseModel` (UUID `id`, `created_at/by`, `updated_at/by`). Masters add `is_active`.
 - Enums: `models.TextChoices` in `enums.py`, values UPPER_SNAKE, labels via `gettext_lazy` with Bangla in locale.
-- Services: plain functions with keyword-only args, typed, take `actor: User`, return model instances, raise `apps.core.exceptions.BusinessRuleError(code, message_bn, message_en)`.
+- Services: plain functions with keyword-only args, typed, take `actor: User`, return model instances, raise `apps.core.exceptions.BusinessRuleError(code, message_bn, message_en, *, status=None, data=None)` (or `BusinessRuleError.from_code(code, **fmt)` for catalogue messages in `apps/core/messages.py`; `ConflictError` for 409).
+- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`.
 - API: `/api/v1/…`, JSON snake_case, page-number pagination (`page`, `page_size` ≤ 100), filters via `django-filter`, errors in the shape in `docs/API.md`.
 - Celery tasks: idempotent, take IDs not objects, retry with backoff for network calls.
 - Migrations: one per logical change, named (`0004_registration_plate_unique`). Data migrations separate from schema migrations. Raw SQL (views, exclusion constraints) via `RunSQL` with reverse SQL.

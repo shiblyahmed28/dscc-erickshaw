@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 0 — Foundation: complete (milestone M0), tagged `phase-0`. Phase 1 next |
-| Last completed sub-phase | P0.5 — Quality gates / local CI (2026-11-20) |
+| Current phase | Phase 1 — Core framework & masters (1 / 4 done) |
+| Last completed sub-phase | P1.1 — Core framework (2026-11-20) |
 | In progress | — |
-| **Next sub-phase** | P1.1 — Core framework (`docs/prompts/P1.1-core-framework.md`) |
-| Progress | 5 / 41 sub-phases · Phase 0: 5 / 5 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P0.5 commits `9fd1cb0` (make+gates) + `32c026f` (docs) · tag `phase-0` · pushed |
-| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 82 tests at 94.9% ≥ 80%, frontend 58 tests with `src/shared` 66.5% ≥ 60%, build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
+| **Next sub-phase** | P1.2 — Identity & access (RBAC) (`docs/prompts/P1.2-identity-access.md`) |
+| Progress | 6 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 1 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| Git | branch `master` (only branch) · P1.1 commit: see Completed table · tag `phase-0` |
+| `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 192 tests at 96.5% ≥ 80%, frontend 93 tests with `src/shared` ≥ 60% (overall 75%), build). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. P1.1 — Core framework (`BaseModel`/`MasterModel`, `BusinessRuleError`, regulatory rules + cached getter, working calendar + `add_working_days`, number sequences, file upload to MinIO, audit middleware/service with PII redaction, extensions migration); plan mode first (models + migrations)
+1. P1.2 — Identity & access (RBAC): `iam_*` models, permission registry, roles, `HasPermission`, `ScopedQuerySetMixin`, `/me/` permissions; plan mode first (models + migrations). Also audit the login/linking paths with `audit.record`
 2. Human: protect `master` on GitHub (README "Repository settings"); Phase 10 (GitHub Actions) is planned for later
-3. Human: Gmail check of Keycloak's code mails (`EMAIL_MODE=gmail`, `make kc-config`), set the GitHub default branch to `master`, and protect `master` (README "Repository settings")
+3. Human: verify the six fixed 2026 holidays against the official notification and supply the moveable ones (Eid etc.); Gmail check of Keycloak's code mails; protect `master`
 
 ## In progress (only when a sub-phase is half done)
 
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P1.1 | Core framework | 2026-11-20 | see `git log` (`Refs: P1.1`) | self-checked: `make ci` green, 192+93 tests, 3 new e2e, real MinIO check, migrations reversible; reviewer session pending | Rules/calendar/numbering/files/audit + Audit log page + FileUpload; ADR-014/015 |
 | P0.5 | Quality gates (local CI) | 2026-11-20 | `9fd1cb0` + `32c026f` | self-checked: `make ci` green; failing test → red; coverage gates proven; reviewer session pending | GitHub Actions moved to Phase 10 (ADR-029) |
 | P0.4 | Keycloak & authentication | 2026-11-20 | `c23c997` `1b30598` `bf9dd75` `30380cb` | self-checked (lint, 82+58 tests, 17 e2e incl. TOTP and lockout, smoke); reviewer session pending | Provider 26.7.2-KC26.8.2 matches KC 26.8.2; passwordless citizen flow works; Gmail leg for the human |
 | P0.3 | Frontend shell | 2026-11-20 | `48d9712` + `7cb444f` | self-checked (lint, 45+29 tests, 6 e2e, smoke, visual check 3 themes × 2 languages, HMR); reviewer session pending | Vite 8 / React 19 / Tailwind 4; TypeScript 5.9 + ESLint 9 pinned for plugin compatibility |
@@ -42,7 +43,7 @@
 | Phase | Status | Tag |
 | --- | --- | --- |
 | 0 Foundation | done (5/5) | `phase-0` |
-| 1 Core & masters | not started | — |
+| 1 Core & masters | in progress (1/4) | — |
 | 2 Registry | not started | — |
 | 3 Applications & approval | not started | — |
 | 4 Revenue | not started | — |
@@ -61,6 +62,7 @@
 
 ## Decisions taken during build (link the ADR)
 
+- P1.1 / ADR-014, ADR-015: audit write failure raises only when `AUDIT_RAISE_ON_FAILURE` (DEBUG/test), else logs; calendar = Fri/Sat weekend rule + exception rows; `REG_VALIDITY_YEARS` seeded as two versions (5, then 12 from 2026-11-01); `core` must not import `iam` (permissions moved to `core.permissions`); `iam.User` stays off `BaseModel`; client IP = proxy-appended hop; no file names in audit rows.
 - ADR-018: Python 3.14 as the runtime: verified in P0.2 (all pins install and tests pass on 3.14.10).
 - P0.5 / ADR-029: no GitHub Actions in Phase 0; `make ci` is the single local gate (strict targets, coverage gates 80% backend / 60% frontend `src/shared`); workflows, Dependabot, PR template and badge are Phase 10 (P10.1). Total is now 41 sub-phases.
 - P0.4: provider `26.7.2-KC26.8.2` for Keycloak 26.8.2 (no re-pin); citizen flow = Username Form + `email-authenticator-no-enrollment`; `mfa-exempt-e2e` role (dev/test only); user-profile names optional; e2e uses host networking; backend tests force `--ds=config.settings.test`. See ADR-013 (amended).
@@ -71,6 +73,7 @@
 
 ## Known gaps / follow-ups
 
+- P1.1: the six fixed 2026 holidays are unverified (`verify` flag) and moveable ones are missing; audit-write alerting and DB grants wait for P7.1; frontend uses hand-written API types until `make api-types` gets real endpoints; one leftover `minio-check.pdf` in the dev DB; the full e2e suite was not re-run after P1.1 (only the new spec).
 - Not verified by the agent: Keycloak code mails through Gmail (human); a full `make nuke` fresh start (deletes volumes: ask first). The realm import was verified on a fresh throwaway Keycloak; `kc-config` and `seed-dev-users` on the live stack.
 - Auth: the code-mail subject cannot contain the code (provider limitation); the Username Form's "invalid user" message reveals whether an address is registered; auth events are not in the audit log yet (P1.1).
 - Cold start: MinIO source build ~17 min exceeds the prompt's ~3 min target (accepted exception).
@@ -86,6 +89,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-20 | P1.1 | Planned (plan mode), built core models/rules/calendar/numbering/files/audit and the audit page + FileUpload, verified (real MinIO, 50-thread numbering, reversible migrations, e2e), docs/tracking updated, committed |
 | 2026-11-20 | P0.5 | Plan approved (GitHub Actions deferred to Phase 10); built `make ci` + strict targets + coverage gates, proved them (failing test, skipped suite, stopped service), added P10.1 prompt/ADR-029 and updated docs; committed after approval and tagged `phase-0` |
 | 2026-11-20 | P0.4 | Planned (plan mode), built Keycloak image/realm/theme, backend JWT auth + endpoints + login-event sync, frontend OIDC; fixed issues found by real-browser e2e (kc-admin-api scope, user-profile names, token-getter race, preference-sync race, i18n key clash); verified, docs/tracking updated, committed |
 | 2026-11-20 | P0.3 | Planned (plan mode), built frontend shell, fixed issues found by e2e/visual check (Vite allowedHosts, HMR path, mobile menu, redirect port), verified, docs/tracking updated, committed |
