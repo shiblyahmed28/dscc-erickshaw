@@ -1,23 +1,5 @@
-"""Coarse account-type permissions. Fine-grained RBAC (`HasPermission`) arrives in P1.2."""
+"""Re-exports the account-type permissions (they live in core to respect the layering)."""
 
-from typing import Any
+from apps.core.permissions import IsCitizenUser, IsStaffUser
 
-from rest_framework.permissions import BasePermission
-
-from .enums import UserType
-
-
-class IsStaffUser(BasePermission):
-    """Authenticated STAFF account (Officer Portal / Field app)."""
-
-    def has_permission(self, request: Any, view: Any) -> bool:
-        user = request.user
-        return bool(user and user.is_authenticated and user.user_type == UserType.STAFF)
-
-
-class IsCitizenUser(BasePermission):
-    """Authenticated CITIZEN account (Citizen Portal)."""
-
-    def has_permission(self, request: Any, view: Any) -> bool:
-        user = request.user
-        return bool(user and user.is_authenticated and user.user_type == UserType.CITIZEN)
+__all__ = ["IsCitizenUser", "IsStaffUser"]

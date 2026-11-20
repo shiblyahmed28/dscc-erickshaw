@@ -1,1 +1,227 @@
 """Framework: base models, rules, calendar, numbering, files, audit, error envelope."""
+
+import uuid
+from typing import Any
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+from django.utils import timezone
+
+from .enums import ActorType, AuditAction, FilePurpose
+
+
+class BaseModel(models.Model):
+    """UUID primary key, timestamps and actor stamps (AGENTS.md §6, DATABASE.md §1).
+
+    Services call ``obj.stamp(actor)`` before ``save()``: there is no thread-local magic, so who
+    changed what is always visible in the code that did it.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+
+    class Meta:
+        abstract = True
+
+    def stamp(self, actor: Any) -> None:
+        """Record the acting user: ``created_by`` on first save, ``updated_by`` always."""
+        if actor is None:
+            return
+        if self._state.adding and self.created_by_id is None:
+            self.created_by = actor
+        self.updated_by = actor
+
+
+class MasterModel(BaseModel):
+    """Reference data: never hard-deleted, switched off with ``is_active`` (AGENTS.md §5.6)."""
+
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        abstract = True
+
+
+class RegulatoryRule(BaseModel):
+    """One effective-dated version of a regulated value (DATABASE.md §3, ADR-006).
+
+    Code never hard-codes fees, limits, validity years or deadlines: it reads them with
+    ``apps.core.rules.get(code, on=date)``. Versions of one code must not overlap; PostgreSQL
+    enforces that with an exclusion constraint (migration 0003).
+    """
+
+    code = models.CharField(max_length=64)
+    value = models.JSONField()
+    description_bn = models.TextField(blank=True)
+    description_en = models.TextField(blank=True)
+    gazette_ref = models.CharField(max_length=120, blank=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = "core_regulatory_rule"
+        ordering = ["code", "effective_from"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(effective_to__isnull=True) | Q(effective_to__gt=F("effective_from")),
+                name="core_rule_period_valid",
+            ),
+        ]
+        indexes = [models.Index(fields=["code", "effective_from"], name="core_rule_code_from_idx")]
+
+    def __str__(self) -> str:
+        until = self.effective_to or "…"
+        return f"{self.code} [{self.effective_from} → {until})"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        from .rule_schemas import validate_rule_value  # local import: schemas import messages
+
+        validate_rule_value(self.code, self.value)  # unknown code / bad value -> BusinessRuleError
+        super().save(*args, **kwargs)
+
+
+class WorkingDay(models.Model):
+    """An exception to the default weekly rule: a holiday or a special working day.
+
+    Only dates that differ from the default rule (Friday and Saturday off) get a row
+    (DATABASE.md §3, ADR-015). Past dates change only by a super admin with a reason (P1.4).
+    """
+
+    date = models.DateField(primary_key=True)
+    is_working_day = models.BooleanField()
+    note_bn = models.CharField(max_length=200, blank=True)
+    note_en = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        db_table = "core_working_day"
+        ordering = ["date"]
+
+    def __str__(self) -> str:
+        return f"{self.date} {'working' if self.is_working_day else 'off'}"
+
+
+class NumberSequence(models.Model):
+    """Counter behind one number series (e.g. ``APP-2026``); use ``numbering.next_number``."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    next_value = models.BigIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "core_number_sequence"
+
+    def __str__(self) -> str:
+        return f"{self.key} -> {self.next_value}"
+
+
+class File(BaseModel):
+    """An uploaded or generated file stored privately in MinIO (docs/ARCHITECTURE.md §7).
+
+    The object lives at ``<app>/<yyyy>/<mm>/<uuid>.<ext>`` in the bucket; users only ever receive
+    short-lived presigned links created after an access check (``files.can_access``).
+    """
+
+    bucket = models.CharField(max_length=100)
+    object_key = models.CharField(max_length=255, unique=True)
+    original_name = models.CharField(max_length=255)
+    mime_type = models.CharField(max_length=100)
+    size_bytes = models.BigIntegerField()
+    sha256 = models.CharField(max_length=64, db_index=True)
+    purpose = models.CharField(max_length=20, choices=FilePurpose.choices)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+
+    class Meta:
+        db_table = "core_file"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.original_name} ({self.sha256[:8]})"
+
+
+class AppendOnlyError(RuntimeError):
+    """The audit log is append-only: rows are never changed or removed."""
+
+
+class AuditLogQuerySet(models.QuerySet["AuditLog"]):
+    def update(self, **kwargs: Any) -> int:
+        raise AppendOnlyError("core_audit_log is append-only")
+
+    def delete(self) -> tuple[int, dict[str, int]]:
+        raise AppendOnlyError("core_audit_log is append-only")
+
+    def bulk_update(self, *args: Any, **kwargs: Any) -> int:
+        raise AppendOnlyError("core_audit_log is append-only")
+
+
+class AuditLog(models.Model):
+    """Append-only record of who did what (DATABASE.md §3, docs/SECURITY.md §5).
+
+    ``before``/``after`` are redacted snapshots: personal data never reaches this table
+    (``audit.record`` replaces the keys in ``settings.AUDIT_REDACT_FIELDS``). The runtime database
+    role also loses UPDATE/DELETE on it in P7.1; the guards here protect the ORM paths now.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    at = models.DateTimeField(default=timezone.now)
+    actor_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    actor_type = models.CharField(max_length=10, choices=ActorType.choices)
+    action = models.CharField(max_length=20, choices=AuditAction.choices)
+    entity = models.CharField(max_length=64)
+    entity_id = models.CharField(max_length=64)
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.TextField(blank=True)
+    # not a uuid column: the request id may be any short id the client or Nginx supplied
+    request_id = models.CharField(max_length=64, blank=True)
+
+    objects = AuditLogQuerySet.as_manager()
+
+    class Meta:
+        db_table = "core_audit_log"
+        ordering = ["-at", "-id"]
+        indexes = [
+            models.Index(fields=["entity", "entity_id"], name="core_audit_entity_idx"),
+            models.Index(fields=["actor_user", "at"], name="core_audit_actor_at_idx"),
+            models.Index(fields=["at"], name="core_audit_at_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.at:%Y-%m-%d %H:%M:%S} {self.action} {self.entity}#{self.entity_id}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self._state.adding:
+            raise AppendOnlyError("core_audit_log rows cannot be changed")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        raise AppendOnlyError("core_audit_log rows cannot be deleted")

@@ -1,0 +1,221 @@
+[
+  {
+    "code": "REG_VALIDITY_YEARS",
+    "value": 5,
+    "description_bn": "নিবন্ধনের মেয়াদ (বছর), সংশোধনের আগে",
+    "description_en": "Registration validity (years), before the amendment",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(5)",
+    "effective_from": "2026-10-29",
+    "effective_to": "2026-11-01"
+  },
+  {
+    "code": "REG_VALIDITY_YEARS",
+    "value": 12,
+    "description_bn": "নিবন্ধনের মেয়াদ (বছর), সংশোধিত",
+    "description_en": "Registration validity (years), as amended",
+    "gazette_ref": "S.R.O. 392-Law/2026, Rule 4(5) as amended",
+    "effective_from": "2026-11-01",
+    "effective_to": null
+  },
+  {
+    "code": "MIN_AGE",
+    "value": 18,
+    "description_bn": "আবেদনকারী/মালিকের সর্বনিম্ন বয়স (বছর)",
+    "description_en": "Minimum age of an applicant or owner (years)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(1); wording per S.R.O. 392-Law/2026",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "MIN_DRIVER_AGE",
+    "value": 18,
+    "description_bn": "চালকের সর্বনিম্ন বয়স (বছর)",
+    "description_en": "Minimum driver age (years)",
+    "gazette_ref": "DSCC policy (not in the Gazette)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "MAX_REG_PER_NID",
+    "value": {
+      "limit": 5,
+      "mode": "WARN"
+    },
+    "description_bn": "একটি এনআইডিতে সর্বোচ্চ নিবন্ধন; mode = WARN বা BLOCK",
+    "description_en": "Maximum registrations per NID; mode WARN or BLOCK",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(8); mode = DSCC decision",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "ECONOMIC_LIFE_YEARS",
+    "value": 12,
+    "description_bn": "অর্থনৈতিক আয়ুষ্কাল (বছর)",
+    "description_en": "Economic life (years)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 5(2)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "FITNESS_VALIDITY_MONTHS",
+    "value": 12,
+    "description_bn": "ফিটনেস সনদের মেয়াদ (মাস)",
+    "description_en": "Fitness certificate validity (months)",
+    "gazette_ref": "DSCC practice (annual check)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "DECISION_SLA_WD",
+    "value": 30,
+    "description_bn": "আবেদনের সিদ্ধান্ত (কার্যদিবস)",
+    "description_en": "Decision deadline for an application (working days)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(3)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "REJECTION_NOTICE_WD",
+    "value": 7,
+    "description_bn": "প্রত্যাখ্যানের নোটিশ (কার্যদিবস)",
+    "description_en": "Rejection notice period (working days)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(6)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "APPEAL_WINDOW_WD",
+    "value": 10,
+    "description_bn": "আপিলের সময় (কার্যদিবস)",
+    "description_en": "Appeal window (working days)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(7)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "MAX_SPEED_KMH",
+    "value": 25,
+    "description_bn": "সর্বোচ্চ গতি (কি.মি./ঘণ্টা)",
+    "description_en": "Maximum speed (km/h)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 2(d)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "SLOW_AREA_SPEED_KMH",
+    "value": 15,
+    "description_bn": "ধীরগতির এলাকায় সর্বোচ্চ গতি (কি.মি./ঘণ্টা)",
+    "description_en": "Maximum speed in slow areas, e.g. near schools (km/h)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 8(4)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "HORN_MAX_DB",
+    "value": 40,
+    "description_bn": "হর্নের সর্বোচ্চ শব্দ (ডিবি)",
+    "description_en": "Maximum horn level (dB)",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 8(3)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "RENEWAL_REMINDER_DAYS",
+    "value": [
+      60,
+      30,
+      7
+    ],
+    "description_bn": "নবায়নের স্মারক (মেয়াদ শেষের কত দিন আগে)",
+    "description_en": "Renewal reminders (days before expiry)",
+    "gazette_ref": "DSCC",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "RENEWAL_GRACE_DAYS",
+    "value": 0,
+    "description_bn": "নবায়নে অতিরিক্ত সময় (দিন)",
+    "description_en": "Renewal grace period (days)",
+    "gazette_ref": "DSCC decision pending",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "OBSERVED_WINDOW_HOURS",
+    "value": 2,
+    "description_bn": "‘এখন চলমান’ হিসাবের সময় (ঘণ্টা)",
+    "description_en": "Window for 'operating now' (hours)",
+    "gazette_ref": "KPI definition",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "ACTIVE_WINDOW_DAYS",
+    "value": 7,
+    "description_bn": "‘সক্রিয়’ হিসাবের সময় (দিন)",
+    "description_en": "Window for 'active' (days)",
+    "gazette_ref": "KPI definition",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "INSURANCE_REQUIRED",
+    "value": false,
+    "description_bn": "বীমা বাধ্যতামূলক কি না",
+    "description_en": "Whether insurance is mandatory",
+    "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(14)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "FITNESS_FEE_BEFORE_INSPECTION",
+    "value": true,
+    "description_bn": "পরিদর্শনের আগে ফিটনেস ফি আদায়",
+    "description_en": "Collect the fitness fee before inspection",
+    "gazette_ref": "DSCC practice (P4.1)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "REFUND_WINDOW_DAYS_AFTER_PAYMENT",
+    "value": 30,
+    "description_bn": "পরিশোধের পর ফেরতের সময় (দিন)",
+    "description_en": "Refund window after payment (days)",
+    "gazette_ref": "DSCC decision pending (P4.3)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "REFUND_REQUIRES_TWO_PEOPLE",
+    "value": true,
+    "description_bn": "ফেরতে দুইজনের অনুমোদন",
+    "description_en": "Refunds need two people",
+    "gazette_ref": "Internal control (P4.3)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "REFUNDABLE_FEE_CODES",
+    "value": [
+      "REG_2P",
+      "REG_4P",
+      "RENEW_2P",
+      "RENEW_4P"
+    ],
+    "description_bn": "ফেরতযোগ্য ফি কোড",
+    "description_en": "Refundable fee codes",
+    "gazette_ref": "DSCC decision pending (P4.3)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "NID_VERIFY_MODE",
+    "value": "manual",
+    "description_bn": "এনআইডি যাচাইয়ের মোড (off / manual / api)",
+    "description_en": "NID verification mode (off / manual / api)",
+    "gazette_ref": "DSCC decision (optional EC check)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  }
+]

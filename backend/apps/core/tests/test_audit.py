@@ -1,0 +1,364 @@
+import datetime
+import decimal
+import logging
+import uuid
+
+import pytest
+from django.test import override_settings
+from rest_framework.test import APIClient
+
+from apps.core import audit, pii
+from apps.core.enums import ActorType, AuditAction
+from apps.core.models import AppendOnlyError, AuditLog, RegulatoryRule
+from apps.iam.models import User
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def staff():
+    return User.objects.create_user("staff@dscc.local", "pw-12345-test", user_type="STAFF")
+
+
+@pytest.fixture
+def citizen():
+    return User.objects.create_user("citizen@example.com", "pw-12345-test", user_type="CITIZEN")
+
+
+def rec(**kw):
+    defaults = {
+        "actor": None,
+        "action": AuditAction.CREATE,
+        "entity": "test.thing",
+        "entity_id": "1",
+    }
+    return audit.record(**{**defaults, **kw})
+
+
+# ---------------------------------------------------------------- snapshot and redaction
+
+
+def test_snapshot_is_json_safe_and_can_select_fields():
+    rule = RegulatoryRule(
+        code="MIN_AGE",
+        value={"x": decimal.Decimal("1.50")},
+        effective_from=datetime.date(2026, 1, 1),
+    )
+    snap = audit.snapshot(rule)
+    assert snap["id"] == str(rule.id) and isinstance(snap["id"], str)
+    assert snap["effective_from"] == "2026-01-01"
+    assert snap["created_by_id"] is None
+    only = audit.snapshot(rule, ["code", "effective_from"])
+    assert set(only) == {"code", "effective_from"}
+    import json
+
+    json.dumps(snap)  # must not raise
+
+
+def test_json_safe_converts_every_awkward_type():
+    value = {
+        "u": uuid.UUID(int=1),
+        "d": decimal.Decimal("2.50"),
+        "t": datetime.datetime(2026, 1, 2, 3, 4),
+        "s": {1, 2},
+        "o": object,
+    }
+    out = audit._json_safe(value)
+    assert (
+        out["u"] == str(uuid.UUID(int=1))
+        and out["d"] == "2.50"
+        and out["t"].startswith("2026-01-02")
+    )
+    assert sorted(out["s"]) == [1, 2] and isinstance(out["o"], str)
+
+
+def test_redaction_is_recursive_case_insensitive_and_non_mutating():
+    original = {
+        "NID": "1234567890",
+        "name": "Rahim",
+        "contact": {"Mobile": "01700000000", "emails": ["a@example.com"]},
+        "items": [{"password": "x", "ok": 1}, "plain"],
+    }
+    out = pii.redact(original, ["nid", "mobile", "password"])
+    assert out["NID"] == "<redacted>" and out["name"] == "Rahim"
+    assert out["contact"]["Mobile"] == "<redacted>" and out["contact"]["emails"] == [
+        "a@example.com"
+    ]
+    assert out["items"][0] == {"password": "<redacted>", "ok": 1} and out["items"][1] == "plain"
+    assert original["NID"] == "1234567890"  # input untouched
+
+
+def test_record_redacts_every_configured_field():
+    after = {
+        k: "secret-value"
+        for k in (
+            "nid",
+            "nid_encrypted",
+            "nid_hash",
+            "password",
+            "secret",
+            "token",
+            "mobile",
+            "phone",
+            "present_address",
+            "permanent_address",
+            "email_host_password",
+        )
+    }
+    after["status"] = "ACTIVE"
+    row = rec(before={"phone": "017"}, after=after)
+    assert row.before == {"phone": "<redacted>"}
+    assert row.after["status"] == "ACTIVE"
+    assert all(v == "<redacted>" for k, v in row.after.items() if k != "status")
+    assert "secret-value" not in str(AuditLog.objects.values_list("after", flat=True))
+
+
+# ---------------------------------------------------------------- record
+
+
+def test_record_stores_actor_action_entity(staff, citizen):
+    row = rec(
+        actor=staff,
+        action=AuditAction.APPROVE,
+        entity="workflow.application",
+        entity_id=uuid.UUID(int=5),
+    )
+    assert (row.actor_user, row.actor_type, row.action) == (staff, ActorType.USER, "APPROVE")
+    assert row.entity_id == str(uuid.UUID(int=5))
+    assert rec(actor=citizen).actor_type == ActorType.CITIZEN
+    system = rec(actor=None)
+    assert system.actor_user is None and system.actor_type == ActorType.SYSTEM
+    assert rec(actor=staff, actor_type=ActorType.SYSTEM).actor_type == ActorType.SYSTEM
+
+
+def test_request_context_is_captured_by_the_middleware(settings):
+    settings.ROOT_URLCONF = "apps.core.tests.urls_test"
+    resp = APIClient().get(
+        "/t/audit-probe/",
+        HTTP_X_REQUEST_ID="rid-audit-1",
+        HTTP_USER_AGENT="pytest-agent/1.0",
+        HTTP_X_FORWARDED_FOR="6.6.6.6, 203.0.113.9",
+        REMOTE_ADDR="10.0.0.2",
+    )
+    assert resp.status_code == 200
+    row = AuditLog.objects.get(entity="probe")  # record() was called WITHOUT a request argument
+    assert (row.ip, row.user_agent, row.request_id) == (
+        "203.0.113.9",
+        "pytest-agent/1.0",
+        "rid-audit-1",
+    )
+    assert audit._context.get() is None  # the contextvar is reset after the request
+
+
+def test_context_values_reach_the_row():
+    token = audit._context.set({"ip": "198.51.100.7", "user_agent": "UA", "request_id": "rid-9"})
+    try:
+        row = rec()
+    finally:
+        audit._context.reset(token)
+    assert (row.ip, row.user_agent, row.request_id) == ("198.51.100.7", "UA", "rid-9")
+
+
+def test_record_from_an_explicit_request_object(rf):
+    request = rf.get(
+        "/", HTTP_USER_AGENT="agent", HTTP_X_FORWARDED_FOR="1.2.3.4, 5.6.7.8", HTTP_X_REQUEST_ID="x"
+    )
+    request.request_id = "rid-explicit"
+    row = rec(request=request)
+    assert row.ip == "5.6.7.8" and row.user_agent == "agent" and row.request_id == "rid-explicit"
+
+
+@pytest.mark.parametrize(
+    ("meta", "expected"),
+    [
+        ({"REMOTE_ADDR": "10.0.0.2"}, "10.0.0.2"),
+        # one trusted proxy: the LAST hop is what the proxy saw; the first is client-supplied
+        (
+            {"REMOTE_ADDR": "10.0.0.2", "HTTP_X_FORWARDED_FOR": "6.6.6.6, 203.0.113.9"},
+            "203.0.113.9",
+        ),
+        ({"REMOTE_ADDR": "10.0.0.2", "HTTP_X_FORWARDED_FOR": "203.0.113.9"}, "203.0.113.9"),
+        ({"REMOTE_ADDR": "10.0.0.2", "HTTP_X_FORWARDED_FOR": "not-an-ip"}, None),
+        ({}, None),
+    ],
+)
+def test_client_ip_trusts_only_the_proxy_appended_hop(meta, expected):
+    assert audit.client_ip(meta) == expected
+
+
+@override_settings(TRUSTED_PROXY_COUNT=0)
+def test_client_ip_without_proxies_ignores_the_header():
+    assert (
+        audit.client_ip({"REMOTE_ADDR": "10.0.0.2", "HTTP_X_FORWARDED_FOR": "6.6.6.6"})
+        == "10.0.0.2"
+    )
+
+
+# ---------------------------------------------------------------- failure policy (ADR-014)
+
+
+def test_failed_write_is_raised_when_configured(monkeypatch):
+    monkeypatch.setattr(
+        AuditLog.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("db"))
+    )
+    with pytest.raises(RuntimeError):
+        rec()
+
+
+@override_settings(AUDIT_RAISE_ON_FAILURE=False)
+def test_failed_write_is_logged_and_swallowed_in_production_mode(monkeypatch, caplog):
+    monkeypatch.setattr(
+        AuditLog.objects, "create", lambda **k: (_ for _ in ()).throw(RuntimeError("db"))
+    )
+    with caplog.at_level(logging.ERROR, logger="apps.core.audit"):
+        assert rec(entity="x.y", entity_id="9") is None
+    assert "audit write failed" in caplog.text and "x.y#9" in caplog.text
+
+
+@override_settings(AUDIT_RAISE_ON_FAILURE=False)
+def test_a_failed_write_does_not_poison_the_callers_transaction():
+    # an invalid action fails inside the savepoint; the surrounding transaction stays usable
+    assert audit.record(actor=None, action="NOT_AN_ACTION", entity="x", entity_id="1") is None
+    assert User.objects.count() == 0
+
+
+# ---------------------------------------------------------------- append-only
+
+
+def test_rows_cannot_be_changed_or_deleted():
+    row = rec()
+    row.action = AuditAction.DELETE
+    with pytest.raises(AppendOnlyError):
+        row.save()
+    with pytest.raises(AppendOnlyError):
+        row.delete()
+    with pytest.raises(AppendOnlyError):
+        AuditLog.objects.all().update(entity="hacked")
+    with pytest.raises(AppendOnlyError):
+        AuditLog.objects.all().delete()
+    with pytest.raises(AppendOnlyError):
+        AuditLog.objects.bulk_update([row], ["entity"])
+    row.refresh_from_db()
+    assert row.action == AuditAction.CREATE
+
+
+# ---------------------------------------------------------------- API
+
+
+def api(user=None):
+    client = APIClient()
+    if user:
+        client.force_authenticate(user)
+    return client
+
+
+def test_list_is_staff_only(staff, citizen):
+    assert api().get("/api/v1/core/audit-logs/").status_code == 401
+    assert api(citizen).get("/api/v1/core/audit-logs/").status_code == 403
+    assert api(staff).get("/api/v1/core/audit-logs/").status_code == 200
+
+
+def test_list_is_newest_first_paginated_and_hides_snapshots(staff):
+    base = datetime.datetime(2026, 11, 1, 10, 0, tzinfo=datetime.UTC)
+    for i in range(3):
+        AuditLog.objects.create(
+            at=base + datetime.timedelta(hours=i),
+            actor_user=staff,
+            actor_type="USER",
+            action="CREATE",
+            entity="e",
+            entity_id=str(i),
+            after={"k": i},
+        )
+    body = api(staff).get("/api/v1/core/audit-logs/?page_size=2").json()
+    assert body["count"] == 3 and len(body["results"]) == 2 and body["next"]
+    assert [r["entity_id"] for r in body["results"]] == ["2", "1"]
+    first = body["results"][0]
+    assert first["actor"] == {"id": str(staff.pk), "email": "staff@dscc.local"}
+    assert "after" not in first and "before" not in first  # only the detail endpoint returns them
+    assert (
+        api(staff).get("/api/v1/core/audit-logs/?page_size=500").json()["count"] == 3
+    )  # capped, not an error
+
+
+def test_filters(staff, citizen):
+    day1, day2 = (datetime.datetime(2026, 11, d, 12, 0, tzinfo=datetime.UTC) for d in (1, 5))
+    AuditLog.objects.create(
+        at=day1,
+        actor_user=staff,
+        actor_type="USER",
+        action="CREATE",
+        entity="core.file",
+        entity_id="a",
+    )
+    AuditLog.objects.create(
+        at=day2,
+        actor_user=citizen,
+        actor_type="CITIZEN",
+        action="SUBMIT",
+        entity="workflow.application",
+        entity_id="b",
+    )
+    AuditLog.objects.create(
+        at=day2,
+        actor_user=None,
+        actor_type="SYSTEM",
+        action="ISSUE",
+        entity="fleet.registration",
+        entity_id="c",
+    )
+    client = api(staff)
+
+    def ids(query: str) -> list[str]:
+        return sorted(
+            r["entity_id"]
+            for r in client.get(f"/api/v1/core/audit-logs/?{query}").json()["results"]
+        )
+
+    assert ids("entity=core.file") == ["a"]
+    assert ids("entity_id=b") == ["b"]
+    assert ids("action=ISSUE") == ["c"]
+    assert ids("actor=citizen@") == ["b"]  # part of the email
+    assert ids(f"actor={staff.pk}") == ["a"]  # or the exact user id
+    assert ids("actor=nobody") == []
+    assert ids("date_from=2026-11-05") == ["b", "c"]
+    assert ids("date_to=2026-11-04") == ["a"]
+    assert ids("date_from=2026-11-02&date_to=2026-11-04") == []
+    assert client.get("/api/v1/core/audit-logs/?action=NOPE").status_code == 400
+
+
+def test_detail_returns_before_and_after(staff):
+    row = rec(actor=staff, before={"a": 1}, after={"a": 2, "nid": "123"})
+    body = api(staff).get(f"/api/v1/core/audit-logs/{row.pk}/").json()
+    assert body["before"] == {"a": 1} and body["after"] == {"a": 2, "nid": "<redacted>"}
+    assert "user_agent" in body
+    assert api(staff).get("/api/v1/core/audit-logs/999999/").status_code == 404
+    assert api().get(f"/api/v1/core/audit-logs/{row.pk}/").status_code == 401
+
+
+def test_file_upload_writes_an_audit_row_without_the_file_name(staff, monkeypatch):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.core import storage
+
+    class Fake:
+        def put_object(self, **k): ...
+
+    monkeypatch.setattr(storage, "internal_client", lambda: Fake())
+    client = api(staff)
+    resp = client.post(
+        "/api/v1/core/files/",
+        {
+            "file": SimpleUploadedFile("NID-1234567890-rahim.pdf", b"%PDF-1.7\n" + b"x" * 400),
+            "purpose": "PERSON_DOC",
+        },
+        format="multipart",
+        HTTP_X_REQUEST_ID="rid-upload",
+    )
+    assert resp.status_code == 201
+    row = AuditLog.objects.get(entity="core.file")
+    assert row.action == "CREATE" and row.actor_user == staff and row.entity_id == resp.json()["id"]
+    assert row.after is not None
+    assert row.after["sha256"] == resp.json()["sha256"] and row.after["purpose"] == "PERSON_DOC"
+    assert row.request_id == "rid-upload"
+    assert "NID-1234567890" not in str(row.after)  # personal data never reaches the audit log

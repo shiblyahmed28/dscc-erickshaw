@@ -1,5 +1,7 @@
 """Bilingual messages for the error envelope (API.md §1): code -> (bn, en)."""
 
+from .i18n import bn_digits
+
 MESSAGES: dict[str, tuple[str, str]] = {
     "validation": ("প্রদত্ত তথ্য সঠিক নয়।", "The submitted data is invalid."),
     "not_authenticated": ("অনুগ্রহ করে লগইন করুন।", "Authentication is required."),
@@ -27,9 +29,43 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "অনেক বেশি অনুরোধ। কিছুক্ষণ পরে চেষ্টা করুন।",
         "Too many requests. Please try again later.",
     ),
+    "RULE_NOT_CONFIGURED": (
+        "এই নিয়মটি সিস্টেমে নির্ধারণ করা নেই।",
+        "The rule {code} is not configured for {on}.",
+    ),
+    "RULE_UNKNOWN": (
+        "এই কোডের কোনো নিয়ম সংজ্ঞায়িত নেই।",
+        "There is no rule definition for the code {code}.",
+    ),
+    "RULE_INVALID": (
+        "নিয়মের মান সঠিক নয়।",
+        "The value is not valid for the rule {code}.",
+    ),
+    "RULE_PERIOD_OVERLAP": (
+        "এই নিয়মের কার্যকর সময়কাল অন্য সংস্করণের সাথে মিলে যাচ্ছে।",
+        "The effective period overlaps another version of the rule {code}.",
+    ),
+    "FILE_TYPE_NOT_ALLOWED": (
+        "এই ধরনের ফাইল গ্রহণযোগ্য নয়।",
+        "This file type is not allowed.",
+    ),
+    "FILE_TOO_LARGE": (
+        "ফাইলটি অনেক বড়। সর্বোচ্চ {max_mb} এমবি।",
+        "The file is too large. Maximum {max_mb} MB.",
+    ),
+    "FILE_EMPTY": ("ফাইলটি খালি।", "The file is empty."),
+    "SEQUENCE_ERROR": (
+        "নম্বর তৈরি করা যায়নি। আবার চেষ্টা করুন।",
+        "Could not generate a number. Please try again.",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 
 
-def message_pair(code: str) -> tuple[str, str]:
-    return MESSAGES.get(code, MESSAGES["server_error"])
+def message_pair(code: str, /, **fmt: object) -> tuple[str, str]:
+    """(bn, en) for a code; ``{placeholders}`` are filled from ``fmt``."""
+    bn, en = MESSAGES.get(code, MESSAGES["server_error"])
+    if fmt:
+        bn = bn.format(**{k: bn_digits(v) for k, v in fmt.items()})
+        en = en.format(**fmt)
+    return bn, en

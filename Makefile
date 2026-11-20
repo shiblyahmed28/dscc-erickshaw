@@ -143,8 +143,8 @@ ci: ## The single local gate: stack healthy, hygiene, lint, migrations, tests wi
 	@$(MAKE) --no-print-directory build-fe
 	@echo "make ci: all gates passed"
 
-seed: ## Load masters (P1.1+)
-	$(call BE,P1.1,python manage.py seed)
+seed: ## Load masters (rules, calendar; safe to run again)
+	$(BEX) python manage.py seed_all
 seed-demo: ## Load demo data (P5.5)
 	$(call BE,P5.5,python manage.py seed_demo)
 api-types: ## Regenerate frontend API types (needs backend + frontend running)

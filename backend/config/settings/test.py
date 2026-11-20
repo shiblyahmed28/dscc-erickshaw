@@ -2,6 +2,7 @@ from .base import *
 from .base import MIDDLEWARE
 
 DEBUG = False
+AUDIT_RAISE_ON_FAILURE = True  # a broken audit write must fail tests loudly
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True

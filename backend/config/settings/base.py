@@ -45,6 +45,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "apps.core.middleware.RequestIdMiddleware",
+    "apps.core.audit.AuditContextMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -124,6 +125,31 @@ S3_ENDPOINT = env.str("S3_ENDPOINT", default="http://minio:9000")
 S3_BUCKET = env.str("S3_BUCKET", default="dscc-er")
 S3_ACCESS_KEY = env.str("S3_ACCESS_KEY", default="")
 S3_SECRET_KEY = env.str("S3_SECRET_KEY", default="")
+# The browser follows presigned download links, so they are signed for an endpoint it can reach
+# (dev: MinIO published on the host); uploads use the internal S3_ENDPOINT.
+S3_PUBLIC_ENDPOINT = env.str("S3_PUBLIC_ENDPOINT", default="http://localhost:9002")
+FILE_MAX_MB = env.int("FILE_MAX_MB", default=5)
+FILE_URL_EXPIRES_SECONDS = 300
+
+# --- Audit (ADR-014) ---
+# Number of reverse proxies in front of Django: the client IP is the hop THAT MANY from the right of
+# X-Forwarded-For (the part before it can be forged by the client).
+TRUSTED_PROXY_COUNT = 1
+AUDIT_REDACT_FIELDS = (
+    "nid",
+    "nid_encrypted",
+    "nid_hash",
+    "password",
+    "secret",
+    "token",
+    "mobile",
+    "phone",
+    "present_address",
+    "permanent_address",
+    "email_host_password",
+)
+# True: a failed audit write raises (dev, tests). False (production default): log at ERROR, go on.
+AUDIT_RAISE_ON_FAILURE = env.bool("AUDIT_RAISE_ON_FAILURE", default=DEBUG)
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",
@@ -173,7 +199,7 @@ REST_FRAMEWORK = {
         "rest_framework.filters.OrderingFilter",
     ],
     "DEFAULT_THROTTLE_CLASSES": [],
-    "NUM_PROXIES": 1,  # Nginx is the only proxy in front of the API
+    "NUM_PROXIES": 1,  # Nginx is the only proxy in front of the API (= TRUSTED_PROXY_COUNT)
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }

@@ -16,8 +16,59 @@ from .middleware import get_request_id
 logger = logging.getLogger(__name__)
 
 
-def envelope(*, type_: str, code: str, errors: dict[str, Any] | None = None) -> dict[str, Any]:
-    bn, en = message_pair(code)
+class BusinessRuleError(drf.APIException):
+    """A business rule refused the operation (HTTP 422, envelope type ``business_rule``).
+
+    ``BusinessRuleError(code, message_bn, message_en, data=...)``; raise by catalogue code with
+    ``BusinessRuleError.from_code("FILE_TOO_LARGE", max_mb=5)`` (core/messages.py).
+    """
+
+    status_code = 422
+    envelope_type = "business_rule"
+    default_code = "business_rule"
+
+    def __init__(
+        self,
+        code: str,
+        message_bn: str,
+        message_en: str,
+        *,
+        status: int | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(detail=message_en, code=code)
+        if status is not None:
+            self.status_code = status
+        self.code = code
+        self.message_bn = message_bn
+        self.message_en = message_en
+        self.data = data
+
+    @classmethod
+    def from_code(
+        cls, code: str, /, *, data: dict[str, Any] | None = None, **fmt: object
+    ) -> BusinessRuleError:
+        bn, en = message_pair(code, **fmt)
+        return cls(code, bn, en, data=data)
+
+
+class ConflictError(BusinessRuleError):
+    """The request conflicts with the current state (HTTP 409, envelope type ``conflict``)."""
+
+    status_code = 409
+    envelope_type = "conflict"
+    default_code = "conflict"
+
+
+def envelope(
+    *,
+    type_: str,
+    code: str,
+    errors: dict[str, Any] | None = None,
+    messages: tuple[str, str] | None = None,
+    data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    bn, en = messages or message_pair(code)
     body: dict[str, Any] = {
         "type": type_,
         "code": code,
@@ -27,6 +78,8 @@ def envelope(*, type_: str, code: str, errors: dict[str, Any] | None = None) -> 
     }
     if errors is not None:
         body["errors"] = errors
+    if data is not None:
+        body["data"] = data
     return body
 
 
@@ -44,7 +97,14 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
             body["detail"] = repr(exc)
         return Response(body, status=500)
 
-    if isinstance(exc, drf.ValidationError):
+    if isinstance(exc, BusinessRuleError):
+        body = envelope(
+            type_=exc.envelope_type,
+            code=exc.code,
+            messages=(exc.message_bn, exc.message_en),
+            data=exc.data,
+        )
+    elif isinstance(exc, drf.ValidationError):
         detail = exc.detail
         errors: dict[str, Any] = (
             {str(k): v for k, v in detail.items()}

@@ -2,13 +2,25 @@
 
 from typing import Any
 
-from rest_framework import exceptions
-from rest_framework.permissions import AllowAny
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework import exceptions, generics, status
+from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import health
+from . import files, health, storage
+from .filters import AuditLogFilter
+from .models import AuditLog, File
+from .permissions import IsStaffUser
+from .serializers import (
+    AuditLogDetailSerializer,
+    AuditLogSerializer,
+    FileSerializer,
+    FileUploadSerializer,
+)
 
 
 class LiveView(APIView):
@@ -46,3 +58,56 @@ class ApiNotFoundView(APIView):
         raise exceptions.NotFound()
 
     post = put = patch = delete = get
+
+
+class FileUploadView(APIView):
+    """``POST /api/v1/core/files/``: multipart ``file`` + ``purpose``."""
+
+    # TODO(P1.2): permission "file.upload" (HasPermission replaces IsStaffUser)
+    permission_classes = [IsStaffUser]
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(request=FileUploadSerializer, responses={201: FileSerializer})
+    def post(self, request: Request) -> Response:
+        serializer = FileUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        record = files.upload(
+            actor=request.user,
+            uploaded_file=serializer.validated_data["file"],
+            purpose=serializer.validated_data["purpose"],
+            request=request,
+        )
+        return Response(FileSerializer(record).data, status=status.HTTP_201_CREATED)
+
+
+class FileUrlView(APIView):
+    """``GET /api/v1/core/files/{id}/url/``: a presigned link valid for 5 minutes."""
+
+    permission_classes = [IsAuthenticated]  # the object check below decides (404 when not allowed)
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        record = get_object_or_404(File, pk=pk)
+        if not files.can_access(request.user, record):
+            raise exceptions.NotFound()  # same answer as a missing file: no existence leak
+        url, expires_at = storage.presign_get(record.object_key, record.original_name)
+        return Response({"url": url, "expires_at": expires_at.isoformat()})
+
+
+class AuditLogListView(generics.ListAPIView):
+    """``GET /api/v1/core/audit-logs/``: newest first; filter by entity, actor, action, dates."""
+
+    # TODO(P1.2): permission "audit.view"
+    permission_classes = [IsStaffUser]
+    serializer_class = AuditLogSerializer
+    filterset_class = AuditLogFilter
+    queryset = AuditLog.objects.select_related("actor_user").order_by("-at", "-id")
+
+
+class AuditLogDetailView(generics.RetrieveAPIView):
+    """``GET /api/v1/core/audit-logs/{id}/``: includes the redacted before/after snapshots."""
+
+    # TODO(P1.2): permission "audit.view"
+    permission_classes = [IsStaffUser]
+    serializer_class = AuditLogDetailSerializer
+    queryset = AuditLog.objects.select_related("actor_user")

@@ -56,3 +56,26 @@ def test_500_envelope_hides_details(api_client, settings):
     assert body["type"] == "server"
     assert "secret internal detail" not in resp.content.decode()
     assert "request_id" in body
+
+
+def test_business_rule_error_is_422_with_bilingual_messages_and_data(api_client):
+    resp = api_client.get("/t/rule/", HTTP_X_REQUEST_ID="rid-422")
+    body = resp.json()
+    assert resp.status_code == 422
+    assert body["type"] == "business_rule" and body["code"] == "NID_LIMIT_EXCEEDED"
+    assert body["message_bn"] == "বাংলা বার্তা" and body["message_en"] == "English message"
+    assert body["data"] == {"limit": 5, "current": 5}
+    assert body["request_id"] == "rid-422"
+
+
+def test_business_rule_error_by_catalogue_code(api_client):
+    body = api_client.get("/t/rule-by-code/").json()
+    assert body["code"] == "FILE_TOO_LARGE"
+    assert "5" in body["message_en"] and "৫" in body["message_bn"]
+    assert "data" not in body  # only present when provided
+
+
+def test_conflict_error_is_409(api_client):
+    resp = api_client.get("/t/conflict/")
+    assert resp.status_code == 409
+    assert resp.json()["type"] == "conflict" and resp.json()["code"] == "STATE_CONFLICT"

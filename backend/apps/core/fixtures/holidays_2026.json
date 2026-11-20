@@ -1,0 +1,12 @@
+{
+  "year": 2026,
+  "source": "Fixed-date national days only. EVERY entry must be checked against the Government's official 2026 holiday notification before relying on it; lunar/religious holidays are NOT included and must be added by the human.",
+  "entries": [
+    {"date": "2026-02-21", "note_bn": "শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস", "note_en": "Language Martyrs' Day and International Mother Language Day", "verify": true},
+    {"date": "2026-03-26", "note_bn": "স্বাধীনতা ও জাতীয় দিবস", "note_en": "Independence and National Day", "verify": true},
+    {"date": "2026-04-14", "note_bn": "পহেলা বৈশাখ (বাংলা নববর্ষ)", "note_en": "Pohela Boishakh (Bengali New Year)", "verify": true},
+    {"date": "2026-05-01", "note_bn": "মে দিবস", "note_en": "May Day", "verify": true},
+    {"date": "2026-12-16", "note_bn": "বিজয় দিবস", "note_en": "Victory Day", "verify": true},
+    {"date": "2026-12-25", "note_bn": "বড়দিন", "note_en": "Christmas Day", "verify": true}
+  ]
+}
