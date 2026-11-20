@@ -1,0 +1,104 @@
+import type { LucideIcon } from 'lucide-react'
+import { Building2, CalendarDays, MapPinned, Scale, ShieldAlert, Wallet } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { formatMoney, formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useCalendar, useFees, useRules } from '../api/settingsApi'
+import { NidLimitCard } from '../components/NidLimitCard'
+import { todayDhaka } from '../lib/dates'
+
+interface CardProps {
+  to: string
+  icon: LucideIcon
+  title: string
+  summary: string
+}
+
+function HubCard({ to, icon: Icon, title, summary }: CardProps) {
+  const { t } = useTranslation('settings')
+  return (
+    <Link
+      to={to}
+      className="grid min-h-28 content-start gap-1 rounded-xl border border-line bg-surface p-4 text-inherit no-underline hover:bg-soft"
+    >
+      <Icon aria-hidden className="size-6 text-brand" />
+      <span className="text-base font-semibold">{title}</span>
+      <span className="text-sm text-muted">{summary}</span>
+      <span className="text-[12.5px] text-brand">{t('hub.open')}</span>
+    </Link>
+  )
+}
+
+/** Settings & rules: where regulated values, fees, the calendar, geography and offices are managed. */
+export default function SettingsHubPage() {
+  const { t } = useTranslation('settings')
+  const lang = useLang()
+  const rules = useRules()
+  const fees = useFees()
+  const year = Number(todayDhaka().slice(0, 4))
+  const calendar = useCalendar(year)
+  const nid = rules.data?.find((r) => r.code === 'MAX_REG_PER_NID')?.current?.value as
+    { limit: number; mode: string } | undefined
+  const reg = fees.data?.find((f) => f.code === 'REG_2P')?.current
+
+  return (
+    <div className="grid gap-4">
+      <PageHeader title={t('hub.title')} subtitle={t('hub.subtitle')} />
+      <NidLimitCard />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <HubCard
+          to="/settings/rules"
+          icon={Scale}
+          title={t('hub.rules.title')}
+          summary={t('hub.rules.summary', { count: formatNumber(rules.data?.length ?? 0, lang) })}
+        />
+        <HubCard
+          to="/settings/fees"
+          icon={Wallet}
+          title={t('hub.fees.title')}
+          summary={
+            reg
+              ? t('hub.fees.summary', { amount: formatMoney(reg.amount, lang) })
+              : t('hub.fees.none')
+          }
+        />
+        <HubCard
+          to="/settings/rules"
+          icon={ShieldAlert}
+          title={t('hub.nid.title')}
+          summary={
+            nid
+              ? t('hub.nid.summary', {
+                  limit: formatNumber(nid.limit, lang),
+                  mode: t(`nid.${nid.mode}`),
+                })
+              : '—'
+          }
+        />
+        <HubCard
+          to="/settings/calendar"
+          icon={CalendarDays}
+          title={t('hub.calendar.title')}
+          summary={t('hub.calendar.summary', {
+            count: formatNumber(calendar.data?.exceptions.length ?? 0, lang),
+            year: formatNumber(year, lang).replace(/,/g, ''),
+          })}
+        />
+        <HubCard
+          to="/settings/geography"
+          icon={MapPinned}
+          title={t('hub.geography.title')}
+          summary={t('hub.geography.summary')}
+        />
+        <HubCard
+          to="/settings/offices"
+          icon={Building2}
+          title={t('hub.offices.title')}
+          summary={t('hub.offices.summary')}
+        />
+      </div>
+    </div>
+  )
+}

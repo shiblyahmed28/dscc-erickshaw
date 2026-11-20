@@ -1,0 +1,254 @@
+{
+  "hub": {
+    "title": "Settings & rules",
+    "subtitle": "Regulated values, fees, the working calendar, geography and offices",
+    "open": "Open",
+    "rules": {
+      "title": "Regulatory rules",
+      "summary": "{{count}} rules with effective dates"
+    },
+    "fees": {
+      "title": "Fees",
+      "summary": "Registration (2 passengers): {{amount}}",
+      "none": "No fee table yet"
+    },
+    "nid": {
+      "title": "NID limit",
+      "summary": "{{limit}} registrations per NID · {{mode}}"
+    },
+    "calendar": {
+      "title": "Working calendar",
+      "summary": "{{count}} holidays and special days in {{year}}"
+    },
+    "geography": {
+      "title": "Geography",
+      "summary": "Zones, wards, routes, restricted roads, slow areas"
+    },
+    "offices": {
+      "title": "Offices",
+      "summary": "DSCC offices and their zones"
+    }
+  },
+  "tabs": {
+    "all": "All settings"
+  },
+  "rules": {
+    "title": "Regulatory rules",
+    "subtitle": "Values from the Gazette and DSCC decisions. A change starts on a date you choose; history is kept.",
+    "columns": {
+      "code": "Code",
+      "description": "Meaning",
+      "value": "Current value",
+      "from": "In effect since",
+      "reference": "Reference",
+      "next": "Next change"
+    },
+    "change": "Change from a date…",
+    "history": "History",
+    "status": {
+      "CURRENT": "In effect",
+      "FUTURE": "Scheduled",
+      "PAST": "Ended"
+    },
+    "editFuture": "Edit",
+    "deleteFuture": "Delete",
+    "deleteTitle": "Delete this scheduled version?",
+    "deleteBody": "The previous version continues. This is recorded in the audit log.",
+    "noDescription": "No description yet",
+    "bool": {
+      "true": "Yes",
+      "false": "No"
+    },
+    "until": "until {{date}}",
+    "open": "no end date",
+    "scheduled": "from {{date}}: {{value}}",
+    "unit": {
+      "WD": "working days",
+      "DAYS": "days",
+      "YEARS": "years",
+      "MONTHS": "months",
+      "KMH": "km/h",
+      "DB": "dB",
+      "HOURS": "hours",
+      "AGE": "years"
+    },
+    "list": {
+      "hint": "Separate values with commas"
+    },
+    "editTitle": "Edit scheduled version",
+    "changeTitle": "Change {{code}}",
+    "valueLabel": "New value",
+    "saved": "Rule saved",
+    "deleted": "Scheduled version deleted"
+  },
+  "nid": {
+    "title": "Registrations per NID",
+    "limit": "Limit",
+    "mode": "Mode",
+    "WARN": "Warn",
+    "BLOCK": "Block",
+    "warnExplain": "WARN: the application is accepted and flagged for the reviewer.",
+    "blockExplain": "BLOCK: submission is refused once the limit is reached.",
+    "switchTo": "Switch to {{mode}}…",
+    "switchTitle": "Switch the NID limit mode to {{mode}}",
+    "since": "in effect since {{date}}",
+    "scheduled": "Scheduled: {{mode}} from {{date}}",
+    "tomorrowNote": "The current version started today, so the next change can start tomorrow at the earliest."
+  },
+  "fees": {
+    "title": "Fees",
+    "subtitle": "Schedule II and DSCC fees with effective dates. An amount change starts on a date you choose.",
+    "groups": {
+      "application": "Application",
+      "registration": "Registration",
+      "renewal": "Renewal",
+      "fitness": "Fitness",
+      "other": "Other"
+    },
+    "columns": {
+      "code": "Fee",
+      "capacity": "Passengers",
+      "amount": "Current amount",
+      "status": "Status",
+      "from": "In effect since",
+      "next": "Next change"
+    },
+    "active": "Active",
+    "pending": "Pending DSCC decision",
+    "pendingNote": "This fee cannot be billed until DSCC sets the amount and activates it.",
+    "capacityValue": "{{count}}",
+    "none": "—",
+    "history": "History",
+    "change": "Change amount from a date…",
+    "activate": "Set the amount and activate…",
+    "amount": "Amount (৳)",
+    "activeLabel": "Active (can be billed)",
+    "editTitle": "Edit scheduled version",
+    "changeTitle": "Change {{code}}",
+    "saved": "Fee saved",
+    "deleted": "Scheduled version deleted",
+    "editFuture": "Edit",
+    "deleteFuture": "Delete",
+    "deleteTitle": "Delete this scheduled version?",
+    "deleteBody": "The previous version continues. This is recorded in the audit log.",
+    "scheduled": "from {{date}}: {{amount}}",
+    "notActive": "not active"
+  },
+  "change": {
+    "effectiveFrom": "Takes effect on",
+    "reference": "Gazette / approval reference",
+    "reason": "Reason",
+    "review": "Review the change",
+    "back": "Back",
+    "confirm": "Confirm and save",
+    "planTitle": "What will change",
+    "opens": "The new version starts on {{date}}.",
+    "opensUntil": "The new version runs from {{date}} until {{to}}.",
+    "closes": "The version that started on {{from}} ends on {{to}}.",
+    "reopens": "The previous version (from {{from}}) continues until {{to}}.",
+    "reopensOpen": "The previous version (from {{from}}) continues with no end date.",
+    "deletes": "This scheduled version is removed.",
+    "edits": "The scheduled version will start on {{date}}.",
+    "openEnd": "no end date",
+    "backDated": "This changes the past from {{date}} and is allowed for a super administrator only.",
+    "deadlines": "Open deadlines that would move: {{count}}",
+    "none": "none",
+    "errors": {
+      "reference": "Enter the reference",
+      "reason": "Enter a reason",
+      "date": "Choose a date",
+      "value": "Enter a valid value"
+    },
+    "previewFailed": "The change could not be checked",
+    "superNote": "Only a super administrator can choose a date in the past."
+  },
+  "calendar": {
+    "title": "Working calendar",
+    "subtitle": "Friday and Saturday are the weekend. Click a date to mark a holiday or a special working day. Past dates are locked.",
+    "year": "Year",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    "legend": {
+      "weekend": "Weekend",
+      "holiday": "Holiday",
+      "special": "Special working day",
+      "today": "Today",
+      "locked": "Past (locked)"
+    },
+    "day": {
+      "title": "{{date}}",
+      "default": "Normal week rule: {{state}}",
+      "working": "Working day",
+      "off": "Day off",
+      "isWorking": "This is a working day",
+      "noteBn": "Note (Bangla)",
+      "noteEn": "Note (English)",
+      "reason": "Reason",
+      "save": "Save",
+      "clear": "Back to the normal week rule",
+      "locked": "This date is in the past and cannot be changed (deadlines already computed must not shift).",
+      "superLocked": "A past date: only a super administrator can change it, with a reason.",
+      "saved": "Calendar saved",
+      "cleared": "Back to the normal week rule"
+    },
+    "import": {
+      "open": "Import CSV…",
+      "title": "Import holidays from CSV",
+      "intro": "Columns: date, is_working_day, note_bn, note_en. Nothing is saved until every line is valid.",
+      "choose": "Choose a CSV file",
+      "checking": "Checking the file…",
+      "summary": "{{create}} new · {{update}} changed · {{remove}} removed · {{unchanged}} unchanged",
+      "errorsFound": "{{count}} lines have errors: fix the file and upload it again.",
+      "reason": "Reason for the import",
+      "commit": "Import",
+      "done": "Imported",
+      "columns": {
+        "line": "Line",
+        "date": "Date",
+        "working": "Working",
+        "action": "Action",
+        "errors": "Problems"
+      },
+      "actions": {
+        "create": "New",
+        "update": "Changed",
+        "remove": "Removed",
+        "unchanged": "No change"
+      },
+      "errors": {
+        "date_invalid": "Not a date (use YYYY-MM-DD)",
+        "working_flag_invalid": "is_working_day must be true or false",
+        "date_duplicate": "Date appears twice",
+        "date_past": "Date is in the past",
+        "note_too_long": "Note is too long"
+      },
+      "csvInvalid": {
+        "columns": "The columns must be exactly: date, is_working_day, note_bn, note_en",
+        "other": "The file cannot be used"
+      }
+    },
+    "helper": {
+      "title": "Count working days",
+      "start": "Start date",
+      "days": "Number of working days",
+      "result": "{{n}} working days after {{start}} is {{result}}",
+      "calculate": "Count"
+    }
+  },
+  "yes": "Yes",
+  "no": "No",
+  "loading": "Loading…"
+}

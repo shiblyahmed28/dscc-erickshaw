@@ -16,6 +16,7 @@ export const NAMESPACES = [
   'files',
   'iam',
   'geo',
+  'settings',
 ] as const
 
 export function isLang(value: unknown): value is Lang {

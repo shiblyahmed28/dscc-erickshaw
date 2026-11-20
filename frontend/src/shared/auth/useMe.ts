@@ -15,6 +15,8 @@ export interface Me {
   /** Narrowed grants per code; codes held for all of DSCC are in `all_scope_codes` instead. */
   scopes: Record<string, { type: 'OP_ZONE' | 'WARD' | 'OFFICE'; ids: string[] }[]>
   all_scope_codes: string[]
+  /** True only for the super administrator (back-dating controls; the API enforces it). */
+  is_super_admin: boolean
 }
 
 /** The signed-in user from `GET /api/v1/iam/me/` (only fetched when authenticated). */

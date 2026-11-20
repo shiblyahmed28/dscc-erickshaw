@@ -59,6 +59,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/core/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /core/calendar/?year=2026``: the exceptions of a year plus the weekend days. */
+        get: operations["core_calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/calendar/{day}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``PUT/DELETE /core/calendar/{date}/``: set or clear one date. */
+        put: operations["core_calendar_update"];
+        post?: never;
+        /** @description ``PUT/DELETE /core/calendar/{date}/``: set or clear one date. */
+        delete: operations["core_calendar_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/calendar/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /core/calendar/import/``: validate (``commit=false``) or apply a CSV. */
+        post: operations["core_calendar_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/calendar/working-days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /core/calendar/working-days/?from=2026-12-01&n=30``: the date n working days later. */
+        get: operations["core_calendar_working_days_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/core/files/": {
         parameters: {
             query?: never;
@@ -85,6 +154,161 @@ export interface paths {
         };
         /** @description ``GET /api/v1/core/files/{id}/url/``: a presigned link valid for 5 minutes. */
         get: operations["core_files_url_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /core/rules/``: one row per rule code with the current and the next version. */
+        get: operations["core_rules_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/rules/{code}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["core_rules_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/rules/{code}/versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /core/rules/{code}/versions/``: change a rule from a date. */
+        post: operations["core_rules_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/rules/schemas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /core/rules/schemas/``: the JSON Schema of every rule value (drives the editor). */
+        get: operations["core_rules_schemas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/rules/versions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description ``PATCH/DELETE /core/rules/versions/{id}/``: versions that have not started yet. */
+        delete: operations["core_rules_versions_destroy"];
+        options?: never;
+        head?: never;
+        /** @description ``PATCH/DELETE /core/rules/versions/{id}/``: versions that have not started yet. */
+        patch: operations["core_rules_versions_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/finance/fee-types/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/fee-types/``: one row per fee code with the current and the next version. */
+        get: operations["finance_fee_types_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fee-types/{code}/versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET`` the history of one fee code; ``POST`` a change from a date. */
+        get: operations["finance_fee_types_versions_list"];
+        put?: never;
+        /** @description ``GET`` the history of one fee code; ``POST`` a change from a date. */
+        post: operations["finance_fee_types_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fee-types/versions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description ``PATCH/DELETE /finance/fee-types/versions/{id}/``: versions that have not started yet. */
+        delete: operations["finance_fee_types_versions_destroy"];
+        options?: never;
+        head?: never;
+        /** @description ``PATCH/DELETE /finance/fee-types/versions/{id}/``: versions that have not started yet. */
+        patch: operations["finance_fee_types_versions_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/finance/fees/quote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/fees/quote/?code=REG_2P&capacity=2&on=2026-12-01``: the amount on a date. */
+        get: operations["finance_fees_quote_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -912,6 +1136,22 @@ export interface components {
          * @enum {string}
          */
         BoundarySourceEnum: "OFFICIAL" | "OSM" | "SAMPLE";
+        CalendarDay: {
+            is_working_day: boolean;
+            /** @default  */
+            note_bn: string;
+            /** @default  */
+            note_en: string;
+            reason: string;
+        };
+        CalendarImport: {
+            /** Format: uuid */
+            file_id: string;
+            /** @default false */
+            commit: boolean;
+            /** @default  */
+            reason: string;
+        };
         CitizenSignup: {
             /** Format: email */
             email: string;
@@ -919,8 +1159,50 @@ export interface components {
             /** @default  */
             full_name_en: string;
         };
+        /**
+         * @description * `FORM` - Application form
+         *     * `REG_2P` - Registration, 2 passengers
+         *     * `REG_4P` - Registration, 4 passengers
+         *     * `RENEW_2P` - Renewal, 2 passengers
+         *     * `RENEW_4P` - Renewal, 4 passengers
+         *     * `FITNESS` - Fitness inspection
+         *     * `DUP_PLATE` - Duplicate plate
+         *     * `DUP_BLUE_BOOK` - Duplicate Blue Book
+         *     * `TRANSFER` - Ownership transfer
+         *     * `LATE_RENEWAL` - Late renewal
+         * @enum {string}
+         */
+        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "LATE_RENEWAL";
         Disable: {
             reason: string;
+        };
+        FeeChange: {
+            amount: unknown;
+            /** Format: date */
+            effective_from: string;
+            gazette_ref: string;
+            reason: string;
+            is_active?: boolean | null;
+        };
+        FeeVersion: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: components["schemas"]["CodeEnum"];
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** Format: decimal */
+            readonly amount: string;
+            readonly passenger_capacity: number | null;
+            readonly gazette_ref: string;
+            readonly is_active: boolean;
+            readonly note_bn: string;
+            readonly note_en: string;
+            /** Format: date */
+            readonly effective_from: string;
+            /** Format: date */
+            readonly effective_to: string | null;
+            readonly status: string;
+            readonly editable: boolean;
         };
         File: {
             /** Format: uuid */
@@ -967,6 +1249,7 @@ export interface components {
             readonly permissions: string[];
             readonly scopes: string;
             readonly all_scope_codes: string[];
+            readonly is_super_admin: boolean;
         };
         /**
          * @description * `temporary` - temporary
@@ -1125,6 +1408,14 @@ export interface components {
             /** Format: date */
             valid_to?: string | null;
         };
+        PatchedFeeEdit: {
+            amount?: unknown;
+            /** Format: date */
+            effective_from?: string;
+            gazette_ref?: string;
+            is_active?: boolean;
+            reason?: string;
+        };
         PatchedOfficeUpdate: {
             name_bn?: string;
             name_en?: string;
@@ -1197,6 +1488,13 @@ export interface components {
             readonly valid_to?: string | null;
             readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
             readonly is_active?: boolean;
+        };
+        PatchedRuleEdit: {
+            value?: unknown;
+            /** Format: date */
+            effective_from?: string;
+            gazette_ref?: string;
+            reason?: string;
         };
         PatchedSlowArea: {
             /** Format: uuid */
@@ -1421,6 +1719,28 @@ export interface components {
             readonly geometry: {
                 [key: string]: unknown;
             } | null;
+        };
+        RuleChange: {
+            value: unknown;
+            /** Format: date */
+            effective_from: string;
+            gazette_ref: string;
+            reason: string;
+        };
+        RuleVersion: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly value: unknown;
+            readonly description_bn: string;
+            readonly description_en: string;
+            readonly gazette_ref: string;
+            /** Format: date */
+            readonly effective_from: string;
+            /** Format: date */
+            readonly effective_to: string | null;
+            readonly status: string;
+            readonly editable: boolean;
         };
         /**
          * @description * `ALL` - All DSCC
@@ -1737,6 +2057,127 @@ export interface operations {
             };
         };
     };
+    core_calendar_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_calendar_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarDay"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarDay"];
+                "multipart/form-data": components["schemas"]["CalendarDay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_calendar_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_calendar_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarImport"];
+                "application/x-www-form-urlencoded": components["schemas"]["CalendarImport"];
+                "multipart/form-data": components["schemas"]["CalendarImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_calendar_working_days_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     core_files_create: {
         parameters: {
             query?: never;
@@ -1767,6 +2208,314 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_rules_history_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleVersion"][];
+                };
+            };
+        };
+    };
+    core_rules_versions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["RuleChange"];
+                "multipart/form-data": components["schemas"]["RuleChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_rules_schemas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_rules_versions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_rules_versions_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRuleEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRuleEdit"];
+                "multipart/form-data": components["schemas"]["PatchedRuleEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_fee_types_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_fee_types_versions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeVersion"][];
+                };
+            };
+        };
+    };
+    finance_fee_types_versions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeeChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["FeeChange"];
+                "multipart/form-data": components["schemas"]["FeeChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_fee_types_versions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_fee_types_versions_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedFeeEdit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedFeeEdit"];
+                "multipart/form-data": components["schemas"]["PatchedFeeEdit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_fees_quote_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

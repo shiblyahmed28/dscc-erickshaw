@@ -172,6 +172,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Settings,
         permission: 'page.settings',
         phase: 'P1.4',
+        ready: true,
       },
       {
         key: 'audit',

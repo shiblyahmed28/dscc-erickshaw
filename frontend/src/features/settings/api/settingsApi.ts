@@ -1,0 +1,163 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type {
+  CalendarYear,
+  ChangeInput,
+  FeeRow,
+  FeeVersion,
+  ImportReport,
+  Plan,
+  RuleRow,
+  RuleVersion,
+} from '../types'
+
+const stale = 30_000
+
+function useInvalidate(key: string) {
+  const qc = useQueryClient()
+  return () => qc.invalidateQueries({ queryKey: [key] })
+}
+
+interface PlanResult<T> {
+  plan: Plan
+  rule?: T | null
+  fee?: T | null
+}
+
+const dry = (path: string) => `${path}${path.includes('?') ? '&' : '?'}dry_run=true`
+
+// ------------------------------------------------------------------ rules
+
+export function useRules() {
+  return useQuery({
+    queryKey: ['settings', 'rules'],
+    queryFn: () => apiFetch<RuleRow[]>('/core/rules/'),
+    staleTime: stale,
+  })
+}
+
+export function useRuleHistory(code: string | null) {
+  return useQuery({
+    queryKey: ['settings', 'rules', code, 'history'],
+    queryFn: () => apiFetch<RuleVersion[]>(`/core/rules/${code}/history/`),
+    enabled: !!code,
+  })
+}
+
+export interface RuleChange extends ChangeInput {
+  value: unknown
+}
+
+/** Dry-run and real calls for rules; each returns the server's plan. */
+export function useRuleActions() {
+  const invalidate = useInvalidate('settings')
+  const run = async (path: string, method: string, body: unknown, dryRun: boolean) => {
+    const res = await apiFetch<PlanResult<RuleVersion>>(dryRun ? dry(path) : path, { method, body })
+    if (!dryRun) await invalidate()
+    return res
+  }
+  return {
+    change: (code: string, body: RuleChange, dryRun: boolean) =>
+      run(`/core/rules/${code}/versions/`, 'POST', body, dryRun),
+    edit: (id: string, body: Partial<RuleChange> & { reason: string }, dryRun: boolean) =>
+      run(`/core/rules/versions/${id}/`, 'PATCH', body, dryRun),
+    remove: (id: string, reason: string, dryRun: boolean) =>
+      run(`/core/rules/versions/${id}/`, 'DELETE', { reason }, dryRun),
+  }
+}
+
+// ------------------------------------------------------------------ fees
+
+export function useFees() {
+  return useQuery({
+    queryKey: ['settings', 'fees'],
+    queryFn: () => apiFetch<FeeRow[]>('/finance/fee-types/'),
+    staleTime: stale,
+  })
+}
+
+export function useFeeHistory(code: string | null) {
+  return useQuery({
+    queryKey: ['settings', 'fees', code, 'history'],
+    queryFn: () => apiFetch<FeeVersion[]>(`/finance/fee-types/${code}/versions/`),
+    enabled: !!code,
+  })
+}
+
+export interface FeeChange extends ChangeInput {
+  amount: string
+  is_active?: boolean | null
+}
+
+export function useFeeActions() {
+  const invalidate = useInvalidate('settings')
+  const run = async (path: string, method: string, body: unknown, dryRun: boolean) => {
+    const res = await apiFetch<PlanResult<FeeVersion>>(dryRun ? dry(path) : path, { method, body })
+    if (!dryRun) await invalidate()
+    return res
+  }
+  return {
+    change: (code: string, body: FeeChange, dryRun: boolean) =>
+      run(`/finance/fee-types/${code}/versions/`, 'POST', body, dryRun),
+    edit: (id: string, body: Partial<FeeChange> & { reason: string }, dryRun: boolean) =>
+      run(`/finance/fee-types/versions/${id}/`, 'PATCH', body, dryRun),
+    remove: (id: string, reason: string, dryRun: boolean) =>
+      run(`/finance/fee-types/versions/${id}/`, 'DELETE', { reason }, dryRun),
+  }
+}
+
+// ------------------------------------------------------------------ calendar
+
+export function useCalendar(year: number) {
+  return useQuery({
+    queryKey: ['settings', 'calendar', year],
+    queryFn: () => apiFetch<CalendarYear>(`/core/calendar/?year=${year}`),
+    staleTime: stale,
+  })
+}
+
+export interface DayBody {
+  is_working_day: boolean
+  note_bn: string
+  note_en: string
+  reason: string
+}
+
+export function useCalendarActions() {
+  const invalidate = useInvalidate('settings')
+  return {
+    setDay: async (day: string, body: DayBody) => {
+      const res = await apiFetch<{ is_working_day: boolean }>(`/core/calendar/${day}/`, {
+        method: 'PUT',
+        body,
+      })
+      await invalidate()
+      return res
+    },
+    clearDay: async (day: string, reason: string) => {
+      const res = await apiFetch<{ is_working_day: boolean }>(`/core/calendar/${day}/`, {
+        method: 'DELETE',
+        body: { reason },
+      })
+      await invalidate()
+      return res
+    },
+    importCsv: async (fileId: string, commit: boolean, reason: string) => {
+      const res = await apiFetch<ImportReport>('/core/calendar/import/', {
+        method: 'POST',
+        body: { file_id: fileId, commit, reason },
+      })
+      if (commit) await invalidate()
+      return res
+    },
+  }
+}
+
+export function useWorkingDaysMutation() {
+  return useMutation({
+    mutationFn: ({ from, n }: { from: string; n: number }) =>
+      apiFetch<{ from: string; n: number; result: string }>(
+        `/core/calendar/working-days/?from=${from}&n=${n}`,
+      ),
+  })
+}
