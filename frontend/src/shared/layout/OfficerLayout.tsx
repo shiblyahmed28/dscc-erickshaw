@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useMatches } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { UserCircle } from 'lucide-react'
 import { OFFICER_MENU, type MenuGroup } from '@/apps/officer/menu'
+import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { cn } from '@/shared/utils/cn'
 import { Brand } from './Brand'
@@ -75,10 +75,7 @@ export function OfficerLayout() {
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink">
           <h1 className="m-0 flex-1 text-lg font-semibold">{title ?? t('portal.officer')}</h1>
           <LanguageSwitch />
-          <div className="flex items-center gap-2 text-[13.5px]">
-            <UserCircle aria-hidden className="size-[34px]" />
-            <span>{t('user.notSignedIn')}</span>
-          </div>
+          <UserMenu />
         </header>
         <main className="mx-auto grid w-full max-w-[1440px] flex-1 content-start gap-[18px] px-6 pt-[22px] pb-2">
           <Outlet />

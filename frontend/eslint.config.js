@@ -30,6 +30,7 @@ export default tseslint.config(
       'src/shared/theme/**',
       'src/test/**',
       'src/apps/**/routes.tsx',
+      'src/shared/auth/withAuth.tsx',
     ],
     rules: { 'react-refresh/only-export-components': 'off' },
   },

@@ -1,6 +1,21 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { setServerPreferences } from './helpers'
+
+async function resetPrefs(page: Page) {
+  await page.goto('/officer/')
+  await expect(page.getByRole('navigation')).toBeVisible()
+  await setServerPreferences(page, { preferred_language: 'BN', preferred_theme: 'DSCC' })
+  await page.evaluate(() => localStorage.clear())
+}
 
 test.describe('officer shell', () => {
+  test.beforeEach(async ({ page }) => {
+    await resetPrefs(page)
+  })
+  test.afterEach(async ({ page }) => {
+    await resetPrefs(page)
+  })
+
   test('renders the shell and switches language and theme, kept after reload', async ({ page }) => {
     await page.goto('/officer/')
     await expect(page.getByRole('navigation')).toBeVisible()

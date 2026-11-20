@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { Footer } from './Footer'
 import { useDocumentTitle } from './useDocumentTitle'
@@ -19,6 +20,7 @@ export function CitizenLayout() {
         </div>
         <h1 className="m-0 flex-1 text-lg font-semibold">{t('portal.citizen')}</h1>
         <LanguageSwitch />
+        <UserMenu />
       </header>
       <main className="mx-auto grid w-full max-w-[960px] flex-1 content-start gap-4 px-4 py-6">
         <Outlet />

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { apiFetch, setAuthTokenGetter } from './client'
+import { apiFetch, setAuthTokenGetter, setUnauthorizedHandler } from './client'
 import { ApiError } from './errors'
 
 function mockFetch(impl: (url: string, init: RequestInit) => Promise<Response>) {
@@ -10,6 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
   setAuthTokenGetter(() => null)
+  setUnauthorizedHandler(null)
 })
 
 describe('apiFetch', () => {
@@ -103,5 +104,35 @@ describe('apiFetch', () => {
   it('returns undefined for 204', async () => {
     mockFetch(async () => new Response(null, { status: 204 }))
     await expect(apiFetch('/x/', { method: 'DELETE' })).resolves.toBeUndefined()
+  })
+
+  it('renews once on 401 and retries with the new token; gives up when renewal fails', async () => {
+    let token = 'old'
+    setAuthTokenGetter(() => token)
+    setUnauthorizedHandler(async () => {
+      token = 'new'
+      return token
+    })
+    mockFetch(async (_url, init) => {
+      const auth = new Headers(init.headers).get('Authorization')
+      return auth === 'Bearer new'
+        ? new Response('{"ok":true}', { status: 200 })
+        : new Response('{"type":"permission","code":"not_authenticated"}', { status: 401 })
+    })
+    await expect(apiFetch('/iam/me/')).resolves.toEqual({ ok: true })
+    expect(fetch).toHaveBeenCalledTimes(2)
+
+    token = 'old'
+    setUnauthorizedHandler(async () => null)
+    const err = (await apiFetch('/iam/me/').catch((e: unknown) => e)) as ApiError
+    expect(err.status).toBe(401)
+  })
+
+  it('does not try to renew when no token was sent', async () => {
+    const handler = vi.fn(async () => 'x')
+    setUnauthorizedHandler(handler)
+    mockFetch(async () => new Response('{"code":"not_authenticated"}', { status: 401 }))
+    await apiFetch('/public/x/').catch(() => undefined)
+    expect(handler).not.toHaveBeenCalled()
   })
 })

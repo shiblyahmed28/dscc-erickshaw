@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 // E2E runs in the Playwright container on dscc_net (`make e2e`): E2E_BASE_URL=http://nginx.
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   retries: 0,
   // In Docker the output goes to /tmp so root-owned files never land in the bind-mounted source.
@@ -11,6 +12,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
     trace: 'retain-on-failure',
+    // Keycloak SSO cookies of the e2e officer (written by global-setup); specs opt out with an empty state.
+    storageState: process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 })

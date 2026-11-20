@@ -41,8 +41,6 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
-    // `nginx` is the Host header used by the Playwright container (make e2e); localhost is allowed by default.
-    allowedHosts: ['nginx'],
     // Browser talks to Nginx on 8080; HMR websocket must use that port too.
     hmr: { clientPort: 8080, path: '/__hmr' },
   },

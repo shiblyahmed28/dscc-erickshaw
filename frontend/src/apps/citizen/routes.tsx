@@ -1,18 +1,22 @@
-import type { RouteObject } from 'react-router'
-import { useTranslation } from 'react-i18next'
-import { PageHeader } from '@/shared/components/PageHeader'
+import { lazy } from 'react'
+import { Outlet, type RouteObject } from 'react-router'
+import { CallbackPage } from '@/shared/auth/CallbackPage'
+import { PreferenceSync } from '@/shared/auth/PreferenceSync'
+import { RequireAuth } from '@/shared/auth/RequireAuth'
+import { SignedOutPage } from '@/shared/auth/SignedOutPage'
 import { CitizenLayout } from '@/shared/layout/CitizenLayout'
 import { NotFoundPage } from '@/shared/pages/ErrorPages'
 
-function CitizenHome() {
-  const { t } = useTranslation('common')
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const HomePage = lazy(() => import('./pages/HomePage'))
+
+function ProtectedArea() {
   return (
-    <div className="grid gap-4">
-      <PageHeader title={t('citizen.welcome')} subtitle={t('citizen.intro')} />
-      <div className="rounded-xl border border-line bg-surface p-6 text-muted">
-        {t('placeholder.arrives', { phase: 'P3.1' })}
-      </div>
-    </div>
+    <RequireAuth>
+      <PreferenceSync />
+      <Outlet />
+    </RequireAuth>
   )
 }
 
@@ -21,7 +25,11 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <CitizenLayout />,
     children: [
-      { index: true, element: <CitizenHome /> },
+      { index: true, element: <LandingPage /> },
+      { path: 'register', element: <RegisterPage /> },
+      { path: 'auth/callback', element: <CallbackPage fallback="/home" /> },
+      { path: 'signed-out', element: <SignedOutPage /> },
+      { element: <ProtectedArea />, children: [{ path: 'home', element: <HomePage /> }] },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

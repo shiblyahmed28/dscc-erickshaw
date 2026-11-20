@@ -1,0 +1,118 @@
+import { createHmac } from 'node:crypto'
+import { expect, type Page } from '@playwright/test'
+
+export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
+export const E2E_OFFICER = 'e2e.officer@dscc.local'
+export const E2E_PASSWORD = process.env.DEV_SEED_PASSWORD ?? ''
+
+/** Signs in through the real Keycloak page as the TOTP-exempt e2e officer. */
+export async function loginAsOfficer(page: Page, path = '/officer/') {
+  expect(E2E_PASSWORD, 'DEV_SEED_PASSWORD must be set (make seed-dev-users)').not.toBe('')
+  await page.goto(path)
+  await page.waitForURL(/localhost:8081\/realms\/dscc\/protocol\/openid-connect\/auth/)
+  await page.locator('input[name=username]').fill(E2E_OFFICER)
+  await page.locator('input[name=password]').fill(E2E_PASSWORD)
+  await page.locator('#kc-login').click()
+  await page.waitForURL(/localhost:8080\/officer\//)
+  await expect(page.getByRole('navigation')).toBeVisible()
+}
+
+/** Sets the server-side language/theme (what `/iam/me/preferences/` stores) via the page's own token. */
+export async function setServerPreferences(
+  page: Page,
+  prefs: { preferred_language: 'BN' | 'EN'; preferred_theme: 'DSCC' | 'LIGHT' | 'DARK' },
+) {
+  await page.evaluate(async (body) => {
+    const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))
+    const token = key
+      ? (JSON.parse(sessionStorage.getItem(key) ?? '{}') as { access_token?: string }).access_token
+      : ''
+    await fetch('/api/v1/iam/me/preferences/', {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }, prefs)
+}
+
+/** Reads the newest 6-digit code mailed to `email` from the Mailpit API. */
+export async function readEmailedCode(email: string): Promise<{ code: string; subject: string }> {
+  for (let i = 0; i < 40; i++) {
+    const list = (await (
+      await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+    ).json()) as {
+      messages: { ID: string; Subject: string }[]
+    }
+    const m = list.messages[0]
+    if (m) {
+      const full = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as {
+        Text: string
+      }
+      const code = /\b(\d{6})\b/.exec(full.Text)?.[1]
+      if (code) return { code, subject: m.Subject }
+    }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  throw new Error(`no code email arrived for ${email}`)
+}
+
+// ---- throwaway Keycloak users (Admin API, backend-admin service account; dev only) ----
+const KC = 'http://localhost:8081'
+
+async function adminToken(): Promise<string> {
+  const res = await fetch(`${KC}/realms/dscc/protocol/openid-connect/token`, {
+    method: 'POST',
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: 'backend-admin',
+      client_secret: process.env.KEYCLOAK_ADMIN_CLIENT_SECRET ?? '',
+    }),
+  })
+  const body = (await res.json()) as { access_token?: string }
+  if (!body.access_token)
+    throw new Error('cannot get a backend-admin token (KEYCLOAK_ADMIN_CLIENT_SECRET?)')
+  return body.access_token
+}
+
+export async function createStaffUser(email: string, password: string, requiredActions: string[]) {
+  const token = await adminToken()
+  const res = await fetch(`${KC}/admin/realms/dscc/users`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: email,
+      email,
+      firstName: 'E2E',
+      enabled: true,
+      emailVerified: true,
+      requiredActions,
+      credentials: [{ type: 'password', value: password, temporary: false }],
+    }),
+  })
+  if (res.status !== 201) throw new Error(`create user failed: ${res.status}`)
+  return res.headers.get('Location')?.split('/').pop() ?? ''
+}
+
+export async function deleteKeycloakUser(userId: string) {
+  if (!userId) return
+  const token = await adminToken()
+  await fetch(`${KC}/admin/realms/dscc/users/${userId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits) from the base32 secret Keycloak shows for manual entry. */
+export function totp(base32Secret: string, at = Date.now()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = ''
+  for (const ch of base32Secret.replace(/[\s=]/g, '').toUpperCase())
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, '0')
+  const key = Buffer.from(bits.match(/.{8}/g)?.map((b) => parseInt(b, 2)) ?? [])
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)))
+  const hmac = createHmac('sha1', key).update(counter).digest()
+  const offset = (hmac[hmac.length - 1] ?? 0) & 0xf
+  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000
+  return String(code).padStart(6, '0')
+}
