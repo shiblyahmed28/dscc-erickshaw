@@ -319,3 +319,11 @@ def test_login_events_list_and_filters(admin, make_actor):
     assert get(f"?email={clerk.email[:5]}") == ["SUCCESS"]
     first = c.get("/api/v1/iam/login-events/").json()["results"][1]
     assert first["user"]["email"] == clerk.email and first["ip"] == "10.0.0.1"
+
+
+def test_users_who_can_open_the_user_list_can_read_offices_to_pick_one(make_actor, grant):
+    clerk = make_actor("operator")
+    assert api(clerk).get(OFF).status_code == 403
+    grant(clerk, "page.users")  # not page.settings
+    assert api(clerk).get(OFF).status_code == 200
+    assert api(clerk).post(OFF, {}, format="json").status_code == 403  # writes stay restricted

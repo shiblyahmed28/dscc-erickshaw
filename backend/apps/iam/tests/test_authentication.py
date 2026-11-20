@@ -202,3 +202,49 @@ def test_citizen_token_on_staff_only_view_is_403(
     staff_client = auth_client(make_token(sub="s1", email="s@example.com"))
     assert staff_client.get("/t/staff/").status_code == 200
     assert staff_client.get("/t/citizen/").status_code == 403
+
+
+# ---------------------------------------------------------------- auth events are audited
+
+
+def _rows(**filters):
+    from apps.core.models import AuditLog
+
+    return list(AuditLog.objects.filter(entity="iam.user", **filters).order_by("id"))
+
+
+def test_first_login_provisioning_is_audited(jwks, make_token, auth_client, monkeypatch):
+    from apps.iam import keycloak_admin
+
+    monkeypatch.setattr(keycloak_admin, "set_email_verified", lambda sub, v=True: None)
+    auth_client(make_token(azp="citizen-portal", sub="cit-9", email="c9@example.com")).get(ME)
+    user = User.objects.get(keycloak_sub="cit-9")
+    (row,) = _rows(entity_id=str(user.pk))
+    assert row.action == "CREATE" and row.actor_user == user
+    assert row.after == {"action": "auto_provision", "user_type": "CITIZEN"}
+
+
+def test_linking_an_account_by_email_is_audited(jwks, make_token, auth_client):
+    user = _staff_user("link@example.com")
+    auth_client(make_token(sub="sub-link", email="link@example.com")).get(ME)
+    (row,) = _rows(entity_id=str(user.pk))
+    assert row.action == "UPDATE" and row.after == {
+        "action": "link_keycloak",
+        "client": "officer-portal",
+    }
+
+
+def test_refused_sign_ins_are_audited_once_per_account_and_reason(jwks, make_token, auth_client):
+    user = _staff_user(keycloak_sub="sub-off", is_active=False)
+    client = auth_client(make_token(sub="sub-off"))
+    for _ in range(3):
+        assert client.get(ME).status_code == 403
+    (row,) = _rows(entity_id=str(user.pk))
+    assert row.action == "LOGIN" and row.after == {"result": "DENIED", "reason": "account_disabled"}
+
+
+def test_unknown_staff_account_denial_is_audited_by_keycloak_id(jwks, make_token, auth_client):
+    assert auth_client(make_token(sub="ghost-1")).get(ME).status_code == 403
+    (row,) = _rows(entity_id="ghost-1")
+    assert row.actor_user is None and row.after["reason"] == "account_not_provisioned"
+    assert "someone@example.com" not in str(row.after) + row.entity_id  # no email in the log

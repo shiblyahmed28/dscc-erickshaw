@@ -99,3 +99,23 @@ def test_file_download_by_permission_or_uploader(staff, grant):
     assert can_access(other, record) is False
     record.uploaded_by = other
     assert can_access(other, record) is True
+
+
+def test_a_map_value_may_list_several_codes_any_one_is_enough(staff, grant):
+    from rest_framework.request import Request
+    from rest_framework.test import APIRequestFactory
+    from rest_framework.views import APIView
+
+    from apps.core.permissions import HasPermission, permission_code_for
+
+    class Either(APIView):
+        permission_map = {"get": ("page.users", "page.roles")}
+
+    raw = APIRequestFactory().get("/x")
+    raw.user = staff
+    request = Request(raw)
+    request.user = staff
+    assert permission_code_for(Either(), request) == "page.users"  # the first decides the scope
+    assert HasPermission().has_permission(request, Either()) is False
+    grant(staff, "page.roles")
+    assert HasPermission().has_permission(request, Either()) is True

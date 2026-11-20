@@ -7,8 +7,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+
+from apps.core import audit
+from apps.core.enums import AuditAction
 
 from .. import keycloak_admin
 from ..enums import Language, LoginResult, LoginSource, Theme, UserType
@@ -36,6 +40,20 @@ def _check_account(user: User, azp: str) -> None:
         raise AccountTypeMismatch()
 
 
+def _audit_denied(sub: str, user: User | None, reason: str) -> None:
+    """Audit a refused sign-in, at most once per account and reason per 10 minutes (a disabled
+    user hammering the API must not flood the log). Identifies the account by Keycloak id."""
+    if not cache.add(f"iam:denied-audit:{sub}:{reason}", 1, 600):
+        return
+    audit.record(
+        actor=user,
+        action=AuditAction.LOGIN,
+        entity="iam.user",
+        entity_id=user.pk if user else sub,
+        after={"result": "DENIED", "reason": reason},
+    )
+
+
 def resolve_user_from_claims(claims: dict[str, Any]) -> User:
     """Link a verified token to an `iam.User` (by sub, then email, then auto-provision).
 
@@ -60,13 +78,25 @@ def resolve_user_from_claims(claims: dict[str, Any]) -> User:
             candidate.keycloak_sub = sub
             candidate.save(update_fields=["keycloak_sub", "updated_at"])
             user = candidate
+            audit.record(
+                actor=user,
+                action=AuditAction.UPDATE,
+                entity="iam.user",
+                entity_id=user.pk,
+                after={"action": "link_keycloak", "client": azp},
+            )
     if user is None:
         if wanted_type == UserType.CITIZEN or settings.KEYCLOAK_AUTOPROVISION_STAFF:
             user = _provision(sub=sub, email=email, name=name, user_type=wanted_type)
         else:
+            _audit_denied(sub, None, "account_not_provisioned")
             raise AccountNotProvisioned()
 
-    _check_account(user, azp)
+    try:
+        _check_account(user, azp)
+    except (AccountDisabled, AccountTypeMismatch) as exc:
+        _audit_denied(sub, user, exc.default_code)
+        raise
 
     if not user.full_name_en and name:
         user.full_name_en = name[:150]
@@ -93,6 +123,13 @@ def _provision(*, sub: str, email: str, name: str, user_type: str) -> User:
             )
             user.set_unusable_password()
             user.save()
+            audit.record(
+                actor=user,
+                action=AuditAction.CREATE,
+                entity="iam.user",
+                entity_id=user.pk,
+                after={"action": "auto_provision", "user_type": user_type},
+            )
             return user
     except IntegrityError:
         # concurrent first requests: the other one created it

@@ -109,7 +109,8 @@ def test_every_code_used_by_a_view_is_registered():
 
     used: set[str] = set()
     for cls in _views(get_resolver().url_patterns):
-        used |= {str(v) for v in (getattr(cls, "permission_map", None) or {}).values()}
+        for value in (getattr(cls, "permission_map", None) or {}).values():
+            used |= set(value) if isinstance(value, list | tuple) else {str(value)}
         if getattr(cls, "required_permission", None):
             used.add(cls.required_permission)
     assert {"page.users", "user.manage", "audit.view", "file.upload", "settings.geo_manage"} <= used

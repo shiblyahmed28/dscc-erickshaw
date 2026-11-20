@@ -358,8 +358,9 @@ class OfficeViewSet(
 ):
     permission_classes = [HasPermission]
     permission_map = {
-        "list": "page.settings",
-        "retrieve": "page.settings",
+        # the user form needs the list to pick a posting office, so `page.users` may read it too
+        "list": ("page.settings", "page.users"),
+        "retrieve": ("page.settings", "page.users"),
         "create": "settings.geo_manage",
         "update": "settings.geo_manage",
         "partial_update": "settings.geo_manage",

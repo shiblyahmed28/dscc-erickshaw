@@ -4,8 +4,8 @@ import { apiStatus, deleteKeycloakUser, findKeycloakUserId, totp } from './helpe
 
 // Journey E2 (docs/TESTING.md): an admin builds a role and a user; the user sees a restricted menu.
 // Runs as the e2e officer (role `admin`) through the Keycloak SSO cookies from global-setup.
-// It leaves a disabled test user and a custom role in the dev database (they are never deleted:
-// assignments are history); the Keycloak user is removed at the end.
+// It ends by disabling the test user and removing its Keycloak user; the Django row and the custom
+// role stay in the dev database (assignments are history, never deleted).
 
 test('admin creates a role and a user; the user sees only what the role allows', async ({
   page,
@@ -129,6 +129,12 @@ test('admin creates a role and a user; the user sees only what the role allows',
     ).toBeVisible()
     await page.goto('/officer/login-events')
     await expect(page.getByRole('table', { name: 'লগইন ইতিহাস' })).toBeVisible()
+    // leave the test account inert: disabled (its Keycloak user is deleted below)
+    await page.goto(userUrl)
+    await page.getByRole('button', { name: 'বন্ধ করুন' }).click()
+    await page.getByRole('dialog').getByLabel('কারণ').fill('e2e cleanup')
+    await page.getByRole('dialog').getByRole('button', { name: 'বন্ধ করুন' }).click()
+    await expect(page.getByRole('button', { name: 'চালু করুন' })).toBeVisible()
     await ctx.close()
   } finally {
     await deleteKeycloakUser(keycloakId)

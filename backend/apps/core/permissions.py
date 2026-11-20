@@ -54,16 +54,23 @@ def user_has_permission(user: Any, code: str) -> bool:
     return _checker(user, code)
 
 
-def permission_code_for(view: Any, request: Any) -> str | None:
-    """The code a request needs: ``permission_map[action]`` (viewsets), ``permission_map[method]``
-    (plain API views) or ``required_permission``. ``None`` when nothing is declared."""
+def permission_codes_for(view: Any, request: Any) -> tuple[str, ...]:
+    """The codes a request needs (any one is enough): ``permission_map[action]`` (viewsets),
+    ``permission_map[method]`` (plain API views) or ``required_permission``. A map value is one
+    code or a tuple of codes. Empty when nothing is declared."""
     mapping = getattr(view, "permission_map", None) or {}
-    keys = [getattr(view, "action", None), request.method.lower()]
-    for key in keys:
+    for key in (getattr(view, "action", None), request.method.lower()):
         if key and key in mapping:
-            return str(mapping[key])
+            value = mapping[key]
+            return tuple(value) if isinstance(value, list | tuple) else (str(value),)
     required = getattr(view, "required_permission", None)
-    return str(required) if required else None
+    return (str(required),) if required else ()
+
+
+def permission_code_for(view: Any, request: Any) -> str | None:
+    """The first code a request needs (the one whose scope applies), or ``None``."""
+    codes = permission_codes_for(view, request)
+    return codes[0] if codes else None
 
 
 class HasPermission(BasePermission):
@@ -73,10 +80,10 @@ class HasPermission(BasePermission):
     def has_permission(self, request: Any, view: Any) -> bool:
         if not is_staff_user(request.user):
             return False
-        code = permission_code_for(view, request)
-        if code is None:
+        codes = permission_codes_for(view, request)
+        if not codes:
             logger.warning(
                 "No permission declared for %s (%s): denied", type(view).__name__, request.method
             )
             return False
-        return user_has_permission(request.user, code)
+        return any(user_has_permission(request.user, code) for code in codes)

@@ -62,7 +62,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/iam/roles/{id}/` | GET PATCH DELETE | names, description, rank, `is_active`; delete only custom, never assigned roles (409 `ROLE_IN_USE`, `SYSTEM_ROLE_LOCKED`) | P1.2 |
 | `/iam/roles/{id}/permissions/` | GET PUT | PUT replaces the full list `{codes}` and returns `{codes, added, removed}`; `super_admin` is fixed (409) | P1.2 |
 | `/iam/permissions/` | GET | the active catalogue (`page.roles`) | P1.2 |
-| `/iam/offices/` | GET POST PATCH | list/retrieve `page.settings`; write `settings.geo_manage`; zone links come in P1.3 | P1.2 |
+| `/iam/offices/` | GET POST PATCH | list/retrieve `page.settings` or `page.users` (the user form picks a posting office); write `settings.geo_manage`; zone links come in P1.3 | P1.2 |
 | `/iam/login-events/` | GET | filters `user`, `email`, `result`, `date_from`, `date_to` (`audit.view`) | P1.2 |
 
 ### geo
