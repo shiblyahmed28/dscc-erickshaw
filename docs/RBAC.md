@@ -1,0 +1,108 @@
+# RBAC.md — roles, permissions, scopes, approvals
+
+Keycloak proves *who* the user is (SSO, MFA). Django decides *what* they can do: **roles** hold **permissions**, and each role assignment carries a **scope**.
+
+## 1. Model
+
+```
+User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──< RolePermission >── Permission (code, kind)
+```
+
+- A user may hold several roles; effective permissions = union of roles valid today.
+- Scope narrows *data*, not *features*: a permission held under `OP_ZONE=[Z3]` applies only to records in Zone গ.
+- Effective scope for a permission = union of the scopes of every role that grants it. `ALL` wins.
+- `/api/v1/iam/me/` returns `{user, permissions: [codes], scopes: {code: {type, ids}}}`; the frontend uses it for menus and buttons only — the API re-checks everything.
+
+## 2. Permission kinds
+
+| Kind | Meaning | Example |
+| --- | --- | --- |
+| PAGE | may open a screen | `page.dashboard`, `page.users` |
+| ACTION | may perform an operation | `registration.approve`, `payment.record_counter` |
+| FIELD | may see a sensitive field unmasked | `person.view_full_nid`, `person.view_mobile` |
+| REPORT | may run/export a report | `report.revenue`, `report.export` |
+
+## 3. Permission catalogue (seeded from `apps/iam/registry.py`)
+
+| Module | Codes |
+| --- | --- |
+| Dashboard & map | `page.dashboard`, `page.zone_dashboard`, `page.map` |
+| Applications | `page.applications`, `application.create_counter`, `application.view`, `application.edit_draft`, `application.verify_documents`, `application.return`, `application.request_clarification`, `application.withdraw` |
+| Approvals | `page.approvals`, `approval.act` (on tasks assigned to the user's roles), `approval.escalate`, `approval.reassign`, `approval.view_all` |
+| Registration | `page.vehicles`, `registration.approve_final`, `registration.reject`, `registration.issue_documents`, `registration.suspend`, `registration.cancel`, `registration.transfer`, `registration.print_plate` |
+| Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `person.view_full_nid` (FIELD), `person.view_mobile` (FIELD), `driver.issue_card` |
+| Garage | `page.garages`, `garage.manage` |
+| Fitness | `page.fitness`, `inspection.record`, `fitness.countersign` |
+| Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
+| Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.action_suspend`, `case.action_fine`, `appeal.decide` |
+| Reports | `page.reports`, `report.operations`, `report.revenue`, `report.export`, `report.schedule` |
+| Notifications | `notification.templates_manage`, `notification.log_view` |
+| Admin | `page.users`, `user.manage`, `user.reset_password`, `page.roles`, `role.manage`, `page.settings`, `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`, `settings.policies_manage`, `page.audit`, `audit.view` |
+| Assistant (P8) | `assistant.use` |
+| Fleet masters & vehicles (P2.2) | `vehicle.manage`, `settings.fleet_masters_manage` |
+| Accidents (P6.3) | `accident.record` |
+| Data import (P7.4) | `data.import` |
+| GPS — optional (P9.1–P9.2) | `gps.view_live`, `gps.view_tracks`, `gps.manage_devices` |
+| Inter-CC sharing (P9.3) | `intercc.manage` |
+
+Default grants for these: `vehicle.manage` → officer, operator; `settings.fleet_masters_manage`, `data.import`, `intercc.manage`, `gps.manage_devices` → admin; `accident.record` → officer, enforcement_officer; `gps.view_live` → enforcement_officer, approver, auditor; `gps.view_tracks` → enforcement_officer (audited on use); `assistant.use` → all staff roles except operator (DSCC may change).
+
+Adding a permission = add it to the registry + `seed_permissions` + this table + locale names.
+
+## 4. Default roles (system roles; permissions editable, code not)
+
+| Role code | Bangla name | Purpose | Default scope | Key permissions |
+| --- | --- | --- | --- | --- |
+| `super_admin` | সুপার অ্যাডমিন | Vendor/IT superuser | ALL | everything |
+| `admin` | অ্যাডমিন | DSCC system administrator | ALL | users, roles, settings, audit; all PAGE; no finance or approval actions |
+| `approver` | অনুমোদনকারী | Final decision on applications | OP_ZONE | `registration.approve_final`, `registration.reject`, `approval.act`, `approval.escalate`, `appeal.decide`, `registration.suspend` |
+| `reviewer` | পর্যালোচক | Document & eligibility check | OP_ZONE | `application.verify_documents`, `application.return`, `application.request_clarification`, `person.verify_nid`, `approval.act` |
+| `officer` | কর্মকর্তা | Processing, profiles, issuing documents | OP_ZONE | applications, persons, garages, `registration.issue_documents`, `registration.print_plate`, `driver.issue_card`, `approval.act` |
+| `operator` | অপারেটর | Counter data entry | OFFICE | `application.create_counter`, `application.edit_draft`, `person.create`, `payment.record_counter` |
+| `tax_officer` | কর কর্মকর্তা | Revenue & reconciliation | ALL or OP_ZONE | finance permissions, `report.revenue`, `report.export`, `finance.refund_decide`, `cycle.waive` |
+| `inspector` | পরিদর্শক | Fitness inspection & field scans | OP_ZONE | `inspection.record`, `scan.perform`, `violation.record`, `approval.act` |
+| `traffic_countersigner` | ট্রাফিক প্রতিস্বাক্ষরকারী | Traffic Division countersign | ALL | `fitness.countersign`, `approval.act` |
+| `enforcement_officer` | প্রয়োগকারী কর্মকর্তা | Cases and actions | OP_ZONE | `case.manage`, `case.action_suspend`, `case.action_fine`, `violation.record`, `scan.perform` |
+| `auditor` | নিরীক্ষক | Read-only oversight | ALL | all PAGE + `audit.view` + REPORT, no ACTION |
+| `citizen` | নাগরিক | Citizen Portal users (implicit) | own records | citizen endpoints only (separate API namespace) |
+
+Admins create **custom roles** by copying a default role or starting empty, then ticking permissions in the matrix (rows = modules, columns = PAGE/ACTION/FIELD/REPORT, cells = checkboxes per code).
+
+## 5. Approval chains (data, editable in Settings → Policies)
+
+Default policy for `NEW` and `REGULARISE` (all zones):
+
+| Step | Name | Role | Mode | SLA (WD) | Gate |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Document & NID verification | reviewer | ANY_ONE | 5 | — |
+| 2 | Technical inspection | inspector | ANY_ONE | 10 | — |
+| 3 | Traffic countersign | traffic_countersigner | ANY_ONE | 7 | FITNESS_COUNTERSIGNED |
+| 4 | Final approval | approver | ANY_ONE (configurable ALL / MIN_N) | 5 | DOCS_VERIFIED |
+
+Other defaults: `TRANSFER` (reviewer → approver), `DUPLICATE_*` (officer), `CANCEL` (officer → approver), `DRIVER_CARD` (officer).
+
+Task actions: **Approve** · **Reject** (reason bn/en required; final step only, or any step if policy allows) · **Return for correction** (to applicant) · **Request clarification** (applicant answers; SLA paused) · **Escalate** (pick a user holding a role ranked higher — `admin`-configured order: operator < officer < reviewer < inspector < approver < admin; the task moves, is logged and notifies both) · **Reassign** (`approval.reassign`).
+
+Assignment: a task is assigned to a role (anyone in that role whose scope covers the application's zone may claim it) or to a named user. Claiming locks it for 2 hours.
+
+## 6. Enforcement in code
+
+```python
+class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
+    permission_map = {"list": "page.vehicles", "retrieve": "page.vehicles",
+                      "suspend": "registration.suspend"}
+    scope_field = "op_zone_id"          # how this model maps to a scope
+```
+
+- `HasPermission` reads `permission_map[action]`; missing entry = deny (fail closed).
+- `ScopedQuerySetMixin` filters by `scope_field` (or `scope_path` like `registration__op_zone_id`, `ward__op_zone_id`).
+- FIELD permissions are applied in serializers via `MaskedField(perm="person.view_full_nid")`; unmasking writes `VIEW_SENSITIVE` audit.
+- Tests: every viewset has a test for (no permission → 403), (permission, out-of-scope record → 404), (permission, in scope → 200).
+
+## 7. User administration rules
+
+- Create user: email (login + notifications), phone, full name bn/en, job role, designation, posting office, initial roles + scopes, temporary password (or emailed setup link). MFA enrolment forced at first login.
+- Reset password: temporary password + `UPDATE_PASSWORD` required action; audit.
+- Disable instead of delete. Disabling in Django disables in Keycloak and revokes sessions.
+- An admin cannot remove their own `admin` role or disable themselves.
+- Role changes take effect within 60 s (permission cache) and are audited.

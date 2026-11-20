@@ -1,0 +1,71 @@
+# DECISIONS.md — architecture decision records
+
+Add a new ADR when you change or make a decision that affects more than one module. Format: context → decision → consequences. Never edit an accepted ADR; supersede it.
+
+| ID | Title | Status |
+| --- | --- | --- |
+| ADR-001 | Stack and version pinning | Accepted |
+| ADR-002 | Modular monolith | Accepted |
+| ADR-003 | Keycloak authenticates, Django authorises | Accepted |
+| ADR-004 | Apps as namespaces instead of Postgres schemas | Accepted |
+| ADR-005 | Citizen login by mobile + SMS OTP in Keycloak | Superseded by ADR-013 |
+| ADR-006 | Regulated values in data, not code | Accepted |
+| ADR-007 | NID protection (encrypt + hash + last4) | Accepted |
+| ADR-008 | Adapters with mock defaults for all external systems | Accepted |
+| ADR-009 | Annual renewal cycle within 12-year registration | Accepted |
+| ADR-010 | "Operating now" = observed scans until GPS | Accepted |
+| ADR-011 | snake_case JSON and generated TS types | Accepted |
+| ADR-012 | Leaflet + OSM; self-hosted tiles for production | Accepted |
+| ADR-013 | Citizen login by email one-time code; mail sent through Gmail SMTP | Accepted |
+| ADR-014 | Audit write-failure policy | To be written in P1.1 |
+| ADR-015 | Calendar = default weekend rule + exception rows | To be written in P1.1 |
+| ADR-016 | Derived zone boundaries; sample geography policy | To be written in P1.3 |
+| ADR-017 | Versioned configuration (rules, fees, calendar) | To be written in P1.4 |
+| ADR-024 | AI runtime (Ollama, OpenAI-compatible API) and model tags | To be written in P8.2 |
+| ADR-025 | AI model and answer-mode decision from evaluation | To be written in P8.3 |
+| ADR-026 | GPS optional; Traccar as protocol gateway | To be written in P9.1 |
+| ADR-027 | GPS evidence is reviewable, never an automatic penalty | To be written in P9.2 |
+| ADR-028 | Inter-CC exchange: shared exchange hash + signed files before API; no EC/BRTA | To be written in P9.3 |
+
+---
+
+### ADR-001 Stack and version pinning
+**Context:** Team uses React, Django, PostgreSQL. **Decision:** Python 3.12, Django 5.2 LTS, DRF, GeoDjango, Celery + Redis, PostgreSQL 16 + PostGIS 3, Keycloak 26, React + TypeScript + Vite, Tailwind + shadcn/ui, TanStack Query/Table, React Hook Form + Zod, react-i18next, Leaflet, Apache ECharts, WeasyPrint, MinIO. Exact versions pinned in P0.1 (lockfiles) and listed here. **Consequences:** upgrades are deliberate ADR updates.
+
+_Pinned versions (fill in P0.1):_ Python …, Django …, DRF …, Celery …, PostgreSQL …, PostGIS …, Keycloak …, Node …, React …, Vite …
+
+### ADR-002 Modular monolith
+**Decision:** one Django project, apps per module with enforced import direction (ARCHITECTURE.md §2). **Why:** small team, demo timeline, transactional integrity across registration/payment. **Consequence:** module boundaries kept clean so `telematics` or `reports` can be split later.
+
+### ADR-003 Keycloak authenticates, Django authorises
+**Decision:** Keycloak handles SSO, MFA, passwords, OTP; Django holds roles, permissions, scopes. User administration happens in the Officer Portal, which calls the Keycloak Admin API. **Why:** custom roles with page/action/field permissions and zone scope are domain data and must be audited with it. **Consequence:** Keycloak realm roles are not used for app permissions.
+
+### ADR-004 Apps as namespaces instead of Postgres schemas
+**Decision:** default Django table names `<app>_<model>`; no multiple Postgres schemas. **Why:** Django's multi-schema support is awkward; app prefixes give the same grouping. 
+
+### ADR-005 Citizen login by mobile + SMS OTP in Keycloak — *Superseded by ADR-013 (20 Nov 2026)*
+**Decision:** citizen client uses a Keycloak authentication flow with phone-number username and an SMS OTP authenticator provider (community extension or a small custom SPI) whose SMS sender calls DSCC's SMS gateway; in dev the code goes to Mailpit/log. **Risk:** extension maintenance across Keycloak upgrades. **Fallback for the demo** if the provider is not ready: citizen login with email OTP or password + TOTP, same client, switchable without app changes.
+
+### ADR-006 Regulated values in data
+**Decision:** `core_regulatory_rule` + `finance_fee_type`, both effective-dated, each with a Gazette reference. **Why:** the Rules were amended three days after publication (S.R.O. 392); more changes are likely.
+
+### ADR-007 NID protection
+**Decision:** encrypt (AES-256-GCM, key from env/secret store), HMAC-SHA256 hash with pepper for equality search, keep last 4 digits; unmask by permission with audit. **Consequence:** no partial NID search beyond last 4; key rotation procedure in runbook.
+
+### ADR-008 Adapters with mock defaults
+**Decision:** `PaymentGateway`, `SmsSender`, `NidVerifier`, `InterCcRegistry` protocols; mock implementations are default outside production. **Why:** demo must run offline; credentials arrive late.
+
+### ADR-009 Annual cycle within 12-year registration
+**Context:** S.R.O. 392 made registration valid 12 years; Schedule II keeps an annual renewal fee; press reports describe yearly fitness check + renewal. **Decision:** one registration per vehicle for its life; 12 `compliance_annual_cycle` rows; cycle 1 covered by registration; cycles 2–12 need renewal fee + valid fitness. Eligibility requires no OVERDUE cycle.
+
+### ADR-010 "Operating now" definition
+**Decision:** until GPS exists, "operating now" = distinct vehicles observed by field/checkpoint scans in the last 2 hours (configurable), always labelled "observed". **Why:** a registration database cannot prove a vehicle is on the road.
+
+### ADR-011 API format
+**Decision:** snake_case JSON end to end; TS types generated from OpenAPI (`openapi-typescript`), no hand-written API types. 
+
+### ADR-012 Maps
+**Decision:** Leaflet with OpenStreetMap data. Public OSM tile servers are for development only (usage policy); production uses a self-hosted tile server or a commercial OSM tile provider configured by `VITE_MAP_TILE_URL`.
+
+### ADR-013 Citizen login by email one-time code; mail through Gmail SMTP
+**Context:** DSCC decided (20 Nov 2026) that one-time codes go by email, sent from Gmail, instead of SMS. **Decision:** citizens log in with their email address and a 6-digit code emailed by Keycloak (Keycloak has no built-in email OTP; use the Apache-2.0 community provider `io.github.mesutpiskin:keycloak-2fa-email-authenticator` from Maven Central, with Keycloak pinned to the version that provider build targets; fallback `for-keycloak/email-otp-authenticator`; a custom SPI only with approval — details in P0.4). Staff keep password + TOTP. Keycloak realm SMTP and Django email both send through `smtp.gmail.com:587` (STARTTLS) using a dedicated Gmail/Workspace account with 2-Step Verification and an app password, selected with `EMAIL_MODE=gmail`; dev uses Mailpit. **Consequences:** `iam_user.email` is required for citizens, phone optional; owners without email apply at a counter (assisted channel); Gmail daily sending caps make it a demo/pilot choice — revisit before go-live (P7.3). SMS stays as an optional notification adapter, not used for login.

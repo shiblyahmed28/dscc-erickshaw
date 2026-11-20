@@ -1,0 +1,158 @@
+# BUSINESS_RULES.md
+
+Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/2026 (1 Nov 2026). The Bangla text prevails. Every rule below names its source and the place it is implemented. Values marked **(config)** come from `core_regulatory_rule` or `finance_fee_type`; never hard-code them.
+
+## 1. Gazette → system map
+
+| Rule | Requirement | System behaviour | Where |
+| --- | --- | --- | --- |
+| 3 | Number of e-rickshaws set per zone with Government approval | `geo_op_zone.quota`; approval blocked when quota full (NULL quota = no limit) | `workflow.services.approve`, P3.5 |
+| 4(1) | Citizen, ≥ 18, not of unsound mind | Declaration checkbox; DOB → age ≥ `MIN_AGE` **(config, 18)** | Citizen form, P3.1 |
+| 4(2) | Schedule I form + fee + NID copy + 2 photos + fee receipt + fitness certificate | Required documents per application type | P3.1 |
+| 4(3) | Decide within 30 working days | `sla_due_on` = submitted + `DECISION_SLA_WD` **(30)** | `workflow.sla`, P3.2 |
+| 4(4) | Unique registration no. with QR + number plate (Schedule III) | Issuance service | P3.4 |
+| 4(5) as amended | Registration valid **12 years** | `valid_until` = valid_from + `REG_VALIDITY_YEARS` **(12)** − 1 day | P3.4 |
+| 4(6) | Written rejection reasons within 7 working days | Rejection requires reason bn/en; letter PDF; deadline `REJECTION_NOTICE_WD` **(7)** | P3.5 |
+| 4(7) | Appeal within 10 working days; decision final | Appeal window `APPEAL_WINDOW_WD` **(10)**; one appeal per decision | P3.5 |
+| 4(8) | Max 5 registrations per NID across all City Corporations | `MAX_REG_PER_NID` **(limit 5, mode WARN \| BLOCK)** incl. declared other-CC count | P3.5 |
+| 4(9) | No commercial operation in another City Corporation | Out-of-area scans flagged | P6.1 |
+| 4(10) | No operation without registration/renewal | Eligibility (§5) | P5.1 |
+| 4(11), Sch. IV | Fitness certificate per BUET standards, countersigned by Traffic Division | Gate FITNESS_COUNTERSIGNED | P3.3 |
+| 4(13) | Existing vehicles may be approved after modification | Application type REGULARISE | P3.1 |
+| 4(14) | Insurance in phases | Optional `insurance_policy_no`; can become mandatory via rule `INSURANCE_REQUIRED` **(false)** | P2.2 |
+| 5(2) | Economic life 12 years; then cancel registration and plate | `economic_life_end`; nightly job cancels | P4.1 |
+| 5(3) | Speedometer/odometer | Checklist item | P3.3 |
+| 6 | Defective/unregistered vehicles not on road | Defect inspection → fitness REVOKED → ineligible | P6.2 |
+| 7 | Prohibited roads, footpath, left lane, no phone, no illegal overtaking | `geo_restricted_road`; violation rules | P1.3, P6.2 |
+| 8 | 2 or 4 passengers; no goods; horn ≤ 40 dB; 15 km/h near schools etc. | capacity CHECK; checklist; slow areas; violations | P2.2, P3.3 |
+| 9 | Zone-based routes; vehicle may not operate in another zone; zone colour | op zone on registration; plate colour; OUT_OF_ZONE scans | P3.4, P6.1 |
+| 11 | Parking, approved charging points/garages | Garage, charging, parking registries; Blue Book includes garage/charging | P2.2, P3.4 |
+| 14–15 | Battery disposal | (later) battery dealer/recycler registry | backlog |
+| 18 | Accident reporting via police | Accident register | P6.3 |
+| 19 | Offences | `ops_violation_rule` seed | P6.2 |
+| Sch. II | Fees | `finance_fee_type` seed | P1.4 |
+| Sch. III | Plate: white letters on zone colour; `[CC name]-[area code]-[number]` | Plate service + PDF | P3.4 |
+
+## 2. Regulatory rule seed (`core_regulatory_rule`)
+
+| Code | Value | Source |
+| --- | --- | --- |
+| `MIN_AGE` | 18 | Rule 4(1), S.R.O. 392 |
+| `MIN_DRIVER_AGE` | 18 | DSCC policy (driver eligibility; not in the Gazette) |
+| `MAX_REG_PER_NID` | `{"limit": 5, "mode": "WARN"}` | Rule 4(8); mode = DSCC decision |
+| `REG_VALIDITY_YEARS` | 12 | Rule 4(5) as amended |
+| `ECONOMIC_LIFE_YEARS` | 12 | Rule 5(2) |
+| `FITNESS_VALIDITY_MONTHS` | 12 | DSCC practice (annual check) |
+| `DECISION_SLA_WD` | 30 | Rule 4(3) |
+| `REJECTION_NOTICE_WD` | 7 | Rule 4(6) |
+| `APPEAL_WINDOW_WD` | 10 | Rule 4(7) |
+| `MAX_SPEED_KMH` | 25 | Rule 2(d) |
+| `SLOW_AREA_SPEED_KMH` | 15 | Rule 8(4) |
+| `HORN_MAX_DB` | 40 | Rule 8(3) |
+| `RENEWAL_REMINDER_DAYS` | `[60, 30, 7]` | DSCC |
+| `RENEWAL_GRACE_DAYS` | 0 | DSCC decision pending |
+| `OBSERVED_WINDOW_HOURS` | 2 | KPI definition |
+| `ACTIVE_WINDOW_DAYS` | 7 | KPI definition |
+| `INSURANCE_REQUIRED` | false | Rule 4(14) |
+| `FITNESS_FEE_BEFORE_INSPECTION` | true | DSCC practice (P4.1) |
+| `REFUND_WINDOW_DAYS_AFTER_PAYMENT` | 30 | DSCC decision pending (P4.3) |
+| `REFUND_REQUIRES_TWO_PEOPLE` | true | internal control (P4.3) |
+| `REFUNDABLE_FEE_CODES` | `["REG_2P","REG_4P","RENEW_2P","RENEW_4P"]` | DSCC decision pending (P4.3) |
+| `NID_VERIFY_MODE` | `"manual"` | DSCC decision (optional EC check) |
+
+## 3. Fee seed (`finance_fee_type`, Schedule II)
+
+| Code | Amount (Tk) | When charged |
+| --- | --- | --- |
+| `FORM` | 100 | application form (DSCC) |
+| `REG_2P` / `REG_4P` | 8,000 / 10,000 | once, paid **with the application** (receipt required by Rule 4(2)(c)); refundable on rejection only by decision (P4.3) |
+| `RENEW_2P` / `RENEW_4P` | 4,000 / 5,000 | each year from the 1st anniversary (cycles 2–12) |
+| `FITNESS` | 1,000 | each inspection; paid before the inspection is completed when `FITNESS_FEE_BEFORE_INSPECTION` is on |
+| `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL` | DSCC decision | inactive until set |
+
+Registration and renewal fees are DSCC revenue (Sch. II note). Plate (QR) and Blue Book are free of charge.
+
+## 4. State machines
+
+### 4.1 Application
+```
+DRAFT ──submit (form fee paid or COUNTER)──► SUBMITTED ──first task opened──► IN_REVIEW
+IN_REVIEW ──return──► RETURNED ──resubmit──► IN_REVIEW
+IN_REVIEW ──all steps approved──► APPROVED ──issuance done──► ISSUED
+IN_REVIEW ──reject (reason bn/en)──► REJECTED ──appeal ≤ 10 WD──► APPEALED ──overturned──► IN_REVIEW
+                                                                  └─upheld──► REJECTED (final)
+DRAFT | SUBMITTED | RETURNED ──withdraw──► WITHDRAWN
+```
+AWAITING_PAYMENT sits between DRAFT and SUBMITTED for ONLINE applications when the form fee is unpaid. Every transition writes `workflow_application_event` and emits a notification event.
+
+### 4.2 Registration
+`ACTIVE ⇄ SUSPENDED` (enforcement action / lifted) · `ACTIVE|SUSPENDED → CANCELLED` (owner request, enforcement, economic life end) · `ACTIVE → EXPIRED` (valid_until passed — with 12-year validity this coincides with life end). History row on every change.
+
+### 4.3 Annual cycle
+`UPCOMING → OPEN` (60 days before anniversary; renewal invoice created) `→ COMPLIANT` (renewal paid AND valid fitness covering the period start) or `→ OVERDUE` (due date + grace passed). `WAIVED` by authorised officer with reason.
+
+### 4.4 Invoice / payment
+Invoice: `UNPAID → PARTIAL → PAID`; `UNPAID → CANCELLED`; `PAID → REFUNDED` (via refund decision).
+Payment: `INITIATED → PENDING → SUCCESS | FAILED | CANCELLED`; `SUCCESS → REVERSED` (bank chargeback). Only SUCCESS counts as revenue.
+
+### 4.5 Fitness certificate
+`PENDING_COUNTERSIGN → VALID → EXPIRED` (date) or `→ REVOKED` (defect found, enforcement).
+
+## 5. Legal eligibility to operate (single definition)
+
+A vehicle is **legally eligible** on date *d* when all are true:
+1. registration `status = ACTIVE` and `valid_from ≤ d ≤ valid_until` and `d ≤ economic_life_end`;
+2. a fitness certificate with `status = VALID` and `d ≤ valid_until`;
+3. no annual cycle in `OVERDUE`;
+4. no active suspension.
+
+Implemented once in `reports.selectors.eligibility` and the `rpt_vehicle_status` view; every screen and the AI assistant use it.
+
+## 6. Per-NID limit (Rule 4(8))
+
+```
+count = active registrations of this NID in DSCC
+      + approved-but-not-issued applications of this NID
+      + owner_profile.declared_regs_other_cc
+      + InterCcRegistry.count(nid_hash)          # mock = 0 until P9.2
+if count + 1 > limit:
+    mode WARN  → allow submission, add flag OVER_NID_LIMIT, notify approvers, show red banner on task
+    mode BLOCK → refuse submission with BusinessRuleError("NID_LIMIT_EXCEEDED")
+```
+Re-checked inside the approval transaction with `select_for_update` on the person row. A nightly job flags existing owners above the limit (`over_limit_flag`).
+
+## 7. Number plate (Schedule III)
+
+- Background: zone `colour_hex` (print: `colour_print_code`); text white.
+- Line 1: `ঢাকা দক্ষিণ` (CC name) · Line 2: `{area_code_bn}-{serial in Bangla digits, 4 places}` · Line 3: `ই-রিক্সা` · plus QR.
+- English rendering (`plate_no_en`) is for search/export only; the physical plate is Bangla as in the Gazette sample.
+- Serial is per area code, never reused.
+
+## 8. Questions the system must answer (KPI definitions)
+
+| # | Question | Definition |
+| --- | --- | --- |
+| Q1 | Registered under DSCC | registrations with status ACTIVE or SUSPENDED |
+| Q2 | Legally eligible now | §5 |
+| Q3 | Per zone and ward | zone = `registration.op_zone`; ward = primary garage ward (fallback: owner present ward) |
+| Q4 | Owner of each vehicle | current `fleet_vehicle_ownership` row |
+| Q5 | Vehicles per owner | count of Q1 grouped by current owner; flag > limit |
+| Q6 | Current driver(s) | open `fleet_driver_assignment` rows by shift |
+| Q7 | Expired/outstanding payments | cycles OVERDUE; arrears = Σ unpaid invoice balances |
+| Q8 | Expired fitness | registered vehicles without a VALID, unexpired certificate |
+| Q9 | Operating without authorised zone/route | scans (later GPS) with result OUT_OF_ZONE, or on restricted road, in period |
+| Q10 | Suspended or penalised | registrations SUSPENDED now; cases with actions in period |
+| Q11 | Revenue collected | Σ SUCCESS payments in period, by fee type, channel, zone; FY = Jul–Jun |
+| Q12 | Highest concentration | Q1 by zone and ward; scans per ward/route segment |
+| Q13 | Operating at a time | **Observed** = distinct registrations scanned in last `OBSERVED_WINDOW_HOURS`; **Active** = last `ACTIVE_WINDOW_DAYS`; **Tracked** = GPS ping < 5 min (P9). Always labelled with its source. |
+
+## 9. Other rules
+
+- One person = one `person_person` row (NID unique). Owner, driver and garage owner are roles on the same row.
+- Chassis and motor numbers are unique across all vehicles ever registered.
+- A driver may hold DAY on one vehicle and NIGHT on another, but not two of the same shift; FULL blocks both.
+- Ownership transfer: closes the old period, opens a new one, re-checks the new owner's NID limit, re-issues Blue Book; plate and registration number stay.
+- Zone change is not allowed in M1 (needs DSCC policy); modelled as cancel + new registration if ever required.
+- Refund on rejection: never automatic; a `finance_refund_decision` task goes to a user with `finance.refund_decide`.
+- Working days: Sunday–Thursday minus holidays in `core_working_day`.
+- Fiscal year: 1 July – 30 June.

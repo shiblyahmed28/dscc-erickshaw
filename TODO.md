@@ -1,0 +1,248 @@
+# TODO.md — build tracker
+
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
+
+**Current sub-phase:** P0.1
+**Milestone M1 (demo):** P0 → P5 + P6.1
+
+---
+
+## Phase 0 — Foundation
+
+### [ ] P0.1 Repository & Docker stack
+- [ ] Monorepo folders per `docs/PROJECT_STRUCTURE.md`
+- [ ] `docker-compose.yml`: postgres-postgis, redis, minio, keycloak (+ its own db), mailpit, backend, worker, beat, frontend, nginx
+- [ ] `.env.example`, `Makefile`, `.editorconfig`, `.gitignore`, pre-commit config
+- [ ] Health checks for every service
+- [ ] Version pins recorded in `docs/DECISIONS.md` ADR-001
+
+### [ ] P0.2 Backend skeleton
+- [ ] Django project `config/` with `settings/{base,dev,test,prod}.py`
+- [ ] Empty apps: core, iam, geo, person, fleet, compliance, workflow, finance, ops, notify, reports, citizen
+- [ ] DRF, drf-spectacular (`/api/docs/`), django-filter, CORS, Celery wiring
+- [ ] `/api/v1/health/` (db, redis, s3, keycloak reachability)
+- [ ] pytest-django, factory_boy, ruff, mypy configured
+
+### [ ] P0.3 Frontend shell
+- [ ] Vite + React + TS; entry points: officer, citizen, field, verify
+- [ ] Tailwind + shadcn/ui; theme tokens (DSCC/Light/Dark) + footer switch
+- [ ] react-i18next with `bn` default, `en`; Bangla digit/date/money formatter
+- [ ] Officer layout (sidebar, top bar, language switch), Citizen layout, 404/403 pages
+- [ ] Vitest + Testing Library, ESLint, Prettier, Playwright scaffold
+
+### [ ] P0.4 Keycloak & authentication
+- [ ] Realm `dscc` export in `infra/keycloak/realm-dscc.json` (clients: officer-portal, citizen-portal, field-app, backend-admin)
+- [ ] Staff: password policy + required TOTP; Citizen: email + one-time code (email OTP) flow — see ADR-013
+- [ ] Keycloak + Django send mail through Gmail SMTP (app password) when `EMAIL_MODE=gmail`; Mailpit in dev
+- [ ] Backend `KeycloakJWTAuthentication` (JWKS cache, audience, expiry) + user auto-link by `sub`
+- [ ] Frontend OIDC (Auth Code + PKCE), silent refresh, logout everywhere
+- [ ] Keycloak events → `iam_login_event`
+
+### [ ] P0.5 CI & quality gates
+- [ ] GitHub Actions: lint, type-check, backend tests (PostGIS service), frontend tests, build images
+- [ ] `make lint`, `make test` identical locally and in CI
+- [ ] Coverage report artefact; fail under thresholds in `docs/TESTING.md`
+
+---
+
+## Phase 1 — Core framework & masters
+
+### [ ] P1.1 Core framework
+- [ ] `BaseModel`, `MasterModel`, `BusinessRuleError`, error envelope
+- [ ] `core_regulatory_rule` + `rules.get(code, on=date)` with cache
+- [ ] `core_working_day` + `calendar.add_working_days()`; `seed_calendar`
+- [ ] `core_number_sequence` + `numbering.next()`
+- [ ] `core_file` + MinIO storage + upload endpoint (type/size/sha256)
+- [ ] Audit middleware + `audit.record()`; PII redaction; Audit log page; `FileUpload` component
+
+### [ ] P1.2 Identity & access (RBAC)
+- [ ] `iam_*` models (+ role rank); offices master (zone links in P1.3); `seed_permissions` from code registry; `seed_roles` (defaults in `docs/RBAC.md`)
+- [ ] User CRUD via Keycloak Admin API (create, disable, reset password, required actions)
+- [ ] Custom role builder + permission matrix UI (module × PAGE/ACTION/FIELD/REPORT)
+- [ ] Role assignment with scope (ALL/zone/ward/office) and validity dates
+- [ ] `HasPermission` DRF permission, `ScopedQuerySetMixin`, `/api/v1/me/` (permissions + scopes)
+- [ ] Frontend `<Can>`, route guards, menu built from permissions; login history page
+
+### [ ] P1.3 Geo masters
+- [ ] `geo_op_zone` (4 zones, colours, area codes, quota), `geo_admin_zone`, `geo_ward` (75)
+- [ ] Sample geography (`generate_sample_wards`, marked SAMPLE) + importers for official/OSM boundaries; admin UI for zone colour (contrast check)/quota and ward→zone mapping; zone boundary derived from wards
+- [ ] Routes, restricted roads, slow areas (CRUD + GeoJSON endpoints)
+- [ ] Office ↔ zone links; RBAC zone/ward scope validation; `BaseMap` + layers
+
+### [ ] P1.4 Rules, fees & calendar admin
+- [ ] `finance_fee_type` + `seed_fees` (Schedule II + form fee) + `get_fee()` lookup
+- [ ] Versioned changes (never edit an effective row); Settings hub; rules editor (schema-driven), fees, working calendar (+ CSV import)
+- [ ] Rule `MAX_REG_PER_NID` mode switch WARN/BLOCK
+
+---
+
+## Phase 2 — Registry
+
+### [ ] P2.1 Person registry
+- [ ] `person_person` with NID encryption/hash/mask (10/13/17 digits); owner & driver profiles; driver_no generation; `MIN_DRIVER_AGE` rule
+- [ ] Search (NID exact via hash, name trigram, mobile, owner_no, driver_no)
+- [ ] NID verification modes (off/manual/api-mock) via `NidVerifier`
+- [ ] Person documents upload
+
+### [ ] P2.2 Vehicles & garages
+- [ ] Manufacturers, approved models (capacity 2/4)
+- [ ] `fleet_vehicle` (+ photos, `op_zone_id` for scoping), ownership history with exclusion constraint; permissions `vehicle.manage`, `settings.fleet_masters_manage`
+- [ ] `geo_garage` (+ owner link), charging points, parking; vehicle↔garage assignment
+- [ ] Driver assignment (shifts, exclusion constraints)
+
+### [ ] P2.3 Assisted entry wizard (Officer "Add e-rickshaw")
+- [ ] Steps: owner (find or create by NID) → vehicle → garage → driver(s) → documents → review
+- [ ] Draft save/resume; duplicate chassis/motor/NID warnings inline
+- [ ] Introduces `workflow_application`, `_document`, `_event` models; creates a SUBMITTED COUNTER application (approval engine in P3.2)
+
+### [ ] P2.4 Profiles (360°)
+- [ ] E-rickshaw profile (all fields in `docs/UI_GUIDE.md` §6)
+- [ ] Owner profile (vehicles list, 5-limit meter, garages, drivers, dues)
+- [ ] Driver profile (family status, licence, vehicles, history)
+- [ ] Timeline component (ownership, assignment, inspections, payments, scans, status)
+- [ ] Frozen profile payload contracts; global quick search; driver ID card issue + PDF (`core.pdf` with Bangla fonts)
+
+---
+
+## Phase 3 — Applications & approval
+
+### [ ] P3.1 Citizen portal: apply & track
+- [ ] Citizen email-OTP login, profile from NID (safe linking), "My e-rickshaws"
+- [ ] Schedule I form (NEW, REGULARISE) reusing P2.3 services, document upload, declaration, form fee (mock pay until P4.2)
+- [ ] Application tracking timeline (citizen-safe); withdraw
+
+### [ ] P3.2 Approval engine
+- [ ] `core.events` dispatcher + event log
+- [ ] Policies & steps (ANY_ONE/ALL/MIN_N, parallel steps, gates), policy snapshot per application
+- [ ] Tasks inbox, claim, approve/reject/return/clarify, escalate to higher authority (rank), reassign; citizen clarification reply + resubmission
+- [ ] SLA timers (working days), amber/red, breach list
+- [ ] Policy editor UI; seed default chains (`docs/RBAC.md` §5)
+
+### [ ] P3.3 Fitness & inspection
+- [ ] Checklist versions + items; inspection form (tablet friendly), photo evidence
+- [ ] Certificate issue + Traffic countersign; certificate PDF
+- [ ] Gates INSPECTION_PASSED + FITNESS_COUNTERSIGNED added to default policies; defect notice + re-inspection
+
+### [ ] P3.4 Registration issuance
+- [ ] On final approval: registration_no, plate serial, plate_no_bn/en, dates (12y), ownership row, annual cycle 1
+- [ ] Signed QR token; plate artwork PDF (zone colour, white letters)
+- [ ] Blue Book PDF (vehicle, owner, zone, garage + charging details)
+- [ ] Annual cycle model + cycle 1; eligibility function; minimal public verify API; plate search
+
+### [ ] P3.5 Limits, rejection & appeals
+- [ ] Per-NID limit (WARN flag / BLOCK) incl. declared other-CC count; nightly over-limit scan
+- [ ] Zone quota check with row lock
+- [ ] Rejection letter (bn/en PDF) within 7 working days; refund decision task
+- [ ] Appeals (10 working days); TRANSFER, DUPLICATE, CANCEL application types
+
+### [ ] P3.6 Notifications
+- [ ] Notify subscriber on `core.events`, audiences, templates bn/en, event rules UI, in-app bell
+- [ ] Email via Gmail SMTP (Mailpit in dev) as the primary channel; SMS adapter kept optional (mock) via Celery; delivery log
+- [ ] Events wired for every application/payment/registration status change
+
+---
+
+## Phase 4 — Revenue
+
+### [ ] P4.1 Invoices & annual cycles
+- [ ] Invoice generation from fee table (application stage FORM+REG, fitness, renewal, transfer/duplicate); invoice PDF with amount in words; arrears; due dates
+- [ ] Annual cycle generator (beat), renewal invoices, OVERDUE marking, reminders (60/30/7 days); fitness expiry + economic-life jobs; `make simulate-days`
+
+### [ ] P4.2 Payment channels
+- [ ] `PaymentGateway` interface; Mock gateway (success/fail/timeout)
+- [ ] Adapters: bKash, Nagad, Rocket, SSLCommerz (sandbox config), Bank/Counter manual entry with slip
+- [ ] Idempotent callback/IPN handling, query-before-paid, poller, reversal; receipts PDF; replace all mock-pay paths
+
+### [ ] P4.3 Finance operations
+- [ ] Reconciliation upload & matching with channel presets; exception queue with maker/checker
+- [ ] Refund decisions (two-person); counter day closing; collections (day/month/FY, channel, fee type, zone) + exports
+
+---
+
+## Phase 5 — Insight (demo milestone)
+
+### [ ] P5.1 Status view & KPI layer
+- [ ] `ops_field_scan` model + `record_scan()` (UI/API in P6.1)
+- [ ] `rpt_vehicle_status` view (parity with Python eligibility), `rpt_kpi_daily` matview + refresh task
+- [ ] Selectors + endpoints answering Q1–Q13 (`docs/BUSINESS_RULES.md` §8), drill-downs, trends, map summary; caching; benchmark
+
+### [ ] P5.2 Admin dashboard
+- [ ] KPI tiles with drill-down lists; zone cards; revenue, channel, pipeline charts; inbox; alerts
+- [ ] Filters in URL (zone, ward, period, capacity); zone dashboards; activity feed; ECharts wrapper
+
+### [ ] P5.3 Map view
+- [ ] Leaflet + OSM; layers: zones, wards, garages, charging, parking, routes, restricted roads, slow areas
+- [ ] Per-zone badges (registered / eligible / operating now); heat + recent scans layers; garage clusters; plate search; click-through
+
+### [ ] P5.4 Reports
+- [ ] Report registry + catalogue; async PDF (Bangla) / XLSX / CSV exports with expiry; saved (shared to roles) & scheduled reports (email link)
+
+### [ ] P5.5 Demo data
+- [ ] `seed_demo`: ~1,500 owners (some at 5, a few above), ~2,000 vehicles, drivers, garages, applications in all states, payments, scans
+- [ ] Demo mode (`demo_tick` keeps operating-now live), presenter accounts, `demo-reset` / `demo-check`
+- [ ] `docs/demo/DEMO_SCRIPT.md` (bn/en) passes end to end
+
+---
+
+## Phase 6 — Field operations & enforcement
+
+### [ ] P6.1 Scan & verify (part of M1)
+- [ ] Public verify page (`/verify/<token>`): plate, zone colour, status, masked owner
+- [ ] Field PWA: camera QR scan + manual plate entry, result card, sighting with GPS, checkpoint mode, offline queue + offline signature check + zone snapshot
+- [ ] Hardened public verify API; scan log page; out-of-zone alerts; `make dev-https` (mkcert) for phone testing
+
+### [ ] P6.2 Enforcement
+- [ ] Violations (Rule 19 list + road/zone rules; penalties configurable, none in Gazette), evidence with hash + view log, confirmation, cases, actions (warning/fine/suspend/seize/release/revoke fitness/cancel)
+- [ ] Suspension with auto-reinstatement job; FINE invoices payable online; appeals with effect reversal; repeat offenders; citizen cases
+
+### [ ] P6.3 Complaints & accidents
+- [ ] Public complaint form with email code verification; routing (location → plate → HQ); SLA; public status page; convert to violation
+- [ ] Accident register (Rule 18) linked to vehicles/drivers/cases; dashboard cards; reports
+
+---
+
+## Phase 7 — Production readiness
+
+### [ ] P7.1 Security hardening
+- [ ] Endpoint permission/scope coverage test; blocking audits, Trivy, ZAP; CSP + headers; prod settings; `check_prod_safety`
+- [ ] DB roles + append-only grants; PII key rotation; log PII scan; optional ClamAV; retention jobs; privacy/terms + consent
+- [ ] Threat model + pentest guide; `docs/SECURITY.md` §9 ticked with evidence
+### [ ] P7.2 Performance
+- [ ] Perf dataset (50k vehicles, 5M scans); monthly partitions (audit, events, scans); index work; N+1 assertions
+- [ ] Gunicorn/Celery queues/PgBouncer; bundle budgets + Lighthouse CI; k6 baseline vs final results
+### [ ] P7.3 Deployment & operations
+- [ ] Prod/staging compose, prod images, secrets files, TLS (provided/Let's Encrypt), Keycloak prod mode
+- [ ] Encrypted backups + WAL archiving + restore drill; monitoring/alerts; GlitchTip; release pipeline, deploy/rollback; runbooks; sizing guide
+### [ ] P7.4 UAT, data migration, training & go-live
+- [ ] Import framework (templates, validation, preview, commit, rollback, provenance, plate reservation)
+- [ ] UAT plan + role scripts + sign-off; Bangla manuals + quick cards; in-app help; go-live + hypercare runbooks
+
+## Phase 8 — AI assistant (later)
+### [ ] P8.1 Tool catalogue & query understanding
+- [ ] 27 read-only tools over report selectors (scope + PII guards); bilingual normaliser + lexicon; router hints; answer templates; coverage against `docs/ai/eval/questions_v1.yaml`
+### [ ] P8.2 Local LLM runtime + Ask panel
+- [ ] Ollama (profile `ai`), OpenAI-compatible client, Qwen 2.5 small first; orchestrator with template/llm/hybrid modes and guardrails; Ask drawer with sources, streaming, feedback
+### [ ] P8.3 Evaluation & model choice
+- [ ] `ai_eval` on 200 bn+en questions (400 prompts), dev/test split, metrics; compare Qwen 2.5 sizes, then Qwen 3.5 9B if needed; ADR-025 decision; nightly regression
+
+## Phase 9 — Integrations (GPS optional; no EC/BRTA)
+### [ ] P9.1 GPS (optional, flag `GPS_ENABLED`): device registry, ingestion (HTTP + optional Traccar gateway), partitioned points, live cache, simulator, "tracked" KPI
+### [ ] P9.2 GPS (optional): geofence engine (out of zone, outside DSCC, restricted road, speeding), alerts, violation drafts (never auto-penalty), live map, track replay
+### [ ] P9.3 NID ownership summary on Owner profile + counter check screen (DSCC records, no EC); signed file exchange with DNCC (hash + count only), API behind flags; EC and BRTA stay disabled
+
+---
+
+## Follow-ups (found during work, not yet scheduled)
+
+- _none yet_
+
+## Open questions for DSCC
+
+- [ ] Final ward → zone mapping and the 4 official colours
+- [ ] Zone quotas (Rule 3)
+- [ ] Annual fitness: DSCC centre or partner workshops?
+- [ ] Fees for duplicate plate/Blue Book, transfer, late renewal
+- [ ] Refund policy (window, refundable fee codes)
+- [ ] Merchant accounts per channel; Rocket integration route (direct or via SSLCommerz)
+- [ ] Official copy of S.R.O. 392-Law/2026
+- [ ] Data retention periods; hostnames, TLS certificates, backup storage, production SMTP; existing offline registration records for import

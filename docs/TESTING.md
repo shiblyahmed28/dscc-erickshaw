@@ -1,0 +1,63 @@
+# TESTING.md — strategy and verification
+
+## 1. Layers
+
+| Layer | Tool | What | Minimum |
+| --- | --- | --- | --- |
+| Unit — services/selectors | pytest-django, factory_boy | every business rule, state transition, calculation | 90% line coverage of `services.py`, `selectors.py`, `engine.py`, `rules.py`, `calendar.py` |
+| API | DRF `APIClient` | permission (403), scope (404), happy path, validation errors, error envelope | one test per action per viewset |
+| Database | pytest with real PostGIS | exclusion constraints, partial uniques, views, concurrency (threads + `select_for_update`) | every constraint in DATABASE.md |
+| Frontend unit | Vitest + Testing Library | formatters, `Can`, forms (Zod), components | 70% of `src/shared` |
+| E2E | Playwright | critical journeys (below) | listed journeys green |
+| Load | k6 or Locust | dashboard + list endpoints | P7.2 targets |
+| Security | ZAP baseline, pip-audit, npm audit | | P7.1 |
+
+Overall backend coverage gate in CI: **80%**; frontend: **60%** (raised in P7).
+
+## 2. Rules for tests
+
+- Tests never hit real external services. Adapters default to mocks; Keycloak is mocked in unit/API tests (signed test JWTs with a local key), real in e2e.
+- No real personal data; factories generate synthetic Bangla/English names and valid-format fake NIDs.
+- Time-dependent logic uses `freezegun` / `time_machine` (renewals, SLA, life end).
+- Each business rule test must fail if the rule is removed (assert the refusal or flag, not just success).
+- Fixtures for regulated values come from the seed commands, not literals in tests.
+
+## 3. Critical E2E journeys
+
+| ID | Journey | From |
+| --- | --- | --- |
+| E1 | Staff login with TOTP; language + theme switch persist | P0.4 |
+| E2 | Admin creates custom role + user; user sees restricted menu | P1.2 |
+| E3 | Operator assisted entry → counter application | P2.3 |
+| E4 | Citizen email-OTP login → NEW application → submit | P3.1 |
+| E5 | Full approval chain → plate/QR/Blue Book issued | P3.4 |
+| E6 | 6th vehicle on one NID: WARN flag; BLOCK refusal | P3.5 |
+| E7 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
+| E8 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
+| E9 | Field scan: eligible / revoked / out of zone | P6.1 |
+
+## 4. Verification commands per sub-phase
+
+```bash
+make lint                       # ruff, mypy, eslint, tsc, prettier --check
+make test-be                    # pytest -q --cov
+make test-fe                    # vitest run --coverage
+make e2e                        # only for sub-phases that add/affect a journey
+docker compose exec backend python manage.py makemigrations --check --dry-run   # no missing migrations
+docker compose exec backend python manage.py migrate <app> <previous>  && make migrate   # reversibility
+docker compose exec backend python manage.py check --deploy --settings=config.settings.prod   # from P7.1
+make api-types && git diff --exit-code frontend/src/shared/api/schema.d.ts   # types up to date
+```
+
+## 5. Manual verification
+
+Each sub-phase in `docs/WORKPLAN.md` has a **Done when** check. The agent performs it (or describes exactly how the human performs it) and reports the result.
+
+## 6. Review checklist (reviewer agent / human)
+
+- [ ] Scope matches the sub-phase; no drive-by changes
+- [ ] Hard rules (AGENTS.md §5) respected — especially NID, scope, regulated values, transactions
+- [ ] Migrations readable, reversible, named
+- [ ] Tests meaningful (would fail without the code)
+- [ ] bn + en strings present; numbers formatted via helpers
+- [ ] Docs updated

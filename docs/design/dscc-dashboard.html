@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="bn" data-skin="dscc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSCC E-Rickshaw Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm government control room - clear numbers first, no decoration.
+   IDEA: the DSCC registration register on one screen, zone colours as the thread.
+   PICTURE: the four-zone map with live "operating now" badges.
+   COLOUR and TYPE: DSCC green field, white cards, one red accent for alerts; Hind Siliguri for Bangla and English.
+   LAYOUT: green sidebar, top bar with language switch, KPI row, map + zone cards, charts, inbox; theme switch in footer. */
+:root{color-scheme:light}
+html[data-skin=dscc]{--bg:#eef3f0;--surface:#fff;--ink:#10231b;--muted:#5a6b63;--brand:#006a4e;--brand2:#00553e;--side:#00553e;--side-ink:#e3f2ea;--side-active:#0b8a64;--top:#006a4e;--top-ink:#fff;--accent:#d62839;--line:#dbe4df;--soft:#e4efe9}
+html[data-skin=light]{--bg:#f6f7f8;--surface:#fff;--ink:#16191c;--muted:#636b73;--brand:#0b7a55;--brand2:#0b7a55;--side:#fff;--side-ink:#2c3338;--side-active:#e6f3ee;--top:#fff;--top-ink:#16191c;--accent:#c62334;--line:#e3e6ea;--soft:#f0f4f2}
+html[data-skin=dark]{color-scheme:dark;--bg:#0e1412;--surface:#16201c;--ink:#e5eee9;--muted:#9aaca3;--brand:#34b082;--brand2:#2a8f69;--side:#0a100e;--side-ink:#c9d8d0;--side-active:#1c3a2f;--top:#121b18;--top-ink:#e5eee9;--accent:#ff5a6a;--line:#25332d;--soft:#1b2823}
+:root{--good:#1a8f5a;--warn:#c98a00;--bad:var(--accent);--z1:#1f6fd1;--z2:#e09a00;--z3:#7b4bc4;--z4:#0f9a9a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:var(--side-ink);padding:18px 12px;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}
+.emb{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 0 0 3px var(--accent) inset}
+.emb b{color:#006a4e;font-size:12px;letter-spacing:.5px}
+.brand .t1{font-weight:700;line-height:1.2}.brand .t2{font-size:12.5px;opacity:.8}
+nav a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;font-size:14.5px;min-height:42px}
+nav a.on{background:var(--side-active);font-weight:600}
+nav a:hover{background:color-mix(in srgb,var(--side-active) 60%,transparent)}
+nav .grp{font-size:12px;opacity:.65;padding:14px 12px 4px}
+.pill{background:var(--accent);color:#fff;border-radius:10px;font-size:12px;padding:0 7px}
+header{background:var(--top);color:var(--top-ink);display:flex;align-items:center;gap:12px;padding:10px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;font-weight:600;flex:1}
+.seg{display:inline-flex;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;padding:6px 12px;cursor:pointer;min-height:36px}
+.seg button.on{background:color-mix(in srgb,currentColor 18%,transparent);font-weight:600}
+.user{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:600}
+main{padding:22px 24px 8px;display:grid;gap:18px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.bar h2{margin:0;font-size:clamp(22px,2.6vw,30px);line-height:1.1}
+.bar p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 10px;font-size:15.5px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card h3 small{font-weight:400;color:var(--muted);font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px}
+.kpi{cursor:pointer;text-align:left;transition:transform .15s}
+.kpi:hover{transform:translateY(-2px);border-color:var(--brand)}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font-size:clamp(24px,2.4vw,30px);font-weight:700;line-height:1.15;margin:2px 0}
+.kpi .d{font-size:12.5px}
+.kpi.hero{background:var(--brand);color:#fff;border-color:var(--brand)}
+.kpi.hero .l,.kpi.hero .d{color:#e2f4ec}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.g2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.map{position:relative;aspect-ratio:600/400;border-radius:10px;overflow:hidden;background:var(--soft)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.zone{cursor:pointer;transition:opacity .2s}
+.zone:hover{opacity:.85}
+.layers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px}
+.layers label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:4px 10px;cursor:pointer}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.zlist{display:grid;gap:10px}
+.zc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.zc.on{outline:2px solid var(--brand)}
+.sw{width:30px;height:30px;border-radius:7px;color:#fff;display:grid;place-items:center;font-weight:700;grid-row:span 2}
+.zc .n{font-weight:600}.zc .m{font-size:12.5px;color:var(--muted);grid-column:2/4}
+.zc .r{font-weight:700;text-align:right}
+.meter{grid-column:1/4;height:7px;border-radius:5px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%}
+.cols{display:flex;align-items:end;gap:4px;height:170px;padding-top:8px;border-bottom:1px solid var(--line)}
+.cols div{flex:1;background:var(--brand);border-radius:4px 4px 0 0;position:relative;min-width:6px}
+.cols div:hover{background:var(--accent)}
+.cols div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);font-size:12px;padding:2px 6px;border-radius:4px;white-space:nowrap;margin-bottom:4px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.rows{display:grid;gap:9px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:13.5px}
+.row .b{height:16px;background:var(--soft);border-radius:4px;overflow:hidden}
+.row .b i{display:block;height:100%;background:var(--brand2)}
+.row .x{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:500;font-size:12.5px}
+.chip{display:inline-block;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.wa{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.ba{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.plate{display:inline-block;color:#fff;border-radius:5px;padding:1px 8px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.feed{display:grid;gap:10px;font-size:13.5px}
+.feed div{display:grid;grid-template-columns:52px 1fr;gap:8px}
+.feed time{color:var(--muted);font-size:12.5px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:34px;font-size:13px}
+.btn.ghost{background:none;color:var(--brand);border:1px solid var(--brand)}
+footer{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:16px 24px 22px;color:var(--muted);font-size:13px}
+footer .seg{color:var(--ink)}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 30px #0003;transform:translateX(105%);transition:transform .25s;z-index:20;padding:20px;overflow:auto}
+.drawer.open{transform:none}
+.drawer h3{margin:0 0 4px;font-size:18px}
+.x-close{float:right;background:none;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sample{font-size:12.5px;color:var(--muted)}
+@media(max-width:1100px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto}nav{display:flex;overflow-x:auto;gap:4px}nav .grp{display:none}nav a{flex:none}header{flex-wrap:wrap;padding:10px 16px}main{padding:16px}.user span{display:none}}
+@media(max-width:600px){.row{grid-template-columns:84px minmax(0,1fr) 70px}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="emb" aria-hidden="true"><b>DSCC</b></div><div><div class="t1" data-i="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন</div><div class="t2" data-i="sys">ই-রিকশা ব্যবস্থাপনা</div></div></div>
+  <nav>
+    <a href="#" class="on" data-i="n_dash">ড্যাশবোর্ড</a>
+    <a href="#" data-i="n_map">ম্যাপ ভিউ</a>
+    <div class="grp" data-i="g_reg">নিবন্ধন</div>
+    <a href="#"><span data-i="n_app">আবেদনসমূহ</span><span class="pill" data-n="128">128</span></a>
+    <a href="#" data-i="n_er">ই-রিকশা প্রোফাইল</a>
+    <a href="#" data-i="n_own">মালিক প্রোফাইল</a>
+    <a href="#" data-i="n_drv">চালক প্রোফাইল</a>
+    <a href="#" data-i="n_gar">গ্যারেজ ও চার্জিং</a>
+    <div class="grp" data-i="g_ops">রাজস্ব ও মাঠ</div>
+    <a href="#" data-i="n_pay">ফি ও রাজস্ব</a>
+    <a href="#" data-i="n_fit">ফিটনেস পরিদর্শন</a>
+    <a href="#" data-i="n_enf">মাঠ যাচাই ও আইন প্রয়োগ</a>
+    <a href="#" data-i="n_rep">রিপোর্ট</a>
+    <div class="grp" data-i="g_adm">প্রশাসন</div>
+    <a href="#" data-i="n_usr">ব্যবহারকারী ও রোল</a>
+    <a href="#" data-i="n_set">সেটিংস ও নিয়ম</a>
+  </nav>
+</aside>
+<div>
+<header>
+  <h1 data-i="portal">অফিসার পোর্টাল</h1>
+  <div class="seg" role="group" aria-label="Language"><button id="lbn" class="on">বাং</button><button id="len">EN</button></div>
+  <div class="user"><div class="av">র</div><span data-i="who">রফিকুল ইসলাম · অনুমোদনকারী</span></div>
+</header>
+<main>
+  <div class="bar">
+    <div><h2 data-i="title">নিবন্ধিত ই-রিকশার ৯৪% চলাচলের আইনগত যোগ্য</h2><p data-i="sub">নিবন্ধন শুরু ৩ নভেম্বর ২০২৬ · হালনাগাদ আজ ১০:৩০</p></div>
+    <div class="filters">
+      <select id="fz" aria-label="Zone"></select>
+      <select id="fp" aria-label="Period"></select>
+    </div>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="g2">
+    <div class="card">
+      <h3><span data-i="mapT">অঞ্চলভিত্তিক মানচিত্র — এখন চলমান (পর্যবেক্ষিত)</span><small data-i="mapS">অঞ্চলে ক্লিক করে ফিল্টার করুন</small></h3>
+      <div class="map"><svg id="map" viewBox="0 0 600 400" role="img" aria-label="DSCC four-zone map"></svg></div>
+      <div class="layers">
+        <label><input type="checkbox" id="lg" checked><span data-i="lyG">গ্যারেজ</span></label>
+        <label><input type="checkbox" id="lr" checked><span data-i="lyR">অনুমোদিত রুট</span></label>
+        <label><input type="checkbox" id="lx" checked><span data-i="lyX">নিষিদ্ধ সড়ক</span></label>
+        <label><input type="checkbox" id="lw"><span data-i="lyW">ওয়ার্ড সীমানা</span></label>
+      </div>
+      <p class="note" data-i="mapN">নকশা-মানচিত্র। প্রকৃত সিস্টেমে Leaflet ও OpenStreetMap-এ ৭৫টি ওয়ার্ডের প্রকৃত সীমানা দেখানো হবে।</p>
+    </div>
+    <div class="card">
+      <h3><span data-i="zT">অঞ্চল: নিবন্ধিত বনাম কোটা</span><small data-i="zS">রং ও কোটা নমুনা</small></h3>
+      <div class="zlist" id="zlist"></div>
+    </div>
+  </section>
+
+  <section class="g3">
+    <div class="card"><h3><span data-i="cT">দৈনিক রাজস্ব আদায়</span><small id="cS"></small></h3><div class="cols" id="cols"></div><div class="axis"><span id="a1"></span><span id="a2"></span></div></div>
+    <div class="card"><h3><span data-i="chT">পেমেন্ট চ্যানেল অনুযায়ী আদায়</span></h3><div class="rows" id="chan"></div></div>
+    <div class="card"><h3><span data-i="fT">আবেদন প্রক্রিয়ার ধাপ</span></h3><div class="rows" id="funnel"></div></div>
+  </section>
+
+  <section class="g2">
+    <div class="card">
+      <h3><span data-i="iT">আমার অনুমোদনের অপেক্ষায়</span><small data-i="iS">৩০ কার্যদিবসের সময়সীমা</small></h3>
+      <table><thead><tr><th data-i="th1">আবেদন নং</th><th data-i="th2">মালিক</th><th class="hide-s" data-i="th3">অঞ্চল</th><th data-i="th4">সময়সীমা</th><th></th></tr></thead><tbody id="inbox"></tbody></table>
+    </div>
+    <div class="card">
+      <h3><span data-i="aT">সতর্কতা ও সাম্প্রতিক কার্যক্রম</span></h3>
+      <div class="feed" id="feed"></div>
+    </div>
+  </section>
+  <p class="sample" data-i="samp">নমুনা তথ্য — ডেমো উপস্থাপনার জন্য তৈরি।</p>
+</main>
+<footer>
+  <span data-i="foot">© ঢাকা দক্ষিণ সিটি কর্পোরেশন · ই-রিকশা ব্যবস্থাপনা সিস্টেম v0.1 (ডেমো)</span>
+  <span style="display:flex;gap:8px;align-items:center"><span data-i="thL">থিম</span>
+  <span class="seg" role="group" aria-label="Theme"><button data-skin="dscc" class="on" data-i="th_d">ডিএসসিসি</button><button data-skin="light" data-i="th_l">লাইট</button><button data-skin="dark" data-i="th_k">ডার্ক</button></span></span>
+</footer>
+</div>
+</div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dT"><button class="x-close" id="dx" data-i="close">বন্ধ</button><h3 id="dT"></h3><p class="sample" id="dS"></p><table><thead><tr><th data-i="d1">নিবন্ধন নং</th><th data-i="d2">মালিক</th><th class="hide-s" data-i="d3">চালক</th><th data-i="d4">অবস্থা</th></tr></thead><tbody id="dB"></tbody></table></div>
+
+<script>
+{
+const T={title:["",""],org:["ঢাকা দক্ষিণ সিটি কর্পোরেশন","Dhaka South City Corporation"],sys:["ই-রিকশা ব্যবস্থাপনা","E-Rickshaw Management"],n_dash:["ড্যাশবোর্ড","Dashboard"],n_map:["ম্যাপ ভিউ","Map view"],g_reg:["নিবন্ধন","Registration"],n_app:["আবেদনসমূহ","Applications"],n_er:["ই-রিকশা প্রোফাইল","E-rickshaw profiles"],n_own:["মালিক প্রোফাইল","Owner profiles"],n_drv:["চালক প্রোফাইল","Driver profiles"],n_gar:["গ্যারেজ ও চার্জিং","Garages & charging"],g_ops:["রাজস্ব ও মাঠ","Revenue & field"],n_pay:["ফি ও রাজস্ব","Fees & revenue"],n_fit:["ফিটনেস পরিদর্শন","Fitness inspection"],n_enf:["মাঠ যাচাই ও আইন প্রয়োগ","Field & enforcement"],n_rep:["রিপোর্ট","Reports"],g_adm:["প্রশাসন","Administration"],n_usr:["ব্যবহারকারী ও রোল","Users & roles"],n_set:["সেটিংস ও নিয়ম","Settings & rules"],portal:["অফিসার পোর্টাল","Officer Portal"],who:["রফিকুল ইসলাম · অনুমোদনকারী","Rafiqul Islam · Approver"],sub:["নিবন্ধন শুরু ৩ নভেম্বর ২০২৬ · হালনাগাদ আজ ১০:৩০","Registration opened 3 Nov 2026 · updated today 10:30"],mapT:["অঞ্চলভিত্তিক মানচিত্র — এখন চলমান (পর্যবেক্ষিত)","Zone map — operating now (observed)"],mapS:["অঞ্চলে ক্লিক করে ফিল্টার করুন","Click a zone to filter"],lyG:["গ্যারেজ","Garages"],lyR:["অনুমোদিত রুট","Approved routes"],lyX:["নিষিদ্ধ সড়ক","Restricted roads"],lyW:["ওয়ার্ড সীমানা","Ward boundaries"],mapN:["নকশা-মানচিত্র। প্রকৃত সিস্টেমে Leaflet ও OpenStreetMap-এ ৭৫টি ওয়ার্ডের প্রকৃত সীমানা দেখানো হবে।","Schematic map. The real system draws actual ward boundaries for all 75 wards on Leaflet + OpenStreetMap."],zT:["অঞ্চল: নিবন্ধিত বনাম কোটা","Zones: registered vs quota"],zS:["রং ও কোটা নমুনা","colours and quotas are samples"],cT:["দৈনিক রাজস্ব আদায়","Daily revenue collected"],chT:["পেমেন্ট চ্যানেল অনুযায়ী আদায়","Collection by payment channel"],fT:["আবেদন প্রক্রিয়ার ধাপ","Application pipeline"],iT:["আমার অনুমোদনের অপেক্ষায়","Waiting for my approval"],iS:["৩০ কার্যদিবসের সময়সীমা","30 working-day limit"],th1:["আবেদন নং","Application no."],th2:["মালিক","Owner"],th3:["অঞ্চল","Zone"],th4:["সময়সীমা","Deadline"],aT:["সতর্কতা ও সাম্প্রতিক কার্যক্রম","Alerts and recent activity"],samp:["নমুনা তথ্য — ডেমো উপস্থাপনার জন্য তৈরি।","Sample data, made up for the demo."],foot:["© ঢাকা দক্ষিণ সিটি কর্পোরেশন · ই-রিকশা ব্যবস্থাপনা সিস্টেম v0.1 (ডেমো)","© Dhaka South City Corporation · E-Rickshaw Management System v0.1 (demo)"],thL:["থিম","Theme"],th_d:["ডিএসসিসি","DSCC"],th_l:["লাইট","Light"],th_k:["ডার্ক","Dark"],close:["বন্ধ","Close"],d1:["নিবন্ধন নং","Registration no."],d2:["মালিক","Owner"],d3:["চালক","Driver"],d4:["অবস্থা","Status"]};
+let L=0,Z="all",P="launch";
+const bn=s=>String(s).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const N=n=>{const s=Math.round(n).toLocaleString("en-IN");return L?s:bn(s)};
+const tk=n=>{const v=n>=1e7?(n/1e7).toFixed(2)+(L?" cr":" কোটি"):n>=1e5?(n/1e5).toFixed(1)+(L?" lakh":" লাখ"):Math.round(n).toLocaleString("en-IN");return "৳ "+(L?v:bn(v))};
+const t=k=>T[k][L];
+const zones=[
+ {id:"z1",c:"var(--z1)",code:["ক","K"],name:["অঞ্চল-ক (পশ্চিম)","Zone K (West)"],area:["লালবাগ, হাজারীবাগ, কামরাঙ্গীরচর","Lalbagh, Hazaribagh, Kamrangirchar"],apps:2140,reg:742,elig:701,obs:438,quota:3500,rev:9260000,sus:2,pts:"40,70 190,40 230,150 205,300 120,345 55,300 30,190",lx:120,ly:200},
+ {id:"z2",c:"var(--z2)",code:["খ","Kh"],name:["অঞ্চল-খ (কেন্দ্রীয়)","Zone Kh (Central)"],area:["রমনা, পল্টন, মতিঝিল, ধানমন্ডি","Ramna, Paltan, Motijheel, Dhanmondi"],apps:1876,reg:655,elig:618,obs:392,quota:3000,rev:8110000,sus:3,pts:"190,40 345,30 365,165 230,150",lx:280,ly:100},
+ {id:"z3",c:"var(--z3)",code:["গ","G"],name:["অঞ্চল-গ (পূর্ব)","Zone G (East)"],area:["খিলগাঁও, মুগদা, সবুজবাগ, বাসাবো","Khilgaon, Mugda, Sabujbagh, Basabo"],apps:2412,reg:811,elig:760,obs:507,quota:4000,rev:10050000,sus:1,pts:"345,30 560,55 575,190 365,165",lx:465,ly:115},
+ {id:"z4",c:"var(--z4)",code:["ঘ","Gh"],name:["অঞ্চল-ঘ (দক্ষিণ-পূর্ব)","Zone Gh (South-east)"],area:["যাত্রাবাড়ী, ডেমরা, কদমতলী, শ্যামপুর","Jatrabari, Demra, Kadamtali, Shyampur"],apps:1530,reg:498,elig:470,obs:281,quota:2500,rev:6190000,sus:3,pts:"230,150 365,165 575,190 540,330 400,370 205,300",lx:390,ly:265}];
+const daily=[11.2,18.4,22.1,26.8,24.0,9.6,7.1,25.3,27.9,24.6,21.8,23.3,10.4,8.2,24.1,26.4,25.2];
+const dsum=daily.reduce((a,b)=>a+b,0);
+const PER={today:{f:daily.at(-1)/dsum,o:1},week:{f:daily.slice(-7).reduce((a,b)=>a+b,0)/dsum,o:1},launch:{f:1,o:1}};
+const sel=()=>Z==="all"?zones:zones.filter(z=>z.id===Z);
+const sum=k=>sel().reduce((a,z)=>a+z[k],0);
+function filters(){
+  fz.innerHTML=`<option value="all">${L?"All zones":"সকল অঞ্চল"}</option>`+zones.map(z=>`<option value="${z.id}">${z.name[L]}</option>`).join("");fz.value=Z;
+  fp.innerHTML=[["today","আজ","Today"],["week","গত ৭ দিন","Last 7 days"],["launch","শুরু থেকে (৩ নভেম্বর)","Since launch (3 Nov)"]].map(p=>`<option value="${p[0]}">${p[L+1]}</option>`).join("");fp.value=P;
+}
+function kpis(){
+  const f=PER[P].f,reg=sum("reg"),el=sum("elig");
+  const k=[
+   ["reg",L?"Registered":"নিবন্ধিত",N(reg),L?`${N(sum("apps"))} applications received`:`${N(sum("apps"))}টি আবেদন জমা`,"",1],
+   ["elig",L?"Legally eligible":"চলাচলের আইনগত যোগ্য",N(el),(L?"":"")+N(el/reg*100)+(L?"% of registered":"% নিবন্ধিতের"),"up"],
+   ["obs",L?"Operating now (observed, 2 h)":"এখন চলমান (পর্যবেক্ষিত, ২ ঘণ্টা)",N(sum("obs")),L?"QR scans + checkpoints":"কিউআর স্ক্যান + চেকপয়েন্ট",""],
+   ["rev",L?"Revenue collected":"রাজস্ব আদায়",tk(sum("rev")*f),fp.options[fp.selectedIndex].text,"up"],
+   ["pend",L?"Applications in review":"যাচাইধীন আবেদন",N(Math.round(sum("apps")*.31)),L?"14 past 30-day limit":"১৪টি ৩০ দিনের সীমা অতিক্রান্ত","dn"],
+   ["nid",L?"Owners above 5 vehicles":"৫টির বেশি গাড়ির মালিক",N(Z==="all"?4:Z==="z3"?2:1),L?"Flagged, rule mode: WARN":"চিহ্নিত, নিয়ম মোড: সতর্কতা","dn"],
+   ["sus",L?"Suspended / penalised":"স্থগিত / জরিমানাকৃত",N(sum("sus")),L?"146 offences recorded":"১৪৬টি অপরাধ রেকর্ড","dn"]];
+  kpisEl.innerHTML=k.map(x=>`<button class="card kpi ${x[5]?"hero":""}" data-k="${x[0]}"><div class="l">${x[1]}</div><div class="v">${x[2]}</div><div class="d ${x[5]?"":x[4]}">${x[3]}</div></button>`).join("");
+}
+function map(){
+  const g=lg.checked,r=lr.checked,x=lx.checked,w=lw.checked;
+  let s=`<path d="M0,370 C120,380 170,340 260,365 C340,390 420,395 600,372 L600,400 L0,400Z" fill="#7fb6d9" opacity=".55"/><text x="70" y="392" font-size="12" fill="#2b5e7d">${L?"Buriganga River":"বুড়িগঙ্গা নদী"}</text>`;
+  s+=zones.map(z=>`<g class="zone" data-z="${z.id}"><polygon points="${z.pts}" fill="${z.c}" fill-opacity="${Z==="all"||Z===z.id?.32:.1}" stroke="${z.c}" stroke-width="${Z===z.id?3.5:2}"/></g>`).join("");
+  if(w)s+=`<g stroke="currentColor" stroke-opacity=".25" fill="none" stroke-dasharray="3 4"><path d="M110,60 120,330M60,150 220,160M260,40 280,155M420,40 430,175M500,50 505,185M300,160 300,330M450,180 470,345"/></g>`;
+  if(r)s+=`<g fill="none" stroke-width="3" stroke-linecap="round"><path d="M70,120 130,170 150,260 110,320" stroke="var(--z1)"/><path d="M210,70 270,90 330,130" stroke="var(--z2)"/><path d="M370,70 440,100 520,120 545,170" stroke="var(--z3)"/><path d="M260,200 340,230 430,250 500,300" stroke="var(--z4)"/></g>`;
+  if(x)s+=`<path d="M240,155 330,215 420,300 470,385" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="9 6"/><text x="588" y="352" text-anchor="end" font-size="11.5" fill="var(--accent)" font-weight="600">${L?"Flyover / highway (no e-rickshaw)":"ফ্লাইওভার/মহাসড়ক (নিষিদ্ধ)"}</text>`;
+  if(g)s+=[[90,110],[150,210],[80,260],[170,300],[230,80],[300,110],[260,60],[400,80],[480,140],[530,90],[300,250],[380,300],[470,240],[260,280],[150,150],[430,130]].map(p=>`<g><circle cx="${p[0]}" cy="${p[1]}" r="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]}" r="2" fill="var(--ink)"/></g>`).join("");
+  s+=zones.map(z=>`<g class="zone" data-z="${z.id}"><rect x="${z.lx-58}" y="${z.ly-24}" width="116" height="48" rx="8" fill="var(--surface)" stroke="${z.c}" stroke-width="2"/><text x="${z.lx}" y="${z.ly-5}" text-anchor="middle" font-size="12" fill="var(--muted)">${L?"Zone "+z.code[1]:"অঞ্চল-"+z.code[0]}</text><text x="${z.lx}" y="${z.ly+15}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${N(z.obs)} ${L?"running":"চলমান"}</text></g>`).join("");
+  mapEl.innerHTML=s;
+}
+function zl(){
+  zlist.innerHTML=zones.map(z=>`<div class="zc ${Z===z.id?"on":""}" data-z="${z.id}" tabindex="0"><div class="sw" style="background:${z.c}">${z.code[L]}</div><div class="n">${z.name[L]}</div><div class="r">${N(z.reg)} / ${N(z.quota)}</div><div class="m">${z.area[L]} · ${L?"eligible":"যোগ্য"} ${N(z.elig)} · ${tk(z.rev*PER[P].f)}</div><div class="meter"><i style="width:${z.reg/z.quota*100}%;background:${z.c}"></i></div></div>`).join("");
+}
+function charts(){
+  const sh=Z==="all"?1:sum("rev")/zones.reduce((a,z)=>a+z.rev,0),mx=Math.max(...daily);
+  cols.innerHTML=daily.map((v,i)=>`<div style="height:${v/mx*100}%;${(P==="today"&&i<16)||(P==="week"&&i<10)?"opacity:.3":""}" data-t="${N(i+3)} ${L?"Nov":"নভে"}: ${tk(v*1e5*sh*(33.61/dsum))}"></div>`).join("");
+  a1.textContent=L?"3 Nov":"৩ নভে";a2.textContent=L?"19 Nov":"১৯ নভে";cS.textContent=L?"weekends and holidays dip":"ছুটির দিনে কম";
+  const tot=sum("rev")*PER[P].f,ch=[["bKash",.34],["Nagad",.21],["Rocket",.06],["SSLCommerz",.11],[L?"Bank":"ব্যাংক",.16],[L?"Counter":"কাউন্টার",.12]];
+  chan.innerHTML=ch.map(c=>`<div class="row"><span>${c[0]}</span><span class="b"><i style="width:${c[1]/.34*100}%"></i></span><span class="x">${tk(tot*c[1])}</span></div>`).join("");
+  const a=sum("apps"),fu=[[L?"Submitted":"জমা",1],[L?"Documents verified":"কাগজ যাচাই",.78],[L?"Inspection passed":"পরিদর্শন উত্তীর্ণ",.55],[L?"Traffic countersigned":"ট্রাফিক প্রতিস্বাক্ষর",.44],[L?"Registered":"নিবন্ধিত",sum("reg")/a]];
+  funnel.innerHTML=fu.map(f=>`<div class="row"><span>${f[0]}</span><span class="b"><i style="width:${f[1]*100}%;background:var(--brand)"></i></span><span class="x">${N(a*f[1])}</span></div>`).join("");
+}
+const owners=[["মো. আব্দুল করিম","Md. Abdul Karim"],["রহিমা বেগম","Rahima Begum"],["মো. সেলিম মিয়া","Md. Selim Mia"],["জসিম উদ্দিন","Jashim Uddin"],["নাসির আহমেদ","Nasir Ahmed"],["শাহানা পারভীন","Shahana Parvin"],["মো. হানিফ","Md. Hanif"],["আলমগীর হোসেন","Alamgir Hossain"]];
+function inbox(){
+  const rows=[["APP-2026-004812",0,"z3",3,"ba"],["APP-2026-004790",1,"z1",6,"wa"],["APP-2026-004755",2,"z4",12,"ok"],["APP-2026-004731",3,"z2",18,"ok"],["APP-2026-004702",4,"z3",21,"ok"]].filter(r=>Z==="all"||r[2]===Z);
+  inboxEl.innerHTML=rows.map(r=>{const z=zones.find(q=>q.id===r[2]);return `<tr><td>${L?r[0]:bn(r[0])}</td><td>${owners[r[1]][L]}</td><td class="hide-s"><span class="plate" style="background:${z.c}">${z.code[L]}</span></td><td><span class="chip ${r[4]}">${N(r[3])} ${L?"days left":"দিন বাকি"}</span></td><td><button class="btn">${L?"Review":"দেখুন"}</button></td></tr>`}).join("")||`<tr><td colspan="5">${L?"Nothing pending in this zone":"এই অঞ্চলে কিছু অপেক্ষমাণ নেই"}</td></tr>`;
+  const fd=L?[["10:24","Owner NID ••••4417 applied for a 6th e-rickshaw: flagged (rule: WARN)"],["10:11","Field scan in Zone Gh: plate of Zone G vehicle seen outside its zone"],["09:52","bKash payment ৳ 11,000 received for APP-2026-004812"],["09:40","42 registrations issued yesterday; Blue Books ready to print"],["09:05","Reconciliation for 18 Nov: Nagad 2 unmatched transactions"]]:[["১০:২৪","এনআইডি ••••৪৪১৭: ৬ষ্ঠ ই-রিকশার আবেদন — চিহ্নিত (নিয়ম: সতর্কতা)"],["১০:১১","অঞ্চল-ঘ এ মাঠ স্ক্যান: অঞ্চল-গ এর গাড়ি নিজ অঞ্চলের বাইরে"],["০৯:৫২","APP-২০২৬-০০৪৮১২ এর জন্য বিকাশে ৳ ১১,০০০ প্রাপ্ত"],["০৯:৪০","গতকাল ৪২টি নিবন্ধন সম্পন্ন; ব্লু-বুক মুদ্রণের জন্য প্রস্তুত"],["০৯:০৫","১৮ নভেম্বরের সমন্বয়: নগদে ২টি লেনদেন মেলেনি"]];
+  feed.innerHTML=fd.map((f,i)=>`<div><time>${f[0]}</time><span>${i<2?`<span class="chip ba">${L?"Alert":"সতর্কতা"}</span> `:""}${f[1]}</span></div>`).join("");
+}
+function drawer(k){
+  const lab=[...kpisEl.querySelectorAll(".kpi")].find(b=>b.dataset.k===k).querySelector(".l").textContent;
+  dT.textContent=lab;dS.textContent=(L?"Showing 8 of the filtered list · ":"ফিল্টার করা তালিকার ৮টি দেখানো হচ্ছে · ")+t("samp");
+  const st=k==="sus"?["ba",L?"Suspended":"স্থগিত"]:k==="pend"?["wa",L?"In review":"যাচাইধীন"]:["ok",L?"Eligible":"যোগ্য"];
+  dB.innerHTML=owners.map((o,i)=>{const z=sel()[i%sel().length];const p=(L?"Dhaka South-"+z.code[1]+"-":"ঢাকা দক্ষিণ-"+z.code[0]+"-")+(L?String(118+i*37).padStart(4,"0"):bn(String(118+i*37).padStart(4,"0")));return `<tr><td><span class="plate" style="background:${z.c}">${p}</span></td><td>${o[L]}</td><td class="hide-s">DSCC-DRV-${L?"2026":bn("2026")}-${L?String(1200+i*9).padStart(6,"0"):bn(String(1200+i*9).padStart(6,"0"))}</td><td><span class="chip ${st[0]}">${st[1]}</span></td></tr>`}).join("");
+  drawerEl.classList.add("open");dx.focus();
+}
+function i18n(){document.documentElement.lang=L?"en":"bn";document.querySelectorAll("[data-i]").forEach(e=>{e.textContent=t(e.dataset.i)});document.querySelectorAll("[data-n]").forEach(e=>e.textContent=N(e.dataset.n));
+  const el=sum("elig")/sum("reg")*100;document.querySelector("[data-i=title]").textContent=L?`${Math.round(el)}% of registered e-rickshaws are legally eligible to operate`:`নিবন্ধিত ই-রিকশার ${bn(Math.round(el))}% চলাচলের আইনগত যোগ্য`;lbn.classList.toggle("on",!L);len.classList.toggle("on",!!L)}
+function render(){filters();kpis();map();zl();charts();inbox();i18n()}
+const kpisEl=document.getElementById("kpis"),mapEl=document.getElementById("map"),inboxEl=document.getElementById("inbox"),drawerEl=document.getElementById("drawer");
+fz.onchange=()=>{Z=fz.value;render()};fp.onchange=()=>{P=fp.value;render()};
+[lg,lr,lx,lw].forEach(c=>c.onchange=map);
+lbn.onclick=()=>{L=0;render()};len.onclick=()=>{L=1;render()};
+mapEl.addEventListener("click",e=>{const g=e.target.closest("[data-z]");if(g){Z=Z===g.dataset.z?"all":g.dataset.z;render()}});
+zlist.addEventListener("click",e=>{const g=e.target.closest("[data-z]");if(g){Z=Z===g.dataset.z?"all":g.dataset.z;render()}});
+zlist.addEventListener("keydown",e=>{if(e.key==="Enter"){const g=e.target.closest("[data-z]");if(g){Z=Z===g.dataset.z?"all":g.dataset.z;render()}}});
+kpisEl.addEventListener("click",e=>{const b=e.target.closest(".kpi");if(b)drawer(b.dataset.k)});
+dx.onclick=()=>drawerEl.classList.remove("open");
+document.addEventListener("keydown",e=>{if(e.key==="Escape")drawerEl.classList.remove("open")});
+document.querySelectorAll("footer [data-skin]").forEach(b=>b.onclick=()=>{document.documentElement.dataset.skin=b.dataset.skin;document.querySelectorAll("footer [data-skin]").forEach(x=>x.classList.toggle("on",x===b));try{localStorage.setItem("skin",b.dataset.skin)}catch(_){}});
+try{const s=localStorage.getItem("skin");if(s){document.documentElement.dataset.skin=s;document.querySelectorAll("footer [data-skin]").forEach(x=>x.classList.toggle("on",x.dataset.skin===s))}}catch(_){}
+document.querySelectorAll("nav a").forEach(a=>a.onclick=e=>e.preventDefault());
+render();
+}
+</script>
+</body>
+</html>

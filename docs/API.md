@@ -1,0 +1,160 @@
+# API.md — conventions and endpoint catalogue
+
+Base path `/api/v1/`. OpenAPI at `/api/docs/` (Swagger) and `/api/schema/` (YAML). Frontend types generated with `make api-types`.
+
+## 1. Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Auth | `Authorization: Bearer <Keycloak access token>`; public endpoints only under `/api/v1/public/` |
+| Format | JSON, `snake_case`, UTF-8; dates `YYYY-MM-DD`, timestamps ISO 8601 with `+06:00` |
+| IDs | UUID strings; business numbers are separate fields |
+| Pagination | `?page=1&page_size=25` (max 100) → `{count, next, previous, results}` |
+| Filtering | `django-filter` query params; `?search=` for free text; `?ordering=-created_at` |
+| Bilingual | objects return `name_bn` and `name_en`; client picks |
+| Money | strings with 2 decimals (`"8000.00"`) to avoid float loss |
+| Geometry | GeoJSON (`/geo/…/geojson/` endpoints return FeatureCollections) |
+| Files | upload `POST /core/files/` (multipart) → `{id}`; download via `GET /core/files/{id}/url/` → short-lived presigned URL |
+| Idempotency | `Idempotency-Key` header accepted on POSTs that create payments, scans and applications |
+| Versioning | breaking change → `/api/v2/`; additive changes in place |
+| Rate limits | login-adjacent and public endpoints throttled (see SECURITY.md) |
+
+### Error envelope
+```json
+{
+  "type": "business_rule",            // validation | business_rule | permission | not_found | conflict | server
+  "code": "NID_LIMIT_EXCEEDED",
+  "message_bn": "এই এনআইডির বিপরীতে সর্বোচ্চ ৫টি ই-রিকশা নিবন্ধন করা যায়।",
+  "message_en": "A maximum of 5 e-rickshaws can be registered against this NID.",
+  "errors": {"field_name": ["…"]},    // validation only
+  "request_id": "…"
+}
+```
+HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or out of scope, 409 conflict/state, 422 business rule, 429 throttled.
+
+## 2. Endpoint catalogue
+
+`R` = list/retrieve, `C` = create, `U` = update, `A` = custom action. Permissions per RBAC.md. Phase tag shows when it appears.
+
+### core / iam
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/health/` | GET | db, redis, s3, keycloak | P0.2 |
+| `/core/files/` | C | upload | P1.1 |
+| `/core/files/{id}/url/` | GET | presigned URL | P1.1 |
+| `/core/rules/` | R U | regulatory rules (versioned) | P1.4 |
+| `/core/calendar/` | R C U | working days | P1.4 |
+| `/core/audit-logs/` | R | filter by entity, actor, date | P1.1 |
+| `/iam/me/` | GET | user, permissions, scopes, prefs | P0.4 |
+| `/iam/me/preferences/` | PATCH | language, theme | P1.2 |
+| `/iam/users/` | R C U | Keycloak-backed | P1.2 |
+| `/iam/users/{id}/reset-password/` | A | temp password | P1.2 |
+| `/iam/users/{id}/enable/` `/disable/` | A | | P1.2 |
+| `/iam/users/{id}/roles/` | R C U | assignments with scope | P1.2 |
+| `/iam/roles/` | R C U | custom roles | P1.2 |
+| `/iam/roles/{id}/permissions/` | GET PUT | matrix | P1.2 |
+| `/iam/permissions/` | R | catalogue | P1.2 |
+| `/iam/offices/` | R C U | | P1.3 |
+| `/iam/login-events/` | R | | P1.2 |
+
+### geo
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/geo/op-zones/` (+ `/geojson/`) | R U | colour, quota | P1.3 |
+| `/geo/wards/` (+ `/geojson/`) | R U | ward → zone | P1.3 |
+| `/geo/routes/`, `/geo/restricted-roads/`, `/geo/slow-areas/` | R C U (+geojson) | | P1.3 |
+| `/geo/garages/` (+ `/geojson/`) | R C U | | P2.2 |
+| `/geo/charging-points/`, `/geo/parking-areas/` | R C U | | P2.2 |
+
+### person
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/person/persons/` | R C U | `?nid=` exact (hashed server-side), `?search=` | P2.1 |
+| `/person/persons/{id}/reveal-nid/` | A | FIELD permission; audited | P2.1 |
+| `/person/persons/{id}/verify-nid/` | A | manual/api | P2.1 |
+| `/person/persons/{id}/documents/` | R C | | P2.1 |
+| `/person/owners/{id}/summary/` | GET | vehicles, limit meter, dues | P2.4 |
+| `/person/drivers/` | R C U | driver_no | P2.1 |
+| `/person/drivers/{id}/issue-card/` | A | | P2.4 |
+
+### fleet
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/fleet/manufacturers/`, `/fleet/models/` | R C U | | P2.2 |
+| `/fleet/vehicles/` | R C U | | P2.2 |
+| `/fleet/vehicles/{id}/profile/` | GET | 360° payload | P2.4 |
+| `/fleet/vehicles/{id}/assign-driver/` `/end-assignment/` | A | | P2.2 |
+| `/fleet/vehicles/{id}/assign-garage/` | A | | P2.2 |
+| `/fleet/registrations/` | R | `?op_zone=&status=&eligible=` | P3.4 |
+| `/fleet/registrations/{id}/plate-pdf/` `/blue-book-pdf/` | GET | file URL | P3.4 |
+| `/fleet/registrations/{id}/suspend/` `/reinstate/` `/cancel/` | A | | P6.2 |
+| `/fleet/assisted-entry/` | C U | wizard draft | P2.3 |
+
+### compliance
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/compliance/checklists/` | R C | versions | P3.3 |
+| `/compliance/inspections/` | R C | | P3.3 |
+| `/compliance/certificates/` | R | | P3.3 |
+| `/compliance/certificates/{id}/countersign/` | A | | P3.3 |
+| `/compliance/annual-cycles/` | R | `?status=OVERDUE` | P4.1 |
+| `/compliance/annual-cycles/{id}/waive/` | A | | P4.1 |
+
+### workflow
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/workflow/applications/` | R C U | officer side | P3.1 |
+| `/workflow/applications/{id}/submit/` `/withdraw/` | A | | P3.1 |
+| `/workflow/applications/{id}/timeline/` | GET | events | P3.1 |
+| `/workflow/approval-tasks/` | R | `?mine=true&status=PENDING` | P3.2 |
+| `/workflow/approval-tasks/{id}/claim/` `/approve/` `/reject/` `/return/` `/clarify/` `/escalate/` `/reassign/` | A | | P3.2 |
+| `/workflow/policies/` | R C U | with steps | P3.2 |
+| `/workflow/appeals/` | R C | | P3.5 |
+| `/workflow/appeals/{id}/decide/` | A | | P3.5 |
+
+### finance
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/finance/fee-types/` | R C U | | P1.4 |
+| `/finance/invoices/` | R C | | P4.1 |
+| `/finance/invoices/{id}/pay/` | A | `{channel}` → redirect URL or counter form | P4.2 |
+| `/finance/payments/` | R | | P4.2 |
+| `/finance/payments/counter/` | C | slip upload | P4.2 |
+| `/finance/callbacks/{channel}/` | POST | public, signature-verified, idempotent | P4.2 |
+| `/finance/receipts/{id}/pdf/` | GET | | P4.2 |
+| `/finance/reconciliations/` | R C | CSV upload | P4.3 |
+| `/finance/refund-decisions/` | R U | | P4.3 |
+
+### ops
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/ops/scans/` | R C | field app; `client_uuid` dedupe | P6.1 |
+| `/ops/violations/`, `/ops/cases/`, `/ops/cases/{id}/actions/` | R C | | P6.2 |
+| `/ops/complaints/`, `/ops/accidents/` | R C U | | P6.3 |
+
+### reports / notify / assistant
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/reports/kpis/` | GET | `?op_zone=&ward=&period=` | P5.1 |
+| `/reports/questions/` | GET | Q1–Q13 answers | P5.1 |
+| `/reports/drilldown/{kpi}/` | GET | filtered list | P5.2 |
+| `/reports/map-summary/` | GET | per-zone badges | P5.3 |
+| `/reports/catalogue/`, `/reports/run/`, `/reports/saved/`, `/reports/schedules/` | | exports | P5.4 |
+| `/notify/templates/`, `/notify/event-rules/`, `/notify/messages/` | R C U | | P3.6 |
+| `/assistant/ask/` | POST | | P8.2 |
+
+### citizen (`/api/v1/citizen/…`, citizen tokens only, always scoped to own person)
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/citizen/me/` | GET PATCH | profile from person | P3.1 |
+| `/citizen/vehicles/` | R | own registrations, dues, plate, QR | P3.1 |
+| `/citizen/applications/` | R C U | own; submit/withdraw/clarify actions | P3.1 |
+| `/citizen/invoices/` (+ `/pay/`) | R A | | P4.2 |
+| `/citizen/drivers/` | R C | assign own drivers | P3.1 |
+| `/citizen/appeals/` | C | | P3.5 |
+
+### public (`/api/v1/public/…`, no auth, throttled)
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/public/verify/{token}/` | GET | plate, zone, colour, status, masked owner, valid until | P6.1 |
+| `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |

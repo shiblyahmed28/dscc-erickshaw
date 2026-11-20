@@ -1,0 +1,119 @@
+# DSCC E-Rickshaw Management System
+
+Digital registration, revenue and zone-wise monitoring of battery-operated rickshaws (e-rickshaws) for **Dhaka South City Corporation (DSCC)**, built on the *Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026* (S.R.O. 384-Law/2026, amended by S.R.O. 392-Law/2026).
+
+> Status: **demo build** (Milestone M1 = Phases 0–5 + 6.1). See [`TODO.md`](TODO.md) for live progress.
+
+## What it does
+
+| Area | Summary |
+| --- | --- |
+| Registration | Online (Citizen Portal) and assisted (counter) applications, multi-level approval, Bangla number plate, signed QR, Blue Book PDF |
+| Relationships | Registration No. ↔ Vehicle ↔ Owner (NID) ↔ Driver(s) ↔ Zone/Ward ↔ Garage, with full history |
+| Compliance | 12-year registration, yearly fitness check + renewal fee, 5-vehicles-per-NID rule (warn or block) |
+| Revenue | Fees from a configurable fee table; bKash, Nagad, Rocket, SSLCommerz, bank and counter payments; receipts; reconciliation |
+| Monitoring | 4 operating zones with colours and quotas; OSM map; "operating now" from field scans (GPS optional, later) |
+| Administration | Keycloak SSO + MFA, custom roles with a page/action/field permission matrix, zone-scoped data, audit log |
+| UX | Bangla/English switch, three themes (DSCC default, Light, Dark), responsive |
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React + TypeScript + Vite, TanStack Query/Table, React Hook Form + Zod, react-i18next, Tailwind CSS + shadcn/ui, Leaflet, Apache ECharts |
+| Backend | Python 3.12, Django 5.2 LTS, Django REST Framework, GeoDjango, drf-spectacular, Celery |
+| Auth | Keycloak 26 (OIDC, Authorization Code + PKCE) |
+| Data | PostgreSQL 16 + PostGIS 3, Redis 7, MinIO (S3 API) |
+| Infra | Docker Compose, Nginx, Mailpit (dev mail), GitHub Actions |
+
+Exact versions are pinned in `backend/requirements/*.txt` and `frontend/package-lock.json` during Phase 0.1.
+
+## Quick start (development)
+
+```bash
+git clone <repo-url> dscc-erickshaw && cd dscc-erickshaw
+cp .env.example .env                 # fill secrets; defaults work for local dev
+make up                              # docker compose up -d (db, redis, minio, keycloak, mailpit, backend, worker, frontend, nginx)
+make migrate                         # apply migrations
+make seed                            # masters: zones, wards, fees, rules, roles, permissions
+make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5.5)
+```
+
+| URL (local) | What |
+| --- | --- |
+| http://localhost:8080/officer/ | Officer Portal |
+| http://localhost:8080/citizen/ | Citizen Portal |
+| http://localhost:8080/field/ | Field app (PWA) |
+| http://localhost:8080/verify/<token> | Public QR verify |
+| http://localhost:8080/api/docs/ | OpenAPI docs |
+| http://localhost:8081/ | Keycloak admin console |
+| http://localhost:8025/ | Mailpit (catches all outgoing email in dev, incl. login OTP codes) |
+| http://localhost:9001/ | MinIO console |
+
+## Common commands
+
+| Command | Does |
+| --- | --- |
+| `make up` / `make down` | Start / stop the stack |
+| `make logs s=backend` | Tail a service |
+| `make shell` | Django shell_plus |
+| `make migrate` / `make makemigrations` | Database migrations |
+| `make test` | Backend + frontend unit tests |
+| `make test-be` / `make test-fe` / `make e2e` | One suite |
+| `make lint` | ruff, mypy, eslint, tsc, prettier --check |
+| `make fmt` | Auto-format both sides |
+| `make api-types` | Regenerate `frontend/src/shared/api/schema.d.ts` from OpenAPI |
+| `make seed` / `make seed-demo` | Load masters / demo data |
+| `make backup` | `pg_dump` to `./backups/` |
+
+## Configuration
+
+All configuration comes from environment variables (`.env`). Key groups:
+
+| Prefix | Examples |
+| --- | --- |
+| `DJANGO_` | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SETTINGS_MODULE` |
+| `POSTGRES_` | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` |
+| `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
+| `PII_` | `PII_ENCRYPTION_KEY` (AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search) |
+| `QR_` | `QR_SIGNING_PRIVATE_KEY`, `QR_VERIFY_BASE_URL` |
+| `S3_` | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
+| `PAYMENT_` | `PAYMENT_MODE=mock|live`, per-channel merchant credentials |
+| `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
+| `SMS_` | `SMS_PROVIDER=mock` (optional notification channel; not used for login) |
+| `NID_VERIFY_MODE` | `off` \| `manual` \| `api` |
+
+Never commit `.env`. Secrets in production come from the server's secret store.
+
+## Documentation map
+
+| File | Read it when |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | You are an AI coding agent (any vendor): rules, workflow, definition of done |
+| [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md) |
+| [`docs/prompts/CLAUDE_CODE_PLAYBOOK.md`](docs/prompts/CLAUDE_CODE_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step |
+| [`TODO.md`](TODO.md) | Picking the next task; tracking progress |
+| [`DATABASE.md`](DATABASE.md) | Touching models, migrations, queries |
+| [`docs/WORKPLAN.md`](docs/WORKPLAN.md) | Phases, sub-phases, dependencies, per-task workflow |
+| [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Where a file belongs |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, auth flow, integrations |
+| [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) | Gazette rules, state machines, KPI definitions |
+| [`docs/RBAC.md`](docs/RBAC.md) | Roles, permissions, scopes, approval chains |
+| [`docs/API.md`](docs/API.md) | Endpoint conventions and catalogue |
+| [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md) | Themes, i18n, page map, components |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | PII, auth, hardening checklist |
+| [`docs/TESTING.md`](docs/TESTING.md) | Test strategy and verification steps |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records |
+| [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Bangla/English terms used in UI and code |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed, per sub-phase |
+
+## Legal basis
+
+- Bangladesh Gazette, S.R.O. 384-Law/2026, 29 Oct 2026 — *Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026*. The Bangla text prevails (Rule 20).
+- S.R.O. 392-Law/2026, notified 1 Nov 2026 — registration validity 12 years (Rule 4(5)); minimum age 18 wording.
+
+Every regulated value (fees, limits, durations) lives in the `core_regulatory_rule` and `finance_fee_type` tables with its Gazette reference, never in code.
+
+## Licence
+
+Proprietary demo for DSCC evaluation. Set the copyright holder and licence terms before any handover.

@@ -1,0 +1,91 @@
+# UI_GUIDE.md — look, language, pages
+
+The approved reference is the dashboard mockup (`docs/design/dscc-dashboard.html`). Match its layout, tokens and behaviour.
+
+## 1. Themes
+
+Three themes, switched from the **footer** (segmented control), saved to `iam_user.preferred_theme` (and `localStorage` before login). Implemented as CSS variables on `<html data-skin="dscc|light|dark">` in `src/shared/theme/tokens.css`. Components use only variables.
+
+| Token | DSCC (default) | Light | Dark |
+| --- | --- | --- | --- |
+| `--bg` | `#eef3f0` | `#f6f7f8` | `#0e1412` |
+| `--surface` | `#ffffff` | `#ffffff` | `#16201c` |
+| `--ink` | `#10231b` | `#16191c` | `#e5eee9` |
+| `--muted` | `#5a6b63` | `#636b73` | `#9aaca3` |
+| `--brand` | `#006a4e` | `#0b7a55` | `#34b082` |
+| `--side` (sidebar) | `#00553e` | `#ffffff` | `#0a100e` |
+| `--side-ink` | `#e3f2ea` | `#2c3338` | `#c9d8d0` |
+| `--top` (header) | `#006a4e` | `#ffffff` | `#121b18` |
+| `--accent` (alerts) | `#d62839` | `#c62334` | `#ff5a6a` |
+| `--line` | `#dbe4df` | `#e3e6ea` | `#25332d` |
+| `--soft` | `#e4efe9` | `#f0f4f2` | `#1b2823` |
+
+Status colours (all themes): good `#1a8f5a`, warning `#c98a00`, critical = `--accent`.
+**Zone colours are data** (`geo_op_zone.colour_hex`), identical in every theme, used for plates, map polygons, zone chips and zone series in charts. Never reuse a status colour as a zone colour.
+
+The DSCC theme uses the national-portal green with a red accent. Replace the placeholder emblem with DSCC's official logo only when DSCC supplies it for this project.
+
+## 2. Typography
+
+- Font: **Hind Siliguri** (Bangla + Latin) 400/500/600/700; fallback Noto Sans Bengali, system-ui. Load via `@fontsource` packages (no runtime Google dependency in production).
+- Sizes: page title 26–30, card title 15.5, body 15, small 12.5 (minimum).
+- Never use legacy Bijoy/SutonnyMJ encodings; all Bangla is Unicode.
+
+## 3. Language
+
+- Switch `বাং | EN` in the top bar; saved to user preference. Default `bn` for citizens and new staff.
+- All strings through `t()`. Namespaces per feature (`dashboard`, `vehicle`, `person`, `application`, `finance`, `rbac`, `common`, `validation`, `nav`).
+- `src/shared/i18n/format.ts`: `formatNumber` (Bangla digits when bn, Indian grouping 12,34,567), `formatMoney` (`৳ ১২,৫০,০০০`; compact `৳ ৩.৩৬ কোটি` / `৳ 3.36 cr`), `formatDate` (bn month names), `formatPlate`.
+- Data fields: show `*_bn` when bn, fall back to `*_en` if blank (and vice versa).
+- Terms must match `docs/GLOSSARY.md`.
+
+## 4. Layout
+
+- **Officer Portal:** left sidebar (grouped menu built from permissions), top bar (page title, language switch, notifications bell, user menu), content max 1440 px, footer (copyright, version, theme switch).
+- **Citizen Portal:** top bar only, large touch targets, Bangla first, step-by-step forms, mobile-first.
+- **Field app:** full-screen camera scan, big status card (green ELIGIBLE / amber DUES / red NOT ELIGIBLE / dark REVOKED), offline badge.
+- **Verify page:** single card: plate on zone colour, status, valid until, zone, masked owner; no login.
+- Breakpoints: sidebar collapses to top scroll menu < 820 px; grids stack < 600 px.
+
+## 5. Page map
+
+### Officer Portal
+| Menu group | Page | Permission |
+| --- | --- | --- |
+| — | Dashboard · Zone dashboard | `page.dashboard`, `page.zone_dashboard` |
+| — | Map view | `page.map` |
+| Registration | Applications (list, detail, new counter application) | `page.applications` |
+| | My approvals (inbox) | `page.approvals` |
+| | E-rickshaw profiles (list, 360°) | `page.vehicles` |
+| | Owner profiles · Driver profiles | `page.owners`, `page.drivers` |
+| | Garages & charging | `page.garages` |
+| Revenue & field | Fees & revenue (invoices, payments, reconciliation, refunds) | `page.revenue` |
+| | Fitness inspection | `page.fitness` |
+| | Field & enforcement (scans, violations, cases, complaints, accidents) | `page.enforcement` |
+| | Reports | `page.reports` |
+| Administration | Users · Roles & permissions · Login history | `page.users`, `page.roles` |
+| | Settings: rules, fees, calendar, zones & wards, routes, approval policies, notification templates | `page.settings` |
+| | Audit log | `page.audit` |
+
+### Citizen Portal
+Home (my e-rickshaws, dues, alerts) · New application · My applications (track, clarify, appeal) · My e-rickshaw (plate, QR, Blue Book download, drivers, garage) · Pay dues · Receipts · Complaints · Profile.
+
+## 6. Profile pages (required fields)
+
+**E-rickshaw profile:** photos; Registration/Licence No.; plate (zone colour); QR; status chip; zone; ward; chassis, motor, controller no.; manufacturer & model; capacity; colour; year; insurance; first registration date; valid until; economic life end; Blue Book no.; this year's fitness (cert no., issue date, valid until, countersigned by); renewal due date; licence/registration renew date; arrears; **owner** (name, NID masked, address, mobile, occupation, total vehicles); **garage** (name, location mini-map, ward, charging, *garage owner is vehicle owner* yes/no); **drivers** per shift (name, driver no., NID masked, age, BRTA licence, family status, present & permanent address, education, *driver is owner* yes/no); timeline.
+
+**Owner profile:** identity block; all vehicles (plate, zone, status, dues); 5-limit meter (amber at limit, red above); garages owned; drivers employed; totals paid/outstanding; applications; cases.
+
+**Driver profile:** driver no.; ID card status; identity; age; blood group; family status; addresses; education; BRTA licence (optional); training; current vehicles & shifts; history; offences; owner link.
+
+## 7. Components (shared)
+
+`KpiTile` (value, label, delta, onClick → drill-down drawer) · `ZoneSwatch` · `PlateBadge` (bn/en, zone colour) · `StatusChip` (maps enum → colour + label) · `DataTable` (TanStack; server pagination, column chooser, export) · `Timeline` · `FileUpload` (drag-drop, type/size check, progress) · `MaskedNid` (reveal button if permitted) · `Can` · `EmptyState` · `ConfirmDialog` (typed reason for reject/cancel) · `Drawer` · `EChart` presets (bar, line, stacked by zone) · `BaseMap` + layers.
+
+## 8. Dashboard (P5.2) content
+
+KPI row: Registered · Legally eligible · Operating now (observed, 2 h) · Revenue (period) · Applications in review (+ SLA breaches) · Owners above 5 · Suspended/penalised. Then: zone map + zone cards (registered vs quota, eligible, revenue); daily revenue; collection by channel; application pipeline; my approvals inbox; alerts & recent activity. Filters: zone, ward, period (today / 7 days / month / FY / custom), capacity. Every number drills down.
+
+## 9. Accessibility & quality
+
+Labels on every input; keyboard reachable; visible focus ring (`--accent`); 44 px targets; colour never the only signal (chips carry text); charts have text summaries; forms show errors inline in the active language; empty, loading and error states for every list.

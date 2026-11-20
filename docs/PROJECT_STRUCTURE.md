@@ -1,0 +1,155 @@
+# PROJECT_STRUCTURE.md — folders and files
+
+Created in P0.1–P0.3 and filled phase by phase. The phase tag after an item says when it first appears. If a file doesn't fit any folder here, ask before inventing a new top-level folder.
+
+```
+dscc-erickshaw/
+├── README.md                       # overview, quick start, commands, config, doc map
+├── AGENTS.md                       # rules for all AI agents (source of truth)
+├── CLAUDE.md                       # Claude Code specifics; imports AGENTS.md
+├── DATABASE.md                     # schema contract
+├── TODO.md                         # build tracker
+├── CHANGELOG.md
+├── .env.example                    # every env var with safe placeholder            [P0.1]
+├── .editorconfig  .gitignore  .gitattributes  .pre-commit-config.yaml            [P0.1]
+├── Makefile                        # up, down, migrate, test, lint, fmt, seed…      [P0.1]
+├── docker-compose.yml              # dev stack                                     [P0.1]
+├── docker-compose.prod.yml         # production overrides                          [P7.3]
+├── .github/
+│   └── workflows/ci.yml            # lint, type-check, tests, build                [P0.5]
+│
+├── docs/
+│   ├── WORKPLAN.md  PROJECT_STRUCTURE.md  ARCHITECTURE.md  BUSINESS_RULES.md
+│   ├── RBAC.md  API.md  UI_GUIDE.md  SECURITY.md  TESTING.md  DECISIONS.md  GLOSSARY.md
+│   ├── legal/                      # Gazette PDFs (S.R.O. 384, 392) + English translation
+│   ├── ai/                         # assistant docs (TOOLS, LEXICON, RUNTIME, EVALUATION) + eval/ (200 bn/en questions) [P8]
+│   ├── design/                     # approved mockups (dashboard HTML), ERD exports
+│   ├── prompts/                    # P<n.m>-<slug>.md development prompts           [after approval]
+│   ├── runbooks/                   # deploy, backup/restore, incident               [P7.3]
+│   └── uat/                        # UAT scripts, training material (bn)            [P7.4]
+│
+├── infra/
+│   ├── nginx/
+│   │   ├── nginx.conf              # routes /officer /citizen /field /verify /api /auth
+│   │   └── security-headers.conf   # CSP, HSTS…                                    [P7.1]
+│   ├── keycloak/
+│   │   ├── Dockerfile              # Keycloak + pinned email-OTP provider JAR (SHA-checked) [P0.4]
+│   │   ├── configure.sh            # env-driven kcadm step: SMTP (Mailpit/Gmail), secrets, URLs [P0.4]
+│   │   ├── realm-dscc.json         # realm import (clients, flows, required actions; no secrets) [P0.4]
+│   │   ├── themes/dscc/            # login page theme (bn/en)                       [P0.4]
+│   │   └── providers/              # (empty; provider JAR is fetched in the Dockerfile)   [P0.4]
+│   ├── postgres/
+│   │   └── init/01-extensions.sql  # postgis, btree_gist, pg_trgm, unaccent
+│   ├── minio/init-buckets.sh
+│   ├── scripts/                    # backup.sh, restore.sh, wait-for.sh
+│   └── monitoring/                 # prometheus/grafana configs                    [P7.3]
+│
+├── backend/
+│   ├── Dockerfile
+│   ├── manage.py
+│   ├── pyproject.toml              # ruff, mypy, pytest config
+│   ├── requirements/
+│   │   ├── base.txt  dev.txt  prod.txt
+│   ├── config/
+│   │   ├── __init__.py  celery.py  urls.py  wsgi.py  asgi.py
+│   │   ├── api_router.py           # mounts /api/v1/<app>/
+│   │   └── settings/
+│   │       ├── base.py  dev.py  test.py  prod.py
+│   ├── apps/
+│   │   ├── core/                   # framework: base models, rules, calendar, numbering, files, audit, errors
+│   │   │   ├── models.py  rules.py  calendar.py  numbering.py  storage.py  audit.py
+│   │   │   ├── exceptions.py  pagination.py  permissions.py  scoping.py  pii.py  i18n.py
+│   │   │   ├── middleware.py  pdf.py  views.py  urls.py
+│   │   │   ├── management/commands/  # seed_rules, seed_calendar, seed_all, seed_demo [P5.5]
+│   │   │   └── tests/
+│   │   ├── iam/                    # users, offices, roles, permissions, scopes, Keycloak sync
+│   │   │   ├── authentication.py   # KeycloakJWTAuthentication
+│   │   │   ├── keycloak_admin.py   # Admin API wrapper
+│   │   │   ├── registry.py         # permission catalogue (code → seeds iam_permission)
+│   │   │   └── …standard files
+│   │   ├── geo/                    # op zones, admin zones, wards, routes, restricted roads, garages, charging, parking
+│   │   │   └── fixtures/           # dscc_wards.geojson, op_zones_sample.geojson
+│   │   ├── person/                 # persons, owner/driver profiles, documents, training
+│   │   ├── fleet/                  # manufacturers, models, vehicles, ownership, registrations, QR, Blue Book, assignments
+│   │   │   └── qr.py  plates.py  bluebook.py
+│   │   ├── compliance/             # checklists, inspections, fitness certificates, annual cycles
+│   │   ├── workflow/               # applications, approval engine, clarifications, appeals
+│   │   │   └── engine.py  state.py  sla.py
+│   │   ├── finance/                # fee types, invoices, payments, receipts, reconciliation, refunds
+│   │   ├── ops/                    # field scans, violations, cases, complaints, accidents   [P6]
+│   │   ├── notify/                 # templates, event rules, messages, emit()
+│   │   ├── reports/                # status view, KPI matview, selectors, exports
+│   │   ├── citizen/                # citizen-facing API views (thin; reuse services)
+│   │   ├── assistant/              # AI tools + chat                                         [P8]
+│   │   └── telematics/             # GPS devices, points, geofences                          [P9]
+│   │
+│   │   # every app follows this layout:
+│   │   # <app>/
+│   │   #   __init__.py apps.py enums.py models.py
+│   │   #   services.py      (writes, business rules)
+│   │   #   selectors.py     (reads, scoped queries)
+│   │   #   serializers.py views.py urls.py filters.py permissions.py admin.py tasks.py
+│   │   #   migrations/  fixtures/  tests/{factories.py,test_services.py,test_api.py,…}
+│   │
+│   ├── integrations/
+│   │   ├── payments/  base.py mock.py bkash.py nagad.py rocket.py sslcommerz.py manual.py
+│   │   ├── sms/       base.py mock.py <vendor>.py
+│   │   ├── nid/       base.py off.py manual.py ec_api.py
+│   │   ├── llm/       base.py openai_compatible.py mock.py            [P8.2]
+│   │   └── intercc/   base.py mock.py
+│   ├── templates/
+│   │   ├── pdf/       plate.html  blue_book.html  fitness_certificate.html  receipt.html  rejection_letter.html
+│   │   └── email/     base.html
+│   ├── static/fonts/  NotoSansBengali-*.ttf  HindSiliguri-*.ttf   # embedded in PDFs
+│   └── conftest.py
+│
+└── frontend/
+    ├── Dockerfile
+    ├── package.json  package-lock.json  tsconfig.json  vite.config.ts
+    ├── tailwind.config.ts  postcss.config.js  eslint.config.js  .prettierrc
+    ├── officer/index.html  citizen/index.html  field/index.html  verify/index.html   # Vite multi-page entries
+    ├── public/        logo placeholders, manifest.webmanifest (field PWA)
+    ├── e2e/           playwright specs                                          [P0.5+]
+    └── src/
+        ├── apps/
+        │   ├── officer/   main.tsx  App.tsx  routes.tsx  menu.ts
+        │   ├── citizen/   main.tsx  App.tsx  routes.tsx
+        │   ├── field/     main.tsx  App.tsx  sw.ts (offline queue)              [P6.1]
+        │   └── verify/    main.tsx  VerifyPage.tsx                              [P6.1]
+        ├── features/                      # one folder per module
+        │   ├── dashboard/  map/  applications/  approvals/  vehicles/  owners/  drivers/
+        │   ├── garages/  fitness/  payments/  revenue/  enforcement/  reports/
+        │   ├── users/  roles/  settings/  notifications/  audit/  assistant/
+        │   │   # each: pages/  components/  api/  hooks/  types.ts  index.ts
+        ├── shared/
+        │   ├── api/        client.ts  schema.d.ts (generated)  errors.ts
+        │   ├── auth/       oidc.ts  AuthProvider.tsx  useMe.ts  Can.tsx  RequirePermission.tsx
+        │   ├── i18n/       index.ts  format.ts (bn digits, money, dates)
+        │   ├── theme/      tokens.css  ThemeProvider.tsx  ThemeSwitch.tsx
+        │   ├── layout/     OfficerLayout.tsx  CitizenLayout.tsx  Sidebar.tsx  TopBar.tsx  Footer.tsx
+        │   ├── components/ ui/ (shadcn)  DataTable  KpiTile  StatusChip  PlateBadge  ZoneSwatch
+        │   │               Timeline  FileUpload  NidInput  MaskedNid  EmptyState  ConfirmDialog
+        │   ├── charts/     EChart wrapper + presets
+        │   ├── map/        BaseMap.tsx  layers/*
+        │   └── utils/
+        ├── locales/
+        │   ├── bn/  common.json  nav.json  dashboard.json  application.json  vehicle.json  person.json
+        │   │        finance.json  rbac.json  validation.json  …
+        │   └── en/  (same files, same keys)
+        └── test/   setup.ts  utils.tsx
+```
+
+## Naming rules
+
+| Thing | Convention | Example |
+| --- | --- | --- |
+| Django app | short singular noun | `fleet`, `finance` |
+| Model | singular PascalCase | `Registration`, `ApprovalTask` |
+| Service function | verb_noun | `issue_registration()`, `record_payment()` |
+| Selector | noun or get_/list_ | `vehicle_status_list()`, `get_owner_summary()` |
+| API path | plural kebab | `/api/v1/fleet/registrations/`, `/api/v1/workflow/approval-tasks/` |
+| Permission code | `<module>.<action>` | `registration.approve`, `person.view_full_nid` |
+| React component | PascalCase file | `OwnerProfilePage.tsx` |
+| Hook | `use` + noun | `useRegistrations()` |
+| i18n key | `namespace:section.key` | `vehicle:profile.chassisNo` |
+| Branch | `p<n.m>-<slug>` | `p3.2-approval-engine` |

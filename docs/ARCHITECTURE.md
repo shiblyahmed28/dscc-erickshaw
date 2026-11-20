@@ -1,0 +1,132 @@
+# ARCHITECTURE.md
+
+## 1. Shape
+
+A **modular monolith**: one Django project (apps = modules), one React codebase with four entry points, one PostgreSQL/PostGIS database. Keycloak authenticates; Django authorises. Slow work runs in Celery.
+
+```
+ Officer Portal   Citizen Portal   Field PWA   Public QR verify      (React, one codebase, 4 Vite entries)
+        \              |              |            /
+         └──────────── Nginx (TLS, static, rate limits, headers) ────────────┐
+                               │ /api                                        │ /auth
+                    Django + DRF + GeoDjango ◄──── validates JWT (JWKS) ──── Keycloak 26
+                    │   │    │       │                                     (realm: dscc)
+             PostgreSQL Redis MinIO  Celery workers + beat
+             + PostGIS                │
+                                      └── adapters → bKash · Nagad · Rocket · SSLCommerz · Bank
+                                                     Gmail SMTP · SMS (opt) · EC NID (opt) · DNCC registry (future)
+```
+
+## 2. Module map (backend apps ↔ design modules)
+
+| Design module | Django app(s) | Frontend feature(s) |
+| --- | --- | --- |
+| M1 Identity & Access | `iam`, `core` (audit) | users, roles, audit |
+| M2 Person Registry | `person` | owners, drivers |
+| M3 Applications & Approval | `workflow`, `citizen` | applications, approvals |
+| M4 Vehicle & Registration | `fleet` | vehicles |
+| M5 Fitness & Inspection | `compliance` | fitness |
+| M6 Zone/Ward/Route & Map | `geo` | map, settings |
+| M7 Fees, Dues & Revenue | `finance` | payments, revenue |
+| M8 Garage & Ecosystem | `geo` (garages, charging, parking), `fleet` (manufacturers) | garages |
+| M9 Field & Enforcement | `ops` | enforcement, field app |
+| M10 Dashboard & Reports | `reports` | dashboard, reports |
+| M11 Notifications | `notify` | notifications |
+| M12 Complaints & Accidents | `ops` | enforcement |
+| M13 Audit & Compliance | `core` | audit |
+| M14 AI Assistant | `assistant` | assistant |
+| M15 GPS & Telematics | `telematics` | map |
+
+Dependency direction (imports allowed only downward):
+
+```
+citizen, reports, assistant
+        ↓
+workflow → compliance → fleet → person → geo → iam → core
+finance  ───────────────┘
+ops ────────────────────┘
+notify (subscribes to core.events; imports only core)
+```
+
+Cross-app calls go through the other app's `services`/`selectors`, never its models' internals or views.
+
+## 3. Authentication & authorisation
+
+```
+Browser ──(1) redirect, PKCE──► Keycloak login (+TOTP for staff, emailed code for citizens)
+Browser ◄─(2) code ────────────
+Browser ──(3) code+verifier──► Keycloak token endpoint ──► access (5 min) + refresh token
+Browser ──(4) Bearer access──► Django API
+Django  ──(5) verify signature via cached JWKS, iss, aud, exp; map sub → iam_user
+Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; busted on change)
+```
+
+| Topic | Decision |
+| --- | --- |
+| Realm | one realm `dscc`; clients `officer-portal`, `citizen-portal`, `field-app` (public, PKCE), `backend-admin` (confidential, service account for Admin API) |
+| Staff | email + password; TOTP required action at first login; password policy (length 12, history 5, expiry 180 d) |
+| Citizens | email address + one-time code sent by email (ADR-013); no password |
+| Mail | Keycloak realm SMTP and Django `EMAIL_*` both use Gmail SMTP (`smtp.gmail.com:587`, STARTTLS, app password) when `EMAIL_MODE=gmail`; Mailpit in dev |
+| Authorisation | only in Django (`iam_role`, `iam_permission`, `iam_user_role`). Keycloak roles are not used for app permissions. |
+| User creation | Officer Portal → Django service → Keycloak Admin API (create user, set temp password, required actions `UPDATE_PASSWORD`, `CONFIGURE_TOTP`) → `iam_user` row |
+| Logout | front-channel logout + refresh token revocation |
+| Service-to-service | Celery uses internal calls, not HTTP; the Admin API uses the `backend-admin` client credentials |
+
+## 4. Request lifecycle (officer write)
+
+`View` (DRF) → `HasPermission(code)` → serializer validates shape → `services.do_x(actor=…, **data)` inside `transaction.atomic()` → business rules (rules engine, locks) → model writes → `audit.record()` → `core.events.emit()` queued with `transaction.on_commit` (notifications, issuance, refunds subscribe) → response.
+
+## 5. Asynchronous jobs (Celery beat)
+
+| Job | Schedule | Phase |
+| --- | --- | --- |
+| Refresh `rpt_kpi_daily` | every 15 min | P5.1 |
+| Generate annual cycles + renewal invoices | daily 01:00 | P4.1 |
+| Mark cycles/invoices OVERDUE | daily 01:30 | P4.1 |
+| Renewal reminders (60/30/7 days) | daily 09:00 | P4.1 |
+| SLA amber/red + breach notifications | hourly | P3.2 |
+| Over-NID-limit scan | daily 02:00 | P3.5 |
+| Fitness expiry + economic life end | daily 02:30 | P4.1 |
+| Send queued notifications | continuous | P3.6 |
+| Payment status polling for pending gateways | every 5 min | P4.2 |
+| Scheduled report exports | per schedule | P5.4 |
+
+## 5b. Domain events (P3.2+)
+
+`core.events.emit(code, payload)` → logged in `core_event_log` → subscribers. Catalogue (extended by later phases): `application.submitted|in_review|returned|clarification_requested|clarified|approved|rejected|appealed|withdrawn`, `appeal.decided`, `task.assigned|claimed|approved|escalated|reassigned|sla_amber|sla_breached`, `fitness.inspected|passed|failed|countersigned|revoked`, `registration.issued|transferred|cancelled`, `issuance.failed`, `nid_limit.flagged`, `nid_limit.owner_flagged`; P4: `invoice.created`, `payment.received|failed`, `renewal.due|overdue`; P6: `case.opened`, `registration.suspended|reinstated`. Subscribers: issuance (P3.4), type effects (P3.5), notifications (P3.6), refunds (P4.3).
+
+## 6. Integrations (adapter pattern)
+
+```python
+class PaymentGateway(Protocol):
+    channel: PaymentChannel
+    def initiate(self, invoice: Invoice, *, return_url: str) -> InitiateResult: ...
+    def verify_callback(self, request_data: dict, headers: dict) -> CallbackResult: ...
+    def query(self, payment: Payment) -> QueryResult: ...
+```
+
+Same pattern for `SmsSender.send(to, text, lang)`, `NidVerifier.verify(nid, dob, name) -> VerifyResult`, `InterCcRegistry.count_registrations(nid_hash) -> int`. Implementations chosen by settings; `mock` is default outside production.
+
+## 7. Files & documents
+
+- Uploads go to MinIO bucket `dscc-er` under `<app>/<yyyy>/<mm>/<uuid>.<ext>`; private; served through short-lived presigned URLs created by the API after a permission check.
+- Generated PDFs (plate, Blue Book, fitness certificate, receipt, rejection letter) rendered by WeasyPrint from `backend/templates/pdf/` with embedded Bangla fonts; stored as `core_file` rows.
+
+## 8. Internationalisation
+
+- UI strings: react-i18next namespaces; default language `bn`.
+- Backend messages (`BusinessRuleError`, emails, SMS, PDFs) carry both languages; the API returns `message_bn` and `message_en`.
+- Data: paired `_bn/_en` columns; numbers stored as numbers and formatted at the edge.
+
+## 9. Environments
+
+| Env | Purpose | Data |
+| --- | --- | --- |
+| dev | local Docker | seed + synthetic demo |
+| test | CI | factories only |
+| demo | DSCC presentation VM | synthetic demo data |
+| staging / prod | P7.3 | real data; backups, monitoring |
+
+## 10. Scaling path (not needed for M1)
+
+Gunicorn workers + more Celery workers first; read replica for reports; partitioned scans/GPS; tile server for maps; extract `telematics` into its own service only if GPS volume demands it.

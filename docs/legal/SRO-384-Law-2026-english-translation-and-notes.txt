@@ -1,0 +1,263 @@
+I want to make another Demo Software for Dhaka South City Corporation (DSCC). The frontend will be in React, The backend in Python-Django, Database will be postgresql. Fist we will analyze how the system will be. They have a guide line which i add.
+The software will monitor all the E-Rickshaw under DSCC. It will have several modules and will have a database of all E-rickshaw, how many are running, in which are they are running,  Who are the driver, who are the owner, what is the E-Riskshaw's license number, when the license  was issued, how many is due , how many e-rickshaw under one owner, Link/relationship between e-rickshaw owner and license and driver license etc. 
+
+Based on all the information, fist analyze how the system should be. Please note here, I will show how to add a e-rickshaw, it's all details like license number, driver name, driver nid, owner name, owner nid, Payment status, A dashboard etc. Also there should be an option to self register if a user wants to register his rickshaw etc. MFA and other securities etc.
+So first analyze and give your findings regarding how the system should be or system architecture, database design or if you have any suggestion regarding how many module and what the module should have etc.  Take as many as time you want.
+
+I have summarized some modules after reading their guideline
+My Summary: .
+DSCC E-RICKSHAW MANAGEMENT SYSTEM
+a Digital E-Rickshaw Registration, Route Management & Monitoring System for Dhaka South City Corporation (DSCC)
+Software Requirements Summary
+Purpose. Provide DSCC with a single digital platform to register and license eligible owners/drivers and compliant vehicles, issue permits for authorised routes, manage fees and renewals, coordinate enforcement, and monitor zone-wise operations—improving road safety, order, accountability and service delivery.
+
+1. Core Functional Requirements
+    • Owner and vehicle registration: online/assisted application; owner NID and eligibility checks; vehicle make/model, chassis/frame, motor/controller, battery and photographs; document upload; duplicate detection; application review, approval/rejection with reasons and appeal tracking.
+
+    • Driver licensing: driver profile, age/identity and required eligibility documents; medical/vision and approved training certificates; licence issue, renewal, duplicate, suspension/cancellation and appeal workflows.
+
+    • Vehicle fitness and technical compliance: inspection checklist against gazette/approved technical specifications; speed-governor verification; defect notices, re-inspection, fitness status and vehicle service-life/retirement alerts.
+
+    • Route, zone and permit management: GIS-based ward/zone, road, stand and parking master; approved route corridors and prohibited roads; vehicle quotas by zone; route permit issue/renewal; configurable zone colour/code; temporary diversions and authorised exceptions.
+
+    • Fees and financial management: configurable registration, licence, fitness, renewal and other approved fees; online payment, receipts, arrears, reconciliation and audit trail.
+
+    • Enforcement and case management: QR/number-plate scan; field verification; violation recording; notices, evidence/photos/location, authorised penalties, payment status, suspension/cancellation, seizure/release where legally applicable, appeals and case history.
+
+    • Parking, charging and battery/environment registry: ward-wise parking areas; approved charging/swap stations and operators; station inspections; battery replacement/take-back and authorized collection/recycling records.
+
+    • Dashboard, reporting and notifications: Bangla/English interface; role-based access; SMS/app alerts; expiry reminders; searchable registers; exportable daily, weekly and monthly reports.
+
+2. Zone-wise and Route Monitoring
+    • GIS dashboard to show permitted vehicles, registered/active vehicles, approved routes, restricted roads, stands, parking and charging locations by zone/ward.
+
+    • Route compliance monitoring: QR scanning confirms identity at checkpoints. For continuous detection of unauthorised route use, integrate vehicle-mounted GPS/telematics and geofencing; compare timestamped tracks with the vehicle’s permitted corridor and flag suspected deviations.
+    • Daily/weekly/monthly analytics: active fleet, route deviations, restricted-road events, inspections, valid/expired permits and fitness, driver licence status, repeat violations, complaints, enforcement actions, fee collection and charging/battery compliance.
+
+3. Essential Technical and Operational Requirements
+    • Responsive web portal for DSCC HQ/zone offices and Android field app for inspectors; GIS mapping; secure APIs; PostgreSQL/PostGIS or equivalent spatial database; audit logs, encryption, backup and disaster recovery.
+
+    • Role-based access for HQ, zone officials, inspectors, finance, system administrators and authorised partner agencies. Maintain full history of approvals, changes and enforcement actions.
+
+    • Integrate with BRTA, DMP/Traffic Police, payment providers, technical inspection partners and electricity/charging stakeholders only through approved data-sharing arrangements.
+
+Expected outcome: A verified and auditable city fleet register, controlled route permits, safer and compliant vehicles/drivers, transparent revenue collection, and measurable zone-wise operational oversight.
+
+My analysis: Pasted
+Gazzeted Guideline: 
+
+Registered No. DA-1
+THE GOVERNMENT OF THE PEOPLE’S REPUBLIC OF BANGLADESH
+BANGLADESH GAZETTE Guideline 
+EXTRAORDINARY  •  SOURCE TEXT PUBLISHED BY AUTHORITY
+Thursday, 29 October 2026
+MINISTRY OF LOCAL GOVERNMENT, RURAL DEVELOPMENT AND CO-OPERATIVES
+Local Government Division
+NOTIFICATION
+Date: 13 Kartik 1433 B.S. / 29 October 2026
+Original Gazette pages: 26577–26588  |  Gazette price: Tk 16.00
+S.R.O. No. 384-Law/2026
+In exercise of the powers conferred by section 120 of the Local Government (City Corporation) Act, 2009 (Act No. 60 of 2009), the Government hereby makes the following Rules:
+TRANSLATION NOTE: This document is an English translation of the Bengali Gazette text for reference. Rule 20 provides for possible publication by the Government of an Authentic English Text; in the event of any inconsistency, the Bengali text prevails.
+CHAPTER I
+Preliminary
+1. Short title, application and commencement
+(1) These Rules may be called the Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026.
+(2) These Rules shall apply to e-rickshaws operating in all City Corporation areas of the country.
+(3) These Rules shall come into force immediately.
+2. Definitions - Unless there is anything repugnant in the subject or context, in these Rules:
+(a) “Act” means the Local Government (City Corporation) Act, 2009 (Act No. 60 of 2009);
+(b) “Authority” means the relevant City Corporation or any other authority approved by the Government for the purposes of these Rules;
+(c) “Driver” means the driver of a three-wheeled low-speed battery-operated rickshaw (e-rickshaw);
+(d) “Three-wheeled low-speed battery-operated rickshaw” or “e-rickshaw” means a Government-approved three-wheeled, low-speed, battery-operated rickshaw designed to carry, according to its size, either 2 (two) or 4 (four) passengers, excluding the driver, and whose maximum speed, in accordance with its structural design and technical features, is limited to 25 (twenty-five) kilometres per hour;
+(e) “Number Plate” means a plate bearing the registration number issued by the Authority in accordance with Schedule III;
+(f) “Registration” means the registration, by the Authority under these Rules, of any three-wheeled low-speed battery-operated rickshaw (e-rickshaw);
+(g) “Chief Executive Officer” means the Chief Executive Officer of a City Corporation;
+(h) “Fee” means the fee specified in Schedule II;
+(i) “BUET” means the Bangladesh University of Engineering and Technology;
+(j) “Passenger” means any person, other than the driver, travelling in an e-rickshaw for consideration or otherwise; and
+(k) “License” means a manufacturing license relating to e-rickshaws or, as the case may be, a charging-point license issued under these Rules.
+(2) Words or expressions not defined in these Rules shall have the meanings assigned to them in the Act.
+CHAPTER II
+Number of E-Rickshaws, Registration, etc.
+3. Determination of the number of e-rickshaws - Each City Corporation shall, with the prior approval of the Government and in consultation with the relevant Traffic Division, determine the number of e-rickshaws that may be permitted within its jurisdiction, either as a whole, on a zone-wise basis, or in a similar manner.
+4. Registration and renewal of registration of e-rickshaws
+(1) A person shall be eligible to obtain registration of an e-rickshaw under these Rules if that person -
+(a) is a citizen of Bangladesh;
+(b) is at least 18 (eighteen) years of age; and
+(c) has not been declared of unsound mind by a competent court.
+(2) For registration of an e-rickshaw, an applicant shall submit to the Authority an application in the form set out in Schedule I, together with the fee specified in Schedule II and the following documents:
+(a) an attested copy of the National Identity Card;
+(b) 2 (two) recently taken, attested passport-size photographs;
+(c) the receipt showing payment of the registration fee; and
+(d) a fitness certificate in accordance with Schedule IV.
+(3) If, upon examination of the application received under sub-rule (2), the documents submitted and compliance with the technical standards and safety features of e-rickshaws determined by BUET, the Authority is satisfied, it shall register the e-rickshaw within 30 (thirty) working days of receipt of the application.
+(4) The Authority shall issue, for each registered e-rickshaw, a unique registration number containing a QR code and a number plate in accordance with Schedule III. The QR-code registration number shall be displayed at a visible place on the e-rickshaw.
+(5) The registration granted by the Authority shall remain valid for 5 (five) years from the date of its issue.
+(6) If, after scrutiny and verification of an application received under sub-rule (2), the Authority is not satisfied, it shall reject the application and inform the applicant in writing of the reasons for rejection within 7 (seven) working days.
+(7) Where an application is rejected under sub-rule (6), the aggrieved person may appeal to the superior authority of the authority issuing the rejection order within 10 (ten) working days of receiving that order. The decision of the authority in respect of the appeal shall be final.
+(8) Against one National Identity Card, registration may be obtained for not more than 5 (five) e-rickshaws from one or more City Corporations.
+(9) An e-rickshaw registered in one City Corporation shall not be operated for commercial purposes in the area of another City Corporation.
+(10) No e-rickshaw may operate on a road without obtaining registration or renewal of registration.
+(11) No registration or renewal of registration shall be granted to an e-rickshaw without a fitness certificate in accordance with Schedule IV, based on the technical standards and safety features determined by BUET, and countersigned by the relevant Traffic Division.
+(12) The institution issuing the fitness certificate and the institution countersigning it shall maintain the relevant registration records in a specific manner.
+(13) An e-rickshaw currently operating on the road may be approved after structural modifications in accordance with the technical standards and essential design specifications relating to safety determined by BUET. A fitness certificate countersigned by the relevant Traffic Division, as required under sub-rule (11), shall also be obtained.
+(14) E-rickshaws shall be brought under insurance coverage in phases.
+CHAPTER III
+Technical Standards, Route Permits, Passenger Transport, etc.
+5. Technical standards and safety
+(1) Every e-rickshaw shall comply with the technical standards and safety features determined by BUET.
+(2) The economic lifetime of every e-rickshaw shall be 12 (twelve) years from the date of registration. Upon expiry of the economic lifetime, the registration of the relevant e-rickshaw, together with its number plate, shall be cancelled.
+(3) A speedometer or odometer shall be installed in every e-rickshaw.
+6. Prohibition on plying defective and illegal vehicles
+(1) No e-rickshaw having any mechanical or safety defect, or any unregistered and illegal e-rickshaw, shall be driven on a road.
+(2) If a defect is observed, a signboard stating “Unfit for operation due to mechanical fault” shall immediately be displayed in a visible place at the front of the vehicle, and arrangements shall be made to repair it.
+(3) The Traffic Division in a metropolitan area, law-enforcement agencies and the Executive Magistrate responsible for the matter may, jointly or separately, take necessary measures to stop the operation of illegal e-rickshaws.
+7. Rules for use of roads
+(1) An e-rickshaw shall not operate on national highways, expressways, elevated expressways, roads used for main bus services (Bus Rapid Transit) or BRT corridors, or on roads declared prohibited for such operation by the Administration from time to time.
+(2) An e-rickshaw shall not be operated on a footpath.
+(3) An e-rickshaw driver shall always drive in the left lane of the road.
+(4) An e-rickshaw driver shall not use a mobile phone while driving.
+(5) An e-rickshaw driver shall not overtake or change lanes in violation of the rules.
+8. Passenger transport and speed limits
+(1) Depending on its design, an e-rickshaw shall not carry more than 2 (two) or 4 (four) passengers, excluding the driver.
+(2) No commercial goods other than luggage that can be carried by the passengers themselves shall be transported.
+(3) A horn with a sound intensity exceeding 40 (forty) decibels shall not be used in an e-rickshaw.
+(4) Near schools, hospitals, places of religious worship or crowded public places, the maximum speed of an e-rickshaw shall be 15 (fifteen) kilometres per hour.
+9. Traffic management and route permits
+(1) For the operation of e-rickshaws, the Authority and the Traffic Division shall jointly determine the routes (roads on which they may operate).
+(2) Routes within a City Corporation area shall be zone-based, and an e-rickshaw assigned to one zone shall not operate in another zone.
+(3) For the purpose of regulating e-rickshaw operations, the relevant City Corporation and the Traffic Division shall finalise the zone-wise division, the number of e-rickshaws for each zone, the routes (roads on which they may operate) and the specific colour assigned to e-rickshaws.
+10. Driver training - The Authority may arrange, through a training institution recognised by it, training for drivers on traffic laws, road safety, maintenance of batteries and e-rickshaws, and other related matters.
+CHAPTER IV
+Parking, Charging, Environmental Protection, etc.
+11. Parking and charging infrastructure
+(1) The Authority shall, in consultation with the relevant Traffic Division, take steps to designate a sufficient number of parking areas in each ward or at other suitable locations.
+(2) An e-rickshaw battery may be charged at a charging point approved by the Authority and licensed by the relevant City Corporation, or at a designated garage. Arrangements shall be made at such charging points or garages for the use of renewable energy or solar power.
+(3) On the basis of public-private partnership (PPP), in the private sector, or through any other suitable process, the Authority shall take initiatives, in consultation with the local electricity distribution authority and the relevant Traffic Division, to establish approved charging stations or garages and battery-exchange centres.
+(4) Initiatives shall be taken to increase and encourage the use of renewable energy at e-rickshaw battery-charging stations, and uncontrolled and irregular charging shall be avoided.
+(5) Gradually, e-rickshaw batteries may be charged at legally registered charging stations. The use of renewable energy shall be ensured by connecting electricity generated through solar panels to the grid-connected electrical system by means of net metering. Where necessary, under the net-metering arrangement, solar electricity may be supplied to the grid during the day and electricity from the grid may be used at night to charge batteries.
+(6) The necessary Government approval shall be obtained for the establishment of a charging station.
+(7) Where charging is provided by using electricity illegally, punishment shall be imposed under the applicable existing law.
+12. Financing and supporting measures - Government, autonomous or private institutions or organisations, scheduled banks or finance companies may provide loan assistance to e-rickshaw drivers and owners for the establishment of e-rickshaw manufacturing facilities meeting approved standards and for the construction of supporting infrastructure.
+13. Compliance with environmental protection laws - For the purposes of these Rules, all matters relating to the manufacture, import, use, recycling and management of batteries of e-rickshaws shall be governed by the Bangladesh Environment Conservation Act, 1995 (Act No. 1 of 1995), the Rules made thereunder and all applicable directives.
+14. Environmental protection measures
+(1) No person or institution shall discard or burn an old or unusable battery, or any part thereof, in an open place, on land, in a waterbody or in ordinary waste.
+(2) At the time of each sale of a new battery, the battery seller shall collect one old battery from the purchaser and ensure that it is sent to an authorised recycling factory.
+15. Environment-friendly battery management
+(1) No person or institution may engage in battery breaking or smelting activities without clearance from the Department of Environment.
+(2) Every battery user shall hand over old or unusable batteries only to an authorised agent, dealer or collector.
+CHAPTER V
+Committee for Recommending Approval of E-Rickshaw Manufacturing Establishments
+16. Committee for recommending approval of e-rickshaw manufacturing establishments - For the purpose of regulating the manufacture of e-rickshaws and recommending approval of manufacturing establishments, a committee consisting of the following members shall be constituted:
+Serial No.	Position / Representation	Status
+1	Additional Secretary (Urban Development Wing), Local Government Division	Convener
+2	Chief Executive Officer of the relevant City Corporation	Member
+3	Representative of the Traffic Division of the Metropolitan Police (not below the rank of Deputy Police Commissioner), or a representative of the Superintendent of Police (not below the rank of Additional Superintendent of Police), of the relevant district	Member
+4–5	Representatives of the Mechanical Department and the Electrical Department of BUET, or of an institution experienced in this field	Member
+6	Representative of the Deputy Commissioner (not below the rank of Additional Deputy Commissioner) of the relevant district	Member
+7	Deputy Secretary (City Corporation-1), Local Government Division	Member-Secretary
+17. Terms of reference of the Committee
+(1) The Committee shall examine the approved design specifications and other relevant information against the technical standards and safety features of e-rickshaws determined by BUET, and shall make recommendations for approval of manufacturing establishments, including regulation of e-rickshaw production. Subject to Government approval, the relevant Authority shall issue the manufacturing license.
+(2) The Committee may co-opt any number of members, if necessary.
+CHAPTER VI
+Liability for Accidents, Offences and Penalties
+18. Legal liability in the event of an accident - If an accident occurs, the driver shall, as applicable, immediately stop the vehicle, assist the injured persons and inform the relevant police authority of the incident. The police authority shall inform the relevant Authority of the matter.
+19. Offences and penalties - Operating an e-rickshaw without registration; driving above the permitted speed limit; carrying more passengers than permitted; using an unauthorised battery; changing or modifying the motor or structure; operating in a prohibited area; driving dangerously; transporting goods other than passengers’ luggage; disobeying traffic signals; or fleeing after an accident shall be treated as an offence, and legal action may be taken for such offence.
+CHAPTER VII
+Miscellaneous
+20. Publication of English translation - After these Rules come into force, the Government may, where necessary, publish in the official Gazette, by notification, an authentic English text translated from the Bangla text of these Rules. In the event of any inconsistency between the Bangla and English texts, the Bangla text shall prevail.
+21. Repeal and savings
+(1) Upon the commencement of these Rules, the City Corporation Area Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2025, issued vide S.R.O. No. 472-Law/2025 dated 14 December 2025, are hereby repealed.
+(2) Notwithstanding the repeal under sub-rule (1), -
+(a) any act done or measure taken under the repealed Rules shall be deemed to have been done or taken under these Rules; and
+(b) any proceeding pending under the repealed Rules shall, subject to consistency with these Rules, be completed under these Rules.
+
+SCHEDULE I
+[See Rule 4(2)]
+Application Form for Registration of an E-Rickshaw
+To
+The Chief Executive Officer
+........................................ City Corporation
+Sir/Madam,
+I hereby apply for registration of an e-rickshaw in accordance with the City Corporation Area Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026, providing the required information as follows:
+1.	Name (in Bangla)
+____________________________________________
+2.	Name in English (in block letters)
+____________________________________________
+3.	Father’s name
+____________________________________________
+4.	Mother’s name
+____________________________________________
+5.	Date of birth
+____________________________________________
+6.	Age on the date of application
+____________________________________________
+7.	Present address
+____________________________________________
+8.	Permanent address
+____________________________________________
+9.	Educational qualification
+____________________________________________
+10.	National Identity Card number
+____________________________________________
+11.	Vehicle type and passenger capacity: three-wheeled low-speed battery-operated rickshaw (e-rickshaw)
+____________________________________________
+12.	Name and model of manufacturer
+____________________________________________
+13.	Chassis number
+____________________________________________
+14.	Motor number
+____________________________________________
+15.	E-rickshaw owner’s insurance policy number (if any)
+____________________________________________
+16.	Original copy of the registration-fee payment receipt
+____________________________________________
+17.	Fitness certificate in accordance with Schedule IV
+____________________________________________
+DECLARATION
+I declare that the information and documents stated above are correct. I have not submitted any false information. If any information or document is subsequently proved to be false or incorrect, lawful action may be taken against me.
+Signature and seal of the applicant: ______________________________     Date: __________________
+
+SCHEDULE II
+[See Rule 4(2)]
+Amounts of Various Fees
+Registration and annual renewal fees for e-rickshaws in City Corporation areas
+Serial No.	Type of E-Rickshaw	Registration Fee (One-time)	Renewal Fee (Annual)
+1	E-rickshaw with capacity for 2 passengers	Tk 8,000 (eight thousand)	Tk 4,000 (four thousand)
+2	E-rickshaw with capacity for 4 passengers	Tk 10,000 (ten thousand)	Tk 5,000 (five thousand)
+    • The money received as registration and renewal fees for e-rickshaws shall be treated as revenue income of the relevant City Corporation.
+    • The relevant City Corporation shall provide the e-rickshaw driver, free of cost, with a QR-code-enabled registration number plate and a Blue Book containing detailed information. The Blue Book shall also contain detailed information about the charging station or charging garage.
+Fitness certificate fee applicable in all cases
+Serial No.	Name of Service	Fee (Taka)
+1	E-rickshaw fitness certificate fee	Tk 1,000 (one thousand)
+
+SCHEDULE III
+[See Rule 4(4)]
+Sample Number Plate
+The number plate shall be written in white letters on a background of the prescribed colour.
+[Name of City Corporation]
+[Area Code] - [Vehicle Number]
+E-RICKSHAW
+Examples:
+Dhaka North-K-1234
+Dhaka South-K-5678
+
+SCHEDULE IV
+[See Rule 4(2)(d) and 4(11)]
+Fitness Certificate
+Certificate No.	______________________	Date	______________________
+Registration No.	______________________	Chassis No.	______________________
+Upon inspection, the following items have been found satisfactory:
+    • Brake system
+    • Lighting system
+    • Horn
+    • Speed controller
+    • Chassis and body condition
+This e-rickshaw: ________________________________________________________________
+is fit for operation until: ________________________________________________________
+Signature and seal of the inspecting officer:
+______________________________________________________________________________
+Signature and seal of the countersigning officer (relevant Traffic Division):
+______________________________________________________________________________
+BY ORDER OF THE PRESIDENT

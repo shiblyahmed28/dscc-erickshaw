@@ -1,0 +1,68 @@
+# SECURITY.md
+
+## 1. Data classification
+
+| Class | Examples | Handling |
+| --- | --- | --- |
+| Restricted PII | NID number | AES-256-GCM encrypted at rest + HMAC-SHA256 hash for lookup + last 4 for display; never logged; unmask needs `person.view_full_nid` and is audited |
+| Personal | names, DOB, mobile, addresses, photos | masked mobile in lists (`017••••4521`) unless `person.view_mobile`; private file storage |
+| Financial | payments, gateway payloads | secrets stripped from stored payloads; finance permissions only |
+| Operational | registrations, zones, KPIs | role + zone scope |
+| Public | verify page fields | plate, zone, status, valid until, owner initials only |
+
+## 2. Authentication (Keycloak)
+
+- Staff: password (min 12, history 5, expiry 180 days, lockout after 5 failures for 15 min) + **TOTP required**. WebAuthn optional for admins.
+- Citizens: email + one-time code (6 digits, valid 5 min, 3 attempts, resend cooldown 60 s), sent by Keycloak through Gmail SMTP.
+- Gmail: use a dedicated DSCC project Gmail/Workspace account with 2-Step Verification and an **app password**; never a personal account; store the app password only in `.env`/secret store. Gmail caps daily sending (roughly 500 recipients/day on free Gmail, about 2,000 on Workspace — check current Google limits); move to DSCC's own mail server or a transactional email service before go-live if volume needs it.
+- Tokens: access 5 min, refresh 30 min idle / 10 h max for staff; PKCE for all public clients; no implicit flow.
+- Backend validates signature (JWKS, cached and refreshed on `kid` miss), `iss`, `aud`, `exp`, `nbf`, `azp`.
+- Session revocation on disable/role removal; "log out all sessions" for users and admins.
+
+## 3. Authorisation
+
+Fail closed: every view declares its permission map; zone scope enforced in querysets; out-of-scope = 404. Object-level checks for citizen endpoints (owner/applicant = requester's person).
+
+## 4. Application security
+
+| Risk | Control |
+| --- | --- |
+| Injection | ORM only; raw SQL only in migrations/views with parameters |
+| XSS | React escaping; no `dangerouslySetInnerHTML`; CSP `default-src 'self'` (+ tile server host) |
+| CSRF | Bearer tokens (no cookies for API); CSRF on Django admin only |
+| File upload | allow-list MIME (pdf, jpg, png), magic-byte check, max 5 MB, SHA-256, random object keys, presigned GET ≤ 5 min, optional ClamAV in P7.1 |
+| Enumeration | UUIDs; public verify uses random 22-char token; throttling |
+| Payment fraud | gateway signature/IPN validation; amount & invoice match; idempotency; status re-query before marking paid |
+| QR forgery | Ed25519-signed token; verify page checks live status → copied plate of cancelled vehicle shows REVOKED |
+| Replay/duplicates | `Idempotency-Key`, `client_uuid` on scans |
+| Brute force | throttles: OTP send 3/10 min per email address, verify 60/min per IP, login via Keycloak lockout |
+| Secrets | env/secret store only; `.env` git-ignored; rotate on staff exit |
+
+## 5. Audit
+
+`core_audit_log` for every create/update/delete/approve/reject/export/login/sensitive view; PII redacted in snapshots; DB role has no UPDATE/DELETE on the table (P7.1); retained ≥ 7 years (DSCC to confirm).
+
+## 6. Infrastructure
+
+HTTPS only (TLS 1.2+), HSTS, security headers (CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy); Postgres/Redis/MinIO/Keycloak admin not exposed publicly; Keycloak admin console restricted by IP; containers run as non-root; images pinned and scanned.
+
+## 7. Backups & recovery
+
+Nightly `pg_dump` (encrypted) + WAL archiving; MinIO bucket replication or nightly sync; 30-day retention; quarterly restore drill (RPO 24 h, RTO 4 h for M2 — DSCC to confirm).
+
+## 8. Privacy
+
+Collect only Schedule I data + operational needs; demo/dev use synthetic data only; data-sharing with DNCC/BRTA/police only through approved agreements and logged API calls; citizens can view their own records.
+
+## 9. Hardening checklist (P7.1)
+
+- [ ] All viewsets have permission + scope tests
+- [ ] `pip-audit` / `npm audit` clean of high/critical
+- [ ] OWASP ZAP baseline scan — no high findings
+- [ ] CSP and headers verified with securityheaders-style check
+- [ ] Keycloak: brute-force detection on, admin console IP-restricted, realm export without secrets
+- [ ] Audit table grants append-only
+- [ ] Backup restore drill passed
+- [ ] Secrets rotated from demo values
+- [ ] Django `check --deploy` clean
+- [ ] Error pages leak no stack traces; DEBUG off
