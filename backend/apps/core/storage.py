@@ -50,6 +50,13 @@ def put_object(key: str, data: bytes, content_type: str) -> None:
     )
 
 
+def read_object(key: str, *, max_bytes: int) -> bytes:
+    """Content of a stored object (at most ``max_bytes``; used for CSV imports)."""
+    body = internal_client().get_object(Bucket=settings.S3_BUCKET, Key=key)["Body"]
+    data: bytes = body.read(max_bytes + 1)
+    return data
+
+
 def delete_object(key: str) -> None:
     internal_client().delete_object(Bucket=settings.S3_BUCKET, Key=key)
 

@@ -2,13 +2,14 @@ from rest_framework import serializers
 
 from .enums import Language, Theme
 from .models import User
-from .selectors import ALL_SCOPE, effective_access
+from .selectors import ALL_SCOPE, effective_access, is_super_admin
 
 
 class MeSerializer(serializers.ModelSerializer[User]):
     permissions = serializers.SerializerMethodField()
     scopes = serializers.SerializerMethodField()
     all_scope_codes = serializers.SerializerMethodField()
+    is_super_admin = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -23,6 +24,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "permissions",
             "scopes",
             "all_scope_codes",
+            "is_super_admin",
         ]
         read_only_fields = fields
 
@@ -37,6 +39,9 @@ class MeSerializer(serializers.ModelSerializer[User]):
             for code, scopes in sorted(access.scopes.items())
             if ALL_SCOPE not in scopes
         }
+
+    def get_is_super_admin(self, obj: User) -> bool:
+        return is_super_admin(obj)
 
     def get_all_scope_codes(self, obj: User) -> list[str]:
         access = effective_access(obj)

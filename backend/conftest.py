@@ -80,3 +80,26 @@ def grant(db):  # type: ignore[no-untyped-def]
         return assignment
 
     return make
+
+
+def _staff_with_role(django_user_model, email, role_code):  # type: ignore[no-untyped-def]
+    from django.core.management import call_command
+
+    from apps.iam.models import Role, UserRole
+
+    call_command("seed_permissions", verbosity=0)
+    call_command("seed_roles", verbosity=0)
+    user = django_user_model.objects.create_user(email, "pw-12345-test", user_type="STAFF")
+    UserRole.objects.create(user=user, role=Role.objects.get(code=role_code))
+    return user
+
+
+@pytest.fixture
+def admin_user(db, django_user_model):  # type: ignore[no-untyped-def]
+    """An active staff user holding the seeded ``admin`` role (not a super administrator)."""
+    return _staff_with_role(django_user_model, "admin.cfg@dscc.local", "admin")
+
+
+@pytest.fixture
+def super_admin_user(db, django_user_model):  # type: ignore[no-untyped-def]
+    return _staff_with_role(django_user_model, "super.cfg@dscc.local", "super_admin")

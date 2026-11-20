@@ -1,0 +1,113 @@
+"""Seed the fee types (docs/BUSINESS_RULES.md §3). Idempotent; existing rows are left alone."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from django.core.management.base import BaseCommand
+
+from apps.finance.enums import CAPACITY_OF, FeeCode
+from apps.finance.models import FeeType
+
+SCHEDULE_II = "S.R.O. 384-Law/2026, Schedule II"
+DSCC_NOTICE = "DSCC notice, 3 Nov 2026"
+FROM_GAZETTE = date(2026, 10, 29)
+FROM_DSCC_NOTICE = date(2026, 11, 3)
+PENDING_BN = "ডিএসসিসির সিদ্ধান্তের অপেক্ষায়: নির্ধারণ না হওয়া পর্যন্ত আদায় করা যাবে না।"
+PENDING_EN = "Pending DSCC decision: cannot be billed until the amount is set."
+
+# code -> (name_bn, name_en, amount, reference, effective_from, active)
+FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
+    FeeCode.FORM: (
+        "আবেদন ফরম ফি",
+        "Application form fee",
+        "100",
+        DSCC_NOTICE,
+        FROM_DSCC_NOTICE,
+        True,
+    ),
+    FeeCode.REG_2P: (
+        "নিবন্ধন ফি (দুই যাত্রী)",
+        "Registration fee (2 passengers)",
+        "8000",
+        SCHEDULE_II,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.REG_4P: (
+        "নিবন্ধন ফি (চার যাত্রী)",
+        "Registration fee (4 passengers)",
+        "10000",
+        SCHEDULE_II,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.RENEW_2P: (
+        "নবায়ন ফি (দুই যাত্রী)",
+        "Renewal fee (2 passengers)",
+        "4000",
+        SCHEDULE_II,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.RENEW_4P: (
+        "নবায়ন ফি (চার যাত্রী)",
+        "Renewal fee (4 passengers)",
+        "5000",
+        SCHEDULE_II,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.FITNESS: (
+        "ফিটনেস পরিদর্শন ফি",
+        "Fitness inspection fee",
+        "1000",
+        SCHEDULE_II,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.DUP_PLATE: (
+        "ডুপ্লিকেট নম্বর প্লেট ফি",
+        "Duplicate plate fee",
+        "0",
+        "",
+        FROM_GAZETTE,
+        False,
+    ),
+    FeeCode.DUP_BLUE_BOOK: (
+        "ডুপ্লিকেট ব্লু-বুক ফি",
+        "Duplicate Blue Book fee",
+        "0",
+        "",
+        FROM_GAZETTE,
+        False,
+    ),
+    FeeCode.TRANSFER: ("মালিকানা হস্তান্তর ফি", "Ownership transfer fee", "0", "", FROM_GAZETTE, False),
+    FeeCode.LATE_RENEWAL: ("বিলম্বে নবায়ন ফি", "Late renewal fee", "0", "", FROM_GAZETTE, False),
+}
+
+
+class Command(BaseCommand):
+    help = (
+        "Seed the 10 fee types: Schedule II amounts, FORM from 2026-11-03, 4 pending fees inactive."
+    )
+
+    def handle(self, *args: Any, **options: Any) -> None:
+        created = 0
+        for code, (name_bn, name_en, amount, ref, start, active) in FEES.items():
+            _, was_created = FeeType.objects.get_or_create(
+                code=code,
+                effective_from=start,
+                defaults={
+                    "name_bn": name_bn,
+                    "name_en": name_en,
+                    "amount": Decimal(amount),
+                    "passenger_capacity": CAPACITY_OF.get(code),
+                    "gazette_ref": ref,
+                    "is_active": active,
+                    "note_bn": "" if active else PENDING_BN,
+                    "note_en": "" if active else PENDING_EN,
+                },
+            )
+            created += was_created
+        self.stdout.write(f"seed_fees: {created} created")

@@ -1,6 +1,9 @@
-from django.urls import path
+from django.urls import path, register_converter
 
-from . import views
+from . import config_views, views
+from .converters import IsoDateConverter
+
+register_converter(IsoDateConverter, "date")
 
 urlpatterns = [
     path("health/live/", views.LiveView.as_view(), name="health-live"),
@@ -9,4 +12,37 @@ urlpatterns = [
     path("core/files/<uuid:pk>/url/", views.FileUrlView.as_view(), name="core-file-url"),
     path("core/audit-logs/", views.AuditLogListView.as_view(), name="core-audit-list"),
     path("core/audit-logs/<int:pk>/", views.AuditLogDetailView.as_view(), name="core-audit-detail"),
+    path("core/rules/", config_views.RulesListView.as_view(), name="core-rules"),
+    path("core/rules/schemas/", config_views.RuleSchemasView.as_view(), name="core-rule-schemas"),
+    path(
+        "core/rules/versions/<uuid:pk>/",
+        config_views.RuleVersionDetailView.as_view(),
+        name="core-rule-version",
+    ),
+    path(
+        "core/rules/<str:code>/history/",
+        config_views.RuleHistoryView.as_view(),
+        name="core-rule-history",
+    ),
+    path(
+        "core/rules/<str:code>/versions/",
+        config_views.RuleVersionsView.as_view(),
+        name="core-rule-versions",
+    ),
+    path("core/calendar/", config_views.CalendarYearView.as_view(), name="core-calendar"),
+    path(
+        "core/calendar/import/",
+        config_views.CalendarImportView.as_view(),
+        name="core-calendar-import",
+    ),
+    path(
+        "core/calendar/working-days/",
+        config_views.WorkingDaysView.as_view(),
+        name="core-working-days",
+    ),
+    path(
+        "core/calendar/<date:day>/",
+        config_views.CalendarDayView.as_view(),
+        name="core-calendar-day",
+    ),
 ]

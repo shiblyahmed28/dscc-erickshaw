@@ -159,6 +159,54 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "The geometry lies outside the DSCC area.",
     ),
     "CODE_EXISTS": ("এই কোডটি ইতিমধ্যে আছে।", "This code already exists."),
+    "VERSION_NO_BASE": (
+        "এই তারিখে কার্যকর কোনো সংস্করণ নেই, তাই এখান থেকে পরিবর্তন করা যায় না।",
+        "No version is in effect on this date, so a change cannot start here.",
+    ),
+    "VERSION_START_EXISTS": (
+        "এই তারিখে একটি সংস্করণ ইতিমধ্যে শুরু হয়েছে। পরের তারিখ বেছে নিন "
+        "(আজ শুরু হওয়া সংস্করণ আজ বদলানো যায় না)।",
+        "A version already starts on this date. Choose a later date (a version that started "
+        "today cannot be replaced today).",
+    ),
+    "VERSION_IN_EFFECT": (
+        "কার্যকর হয়ে যাওয়া সংস্করণ সরাসরি বদলানো বা মোছা যায় না; নতুন সংস্করণ যোগ করুন।",
+        "A version that is already in effect cannot be edited or deleted; add a new version.",
+    ),
+    "VERSION_RANGE_INVALID": (
+        "শুরুর তারিখ অবশ্যই ভবিষ্যতে এবং আগের ও পরের সংস্করণের মাঝখানে হতে হবে।",
+        "The start date must be in the future and between the previous and the next version.",
+    ),
+    "VERSION_PAST_LOCKED": (
+        "অতীত তারিখ থেকে পরিবর্তন শুধু সুপার অ্যাডমিন কারণসহ করতে পারেন।",
+        "Changing from a past date is only for a super administrator, with a reason.",
+    ),
+    "REFERENCE_REQUIRED": (
+        "গেজেট/অনুমোদনের সূত্র দিতে হবে।",
+        "The Gazette or approval reference is required.",
+    ),
+    "REASON_REQUIRED": ("পরিবর্তনের কারণ লিখতে হবে।", "A reason is required."),
+    "FEE_NOT_CONFIGURED": (
+        "এই ফি নির্ধারণ করা নেই বা নিষ্ক্রিয় ({code})।",
+        "The fee {code} is not configured or is inactive.",
+    ),
+    "FEE_CAPACITY_INVALID": (
+        "যাত্রী ধারণক্ষমতা দুই বা চার হতে হবে।",
+        "The passenger capacity must be 2 or 4.",
+    ),
+    "FEE_AMOUNT_INVALID": (
+        "টাকার পরিমাণ শূন্য বা তার বেশি হতে হবে (সর্বোচ্চ দুই দশমিক স্থান)।",
+        "The amount must be zero or more with at most two decimals.",
+    ),
+    "CALENDAR_PAST_LOCKED": (
+        "অতীত তারিখ বদলানো যায় না (হিসাব করা সময়সীমা সরে যাবে)। শুধু সুপার অ্যাডমিন কারণসহ পারেন।",
+        "Past dates cannot be changed (deadlines already computed would shift). Only a super "
+        "administrator can, with a reason.",
+    ),
+    "CSV_INVALID": (
+        "সিএসভি ফাইলটি সঠিক নয়; ভুলগুলো ঠিক করে আবার চেষ্টা করুন।",
+        "The CSV file is not valid; fix the errors and try again.",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

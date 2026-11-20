@@ -8,11 +8,12 @@ class IamConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from apps.core.permissions import register_checker
+        from apps.core.permissions import register_checker, register_super_admin_check
 
-        from .selectors import has_permission
+        from .selectors import has_permission, is_super_admin
 
         register_checker(has_permission)
+        register_super_admin_check(is_super_admin)
 
         from .models import Office
         from .scoping import register_scope_validator

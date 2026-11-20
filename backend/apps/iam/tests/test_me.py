@@ -33,6 +33,7 @@ def test_me_shape(staff):
         "permissions": [],
         "scopes": {},
         "all_scope_codes": [],
+        "is_super_admin": False,
     }
 
 

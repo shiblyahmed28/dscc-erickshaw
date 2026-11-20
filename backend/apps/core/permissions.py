@@ -24,6 +24,22 @@ def register_checker(checker: Checker | None) -> None:
     _checker = checker
 
 
+_super_admin_check: Callable[[Any], bool] | None = None
+
+
+def register_super_admin_check(check: Callable[[Any], bool] | None) -> None:
+    """Install the "is this user a super administrator?" function (``iam`` does it at start-up)."""
+    global _super_admin_check
+    _super_admin_check = check
+
+
+def is_super_admin(user: Any) -> bool:
+    """Back-dating and other super-admin-only actions; False when no check is registered."""
+    return bool(
+        _super_admin_check and getattr(user, "is_authenticated", False) and _super_admin_check(user)
+    )
+
+
 STAFF = "STAFF"
 CITIZEN = "CITIZEN"
 
