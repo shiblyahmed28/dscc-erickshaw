@@ -1,0 +1,26 @@
+"""Mounts every app's API under /api/v1/<app>/ (health lives at /api/v1/health/)."""
+
+from django.urls import include, path, re_path
+
+from apps.core.views import ApiNotFoundView
+
+APP_ROUTES = [
+    "iam",
+    "geo",
+    "person",
+    "fleet",
+    "compliance",
+    "workflow",
+    "finance",
+    "ops",
+    "notify",
+    "reports",
+    "citizen",
+]
+
+urlpatterns = [
+    path("", include("apps.core.urls")),
+    *[path(f"{app}/", include(f"apps.{app}.urls")) for app in APP_ROUTES],
+    # keep last: unmatched /api/v1/ paths return the JSON error envelope (also when DEBUG=True)
+    re_path(r"^.*$", ApiNotFoundView.as_view()),
+]

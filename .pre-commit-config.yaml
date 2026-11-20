@@ -23,5 +23,13 @@ repos:
     hooks:
       - id: gitleaks
 
-  # TODO(P0.2): ruff + ruff-format hooks for backend/
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
   # TODO(P0.3): prettier + eslint hooks for frontend/

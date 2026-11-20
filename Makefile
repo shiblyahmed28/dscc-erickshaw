@@ -15,7 +15,7 @@ BE = @if $(DC) ps --status running --services 2>/dev/null | grep -qx backend; th
 FE = @if $(DC) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DC) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
-	migrate makemigrations shell test test-be test-fe e2e lint fmt seed seed-demo api-types
+	migrate makemigrations shell createsuperuser celery-ping test test-be test-fe e2e lint fmt seed seed-demo api-types
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -72,21 +72,25 @@ nuke: ## DESTRUCTIVE: stop and delete all volumes (asks for 'yes')
 	$(DC) --profile app down -v
 
 # ---- Guarded targets: run in the container if it is up, else "Not available yet" ----
-migrate: ## Apply migrations (P0.2)
+migrate: ## Apply migrations
 	$(call BE,P0.2,python manage.py migrate)
-makemigrations: ## Create migrations (P0.2)
+makemigrations: ## Create migrations (review the file!)
 	$(call BE,P0.2,python manage.py makemigrations)
-shell: ## Django shell (P0.2)
-	$(call BE,P0.2,python manage.py shell)
+shell: ## Django shell_plus
+	$(call BE,P0.2,python manage.py shell_plus)
+createsuperuser: ## Create a Django admin superuser (email-based)
+	@if $(DC) ps --status running --services 2>/dev/null | grep -qx backend; then $(DC) exec backend python manage.py createsuperuser; else echo "Not available yet — start the backend: COMPOSE_PROFILES=backend make up"; fi
+celery-ping: ## Ping the Celery worker
+	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
 test: test-be test-fe ## Backend + frontend unit tests
-test-be: ## Backend tests (P0.2)
-	$(call BE,P0.2,pytest -q --cov)
+test-be: ## Backend tests (pytest)
+	$(call BE,P0.2,pytest -q)
 test-fe: ## Frontend tests (P0.3)
 	$(call FE,P0.3,npm run test)
 e2e: ## Playwright e2e (P0.3)
 	$(call FE,P0.3,npm run e2e)
 lint: ## All linters + type checks
-	$(call BE,P0.2,sh -c 'ruff check . && ruff format --check . && mypy .')
+	$(call BE,P0.2,sh -c 'ruff check . && ruff format --check . && mypy apps config')
 	$(call FE,P0.3,npm run lint)
 fmt: ## Auto-format
 	$(call BE,P0.2,sh -c 'ruff check --fix . && ruff format .')

@@ -198,6 +198,7 @@ services:
     image: nginx:1.27-alpine
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
       - ./infra/nginx/placeholder:/usr/share/nginx/placeholder:ro
     ports:
       - "${BIND_HOST:-127.0.0.1}:8080:80"
@@ -211,35 +212,67 @@ services:
   # ---- App services: declared now, started from P0.2 / P0.3 ----
   backend:
     <<: *restart
-    profiles: ["app"]   # TODO(P0.2): add "backend"; Dockerfile, command, healthcheck
-    build: ./backend
+    profiles: ["app", "backend"]
+    build:
+      context: ./backend
+      args:
+        REQS: dev
+    image: dscc/backend:dev
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    # Keycloak is deliberately not awaited: /api/v1/health/ reports its reachability.
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
       minio: {condition: service_healthy}
-      keycloak: {condition: service_healthy}
     environment: *backend-env
+    volumes:
+      - ./backend:/app
     networks: [dscc_net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/v1/health/live/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   worker:
     <<: *restart
-    profiles: ["app"]   # TODO(P0.2): celery worker
-    build: ./backend
+    profiles: ["app", "backend"]
+    image: dscc/backend:dev
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     environment: *backend-env
+    volumes:
+      - ./backend:/app
     networks: [dscc_net]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5 >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 40s
 
   beat:
     <<: *restart
-    profiles: ["app"]   # TODO(P0.2): celery beat
-    build: ./backend
+    profiles: ["app", "backend"]
+    image: dscc/backend:dev
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     environment: *beat-env
+    volumes:
+      - ./backend:/app
     networks: [dscc_net]
+    healthcheck:
+      # No pgrep in the slim image: look for the beat process in /proc ([b] keeps grep from matching itself).
+      test: ["CMD-SHELL", "grep -qa '[b]eat' /proc/[0-9]*/cmdline || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   frontend:
     <<: *restart
