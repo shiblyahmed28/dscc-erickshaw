@@ -257,6 +257,91 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "invoice.created": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "চালান {{ invoice_no }}: {{ total }}",
+                "Invoice {{ invoice_no }}: {{ total }}",
+                'প্রিয় {{ recipient_name }},\n\n{{ invoice_kind }} বাবদ {{ total }} পরিশোধ করতে হবে। শেষ তারিখ: {{ due_date }}।\nচালান নম্বর: {{ invoice_no }}\n\nনাগরিক পোর্টালের "বকেয়া" পাতা থেকে পরিশোধ করুন।',
+                'Dear {{ recipient_name }},\n\n{{ total }} is payable for: {{ invoice_kind }}. Last day to pay: {{ due_date }}.\nInvoice no.: {{ invoice_no }}\n\nPay from the "Dues" page of the citizen portal.',
+            ),
+            "IN_APP": Text(
+                "চালান {{ invoice_no }}: {{ total }}",
+                "Invoice {{ invoice_no }}: {{ total }}",
+                "{{ invoice_kind }} · শেষ তারিখ {{ due_date }}",
+                "{{ invoice_kind }} · due {{ due_date }}",
+            ),
+        },
+    ),
+    "renewal.due": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নবায়নের শেষ তারিখ {{ days_left }} দিন পরে: {{ plate_no }}",
+                "Renewal due in {{ days_left }} days: {{ plate_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} ({{ registration_no }}) নম্বর প্লেটের {{ cycle_no }} নং বছরের নবায়ন ফি {{ amount }} {{ due_on }} তারিখের মধ্যে পরিশোধ করতে হবে এবং ফিটনেস সনদ থাকতে হবে। না হলে গাড়িটি চলাচলের অনুমতি হারাবে।",
+                "Dear {{ recipient_name }},\n\nThe renewal fee of {{ amount }} for year {{ cycle_no }} of {{ plate_no }} ({{ registration_no }}) must be paid by {{ due_on }}, and the vehicle needs a valid fitness certificate. Otherwise it loses its right to operate.",
+            ),
+            "IN_APP": Text(
+                "নবায়ন {{ days_left }} দিনের মধ্যে: {{ plate_no }}",
+                "Renewal due in {{ days_left }} days: {{ plate_no }}",
+                "{{ amount }} · শেষ তারিখ {{ due_on }}",
+                "{{ amount }} · due {{ due_on }}",
+            ),
+        },
+    ),
+    "renewal.overdue": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নবায়ন বকেয়া: {{ plate_no }}",
+                "Renewal overdue: {{ plate_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} ({{ registration_no }}) নম্বর প্লেটের {{ cycle_no }} নং বছরের নবায়ন {{ due_on }} তারিখে শেষ হয়েছে এবং এখনও সম্পন্ন হয়নি। বকেয়া: {{ amount }}। পরিশোধ ও ফিটনেস সনদ না হওয়া পর্যন্ত গাড়িটি চলাচলের উপযুক্ত নয়।",
+                "Dear {{ recipient_name }},\n\nThe year {{ cycle_no }} renewal of {{ plate_no }} ({{ registration_no }}) was due on {{ due_on }} and is not complete. Amount due: {{ amount }}. Until it is paid and the vehicle has a valid fitness certificate it is not eligible to operate.",
+            ),
+            "IN_APP": Text(
+                "নবায়ন বকেয়া: {{ plate_no }}",
+                "Renewal overdue: {{ plate_no }}",
+                "{{ amount }} · শেষ তারিখ ছিল {{ due_on }}",
+                "{{ amount }} · was due {{ due_on }}",
+            ),
+        },
+    ),
+    "fitness.expired": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "ফিটনেস সনদের মেয়াদ শেষ: {{ cert_no }}",
+                "Fitness certificate expired: {{ cert_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ফিটনেস সনদ {{ cert_no }} {{ valid_until }} তারিখে মেয়াদোত্তীর্ণ হয়েছে। নতুন ফিটনেস পরিদর্শন করান।",
+                "Dear {{ recipient_name }},\n\nYour fitness certificate {{ cert_no }} expired on {{ valid_until }}. Please get a new fitness inspection.",
+            ),
+            "IN_APP": Text(
+                "ফিটনেস সনদের মেয়াদ শেষ",
+                "Fitness certificate expired",
+                "{{ cert_no }}",
+                "{{ cert_no }}",
+            ),
+        },
+    ),
+    "registration.life_ending": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নিবন্ধনের আয়ুষ্কাল শেষ হচ্ছে: {{ plate_no }}",
+                "Registration reaching end of life: {{ plate_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} ({{ registration_no }}) নম্বর প্লেটের অর্থনৈতিক আয়ুষ্কাল {{ life_end }} তারিখে শেষ হবে। তখন নিবন্ধন ও প্লেট বাতিল হবে।",
+                "Dear {{ recipient_name }},\n\nThe economic life of {{ plate_no }} ({{ registration_no }}) ends on {{ life_end }}. The registration and plate will then be cancelled.",
+            ),
+            "IN_APP": Text(
+                "আয়ুষ্কাল শেষ হচ্ছে: {{ plate_no }}",
+                "Reaching end of life: {{ plate_no }}",
+                "{{ life_end }}",
+                "{{ life_end }}",
+            ),
+        },
+    ),
     "registration.cancelled": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

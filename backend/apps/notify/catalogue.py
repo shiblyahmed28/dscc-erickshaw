@@ -445,3 +445,137 @@ def sample_values(code: str) -> dict[str, Any]:
         else:
             out[name] = _SAMPLES.get(name, "…")
     return out
+
+
+# ------------------------------------------------------------------ P4.1: invoices, renewals
+
+INVOICE_VARS = {
+    "invoice_no": ("Invoice number", "চালান নম্বর"),
+    "invoice_kind": ("What the invoice is for", "চালান কিসের জন্য"),
+    "total": ("Amount (BDT)", "টাকার পরিমাণ"),
+    "due_date": ("Last day to pay", "পরিশোধের শেষ তারিখ"),
+}
+CYCLE_VARS = {
+    **REG_VARS,
+    "zone_name": APP_VARS["zone_name"],
+    "cycle_no": ("Renewal year number", "নবায়ন বছরের ক্রম"),
+    "due_on": ("Renewal due date", "নবায়নের শেষ তারিখ"),
+    "days_left": ("Days left", "বাকি দিন"),
+    "amount": ("Amount due (BDT)", "বকেয়া টাকা"),
+}
+
+
+def _money(amount: Any) -> dict[str, str]:
+    from decimal import Decimal
+
+    from apps.finance.documents import money_bn, money_en
+
+    return {"bn": money_bn(Decimal(amount)), "en": money_en(Decimal(amount))}
+
+
+@event("invoice.created", INVOICE_VARS)
+def _invoice_created(payload: dict[str, Any]) -> EventContext | None:
+    """Only invoices the payer still has to pay and that no other message already announces: an
+    unpaid application-stage, request or manual invoice (renewals have their own reminders, a
+    counter-paid invoice is already settled)."""
+    from apps.finance.enums import InvoiceKind, InvoiceStatus
+    from apps.finance.models import Invoice
+
+    invoice = (
+        Invoice.objects.select_related("payer_person", "registration__op_zone", "application")
+        .filter(pk=_id(payload, "invoice_id"))
+        .first()
+    )
+    if (
+        invoice is None
+        or invoice.payer_person is None
+        or invoice.status != InvoiceStatus.UNPAID
+        or invoice.kind not in (InvoiceKind.APPLICATION, InvoiceKind.REQUEST, InvoiceKind.MANUAL)
+    ):
+        return None
+    zone = invoice.registration.op_zone if invoice.registration else None
+    return EventContext(
+        values={
+            "invoice_no": invoice.invoice_no,
+            "invoice_kind": labels.pair(labels.INVOICE_KIND, invoice.kind),
+            "total": _money(invoice.total),
+            "due_date": invoice.due_date,
+        },
+        zone=zone,
+        application=invoice.application,
+        applicant=invoice.payer_person,
+        owner=invoice.payer_person,
+        officer_path="/officer/revenue",
+        citizen_path="/citizen/dues",
+    )
+
+
+def _cycle_context(payload: dict[str, Any]) -> EventContext | None:
+    from datetime import date as date_cls
+
+    from apps.compliance.models import AnnualCycle
+
+    cycle = (
+        AnnualCycle.objects.select_related(
+            "invoice", "registration__op_zone", "registration__vehicle"
+        )
+        .filter(pk=_id(payload, "cycle_id"))
+        .first()
+    )
+    if cycle is None:
+        return None
+    ctx = _registration_context(cycle.registration)
+    current = fleet_selectors.current_owner(cycle.registration.vehicle)
+    ctx.owner = current.person if current else ctx.owner
+    due_on = payload.get("due_on")
+    ctx.values.update(
+        {
+            "cycle_no": cycle.cycle_no,
+            "due_on": date_cls.fromisoformat(str(due_on)) if due_on else cycle.renewal_due_on,
+            "days_left": int(payload.get("days_left", 0)),
+            "amount": _money(cycle.invoice.balance if cycle.invoice else 0),
+        }
+    )
+    ctx.citizen_path = "/citizen/dues"
+    ctx.officer_path = "/officer/revenue"
+    return ctx
+
+
+event("renewal.due", CYCLE_VARS)(_cycle_context)
+event("renewal.overdue", CYCLE_VARS)(_cycle_context)
+
+
+@event("fitness.expired", {**FITNESS_VARS, "valid_until": REG_VARS["valid_until"]})
+def _fitness_expired(payload: dict[str, Any]) -> EventContext | None:
+    from apps.compliance.models import FitnessCertificate
+
+    cert = FitnessCertificate.objects.filter(pk=_id(payload, "certificate_id")).first()
+    if cert is None:
+        return None
+    ctx = _fitness_context({"vehicle": cert.vehicle_id, "cert_no": cert.cert_no})
+    if ctx is not None and cert.valid_until:
+        ctx.values["valid_until"] = cert.valid_until
+    return ctx
+
+
+@event(
+    "registration.life_ending",
+    {
+        **REG_VARS,
+        "zone_name": APP_VARS["zone_name"],
+        "life_end": ("End of economic life", "অর্থনৈতিক আয়ুষ্কালের শেষ"),
+        "days_left": ("Days left", "বাকি দিন"),
+    },
+)
+def _life_ending(payload: dict[str, Any]) -> EventContext | None:
+    from datetime import date as date_cls
+
+    reg = _registration(payload)
+    if reg is None:
+        return None
+    ctx = _registration_context(reg)
+    current = fleet_selectors.current_owner(reg.vehicle)
+    ctx.owner = current.person if current else ctx.owner
+    ctx.values["life_end"] = date_cls.fromisoformat(str(payload["life_end"]))
+    ctx.values["days_left"] = int(payload.get("threshold", 0))
+    return ctx

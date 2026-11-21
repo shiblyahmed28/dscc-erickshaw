@@ -21,6 +21,14 @@ STATE = {
     "APPEALED": {"bn": "আপিল করা হয়েছে", "en": "Appealed"},
     "WITHDRAWN": {"bn": "প্রত্যাহৃত", "en": "Withdrawn"},
 }
+INVOICE_KIND = {
+    "APPLICATION": {"bn": "আবেদন ও নিবন্ধন ফি", "en": "Application and registration fee"},
+    "FITNESS": {"bn": "ফিটনেস পরিদর্শন ফি", "en": "Fitness inspection fee"},
+    "RENEWAL": {"bn": "বার্ষিক নবায়ন ফি", "en": "Annual renewal fee"},
+    "REQUEST": {"bn": "সেবা ফি", "en": "Service fee"},
+    "MANUAL": {"bn": "চালান", "en": "Invoice"},
+    "FINE": {"bn": "জরিমানা", "en": "Fine"},
+}
 DECISION = {
     "UPHELD": {"bn": "প্রত্যাখ্যান বহাল", "en": "rejection upheld"},
     "OVERTURNED": {"bn": "প্রত্যাখ্যান বাতিল", "en": "rejection overturned"},
