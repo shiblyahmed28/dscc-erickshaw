@@ -6,7 +6,10 @@ import { RequirePermission } from '@/shared/auth/RequirePermission'
 import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
 import { ALL_MENU_ITEMS } from './menu'
 
-const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
+const ZoneDashboardPage = lazy(() => import('@/features/dashboard/pages/ZoneDashboardPage'))
+const ZoneIndexPage = lazy(() => import('@/features/dashboard/pages/ZoneIndexPage'))
+const DrilldownListPage = lazy(() => import('@/features/dashboard/pages/DrilldownListPage'))
 const AuditLogPage = lazy(() => import('@/features/audit/pages/AuditLogPage'))
 const UsersPage = lazy(() => import('@/features/users/pages/UsersPage'))
 const UserCreatePage = lazy(() => import('@/features/users/pages/UserCreatePage'))
@@ -108,6 +111,9 @@ export const routes: RouteObject[] = [
       guarded('roles', 'page.roles', <RolesPage />, 'nav:item.roles'),
       guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
       guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),
+      guarded('zone-dashboard', 'page.zone_dashboard', <ZoneIndexPage />, 'dashboard:zone.index'),
+      guarded('zones/:code', 'page.zone_dashboard', <ZoneDashboardPage />, 'dashboard:zone.index'),
+      guarded('dashboard/list/:kpi', 'page.dashboard', <DrilldownListPage />, 'dashboard:title'),
       guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
       guarded('settings', 'page.settings', <SettingsHubPage />, 'nav:item.settings'),
       {

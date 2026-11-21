@@ -1,0 +1,158 @@
+{
+  "title": "Dashboard",
+  "subtitle": "The state of e-rickshaws in DSCC.",
+  "headline": "{{pct}}% of registered e-rickshaws are legally eligible to operate",
+  "asof": "As of {{time}}",
+  "interim": "Interim",
+  "period": {
+    "today": "Today",
+    "7d": "Last 7 days",
+    "30d": "Last 30 days",
+    "month": "This month",
+    "fy": "Financial year",
+    "custom": "Custom"
+  },
+  "filters": {
+    "title": "Filters",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "capacity": "Seats",
+    "all": "All",
+    "refresh": "Refresh",
+    "reset": "Reset",
+    "zones": "Zones",
+    "wards": "Wards"
+  },
+  "kpis": {
+    "title": "Key numbers",
+    "ofRegistered": "{{pct}}% of registered",
+    "window": "Observed: scanned in the last {{hours}} h",
+    "breached": "{{count}} past their deadline",
+    "penalisedLater": "Penalised: enforcement arrives later"
+  },
+  "kpi": {
+    "registered": "Registered vehicles",
+    "eligible": "Legally eligible",
+    "not_eligible": "Not eligible",
+    "observed": "Operating now (observed)",
+    "overdue": "Renewal overdue",
+    "fitness_expired": "Fitness missing or expired",
+    "suspended": "Suspended",
+    "owners_over_limit": "Owners over the limit",
+    "out_of_zone": "Out-of-zone scans",
+    "in_review": "Applications in review",
+    "sla_breached": "Applications past their deadline",
+    "revenue": "Revenue"
+  },
+  "status": {
+    "eligible": "Eligible",
+    "notEligible": "Not eligible"
+  },
+  "scan": {
+    "OUT_OF_ZONE": "Out of zone",
+    "REVOKED_QR": "Revoked QR",
+    "NOT_ELIGIBLE": "Not eligible",
+    "restricted": "Restricted road"
+  },
+  "col": {
+    "plate": "Plate",
+    "zone": "Zone",
+    "owner": "Owner",
+    "status": "Status",
+    "arrears": "Owed",
+    "application": "Application",
+    "applicant": "Applicant",
+    "due": "Deadline",
+    "when": "When",
+    "vehicle": "Vehicle",
+    "result": "Result",
+    "invoice": "Invoice",
+    "kind": "Kind",
+    "amount": "Amount",
+    "vehicles": "Vehicles"
+  },
+  "drawer": {
+    "count": "{{count}} in total",
+    "viewAll": "View all",
+    "empty": "Nothing to show for these filters."
+  },
+  "zones": {
+    "title": "Zones",
+    "map": "Operating zones",
+    "none": "No zones in your scope.",
+    "open": "Open zone",
+    "registered": "Registered",
+    "eligible": "Eligible",
+    "observed": "Observed",
+    "revenue": "Revenue",
+    "quotaUse": "Quota used"
+  },
+  "charts": {
+    "empty": "No data for these filters.",
+    "showData": "Show data",
+    "hideData": "Hide data",
+    "data": "data",
+    "day": "Day",
+    "amount": "Amount",
+    "channel": "Channel",
+    "stage": "Stage",
+    "count": "Count"
+  },
+  "chart": {
+    "revenue": "Daily revenue",
+    "channel": "Collection by payment channel",
+    "pipeline": "Application pipeline",
+    "registrations": "New registrations",
+    "revenueSummary": "Highest collection on {{date}}: {{amount}}.",
+    "channelSummary": "Largest channel: {{channel}}, {{amount}}.",
+    "pipelineSummary": "{{issued}} of {{submitted}} submitted applications were issued.",
+    "registrationsSummary": "{{total}} new registrations in the period."
+  },
+  "channel": {
+    "COUNTER": "Counter",
+    "MOCK": "Test payment",
+    "UNKNOWN": "Unknown"
+  },
+  "stage": {
+    "submitted": "Submitted",
+    "documents_verified": "Documents verified",
+    "inspected": "Inspected",
+    "countersigned": "Countersigned",
+    "issued": "Issued"
+  },
+  "inbox": {
+    "title": "Waiting for my approval",
+    "all": "Open inbox",
+    "empty": "Nothing is waiting for you."
+  },
+  "feed": {
+    "title": "Alerts and recent activity",
+    "empty": "No recent activity.",
+    "alert": "Alert",
+    "info": "Information"
+  },
+  "list": {
+    "unknown": "This list does not exist.",
+    "back": "Back to dashboard",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "zone": {
+    "title": "Zone {{code}} · {{name}}",
+    "index": "Zone dashboard",
+    "quota": "Quota {{quota}}",
+    "back": "All zones",
+    "wards": "Wards",
+    "col": {
+      "ward": "Ward",
+      "registered": "Registered",
+      "eligible": "Eligible",
+      "observed": "Observed",
+      "garages": "Garages"
+    },
+    "garages": "Top garages",
+    "noGarages": "No garages with vehicles yet.",
+    "vehicles": "{{count}} vehicles"
+  }
+}

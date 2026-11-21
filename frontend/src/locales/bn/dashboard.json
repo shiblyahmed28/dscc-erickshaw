@@ -1,0 +1,158 @@
+{
+  "title": "ড্যাশবোর্ড",
+  "subtitle": "ডিএসসিসির ই-রিকশার বর্তমান অবস্থা।",
+  "headline": "নিবন্ধিত ই-রিকশার {{pct}}% চলাচলের আইনগত যোগ্য",
+  "asof": "হালনাগাদ {{time}}",
+  "interim": "অন্তর্বর্তী",
+  "period": {
+    "today": "আজ",
+    "7d": "গত ৭ দিন",
+    "30d": "গত ৩০ দিন",
+    "month": "এই মাস",
+    "fy": "অর্থবছর",
+    "custom": "নির্দিষ্ট সময়"
+  },
+  "filters": {
+    "title": "ফিল্টার",
+    "period": "সময়",
+    "from": "থেকে",
+    "to": "পর্যন্ত",
+    "capacity": "আসন",
+    "all": "সব",
+    "refresh": "রিফ্রেশ",
+    "reset": "রিসেট",
+    "zones": "অঞ্চল",
+    "wards": "ওয়ার্ড"
+  },
+  "kpis": {
+    "title": "মূল সংখ্যা",
+    "ofRegistered": "নিবন্ধিতের {{pct}}%",
+    "window": "পর্যবেক্ষিত: গত {{hours}} ঘণ্টায় স্ক্যান",
+    "breached": "{{count}}টি সময়সীমা পেরিয়েছে",
+    "penalisedLater": "শাস্তিপ্রাপ্ত: প্রয়োগ পর্বে যুক্ত হবে"
+  },
+  "kpi": {
+    "registered": "নিবন্ধিত গাড়ি",
+    "eligible": "আইনত যোগ্য",
+    "not_eligible": "অযোগ্য",
+    "observed": "এখন চলমান (পর্যবেক্ষিত)",
+    "overdue": "নবায়ন মেয়াদোত্তীর্ণ",
+    "fitness_expired": "ফিটনেস নেই বা মেয়াদোত্তীর্ণ",
+    "suspended": "স্থগিত",
+    "owners_over_limit": "সীমা ছাড়ানো মালিক",
+    "out_of_zone": "অঞ্চলের বাইরে স্ক্যান",
+    "in_review": "পর্যালোচনায় আবেদন",
+    "sla_breached": "সময়সীমা পেরোনো আবেদন",
+    "revenue": "রাজস্ব"
+  },
+  "status": {
+    "eligible": "যোগ্য",
+    "notEligible": "অযোগ্য"
+  },
+  "scan": {
+    "OUT_OF_ZONE": "অঞ্চলের বাইরে",
+    "REVOKED_QR": "বাতিল QR",
+    "NOT_ELIGIBLE": "অযোগ্য",
+    "restricted": "সীমাবদ্ধ সড়ক"
+  },
+  "col": {
+    "plate": "প্লেট",
+    "zone": "অঞ্চল",
+    "owner": "মালিক",
+    "status": "অবস্থা",
+    "arrears": "বকেয়া",
+    "application": "আবেদন",
+    "applicant": "আবেদনকারী",
+    "due": "সময়সীমা",
+    "when": "কখন",
+    "vehicle": "গাড়ি",
+    "result": "ফল",
+    "invoice": "চালান",
+    "kind": "ধরন",
+    "amount": "টাকা",
+    "vehicles": "গাড়ি"
+  },
+  "drawer": {
+    "count": "মোট {{count}}",
+    "viewAll": "সব দেখুন",
+    "empty": "এই ফিল্টারে দেখানোর কিছু নেই।"
+  },
+  "zones": {
+    "title": "অঞ্চল",
+    "map": "অপারেটিং অঞ্চল",
+    "none": "আপনার আওতায় কোনো অঞ্চল নেই।",
+    "open": "অঞ্চল খুলুন",
+    "registered": "নিবন্ধিত",
+    "eligible": "যোগ্য",
+    "observed": "পর্যবেক্ষিত",
+    "revenue": "রাজস্ব",
+    "quotaUse": "কোটা ব্যবহৃত"
+  },
+  "charts": {
+    "empty": "এই ফিল্টারে কোনো তথ্য নেই।",
+    "showData": "তথ্য দেখান",
+    "hideData": "তথ্য লুকান",
+    "data": "তথ্য",
+    "day": "দিন",
+    "amount": "টাকা",
+    "channel": "মাধ্যম",
+    "stage": "ধাপ",
+    "count": "সংখ্যা"
+  },
+  "chart": {
+    "revenue": "দৈনিক রাজস্ব আদায়",
+    "channel": "পেমেন্ট মাধ্যম অনুযায়ী আদায়",
+    "pipeline": "আবেদন প্রক্রিয়ার ধাপ",
+    "registrations": "নতুন নিবন্ধন",
+    "revenueSummary": "সর্বোচ্চ আদায় {{date}}: {{amount}}।",
+    "channelSummary": "বৃহত্তম মাধ্যম: {{channel}}, {{amount}}।",
+    "pipelineSummary": "জমা দেওয়া {{submitted}}টির মধ্যে {{issued}}টি ইস্যু হয়েছে।",
+    "registrationsSummary": "এই সময়ে {{total}}টি নতুন নিবন্ধন।"
+  },
+  "channel": {
+    "COUNTER": "কাউন্টার",
+    "MOCK": "পরীক্ষামূলক পরিশোধ",
+    "UNKNOWN": "অজানা"
+  },
+  "stage": {
+    "submitted": "জমা",
+    "documents_verified": "নথি যাচাই",
+    "inspected": "পরিদর্শন",
+    "countersigned": "প্রতিস্বাক্ষর",
+    "issued": "ইস্যু"
+  },
+  "inbox": {
+    "title": "আমার অনুমোদনের অপেক্ষায়",
+    "all": "ইনবক্স খুলুন",
+    "empty": "আপনার জন্য কিছু অপেক্ষা করছে না।"
+  },
+  "feed": {
+    "title": "সতর্কতা ও সাম্প্রতিক কার্যক্রম",
+    "empty": "সাম্প্রতিক কোনো কার্যক্রম নেই।",
+    "alert": "সতর্কতা",
+    "info": "তথ্য"
+  },
+  "list": {
+    "unknown": "এই তালিকা নেই।",
+    "back": "ড্যাশবোর্ডে ফিরুন",
+    "prev": "আগের",
+    "next": "পরের"
+  },
+  "zone": {
+    "title": "অঞ্চল {{code}} · {{name}}",
+    "index": "অঞ্চল ড্যাশবোর্ড",
+    "quota": "কোটা {{quota}}",
+    "back": "সব অঞ্চল",
+    "wards": "ওয়ার্ড",
+    "col": {
+      "ward": "ওয়ার্ড",
+      "registered": "নিবন্ধিত",
+      "eligible": "যোগ্য",
+      "observed": "পর্যবেক্ষিত",
+      "garages": "গ্যারেজ"
+    },
+    "garages": "শীর্ষ গ্যারেজ",
+    "noGarages": "এখনও গাড়িসহ কোনো গ্যারেজ নেই।",
+    "vehicles": "{{count}}টি গাড়ি"
+  }
+}

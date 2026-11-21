@@ -54,6 +54,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: LayoutDashboard,
         permission: 'page.dashboard',
         phase: 'P5.2',
+        ready: true,
       },
       {
         key: 'zoneDashboard',
@@ -61,6 +62,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Gauge,
         permission: 'page.zone_dashboard',
         phase: 'P5.2',
+        ready: true,
       },
       { key: 'map', path: '/map', icon: Map, permission: 'page.map', phase: 'P5.3' },
     ],
