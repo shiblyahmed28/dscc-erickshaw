@@ -246,6 +246,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # --- Logging: JSON with request_id (apps.core.logging) ---
+# how the form fee is paid until the payment gateways exist (P4.2): "mock" lets the Citizen Portal
+# record a fake payment (development and tests only); anything else disables the mock endpoint
+PAYMENT_MODE = env.str("PAYMENT_MODE", default="mock")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

@@ -85,6 +85,7 @@ class Flag(models.TextChoices):
     AGE_CHECK = "AGE_CHECK", _("Owner below the minimum age")
     QUOTA_FULL = "QUOTA_FULL", _("Zone quota reached")
     MISSING_FITNESS = "MISSING_FITNESS", _("No fitness certificate yet")
+    CITIZEN_LINK_UNVERIFIED = "CITIZEN_LINK_UNVERIFIED", _("Citizen link not verified")
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)

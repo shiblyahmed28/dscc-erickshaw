@@ -80,9 +80,11 @@ def start_draft(
     return app
 
 
-def _lock_draft(application: Application) -> Application:
+def _lock_draft(
+    application: Application, allowed: tuple[str, ...] = (ApplicationState.DRAFT,)
+) -> Application:
     app = Application.objects.select_for_update().get(pk=application.pk)
-    if app.state != ApplicationState.DRAFT:
+    if app.state not in allowed:
         raise BusinessRuleError.from_code("APPLICATION_NOT_DRAFT")
     return app
 
@@ -163,13 +165,20 @@ def validate_all(application: Application) -> dict[str, steps.StepResult]:
 
 
 def withdraw_draft(
-    *, actor: Any, application: Application, reason: str, request: Any = None
+    *,
+    actor: Any,
+    application: Application,
+    reason: str,
+    request: Any = None,
+    allowed: tuple[str, ...] = (ApplicationState.DRAFT, ApplicationState.AWAITING_PAYMENT),
 ) -> Application:
-    """Discard a draft (state WITHDRAWN, kept as history)."""
+    """Discard a draft or an application waiting for its form fee (state WITHDRAWN, kept as
+    history)."""
     if not reason.strip():
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
-        app = _lock_draft(application)
+        app = _lock_draft(application, allowed)
+        before_state = app.state
         app.state = ApplicationState.WITHDRAWN
         app.stamp(actor)
         app.save()
@@ -181,8 +190,35 @@ def withdraw_draft(
             action=AuditAction.CANCEL,
             entity="workflow.application",
             entity_id=app.pk,
-            before={"state": ApplicationState.DRAFT},
+            before={"state": before_state},
             after={"state": ApplicationState.WITHDRAWN, "reason": reason.strip()},
+            request=request,
+        )
+    return app
+
+
+def move_to_awaiting_payment(
+    *, actor: Any, application: Application, request: Any = None
+) -> Application:
+    """Online applications: once every step is valid the draft waits for its form fee. Nothing is
+    created yet (owner, vehicle and the rest are made at submit, after payment)."""
+    with transaction.atomic():
+        app = _lock_draft(application)
+        results = steps.evaluate(app)
+        invalid = {name: res.errors for name, res in results.items() if res.errors}
+        if invalid:
+            raise BusinessRuleError.from_code("STEP_INVALID", data={"steps": invalid})
+        app.state = ApplicationState.AWAITING_PAYMENT
+        app.flags = steps.flags_of(results)
+        app.stamp(actor)
+        app.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before={"state": ApplicationState.DRAFT},
+            after={"state": ApplicationState.AWAITING_PAYMENT, "flags": app.flags},
             request=request,
         )
     return app
@@ -246,7 +282,8 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
     garage, drivers and assignments are created or reused, the documents attached, the SLA date set
     and the state becomes SUBMITTED. Any failure rolls everything back."""
     with transaction.atomic():
-        app = _lock_draft(application)
+        app = _lock_draft(application, (ApplicationState.DRAFT, ApplicationState.AWAITING_PAYMENT))
+        previous_state = app.state
         results = steps.evaluate(app)
         invalid = {name: res.errors for name, res in results.items() if res.errors}
         if invalid:
@@ -400,7 +437,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             action=AuditAction.SUBMIT,
             entity="workflow.application",
             entity_id=app.pk,
-            before={"state": ApplicationState.DRAFT},
+            before={"state": previous_state},
             after={
                 "state": ApplicationState.SUBMITTED,
                 "flags": flags,

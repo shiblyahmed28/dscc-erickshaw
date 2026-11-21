@@ -32,10 +32,13 @@ from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
 
-from .enums import OPEN_STATES, ApplicationType, Flag
+from .enums import OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
 from .required_documents import documents_for
 
+# counter paper items an online applicant does not provide: the receipt (fee paid online) and the
+# signed paper form (the declaration is a checkbox)
+ONLINE_NOT_NEEDED = ("fee_receipt", "signed_form")
 STEPS = ("owner", "vehicle", "zone_garage", "drivers", "documents", "declaration")
 PERSON_KEYS = tuple(PersonWriteSerializer().fields)
 
@@ -78,11 +81,16 @@ def _lookup(getter: Any, value: Any) -> Any:
         return None
 
 
-def _file_ok(file_id: Any, purpose: str) -> bool:
+def _file_ok(app: Application, file_id: Any, purpose: str) -> bool:
+    """The file exists with this purpose; for an ONLINE application it must also be one the
+    citizen uploaded themselves (never another citizen's file)."""
     try:
-        return File.objects.filter(pk=UUID(str(file_id)), purpose=purpose).exists()
+        qs = File.objects.filter(pk=UUID(str(file_id)), purpose=purpose)
     except ValueError, TypeError:
         return False
+    if app.channel == Channel.ONLINE:
+        qs = qs.filter(uploaded_by_id=app.created_by_id)
+    return qs.exists()
 
 
 def age_on(dob: date, on: date) -> int:
@@ -215,8 +223,28 @@ def _person_block(
 # ------------------------------------------------------------------ steps
 
 
+def _online_owner(app: Application) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
+    """The owner of an ONLINE application is always the signed-in citizen's own person: whatever
+    the client sent is ignored. Returns (raw block, errors, link verified)."""
+    user = app.created_by
+    person_id = getattr(user, "person_id", None)
+    if user is None or person_id is None:
+        return {}, [issue("PROFILE_INCOMPLETE", "")], False
+    return (
+        {"mode": "existing", "person_id": str(person_id)},
+        [],
+        bool(user and user.person_link_verified),
+    )
+
+
 def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
-    block, person, errors = _person_block(raw, "")
+    online = app.channel == Channel.ONLINE
+    link_verified = True
+    pre_errors: list[dict[str, Any]] = []
+    if online:
+        raw, pre_errors, link_verified = _online_owner(app)
+    block, person, errors = ({}, None, []) if online and not raw else _person_block(raw, "")
+    errors = [*pre_errors, *errors]
     result = StepResult(block, errors)
     today = _today()
     min_age = rules.int_("MIN_AGE", today)
@@ -235,6 +263,8 @@ def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
             result.warnings.append(warning(Flag.NID_UNVERIFIED))
     elif block.get("mode") == "new":
         result.warnings.append(warning(Flag.NID_UNVERIFIED))
+    if online and person is not None and not link_verified:
+        result.warnings.append(warning(Flag.CITIZEN_LINK_UNVERIFIED))
     return result
 
 
@@ -299,10 +329,7 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
         duplicates.append(str(other.pk))
     photos: dict[str, str] = {}
     for view, file_id in (raw.get("photos") or {}).items():
-        if (
-            view not in PhotoView.values
-            or not File.objects.filter(pk=file_id, purpose=FilePurpose.VEHICLE_PHOTO).exists()
-        ):
+        if view not in PhotoView.values or not _file_ok(app, file_id, FilePurpose.VEHICLE_PHOTO):
             errors.append(issue("PHOTO_FILE_INVALID", f"photos.{view}"))
         else:
             photos[view] = str(file_id)
@@ -352,7 +379,9 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         if garage is None:
             errors.append(issue("GARAGE_NOT_FOUND", "garage.garage_id"))
             block["garage"] = {"mode": "existing"}
-        elif garage.status in ("CLOSED", "SUSPENDED"):
+        elif garage.status in ("CLOSED", "SUSPENDED") or (
+            app.channel == Channel.ONLINE and garage.status != "APPROVED"
+        ):  # a citizen picks an approved garage (or proposes their own)
             errors.append(issue("GARAGE_NOT_USABLE", "garage.garage_id"))
             block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
         else:
@@ -438,7 +467,8 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
         else:
             errors.append(issue("FIELD_INVALID", f"drivers.{i}.who"))
         entries.append(entry)
-    if not entries:
+    # a counter application needs a driver; an online one may add drivers later (P3.1)
+    if not entries and app.channel != Channel.ONLINE:
         errors.append(issue("DRIVER_REQUIRED", "drivers"))
     shifts = [e.get("shift") for e in entries]
     if (
@@ -462,16 +492,16 @@ def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
             errors.append(issue("FIELD_INVALID", f"items.{i}.key"))
             continue
         file_id = item.get("file_id")
-        if (
-            not file_id
-            or not File.objects.filter(pk=file_id, purpose=FilePurpose.APPLICATION_DOC).exists()
-        ):
+        if not file_id or not _file_ok(app, file_id, FilePurpose.APPLICATION_DOC):
             errors.append(issue("DOCUMENT_FILE_INVALID", f"items.{i}.file_id"))
             continue
         items.append({"key": key, "file_id": str(file_id)})
     receipt = str(raw.get("receipt_no", "")).strip()[:60]
+    online = app.channel == Channel.ONLINE
     for doc in spec.values():
         have = sum(1 for it in items if it["key"] == doc.key)
+        if online and doc.key in ONLINE_NOT_NEEDED:
+            continue  # paid online and declared on screen (P3.1)
         if doc.key == "fee_receipt":
             if not receipt and have == 0:
                 errors.append(issue("RECEIPT_REQUIRED", "receipt_no"))

@@ -372,6 +372,34 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই এনআইডিতে {count}টি নিবন্ধন/আবেদন আছে; সীমা {limit}টি।",
         "This NID already has {count} registrations or open applications; the limit is {limit}.",
     ),
+    "WARN_CITIZEN_LINK_UNVERIFIED": (
+        "আবেদনকারীর অ্যাকাউন্ট ও এনআইডির সংযোগ এখনও যাচাই হয়নি।",
+        "The applicant's account link to the NID has not been verified yet.",
+    ),
+    "PROFILE_LINK_FAILED": (
+        "যাচাই করা যায়নি — নিকটস্থ আঞ্চলিক কার্যালয়ে যোগাযোগ করুন।",
+        "Could not verify — please contact your zonal office.",
+    ),
+    "PROFILE_ALREADY_LINKED": (
+        "আপনার প্রোফাইল আগেই সম্পূর্ণ করা হয়েছে।",
+        "Your profile has already been set up.",
+    ),
+    "PROFILE_IDENTITY_LOCKED": (
+        "আবেদন জমা দেওয়ার পর পরিচয়ের তথ্য শুধু কার্যালয় বদলাতে পারে।",
+        "After an application is submitted only the office can change identity details.",
+    ),
+    "FORM_FEE_NOT_DUE": (
+        "এই আবেদনের জন্য ফরম ফি এখন প্রযোজ্য নয়।",
+        "The form fee is not due for this application.",
+    ),
+    "WITHDRAW_NOT_ALLOWED": (
+        "পর্যালোচনা শুরু হওয়ার পর আবেদন প্রত্যাহার করা যায় না।",
+        "An application cannot be withdrawn once review has started.",
+    ),
+    "PROFILE_INCOMPLETE": (
+        "আবেদনের আগে আপনার প্রোফাইল সম্পূর্ণ করুন।",
+        "Complete your profile before applying.",
+    ),
     "WARN_NID_UNVERIFIED": ("এনআইডি এখনও যাচাই হয়নি।", "The NID has not been verified yet."),
     "WARN_DUPLICATE_CHASSIS": (
         "এই চেসিস নম্বরে আগেই একটি যানবাহন আছে।",
