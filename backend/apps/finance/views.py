@@ -7,25 +7,36 @@ View needs ``page.settings`` (the quote also ``page.revenue``); every change nee
 from datetime import date
 from typing import Any
 
+from django.conf import settings
+from django.db.models import QuerySet
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import status
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core import audit, storage
 from apps.core.config_views import version_status
-from apps.core.permissions import HasPermission
+from apps.core.enums import AuditAction
+from apps.core.permissions import HasPermission, user_has_permission
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet.models import Registration
+from apps.person.models import Person
 
-from . import fees, services
-from .enums import FeeCode
-from .models import FeeType
+from . import documents, fees, invoices, selectors, services
+from .enums import OPEN_INVOICE_STATUSES, FeeCode, InvoiceKind
+from .models import FeeType, Invoice
 from .serializers import (
     FeeChangeSerializer,
     FeeEditSerializer,
     FeeReasonSerializer,
     FeeVersionSerializer,
+    InvoiceCancelSerializer,
+    InvoiceCreateSerializer,
+    InvoiceSerializer,
 )
 
 VIEW = "page.settings"
@@ -176,3 +187,138 @@ class FeeQuoteView(APIView):
                 "on": (on or timezone.localdate()).isoformat(),
             }
         )
+
+
+# ------------------------------------------------------------------ invoices (P4.1)
+
+REVENUE = "page.revenue"
+CREATE_INVOICE = "invoice.create"
+CANCEL_INVOICE = "invoice.cancel"
+PAY_COUNTER = "payment.record_counter"
+INSPECT = "inspection.record"
+
+
+def invoice_pdf_link(
+    invoice: Invoice, *, actor: Any, request: Request | None = None
+) -> dict[str, Any]:
+    """Render the invoice PDF when missing or older than the invoice, then a short-lived link."""
+    file = invoice.pdf
+    if file is None or file.created_at < invoice.updated_at:
+        file = documents.render_invoice(invoice, actor=actor)
+        invoice.pdf = file
+        invoice.save(update_fields=["pdf"])
+    url, expires = storage.presign_get(file.object_key, file.original_name)
+    audit.record(
+        actor=actor,
+        action=AuditAction.EXPORT,
+        entity="finance.invoice",
+        entity_id=invoice.pk,
+        after={"document": "invoice_pdf", "invoice_no": invoice.invoice_no},
+        request=request,
+    )
+    return {"url": url, "expires_at": expires.isoformat()}
+
+
+class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Staff invoices, scoped to the vehicles the user sees through ``page.revenue``."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": REVENUE,
+        "retrieve": REVENUE,
+        "create": CREATE_INVOICE,
+        "cancel": CANCEL_INVOICE,
+        "pdf": REVENUE,
+        "mock_pay": (PAY_COUNTER, INSPECT),
+    }
+    serializer_class = InvoiceSerializer
+
+    def get_queryset(self) -> QuerySet[Invoice]:
+        qs = selectors.visible_invoices(self.request.user)
+        if self.action == "mock_pay":  # an inspector also reaches the fitness fee of their vehicles
+            vehicles = fleet_selectors.scope_vehicles(self.request.user, permission=INSPECT)
+            qs = (
+                qs
+                | selectors.invoice_queryset().filter(
+                    kind=InvoiceKind.FITNESS, inspections__vehicle__in=vehicles.values("pk")
+                )
+            ).distinct()
+        p = self.request.query_params
+        if p.get("status"):
+            qs = qs.filter(status=p["status"])
+        if p.get("kind"):
+            qs = qs.filter(kind=p["kind"])
+        if p.get("registration"):
+            qs = qs.filter(registration_id=p["registration"])
+        if p.get("payer"):
+            qs = qs.filter(**{"payer_person_id": p["payer"]})
+        if p.get("overdue") in ("1", "true"):
+            qs = qs.filter(status__in=OPEN_INVOICE_STATUSES, due_date__lt=timezone.localdate())
+        if p.get("search"):
+            qs = qs.filter(invoice_no__icontains=p["search"].strip())
+        return qs
+
+    @extend_schema(request=InvoiceCreateSerializer, responses={201: InvoiceSerializer})
+    def create(self, request: Request) -> Response:
+        body = InvoiceCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        payer = Person.objects.filter(pk=d["payer_person_id"]).first()
+        if payer is None:
+            raise NotFound()
+        registration = None
+        if d.get("registration_id"):
+            visible = fleet_selectors.scope_vehicles(request.user, permission=REVENUE).values("pk")
+            registration = Registration.objects.filter(
+                pk=d["registration_id"], vehicle__in=visible
+            ).first()
+            if registration is None:
+                raise NotFound()
+        invoice = invoices.create_invoice(
+            actor=request.user,
+            kind=InvoiceKind.MANUAL,
+            lines=[(line["code"], line["quantity"]) for line in d["lines"]],
+            payer_person=payer,
+            registration=registration,
+            due_date=d.get("due_date"),
+            note=d.get("note", ""),
+            request=request,
+        )
+        return Response(
+            InvoiceSerializer(selectors.invoice_queryset().get(pk=invoice.pk)).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(request=InvoiceCancelSerializer, responses={200: InvoiceSerializer})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, pk: str) -> Response:
+        body = InvoiceCancelSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        invoice = invoices.cancel_invoice(
+            actor=request.user,
+            invoice=self.get_object(),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(InvoiceSerializer(selectors.invoice_queryset().get(pk=invoice.pk)).data)
+
+    @extend_schema(request=None, responses={200: InvoiceSerializer})
+    @action(detail=True, methods=["post"], url_path="mock-pay")
+    def mock_pay(self, request: Request, pk: str) -> Response:
+        """Development payment (``PAYMENT_MODE=mock``). The counter may pay any invoice in its
+        scope; an inspector only the fitness fee of a vehicle in theirs."""
+        invoice = self.get_object()
+        if settings.PAYMENT_MODE != "mock":
+            raise NotFound()
+        if (
+            not user_has_permission(request.user, PAY_COUNTER)
+            and invoice.kind != InvoiceKind.FITNESS
+        ):
+            raise PermissionDenied()
+        paid = invoices.mock_pay(actor=request.user, invoice_id=invoice.pk, request=request)
+        return Response(InvoiceSerializer(selectors.invoice_queryset().get(pk=paid.pk)).data)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def pdf(self, request: Request, pk: str) -> Response:
+        return Response(invoice_pdf_link(self.get_object(), actor=request.user, request=request))

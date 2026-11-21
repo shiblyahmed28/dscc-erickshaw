@@ -8,4 +8,13 @@ class FinanceConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from . import fees  # noqa: F401  (connects the cache-invalidation signals)
+        from apps.fleet import profiles
+
+        from . import (
+            fees,  # noqa: F401  (connects the cache-invalidation signals)
+            selectors,
+        )
+
+        profiles.register_person_totals_provider(
+            lambda person: {"dues": selectors.person_dues(person)}
+        )

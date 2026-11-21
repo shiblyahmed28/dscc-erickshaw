@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}
+table.lines { width: 100%; border-collapse: collapse; margin-bottom: 3mm }
+table.lines th, table.lines td { border: 0.2mm solid #9bb; padding: 1.2mm 2mm; text-align: left; vertical-align: top }
+table.lines th { background: #eef3f0 }
+td.num { text-align: right !important; white-space: nowrap }
+.total td { font-weight: 700; background: #eef3f0 }
+.words { border: 0.4mm solid #0b6b4f; padding: 2mm; margin-bottom: 4mm }
+.pay { display: flex; gap: 4mm; align-items: center }
+.pay img { width: 26mm; height: 26mm }
+</style></head>
+<body>
+<div class="head">
+  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন · Dhaka South City Corporation</div>
+  <h1>চালান · Invoice</h1>
+  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬ (সংশোধিত) / S.R.O. 384-Law/2026 as amended</div>
+</div>
+<table class="kv">
+  <tr><td class="k">চালান নম্বর / Invoice No.</td><td>{{ invoice_no }}</td><td class="k">তারিখ / Date</td><td>{{ issue_bn }} · {{ issue_en }}</td></tr>
+  <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid_masked %}<br>NID {{ nid_masked }}{% endif %}</td><td class="k">পরিশোধের শেষ তারিখ / Due date</td><td>{{ due_bn }} · {{ due_en }}</td></tr>
+  <tr><td class="k">রেফারেন্স / Reference</td><td colspan="3">{{ subject_ref|default:"—" }}</td></tr>
+</table>
+<table class="lines">
+  <tr><th>বিবরণ / Description</th><th class="num">পরিমাণ / Qty</th><th class="num">একক / Unit</th><th class="num">মোট / Amount</th></tr>
+  {% for l in lines %}
+  <tr><td>{{ l.bn }}<br><span class="muted">{{ l.en }}</span></td><td class="num">{{ l.qty }}</td><td class="num">{{ l.unit_bn }}<br><span class="muted">{{ l.unit_en }}</span></td><td class="num">{{ l.total_bn }}<br><span class="muted">{{ l.total_en }}</span></td></tr>
+  {% endfor %}
+  <tr class="total"><td colspan="3">সর্বমোট / Total</td><td class="num">{{ total_bn }}<br>{{ total_en }}</td></tr>
+</table>
+<div class="words">
+  <b>কথায়:</b> {{ words_bn }}<br>
+  <b>In words:</b> {{ words_en }}
+</div>
+{% if status == "PAID" %}<div class="banner" style="border-color:#0b6b4f;background:#eef7f2;color:#12211b">পরিশোধিত / PAID</div>{% endif %}
+<div class="pay">
+  <img src="{{ qr_svg }}" alt="">
+  <div>
+    <b>পরিশোধের উপায় / How to pay</b><br>
+    অনলাইনে নাগরিক পোর্টালে "বকেয়া" পাতা থেকে অথবা ডিএসসিসির কাউন্টারে বা ব্যাংকে। QR কোড স্ক্যান করুন।<br>
+    Online from the "Dues" page of the DSCC citizen portal, or at a DSCC counter or bank. Scan the QR code.
+  </div>
+</div>
+<div class="foot">{{ invoice_no }}</div>
+</body>
+</html>

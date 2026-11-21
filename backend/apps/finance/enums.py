@@ -27,3 +27,31 @@ CAPACITY_OF: dict[str, int] = {
     FeeCode.RENEW_4P: 4,
 }
 CAPACITIES = (2, 4)
+
+
+class InvoiceKind(models.TextChoices):
+    APPLICATION = "APPLICATION", _("Application stage (form and registration fee)")
+    FITNESS = "FITNESS", _("Fitness inspection")
+    RENEWAL = "RENEWAL", _("Annual renewal")
+    REQUEST = "REQUEST", _("Transfer or duplicate")
+    MANUAL = "MANUAL", _("Raised by an officer")
+    FINE = "FINE", _("Fine")
+
+
+class InvoiceStatus(models.TextChoices):
+    UNPAID = "UNPAID", _("Unpaid")
+    PARTIAL = "PARTIAL", _("Partly paid")
+    PAID = "PAID", _("Paid")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    REFUNDED = "REFUNDED", _("Refunded")
+
+
+# statuses that still count as money owed
+OPEN_INVOICE_STATUSES = (InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL)
+
+
+class PayChannel(models.TextChoices):
+    """How an invoice was settled (P4.2 adds the online channels)."""
+
+    MOCK = "MOCK", _("Test payment")
+    COUNTER = "COUNTER", _("Counter receipt")

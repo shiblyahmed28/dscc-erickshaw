@@ -1,6 +1,10 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
 
 from . import views
+
+router = SimpleRouter()
+router.register("invoices", views.InvoiceViewSet, basename="finance-invoice")
 
 urlpatterns = [
     path("fee-types/", views.FeeTypesView.as_view(), name="finance-fee-types"),
@@ -15,4 +19,5 @@ urlpatterns = [
         name="finance-fee-versions",
     ),
     path("fees/quote/", views.FeeQuoteView.as_view(), name="finance-fee-quote"),
+    path("", include(router.urls)),
 ]

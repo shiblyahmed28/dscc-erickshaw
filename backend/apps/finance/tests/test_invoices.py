@@ -1,0 +1,164 @@
+# ruff: noqa: RUF001
+"""P4.1: invoices from the fee table, totals, words, payment states, PDF."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
+
+from apps.core.exceptions import BusinessRuleError
+from apps.finance import invoices
+from apps.finance.documents import money_bn, money_en, render_invoice
+from apps.finance.enums import InvoiceKind, InvoiceStatus
+from apps.finance.models import FeeType, Invoice
+from apps.finance.words import amount_in_words_bn, amount_in_words_en
+
+pytestmark = pytest.mark.django_db
+D = date.fromisoformat
+
+
+@pytest.fixture
+def seeded():
+    call_command("seed_fees", verbosity=0)
+
+
+@pytest.fixture
+def actor(django_user_model):
+    return django_user_model.objects.create_user(
+        "fin@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+
+
+@pytest.mark.parametrize(
+    ("amount", "en", "bn"),
+    [
+        ("0", "Zero taka only", "শূন্য টাকা মাত্র"),
+        ("1", "One taka only", "এক টাকা মাত্র"),
+        ("10100", "Ten thousand one hundred taka only", "দশ হাজার একশত টাকা মাত্র"),
+        ("100000", "One lakh taka only", "এক লক্ষ টাকা মাত্র"),
+        ("1250000", "Twelve lakh fifty thousand taka only", "বারো লক্ষ পঞ্চাশ হাজার টাকা মাত্র"),
+        ("10000000", "One crore taka only", "এক কোটি টাকা মাত্র"),
+        (
+            "123456789",
+            "Twelve crore thirty-four lakh fifty-six thousand seven hundred eighty-nine taka only",
+            "বারো কোটি চৌত্রিশ লক্ষ ছাপ্পান্ন হাজার সাতশত ঊননব্বই টাকা মাত্র",
+        ),
+        ("5000.50", "Five thousand taka and fifty paisa only", "পাঁচ হাজার টাকা পঞ্চাশ পয়সা মাত্র"),
+        ("99.99", "Ninety-nine taka and ninety-nine paisa only", "নিরানব্বই টাকা নিরানব্বই পয়সা মাত্র"),
+    ],
+)
+def test_amount_in_words(amount, en, bn):
+    assert amount_in_words_en(Decimal(amount)) == en
+    assert amount_in_words_bn(Decimal(amount)) == bn
+
+
+def test_money_uses_lakh_grouping_and_bangla_digits():
+    assert money_en(Decimal("10100")) == "৳ 10,100.00"
+    assert money_en(Decimal("1250000")) == "৳ 12,50,000.00"
+    assert money_bn(Decimal("10100")) == "৳ ১০,১০০.০০"
+
+
+def test_invoice_lines_come_from_the_fee_table_and_total_adds_up(seeded, actor):
+    inv = invoices.create_invoice(
+        actor=actor, kind=InvoiceKind.APPLICATION, lines=[("FORM", 1), ("REG_4P", 1)]
+    )
+    assert inv.invoice_no.startswith(f"INV-{date.today().year}-")
+    assert [(line.code, line.line_total) for line in inv.lines.all()] == [
+        ("FORM", Decimal("100.00")),
+        ("REG_4P", Decimal("10000.00")),
+    ]
+    assert inv.subtotal == inv.total == Decimal("10100.00") and inv.status == InvoiceStatus.UNPAID
+    assert inv.due_date > inv.issue_date
+
+
+def test_a_later_fee_change_does_not_alter_an_issued_invoice(seeded, actor):
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FITNESS", 1)])
+    fee = FeeType.objects.get(code="FITNESS")
+    fee.amount = Decimal("2500.00")
+    fee.save()
+    inv.refresh_from_db()
+    assert inv.total == Decimal("1000.00")
+    assert inv.lines.get().unit_amount == Decimal("1000.00")
+
+
+def test_an_inactive_fee_cannot_be_invoiced_and_nothing_is_created(seeded, actor):
+    with pytest.raises(BusinessRuleError) as exc:
+        invoices.create_invoice(actor=actor, kind=InvoiceKind.REQUEST, lines=[("TRANSFER", 1)])
+    assert exc.value.code == "FEE_NOT_CONFIGURED" and Invoice.objects.count() == 0
+    assert invoices.billable("FORM") and not invoices.billable("TRANSFER")
+    with pytest.raises(BusinessRuleError):
+        invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[])
+
+
+def test_the_database_refuses_an_invoice_whose_total_does_not_add_up(seeded, actor):
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Invoice.objects.filter(pk=inv.pk).update(total=Decimal("1.00"))
+
+
+def test_numbers_are_consecutive(seeded, actor):
+    a = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    b = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    assert int(b.invoice_no[-6:]) == int(a.invoice_no[-6:]) + 1
+
+
+def test_mock_pay_settles_once_and_refuses_when_switched_off(seeded, actor, settings):
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    settings.PAYMENT_MODE = "live"
+    with pytest.raises(BusinessRuleError) as off:
+        invoices.mock_pay(actor=actor, invoice_id=inv.pk)
+    assert off.value.code == "MOCK_PAY_OFF"
+    settings.PAYMENT_MODE = "mock"
+    paid = invoices.mock_pay(actor=actor, invoice_id=inv.pk)
+    assert paid.status == InvoiceStatus.PAID and paid.paid_total == Decimal("100.00")
+    assert paid.paid_channel == "MOCK" and paid.paid_ref.startswith("MOCK-INV-")
+    with pytest.raises(BusinessRuleError) as again:
+        invoices.mock_pay(actor=actor, invoice_id=inv.pk)
+    assert again.value.code == "INVOICE_ALREADY_PAID"
+
+
+def test_partial_then_full_payment_and_counter_receipt(seeded, actor):
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("REG_4P", 1)])
+    part = invoices.apply_payment_amount(
+        actor=actor, invoice_id=inv.pk, amount=Decimal("4000"), channel="COUNTER", ref="R-1"
+    )
+    assert part.status == InvoiceStatus.PARTIAL and part.balance == Decimal("6000.00")
+    full = invoices.record_counter_payment(actor=actor, invoice=part, receipt_no=" R-2 ")
+    assert full.status == InvoiceStatus.PAID and full.paid_ref == "R-2"
+    with pytest.raises(BusinessRuleError):
+        invoices.record_counter_payment(actor=actor, invoice=full, receipt_no="")
+
+
+def test_cancel_needs_a_reason_and_an_unpaid_invoice(seeded, actor):
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    with pytest.raises(BusinessRuleError):
+        invoices.cancel_invoice(actor=actor, invoice=inv, reason=" ")
+    done = invoices.cancel_invoice(actor=actor, invoice=inv, reason="withdrawn")
+    assert done.status == InvoiceStatus.CANCELLED
+    with pytest.raises(BusinessRuleError):
+        invoices.cancel_invoice(actor=actor, invoice=done, reason="again")
+    with pytest.raises(BusinessRuleError):
+        invoices.mock_pay(actor=actor, invoice_id=done.pk)
+
+
+def test_invoice_pdf_has_the_total_in_words(seeded, actor, monkeypatch):
+    from apps.core import pdf as pdf_module
+
+    seen = {}
+    real = pdf_module.render_bytes
+
+    def spy(template, context):
+        seen.update(context)
+        return real(template, context)
+
+    monkeypatch.setattr(pdf_module, "render_bytes", spy)
+    inv = invoices.create_invoice(
+        actor=actor, kind=InvoiceKind.APPLICATION, lines=[("FORM", 1), ("REG_4P", 1)]
+    )
+    file = render_invoice(inv, actor=actor)
+    assert file.pk and seen["words_bn"] == "দশ হাজার একশত টাকা মাত্র"
+    assert seen["total_bn"] == "৳ ১০,১০০.০০" and seen["words_en"].startswith(
+        "Ten thousand one hundred"
+    )

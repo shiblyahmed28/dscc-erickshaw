@@ -388,6 +388,28 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "আবেদন জমা দেওয়ার পর পরিচয়ের তথ্য শুধু কার্যালয় বদলাতে পারে।",
         "After an application is submitted only the office can change identity details.",
     ),
+    "INVOICE_EMPTY": ("চালানে অন্তত একটি ফি থাকতে হবে।", "An invoice needs at least one fee line."),
+    "INVOICE_NOT_PAYABLE": (
+        "এই চালান এখন পরিশোধযোগ্য নয়।",
+        "This invoice cannot be paid now.",
+    ),
+    "INVOICE_ALREADY_PAID": ("চালানটি আগেই পরিশোধ হয়েছে।", "This invoice is already paid."),
+    "INVOICE_CANCEL_NOT_ALLOWED": (
+        "পরিশোধিত বা বাতিল চালান বাতিল করা যায় না।",
+        "A paid or cancelled invoice cannot be cancelled.",
+    ),
+    "FITNESS_FEE_UNPAID": (
+        "ফিটনেস পরিদর্শন ফি পরিশোধের আগে পরিদর্শন সম্পন্ন করা যাবে না।",
+        "The fitness inspection fee must be paid before the inspection can be completed.",
+    ),
+    "MOCK_PAY_OFF": (
+        "পরীক্ষামূলক পরিশোধ এই পরিবেশে বন্ধ।",
+        "Test payment is switched off in this environment.",
+    ),
+    "CYCLE_NOT_WAIVABLE": (
+        "এই বছরের ফি মওকুফ করা যায় না।",
+        "This renewal cycle cannot be waived.",
+    ),
     "FORM_FEE_NOT_DUE": (
         "এই আবেদনের জন্য ফরম ফি এখন প্রযোজ্য নয়।",
         "The form fee is not due for this application.",

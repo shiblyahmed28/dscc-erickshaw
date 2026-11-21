@@ -1,0 +1,257 @@
+"""Invoices: built from the fee table, never altered after issue (AGENTS.md §5.1, §5.7).
+
+``create_invoice`` takes fee *codes*; amounts come from ``fees.get_fee`` on the invoice date and are
+copied onto the lines. Payment recording here is the development mock and the counter receipt;
+P4.2 adds real channels and calls ``apply_payment_amount``.
+"""
+
+from collections.abc import Callable
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import audit, events, numbering
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+
+from . import fees
+from .enums import (
+    OPEN_INVOICE_STATUSES,
+    FeeCode,
+    InvoiceKind,
+    InvoiceStatus,
+    PayChannel,
+)
+from .models import FeeType, Invoice, InvoiceLine
+
+_paid_hooks: list[Callable[[Invoice], None]] = []
+
+
+def register_paid_hook(hook: Callable[[Invoice], None]) -> None:
+    """Called after an invoice is saved as paid or part-paid (apps above finance refresh their
+    own state; finance never imports them)."""
+    if hook not in _paid_hooks:
+        _paid_hooks.append(hook)
+
+
+def billable(code: str, *, on: date | None = None) -> bool:
+    """Is the fee configured and active on ``on`` (so it can be put on an invoice)?"""
+    try:
+        fees.get_fee(code, on=on)
+    except BusinessRuleError:
+        return False
+    return True
+
+
+def renewal_code(capacity: int) -> str:
+    return str(FeeCode.RENEW_4P if capacity == 4 else FeeCode.RENEW_2P)
+
+
+def registration_code(capacity: int) -> str:
+    return str(FeeCode.REG_4P if capacity == 4 else FeeCode.REG_2P)
+
+
+def create_invoice(
+    *,
+    actor: Any,
+    kind: str,
+    lines: list[tuple[str, int]],
+    payer_person: Any = None,
+    application: Any = None,
+    registration: Any = None,
+    case_id: Any = None,
+    due_date: date | None = None,
+    issue_date: date | None = None,
+    penalty: Decimal = Decimal("0"),
+    discount: Decimal = Decimal("0"),
+    note: str = "",
+    request: Any = None,
+) -> Invoice:
+    """One invoice with one line per ``(fee code, quantity)``. Fees must be active on the issue
+    date; an inactive fee raises ``FEE_NOT_CONFIGURED`` and nothing is created."""
+    if not lines:
+        raise BusinessRuleError.from_code("INVOICE_EMPTY")
+    issue = issue_date or timezone.localdate()
+    quoted = [(fees.get_fee(code, on=issue), qty) for code, qty in lines]
+    with transaction.atomic():
+        subtotal = sum((q.amount * qty for q, qty in quoted), Decimal("0"))
+        total = subtotal + Decimal(penalty) - Decimal(discount)
+        invoice = Invoice(
+            invoice_no=numbering.invoice_no(issue.year),
+            kind=kind,
+            payer_person=payer_person,
+            application=application,
+            registration=registration,
+            case_id=case_id,
+            issue_date=issue,
+            due_date=due_date or issue + timedelta(days=7),
+            subtotal=subtotal,
+            penalty=penalty,
+            discount=discount,
+            total=total,
+            note=note,
+        )
+        invoice.stamp(actor)
+        invoice.save()
+        types = {
+            str(t.pk): t for t in FeeType.objects.filter(pk__in=[q.fee_type_id for q, _ in quoted])
+        }
+        for quote, qty in quoted:
+            fee_type = types[str(quote.fee_type_id)]
+            line = InvoiceLine(
+                invoice=invoice,
+                fee_type=fee_type,
+                code=quote.code,
+                description_bn=fee_type.name_bn,
+                description_en=fee_type.name_en,
+                quantity=qty,
+                unit_amount=quote.amount,
+                line_total=quote.amount * qty,
+            )
+            line.stamp(actor)
+            line.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="finance.invoice",
+            entity_id=invoice.pk,
+            after={"invoice_no": invoice.invoice_no, "kind": kind, "total": str(total)},
+            request=request,
+        )
+        events.emit(
+            "invoice.created",
+            payload={
+                "invoice_id": invoice.pk,
+                "kind": kind,
+                "application_id": application.pk if application else None,
+                "registration_id": registration.pk if registration else None,
+            },
+            actor=actor,
+        )
+    return invoice
+
+
+def _settle(
+    invoice: Invoice, *, actor: Any, channel: str, ref: str, amount: Decimal, request: Any
+) -> Invoice:
+    """Mark ``amount`` as paid on a locked invoice; PAID when the balance reaches zero."""
+    invoice.paid_total = Decimal(invoice.paid_total) + amount
+    invoice.status = (
+        InvoiceStatus.PAID if invoice.paid_total >= invoice.total else InvoiceStatus.PARTIAL
+    )
+    invoice.paid_channel = channel
+    invoice.paid_ref = ref[:60]
+    invoice.paid_at = timezone.now()
+    invoice.stamp(actor)
+    invoice.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.PAYMENT,
+        entity="finance.invoice",
+        entity_id=invoice.pk,
+        after={
+            "invoice_no": invoice.invoice_no,
+            "status": invoice.status,
+            "paid_total": str(invoice.paid_total),
+            "channel": channel,
+        },
+        request=request,
+    )
+    events.emit(
+        "invoice.paid",
+        payload={"invoice_id": invoice.pk, "status": invoice.status},
+        actor=actor,
+    )
+    for hook in _paid_hooks:
+        hook(invoice)
+    return invoice
+
+
+def apply_payment_amount(
+    *, actor: Any, invoice_id: Any, amount: Decimal, channel: str, ref: str, request: Any = None
+) -> Invoice:
+    """Record ``amount`` against an invoice (used by the mock and, from P4.2, by real payments)."""
+    with transaction.atomic():
+        invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
+        if invoice.status not in OPEN_INVOICE_STATUSES:
+            raise BusinessRuleError.from_code(
+                "INVOICE_ALREADY_PAID"
+                if invoice.status == InvoiceStatus.PAID
+                else "INVOICE_NOT_PAYABLE"
+            )
+        return _settle(
+            invoice, actor=actor, channel=channel, ref=ref, amount=Decimal(amount), request=request
+        )
+
+
+def mock_pay(*, actor: Any, invoice_id: Any, request: Any = None) -> Invoice:
+    """Development stand-in for the gateway: pays the whole balance. Only ``PAYMENT_MODE=mock``."""
+    # TODO(P4.2): replaced by Payment records through the PaymentGateway adapter
+    if settings.PAYMENT_MODE != "mock":
+        raise BusinessRuleError.from_code("MOCK_PAY_OFF")
+    invoice = Invoice.objects.get(pk=invoice_id)
+    return apply_payment_amount(
+        actor=actor,
+        invoice_id=invoice_id,
+        amount=invoice.balance,
+        channel=PayChannel.MOCK,
+        ref=f"MOCK-{invoice.invoice_no}",
+        request=request,
+    )
+
+
+def record_counter_payment(
+    *, actor: Any, invoice: Invoice, receipt_no: str, request: Any = None
+) -> Invoice:
+    """The counter took the money and wrote a receipt number (the invoice is paid in full)."""
+    if not receipt_no.strip():
+        raise BusinessRuleError.from_code("INVOICE_NOT_PAYABLE")
+    return apply_payment_amount(
+        actor=actor,
+        invoice_id=invoice.pk,
+        amount=invoice.balance,
+        channel=PayChannel.COUNTER,
+        ref=receipt_no.strip(),
+        request=request,
+    )
+
+
+def cancel_invoice(*, actor: Any, invoice: Invoice, reason: str, request: Any = None) -> Invoice:
+    """Cancel an invoice nobody has paid (for example the application was withdrawn)."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
+        if locked.status != InvoiceStatus.UNPAID:
+            raise BusinessRuleError.from_code("INVOICE_CANCEL_NOT_ALLOWED")
+        locked.status = InvoiceStatus.CANCELLED
+        locked.cancel_reason = reason.strip()
+        locked.stamp(actor)
+        locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CANCEL,
+            entity="finance.invoice",
+            entity_id=locked.pk,
+            after={"invoice_no": locked.invoice_no, "reason": reason.strip()},
+            request=request,
+        )
+        events.emit("invoice.cancelled", payload={"invoice_id": locked.pk}, actor=actor)
+    return locked
+
+
+__all__ = [
+    "InvoiceKind",
+    "apply_payment_amount",
+    "billable",
+    "cancel_invoice",
+    "create_invoice",
+    "mock_pay",
+    "record_counter_payment",
+    "registration_code",
+    "renewal_code",
+]
