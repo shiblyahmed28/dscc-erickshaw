@@ -336,6 +336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/vehicles/{id}/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The owner's own Blue Book or plate (``kind`` is ``blue-book`` or ``plate``): a 5-minute link,
+         *     only for a vehicle the citizen currently owns (anything else is a 404), audited as EXPORT.
+         */
+        get: operations["citizen_vehicles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/wards/": {
         parameters: {
             query?: never;
@@ -960,6 +980,118 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["fleet_models_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_registrations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_registrations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/blue-book-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_registrations_blue_book_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/plate-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_registrations_plate_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/plate-sheet-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_registrations_plate_sheet_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/regenerate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_regenerate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/reissue-qr/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_reissue_qr_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2374,6 +2506,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/qr-public-key/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public_qr_public_key_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/verify/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /public/verify/{token}/?s=<signature>``. A bad signature or an unknown token gets the
+         *     same empty ``UNKNOWN`` answer, so the response never confirms that a token exists.
+         */
+        get: operations["public_verify_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/zones/": {
         parameters: {
             query?: never;
@@ -2501,6 +2669,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["workflow_applications_resubmit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/retry-issuance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Issue the registration of an APPROVED application again (after an issuance failure).
+         *     Idempotent: an application that is already ISSUED returns unchanged.
+         */
+        post: operations["workflow_applications_retry_issuance_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3175,6 +3363,8 @@ export interface components {
             /** Format: uuid */
             readonly vehicle_id: string;
             /** Format: uuid */
+            readonly registration_id: string;
+            /** Format: uuid */
             readonly applicant_person_id: string;
             readonly assisted_by_name: string;
             readonly can_edit: boolean;
@@ -3588,6 +3778,8 @@ export interface components {
             readonly documents: components["schemas"]["Document"][];
             /** Format: uuid */
             readonly vehicle_id: string;
+            /** Format: uuid */
+            readonly registration_id: string;
             readonly can_edit: boolean;
             readonly steps: {
                 [key: string]: unknown;
@@ -3652,7 +3844,10 @@ export interface components {
             status: string;
             op_zone_code?: string;
             colour_hex?: string;
-            registration?: unknown;
+            /** @description The live registration with what the owner may show or download (own vehicles only). */
+            readonly registration: {
+                [key: string]: unknown;
+            } | null;
         };
         ClarificationAnswer: {
             answer: string;
@@ -3770,6 +3965,8 @@ export interface components {
             readonly documents: components["schemas"]["Document"][];
             /** Format: uuid */
             readonly vehicle_id: string;
+            /** Format: uuid */
+            readonly registration_id: string;
             /** Format: uuid */
             readonly applicant_person_id: string;
             readonly assisted_by_name: string;
@@ -4437,6 +4634,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["PersonList"][];
+        };
+        PaginatedRegistrationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Registration"][];
         };
         PaginatedUserAdminList: {
             /** @example 123 */
@@ -5132,6 +5344,57 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "NATIONAL_HIGHWAY" | "EXPRESSWAY" | "ELEVATED_EXPRESSWAY" | "BRT_CORRIDOR" | "MAIN_BUS_ROUTE" | "DECLARED";
+        Registration: {
+            /** Format: uuid */
+            readonly id: string;
+            registration_no: string;
+            /** Format: uuid */
+            readonly vehicle_id: string;
+            readonly chassis_no: string;
+            /** Format: uuid */
+            application_id?: string | null;
+            plate_no_bn: string;
+            plate_no_en: string;
+            area_code_bn: string;
+            area_code_en: string;
+            plate_serial: number;
+            /** Format: date */
+            first_registered_on: string;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_until: string;
+            /** Format: date */
+            economic_life_end: string;
+            status?: components["schemas"]["RegistrationStatusEnum"];
+            status_reason?: string;
+            readonly zone: {
+                [key: string]: string;
+            };
+            readonly owner_name: {
+                [key: string]: string;
+            };
+            readonly eligible: boolean;
+            readonly status_word: string;
+            readonly reasons: string[];
+            readonly documents: {
+                [key: string]: boolean;
+            };
+            /** @description The QR image, only for staff who may print the plate (it is what the plate carries). */
+            readonly qr_svg: string;
+            /** @description What the QR encodes (the verify link), for staff who may print the plate. */
+            readonly qr_url: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `ACTIVE` - Active
+         *     * `SUSPENDED` - Suspended
+         *     * `CANCELLED` - Cancelled
+         *     * `EXPIRED` - Expired
+         * @enum {string}
+         */
+        RegistrationStatusEnum: "ACTIVE" | "SUSPENDED" | "CANCELLED" | "EXPIRED";
         Reject: {
             reason_bn: string;
             reason_en: string;
@@ -6357,6 +6620,30 @@ export interface operations {
             };
         };
     };
+    citizen_vehicles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     citizen_wards_retrieve: {
         parameters: {
             query?: never;
@@ -7548,6 +7835,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovedModel"];
+                };
+            };
+        };
+    };
+    fleet_registrations_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRegistrationList"];
+                };
+            };
+        };
+    };
+    fleet_registrations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+        };
+    };
+    fleet_registrations_blue_book_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_plate_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_plate_sheet_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_regenerate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+        };
+    };
+    fleet_registrations_reissue_qr_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
                 };
             };
         };
@@ -10544,6 +11003,50 @@ export interface operations {
             };
         };
     };
+    public_qr_public_key_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    public_verify_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     public_zones_list: {
         parameters: {
             query?: never;
@@ -10774,6 +11277,27 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    workflow_applications_retry_issuance_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
                 };
             };
         };

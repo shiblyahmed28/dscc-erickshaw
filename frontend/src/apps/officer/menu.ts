@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  BadgeCheck,
   Bike,
   Building2,
   CalendarCheck,
@@ -88,6 +89,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Bike,
         permission: 'page.vehicles',
         phase: 'P2.2',
+        ready: true,
+      },
+      {
+        key: 'registrations',
+        path: '/registrations',
+        icon: BadgeCheck,
+        permission: 'page.vehicles',
+        phase: 'P3.4',
         ready: true,
       },
       {

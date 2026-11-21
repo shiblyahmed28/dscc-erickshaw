@@ -39,7 +39,9 @@ function flatten(r: SearchResults | undefined, lang: 'bn' | 'en'): Hit[] {
       key: `v-${v.id}`,
       group: 'vehicles',
       label: v.chassis_no,
-      detail: [v.motor_no, v.zone].filter(Boolean).join(' · '),
+      detail: [lang === 'bn' ? v.plate_no_bn : v.plate_no_en, v.motor_no, v.zone]
+        .filter(Boolean)
+        .join(' · '),
       link: v.link,
     })
   for (const a of r.applications)

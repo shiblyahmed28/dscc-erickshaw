@@ -5,7 +5,11 @@
     "stamp": "{{date}} তারিখে {{user}} কর্তৃক প্রিন্ট"
   },
   "eligibility": {
-    "NOT_REGISTERED": "নিবন্ধিত নয়"
+    "NOT_REGISTERED": "নিবন্ধিত নয়",
+    "VALID": "বৈধ",
+    "NOT_ELIGIBLE": "চলাচলের যোগ্য নয়",
+    "SUSPENDED": "স্থগিত",
+    "CANCELLED": "বাতিল"
   },
   "badge": {
     "ownerDriver": "মালিক-চালক",

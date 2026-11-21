@@ -8,12 +8,19 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { ZoneSwatch } from '@/shared/components/ZoneSwatch'
 import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { toast } from 'sonner'
+import { openPdf } from '@/features/fitness/api/fitnessApi'
+import { RegistrationPlate } from '@/features/registration/components/RegistrationPlate'
+import { StatusWordChip } from '@/features/registration/components/StatusWordChip'
+import { formatDate } from '@/shared/i18n/format'
+import { Button } from '@/shared/components/ui/button'
 import { useMyVehicles } from '../api/citizenApi'
 
-/** The citizen's e-rickshaws (plate, QR and dues arrive with registration in P3.4 and P4). */
+/** The citizen's e-rickshaws with their plate, QR and Blue Book (dues arrive in P4). */
 export default function VehiclesPage() {
   const { t } = useTranslation('citizen')
   const { t: tf } = useTranslation('fleet')
+  const { t: tr } = useTranslation('registration')
   const lang = useLang()
   const apiError = useApiError()
   const q = useMyVehicles()
@@ -39,7 +46,54 @@ export default function VehiclesPage() {
               <p className="m-0 text-sm text-muted">
                 {v.model_name} · {formatNumber(v.passenger_capacity, lang)} {t('vehicles.seats')}
               </p>
-              <p className="m-0 text-xs text-muted">{t('vehicles.notRegistered')}</p>
+              {v.registration ? (
+                <div className="mt-2 grid gap-2">
+                  <RegistrationPlate
+                    plateBn={v.registration.plate_no_bn}
+                    plateEn={v.registration.plate_no_en}
+                    colour={v.colour_hex ?? '#444444'}
+                    qr={v.registration.qr_svg}
+                  />
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <StatusWordChip status={v.registration.status_word} />
+                    <span dir="ltr">{v.registration.registration_no}</span>
+                    <span className="text-muted">
+                      {tr('validUntil')}: {formatDate(v.registration.valid_until, lang)}
+                    </span>
+                  </div>
+                  <p className="m-0 text-xs text-muted">{tr('citizen.qrHelp')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {v.registration.has_blue_book ? (
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() =>
+                          void openPdf(`/citizen/vehicles/${v.id}/blue-book/`).catch((e: unknown) =>
+                            toast.error(apiError(e)),
+                          )
+                        }
+                      >
+                        {tr('citizen.blueBook')}
+                      </Button>
+                    ) : null}
+                    {v.registration.has_plate ? (
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() =>
+                          void openPdf(`/citizen/vehicles/${v.id}/plate/`).catch((e: unknown) =>
+                            toast.error(apiError(e)),
+                          )
+                        }
+                      >
+                        {tr('citizen.plateFile')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <p className="m-0 text-xs text-muted">{t('vehicles.notRegistered')}</p>
+              )}
             </li>
           ))}
         </ul>

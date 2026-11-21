@@ -1,0 +1,214 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '@/test/utils'
+import VehiclesPage from '@/features/citizen/pages/VehiclesPage'
+import { RegistrationCard } from './components/RegistrationCard'
+import { RegistrationPanel } from './components/RegistrationPanel'
+import RegistrationsPage from './pages/RegistrationsPage'
+import type { Registration } from './types'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+function as(perms: string[]) {
+  mocks.me = {
+    data: { permissions: perms, scopes: {}, all_scope_codes: perms, is_super_admin: false },
+    isError: false,
+  }
+}
+
+const reg = (over: Partial<Registration> = {}): Registration => ({
+  id: 'r1',
+  registration_no: 'DSCC-ER-2026-000001',
+  vehicle_id: 'v1',
+  chassis_no: 'WCH000121',
+  application_id: 'a1',
+  plate_no_bn: 'ঢাকা দক্ষিণ-গ-০০০১',
+  plate_no_en: 'Dhaka South-GA-0001',
+  area_code_bn: 'গ',
+  area_code_en: 'GA',
+  plate_serial: 1,
+  first_registered_on: '2026-11-21',
+  valid_from: '2026-11-21',
+  valid_until: '2038-11-20',
+  economic_life_end: '2038-11-20',
+  status: 'ACTIVE',
+  status_reason: '',
+  zone: { code: 'Z9', name_bn: 'গ', name_en: 'GA', colour_hex: '#2e7d32' },
+  owner_name: { bn: 'রহিম', en: 'Rahim' },
+  eligible: true,
+  status_word: 'VALID',
+  reasons: [],
+  documents: { plate: true, plate_sheet: true, blue_book: true },
+  qr_svg: 'data:image/svg+xml;base64,AAAA',
+  created_at: '2026-11-21T10:00:00+06:00',
+  ...over,
+})
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+  as(['page.vehicles'])
+})
+
+describe('Registration card', () => {
+  it('shows the plate in the zone colour with the QR, the dates and the status in words', () => {
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    const plate = screen.getByTestId('plate')
+    expect(plate).toHaveTextContent('ঢাকা দক্ষিণ-গ-০০০১')
+    expect(plate).toHaveStyle({ backgroundColor: 'rgb(46, 125, 50)' })
+    expect(screen.getByTestId('plate-qr')).toHaveAttribute('src', 'data:image/svg+xml;base64,AAAA')
+    expect(screen.getByText('বৈধ')).toBeInTheDocument()
+    expect(screen.getAllByText('২০ নভেম্বর ২০৩৮')).toHaveLength(2) // valid until and life end
+  })
+
+  it('lists why a registration is not eligible', () => {
+    renderWithProviders(
+      <RegistrationCard
+        reg={reg({ eligible: false, status_word: 'NOT_ELIGIBLE', reasons: ['NO_VALID_FITNESS'] })}
+      />,
+    )
+    expect(screen.getByText('চলাচলের যোগ্য নয়')).toBeInTheDocument()
+    expect(screen.getByText('বৈধ ফিটনেস সনদ নেই।')).toBeInTheDocument()
+  })
+
+  it('offers only the actions the user may take', () => {
+    const { unmount } = renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    unmount()
+    as(['page.vehicles', 'registration.print_plate'])
+    const printer = renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(screen.getByRole('button', { name: 'প্লেটের পিডিএফ' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'নথি আবার তৈরি করুন' })).not.toBeInTheDocument()
+    printer.unmount()
+    as(['page.vehicles', 'registration.print_plate', 'registration.issue_documents'])
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(screen.getByRole('button', { name: 'ব্লু-বুকের পিডিএফ' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'কিউআর পুনরায় ইস্যু' })).toBeInTheDocument()
+  })
+
+  it('re-issuing the QR needs a reason and sends it', async () => {
+    as(['page.vehicles', 'registration.issue_documents'])
+    mocks.apiFetch.mockResolvedValue(reg())
+    const user = userEvent.setup()
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    await user.click(screen.getByRole('button', { name: 'কিউআর পুনরায় ইস্যু' }))
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'কিউআর পুনরায় ইস্যু' })
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox'), 'প্লেট হারিয়ে গেছে')
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/reissue-qr/', {
+        method: 'POST',
+        body: { reason: 'প্লেট হারিয়ে গেছে' },
+      }),
+    )
+  })
+})
+
+describe('Registration panel on the application', () => {
+  it('an approved application whose issuance has not happened offers Retry', async () => {
+    as(['page.applications', 'registration.issue_documents'])
+    mocks.apiFetch.mockResolvedValue({})
+    const user = userEvent.setup()
+    renderWithProviders(
+      <RegistrationPanel application={{ id: 'a1', state: 'APPROVED', type: 'NEW' }} />,
+    )
+    expect(screen.getByText(/নিবন্ধন এখনও ইস্যু হয়নি/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ইস্যু আবার চেষ্টা করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/applications/a1/retry-issuance/', {
+        method: 'POST',
+      }),
+    )
+  })
+
+  it('an issued application shows its registration; other states show nothing', async () => {
+    mocks.apiFetch.mockResolvedValue({ count: 1, results: [reg()] })
+    const issued = renderWithProviders(
+      <RegistrationPanel application={{ id: 'a1', state: 'ISSUED', type: 'NEW' }} />,
+    )
+    expect(await screen.findByTestId('plate')).toBeInTheDocument()
+    expect(mocks.apiFetch.mock.calls[0]?.[0]).toContain('application=a1')
+    issued.unmount()
+    const other = renderWithProviders(
+      <RegistrationPanel application={{ id: 'a2', state: 'IN_REVIEW', type: 'NEW' }} />,
+    )
+    expect(other.container).toBeEmptyDOMElement()
+  })
+})
+
+describe('Registrations page', () => {
+  it('lists plates with status and sends the search with the filters', async () => {
+    mocks.apiFetch.mockResolvedValue({ count: 1, results: [reg()] })
+    const user = userEvent.setup()
+    renderWithProviders(<RegistrationsPage />)
+    const list = await screen.findByRole('list', { name: 'নিবন্ধনসমূহ' })
+    expect(within(list).getByText('ঢাকা দক্ষিণ-গ-০০০১')).toBeInTheDocument()
+    expect(within(list).getByText('DSCC-ER-2026-000001')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('প্লেট, নম্বর বা চেসিস'), 'GA-0001')
+    await user.selectOptions(screen.getByLabelText('চলাচলের যোগ্য'), 'true')
+    await user.click(screen.getByRole('button', { name: 'প্রয়োগ' }))
+    await waitFor(() => {
+      const last = String(mocks.apiFetch.mock.calls.at(-1)?.[0])
+      expect(last).toContain('search=GA-0001')
+      expect(last).toContain('eligible=true')
+    })
+  })
+})
+
+describe('Citizen: my e-rickshaws', () => {
+  it('shows the plate, status and QR, and downloads only what exists', async () => {
+    mocks.apiFetch.mockResolvedValue([
+      {
+        id: 'v1',
+        chassis_no: 'WCH000121',
+        motor_no: 'M1',
+        model_name: 'Model X',
+        passenger_capacity: 4,
+        status: 'REGISTERED',
+        op_zone_code: 'Z9',
+        colour_hex: '#2e7d32',
+        registration: {
+          registration_no: 'DSCC-ER-2026-000001',
+          plate_no_bn: 'ঢাকা দক্ষিণ-গ-০০০১',
+          plate_no_en: 'Dhaka South-GA-0001',
+          area_code_bn: 'গ',
+          area_code_en: 'GA',
+          plate_serial: 1,
+          status: 'ACTIVE',
+          status_word: 'VALID',
+          valid_until: '2038-11-20',
+          qr_svg: 'data:image/svg+xml;base64,AAAA',
+          has_blue_book: true,
+          has_plate: false,
+        },
+      },
+      {
+        id: 'v2',
+        chassis_no: 'WCH000122',
+        motor_no: 'M2',
+        model_name: 'Model Y',
+        passenger_capacity: 2,
+        status: 'DRAFT',
+        op_zone_code: null,
+        colour_hex: null,
+        registration: null,
+      },
+    ])
+    renderWithProviders(<VehiclesPage />)
+    expect(await screen.findByTestId('plate')).toHaveTextContent('ঢাকা দক্ষিণ-গ-০০০১')
+    expect(screen.getByText('বৈধ')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ব্লু-বুক ডাউনলোড' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'প্লেট ডাউনলোড' })).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('plate')).toHaveLength(1) // the unregistered one has no plate
+  })
+})

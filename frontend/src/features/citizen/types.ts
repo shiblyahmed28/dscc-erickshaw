@@ -1,3 +1,4 @@
+import type { CitizenRegistration } from '@/features/registration/types'
 import type { Draft, FormData, Issue, Warning, WizardGarage } from '@/features/applications/types'
 
 export interface CitizenProfile {
@@ -92,7 +93,7 @@ export interface CitizenVehicle {
   status: string
   op_zone_code: string | null
   colour_hex: string | null
-  registration: unknown
+  registration: CitizenRegistration | null
 }
 
 export type { FormData, WizardGarage }

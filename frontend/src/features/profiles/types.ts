@@ -26,6 +26,8 @@ export interface SearchResults {
     motor_no: string
     status: string
     zone: string | null
+    plate_no_bn?: string | null
+    plate_no_en?: string | null
     link: string
   }>
   applications: Array<{

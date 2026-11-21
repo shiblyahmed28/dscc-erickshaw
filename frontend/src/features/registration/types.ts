@@ -1,0 +1,50 @@
+export type RegistrationStatus = 'ACTIVE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED'
+export type StatusWord = 'VALID' | 'NOT_ELIGIBLE' | 'SUSPENDED' | 'CANCELLED'
+
+export interface Registration {
+  id: string
+  registration_no: string
+  vehicle_id: string
+  chassis_no: string
+  application_id: string | null
+  plate_no_bn: string
+  plate_no_en: string
+  area_code_bn: string
+  area_code_en: string
+  plate_serial: number
+  first_registered_on: string
+  valid_from: string
+  valid_until: string
+  economic_life_end: string
+  status: RegistrationStatus
+  status_reason: string
+  zone: { code: string; name_bn: string; name_en: string; colour_hex: string }
+  owner_name: { bn: string; en: string }
+  eligible: boolean
+  status_word: StatusWord
+  reasons: string[]
+  documents: { plate: boolean; plate_sheet: boolean; blue_book: boolean }
+  qr_svg: string
+  created_at: string
+}
+
+export interface Paged<T> {
+  count: number
+  results: T[]
+}
+
+/** What a citizen sees for their own vehicle. */
+export interface CitizenRegistration {
+  registration_no: string
+  plate_no_bn: string
+  plate_no_en: string
+  area_code_bn: string
+  area_code_en: string
+  plate_serial: number
+  status: RegistrationStatus
+  status_word: StatusWord
+  valid_until: string
+  qr_svg: string
+  has_blue_book: boolean
+  has_plate: boolean
+}

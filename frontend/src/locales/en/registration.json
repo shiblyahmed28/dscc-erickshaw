@@ -1,0 +1,60 @@
+{
+  "title": "Registration",
+  "none": "Not registered yet.",
+  "registeredOn": "Registered on",
+  "validUntil": "Valid until",
+  "lifeEnd": "Economic life ends",
+  "status": {
+    "VALID": "Valid",
+    "NOT_ELIGIBLE": "Not eligible to operate",
+    "SUSPENDED": "Suspended",
+    "CANCELLED": "Cancelled"
+  },
+  "regStatus": {
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "CANCELLED": "Cancelled",
+    "EXPIRED": "Expired"
+  },
+  "reason": {
+    "REGISTRATION_NOT_ACTIVE": "The registration is not active.",
+    "REGISTRATION_OUT_OF_DATES": "The registration is outside its validity dates.",
+    "ECONOMIC_LIFE_OVER": "The economic life has ended.",
+    "NO_VALID_FITNESS": "No valid fitness certificate.",
+    "CYCLE_OVERDUE": "An annual renewal is overdue."
+  },
+  "plateDownload": "Plate PDF",
+  "sheetDownload": "Print sheet (A4)",
+  "blueBook": "Blue Book PDF",
+  "regenerate": "Regenerate documents",
+  "regenerated": "Documents regenerated",
+  "reissueQr": "Re-issue QR",
+  "reissueTitle": "Re-issue the QR of {{no}}?",
+  "reissueHelp": "The old QR stops working at once and the plate and Blue Book are made again.",
+  "reissued": "QR re-issued",
+  "panel": {
+    "title": "Registration",
+    "pending": "The application is approved but the registration has not been issued yet.",
+    "retry": "Retry issuance",
+    "retried": "Registration issued",
+    "noAccess": "You cannot see this registration."
+  },
+  "list": {
+    "title": "Registrations",
+    "subtitle": "Issued registrations and their eligibility to operate.",
+    "search": "Plate, number or chassis",
+    "status": "Status",
+    "eligible": "Eligible to operate",
+    "any": "Any",
+    "yes": "Yes",
+    "no": "No",
+    "apply": "Apply",
+    "empty": "No registrations found."
+  },
+  "citizen": {
+    "plate": "Plate",
+    "qrHelp": "Show this QR to an officer to verify the registration.",
+    "blueBook": "Download the Blue Book",
+    "plateFile": "Download the plate"
+  }
+}

@@ -24,6 +24,7 @@ export const NAMESPACES = [
   'citizen',
   'approvals',
   'fitness',
+  'registration',
 ] as const
 
 export function isLang(value: unknown): value is Lang {

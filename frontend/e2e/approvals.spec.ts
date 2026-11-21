@@ -8,12 +8,13 @@ import {
   submitCounterApplication,
 } from './workflow-helpers'
 
-// E5 (P3.2, extended in P3.3): a counter application is submitted through the API, then walked
+// E5 + E7 (P3.2, extended in P3.3 and P3.4): a counter application is submitted through the API, then walked
 // through the four default steps (reviewer → inspector → traffic countersigner → approver) in the
 // real inbox and review screens. The Inspector step needs a passing inspection (done in the form)
 // and the Traffic step countersigns the certificate. The e2e officer has role `admin` (no approval
 // rights), so the test temporarily grants it the roles it needs and ends those assignments at the
-// end. Persons, vehicles and garages are history and stay: each run adds synthetic rows.
+// end. The final approval issues the registration (E7: plate, Blue Book, signed QR, public verify).
+// Persons, vehicles and garages are history and stay: each run adds synthetic rows.
 
 test('a counter application goes through the four approval steps in the inbox to APPROVED', async ({
   page,
@@ -29,6 +30,7 @@ test('a counter application goes through the four approval steps in the inbox to
     'inspector',
     'traffic_countersigner',
     'approver',
+    'officer',
   ])
 
   try {
@@ -112,11 +114,18 @@ test('a counter application goes through the four approval steps in the inbox to
     await openFromInbox()
     await approve()
 
-    // the application ends APPROVED, with the events logged
-    const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
-      state: string
-    }
-    expect(detail.state).toBe('APPROVED')
+    // the final approval issues the registration (async subscriber): the application ends ISSUED
+    await expect
+      .poll(
+        async () =>
+          (
+            (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
+              state: string
+            }
+          ).state,
+        { timeout: 60_000, intervals: [1000] },
+      )
+      .toBe('ISSUED')
     const flow = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/workflow/`))
       .data as {
       steps: Array<{ status: string }>
@@ -127,9 +136,56 @@ test('a counter application goes through the four approval steps in the inbox to
       event: string
     }>
     expect(timeline.filter((e) => e.event === 'STEP_APPROVED')).toHaveLength(4)
-    expect(timeline.map((e) => e.event)).toContain('APPROVED')
+    expect(timeline.map((e) => e.event)).toEqual(expect.arrayContaining(['APPROVED', 'ISSUED']))
+
+    // E7 (P3.4): the registration, its documents and the public verify answer
+    const regs = (await apiJson(page, 'GET', `/fleet/registrations/?application=${app.id}`))
+      .data as {
+      results: Array<{
+        id: string
+        registration_no: string
+        plate_no_bn: string
+        status_word: string
+        qr_url: string
+        valid_until: string
+        documents: { plate: boolean; blue_book: boolean }
+      }>
+    }
+    const reg = regs.results[0]
+    expect(reg?.registration_no).toMatch(/^DSCC-ER-\d{4}-\d{6}$/)
+    expect(reg?.plate_no_bn).toMatch(/^ঢাকা দক্ষিণ-.+-[০-৯]{4,}$/)
+    expect(reg?.status_word).toBe('VALID')
+    await expect
+      .poll(
+        async () =>
+          (
+            (await apiJson(page, 'GET', `/fleet/registrations/${reg?.id}/`)).data as {
+              documents: { plate: boolean; blue_book: boolean }
+            }
+          ).documents.blue_book,
+        { timeout: 60_000, intervals: [1000] },
+      )
+      .toBe(true)
+    const verifyPath = new URL(reg?.qr_url ?? '').pathname.replace(
+      /^.*\/verify\//,
+      '/public/verify/',
+    )
+    const query = new URL(reg?.qr_url ?? '').search
+    const good = (await apiJson(page, 'GET', `${verifyPath}/${query}`)).data as {
+      status: string
+      signature_valid: boolean
+    }
+    expect(good).toMatchObject({ status: 'VALID', signature_valid: true })
+    const sig = query.slice(query.indexOf('=') + 1)
+    const flipped = `?s=${sig.slice(0, -2)}${sig.at(-2) === 'A' ? 'B' : 'A'}${sig.slice(-1)}`
+    const bad = (await apiJson(page, 'GET', `${verifyPath}/${flipped}`)).data as {
+      signature_valid: boolean
+    }
+    expect(bad.signature_valid).toBe(false)
     await page.goto(`/officer/applications/${app.id}`)
-    await expect(page.getByText('অনুমোদিত').first()).toBeVisible()
+    await expect(page.getByTestId('plate')).toContainText(reg?.plate_no_bn ?? '', {
+      timeout: 20_000,
+    })
   } finally {
     await revokeRoles(page, me, grants)
   }

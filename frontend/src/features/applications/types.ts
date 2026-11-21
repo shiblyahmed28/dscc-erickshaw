@@ -98,6 +98,7 @@ export interface ApplicationDetail extends ApplicationRow {
   form_data: FormData
   documents: ApplicationDocument[]
   vehicle_id: string | null
+  registration_id?: string | null
   applicant_person_id: string | null
   assisted_by_name: string
   can_edit: boolean

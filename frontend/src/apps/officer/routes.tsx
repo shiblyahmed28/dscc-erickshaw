@@ -28,6 +28,7 @@ const VehiclesPage = lazy(() => import('@/features/vehicles/pages/VehiclesPage')
 const VehicleCreatePage = lazy(() => import('@/features/vehicles/pages/VehicleCreatePage'))
 const FitnessPage = lazy(() => import('@/features/fitness/pages/FitnessPage'))
 const InspectionPage = lazy(() => import('@/features/fitness/pages/InspectionPage'))
+const RegistrationsPage = lazy(() => import('@/features/registration/pages/RegistrationsPage'))
 const InboxPage = lazy(() => import('@/features/approvals/pages/InboxPage'))
 const TaskReviewPage = lazy(() => import('@/features/approvals/pages/TaskReviewPage'))
 const PolicyEditorPage = lazy(() => import('@/features/approvals/pages/PolicyEditorPage'))
@@ -106,6 +107,7 @@ export const routes: RouteObject[] = [
       guarded('settings/calendar', 'page.settings', <CalendarPage />, 'settings:calendar.title'),
       guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
+      guarded('registrations', 'page.vehicles', <RegistrationsPage />, 'nav:item.registrations'),
       guarded('fitness', 'page.fitness', <FitnessPage />, 'nav:item.fitness'),
       guarded(
         'fitness/inspections/:id',

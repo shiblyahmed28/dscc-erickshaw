@@ -24,6 +24,7 @@
     "audit": "Audit log",
     "offices": "Offices",
     "loginEvents": "Login history",
-    "geography": "Geography"
+    "geography": "Geography",
+    "registrations": "Registrations"
   }
 }

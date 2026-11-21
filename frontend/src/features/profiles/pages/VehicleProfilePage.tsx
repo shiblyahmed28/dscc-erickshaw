@@ -22,6 +22,7 @@ import { AssignGarageDialog } from '@/features/vehicles/components/AssignGarageD
 import { PhotoGrid } from '@/features/vehicles/components/PhotoGrid'
 import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
+import { VehicleRegistration } from '@/features/registration/components/VehicleRegistration'
 import { VehicleFitness } from '@/features/fitness/components/VehicleFitness'
 import { Field, Later, PrintStamp, Section } from '../components/parts'
 import { PersonFacts } from '../components/PersonFacts'
@@ -86,7 +87,15 @@ function Profile({ profile }: { profile: VehicleProfile }) {
       />
       <PrintStamp />
       <div className="flex flex-wrap items-center gap-2">
-        <StatusChip variant={profile.eligibility.status === 'NOT_REGISTERED' ? 'neutral' : 'good'}>
+        <StatusChip
+          variant={
+            profile.eligibility.status === 'NOT_REGISTERED'
+              ? 'neutral'
+              : profile.eligibility.status === 'VALID'
+                ? 'good'
+                : 'critical'
+          }
+        >
           {t(`eligibility.${profile.eligibility.status}`, profile.eligibility.status)}
         </StatusChip>
         <StatusChip variant="neutral">{tf(`vehicles.status.${v.status}`)}</StatusChip>
@@ -129,7 +138,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
           </dl>
         </Section>
 
-        <Later title={t('sections.registration')} phase="P3.4" />
+        <VehicleRegistration vehicleId={v.id} />
         <VehicleFitness vehicleId={v.id} />
         <Later title={t('sections.dues')} phase="P4" />
 

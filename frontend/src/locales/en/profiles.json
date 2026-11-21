@@ -5,7 +5,11 @@
     "stamp": "Printed {{date}} by {{user}}"
   },
   "eligibility": {
-    "NOT_REGISTERED": "Not registered"
+    "NOT_REGISTERED": "Not registered",
+    "VALID": "Valid",
+    "NOT_ELIGIBLE": "Not eligible to operate",
+    "SUSPENDED": "Suspended",
+    "CANCELLED": "Cancelled"
   },
   "badge": {
     "ownerDriver": "Owner-driver",
