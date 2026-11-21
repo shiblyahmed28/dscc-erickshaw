@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.6 — Notifications (P3.5 done on `master`). P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.6 — Notifications (Message 1 plan approved; next: Message 2 Build). P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -482,6 +482,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
 | 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
+| 2026-11-21 | P3.6 | 1 Plan | Plan approved (notify above workflow/fleet/iam; data-driven subscriber per catalogue event; audiences as in the prompt plus a small `PERMISSION:<code>` extension for admin alerts; whitelisted contexts, no NID/mobile; backoff 1/5/15/60/240 min; Gmail guard via Redis counters; SMS mock to Mailpit; Gmail itself untestable here → manual check); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.5 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, API, RBAC, TESTING, SECURITY note, ADR-031), tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.5 | 3 Verify | migrations reversible, lint clean, backend 906, frontend 381; Done-when 1–6 shown (WARN flag + ack, BLOCK refusal, one of two parallel issuances wins, quota gate, rejection letter + appeal + rank rule + overturn, transfer, cancel + verify REVOKED + serial retired); letters viewed (Bangla digits fixed). Uncommitted; next: Message 4 |
 | 2026-11-21 | P3.5 | 2 Build | Built on master, not committed: `workflow/limits.py` (NID + quota checks, locks person→zone→vehicle, scan), mock inter-CC registry, fleet counter, gates `NID_LIMIT_OK`/`QUOTA_AVAILABLE` (migration workflow/0004) + approver acknowledgement, issuance re-check, nightly scan task + owners filter, rejection letters + deadlines, `Appeal` model/services/API (workflow/0005, rank rule, overturn reopens the final step excluding the rejecter), requests/effects for TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL (+ fleet `transfer_ownership`, `registration_services`), iam grants migration 0006, UI (appeals, request dialog, citizen appeal, acknowledgement), E8. Tests: backend 906 (before the last small changes), frontend 381, e2e E5/E6/E8 green. Gaps: no API/UI to record `declared_regs_other_cc`; e2e covers no NID WARN/BLOCK (needs 5 registrations or rule edits); owner profile has no breakdown banner. Next: Message 3 Verify on "go" |
