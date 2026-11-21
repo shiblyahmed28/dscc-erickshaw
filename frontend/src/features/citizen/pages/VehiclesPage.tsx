@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -14,6 +15,7 @@ import { RegistrationPlate } from '@/features/registration/components/Registrati
 import { StatusWordChip } from '@/features/registration/components/StatusWordChip'
 import { formatDate } from '@/shared/i18n/format'
 import { Button } from '@/shared/components/ui/button'
+import { RequestDialog, type RequestKind } from '@/features/registration/components/RequestDialog'
 import { useMyVehicles } from '../api/citizenApi'
 
 /** The citizen's e-rickshaws with their plate, QR and Blue Book (dues arrive in P4). */
@@ -24,6 +26,7 @@ export default function VehiclesPage() {
   const lang = useLang()
   const apiError = useApiError()
   const q = useMyVehicles()
+  const [requesting, setRequesting] = useState<{ id: string; kind: RequestKind } | null>(null)
   if (q.isLoading) return <LoadingState />
   if (q.isError) return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const rows = q.data ?? []
@@ -76,6 +79,18 @@ export default function VehiclesPage() {
                         {tr('citizen.blueBook')}
                       </Button>
                     ) : null}
+                    {(
+                      ['DUPLICATE_PLATE', 'DUPLICATE_BLUE_BOOK', 'TRANSFER', 'CANCEL'] as const
+                    ).map((kind) => (
+                      <Button
+                        key={kind}
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() => setRequesting({ id: v.id, kind })}
+                      >
+                        {tr(`request.button.${kind}`)}
+                      </Button>
+                    ))}
                     {v.registration.has_plate ? (
                       <Button
                         variant="outline"
@@ -98,6 +113,14 @@ export default function VehiclesPage() {
           ))}
         </ul>
       )}
+      {requesting ? (
+        <RequestDialog
+          kind={requesting.kind}
+          citizen
+          endpoint={`/citizen/vehicles/${requesting.id}/requests/`}
+          onClose={() => setRequesting(null)}
+        />
+      ) : null}
     </div>
   )
 }

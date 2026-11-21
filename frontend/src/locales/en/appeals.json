@@ -1,0 +1,60 @@
+{
+  "title": "Appeals",
+  "subtitle": "Appeals against rejections, to be decided by a senior authority.",
+  "appeal": "Appeal",
+  "back": "Back",
+  "tab": {
+    "pending": "Waiting",
+    "decided": "Decided"
+  },
+  "empty": {
+    "pending": "No appeal is waiting.",
+    "decided": "No appeal has been decided yet."
+  },
+  "pending": "Waiting for a decision",
+  "decision": {
+    "UPHELD": "Rejection upheld",
+    "OVERTURNED": "Rejection overturned"
+  },
+  "rejection": "The rejection",
+  "rejectedBy": "Rejected by",
+  "grounds": "Grounds of the appeal",
+  "filedOn": "Filed on {{date}}",
+  "deadline": "Appeal window until {{date}}",
+  "decide": "Decide the appeal",
+  "note": "Reason for your decision",
+  "noteHint": "This is sent to the applicant in the decision letter.",
+  "overturn": "Overturn the rejection",
+  "uphold": "Uphold the rejection",
+  "cannotDecide": "Only a user senior to the person who rejected may decide this appeal.",
+  "letter": "Decision letter PDF",
+  "done": {
+    "UPHELD": "Rejection upheld: the decision is final",
+    "OVERTURNED": "Rejection overturned: the application is back at final approval"
+  },
+  "citizen": {
+    "title": "Rejection and appeal",
+    "letter": "Download the rejection letter",
+    "deadline": "You may appeal until {{date}} ({{days}} day(s) left).",
+    "grounds": "Why do you disagree with the decision?",
+    "files": "{{n}} file(s) attached",
+    "file": "File the appeal",
+    "filed": "Appeal filed",
+    "closed": "The appeal period has ended.",
+    "waiting": "Waiting for a decision",
+    "appealLetter": "Download the appeal decision",
+    "decision": {
+      "UPHELD": "Rejection upheld (final)",
+      "OVERTURNED": "Rejection overturned"
+    }
+  },
+  "officer": {
+    "title": "Rejection and appeal",
+    "deadline": "The applicant may appeal until {{date}}.",
+    "letter": "Rejection letter PDF",
+    "fileAppeal": "File an appeal",
+    "fileTitle": "File an appeal for the applicant",
+    "fileHelp": "Write the applicant's grounds as told at the counter.",
+    "filed": "Appeal filed"
+  }
+}

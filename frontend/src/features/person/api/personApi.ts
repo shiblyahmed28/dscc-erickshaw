@@ -26,8 +26,10 @@ function qs(params: Record<string, string | number | undefined>): string {
 export interface PersonFilters {
   q: string
   verify_status: '' | 'UNVERIFIED' | 'MANUAL_VERIFIED' | 'API_VERIFIED' | 'FAILED'
+  /** Owners the nightly scan flagged as above the per-NID limit. */
+  over_limit?: '' | 'true'
 }
-export const EMPTY_FILTERS: PersonFilters = { q: '', verify_status: '' }
+export const EMPTY_FILTERS: PersonFilters = { q: '', verify_status: '', over_limit: '' }
 
 /** `owners` and `drivers` are the convenience lists; `persons` is the whole registry. */
 export function usePersonList<T extends PersonRow = PersonRow>(

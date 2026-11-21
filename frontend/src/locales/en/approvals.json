@@ -141,7 +141,9 @@
       "FEE_PAID": "Form fee paid",
       "NID_PRESENT": "Applicant's NID recorded",
       "INSPECTION_PASSED": "Fitness inspection passed",
-      "FITNESS_COUNTERSIGNED": "Fitness certificate countersigned"
+      "FITNESS_COUNTERSIGNED": "Fitness certificate countersigned",
+      "NID_LIMIT_OK": "Per-NID limit not reached",
+      "QUOTA_AVAILABLE": "Zone quota available"
     },
     "allowReject": "May reject at this step",
     "addStep": "Add a step",
@@ -166,5 +168,14 @@
       "CANCEL": "Cancellation",
       "DRIVER_CARD": "Driver card"
     }
+  },
+  "limit": {
+    "title": "This NID holds {{count}} of {{limit}} allowed registrations",
+    "registered": "Registered",
+    "approved": "Approved, not issued",
+    "open": "Other open applications",
+    "declared": "Declared elsewhere",
+    "other_cc": "Inter-CC registry",
+    "ack": "I have reviewed the NID limit warning"
   }
 }

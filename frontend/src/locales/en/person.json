@@ -39,7 +39,8 @@
       "card": "Card"
     },
     "ward": "Ward {{n}}",
-    "searchButton": "Search"
+    "searchButton": "Search",
+    "overLimit": "Over the NID limit"
   },
   "status": {
     "UNVERIFIED": "Not verified",

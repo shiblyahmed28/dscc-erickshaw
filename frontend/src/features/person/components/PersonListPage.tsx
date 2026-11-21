@@ -124,7 +124,7 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
       />
       <form
         onSubmit={apply}
-        className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_auto]"
+        className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_auto_auto]"
       >
         <TextField
           label={t('list.search')}
@@ -154,6 +154,16 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
             </select>
           )}
         </Field>
+        {kind === 'owners' ? (
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={draft.over_limit === 'true'}
+              onChange={(e) => setDraft({ ...draft, over_limit: e.target.checked ? 'true' : '' })}
+            />
+            {t('list.overLimit')}
+          </label>
+        ) : null}
         <Button type="submit">{t('list.searchButton')}</Button>
       </form>
       {q.isError ? (

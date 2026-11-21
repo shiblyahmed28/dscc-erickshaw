@@ -10,6 +10,7 @@ import { formatDate } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { registrationFile, useRegenerate, useReissueQr } from '../api/registrationApi'
 import type { Registration } from '../types'
+import { RequestDialog, type RequestKind } from './RequestDialog'
 import { RegistrationPlate } from './RegistrationPlate'
 import { StatusWordChip } from './StatusWordChip'
 
@@ -21,6 +22,8 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
   const regenerate = useRegenerate(reg.id)
   const reissue = useReissueQr(reg.id)
   const [asking, setAsking] = useState(false)
+  const [requesting, setRequesting] = useState<RequestKind | null>(null)
+  const live = reg.status === 'ACTIVE' || reg.status === 'SUSPENDED'
   const open = (kind: 'plate' | 'plate-sheet' | 'blue-book') =>
     void openPdf(registrationFile(reg.id, kind)).catch((e: unknown) => toast.error(apiError(e)))
   const d = (v: string) => formatDate(v, lang)
@@ -91,6 +94,47 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
           </Button>
         </Can>
       </div>
+      {live ? (
+        <div className="flex flex-wrap gap-2">
+          <Can perm="registration.transfer">
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setRequesting('TRANSFER')}
+            >
+              {t('request.button.TRANSFER')}
+            </Button>
+          </Can>
+          <Can perm="registration.issue_documents">
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setRequesting('DUPLICATE_PLATE')}
+            >
+              {t('request.button.DUPLICATE_PLATE')}
+            </Button>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setRequesting('DUPLICATE_BLUE_BOOK')}
+            >
+              {t('request.button.DUPLICATE_BLUE_BOOK')}
+            </Button>
+          </Can>
+          <Can perm="registration.cancel">
+            <Button variant="outline" className="min-h-11" onClick={() => setRequesting('CANCEL')}>
+              {t('request.button.CANCEL')}
+            </Button>
+          </Can>
+        </div>
+      ) : null}
+      {requesting ? (
+        <RequestDialog
+          kind={requesting}
+          endpoint={`/fleet/registrations/${reg.id}/requests/`}
+          onClose={() => setRequesting(null)}
+        />
+      ) : null}
       {asking ? (
         <ConfirmDialog
           open

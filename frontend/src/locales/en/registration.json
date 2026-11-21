@@ -56,5 +56,36 @@
     "qrHelp": "Show this QR to an officer to verify the registration.",
     "blueBook": "Download the Blue Book",
     "plateFile": "Download the plate"
+  },
+  "request": {
+    "done": "Request {{no}} submitted",
+    "send": "Submit request",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "lost": "Lost",
+    "damaged": "Damaged",
+    "gd": "Police GD number (if lost)",
+    "newOwnerNid": "New owner's NID",
+    "newOwnerId": "New owner (person id, officers only)",
+    "consent": "The current owner's signed consent",
+    "attached": "Attached",
+    "button": {
+      "TRANSFER": "Transfer ownership",
+      "DUPLICATE_PLATE": "Duplicate plate",
+      "DUPLICATE_BLUE_BOOK": "Duplicate Blue Book",
+      "CANCEL": "Cancel registration"
+    },
+    "title": {
+      "TRANSFER": "Transfer ownership",
+      "DUPLICATE_PLATE": "Request a duplicate plate",
+      "DUPLICATE_BLUE_BOOK": "Request a duplicate Blue Book",
+      "CANCEL": "Cancel the registration"
+    },
+    "help": {
+      "TRANSFER": "The new owner must already be registered with DSCC. The plate and registration number stay the same.",
+      "DUPLICATE_PLATE": "The plate keeps its number; the old QR code stops working.",
+      "DUPLICATE_BLUE_BOOK": "A new Blue Book number is issued and the old one is replaced.",
+      "CANCEL": "The registration and its QR code end; the plate number is never used again."
+    }
   }
 }

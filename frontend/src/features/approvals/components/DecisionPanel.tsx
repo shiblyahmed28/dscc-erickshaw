@@ -56,6 +56,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   const [reasonEn, setReasonEn] = useState('')
   const [text, setText] = useState('')
   const [target, setTarget] = useState('')
+  const [limitAck, setLimitAck] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const targets = useEscalationTargets(task.id, mode === 'escalate')
   const reassignees = useReassignTargets(task.id, mode === 'reassign')
@@ -63,6 +64,8 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   const open = task.status === 'PENDING'
   const mine = task.claimed_by_me
   const gateOpen = task.gate_failures.length > 0
+  const nidLimit = task.limits?.nid ?? null
+  const ackRequired = Boolean(nidLimit?.ack_required)
   const canReject = task.step.is_final || task.step.allow_reject
   const bnLen = reasonBn.trim().length
   const enLen = reasonEn.trim().length
@@ -79,6 +82,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
         setReasonEn('')
         setText('')
         setTarget('')
+        setLimitAck(false)
       })
       .catch((e: unknown) => setError(apiError(e)))
   }
@@ -87,7 +91,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   if (!task.can_act) return <p className="m-0 text-sm text-muted">{t('panel.notYours')}</p>
 
   const submit = () => {
-    if (mode === 'approve') run('approve', { comment })
+    if (mode === 'approve') run('approve', { comment, limit_acknowledged: limitAck })
     else if (mode === 'reject')
       run('reject', { reason_bn: reasonBn.trim(), reason_en: reasonEn.trim() })
     else if (mode === 'return') run('return', { reason: text })
@@ -97,7 +101,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   }
   const ready =
     mode === 'approve'
-      ? !gateOpen
+      ? !gateOpen && (!ackRequired || (limitAck && comment.trim().length > 0))
       : mode === 'reject'
         ? canReject && bnLen >= REASON_MIN && enLen >= REASON_MIN
         : mode === 'return' || mode === 'clarify'
@@ -180,8 +184,32 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
           }}
         >
           <h4 className="m-0 text-sm font-semibold">{t(`panel.${mode}`)}</h4>
+          {mode === 'approve' && nidLimit?.exceeds ? (
+            <div role="status" className="rounded-lg border border-warn bg-warn/10 p-2 text-sm">
+              <p className="m-0 font-semibold">
+                {t('limit.title', { count: n(nidLimit.count), limit: n(nidLimit.limit) })}
+              </p>
+              <ul className="m-0 mt-1 list-disc ps-5">
+                {(['registered', 'approved', 'open', 'declared', 'other_cc'] as const).map((k) => (
+                  <li key={k}>
+                    {t(`limit.${k}`)}: {n(nidLimit.breakdown[k])}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {mode === 'approve' ? (
             <Area id="c" label={t('panel.comment')} value={comment} onChange={setComment} />
+          ) : null}
+          {mode === 'approve' && ackRequired ? (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={limitAck}
+                onChange={(e) => setLimitAck(e.target.checked)}
+              />
+              {t('limit.ack')}
+            </label>
           ) : null}
           {mode === 'reject' ? (
             <>

@@ -9,6 +9,7 @@ import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useApplication, useTimeline } from '../api/applicationApi'
+import { RejectionActions } from '@/features/appeals/components/RejectionActions'
 import { RegistrationPanel } from '@/features/registration/components/RegistrationPanel'
 import { FlagChips } from '../components/Messages'
 import type { ApplicationDetail } from '../types'
@@ -173,6 +174,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
       </section>
 
       <RegistrationPanel application={app} />
+      <RejectionActions application={app} />
       <ApplicationSections app={app} />
       <Section title={t('detail.timeline')}>
         <ol className="m-0 grid list-none gap-1 p-0">

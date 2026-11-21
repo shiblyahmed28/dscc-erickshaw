@@ -57,6 +57,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/appeal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The applicant's own appeal against a rejection: the deadline and status, and filing. */
+        get: operations["citizen_applications_appeal_retrieve"];
+        put?: never;
+        /** @description The applicant's own appeal against a rejection: the deadline and status, and filing. */
+        post: operations["citizen_applications_appeal_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/clarifications/{cid}/answer/": {
         parameters: {
             query?: never;
@@ -119,6 +137,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["citizen_applications_inspection_defect_notice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/letters/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 5-minute links to the applicant's own rejection letter or appeal decision letter. */
+        get: operations["citizen_applications_letters_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -350,6 +385,26 @@ export interface paths {
         get: operations["citizen_vehicles_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/vehicles/{id}/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The owner starts a duplicate, a cancellation or a transfer of their own registration. The
+         *     vehicle must be currently theirs (404 otherwise); the request follows the approval chain.
+         */
+        post: operations["citizen_vehicles_requests_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1092,6 +1147,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["fleet_registrations_reissue_qr_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Counter: start a transfer, duplicate or cancellation from this registration. The
+         *     permission depends on the type; the application then follows its approval chain.
+         */
+        post: operations["fleet_registrations_requests_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2578,6 +2653,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/appeals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_appeals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/appeals/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_appeals_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/appeals/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_appeals_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/appeals/{id}/letter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_appeals_letter_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/applications/": {
         parameters: {
             query?: never;
@@ -2604,6 +2743,23 @@ export interface paths {
         get: operations["workflow_applications_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/appeal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Counter staff file an appeal on behalf of the rejected applicant. */
+        post: operations["workflow_applications_appeal_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2653,6 +2809,39 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["workflow_applications_documents_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/regenerate-rejection-letter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_applications_regenerate_rejection_letter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/rejection-letter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A 5-minute link to the rejection letter PDF (also for printing at the counter). */
+        get: operations["workflow_applications_rejection_letter_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3330,6 +3519,47 @@ export interface components {
             answer: string;
             file_ids?: string[];
         };
+        Appeal: {
+            /** Format: uuid */
+            readonly id: string;
+            appeal_no: string;
+            /** Format: uuid */
+            readonly application_id: string;
+            readonly application_no: string;
+            readonly application_type: string;
+            readonly owner_name: {
+                [key: string]: string;
+            };
+            readonly reason_bn: string;
+            readonly reason_en: string;
+            grounds: string;
+            file_ids?: unknown;
+            /** Format: date */
+            filed_on: string;
+            /** Format: date */
+            deadline_on: string;
+            readonly appeal_deadline: unknown;
+            readonly rejected_by_name: {
+                [key: string]: string;
+            } | null;
+            decision?: components["schemas"]["AppealDecisionEnum"] | components["schemas"]["BlankEnum"];
+            decision_note?: string;
+            readonly decided_by_name: {
+                [key: string]: string;
+            } | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            readonly can_decide: boolean;
+            readonly has_letter: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `UPHELD` - Rejection upheld
+         *     * `OVERTURNED` - Rejection overturned
+         * @enum {string}
+         */
+        AppealDecisionEnum: "UPHELD" | "OVERTURNED";
         ApplicationDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -3364,6 +3594,15 @@ export interface components {
             readonly vehicle_id: string;
             /** Format: uuid */
             readonly registration_id: string;
+            /** Format: date */
+            readonly rejection_notice_due_on: string | null;
+            /** Format: date-time */
+            readonly rejection_letter_issued_at: string | null;
+            /**
+             * Format: date
+             * @description Last day to appeal a rejection (None when the application was not rejected).
+             */
+            readonly appeal_deadline: string | null;
             /** Format: uuid */
             readonly applicant_person_id: string;
             readonly assisted_by_name: string;
@@ -3459,6 +3698,8 @@ export interface components {
             readonly can_reassign: boolean;
             /** @description Inspection and certificate of this application (Inspector and Traffic steps). */
             readonly fitness: unknown;
+            /** @description Per-NID limit and zone quota as the approver sees them on a NEW/REGULARISE task. */
+            readonly limits: unknown;
         };
         ApprovedModel: {
             /** Format: uuid */
@@ -3780,6 +4021,15 @@ export interface components {
             readonly vehicle_id: string;
             /** Format: uuid */
             readonly registration_id: string;
+            /** Format: date */
+            readonly rejection_notice_due_on: string | null;
+            /** Format: date-time */
+            readonly rejection_letter_issued_at: string | null;
+            /**
+             * Format: date
+             * @description Last day to appeal a rejection (None when the application was not rejected).
+             */
+            readonly appeal_deadline: string | null;
             readonly can_edit: boolean;
             readonly steps: {
                 [key: string]: unknown;
@@ -3870,7 +4120,19 @@ export interface components {
         Comment: {
             /** @default  */
             comment: string;
+            /** @default false */
+            limit_acknowledged: boolean;
         };
+        Decide: {
+            decision: components["schemas"]["DecideDecisionEnum"];
+            note: string;
+        };
+        /**
+         * @description * `UPHELD` - UPHELD
+         *     * `OVERTURNED` - OVERTURNED
+         * @enum {string}
+         */
+        DecideDecisionEnum: "UPHELD" | "OVERTURNED";
         Disable: {
             reason: string;
         };
@@ -3967,6 +4229,15 @@ export interface components {
             readonly vehicle_id: string;
             /** Format: uuid */
             readonly registration_id: string;
+            /** Format: date */
+            readonly rejection_notice_due_on: string | null;
+            /** Format: date-time */
+            readonly rejection_letter_issued_at: string | null;
+            /**
+             * Format: date
+             * @description Last day to appeal a rejection (None when the application was not rejected).
+             */
+            readonly appeal_deadline: string | null;
             /** Format: uuid */
             readonly applicant_person_id: string;
             readonly assisted_by_name: string;
@@ -4119,11 +4390,12 @@ export interface components {
          *     * `REJECTED` - Rejected
          *     * `ISSUED` - Issued
          *     * `APPEALED` - Appealed
+         *     * `APPEAL_DECIDED` - Appeal decided
          *     * `WITHDRAWN` - Withdrawn
          *     * `COMMENT` - Comment
          * @enum {string}
          */
-        EventEnum: "CREATED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "WITHDRAWN" | "COMMENT";
+        EventEnum: "CREATED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "APPEAL_DECIDED" | "WITHDRAWN" | "COMMENT";
         FeeChange: {
             amount: unknown;
             /** Format: date */
@@ -4160,6 +4432,10 @@ export interface components {
             readonly size_bytes: number;
             readonly sha256: string;
             readonly purpose: components["schemas"]["Purpose0c2Enum"];
+        };
+        FileAppeal: {
+            grounds: string;
+            file_ids?: string[];
         };
         FileUpload: {
             /** Format: uri */
@@ -4514,6 +4790,21 @@ export interface components {
             is_driver: boolean;
             applications: components["schemas"]["ProfileApplicationRow"][];
             totals: unknown;
+        };
+        PaginatedAppealList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Appeal"][];
         };
         PaginatedApplicationListList: {
             /** @example 123 */
@@ -5399,6 +5690,28 @@ export interface components {
             reason_bn: string;
             reason_en: string;
         };
+        /** @description A TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL request from a registration. */
+        Request: {
+            type: components["schemas"]["RequestTypeEnum"];
+            reason?: string;
+            gd_number?: string;
+            fee_receipt_no?: string;
+            /** Format: uuid */
+            new_owner_id?: string;
+            new_owner_nid?: string;
+            /** Format: uuid */
+            consent_file_id?: string;
+            /** Format: uuid */
+            nid_copy_file_id?: string;
+        };
+        /**
+         * @description * `TRANSFER` - TRANSFER
+         *     * `DUPLICATE_PLATE` - DUPLICATE_PLATE
+         *     * `DUPLICATE_BLUE_BOOK` - DUPLICATE_BLUE_BOOK
+         *     * `CANCEL` - CANCEL
+         * @enum {string}
+         */
+        RequestTypeEnum: "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL";
         ResetPassword: {
             /** @default temporary */
             mode: components["schemas"]["Mode740Enum"];
@@ -6211,6 +6524,64 @@ export interface operations {
             };
         };
     };
+    citizen_applications_appeal_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_appeal_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     citizen_applications_clarifications_answer_create: {
         parameters: {
             query?: never;
@@ -6295,6 +6666,30 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_letters_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: string;
             };
             cookie?: never;
         };
@@ -6633,6 +7028,41 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_vehicles_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8007,6 +8437,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Registration"];
+                };
+            };
+        };
+    };
+    fleet_registrations_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+                "application/x-www-form-urlencoded": components["schemas"]["Request"];
+                "multipart/form-data": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -11114,6 +11574,105 @@ export interface operations {
             };
         };
     };
+    workflow_appeals_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAppealList"];
+                };
+            };
+        };
+    };
+    workflow_appeals_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appeal"];
+                };
+            };
+        };
+    };
+    workflow_appeals_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decide"];
+                "application/x-www-form-urlencoded": components["schemas"]["Decide"];
+                "multipart/form-data": components["schemas"]["Decide"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appeal"];
+                };
+            };
+        };
+    };
+    workflow_appeals_letter_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     workflow_applications_list: {
         parameters: {
             query?: {
@@ -11159,6 +11718,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    workflow_applications_appeal_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileAppeal"];
+                "application/x-www-form-urlencoded": components["schemas"]["FileAppeal"];
+                "multipart/form-data": components["schemas"]["FileAppeal"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appeal"];
                 };
             };
         };
@@ -11239,6 +11825,50 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["DocumentVerify"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_regenerate_rejection_letter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    workflow_applications_rejection_letter_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

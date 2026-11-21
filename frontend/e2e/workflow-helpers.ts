@@ -144,3 +144,88 @@ export async function fillInspection(
     if (await box.count()) await box.fill(id === 'item-HORN' ? v.horn : v.speed)
   }
 }
+
+type TaskRow = { id: string; step: { role_code: string } }
+
+/** The open task of ``role`` for an application, from the unclaimed tab of the inbox. */
+export async function taskFor(page: Page, appNo: string, role: string): Promise<string> {
+  const rows = (
+    (await apiJson(page, 'GET', `/workflow/approval-tasks/?view=unclaimed&q=${appNo}&page_size=50`))
+      .data as { results: TaskRow[] }
+  ).results
+  const task = rows.find((r) => r.step.role_code === role)
+  expect(task, `an open ${role} task for ${appNo}`).toBeTruthy()
+  return (task as TaskRow).id
+}
+
+/**
+ * Walks a submitted NEW application through the whole default chain by API (reviewer, inspector
+ * with a passing inspection, Traffic countersign, approver) and waits for the registration.
+ * The e2e officer must hold the roles (see ``grantRoles``). Returns the registration id.
+ */
+export async function issueViaApi(page: Page, app: { id: string; no: string }): Promise<string> {
+  const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
+    vehicle_id: string
+    documents: Array<{ id: string; file: string | null }>
+  }
+  const reviewer = await taskFor(page, app.no, 'reviewer')
+  for (const d of detail.documents.filter((x) => x.file)) {
+    const r = await apiJson(
+      page,
+      'POST',
+      `/workflow/applications/${app.id}/documents/${d.id}/verify/`,
+      { status: 'VERIFIED' },
+    )
+    expect(r.status, 'verify document').toBe(200)
+  }
+  expect(
+    (await apiJson(page, 'POST', `/workflow/approval-tasks/${reviewer}/approve/`, {})).status,
+  ).toBe(200)
+
+  const started = (
+    await apiJson(page, 'POST', '/compliance/inspections/', {
+      vehicle: detail.vehicle_id,
+      kind: 'INITIAL',
+      application_id: app.id,
+    })
+  ).data as { id: string; items: Array<{ code: string }> }
+  const results = started.items.map((i) => ({
+    item: i.code,
+    passed: true,
+    measured_value: i.code === 'HORN' ? 38 : i.code === 'SPEED_CONTROLLER' ? 24 : null,
+  }))
+  await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/results/`, { results })
+  const done = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)
+  expect((done.data as { result: string }).result).toBe('PASS')
+  const inspector = await taskFor(page, app.no, 'inspector')
+  expect(
+    (await apiJson(page, 'POST', `/workflow/approval-tasks/${inspector}/approve/`, {})).status,
+  ).toBe(200)
+  const traffic = await taskFor(page, app.no, 'traffic_countersigner')
+  expect(
+    (await apiJson(page, 'POST', `/workflow/approval-tasks/${traffic}/countersign/`, {})).status,
+  ).toBe(200)
+  const approver = await taskFor(page, app.no, 'approver')
+  expect(
+    (
+      await apiJson(page, 'POST', `/workflow/approval-tasks/${approver}/approve/`, {
+        comment: 'ok',
+      })
+    ).status,
+  ).toBe(200)
+  let id = ''
+  await expect
+    .poll(
+      async () => {
+        const r = (await apiJson(page, 'GET', `/fleet/registrations/?application=${app.id}`))
+          .data as {
+          results: Array<{ id: string }>
+        }
+        id = r.results[0]?.id ?? ''
+        return id
+      },
+      { timeout: 90_000, intervals: [1000] },
+    )
+    .not.toBe('')
+  return id
+}

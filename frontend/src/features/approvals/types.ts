@@ -87,6 +87,27 @@ export interface ApprovalTaskDetail extends ApprovalTask {
   can_escalate: boolean
   can_reassign: boolean
   fitness: FitnessSummary | null
+  limits: TaskLimits | null
+}
+
+/** Per-NID limit and zone quota on a NEW/REGULARISE task (docs/BUSINESS_RULES.md §6). */
+export interface TaskLimits {
+  nid: null | {
+    count: number
+    limit: number
+    mode: 'WARN' | 'BLOCK'
+    exceeds: boolean
+    breakdown: {
+      registered: number
+      approved: number
+      open: number
+      declared: number
+      other_cc: number
+    }
+    ack_required: boolean
+  }
+  quota: null | { used: number; quota: number | null; full: boolean }
+  acknowledged: boolean
 }
 
 export interface TaskCounts {

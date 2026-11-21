@@ -7,7 +7,7 @@ import { DecisionPanel } from './components/DecisionPanel'
 import { SlaChip } from './components/SlaChip'
 import InboxPage from './pages/InboxPage'
 import PolicyEditorPage from './pages/PolicyEditorPage'
-import type { ApprovalTask, ApprovalTaskDetail, Policy } from './types'
+import type { ApprovalTask, ApprovalTaskDetail, Policy, TaskLimits } from './types'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -76,6 +76,7 @@ const detail = (over: Partial<ApprovalTaskDetail> = {}): ApprovalTaskDetail => (
   can_escalate: false,
   can_reassign: false,
   fitness: null,
+  limits: null,
   ...over,
 })
 
@@ -90,6 +91,65 @@ function routeApi(map: Record<string, unknown>) {
 beforeEach(() => {
   mocks.apiFetch.mockReset()
   as(['page.approvals', 'approval.act'])
+})
+
+describe('Decision panel: per-NID limit warning', () => {
+  const limits = (over: Partial<NonNullable<TaskLimits['nid']>> = {}): TaskLimits => ({
+    nid: {
+      count: 5,
+      limit: 5,
+      mode: 'WARN' as const,
+      exceeds: true,
+      breakdown: { registered: 5, approved: 0, open: 0, declared: 0, other_cc: 0 },
+      ack_required: true,
+      ...over,
+    },
+    quota: null,
+    acknowledged: false,
+  })
+
+  it('shows the count and breakdown and keeps Confirm off until it is acknowledged with a comment', async () => {
+    as(['page.approvals', 'approval.act'])
+    mocks.apiFetch.mockResolvedValue({})
+    const user = userEvent.setup()
+    renderWithProviders(<DecisionPanel task={detail({ claimed_by_me: true, limits: limits() })} />)
+    await user.click(screen.getByRole('button', { name: /^অনুমোদন$/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('৫টির মধ্যে ৫টি')
+    expect(screen.getByRole('status')).toHaveTextContent('নিবন্ধিত: ৫')
+    const confirm = screen.getByRole('button', { name: 'নিশ্চিত করুন' })
+    expect(confirm).toBeDisabled()
+    await user.type(screen.getByLabelText('মন্তব্য (ঐচ্ছিক)'), 'পর্যালোচনা করেছি')
+    expect(confirm).toBeDisabled() // a comment alone is not enough
+    await user.click(screen.getByLabelText('আমি এনআইডি সীমার সতর্কতা পর্যালোচনা করেছি'))
+    expect(confirm).toBeEnabled()
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/workflow/approval-tasks/t1/approve/',
+        expect.objectContaining({
+          body: { comment: 'পর্যালোচনা করেছি', limit_acknowledged: true },
+        }),
+      ),
+    )
+  })
+
+  it('asks for nothing extra when the owner is within the limit', async () => {
+    as(['page.approvals', 'approval.act'])
+    const user = userEvent.setup()
+    renderWithProviders(
+      <DecisionPanel
+        task={detail({
+          claimed_by_me: true,
+          limits: limits({ exceeds: false, ack_required: false }),
+        })}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /^অনুমোদন$/ }))
+    expect(
+      screen.queryByLabelText('আমি এনআইডি সীমার সতর্কতা পর্যালোচনা করেছি'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'নিশ্চিত করুন' })).toBeEnabled()
+  })
 })
 
 describe('SlaChip', () => {
@@ -211,7 +271,10 @@ describe('Decision panel', () => {
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith(
         '/workflow/approval-tasks/t1/approve/',
-        expect.objectContaining({ method: 'POST', body: { comment: 'ঠিক আছে' } }),
+        expect.objectContaining({
+          method: 'POST',
+          body: { comment: 'ঠিক আছে', limit_acknowledged: false },
+        }),
       ),
     )
   })

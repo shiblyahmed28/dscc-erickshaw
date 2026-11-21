@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BadgeCheck,
+  Gavel,
   Bike,
   Building2,
   CalendarCheck,
@@ -81,6 +82,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Inbox,
         permission: 'page.approvals',
         phase: 'P3.2',
+        ready: true,
+      },
+      {
+        key: 'appeals',
+        path: '/appeals',
+        icon: Gavel,
+        permission: 'appeal.decide',
+        phase: 'P3.5',
         ready: true,
       },
       {

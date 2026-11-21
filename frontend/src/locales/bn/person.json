@@ -39,7 +39,8 @@
       "card": "কার্ড"
     },
     "ward": "ওয়ার্ড {{n}}",
-    "searchButton": "খুঁজুন"
+    "searchButton": "খুঁজুন",
+    "overLimit": "এনআইডি সীমা ছাড়িয়েছে"
   },
   "status": {
     "UNVERIFIED": "যাচাই হয়নি",

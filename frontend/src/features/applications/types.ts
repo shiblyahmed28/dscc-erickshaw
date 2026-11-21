@@ -99,6 +99,8 @@ export interface ApplicationDetail extends ApplicationRow {
   documents: ApplicationDocument[]
   vehicle_id: string | null
   registration_id?: string | null
+  appeal_deadline?: string | null
+  rejection_letter_issued_at?: string | null
   applicant_person_id: string | null
   assisted_by_name: string
   can_edit: boolean
