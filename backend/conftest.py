@@ -12,21 +12,27 @@ def _clean_cache():
 
 
 @pytest.fixture(autouse=True)
-def _no_automatic_issuance(request):
-    """Approval issues the registration through an event subscriber (P3.4). With Celery eager in
-    tests that would render four PDFs after every final approval in unrelated tests, so tests issue
-    by hand. ``@pytest.mark.automatic_issuance`` keeps the subscriber on."""
-    if request.node.get_closest_marker("automatic_issuance"):
-        yield
-        return
+def _no_automatic_subscribers(request):
+    """Approval issues the registration and a rejection makes its letter through event subscribers,
+    and notifications are sent by another one (P3.4 to P3.6). With Celery eager in tests that would
+    render PDFs and send mail after every event in unrelated tests, so tests do these by hand.
+    ``@pytest.mark.automatic_issuance`` keeps the issuance and letter subscribers on,
+    ``@pytest.mark.notifications`` keeps the notification subscribers on."""
     from apps.core import events
+    from apps.notify import subscribers as notify_subscribers
     from apps.workflow import issuance, rejection
 
-    events.unregister("application.approved", issuance.on_application_approved)
-    events.unregister("application.rejected", rejection.on_application_rejected)
+    keep_issuance = bool(request.node.get_closest_marker("automatic_issuance"))
+    keep_notify = bool(request.node.get_closest_marker("notifications"))
+    if not keep_issuance:
+        events.unregister("application.approved", issuance.on_application_approved)
+        events.unregister("application.rejected", rejection.on_application_rejected)
+    if not keep_notify:
+        notify_subscribers.unregister()
     yield
     events.subscriber("application.approved", asynchronous=True)(issuance.on_application_approved)
     events.subscriber("application.rejected", asynchronous=True)(rejection.on_application_rejected)
+    notify_subscribers.register()
 
 
 @pytest.fixture

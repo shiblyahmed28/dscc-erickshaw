@@ -59,6 +59,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.CitizenLetterView.as_view(),
         name="citizen-letter",
     ),
+    path("notifications/", views.NotificationsView.as_view(), name="citizen-notifications"),
+    path(
+        "notifications/<str:pk>/read/",
+        views.NotificationReadView.as_view(),
+        name="citizen-notification-read",
+    ),
     path("vehicles/", views.VehicleListView.as_view(), name="citizen-vehicles"),
     path("garages/approved/", views.ApprovedGaragesView.as_view(), name="citizen-garages"),
     path("zones/", views.ZonesView.as_view(), name="citizen-zones"),

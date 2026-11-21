@@ -400,6 +400,35 @@ class CitizenLetterView(_CitizenView):
         return Response({"url": url, "expires_at": expires.isoformat()})
 
 
+class NotificationsView(_CitizenView):
+    """The citizen's own in-app notifications (never anyone else's)."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.notify.views import inbox_page
+
+        return Response(inbox_page(_user(request), request.query_params))
+
+
+class NotificationReadView(_CitizenView):
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request: Request, pk: str = "") -> Response:
+        from apps.notify import services as notify_services
+
+        user = _user(request)
+        if pk == "all":
+            notify_services.mark_all_read(user)
+        else:
+            try:
+                found = notify_services.inbox(user).filter(pk=pk).exists()
+            except Exception:  # a malformed id
+                found = False
+            if not found:
+                raise NotFound()
+            notify_services.mark_read(user, pk)
+        return Response({"unread": notify_services.unread_count(user)})
+
+
 class VehicleListView(_CitizenView):
     @extend_schema(responses=serializers.CitizenVehicleSerializer(many=True))
     def get(self, request: Request) -> Response:

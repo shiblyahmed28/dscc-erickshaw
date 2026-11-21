@@ -1,5 +1,17 @@
-"""Notifications: templates, event rules, messages, emit()."""
+"""Notifications API (mounted at /api/v1/notify/)."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, include, path
+from rest_framework.routers import SimpleRouter
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from . import views
+
+router = SimpleRouter()
+router.register("templates", views.TemplateViewSet, basename="notify-template")
+router.register("event-rules", views.EventRuleViewSet, basename="notify-rule")
+router.register("messages", views.MessageViewSet, basename="notify-message")
+router.register("me", views.MeViewSet, basename="notify-me")
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("meta/", views.MetaView.as_view(), name="notify-meta"),
+    path("", include(router.urls)),
+]

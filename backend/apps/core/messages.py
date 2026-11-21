@@ -670,6 +670,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই আবেদনের ফি এখনও ডিএসসিসি নির্ধারণ করেনি; ফি পরে নেওয়া হবে।",
         "DSCC has not decided the fee for this application yet; it will be billed later.",
     ),
+    "NOTIFY_EVENT_UNKNOWN": ("অজানা ইভেন্ট।", "Unknown event."),
+    "NOTIFY_NOT_RESENDABLE": (
+        "অ্যাপের ভেতরের বিজ্ঞপ্তি আবার পাঠানো যায় না।",
+        "In-app notifications cannot be resent.",
+    ),
     "ISSUANCE_NO_ZONE": (
         "আবেদন বা যানবাহনের কোনো অপারেটিং অঞ্চল নেই।",
         "The application and the vehicle have no operating zone.",

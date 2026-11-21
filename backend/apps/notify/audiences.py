@@ -1,0 +1,134 @@
+"""Who a rule's audience means for one event. Every resolver returns recipients with the address
+and language they should be written to; nobody is returned twice. A person without a login gets
+email only when ``person.email`` is set, and Bangla (the default language)."""
+
+import logging
+from dataclasses import dataclass
+from typing import Any
+
+from apps.fleet import selectors as fleet_selectors
+from apps.iam.enums import UserType
+from apps.iam.models import Role, User
+from apps.person.models import Person
+from apps.workflow import engine
+
+from .catalogue import EventContext
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Recipient:
+    user: User | None
+    person: Person | None
+    lang: str
+    email: str
+    mobile: str
+    name_bn: str
+    name_en: str
+
+    @property
+    def key(self) -> str:
+        return f"user:{self.user.pk}" if self.user else f"person:{self.person.pk}"  # type: ignore[union-attr]
+
+    @property
+    def is_staff(self) -> bool:
+        return bool(self.user and self.user.user_type == UserType.STAFF)
+
+
+def for_user(user: User) -> Recipient:
+    person = getattr(user, "person", None)
+    return Recipient(
+        user=user,
+        person=person,
+        lang=user.preferred_language or "bn",
+        email=user.email,
+        mobile=(person.mobile if person is not None else "") or "",
+        name_bn=user.full_name_bn or user.full_name_en or user.email,
+        name_en=user.full_name_en or user.full_name_bn or user.email,
+    )
+
+
+def for_person(person: Person | None) -> Recipient | None:
+    """The person's own account when they have one (in-app + their language), else the person."""
+    if person is None:
+        return None
+    user = User.objects.filter(person=person, is_active=True).first()
+    if user is not None:
+        return for_user(user)
+    return Recipient(
+        user=None,
+        person=person,
+        lang="bn",
+        email=person.email,
+        mobile=person.mobile,
+        name_bn=person.name_bn,
+        name_en=person.name_en or person.name_bn,
+    )
+
+
+def users_with_role(code: str, zone: Any) -> list[User]:
+    role = Role.objects.filter(code=code, is_active=True).first()
+    if role is None:
+        return []
+    seen: dict[Any, User] = {}
+    for a in engine.role_assignments(role):
+        if a.user_id not in seen and engine.assignment_covers(a, zone):
+            seen[a.user_id] = a.user
+    return list(seen.values())
+
+
+def users_with_permission(code: str, zone: Any) -> list[User]:
+    seen: dict[Any, User] = {}
+    for role in Role.objects.filter(is_active=True, role_permissions__permission__code=code):
+        for user in users_with_role(role.code, zone):
+            seen.setdefault(user.pk, user)
+    return list(seen.values())
+
+
+def _task_assignees(ctx: EventContext) -> list[User]:
+    task = ctx.task
+    if task is None:
+        return []
+    if task.assignee_user_id:
+        return [task.assignee_user] if task.assignee_user else []
+    users = engine.eligible_users(task.step.role, ctx.zone)
+    return [u for u in users if u.pk != task.excluded_user_id]
+
+
+def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
+    out: list[Recipient | None] = []
+    if audience == "APPLICANT":
+        out = [for_person(ctx.applicant)]
+    elif audience == "OWNER":
+        out = [for_person(ctx.owner)]
+    elif audience == "NEW_OWNER":
+        out = [for_person(ctx.new_owner)]
+    elif audience == "DRIVERS":
+        drivers = fleet_selectors.current_drivers(ctx.vehicle) if ctx.vehicle else []
+        out = [for_person(d.driver_person) for d in drivers]
+    elif audience == "TASK_ASSIGNEES":
+        out = [for_user(u) for u in _task_assignees(ctx)]
+    elif audience == "TASK_CLAIMANT":
+        claimant = ctx.task.claimed_by if ctx.task else None
+        out = [for_user(claimant)] if claimant else []
+    elif audience == "ESCALATION_TARGET":
+        out = [for_user(ctx.to_user)] if ctx.to_user else []
+    elif audience == "ESCALATION_SOURCE":
+        out = [for_user(ctx.from_user)] if ctx.from_user else []
+    elif audience.startswith("ZONE_ROLE:"):
+        out = [for_user(u) for u in users_with_role(audience.split(":", 1)[1], ctx.zone)]
+    elif audience.startswith("PERMISSION:"):
+        out = [for_user(u) for u in users_with_permission(audience.split(":", 1)[1], ctx.zone)]
+    elif audience.startswith("USER:"):
+        user = User.objects.filter(pk=audience.split(":", 1)[1], is_active=True).first()
+        out = [for_user(user)] if user else []
+    else:
+        logger.warning("unknown notification audience %r", audience)
+    seen: set[str] = set()
+    unique: list[Recipient] = []
+    for r in out:
+        if r is not None and r.key not in seen:
+            seen.add(r.key)
+            unique.append(r)
+    return unique

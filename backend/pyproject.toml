@@ -43,7 +43,10 @@ DJANGO_SETTINGS_MODULE = "config.settings.test"
 addopts = "--ds=config.settings.test --reuse-db"
 python_files = ["test_*.py"]
 testpaths = ["apps"]
-markers = ["automatic_issuance: keep the application.approved issuance subscriber on"]
+markers = [
+    "automatic_issuance: keep the issuance and rejection-letter subscribers on",
+    "notifications: keep the notification subscribers on",
+]
 
 [tool.coverage.run]
 source = ["apps"]

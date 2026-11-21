@@ -110,6 +110,7 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
+    "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
     # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
     "workflow-nid-limit-scan": {
         "task": "workflow.nid_limit_scan",
@@ -216,6 +217,11 @@ QR_SIGNING_PRIVATE_KEY = env.str("QR_SIGNING_PRIVATE_KEY", default="")
 QR_VERIFY_BASE_URL = env.str("QR_VERIFY_BASE_URL", default="http://localhost:8080/verify/")
 # Plate size in mm "WIDTHxHEIGHT". Flagged for DSCC confirmation (Schedule III gives no size).
 PLATE_SIZE_MM = env.str("PLATE_SIZE_MM", default="300x150")
+
+# --- Notifications (P3.6) ---
+# Gmail free accounts stop at ~500 mails a day: stay well under (docs/SECURITY.md §2).
+EMAIL_MAX_PER_MINUTE = env.int("EMAIL_MAX_PER_MINUTE", default=20)
+EMAIL_MAX_PER_DAY = env.int("EMAIL_MAX_PER_DAY", default=400)
 
 # --- Email (ADR-013) ---
 globals().update(email_settings(env))
