@@ -224,6 +224,13 @@ def test_all_tab_needs_view_all(case, person):
     assert [x["application"]["application_no"] for x in seen] == [case["app"].application_no]
 
 
+def test_all_tab_shows_every_zone_to_an_all_scope_holder(case, person):
+    # regression: `Q(pk__in=[]) | Q()` is still empty, so an ALL-scope user saw nothing
+    boss = person("super_admin", scope=ScopeType.ALL)
+    seen = api(boss).get(T, {"view": "all"}).json()["results"]
+    assert [x["application"]["application_no"] for x in seen] == [case["app"].application_no]
+
+
 def test_reassign_through_the_api_needs_the_permission(case, person):
     r1 = case["users"]["reviewer"]
     r2 = person("reviewer")

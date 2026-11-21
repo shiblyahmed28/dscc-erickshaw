@@ -61,7 +61,7 @@ def _view_all_q(user: Any) -> Q:
     q = Q(pk__in=[])
     for scope in effective_access(user).scopes_for("approval.view_all"):
         zones = _zones_of(scope.type, scope.ids)
-        q |= Q() if zones is None else Q(application__op_zone_id__in=zones)
+        q |= Q(pk__isnull=False) if zones is None else Q(application__op_zone_id__in=zones)
     return q
 
 
