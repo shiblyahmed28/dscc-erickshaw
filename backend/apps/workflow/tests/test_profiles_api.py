@@ -226,7 +226,9 @@ def test_owner_summary_counts_only_what_the_caller_may_see(staff, city):
     r = get(z9, f"/api/v1/person/owners/{city['owner'].pk}/summary/")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == OWNER_KEYS and body["totals"] is None
+    assert set(body) == OWNER_KEYS and body["totals"] == {
+        "dues": {"open_invoices": 0, "arrears": "0.00", "overdue": "0.00"}
+    }
     assert [v["chassis_no"] for v in body["vehicles"]] == ["CH1"]
     assert body["hidden_vehicle_count"] == 1  # "+1 in other zones": counted, never listed
     assert "CH2" not in r.content.decode()

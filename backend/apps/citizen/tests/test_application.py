@@ -102,11 +102,13 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     confirm = c.post(f"{C}applications/{app_id}/submit/")
     assert confirm.status_code == 200, confirm.content
     body = confirm.json()
-    assert body["state"] == "AWAITING_PAYMENT" and body["form_fee"] == {
-        "status": "DUE",
-        "amount": "100.00",
-        "ref": None,
-    }
+    fee = body["form_fee"]
+    assert body["state"] == "AWAITING_PAYMENT" and (fee["status"], fee["amount"], fee["ref"]) == (
+        "DUE",
+        "10100.00",  # form fee 100 + registration fee 10,000 on one invoice
+        None,
+    )
+    assert fee["invoice_no"].startswith("INV-") and fee["invoice_id"]
     assert not Vehicle.objects.exists()  # nothing is created before payment
     paid = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/")
     assert paid.status_code == 200, paid.content
@@ -134,8 +136,8 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     ] is None
 
 
-def test_without_an_active_form_fee_confirming_submits_at_once(citizen, world):
-    FeeType.objects.filter(code="FORM").update(is_active=False)
+def test_without_an_active_fee_confirming_submits_at_once(citizen, world):
+    FeeType.objects.filter(code__in=["FORM", "REG_2P", "REG_4P"]).update(is_active=False)
     from django.core.cache import cache as c2
 
     c2.clear()

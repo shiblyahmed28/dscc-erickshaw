@@ -7,17 +7,17 @@ from typing import Any
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.utils import timezone
 
 from apps.core import audit, pii
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.finance import fees
-from apps.finance.enums import FeeCode
+from apps.finance import invoices as finance_invoices
+from apps.finance.enums import FeeCode, InvoiceStatus
 from apps.iam.models import User
 from apps.person import services as person_services
 from apps.person.models import Person
-from apps.workflow import approvals
+from apps.workflow import approvals, billing
 from apps.workflow import services as workflow_services
 from apps.workflow.enums import ApplicationState, Channel
 from apps.workflow.models import Application
@@ -154,18 +154,29 @@ def save_online_step(
     )
 
 
-def form_fee_due(on: date | None = None) -> str | None:
-    """The form fee amount as text when it is billable today, else None (inactive or not set)."""
-    try:
-        return f"{fees.get_fee(FeeCode.FORM, on=on).amount:.2f}"
-    except BusinessRuleError:
-        return None
+def form_fee_due(app: Application | None = None) -> str | None:
+    """What the application stage costs today (form fee plus registration fee) as text, or None
+    when no fee is active. Kept under its old name for the payment screen."""
+    from decimal import Decimal
+
+    if app is None:
+        try:
+            return f"{fees.get_fee(FeeCode.FORM).amount:.2f}"
+        except BusinessRuleError:
+            return None
+    invoice = billing.application_invoice(app)
+    if invoice is not None:
+        return f"{invoice.total:.2f}"
+    total = Decimal("0")
+    for code, qty in billing.application_lines(app):
+        total += fees.get_fee(code).amount * qty
+    return f"{total:.2f}" if total else None
 
 
 def confirm_online(*, user: User, application: Application, request: Any = None) -> Application:
-    """Every step valid: with a form fee the application waits for payment, without one it is
-    submitted at once."""
-    if form_fee_due() is None:
+    """Every step valid: with a fee to pay the application waits for payment (its invoice is made
+    then), without one it is submitted at once."""
+    if not billing.fee_due(application):
         return workflow_services.submit_application(
             actor=user, application=application, request=request
         )
@@ -175,34 +186,18 @@ def confirm_online(*, user: User, application: Application, request: Any = None)
 
 
 def mock_pay_form_fee(*, user: User, application: Application, request: Any = None) -> Application:
-    """Development stand-in for the payment gateway (replaced in P4.2): records a fake paid form
-    fee, then submits. Refused outside ``PAYMENT_MODE=mock`` (the view answers 404 first)."""
-    # TODO(P4.2): real payment through the PaymentGateway adapter
+    """Development stand-in for the payment gateway (replaced in P4.2): pays the application
+    invoice with a fake reference, then submits. Refused outside ``PAYMENT_MODE=mock`` (the view
+    answers 404 first)."""
     if settings.PAYMENT_MODE != "mock":
         raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE", data={"mode": settings.PAYMENT_MODE})
-    amount = form_fee_due()
     with transaction.atomic():
         locked = Application.objects.select_for_update().get(pk=application.pk)
-        if locked.state != ApplicationState.AWAITING_PAYMENT or amount is None:
+        invoice = billing.application_invoice(locked)
+        if locked.state != ApplicationState.AWAITING_PAYMENT or invoice is None:
             raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE")
-        form = dict(locked.form_data)
-        form["form_fee"] = {
-            "status": "PAID",
-            "amount": amount,
-            "ref": f"MOCK-{locked.application_no}",
-            "paid_at": timezone.now().isoformat(),
-        }
-        locked.form_data = form
-        locked.stamp(user)
-        locked.save(update_fields=["form_data", "updated_at", "updated_by"])
-        audit.record(
-            actor=user,
-            action=AuditAction.PAYMENT,
-            entity="workflow.application",
-            entity_id=locked.pk,
-            after={"form_fee": "PAID", "amount": amount, "mode": "mock"},
-            request=request,
-        )
+        if invoice.status != InvoiceStatus.PAID:
+            finance_invoices.mock_pay(actor=user, invoice_id=invoice.pk, request=request)
         return workflow_services.submit_application(actor=user, application=locked, request=request)
 
 

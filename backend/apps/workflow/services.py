@@ -18,6 +18,8 @@ from apps.core import audit, calendar, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
+from apps.finance import invoices
+from apps.finance.enums import InvoiceStatus
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import AcquiredBy
@@ -27,7 +29,7 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import limits, steps
+from . import billing, limits, steps
 from .enums import ApplicationState, ApplicationType, Channel, DocType, EventType, Flag
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .required_documents import by_key
@@ -197,6 +199,9 @@ def withdraw_draft(
         from . import engine
 
         engine.cancel_workflow(app)  # a submitted application may have open tasks
+        billing.cancel_unpaid(
+            actor=actor, app=app, reason=reason.strip() or "withdrawn", request=request
+        )
         events.emit(
             "application.withdrawn",
             payload={"application_id": app.pk, "reason": reason.strip()},
@@ -220,6 +225,9 @@ def move_to_awaiting_payment(
         app.flags = steps.flags_of(results)
         app.stamp(actor)
         app.save()
+        billing.ensure_application_invoice(
+            actor=actor, app=app, payer=getattr(actor, "person", None), request=request
+        )
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,
@@ -437,6 +445,18 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         app.applicant_person = owner
         app.vehicle = vehicle
         app.op_zone = zone
+        if previous_state == ApplicationState.DRAFT and app.channel == Channel.COUNTER:
+            # counter: the invoice is raised now and the receipt number records it as paid
+            invoice = billing.ensure_application_invoice(
+                actor=actor, app=app, payer=owner, request=request
+            )
+            if invoice is not None and invoice.status != InvoiceStatus.PAID:
+                invoices.record_counter_payment(
+                    actor=actor,
+                    invoice=invoice,
+                    receipt_no=str(form["documents"].get("receipt_no", "")),
+                    request=request,
+                )
         app.state = ApplicationState.SUBMITTED
         app.submitted_at = timezone.now()
         app.sla_due_on = calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today))

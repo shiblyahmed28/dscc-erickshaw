@@ -11,8 +11,8 @@ from dataclasses import dataclass
 
 from apps.compliance import selectors as compliance
 
-from . import limits
-from .enums import Channel, DocStatus, DocType
+from . import billing, limits
+from .enums import Channel, DocStatus
 from .models import Application
 from .required_documents import documents_for
 from .steps import ONLINE_NOT_NEEDED
@@ -79,13 +79,8 @@ def docs_verified(app: Application) -> bool:
 
 
 def fee_paid(app: Application) -> bool:
-    """Paid online (mock until P4.2), or a counter receipt number is on file."""
-    fee = (app.form_data or {}).get("form_fee") or {}
-    if fee.get("status") == "PAID":
-        return True
-    return any(
-        r.doc_type == DocType.FEE_RECEIPT and r.reference.strip() for r in app.documents.all()
-    )
+    """The application-stage invoice is paid (P4.1); no active fee means nothing is due."""
+    return billing.fee_cleared(app)
 
 
 def nid_present(app: Application) -> bool:

@@ -44,10 +44,28 @@ def register_vehicle_blocks_provider(provider: VehicleBlocks) -> None:
         _vehicle_blocks_providers.append(provider)
 
 
+# person totals (dues, revenue) come from finance, which sits above fleet
+PersonTotals = Callable[[Person], dict[str, Any]]
+_person_totals_providers: list[PersonTotals] = []
+
+
+def register_person_totals_provider(provider: PersonTotals) -> None:
+    if provider not in _person_totals_providers:
+        _person_totals_providers.append(provider)
+
+
+def _person_totals(person: Person) -> dict[str, Any] | None:
+    totals: dict[str, Any] = {}
+    for provider in _person_totals_providers:
+        totals.update(provider(person))
+    return totals or None
+
+
 def _vehicle_blocks(vehicle: Vehicle) -> dict[str, Any]:
     blocks: dict[str, Any] = {
         "registration": None,
         "fitness": None,
+        "dues": None,
         "eligibility": {"status": "NOT_REGISTERED", "reasons": []},
     }
     for provider in _vehicle_blocks_providers:
@@ -197,7 +215,6 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
     return {
         "vehicle": detail,
         **{k: v for k, v in blocks.items() if k != "eligibility"},
-        "dues": None,  # P4
         "owner": owner,
         "garage": _garage_block(link, owner_person.pk if owner_person else None) if link else None,
         "drivers": drivers,
@@ -270,7 +287,7 @@ def owner_summary(person: Person, user: Any) -> dict[str, Any]:
         ],
         "is_driver": getattr(person, "driver_profile", None) is not None,
         "applications": applications_for(user, person=person),
-        "totals": None,  # dues and revenue: P4
+        "totals": _person_totals(person),
     }
 
 

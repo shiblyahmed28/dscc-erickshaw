@@ -6,7 +6,9 @@ from typing import Any
 from rest_framework import serializers as s
 
 from apps.core import pii
+from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
+from apps.workflow import billing
 from apps.workflow.enums import ApplicationState, ApplicationType
 from apps.workflow.models import Application
 from apps.workflow.serializers import DraftSerializer, clean_form_data
@@ -81,15 +83,17 @@ class CitizenApplicationSerializer(DraftSerializer):
         return clean_form_data(obj.form_data, mask_mobile=False)  # their own data
 
     def get_form_fee(self, obj: Application) -> dict[str, Any] | None:
-        paid = (obj.form_data or {}).get("form_fee")
-        if paid:
+        invoice = billing.application_invoice(obj)
+        if invoice is not None:
             return {
-                "status": paid.get("status"),
-                "amount": paid.get("amount"),
-                "ref": paid.get("ref"),
+                "status": "PAID" if invoice.status == InvoiceStatus.PAID else "DUE",
+                "amount": f"{invoice.total:.2f}",
+                "ref": invoice.paid_ref or None,
+                "invoice_id": str(invoice.pk),
+                "invoice_no": invoice.invoice_no,
             }
         if obj.state == ApplicationState.AWAITING_PAYMENT:
-            return {"status": "DUE", "amount": services.form_fee_due(), "ref": None}
+            return {"status": "DUE", "amount": services.form_fee_due(obj), "ref": None}
         return None
 
     def get_open_clarifications(self, obj: Application) -> list[dict[str, Any]]:

@@ -195,6 +195,14 @@ def create_request(
             )
             row.stamp(actor)
             row.save()
+        from . import billing  # billing imports this module's FEE_OF
+
+        billing.ensure_request_invoice(
+            actor=actor,
+            app=app,
+            receipt_no=str(data.get("fee_receipt_no", "")),
+            request=request,
+        )
         record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
         record_event(
             application=app,

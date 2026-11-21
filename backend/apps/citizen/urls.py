@@ -59,6 +59,14 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.CitizenLetterView.as_view(),
         name="citizen-letter",
     ),
+    path("invoices/", views.InvoicesView.as_view(), name="citizen-invoices"),
+    path("dues/", views.DuesView.as_view(), name="citizen-dues"),
+    path("invoices/<uuid:pk>/pdf/", views.InvoicePdfView.as_view(), name="citizen-invoice-pdf"),
+    path(
+        "invoices/<uuid:pk>/mock-pay/",
+        views.InvoiceMockPayView.as_view(),
+        name="citizen-invoice-mock-pay",
+    ),
     path("notifications/", views.NotificationsView.as_view(), name="citizen-notifications"),
     path(
         "notifications/<str:pk>/read/",

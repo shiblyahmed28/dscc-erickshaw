@@ -400,6 +400,82 @@ class CitizenLetterView(_CitizenView):
         return Response({"url": url, "expires_at": expires.isoformat()})
 
 
+class InvoicesView(_CitizenView):
+    """``GET /citizen/invoices/``: the citizen's own invoices, newest first."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.finance import selectors as finance_selectors
+        from apps.finance.serializers import InvoiceSerializer
+
+        rows = finance_selectors.own_invoices(_user(request)).order_by("-issue_date")[:100]
+        return Response({"results": InvoiceSerializer(rows, many=True).data})
+
+
+class DuesView(_CitizenView):
+    """``GET /citizen/dues/``: what the citizen owes (open invoices) with the totals."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.finance import selectors as finance_selectors
+        from apps.finance.enums import OPEN_INVOICE_STATUSES
+        from apps.finance.serializers import InvoiceSerializer
+
+        own = finance_selectors.own_invoices(_user(request))
+        open_rows = own.filter(status__in=OPEN_INVOICE_STATUSES).order_by("due_date")
+        return Response(
+            {
+                "summary": finance_selectors.due_summary(own),
+                "items": InvoiceSerializer(open_rows, many=True).data,
+            }
+        )
+
+
+def _own_invoice(request: Request, pk: Any) -> Any:
+    from apps.finance import selectors as finance_selectors
+
+    invoice = finance_selectors.own_invoices(_user(request)).filter(pk=pk).first()
+    if invoice is None:
+        raise NotFound()
+    return invoice
+
+
+class InvoicePdfView(_CitizenView):
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: Any) -> Response:
+        from apps.finance.views import invoice_pdf_link
+
+        return Response(
+            invoice_pdf_link(_own_invoice(request, pk), actor=_user(request), request=request)
+        )
+
+
+class InvoiceMockPayView(_CitizenView):
+    """``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). An
+    application's invoice also submits the application."""
+
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request: Request, pk: Any) -> Response:
+        from apps.finance import invoices as finance_invoices
+        from apps.finance.enums import InvoiceKind
+        from apps.finance.serializers import InvoiceSerializer
+
+        if settings.PAYMENT_MODE != "mock":
+            raise NotFound()
+        invoice = _own_invoice(request, pk)
+        app = invoice.application
+        if (
+            invoice.kind == InvoiceKind.APPLICATION
+            and app is not None
+            and app.state == "AWAITING_PAYMENT"
+        ):
+            services.mock_pay_form_fee(user=_user(request), application=app, request=request)
+        else:
+            finance_invoices.mock_pay(actor=_user(request), invoice_id=invoice.pk, request=request)
+        invoice.refresh_from_db()
+        return Response(InvoiceSerializer(invoice).data)
+
+
 class NotificationsView(_CitizenView):
     """The citizen's own in-app notifications (never anyone else's)."""
 

@@ -97,6 +97,10 @@ def pass_fitness(app, inspector, traffic=None, *, horn=38, speed=24):
     call_command("seed_checklist", verbosity=0)
     call_command("seed_inspection_centres", verbosity=0)
     insp = fitness.start_inspection(actor=inspector, vehicle=app.vehicle, application_id=app.pk)
+    if insp.invoice_id:  # the fitness fee is paid before the inspection can be completed (P4.1)
+        from apps.finance import invoices
+
+        invoices.mock_pay(actor=inspector, invoice_id=insp.invoice_id)
     values = {"HORN": horn, "SPEED_CONTROLLER": speed}
     fitness.record_results(
         actor=inspector,
@@ -204,21 +208,32 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
     assert [e for e in app.events.values_list("event", flat=True)].count("STEP_APPROVED") == 4
 
 
-def test_the_final_step_also_refuses_while_the_form_fee_is_unpaid(world, person):
+def test_the_final_step_also_refuses_while_the_application_invoice_is_unpaid(world, person):
+    from django.core.management import call_command
+
+    from apps.finance import invoices
+    from apps.workflow import billing
+
     custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, ["FEE_PAID"], False)])
     a = person("approver")
     app = submitted(world)
-    ApplicationDocument.objects.filter(
-        application=app, doc_type="FEE_RECEIPT"
-    ).delete()  # no receipt
+    call_command("seed_fees", verbosity=0)
+    invoice = billing.ensure_application_invoice(actor=a, app=app, payer=app.applicant_person)
+    assert invoice is not None and invoice.total == 10100
     with pytest.raises(BusinessRuleError) as e:
         approvals.approve(actor=a, task=open_task(app))
     assert e.value.code == "GATE_FAILED" and e.value.data["gates"] == ["FEE_PAID"]
-    app.form_data = {**app.form_data, "form_fee": {"status": "PAID"}}
-    app.save()
+    invoices.mock_pay(actor=a, invoice_id=invoice.pk)
     approvals.approve(actor=a, task=open_task(app))
     app.refresh_from_db()
     assert app.state == "APPROVED"
+
+
+def test_nothing_due_when_no_fee_was_active_counts_as_paid(world, person):
+    from apps.workflow import billing
+
+    app = submitted(world)  # fees not seeded: nothing was billed
+    assert billing.application_invoice(app) is None and billing.fee_cleared(app)
 
 
 def test_no_policy_leaves_the_application_submitted(world):

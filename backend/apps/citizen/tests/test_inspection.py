@@ -57,6 +57,10 @@ def inspector(django_user_model, world):
 
 def inspect(inspector, app, horn):
     insp = services.start_inspection(actor=inspector, vehicle=app.vehicle, application_id=app.pk)
+    if insp.invoice_id:  # the fitness fee is paid first (P4.1)
+        from apps.finance import invoices
+
+        invoices.mock_pay(actor=inspector, invoice_id=insp.invoice_id)
     values = {"HORN": horn, "SPEED_CONTROLLER": 24}
     services.record_results(
         actor=inspector,
