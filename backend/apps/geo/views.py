@@ -7,7 +7,7 @@ ward lists are filtered by the caller's scope (zone-scoped officers see only the
 from typing import Any, cast
 
 from django.db.models import Count, QuerySet
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied
@@ -21,7 +21,7 @@ from apps.iam.models import User
 from apps.iam.scoping import ScopedQuerySetMixin
 from apps.iam.selectors import effective_access
 
-from . import filters, selectors, serializers, services
+from . import filters, mapquery, selectors, serializers, services
 from .models import AdminZone, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 READ = ("page.map", "page.settings")
@@ -33,13 +33,37 @@ class _Base(viewsets.GenericViewSet):
     pagination_class = None
     filter_backends: list[Any] = []
 
+    geo_field = "geom"  # the geometry column ``?bbox=`` is matched against
+
     def geojson_of(self, qs: QuerySet[Any]) -> dict[str, Any]:
         raise NotImplementedError
 
-    @extend_schema(responses={200: dict})
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "bbox", str, required=False, description="minLon,minLat,maxLon,maxLat"
+            ),
+            OpenApiParameter(
+                "zoom", int, required=False, description="simplifies by zoom, cached 5 min"
+            ),
+        ],
+        responses={200: dict},
+    )
     @action(detail=False, methods=["get"])
     def geojson(self, request: Request) -> Response:
-        return Response(self.geojson_of(self.filter_queryset(self.get_queryset())))
+        qs = mapquery.narrow(self.filter_queryset(self.get_queryset()), self.geo_field, request)
+        scope = ";".join(
+            sorted(
+                f"{s.type}:{','.join(sorted(map(str, s.ids)))}"
+                for code in READ
+                for s in effective_access(request.user).scopes_for(code)
+            )
+        )
+        return Response(
+            mapquery.cached_geojson(
+                request, type(self).__name__, scope, lambda: self.geojson_of(qs)
+            )
+        )
 
 
 class OpZoneViewSet(
@@ -57,6 +81,7 @@ class OpZoneViewSet(
         "partial_update": WRITE,
     }
     scope_paths = {"OP_ZONE": "id"}
+    geo_field = "boundary"
     serializer_class = serializers.OpZoneSerializer
     queryset = OpZone.objects.all()
 
@@ -142,6 +167,7 @@ class WardViewSet(
         "assign": WRITE,
     }
     scope_paths = {"OP_ZONE": "op_zone_id", "WARD": "id"}
+    geo_field = "boundary"
     serializer_class = serializers.WardSerializer
     queryset = Ward.objects.all()
     filter_backends = [*_Base.filter_backends]

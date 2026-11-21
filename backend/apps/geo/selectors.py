@@ -5,11 +5,16 @@ from typing import Any
 from django.contrib.gis.geos import Point
 from django.db.models import QuerySet
 
+from . import mapquery
 from .geometry import as_geojson
 from .models import SRID, Garage, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 
 def feature(geom: Any, properties: dict[str, Any], feature_id: Any) -> dict[str, Any]:
+    tolerance = mapquery.current_tolerance()
+    if tolerance and geom is not None and geom.geom_type != "Point":
+        simple = geom.simplify(tolerance, preserve_topology=True)
+        geom = simple if not simple.empty else geom
     return {
         "type": "Feature",
         "id": str(feature_id),

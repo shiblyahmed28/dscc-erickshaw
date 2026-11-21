@@ -1,6 +1,7 @@
 """Profile endpoints. The owner and driver summaries and the person timeline are mounted under
 ``/api/v1/person/`` (see ``config/api_router.py``) but live here because they need vehicles."""
 
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -14,7 +15,7 @@ from rest_framework.views import APIView
 
 from apps.core import timeline
 from apps.core.exceptions import BusinessRuleError
-from apps.core.permissions import HasPermission
+from apps.core.permissions import HasPermission, user_has_permission
 from apps.person.models import Person
 
 from . import profile_serializers as ser
@@ -52,6 +53,14 @@ def _person_or_404(pk: str, *, owner: bool) -> Person:
     if person is None or profile is None:
         raise Http404
     return person
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 class VehicleProfileView(APIView):
@@ -130,3 +139,32 @@ class PersonTimelineView(APIView):
         before, limit = _cursor(request)
         page = timeline.build("person", person.pk, user=request.user, before=before, limit=limit)
         return Response(ser.TimelinePage(page).data)
+
+
+class GarageVehiclesView(APIView):
+    """``GET /geo/garages/{id}/vehicles/``: the vehicles whose current primary garage this is,
+    limited to the vehicles the caller may see (``page.garages`` or ``page.map`` scope)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": ("page.garages", "page.map")}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        from apps.geo.models import Garage
+
+        garage = Garage.objects.filter(pk=pk).first() if _is_uuid(pk) else None
+        if garage is None:
+            raise Http404
+        permission = "page.map" if user_has_permission(request.user, "page.map") else "page.garages"
+        return Response(
+            {
+                "garage": {
+                    "id": str(garage.pk),
+                    "garage_no": garage.garage_no,
+                    "name_bn": garage.name_bn,
+                    "name_en": garage.name_en,
+                    "capacity": garage.capacity,
+                },
+                "vehicles": profiles.garage_vehicles(request.user, garage, permission),
+            }
+        )

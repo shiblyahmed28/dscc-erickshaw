@@ -17,7 +17,7 @@ from apps.core.permissions import HasPermission
 from apps.iam.models import User
 from apps.iam.scoping import ScopedQuerySetMixin
 
-from . import place_services, selectors, serializers
+from . import mapquery, place_services, selectors, serializers
 from .models import ChargingPoint, Garage, ParkingArea
 
 READ = ("page.garages", "page.map")
@@ -62,7 +62,8 @@ class _PlaceViewSet(
     @extend_schema(responses={200: dict})
     @action(detail=False, methods=["get"])
     def geojson(self, request: Request) -> Response:
-        return Response(self.geojson_of(self.filter_queryset(self.get_queryset())))
+        qs = mapquery.narrow(self.filter_queryset(self.get_queryset()), "location", request)
+        return Response(self.geojson_of(qs))  # points: nothing to simplify, so no cache either
 
     def _data(self, request: Request, partial: bool) -> dict[str, Any]:
         ser = self.write_serializer(data=request.data, partial=partial)

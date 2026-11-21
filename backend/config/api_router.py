@@ -28,6 +28,7 @@ urlpatterns = [
     path("fleet/", include("apps.workflow.registration_urls")),
     path("search/", SearchView.as_view(), name="search"),
     path("fleet/", include(profile_urls.fleet_patterns)),
+    path("geo/", include(profile_urls.geo_patterns)),
     path("person/", include(profile_urls.person_patterns)),
     *[path(f"{app}/", include(f"apps.{app}.urls")) for app in APP_ROUTES],
     # keep last: unmatched /api/v1/ paths return the JSON error envelope (also when DEBUG=True)

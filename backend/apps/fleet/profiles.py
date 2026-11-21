@@ -21,7 +21,14 @@ from apps.person.enums import CardStatus
 from apps.person.models import DriverCard, Person
 
 from . import selectors
-from .models import DriverAssignment, Vehicle, VehicleOwnership
+from .enums import LIVE_REGISTRATION_STATUSES
+from .models import (
+    DriverAssignment,
+    Registration,
+    Vehicle,
+    VehicleGarage,
+    VehicleOwnership,
+)
 
 # registered by the workflow app: (user, vehicle=… | person=…) -> list of application dicts
 ApplicationsProvider = Callable[..., list[dict[str, Any]]]
@@ -355,3 +362,45 @@ def driver_summary(person: Person, user: Any) -> dict[str, Any]:
         "is_owner": getattr(person, "owner_profile", None) is not None,
         "applications": applications_for(user, person=person),
     }
+
+
+def garage_vehicles(user: Any, garage: Any, permission: str) -> list[dict[str, Any]]:
+    """Vehicles whose current primary garage is ``garage`` and that ``user`` may see through
+    ``permission``: plate, registration and vehicle status, current owner's name."""
+    today = _today()
+    visible = selectors.scope_vehicles(user, permission=permission).values("pk")
+    links = list(
+        VehicleGarage.objects.filter(
+            garage=garage, is_primary=True, period__contains=today, vehicle__in=visible
+        ).select_related("vehicle")
+    )
+    vehicle_ids = [link.vehicle_id for link in links]
+    regs = {
+        r.vehicle_id: r
+        for r in Registration.objects.filter(
+            vehicle_id__in=vehicle_ids, status__in=LIVE_REGISTRATION_STATUSES
+        )
+    }
+    owners = {
+        o.vehicle_id: o.person
+        for o in VehicleOwnership.objects.filter(
+            vehicle_id__in=vehicle_ids, period__contains=today
+        ).select_related("person")
+    }
+    rows = []
+    for link in links:
+        v, reg, owner = link.vehicle, regs.get(link.vehicle_id), owners.get(link.vehicle_id)
+        rows.append(
+            {
+                "vehicle_id": str(v.pk),
+                "registration_no": reg.registration_no if reg else "",
+                "plate_no_bn": reg.plate_no_bn if reg else "",
+                "plate_no_en": reg.plate_no_en if reg else "",
+                "registration_status": reg.status if reg else "",
+                "vehicle_status": v.status,
+                "capacity": v.passenger_capacity,
+                "owner_name_bn": owner.name_bn if owner else "",
+                "owner_name_en": owner.name_en if owner else "",
+            }
+        )
+    return sorted(rows, key=lambda r: r["registration_no"] or r["vehicle_id"])

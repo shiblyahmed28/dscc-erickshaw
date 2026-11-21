@@ -14,3 +14,6 @@ person_patterns = [
     path("drivers/<str:pk>/summary/", v.DriverSummaryView.as_view(), name="driver-summary"),
     path("persons/<str:pk>/timeline/", v.PersonTimelineView.as_view(), name="person-timeline"),
 ]
+geo_patterns = [
+    path("garages/<str:pk>/vehicles/", v.GarageVehiclesView.as_view(), name="garage-vehicles"),
+]
