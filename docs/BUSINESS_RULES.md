@@ -173,8 +173,8 @@ if count + 1 > limit:
 | Q7 | Expired/outstanding payments | cycles OVERDUE; arrears = Σ unpaid invoice balances |
 | Q8 | Expired fitness | registered vehicles without a VALID, unexpired certificate |
 | Q9 | Operating without authorised zone/route | scans (later GPS) with result OUT_OF_ZONE, or on restricted road, in period |
-| Q10 | Suspended or penalised | registrations SUSPENDED now; cases with actions in period |
-| Q11 | Revenue collected | Σ SUCCESS payments in period, by fee type, channel, zone; FY = Jul–Jun |
+| Q10 | Suspended or penalised | registrations SUSPENDED now; cases with actions in period (**P5.1:** only the suspended count; `penalised` is null until enforcement cases exist, P6.2) |
+| Q11 | Revenue collected | Σ SUCCESS payments in period, by fee type, channel, zone; FY = Jul–Jun (**P5.1, interim until P4.2:** Σ `paid_total` of invoices by paid date; by fee from the lines of fully PAID invoices, the rest as `UNALLOCATED`; every answer carries an `interim` flag and source text) |
 | Q12 | Highest concentration | Q1 by zone and ward; scans per ward/route segment |
 | Q13 | Operating at a time | **Observed** = distinct registrations scanned in last `OBSERVED_WINDOW_HOURS`; **Active** = last `ACTIVE_WINDOW_DAYS`; **Tracked** = GPS ping < 5 min (P9). Always labelled with its source. |
 

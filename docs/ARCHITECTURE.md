@@ -81,11 +81,11 @@ Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; 
 
 | Job | Schedule | Phase |
 | --- | --- | --- |
-| Refresh `rpt_kpi_daily` | every 15 min | P5.1 |
 | Generate annual cycles + renewal invoices (`compliance.generate_cycles`) | daily 01:00 | P4.1 |
 | COMPLIANT / OVERDUE status + renewal reminders 60/30/7 days (`compliance.update_cycle_status`) | daily 01:30 | P4.1 |
 | SLA amber/red + breach notifications | hourly | P3.2 |
 | Over-NID-limit scan | daily 02:00 | P3.5 |
+| Refresh `rpt_kpi_daily` (`reports.refresh_kpi_daily`, also clears the report cache) | every 15 min | P5.1 |
 | Fitness expiry (`compliance.expire_certificates`) | daily 02:30 | P4.1 |
 | Economic life end: cancel + 90/30-day warnings (`compliance.end_of_life`) | daily 02:45 | P4.1 |
 | Send queued notifications | continuous | P3.6 |
@@ -97,6 +97,9 @@ Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; 
 **As built:** `apps/core/events.py` — `emit(code, payload=…, actor=…)` writes `core_event_log` in the caller's transaction and dispatches with `transaction.on_commit` (a rolled-back change emits nothing); `@subscriber(code)` registers a handler (`asynchronous=True` runs it through the Celery task `core.run_event_subscriber` with the logged event id); a failing synchronous subscriber is logged and never reaches the request. Emitted so far: `application.submitted|in_review|returned|clarification_requested|clarified|approved|rejected|withdrawn`, `task.assigned|claimed|approved|escalated|reassigned|sla_amber|sla_breached`.
 
 `core.events.emit(code, payload)` → logged in `core_event_log` → subscribers. Catalogue (extended by later phases): `application.submitted|in_review|returned|clarification_requested|clarified|approved|rejected|appealed|withdrawn`, `appeal.decided`, `task.assigned|claimed|approved|escalated|reassigned|sla_amber|sla_breached`, `fitness.inspected|passed|failed|countersigned|revoked`, `registration.issued|transferred|cancelled`, `issuance.failed`, `nid_limit.flagged`, `nid_limit.owner_flagged`; P4: `invoice.created`, `payment.received|failed`, `renewal.due|overdue`; P6: `case.opened`, `registration.suspended|reinstated`. Subscribers: issuance (P3.4), type effects (P3.5), notifications (P3.6), refunds (P4.3).
+
+### Scans and reports (P5.1)
+`scan.recorded` (payload `scan_id`, `registration_id`, `result`) comes from `ops.services.record_scan`, the single place that decides what a scan means (zone at the point, 20 m restricted-road buffer, result precedence: unknown or revoked QR, then out of zone, then not eligible, then OK). `apps/reports` reads `rpt_vehicle_status` (stock numbers, live) and `rpt_kpi_daily` (flows, past days; today is computed live), so every screen, export and later the assistant calls the same selectors. Events that change a number (`registration.*`, `application.*`, `invoice.paid`, `scan.recorded`, `renewal.overdue`, `fitness.expired`) only bump the cache version.
 
 ### Invoices and cycles (P4.1)
 Events added: `invoice.created`, `invoice.paid`, `invoice.cancelled`, `renewal.due` (payload `threshold` 60/30/7), `renewal.overdue`, `fitness.expired`, `registration.life_ending` (90/30), `registration.cancelled` (reason END_OF_LIFE). All jobs live in `apps/compliance/jobs.py` and take an explicit `today`, so tests and `make simulate-days` run the same code for any date; `finance.invoices` calls registered hooks after a payment (`register_paid_hook`) so compliance recomputes cycles without finance importing it. The vehicle `dues` block and the person `totals` come to the profiles through provider registries (`fleet.profiles`).

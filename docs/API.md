@@ -159,6 +159,16 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 
 The inspection representation now has `fee` (invoice id/no, status, total, `blocks_completion`); the citizen application `form_fee` shows the application invoice total and `invoice_id`.
 
+### reports (P5.1)
+All need `page.dashboard` and are scoped to the caller (zone officer: their zone; ALL scope: totals = sum of zones). Common filters: `op_zone` and `ward` (repeat or comma-separated), `capacity` (2/4), `period` (`today`, `7d`, `30d`, `month`, `fy` (1 Jul to 30 Jun), `custom` with `from`/`to`). Answers are cached 60 s per scope and cleared by registration, application, `invoice.paid` and `scan.recorded` events.
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/reports/kpis/` | GET | stock numbers (registered, eligible, not_eligible, overdue, fitness_expired, suspended, owners_over_limit, arrears), observed/active/`tracked: null`, out_of_zone, applications (submitted/approved/rejected in the period, in_review, sla_breached), interim revenue | P5.1 |
+| `/reports/questions/` | GET | `{asof, filters, answers: {Q1…Q13: {value, unit, detail, definition_bn, definition_en, source}}}`; Q13 returns observed / active / tracked separately, each labelled; Q10 `penalised: null`; Q11 `interim: true` | P5.1 |
+| `/reports/map-summary/` | GET | per zone `{registered, eligible, observed, active, quota, colour_hex}` and per ward counts | P5.1 |
+| `/reports/trends/` | GET | `metric=revenue|registrations|applications|scans`, `group=day|month`; history from `rpt_kpi_daily`, today live | P5.1 |
+| `/reports/drilldown/{kpi}/` | GET | kpi: registered, eligible, not_eligible (`reason=registration|fitness|dues|status`), observed, overdue, fitness_expired, suspended, owners_over_limit, out_of_zone, in_review, sla_breached, revenue; paginated; needs the page permission of the list it opens (`page.vehicles`, `page.owners`, `page.applications`, `page.revenue`); same filters and counts as `kpis` | P5.1 |
+
 ### compliance
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |

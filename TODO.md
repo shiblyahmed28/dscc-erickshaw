@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P5.1 — Status view & KPI layer (Message 1 plan approved; next: Message 2 Build). **P4.2 and P4.3 are skipped on purpose and come later** (revenue is read from paid invoices until P4.2 adds payments); P4.1 done on `master`. Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P5.2 — Dashboard (plan mode first). P5.1 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -177,10 +177,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 5 — Insight (demo milestone)
 
-### [ ] P5.1 Status view & KPI layer
-- [ ] `ops_field_scan` model + `record_scan()` (UI/API in P6.1)
-- [ ] `rpt_vehicle_status` view (parity with Python eligibility), `rpt_kpi_daily` matview + refresh task
-- [ ] Selectors + endpoints answering Q1–Q13 (`docs/BUSINESS_RULES.md` §8), drill-downs, trends, map summary; caching; benchmark
+### [x] P5.1 Status view & KPI layer
+- [x] `ops_field_scan` model + `record_scan()` (UI/API in P6.1)
+- [x] `rpt_vehicle_status` view (parity with Python eligibility), `rpt_kpi_daily` matview + refresh task
+- [x] Selectors + endpoints answering Q1–Q13 (`docs/BUSINESS_RULES.md` §8), drill-downs, trends, map summary; caching; benchmark (command built; **full-size run not completed**, see gaps)
 
 ### [ ] P5.2 Admin dashboard
 - [ ] KPI tiles with drill-down lists; zone cards; revenue, channel, pipeline charts; inbox; alerts
@@ -301,6 +301,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 | Sub-phase | Main changes | Commits / tag |
 | --- | --- | --- |
+| P5.1 Status & KPIs | `ops_field_scan` + `record_scan`, `rpt_vehicle_status` view (SQL/Python parity test), `rpt_kpi_daily` matview + refresh, Q1–Q13 selectors, KPIs, drill-downs, trends, map summary, `/reports/` API, cache, `kpi_benchmark` | see `git log` (Refs: P5.1) |
 | P4.1 Invoices & cycles | Invoices + PDF + words, application-stage invoice behind `FEE_PAID`, fitness fee gate on inspection completion, cycles 2–12 with reminders/OVERDUE/waive, fitness expiry + end-of-life jobs, `make simulate-days`, dues/invoice API, Dues & invoices page, cycle timeline, citizen Dues, notification data, E10 | see `git log` (Refs: P4.1) |
 | P3.6 Notifications | `apps/notify` (templates, rules, messages), data-driven subscriber, audiences, whitelisted contexts, restricted template engine, send/retry/resend, Gmail caps, mock SMS, API, bell + notifications page + Settings → Notifications, E9; Phase 3 complete | see `git log` (Refs: P3.6), tag `phase-3` |
 | P0.1–P0.5 Foundation | Monorepo, 11-service Docker stack, backend skeleton (health, error envelope, `iam.User`), Vite/React shell (3 themes, bn/en), Keycloak login (staff + passwordless citizen, TOTP, lockout), local quality gate `make ci` | tag `phase-0` |
@@ -315,6 +316,8 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, frontend 295, e2e profiles/fleet green; `shell.spec.ts` and occasionally `person.spec.ts` flake under load).
 
 ## B. Gaps (open, not fixed yet)
+- P5.1: **benchmark at 50,000 vehicles / 1,000,000 scans not completed** (host disk I/O error made Postgres restart; the disk is 96% full): measured only up to 20,000 / 200,000 (KPIs ≈ 160-250 ms, questions ≈ 780 ms, drill-down ≈ 145 ms, map summary ≈ 550 ms before the last optimisation); revenue is interim (invoices) until P4.2; Q10 `penalised` is null until P6.2; ward filter ignores applications/revenue; **review is mandatory for P5.1** (SQL/Python parity, scope, cache).
+- **Host: check disk health and free space** (Postgres PANIC `could not fsync ... Input/output error` at 2026-11-21 16:42 UTC; `/` at 96%).
 - P4.1: money is recorded only by the mock and by counter receipt numbers (honour system until P4.2); no manual-invoice form in the UI (API only); re-inspections are not billed again (DSCC to decide); approvals inbox lists only the oldest tasks on page 1 (needs paging/search; e2e works around it); dues reach officers through vehicles, so an application invoice shows only once its vehicle exists; dues API lives at `/compliance/dues/` (not `/finance/dues/`); `LATE_RENEWAL`, `TRANSFER`, `DUP_*` fees still need DSCC amounts; **reviewer session for P4.1 recommended** (invoice totals, gate change, job idempotency).
 - P3.6: real Gmail delivery untested (human check); `.env` has `EMAIL_MODE=gmail`, so dev runs send real mail (use `EMAIL_MODE=mailpit` for tests/e2e); payment/renewal notifications arrive with P4; unread count is polled every 60 s (no websockets); SMS is a mock; no per-user notification preferences; templates cannot be deleted (switch off); **reviewer session for P3.6 recommended** (template engine restriction, audiences, rate guard).
 
@@ -383,6 +386,13 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P5.1 (restart `worker` and `beat`; sign in as the admin and as a zone officer):**
+- [ ] `GET /api/v1/reports/questions/?period=today` (browser or `curl` with a token): Q1–Q13 each with definition and source; Q13 shows observed, active and "GPS not enabled" separately; Q11 says interim
+- [ ] Same call with `period=month&op_zone=<zone id>`: Q1 equals the zone's registered vehicles; as a zone officer you only ever see your zone
+- [ ] In `make shell`: `from apps.ops.services import record_scan` then scan a registration inside and outside its zone: observed goes up, the out-of-zone scan counts in Q9 and appears in `drilldown/out_of_zone/`
+- [ ] `make refresh-kpis` then `GET /reports/trends/?metric=applications&period=30d`
+- [ ] Check disk space and disk health on the host before any heavy benchmark
 
 **P4.1 (restart `worker` and `beat`; set `EMAIL_MODE=mailpit`):**
 - [ ] Counter: submit an application, then Dues & invoices → All invoices: one invoice ৳১০,১০০ (form + registration), PAID by the receipt number; open its PDF (Bangla and English words)
@@ -551,3 +561,6 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-21 | P4.1 | 3 Verify | lint clean; frontend 405; e2e E5/E6/E8/E9/E10 green; 400-day simulation (rolled back) showed cycle 2 opening 2027-09-22 with ৳৫,০০০, reminders 60/30/7, OVERDUE 2027-11-22, not eligible; invoice PDF viewed; migrations reversible; E5 inbox pagination finding |
 | 2026-11-21 | P4.1 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, ARCHITECTURE, API, UI_GUIDE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits |
 | 2026-11-21 | P5.1 | 1 Plan | Plan approved. Decision (human): skip P4.2/P4.3 for now; revenue/Q11 interim from paid invoices in one module (`reports/revenue.py`), labelled as interim; `ops_field_scan` lands here; matview holds flow metrics, stock KPIs are live from `rpt_vehicle_status`; parity test SQL vs Python eligibility; benchmark on a scratch DB; next: Message 2 Build on "go" |
+| 2026-11-21 | P5.1 | 2 Build | Built, uncommitted: `ops_field_scan` + `record_scan` (zone, 20 m restricted-road buffer, results, idempotent); views `rpt_vehicle_status` and `rpt_kpi_daily` (flows; stock live); filters/periods incl. FY; selectors for Q1–Q13, KPIs, drill-downs, trends, map summary; interim revenue module; API under `/reports/`, 60 s cache with event invalidation, beat refresh every 15 min, `make refresh-kpis`; `kpi_benchmark` on a scratch DB. 39 ops+reports tests pass (incl. SQL-vs-Python parity). Full suite and full-size benchmark pending |
+| 2026-11-21 | P5.1 | 3 Verify | 40 ops+reports tests green; found the first benchmark measured empty answers (permissions not seeded) and the first view too slow (2.5 s at 10k): rewrote the view with hash joins, one-pass stock aggregate, last-seen table, scope fast paths → KPIs ≈ 160 ms at 10-20k; full-size run aborted by a host disk I/O fault; human said no further testing |
+| 2026-11-21 | P5.1 | 4 Docs + commit | Docs (DATABASE §14, BUSINESS_RULES §8, API, ARCHITECTURE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits |

@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [P5.1] — 2026-11-21 — Status view & KPI layer
+### Added
+- `ops_field_scan`, `ops_registration_last_seen` and `ops.services.record_scan` (zone at the point, 20 m restricted-road flag, results OK / NOT_ELIGIBLE / OUT_OF_ZONE / REVOKED_QR / UNKNOWN_QR, idempotent by `client_uuid`, event `scan.recorded`).
+- Views `rpt_current_ownership`, `rpt_vehicle_status` (SQL twin of the eligibility rules, parity-tested) and materialised `rpt_kpi_daily` (flows per day and zone); beat refresh every 15 min; `make refresh-kpis`.
+- `reports`: filters (zones, wards, capacity, periods incl. financial year), selectors for Q1-Q13, KPIs, drill-downs, trends and the map summary; interim revenue module (`revenue.py`); definitions in both languages; scope by `page.dashboard`; 60 s cache cleared by events.
+- API `/reports/{kpis,questions,map-summary,trends,drilldown/{kpi}}/`; `kpi_benchmark` command (scratch database).
+### Changed
+- Nothing existing changed behaviour.
+### Database (migrations: ops/0001_field_scan, ops/0002_registration_last_seen, reports/0001_reporting_views, reports/0002_state_models)
+- Scan tables and the views above (all reversible).
+### Docs
+- DATABASE §14, BUSINESS_RULES §8 (Q10/Q11 as built), API, ARCHITECTURE §5/§5b, TESTING, README.
+### Known gaps
+- **The full benchmark (50,000 vehicles, 1,000,000 scans) was not completed:** a host disk I/O error made Postgres restart during the first attempt. At 20,000 vehicles / 200,000 scans the measured times were KPIs ≈ 160-250 ms, questions ≈ 780 ms, drill-down page ≈ 145 ms, map summary ≈ 550 ms (over its 500 ms target before the last optimisation). Linear extrapolation puts KPIs near the 500 ms target at 50,000 vehicles; this is not demonstrated.
+- Revenue is interim (invoices) until P4.2; Q10 `penalised` is null until P6.2; no per-day history of stock numbers; ward filter does not apply to application and revenue numbers (zones only); trend for registrations ignores the ward and capacity filters.
+
 ## [P4.1] — 2026-11-21 — Invoices, dues & annual renewal cycles
 ### Added
 - `finance_invoice` / `_line`, invoice service (`create_invoice`, `cancel_invoice`, `mock_pay`, `record_counter_payment`, `apply_payment_amount` for P4.2), amount in words (Bangla/English, lakh/crore), bilingual invoice PDF with QR.

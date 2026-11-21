@@ -563,39 +563,13 @@ Saved: `owner_id`, `name`, `report_code`, `params jsonb`, `is_shared`, `shared_r
 
 ## 14. Reporting views
 
-### rpt_vehicle_status (view; unmanaged model `reports.VehicleStatus`)
-One row per vehicle with a non-cancelled registration:
+**As built (P5.1, migrations `ops/0001_field_scan`, `ops/0002_registration_last_seen`, `reports/0001_reporting_views`, `reports/0002_state_models`).** `ops_field_scan` has `registration_id NULL`, `qr_token`, `scanned_by_id NULL`, `source`, `scanned_at`, `location Point NULL`, `op_zone_at_location_id NULL`, `on_restricted_road`, `accuracy_m`, `checkpoint_id` (plain UUID until P6.1), `result` (OK / NOT_ELIGIBLE / OUT_OF_ZONE / REVOKED_QR / UNKNOWN_QR), `flags[]`, `note`, `client_uuid UNIQUE`; indexes on `scanned_at`, `(registration, -scanned_at)`, `(result, scanned_at)` and GiST on `location`. `ops_registration_last_seen` (one row per registration, kept by `record_scan`, never moves backwards) lets the views show "last seen" without searching all scans.
 
-```sql
-CREATE VIEW rpt_vehicle_status AS
-SELECT
-  r.id                           AS registration_id,
-  r.vehicle_id, r.registration_no, r.plate_no_bn, r.plate_no_en,
-  r.op_zone_id, g.ward_id        AS garage_ward_id,
-  o.person_id                    AS owner_person_id,
-  r.status                       AS registration_status,
-  (r.status = 'ACTIVE' AND CURRENT_DATE BETWEEN r.valid_from AND r.valid_until
-                       AND CURRENT_DATE <= r.economic_life_end)        AS registration_ok,
-  EXISTS (SELECT 1 FROM compliance_fitness_certificate f
-          WHERE f.vehicle_id = r.vehicle_id AND f.status = 'VALID'
-            AND CURRENT_DATE <= f.valid_until)                         AS fitness_ok,
-  NOT EXISTS (SELECT 1 FROM compliance_annual_cycle c
-          WHERE c.registration_id = r.id AND c.status = 'OVERDUE')     AS dues_ok,
-  COALESCE((SELECT SUM(i.total - i.paid_total) FROM finance_invoice i
-          WHERE i.registration_id = r.id AND i.status IN ('UNPAID','PARTIAL')), 0) AS arrears,
-  (SELECT MAX(s.scanned_at) FROM ops_field_scan s
-          WHERE s.registration_id = r.id)                              AS last_seen_at
-FROM fleet_registration r
-LEFT JOIN fleet_vehicle_ownership o ON o.vehicle_id = r.vehicle_id AND upper_inf(o.period)
-LEFT JOIN fleet_vehicle_garage vg   ON vg.vehicle_id = r.vehicle_id AND vg.is_primary AND upper_inf(vg.period)
-LEFT JOIN geo_garage g              ON g.id = vg.garage_id
-WHERE r.status IN ('ACTIVE','SUSPENDED');
-```
+### rpt_current_ownership, rpt_vehicle_status (views; unmanaged model `reports.VehicleStatus`)
+One row per registration that is ACTIVE or SUSPENDED: `registration_id, vehicle_id, registration_no, plate_no_bn/en, op_zone_id, capacity, ward_id` (primary garage ward, else the owner's present ward), `owner_person_id`, `registration_status`, `valid_from/until`, `economic_life_end`, `registration_ok`, `fitness_ok`, `fitness_valid_until`, `overdue_cycles`, `dues_ok`, `arrears`, `legally_eligible`, `owner_vehicle_count`, `current_driver_count`, `last_seen_at`, `last_seen_result`. "Today" inside the view is `timezone('Asia/Dhaka', now())::date` (the same day as Python's `localdate()`); no rule values are in the view. `legally_eligible` repeats `compliance.eligibility` in SQL; `reports/tests/test_reports.py` compares both for every failing condition. The view joins pre-aggregated sets (hash joins; unused ones are dropped by the planner) rather than a subquery per row.
 
-`legally_eligible = registration_ok AND fitness_ok AND dues_ok AND registration_status = 'ACTIVE'` (computed in the selector; also exposed as a column once stable).
-
-### rpt_kpi_daily (materialised view, refreshed every 15 min by Celery)
-Per `day × op_zone`: registered, eligible, observed_2h (at refresh time), active_7d, applications by state, revenue by channel and fee type, overdue count, suspended count. `REFRESH MATERIALIZED VIEW CONCURRENTLY` (needs a unique index on `(day, op_zone_id)`).
+### rpt_kpi_daily (materialised view, refreshed every 15 min by `reports.refresh_kpi_daily`; unmanaged model `reports.KpiDaily`)
+Flow metrics only, per `day` (Dhaka) × `op_zone_id` (the nil UUID means "no zone"): `apps_submitted`, `apps_approved`, `apps_rejected`, `sla_breaches` (dated by the due day), `revenue_total`, `revenue_by_channel`, `revenue_by_fee`, `scans`, `out_of_zone_scans`; unique index on `key` (`day:zone`), index `(day, op_zone_id)`; refreshed `CONCURRENTLY`. **Deviation from the first draft:** stock numbers (registered, eligible, overdue, suspended) and observed/active are never stored here; they are computed live from the status view and `ops_field_scan` with the window sizes read from `core.rules`. **Revenue is interim**: paid amounts on invoices until `finance_payment` exists (P4.2); `revenue_by_fee` uses the lines of fully PAID invoices.
 
 ## 15. Index & performance checklist (verified in P7.2)
 
