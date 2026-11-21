@@ -104,6 +104,15 @@ Payment: `INITIATED → PENDING → SUCCESS | FAILED | CANCELLED`; `SUCCESS → 
 ### 4.5 Fitness certificate
 `PENDING_COUNTERSIGN → VALID → EXPIRED` (date) or `→ REVOKED` (defect found, enforcement).
 
+**As built (P3.3):** a PASS inspection creates the certificate `PENDING_COUNTERSIGN`; it becomes `VALID` only when the Traffic Division countersigns (`issued_on` = that day, `valid_until` = +`FITNESS_VALIDITY_MONTHS` − 1 day). Refusing to countersign = `REVOKED` + the inspection needs a re-inspection (the application stays at the Traffic step; the gate blocks it). Inspection result: PASS only if every mandatory item passes; a measured item (HORN ≤ `HORN_MAX_DB`, SPEED_CONTROLLER ≤ `MAX_SPEED_KMH`) fails above its limit whatever the inspector ticked; the limit is read from the rules when the inspection is completed and stored. Optional item: TYRES. A reinspection needs an earlier FAIL or a refusal. One open inspection per vehicle.
+
+| Checklist v1 item | Mandatory | Measured |
+| --- | --- | --- |
+| BRAKES, LIGHTS, CHASSIS_BODY, SPEEDOMETER_ODOMETER, BATTERY_MOUNTING, PASSENGER_CAPACITY_MATCHES, NO_ILLEGAL_MODIFICATION | yes | — |
+| HORN | yes | dB, ≤ `HORN_MAX_DB` |
+| SPEED_CONTROLLER | yes | km/h, ≤ `MAX_SPEED_KMH` |
+| TYRES | no | — |
+
 ## 5. Legal eligibility to operate (single definition)
 
 A vehicle is **legally eligible** on date *d* when all are true:

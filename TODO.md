@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.3 — Fitness & inspection (Message 1 plan approved; next: Message 2 Build). P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.4 — Registration issuance (P3.3 done on `master`). P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -132,10 +132,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] SLA timers (working days), amber/red, breach list
 - [x] Policy editor UI; seed default chains (`docs/RBAC.md` §5)
 
-### [ ] P3.3 Fitness & inspection
-- [ ] Checklist versions + items; inspection form (tablet friendly), photo evidence
-- [ ] Certificate issue + Traffic countersign; certificate PDF
-- [ ] Gates INSPECTION_PASSED + FITNESS_COUNTERSIGNED added to default policies; defect notice + re-inspection
+### [x] P3.3 Fitness & inspection
+- [x] Checklist versions + items; inspection form (tablet friendly), photo evidence
+- [x] Certificate issue + Traffic countersign; certificate PDF
+- [x] Gates INSPECTION_PASSED + FITNESS_COUNTERSIGNED added to default policies; defect notice + re-inspection
 
 ### [ ] P3.4 Registration issuance
 - [ ] On final approval: registration_no, plate serial, plate_no_bn/en, dates (12y), ownership row, annual cycle 1
@@ -314,6 +314,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 
 - Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
 
+- P3.3: reviewer session pending; vehicle profile API `fitness` slot still null (UI reads `/compliance/certificates/`); no "start inspection" from the Fitness page (task screen / API only); registration no. on the certificate stays blank until P3.4; annual cycles P4.1; fitness fee `fee_status` is a placeholder until P4
 - P3.2: **reviewer session mandatory and pending**; no role holds `approval.reassign` except `super_admin`, only `approver` holds `approval.escalate`/`view_all`, `admin` lacks `approval.act` (DSCC decision); resubmission = documents and note only; E5 uses temporary grants; `FITNESS_COUNTERSIGNED` gate in P3.3
 
 - P3.1: reviewer session pending; NID existence can be probed by trial (limited 5/hour); detail page lacks a documents list; officers cannot mark `person_link_verified` until P3.2; `applications.spec`/`person.spec`/`shell.spec` flake under load
@@ -346,9 +347,18 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P0.1: second review fixed smoke wait, Makefile guards, profile comment.
 - P1.2 (`7d17161`): offices list readable with `page.users`; auth events audited; e2e Keycloak screen-order handling.
 - P1.3 (`ae9db32`): inactive layer rows hidden with switch/chip and an Active switch; admin-zone write API + "Admin zones" tab; frontend image rebuilt with `npm ci`; toast lost after remount (`mutateAsync`); colour contrast rounding.
+- P3.3 (during build): e2e found the task `countersign` action missing from the permission map (403) and the completed form hiding measured values; E5 cancel click hit a document Reject button (scoped to the decision panel); two timed-out e2e runs leaked role grants on the e2e officer (ended)
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P3.3 (after `make seed && make seed-dev-users`; inspector / traffic / citizen):**
+- [ ] Inspector: on a task at the Inspector step press "পরিদর্শন শুরু করুন"; horn 45 dB shows "অনুত্তীর্ণ হবে"; complete → defect notice PDF lists the horn in Bangla and English.
+- [ ] Press "পুনঃপরিদর্শন শুরু করুন", pass with horn 38 dB; the certificate waits for countersignature.
+- [ ] Traffic: "প্রতিস্বাক্ষর ও অনুমোদন করুন" on the task; certificate becomes valid for a year minus a day; refuse another with a reason and see the re-inspection path.
+- [ ] Open both PDFs: Bangla correct, all Schedule IV items present, registration no. blank.
+- [ ] Citizen: the application shows the defects and the notice download.
+- [ ] Tablet width: inspection form buttons easy to tap.
 
 **P3.2 (after `make seed-dev-users`; sign in as reviewer / inspector / traffic / approver / approver.senior):**
 - [ ] `/approvals`: Mine / Unclaimed tabs, deadline chips in words, sidebar count badge.
@@ -418,6 +428,9 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
 | 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
+| 2026-11-21 | P3.3 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
+| 2026-11-21 | P3.3 | 3 Verify | backend 817, frontend 359, lint clean, migrations reversible; Done-when 1–5 shown, both PDFs viewed as images. Uncommitted; next: Message 4 |
+| 2026-11-21 | P3.3 | 2 Build | Built on master, not committed: compliance models/seeds/services/selectors/documents/API, workflow gates `INSPECTION_PASSED`+`FITNESS_COUNTERSIGNED` (migration `workflow/0003`), `countersign` task action, citizen inspection endpoints, `features/fitness` UI, locales, E6 + E5 updated. Tests: backend 816+1, frontend 359+, e2e E5/E6 green. e2e caught two real bugs (task `countersign` 403 missing from permission map; completed form hid measured values) — fixed. Open: profile API `fitness` slot still null (UI reads certificates directly). Next: Message 3 Verify on "go" |
 | 2026-11-21 | Change | Logo + optional NID | DSCC logo in the UI; NID optional for person/wizard/Add e-rickshaw (flag `NID_MISSING`, gate `NID_PRESENT`, similar-people hint); backend + frontend tests; separate commits |
 | 2026-11-21 | P3.2 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.2 | 3 Verify | backend 780 passed, lint clean, migrations reversible; Done-when 1–6 shown on a scratch DB; E5 green; full e2e 27/29 (`person`, `rbac` flake under load, both pass alone). Uncommitted; next: Message 4 |

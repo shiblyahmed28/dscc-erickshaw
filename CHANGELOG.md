@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [P3.3] — 2026-11-21 — Fitness inspection & certificate
+### Added
+- Compliance: inspection centres, versioned checklist (v1: 10 items), inspections with measured values and the limit stored at inspection time, fitness certificates (`PENDING_COUNTERSIGN → VALID`, `issued_on` = countersign date, `valid_until` = +`FITNESS_VALIDITY_MONTHS` − 1 day); services `start_inspection`, `record_results`, `complete_inspection`, `countersign_certificate`, `refuse_countersign`, `revoke_certificate` (for P6.2), `request_reinspection`, `create_checklist_version`; events `fitness.*`.
+- Gates `INSPECTION_PASSED` (Inspector step) and `FITNESS_COUNTERSIGNED` (Traffic step); `POST /workflow/approval-tasks/{id}/countersign/` countersigns and approves in one transaction; `fitness` summary on the task detail.
+- Schedule IV certificate PDF and bilingual defect notice PDF; `/compliance/*` API; citizen `/citizen/applications/{id}/inspection/` and defect-notice link.
+- Officer UI: Fitness page, inspection form with live Pass/Fail preview, task-screen fitness panel, vehicle-profile fitness section; citizen outcome and notice.
+### Database (migrations: compliance/0001_fitness_models, workflow/0003_fitness_gates)
+- Six compliance tables; `compliance_checklist_item.limit_rule` (rule code of a measured item) beyond the original design; `fee_status` placeholder on the certificate. `workflow/0003` adds the two gates to existing default NEW/REGULARISE policies (reversible).
+### Changed
+- Chain tests walk the new gates; E5 runs a real inspection and countersign.
+### Docs
+- DATABASE §8, BUSINESS_RULES §4.5, RBAC §5, API.
+### Known gaps
+- Vehicle profile API `fitness` is still null (UI reads certificates directly); no Start inspection on the Fitness page; registration no. on the certificate waits for P3.4; fee billing P4; annual cycles P4.1.
+
 ## [Change] — 2026-11-21 — DSCC logo and optional NID (requested outside a sub-phase)
 ### Added
 - The DSCC emblem (`docs/dscc.png` → `frontend/src/assets/dscc-logo.png`) replaces the "DSCC" text in the officer sidebar and the citizen header, and is the favicon of the four entries (`shared/layout/Logo.tsx`).

@@ -133,10 +133,17 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### compliance
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/compliance/checklists/` | R C | versions | P3.3 |
-| `/compliance/inspections/` | R C | | P3.3 |
-| `/compliance/certificates/` | R | | P3.3 |
-| `/compliance/certificates/{id}/countersign/` | A | | P3.3 |
+| `/compliance/checklists/` | R C | list/retrieve (`page.fitness` or `inspection.record`); POST a new version (`settings.rules_manage`): closes the old one, applies to new inspections only. `/checklists/centres/` lists active centres | P3.3 |
+| `/compliance/inspections/` | R C | zone-scoped by the vehicle; filters `vehicle`, `application`, `kind`, `result`, `open=1`. POST `{vehicle, kind, application_id?, centre?}` (`inspection.record`; 404 outside scope; 409 `INSPECTION_ALREADY_OPEN`). Detail has `items[]` (checklist merged with recorded results, `limit` in force) | P3.3 |
+| `/compliance/inspections/{id}/results/` | PUT | `{results:[{item, passed, measured_value, remarks, photo_file}]}` while open | P3.3 |
+| `/compliance/inspections/{id}/complete/` | POST | computes PASS/FAIL (422 `INSPECTION_INCOMPLETE` lists missing items); PASS → certificate, FAIL → defect notice | P3.3 |
+| `/compliance/inspections/{id}/reinspect/` | POST | needs an earlier FAIL or refusal (422 `REINSPECTION_NOT_NEEDED`) | P3.3 |
+| `/compliance/inspections/{id}/defect-notice/` | GET | 5-minute PDF link | P3.3 |
+| `/compliance/certificates/` | R | filters `status`, `vehicle`, `application` | P3.3 |
+| `/compliance/certificates/{id}/countersign/` `/refuse/` `/revoke/` | POST | `fitness.countersign`; refuse and revoke need `{reason}`; 422 `CERT_NOT_PENDING` / `CERT_NOT_REVOCABLE` | P3.3 |
+| `/compliance/certificates/{id}/pdf/` | GET | 5-minute PDF link | P3.3 |
+| `/workflow/approval-tasks/{id}/countersign/` | POST | `fitness.countersign`: countersigns the application's pending certificate and approves the task in one transaction (422 `FITNESS_NOT_PENDING`); the task detail also carries `fitness{inspection, certificate, can_record, can_countersign}` | P3.3 |
+| `/citizen/applications/{id}/inspection/` | GET | the owner's outcome: result, failed items with measured value and limit, certificate state; `/inspection/defect-notice/` returns a PDF link (404 for another citizen's application) | P3.3 |
 | `/compliance/annual-cycles/` | R | `?status=OVERDUE` | P4.1 |
 | `/compliance/annual-cycles/{id}/waive/` | A | | P4.1 |
 

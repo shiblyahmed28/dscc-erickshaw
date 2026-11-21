@@ -328,13 +328,13 @@ Constraints:
 ### compliance_checklist / compliance_checklist_item
 Checklist: `version varchar(20)`, `effective_from`, `effective_to NULL`, `approved_ref`.
 Item: `checklist_id`, `code`, `name_bn/en`, `criteria_bn/en`, `is_mandatory`, `sort_order`, `measure_unit NULL` (e.g. `dB`, `km/h`).
-Seed v1 items: BRAKES, LIGHTS, HORN (≤ 40 dB), SPEED_CONTROLLER (≤ 25 km/h), CHASSIS_BODY, SPEEDOMETER, plus BATTERY_MOUNT, TYRES (configurable).
+Seed v1 items (10): BRAKES, LIGHTS, HORN (≤ `HORN_MAX_DB`), SPEED_CONTROLLER (≤ `MAX_SPEED_KMH`), CHASSIS_BODY, SPEEDOMETER_ODOMETER, BATTERY_MOUNTING, TYRES (optional), PASSENGER_CAPACITY_MATCHES, NO_ILLEGAL_MODIFICATION. **As built:** item column `limit_rule` names the regulatory rule that gives a measured item's limit; a new version closes the previous one (`effective_to`) and applies only to inspections started after it.
 
 ### compliance_inspection
-`inspection_no UNIQUE`, `vehicle_id`, `centre_id`, `inspector_id FK iam_user`, `checklist_id`, `kind` (INITIAL/ANNUAL/REINSPECTION/DEFECT_CHECK), `inspected_at`, `result` (PASS/FAIL), `defects_summary`, `application_id NULL`.
+**As built:** also `completed_at` (open until complete), `needs_reinspection`, `defect_file_id` (defect notice PDF); `application_id` is a plain UUID (compliance cannot import workflow). `inspection_no UNIQUE`, `vehicle_id`, `centre_id`, `inspector_id FK iam_user`, `checklist_id`, `kind` (INITIAL/ANNUAL/REINSPECTION/DEFECT_CHECK), `inspected_at`, `result` (PASS/FAIL), `defects_summary`, `application_id NULL`.
 
 ### compliance_inspection_result
-`inspection_id`, `item_id`, `passed bool`, `measured_value numeric NULL`, `limit_value numeric NULL` (rule value at inspection time), `remarks`, `photo_file_id NULL`. UNIQUE(inspection_id, item_id).
+`inspection_id`, `item_id`, `passed bool`, `measured_value numeric NULL`, `limit_value numeric NULL` (rule value at inspection time, set when the inspection is completed; never rewritten), `remarks`, `photo_file_id NULL`. UNIQUE(inspection_id, item_id).
 
 ### compliance_fitness_certificate
 | Column | Type | Notes |
@@ -347,7 +347,9 @@ Seed v1 items: BRAKES, LIGHTS, HORN (≤ 40 dB), SPEED_CONTROLLER (≤ 25 km/h),
 | status | enum | PENDING_COUNTERSIGN/VALID/EXPIRED/REVOKED |
 | countersigned_by_id | FK iam_user NULL | Traffic Division role |
 | countersigned_at | timestamptz NULL | |
-| file_id | FK core_file NULL | generated PDF |
+| file_id | FK core_file NULL | generated PDF (regenerated on countersign) |
+| fee_status | varchar | placeholder until P4 (`PENDING`) |
+| refusal_reason, revoked_at/by, revoke_reason | | refusal or revocation; both end `REVOKED` and flag the inspection for re-inspection |
 
 A certificate counts as valid only when `status='VALID'` and today ≤ `valid_until`.
 

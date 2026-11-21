@@ -78,9 +78,11 @@ Default policy for `NEW` and `REGULARISE` (all zones):
 | Step | Name | Role | Mode | SLA (WD) | Gate |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Document & NID verification | reviewer | ANY_ONE | 5 | — |
-| 2 | Technical inspection | inspector | ANY_ONE | 10 | — |
+| 2 | Technical inspection | inspector | ANY_ONE | 10 | INSPECTION_PASSED |
 | 3 | Traffic countersign | traffic_countersigner | ANY_ONE | 7 | FITNESS_COUNTERSIGNED |
-| 4 | Final approval | approver | ANY_ONE (configurable ALL / MIN_N) | 5 | DOCS_VERIFIED |
+| 4 | Final approval | approver | ANY_ONE (configurable ALL / MIN_N) | 5 | DOCS_VERIFIED, FEE_PAID |
+
+**Fitness (P3.3):** `page.fitness` (inspector, traffic), `inspection.record` (inspector), `fitness.countersign` (traffic; also used for refuse and revoke). The Traffic step is completed with `POST …/approval-tasks/{id}/countersign/`, which countersigns the certificate and approves the task together.
 
 Other defaults: `TRANSFER` (reviewer → approver), `DUPLICATE_*` (officer), `CANCEL` (officer → approver), `DRIVER_CARD` (officer).
 
