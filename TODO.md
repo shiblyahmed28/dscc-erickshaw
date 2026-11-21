@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.1 — Citizen portal: apply & track (P2.4 and Phase 2 done on `master`; tag `phase-2` after the human approves)
+**Current sub-phase:** P3.1 — Citizen portal: apply & track (Message 1 plan approved; next: Message 2 Build). Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -395,6 +395,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P3.1 | 1 Plan | Plan approved (drivers optional online only; no iam migration; shared step components with a mode prop); next: Message 2 Build on "go" |
 | 2026-11-21 | P2.4 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push (hashes in STATUS); next: Message 5 final report; `phase-2` tag after approval |
 | 2026-11-21 | P2.4 | 3 Verify | lint/types clean; migration reverse OK; scratch-DB Done-when checks OK; e2e profiles+fleet green alone; full e2e run: person/shell flaky under load. Uncommitted; next: Message 4 |
 | 2026-11-21 | P2.4 | 2 Build | Built blocks A–D (PDF engine + driver card, timeline + search, profile endpoints, frontend, e2e spec written, not yet run). Backend 700 tests, frontend 295. Uncommitted; next: Message 3 Verify on "go" |
