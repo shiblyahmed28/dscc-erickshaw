@@ -25,8 +25,10 @@ test.describe('officer shell', () => {
     await page.getByRole('radio', { name: 'EN' }).click()
     await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    // digits switch with the language (sample KPI 12,847)
-    await expect(page.getByText('12,847')).toBeVisible()
+    // the dashboard headline switches language too (P5.2 replaced the sample numbers)
+    await expect(page.getByRole('heading', { level: 2 })).toContainText(
+      'e-rickshaws are legally eligible',
+    )
 
     await page.getByRole('radio', { name: 'Dark' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
