@@ -18,3 +18,4 @@ requests==2.34.2
 python-json-logger==4.2.0
 whitenoise==6.12.0
 weasyprint==70.0  # PDF rendering (core/pdf.py: driver card now; plates, Blue Book, certificates later)
+segno==1.6.6  # QR images for plates, Blue Book, certificates (pure Python, no native libs; P3.4)

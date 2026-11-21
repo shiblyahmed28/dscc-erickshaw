@@ -24,6 +24,8 @@ urlpatterns = [
     path("", include("apps.core.urls")),
     path("public/", include("apps.iam.public_urls")),
     path("public/", include("apps.geo.public_urls")),
+    path("public/", include("apps.compliance.public_urls")),
+    path("fleet/", include("apps.workflow.registration_urls")),
     path("search/", SearchView.as_view(), name="search"),
     path("fleet/", include(profile_urls.fleet_patterns)),
     path("person/", include(profile_urls.person_patterns)),

@@ -202,6 +202,15 @@ PII_HASH_PEPPER = env.str("PII_HASH_PEPPER", default="")
 NID_VERIFY_MODE = env.str("NID_VERIFY_MODE", default="manual")
 NID_MOCK_DELAY_SECONDS = env.float("NID_MOCK_DELAY_SECONDS", default=0.3)
 
+# --- Registration QR and plate (P3.4) ---
+# QR_SIGNING_PRIVATE_KEY: base64 of the 32-byte Ed25519 seed (infra/scripts/gen-secrets.sh). Keep it
+# forever: changing it invalidates every printed QR code. Empty is allowed only while DEBUG (a fixed
+# development key is then used and a warning is logged); production refuses to start without it.
+QR_SIGNING_PRIVATE_KEY = env.str("QR_SIGNING_PRIVATE_KEY", default="")
+QR_VERIFY_BASE_URL = env.str("QR_VERIFY_BASE_URL", default="http://localhost:8080/verify/")
+# Plate size in mm "WIDTHxHEIGHT". Flagged for DSCC confirmation (Schedule III gives no size).
+PLATE_SIZE_MM = env.str("PLATE_SIZE_MM", default="300x150")
+
 # --- Email (ADR-013) ---
 globals().update(email_settings(env))
 

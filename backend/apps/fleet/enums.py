@@ -42,3 +42,14 @@ class Shift(models.TextChoices):
     DAY = "DAY", _("Day")
     NIGHT = "NIGHT", _("Night")
     FULL = "FULL", _("Full day")
+
+
+class RegistrationStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", _("Active")
+    SUSPENDED = "SUSPENDED", _("Suspended")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    EXPIRED = "EXPIRED", _("Expired")
+
+
+# a vehicle has at most one registration in these states (partial unique index)
+LIVE_REGISTRATION_STATUSES = (RegistrationStatus.ACTIVE, RegistrationStatus.SUSPENDED)

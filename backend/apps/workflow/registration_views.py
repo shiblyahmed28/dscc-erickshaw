@@ -1,0 +1,137 @@
+"""Registration endpoints, mounted at /api/v1/fleet/registrations/. They live in ``workflow``
+because regenerating documents and re-issuing the QR use the issuance orchestrator (fleet cannot
+import it). Registrations are scoped by their vehicle's zone; one outside it is a 404."""
+
+from typing import Any, cast
+
+from django.db.models import QuerySet
+from drf_spectacular.utils import extend_schema
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.routers import SimpleRouter
+
+from apps.compliance import eligibility
+from apps.core import audit, storage
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from apps.core.permissions import HasPermission
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet.models import Registration
+from apps.iam.models import User
+
+from . import issuance
+from . import registration_serializers as ser
+
+READ = "page.vehicles"
+PRINT = "registration.print_plate"
+ISSUE = "registration.issue_documents"
+
+
+def _user(request: Request) -> User:
+    return cast(User, request.user)
+
+
+class RegistrationViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": READ,
+        "retrieve": READ,
+        "plate_pdf": PRINT,
+        "plate_sheet_pdf": PRINT,
+        "blue_book_pdf": ISSUE,
+        "regenerate": ISSUE,
+        "reissue_qr": ISSUE,
+    }
+    serializer_class = ser.RegistrationSerializer
+
+    def get_queryset(self) -> QuerySet[Registration]:
+        visible = fleet_selectors.scope_vehicles(_user(self.request), permission=READ).values("pk")
+        qs = Registration.objects.select_related("op_zone", "vehicle", "owner_person").filter(
+            vehicle__in=visible
+        )
+        p = self.request.query_params
+        if p.get("zone"):
+            qs = qs.filter(op_zone__code=p["zone"])
+        if p.get("status"):
+            qs = qs.filter(status=p["status"])
+        if p.get("vehicle"):
+            qs = qs.filter(vehicle_id=p["vehicle"])
+        if p.get("application"):
+            qs = qs.filter(application_id=p["application"])
+        if p.get("eligible") in ("true", "1"):
+            qs = eligibility.eligible_queryset(qs)
+        elif p.get("eligible") in ("false", "0"):
+            qs = qs.exclude(pk__in=eligibility.eligible_queryset(qs).values("pk"))
+        if p.get("search"):
+            qs = fleet_selectors.registration_search(qs, p["search"])
+        return qs
+
+    def _link(self, request: Request, reg: Registration, file: Any, kind: str) -> Response:
+        if file is None:
+            raise BusinessRuleError(
+                "FILE_NOT_FOUND",
+                "ফাইলটি এখনও তৈরি হয়নি, পুনরায় তৈরি করুন।",
+                "The file has not been made yet; regenerate the documents.",
+                status=404,
+            )
+        url, expires = storage.presign_get(file.object_key, file.original_name)
+        audit.record(
+            actor=_user(request),
+            action=AuditAction.EXPORT,
+            entity="fleet.registration",
+            entity_id=reg.pk,
+            after={"document": kind, "registration_no": reg.registration_no},
+            request=request,
+        )
+        return Response({"url": url, "expires_at": expires.isoformat(), "kind": kind})
+
+    def _book(self, reg: Registration) -> Any:
+        return reg.blue_books.filter(superseded_by__isnull=True).first()
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="plate-pdf", pagination_class=None)
+    def plate_pdf(self, request: Request, pk: str) -> Response:
+        reg = self.get_object()
+        book = self._book(reg)
+        return self._link(request, reg, book.plate_file if book else None, "plate")
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="plate-sheet-pdf", pagination_class=None)
+    def plate_sheet_pdf(self, request: Request, pk: str) -> Response:
+        reg = self.get_object()
+        book = self._book(reg)
+        return self._link(request, reg, book.plate_sheet_file if book else None, "plate_sheet")
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="blue-book-pdf", pagination_class=None)
+    def blue_book_pdf(self, request: Request, pk: str) -> Response:
+        reg = self.get_object()
+        book = self._book(reg)
+        return self._link(request, reg, book.file if book else None, "blue_book")
+
+    @extend_schema(request=None, responses={200: ser.RegistrationSerializer})
+    @action(detail=True, methods=["post"])
+    def regenerate(self, request: Request, pk: str) -> Response:
+        reg = self.get_object()
+        issuance.regenerate_documents(registration=reg, actor=_user(request))
+        return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
+
+    @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
+    @action(detail=True, methods=["post"], url_path="reissue-qr")
+    def reissue_qr(self, request: Request, pk: str) -> Response:
+        body = ser.ReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = self.get_object()
+        issuance.reissue_qr(
+            registration=reg, reason=body.validated_data["reason"], actor=_user(request)
+        )
+        issuance.regenerate_documents(registration=reg, actor=_user(request))
+        return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
+
+
+router = SimpleRouter()
+router.register("registrations", RegistrationViewSet, basename="fleet-registration")

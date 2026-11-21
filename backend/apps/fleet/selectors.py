@@ -11,7 +11,14 @@ from django.utils import timezone
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
-from .models import DriverAssignment, Vehicle, VehicleGarage, VehicleOwnership
+from . import plates
+from .models import (
+    DriverAssignment,
+    Registration,
+    Vehicle,
+    VehicleGarage,
+    VehicleOwnership,
+)
 
 PAGE_PERMISSION = "page.vehicles"
 
@@ -128,3 +135,21 @@ def get_approved_model(model_id: Any) -> Any:
     from .models import ApprovedModel
 
     return ApprovedModel.objects.select_related("manufacturer").filter(pk=model_id).first()
+
+
+def registration_search(qs: QuerySet[Registration], term: str) -> QuerySet[Registration]:
+    """Registrations by plate (``গ-০০০১``, ``GA-0001``, ``ga 1``), by registration number, or by
+    (normalised) chassis number."""
+    text = term.strip()
+    if not text:
+        return qs
+    if text.upper().startswith("DSCC-ER"):
+        return qs.filter(registration_no__icontains=text)
+    if plates.looks_like_plate(text):
+        area, _, serial = plates.normalise(text).rpartition("-")
+        return qs.filter(
+            Q(area_code_bn=area) | Q(area_code_en__iexact=area), plate_serial=int(serial)
+        )
+    from .services import normalise_serial
+
+    return qs.filter(vehicle__chassis_no__contains=normalise_serial(text))

@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from apps.core.models import BaseModel, MasterModel
 
-from .enums import CentreKind, CertStatus, InspectionKind, InspectionResultCode
+from .enums import CentreKind, CertStatus, CycleStatus, InspectionKind, InspectionResultCode
 
 
 class InspectionCentre(MasterModel):
@@ -156,3 +156,33 @@ class FitnessCertificate(BaseModel):
 
     def __str__(self) -> str:
         return self.cert_no
+
+
+class AnnualCycle(BaseModel):
+    """One anniversary year of a registration (cycle 1 is created at issuance; later cycles are
+    generated in P4.1). Cycle 1 is covered by the registration fee and the initial fitness."""
+
+    registration = models.ForeignKey(
+        "fleet.Registration", on_delete=models.PROTECT, related_name="cycles"
+    )
+    cycle_no = models.PositiveSmallIntegerField()
+    period_start = models.DateField()
+    period_end = models.DateField()
+    renewal_due_on = models.DateField(null=True, blank=True)  # = period_start for cycle >= 2
+    fitness_certificate = models.ForeignKey(
+        FitnessCertificate, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    invoice_id = models.UUIDField(null=True, blank=True)  # finance_invoice arrives in P4
+    status = models.CharField(max_length=10, choices=CycleStatus.choices, default=CycleStatus.OPEN)
+
+    class Meta:
+        ordering = ["registration", "cycle_no"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registration", "cycle_no"], name="compliance_cycle_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(period_end__gt=models.F("period_start")),
+                name="compliance_cycle_range",
+            ),
+        ]

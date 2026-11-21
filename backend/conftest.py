@@ -11,6 +11,22 @@ def _clean_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _no_automatic_issuance(request):
+    """Approval issues the registration through an event subscriber (P3.4). With Celery eager in
+    tests that would render four PDFs after every final approval in unrelated tests, so tests issue
+    by hand. ``@pytest.mark.automatic_issuance`` keeps the subscriber on."""
+    if request.node.get_closest_marker("automatic_issuance"):
+        yield
+        return
+    from apps.core import events
+    from apps.workflow import issuance
+
+    events.unregister("application.approved", issuance.on_application_approved)
+    yield
+    events.subscriber("application.approved", asynchronous=True)(issuance.on_application_approved)
+
+
 @pytest.fixture
 def api_client() -> APIClient:
     return APIClient()

@@ -143,6 +143,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "answer": CREATE,
         "resubmit": CREATE,
         "add_document": CREATE,
+        "retry_issuance": "registration.issue_documents",
     }
 
     def get_serializer_class(self) -> Any:
@@ -174,6 +175,20 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                 date_to=p.get("date_to", ""),
             )
         return qs.distinct()
+
+    @extend_schema(request=None, responses=serializers.ApplicationDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="retry-issuance")
+    def retry_issuance(self, request: Request, pk: str) -> Response:
+        """Issue the registration of an APPROVED application again (after an issuance failure).
+        Idempotent: an application that is already ISSUED returns unchanged."""
+        from . import issuance
+
+        app = self.get_object()
+        issuance.issue_registration(application_id=app.pk, actor=_user(request))
+        fresh = selectors.application_queryset().get(pk=app.pk)
+        return Response(
+            serializers.ApplicationDetailSerializer(fresh, context={"request": request}).data
+        )
 
     @extend_schema(responses=serializers.EventSerializer(many=True))
     @action(detail=True, methods=["get"], pagination_class=None)

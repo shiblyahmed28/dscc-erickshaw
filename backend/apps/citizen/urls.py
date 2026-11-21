@@ -43,6 +43,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.DefectNoticeView.as_view(),
         name="citizen-defect-notice",
     ),
+    path(
+        "vehicles/<str:pk>/<str:kind>/",
+        views.VehicleDocumentView.as_view(),
+        name="citizen-vehicle-document",
+    ),
     path("vehicles/", views.VehicleListView.as_view(), name="citizen-vehicles"),
     path("garages/approved/", views.ApprovedGaragesView.as_view(), name="citizen-garages"),
     path("zones/", views.ZonesView.as_view(), name="citizen-zones"),

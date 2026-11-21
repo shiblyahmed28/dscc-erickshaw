@@ -1,0 +1,111 @@
+"""Registration API shapes (mounted under /api/v1/fleet/registrations/)."""
+
+from typing import Any
+
+from rest_framework import serializers as s
+
+from apps.compliance import eligibility
+from apps.core.permissions import user_has_permission
+from apps.fleet import documents, qr
+from apps.fleet.models import Registration
+
+
+class RegistrationSerializer(s.ModelSerializer[Registration]):
+    vehicle_id = s.UUIDField(read_only=True)
+    chassis_no = s.CharField(source="vehicle.chassis_no", read_only=True)
+    zone = s.SerializerMethodField()
+    owner_name = s.SerializerMethodField()
+    eligible = s.SerializerMethodField()
+    status_word = s.SerializerMethodField()
+    reasons = s.SerializerMethodField()
+    documents = s.SerializerMethodField()
+    qr_svg = s.SerializerMethodField()
+    qr_url = s.SerializerMethodField()
+
+    class Meta:
+        model = Registration
+        fields = [
+            "id",
+            "registration_no",
+            "vehicle_id",
+            "chassis_no",
+            "application_id",
+            "plate_no_bn",
+            "plate_no_en",
+            "area_code_bn",
+            "area_code_en",
+            "plate_serial",
+            "first_registered_on",
+            "valid_from",
+            "valid_until",
+            "economic_life_end",
+            "status",
+            "status_reason",
+            "zone",
+            "owner_name",
+            "eligible",
+            "status_word",
+            "reasons",
+            "documents",
+            "qr_svg",
+            "qr_url",
+            "created_at",
+        ]
+
+    def _user(self) -> Any:
+        request = self.context.get("request")
+        return getattr(request, "user", None)
+
+    def get_zone(self, obj: Registration) -> dict[str, str]:
+        z = obj.op_zone
+        return {
+            "code": z.code,
+            "name_bn": z.name_bn,
+            "name_en": z.name_en,
+            "colour_hex": z.colour_hex,
+        }
+
+    def get_owner_name(self, obj: Registration) -> dict[str, str]:
+        return {"bn": obj.owner_person.name_bn, "en": obj.owner_person.name_en}
+
+    def _result(self, obj: Registration) -> eligibility.Eligibility:
+        cache: dict[Any, eligibility.Eligibility] = self.__dict__.setdefault("_elig_cache", {})
+        if obj.pk not in cache:  # one calculation per registration (three fields read it)
+            cache[obj.pk] = eligibility.eligibility(obj)
+        return cache[obj.pk]
+
+    def get_eligible(self, obj: Registration) -> bool:
+        return self._result(obj).eligible
+
+    def get_status_word(self, obj: Registration) -> str:
+        return eligibility.public_status(obj)
+
+    def get_reasons(self, obj: Registration) -> list[str]:
+        return self._result(obj).reasons
+
+    def get_documents(self, obj: Registration) -> dict[str, bool]:
+        book = obj.blue_books.filter(superseded_by__isnull=True).first()
+        return {
+            "plate": bool(book and book.plate_file_id),
+            "plate_sheet": bool(book and book.plate_sheet_file_id),
+            "blue_book": bool(book and book.file_id),
+        }
+
+    def get_qr_svg(self, obj: Registration) -> str:
+        """The QR image, only for staff who may print the plate (it is what the plate carries)."""
+        user = self._user()
+        if user is None or not user_has_permission(user, "registration.print_plate"):
+            return ""
+        return documents.qr_data_uri(obj)
+
+    def get_qr_url(self, obj: Registration) -> str:
+        """What the QR encodes (the verify link), for staff who may print the plate."""
+        user = self._user()
+        if user is None or not user_has_permission(user, "registration.print_plate"):
+            return ""
+        token = documents.live_token(obj)
+        return qr.qr_url(token.token, token.signature) if token else ""
+
+
+class ReasonSerializer(s.Serializer[None]):
+    reason = s.CharField(max_length=300)

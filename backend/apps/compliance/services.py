@@ -24,8 +24,9 @@ from apps.fleet.models import Vehicle
 from apps.iam.selectors import has_permission
 
 from . import documents, selectors
-from .enums import CertStatus, InspectionKind, InspectionResultCode
+from .enums import CertStatus, CycleStatus, InspectionKind, InspectionResultCode
 from .models import (
+    AnnualCycle,
     Checklist,
     ChecklistItem,
     FitnessCertificate,
@@ -408,3 +409,24 @@ def create_checklist_version(
             after={"version": version, "items": len(items)},
         )
     return checklist
+
+
+# ---------------------------------------------------------------- annual cycles
+
+
+def create_first_cycle(*, actor: Any, registration: Any) -> AnnualCycle:
+    """Cycle 1 of a new registration (later cycles: P4.1). It is covered by the registration fee and
+    the initial fitness, so it is COMPLIANT when a certificate is valid on ``period_start``."""
+    start = registration.valid_from
+    cert = selectors.valid_certificate(registration.vehicle_id, start)
+    cycle = AnnualCycle(
+        registration=registration,
+        cycle_no=1,
+        period_start=start,
+        period_end=add_months(start, 12) - timedelta(days=1),
+        fitness_certificate=cert,
+        status=CycleStatus.COMPLIANT if cert else CycleStatus.OPEN,
+    )
+    cycle.stamp(actor)
+    cycle.save()
+    return cycle

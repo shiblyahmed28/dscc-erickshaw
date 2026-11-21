@@ -24,5 +24,8 @@ PII_ENCRYPTION_KEY = "dGVzdC1rZXktMzItYnl0ZXMtdGVzdC1rZXktMzItYnk="  # gitleaks:
 PII_KEY_ID = 1
 PII_OLD_KEYS = ""
 PII_HASH_PEPPER = "test-pepper-not-secret"
+# Ed25519 seed (base64 of 32 ASCII bytes); fake, tests only
+QR_SIGNING_PRIVATE_KEY = "dGVzdC1xci1zZWVkLTMyLWJ5dGVzLXRlc3QtcXItc2U="  # gitleaks:allow
+QR_VERIFY_BASE_URL = "https://verify.test/verify/"
 NID_VERIFY_MODE = "manual"
 NID_MOCK_DELAY_SECONDS = 0

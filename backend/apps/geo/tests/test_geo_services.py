@@ -119,6 +119,7 @@ def test_area_code_is_one_bangla_letter_and_immutable_once_used(actor):
     services.update_op_zone(
         actor=actor, zone=z, changes={"area_code_bn": "খ", "area_code_en": "KHA"}
     )
+    saved = list(services._area_code_checks)  # the fleet app registers its own check at start-up
     services._area_code_checks.append(lambda zn: True)  # registrations use it (P3.4 hook)
     try:
         with pytest.raises(ConflictError) as e:
@@ -130,7 +131,7 @@ def test_area_code_is_one_bangla_letter_and_immutable_once_used(actor):
             actor=actor, zone=z, changes={"name_en": "Renamed"}
         )  # other fields stay editable
     finally:
-        services._area_code_checks.clear()
+        services._area_code_checks[:] = saved
 
 
 def test_duplicate_area_codes_conflict(actor):

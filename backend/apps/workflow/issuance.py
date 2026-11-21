@@ -1,0 +1,255 @@
+"""Registration issuance (P3.4, ADR-030).
+
+``issue_registration`` runs in one transaction. It locks the application, vehicle and zone, takes
+the registration number and the zone's plate serial, and computes the dates from the rule values
+**on the issue date**. It creates the registration, its first status row, the signed QR token, the
+Blue Book snapshot and annual cycle 1; the vehicle becomes REGISTERED and the application ISSUED.
+PDFs are made **after** the commit (``generate_documents``): a PDF error can never roll the
+registration back, and missing PDFs are regenerated from the stored data. Compliance cannot import
+workflow, so this orchestrator lives here (docs/ARCHITECTURE.md §2).
+"""
+
+import logging
+from datetime import date, timedelta
+from typing import Any
+
+from celery import shared_task
+from django.db import transaction
+from django.utils import timezone
+
+from apps.compliance import selectors as compliance_selectors
+from apps.compliance import services as compliance_services
+from apps.compliance.documents import render_certificate
+from apps.compliance.models import FitnessCertificate
+from apps.core import audit, events, numbering, rules
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from apps.fleet import bluebook, documents, plates, qr
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
+from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatusHistory
+from apps.geo.models import OpZone
+
+from .enums import ApplicationState, ApplicationType, EventType
+from .models import Application
+from .services import record_event
+
+logger = logging.getLogger(__name__)
+ISSUING_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
+
+
+def _lock_vehicle_and_zone(app: Application) -> tuple[Any, OpZone]:
+    from apps.fleet.models import Vehicle
+
+    vehicle = Vehicle.objects.select_for_update().get(pk=str(app.vehicle_id))
+    zone_id = app.op_zone_id or vehicle.op_zone_id
+    if zone_id is None:
+        raise BusinessRuleError.from_code("ISSUANCE_NO_ZONE")
+    return vehicle, OpZone.objects.select_for_update().get(pk=zone_id)
+
+
+def _dates(issue_date: date) -> tuple[date, date]:
+    """(valid_until, economic_life_end) for a registration issued and first registered on
+    ``issue_date``: rule values of that day, valid_until capped at the economic life."""
+    years = rules.int_("REG_VALIDITY_YEARS", issue_date)
+    life = rules.int_("ECONOMIC_LIFE_YEARS", issue_date)
+    one_day = timedelta(days=1)
+    valid_until = compliance_services.add_months(issue_date, 12 * years) - one_day
+    life_end = compliance_services.add_months(issue_date, 12 * life) - one_day
+    return min(valid_until, life_end), life_end
+
+
+def issue_registration(*, application_id: Any, actor: Any = None) -> Registration | None:
+    """Issue (or return the existing) registration of an approved NEW/REGULARISE application."""
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application_id)
+        if app.registration_id:
+            return Registration.objects.filter(pk=app.registration_id).first()
+        if app.type not in ISSUING_TYPES:
+            return None
+        if app.state != ApplicationState.APPROVED:
+            raise BusinessRuleError.from_code("ISSUANCE_NOT_APPROVED")
+        vehicle, zone = _lock_vehicle_and_zone(app)
+        if vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).exists():
+            raise BusinessRuleError.from_code("ISSUANCE_ALREADY_REGISTERED")
+        owner = fleet_selectors.current_owner(vehicle)
+        if owner is None:
+            raise BusinessRuleError.from_code("ISSUANCE_NO_OWNER")
+
+        today = timezone.localdate()
+        now = timezone.now()
+        valid_until, life_end = _dates(today)
+        serial = numbering.plate_serial(zone.area_code_en)
+        reg = Registration(
+            registration_no=numbering.registration_no(today.year),
+            vehicle=vehicle,
+            owner_person=owner.person,
+            op_zone=zone,
+            application_id=app.pk,
+            area_code_bn=zone.area_code_bn,
+            area_code_en=zone.area_code_en,
+            plate_serial=serial,
+            plate_no_bn=plates.plate_no_bn(zone.area_code_bn, serial),
+            plate_no_en=plates.plate_no_en(zone.area_code_en, serial),
+            first_registered_on=today,
+            valid_from=today,
+            valid_until=valid_until,
+            economic_life_end=life_end,
+            status=RegistrationStatus.ACTIVE,
+        )
+        reg.stamp(actor)
+        reg.save()
+        RegistrationStatusHistory.objects.create(
+            registration=reg,
+            from_status="",
+            to_status=RegistrationStatus.ACTIVE,
+            reason="Issued",
+            actor=actor if getattr(actor, "pk", None) else None,
+            at=now,
+        )
+        vehicle.status = VehicleStatus.REGISTERED
+        vehicle.op_zone = zone
+        vehicle.stamp(actor)
+        vehicle.save()
+
+        token = qr.new_token()
+        QrToken.objects.create(
+            registration=reg,
+            token=token,
+            signature=qr.sign(token, reg.registration_no, now),
+            issued_at=now,
+        )
+        link = fleet_selectors.current_garage(vehicle, today)
+        BlueBook.objects.create(
+            registration=reg,
+            blue_book_no=numbering.blue_book_no(today.year),
+            garage=link.garage if link else None,
+            snapshot=bluebook.build_snapshot(reg, today),
+            issued_on=today,
+        )
+        compliance_services.create_first_cycle(actor=actor, registration=reg)
+
+        app.state = ApplicationState.ISSUED
+        app.registration_id = reg.pk
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.ISSUED,
+            actor=actor,
+            data={"registration_no": reg.registration_no, "plate_no_en": reg.plate_no_en},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.ISSUE,
+            entity="fleet.registration",
+            entity_id=reg.pk,
+            after={
+                "registration_no": reg.registration_no,
+                "plate_no_en": reg.plate_no_en,
+                "valid_until": valid_until.isoformat(),
+                "application": str(app.pk),
+            },
+        )
+        events.emit(
+            "registration.issued",
+            payload={"registration_id": reg.pk, "application_id": app.pk},
+            actor=actor,
+        )
+    return reg
+
+
+def regenerate_documents(*, registration: Registration, actor: Any = None) -> Registration:
+    """(Re)make the plate, plate sheet, Blue Book PDF and the certificate PDF from stored data."""
+    book = registration.blue_books.filter(superseded_by__isnull=True).first()
+    if book is None:
+        raise BusinessRuleError.from_code("ISSUANCE_NO_BLUE_BOOK")
+    book.plate_file = documents.render_plate(registration, actor=actor)
+    book.plate_sheet_file = documents.render_plate_sheet(registration, actor=actor)
+    book.file = documents.render_blue_book(book, actor=actor)
+    book.save()
+    cert = compliance_selectors.valid_certificate(registration.vehicle_id) or (
+        FitnessCertificate.objects.filter(vehicle_id=registration.vehicle_id)
+        .exclude(status="REVOKED")
+        .order_by("-created_at")
+        .first()
+    )
+    if cert is not None:  # back-fill: the registration number and QR appear on the certificate
+        cert.file = render_certificate(cert, actor=actor)
+        cert.save(update_fields=["file", "updated_at"])
+    return registration
+
+
+def reissue_qr(*, registration: Registration, reason: str, actor: Any) -> QrToken:
+    """Revoke the live token and issue a new one (a lost or copied plate); documents follow."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("CERT_REASON_REQUIRED")
+    with transaction.atomic():
+        reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        now = timezone.now()
+        reg.qr_tokens.filter(revoked_at__isnull=True).update(
+            revoked_at=now, revoke_reason=reason.strip()[:300]
+        )
+        token = qr.new_token()
+        fresh = QrToken.objects.create(
+            registration=reg,
+            token=token,
+            signature=qr.sign(token, reg.registration_no, now),
+            issued_at=now,
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.registration",
+            entity_id=reg.pk,
+            after={"qr_reissued": True, "reason": reason.strip()},
+        )
+        events.emit("registration.qr_reissued", payload={"registration_id": reg.pk}, actor=actor)
+    return fresh
+
+
+# ---------------------------------------------------------------- events and tasks
+
+
+@events.subscriber("application.approved", asynchronous=True)
+def on_application_approved(*, code: str, payload: dict[str, Any], log_id: int) -> None:
+    """Issue the registration when an application is approved; failure leaves it APPROVED."""
+    issue_for_application(payload["application_id"])
+
+
+def issue_for_application(application_id: Any, *, actor: Any = None) -> Registration | None:
+    try:
+        return issue_registration(application_id=application_id, actor=actor)
+    except Exception as exc:
+        logger.exception("issuance failed for application %s", application_id)
+        code = getattr(exc, "code", exc.__class__.__name__)
+        events.emit(
+            "issuance.failed",
+            payload={"application_id": application_id, "error": str(code)},
+            actor=actor,
+        )
+        return None
+
+
+@events.subscriber("registration.issued", asynchronous=True)
+def on_registration_issued(*, code: str, payload: dict[str, Any], log_id: int) -> None:
+    generate_documents(payload["registration_id"])
+
+
+def generate_documents(registration_id: Any) -> None:
+    """After commit: PDFs. A failure is logged and announced; the registration stays intact."""
+    reg = Registration.objects.select_related("op_zone", "vehicle").get(pk=registration_id)
+    try:
+        regenerate_documents(registration=reg)
+    except Exception as exc:
+        logger.exception("document generation failed for %s", reg.registration_no)
+        events.emit(
+            "issuance.documents_failed",
+            payload={"registration_id": registration_id, "error": str(getattr(exc, "code", exc))},
+        )
+
+
+@shared_task(name="workflow.issue_registration")
+def issue_registration_task(application_id: str) -> None:
+    """Retry entry point (idempotent: an already issued application returns its registration)."""
+    issue_for_application(application_id)

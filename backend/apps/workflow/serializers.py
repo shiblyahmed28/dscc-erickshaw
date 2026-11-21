@@ -114,6 +114,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     form_data = s.SerializerMethodField()
     documents = DocumentSerializer(many=True, read_only=True)
     vehicle_id = s.UUIDField(read_only=True)
+    registration_id = s.UUIDField(read_only=True)
     applicant_person_id = s.UUIDField(read_only=True)
     assisted_by_name = s.SerializerMethodField()
     can_edit = s.SerializerMethodField()
@@ -124,6 +125,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "form_data",
             "documents",
             "vehicle_id",
+            "registration_id",
             "applicant_person_id",
             "assisted_by_name",
             "can_edit",

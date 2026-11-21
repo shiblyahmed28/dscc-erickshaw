@@ -1,5 +1,5 @@
 """Vehicles: manufacturers, approved models, vehicles, photos, ownership, garage links and driver
-assignments (registration, QR and Blue Book arrive in P3.4).
+assignments, registrations, QR tokens and Blue Books (P3.4).
 
 Periods are ``daterange`` ``[start, end)`` with an open end for "current"; the exclusion constraints
 that keep them from overlapping are raw SQL in migrations 0002 (AGENTS.md §6).
@@ -17,10 +17,12 @@ from psycopg.types.range import Range
 from apps.core.models import BaseModel, MasterModel
 
 from .enums import (
+    LIVE_REGISTRATION_STATUSES,
     AcquiredBy,
     ManufacturerStatus,
     ModelStatus,
     PhotoView,
+    RegistrationStatus,
     Shift,
     VehicleStatus,
 )
@@ -175,3 +177,123 @@ class DriverAssignment(BaseModel):
     def is_active_on(self, on: date) -> bool:
         period: Any = self.period
         return bool(period.lower <= on and (period.upper is None or on < period.upper))
+
+
+class Registration(BaseModel):
+    """The legal registration / licence of a vehicle (Rule 4(4), Schedule III). Created only by the
+    issuance service; history is never deleted, status changes are logged."""
+
+    registration_no = models.CharField(max_length=30, unique=True)
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="registrations")
+    owner_person = models.ForeignKey(
+        "person.Person", on_delete=models.PROTECT, related_name="registrations"
+    )  # the owner at issue
+    op_zone = models.ForeignKey(
+        "geo.OpZone", on_delete=models.PROTECT, related_name="registrations"
+    )
+    # a plain id: fleet sits below workflow
+    application_id = models.UUIDField(null=True, blank=True, db_index=True)
+    area_code_bn = models.CharField(max_length=4)  # copy of the zone's code at issue
+    area_code_en = models.CharField(max_length=4)
+    plate_serial = models.PositiveIntegerField()
+    plate_no_bn = models.CharField(max_length=40, unique=True)
+    plate_no_en = models.CharField(max_length=40, unique=True)
+    first_registered_on = models.DateField()
+    valid_from = models.DateField()
+    valid_until = models.DateField()
+    economic_life_end = models.DateField()
+    status = models.CharField(
+        max_length=10, choices=RegistrationStatus.choices, default=RegistrationStatus.ACTIVE
+    )
+    status_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["area_code_bn", "plate_serial"], name="fleet_registration_plate_unique"
+            ),
+            models.UniqueConstraint(
+                fields=["vehicle"],
+                condition=Q(status__in=LIVE_REGISTRATION_STATUSES),
+                name="fleet_registration_one_live_per_vehicle",
+            ),
+            models.CheckConstraint(
+                condition=Q(valid_until__gt=models.F("valid_from")),
+                name="fleet_registration_valid_range",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.registration_no
+
+
+class RegistrationStatusHistory(BaseModel):
+    """Append-only log of every status change (including the first, ``from_status`` empty)."""
+
+    registration = models.ForeignKey(
+        Registration, on_delete=models.PROTECT, related_name="status_history"
+    )
+    from_status = models.CharField(max_length=10, blank=True)
+    to_status = models.CharField(max_length=10, choices=RegistrationStatus.choices)
+    reason = models.TextField(blank=True)
+    case_id = models.UUIDField(null=True, blank=True)
+    actor = models.ForeignKey("iam.User", null=True, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["at", "created_at"]
+
+
+class QrToken(BaseModel):
+    """The token printed as a QR code. The signature is Ed25519 over
+    ``token|registration_no|issued_at``; one non-revoked token per registration."""
+
+    registration = models.ForeignKey(
+        Registration, on_delete=models.PROTECT, related_name="qr_tokens"
+    )
+    token = models.CharField(max_length=32, unique=True)
+    signature = models.TextField()  # base64url
+    issued_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoke_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-issued_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registration"],
+                condition=Q(revoked_at__isnull=True),
+                name="fleet_qr_one_live_per_registration",
+            )
+        ]
+
+
+class BlueBook(BaseModel):
+    """What was printed in a Blue Book. ``snapshot`` keeps exactly those values; a re-issue adds a
+    new row and points the old one at it with ``superseded_by``."""
+
+    registration = models.ForeignKey(
+        Registration, on_delete=models.PROTECT, related_name="blue_books"
+    )
+    blue_book_no = models.CharField(max_length=30, unique=True)
+    garage = models.ForeignKey(
+        "geo.Garage", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    snapshot = models.JSONField()
+    issued_on = models.DateField()
+    file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    plate_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    plate_sheet_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    superseded_by = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="supersedes"
+    )
+
+    class Meta:
+        ordering = ["-issued_on", "-created_at"]

@@ -155,7 +155,32 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
     status = s.CharField()
     op_zone_code = s.CharField(source="op_zone.code", default=None)
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None)
-    registration = s.JSONField(default=None)  # filled by P3.4
+    registration = s.SerializerMethodField()
+
+    def get_registration(self, obj: Any) -> dict[str, Any] | None:
+        """The live registration with what the owner may show or download (own vehicles only)."""
+        from apps.compliance import eligibility
+        from apps.fleet import documents
+        from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+
+        reg = obj.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
+        if reg is None:
+            return None
+        book = reg.blue_books.filter(superseded_by__isnull=True).first()
+        return {
+            "registration_no": reg.registration_no,
+            "plate_no_bn": reg.plate_no_bn,
+            "plate_no_en": reg.plate_no_en,
+            "area_code_bn": reg.area_code_bn,
+            "area_code_en": reg.area_code_en,
+            "plate_serial": reg.plate_serial,
+            "status": reg.status,
+            "status_word": eligibility.public_status(reg),
+            "valid_until": reg.valid_until,
+            "qr_svg": documents.qr_data_uri(reg),
+            "has_blue_book": bool(book and book.file_id),
+            "has_plate": bool(book and book.plate_file_id),
+        }
 
 
 class CitizenUploadSerializer(s.Serializer[None]):

@@ -1,0 +1,8 @@
+<div class="plate" style="width:{{ width_mm }}mm;height:{{ height_mm }}mm;background:{{ colour }};color:#fff;font-family:'Noto Sans Bengali',sans-serif;font-weight:700;box-sizing:border-box;padding:{{ pad_mm }}mm;display:flex;align-items:center;overflow:hidden">
+  <div style="flex:1;text-align:center;line-height:1.1">
+    <div style="font-size:{{ f1_mm }}mm">{{ plate }}</div>
+    <div style="font-size:{{ f2_mm }}mm">{{ area_bn }}-{{ serial_bn }}</div>
+    <div style="font-size:{{ f3_mm }}mm">ই-রিক্সা</div>
+  </div>
+  {% if qr %}<div style="background:#fff;padding:{{ pad_mm }}mm;margin-left:{{ pad_mm }}mm;width:{{ qr_mm }}mm;height:{{ qr_mm }}mm;box-sizing:content-box"><img src="{{ qr }}" style="width:100%;height:100%" alt="QR"></div>{% endif %}
+</div>

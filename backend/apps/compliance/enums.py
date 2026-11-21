@@ -31,3 +31,11 @@ class CertStatus(models.TextChoices):
 
 # inspections linked to an application count for the approval gates
 APPLICATION_KINDS = (InspectionKind.INITIAL, InspectionKind.REINSPECTION)
+
+
+class CycleStatus(models.TextChoices):
+    UPCOMING = "UPCOMING", _("Upcoming")
+    OPEN = "OPEN", _("Open")
+    COMPLIANT = "COMPLIANT", _("Compliant")
+    OVERDUE = "OVERDUE", _("Overdue")
+    WAIVED = "WAIVED", _("Waived")

@@ -11,7 +11,10 @@ from typing import Any
 from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
+from apps.fleet import plates
 from apps.fleet import selectors as fleet_selectors
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+from apps.fleet.models import Registration
 from apps.person import selectors as person_selectors
 
 from . import selectors
@@ -62,7 +65,13 @@ def search(user: Any, term: str, *, by_nid: bool = False) -> dict[str, list[dict
             persons = [_person(p) for p in person_selectors.search_persons(q=term)[:GROUP_SIZE]]
 
     if not by_nid and _can(user, "page.vehicles"):
-        qs = fleet_selectors.vehicle_search(fleet_selectors.scope_vehicles(user), q=term)
+        scoped = fleet_selectors.scope_vehicles(user)
+        qs = fleet_selectors.vehicle_search(scoped, q=term)
+        by_plate = fleet_selectors.registration_search(
+            Registration.objects.filter(vehicle__in=scoped), term
+        )
+        if plates.looks_like_plate(term) or term.upper().startswith("DSCC-ER"):
+            qs = scoped.filter(pk__in=by_plate.values("vehicle_id"))  # a plate is not a chassis
         vehicles = [
             {
                 "id": str(v.pk),
@@ -74,6 +83,16 @@ def search(user: Any, term: str, *, by_nid: bool = False) -> dict[str, list[dict
             }
             for v in qs.select_related("op_zone")[:GROUP_SIZE]
         ]
+        plate_of = {
+            str(r.vehicle_id): r
+            for r in Registration.objects.filter(
+                vehicle_id__in=[v["id"] for v in vehicles], status__in=LIVE_REGISTRATION_STATUSES
+            )
+        }
+        for row in vehicles:
+            reg = plate_of.get(row["id"])
+            row["plate_no_bn"] = reg.plate_no_bn if reg else None
+            row["plate_no_en"] = reg.plate_no_en if reg else None
 
     if not by_nid and _can(user, "page.applications"):
         app_qs = selectors.application_search(selectors.scope_applications(user), q=term)

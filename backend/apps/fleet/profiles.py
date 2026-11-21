@@ -33,6 +33,28 @@ def register_applications_provider(provider: ApplicationsProvider) -> None:
         _applications_providers.append(provider)
 
 
+# registered by the compliance app: vehicle -> {registration, fitness, eligibility} (fleet sits
+# below compliance and cannot import it)
+VehicleBlocks = Callable[[Vehicle], dict[str, Any]]
+_vehicle_blocks_providers: list[VehicleBlocks] = []
+
+
+def register_vehicle_blocks_provider(provider: VehicleBlocks) -> None:
+    if provider not in _vehicle_blocks_providers:
+        _vehicle_blocks_providers.append(provider)
+
+
+def _vehicle_blocks(vehicle: Vehicle) -> dict[str, Any]:
+    blocks: dict[str, Any] = {
+        "registration": None,
+        "fitness": None,
+        "eligibility": {"status": "NOT_REGISTERED", "reasons": []},
+    }
+    for provider in _vehicle_blocks_providers:
+        blocks.update(provider(vehicle))
+    return blocks
+
+
 def applications_for(user: Any, **subject: Any) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for provider in _applications_providers:
@@ -171,17 +193,17 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
         }
         for p in vehicle.photos.filter(is_current=True)
     ]
+    blocks = _vehicle_blocks(vehicle)
     return {
         "vehicle": detail,
-        "registration": None,  # P3.4
-        "fitness": None,  # P3.3
+        **{k: v for k, v in blocks.items() if k != "eligibility"},
         "dues": None,  # P4
         "owner": owner,
         "garage": _garage_block(link, owner_person.pk if owner_person else None) if link else None,
         "drivers": drivers,
         "photos": photos,
         "applications": applications_for(user, vehicle=vehicle),
-        "eligibility": {"status": "NOT_REGISTERED", "reasons": []},
+        "eligibility": blocks["eligibility"],
     }
 
 

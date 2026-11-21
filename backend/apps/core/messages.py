@@ -566,6 +566,26 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সর্বনিম্ন অনুমোদনকারীর সংখ্যা ১ থেকে ভূমিকাধারীর সংখ্যা ({holders}) এর মধ্যে হতে হবে।",
         "The minimum number of approvers must be from 1 to the number of role holders ({holders}).",
     ),
+    "ISSUANCE_NO_ZONE": (
+        "আবেদন বা যানবাহনের কোনো অপারেটিং অঞ্চল নেই।",
+        "The application and the vehicle have no operating zone.",
+    ),
+    "ISSUANCE_NOT_APPROVED": (
+        "শুধু অনুমোদিত আবেদনের নিবন্ধন ইস্যু করা যায়।",
+        "Only an approved application can be issued a registration.",
+    ),
+    "ISSUANCE_ALREADY_REGISTERED": (
+        "এই যানবাহনের একটি সক্রিয় নিবন্ধন আগেই আছে।",
+        "This vehicle already has a live registration.",
+    ),
+    "ISSUANCE_NO_OWNER": (
+        "যানবাহনের বর্তমান মালিক পাওয়া যায়নি।",
+        "The vehicle has no current owner.",
+    ),
+    "ISSUANCE_NO_BLUE_BOOK": (
+        "ব্লু-বুকের রেকর্ড নেই।",
+        "The registration has no Blue Book record.",
+    ),
     "COUNTERSIGN_NOT_ALLOWED": (
         "প্রতিস্বাক্ষর বা বাতিলের অনুমতি আপনার নেই।",
         "You may not countersign, refuse or revoke fitness certificates.",

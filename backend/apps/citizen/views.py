@@ -334,6 +334,40 @@ class VehicleListView(_CitizenView):
         return Response(serializers.CitizenVehicleSerializer(rows, many=True).data)
 
 
+class VehicleDocumentView(_CitizenView):
+    """The owner's own Blue Book or plate (``kind`` is ``blue-book`` or ``plate``): a 5-minute link,
+    only for a vehicle the citizen currently owns (anything else is a 404), audited as EXPORT."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str, kind: str) -> Response:
+        from apps.core import audit
+        from apps.core.enums import AuditAction
+        from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+
+        if kind not in ("blue-book", "plate"):
+            raise NotFound()
+        vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
+        reg = (
+            vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
+            if vehicle
+            else None
+        )
+        book = reg.blue_books.filter(superseded_by__isnull=True).first() if reg else None
+        file = (book.file if kind == "blue-book" else book.plate_file) if book else None
+        if reg is None or file is None:
+            raise NotFound()
+        url, expires = storage.presign_get(file.object_key, file.original_name)
+        audit.record(
+            actor=_user(request),
+            action=AuditAction.EXPORT,
+            entity="fleet.registration",
+            entity_id=reg.pk,
+            after={"document": kind, "registration_no": reg.registration_no},
+            request=request,
+        )
+        return Response({"url": url, "expires_at": expires.isoformat(), "kind": kind})
+
+
 class ApprovedGaragesView(_CitizenView):
     """Approved garages to pick from (a citizen can also propose their own in the wizard)."""
 

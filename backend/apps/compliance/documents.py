@@ -62,9 +62,24 @@ def vehicle_description(inspection: Inspection) -> str:
     return " · ".join(p for p in parts if p)
 
 
+def _registration_parts(cert: FitnessCertificate) -> tuple[str, str]:
+    """The vehicle's live registration number and its QR (empty before the registration exists)."""
+    from apps.fleet.documents import qr_data_uri
+    from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+    from apps.fleet.models import Registration
+
+    reg = Registration.objects.filter(
+        vehicle_id=cert.vehicle_id, status__in=LIVE_REGISTRATION_STATUSES
+    ).first()
+    if reg is None:
+        return "", ""
+    return reg.registration_no, qr_data_uri(reg)
+
+
 def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
     """(Re)render the certificate. While pending it carries a "not valid yet" banner."""
     insp = cert.inspection
+    registration_no, qr_svg = _registration_parts(cert)
     results = insp.results.select_related("item").filter(passed=True).order_by("item__sort_order")
     context = {
         "cert_no": cert.cert_no,
@@ -73,7 +88,8 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
         "issued_on_bn": date_bn(cert.issued_on),
         "valid_until_en": date_en(cert.valid_until),
         "valid_until_bn": date_bn(cert.valid_until),
-        "registration_no": "",  # filled by the registration (P3.4), which regenerates the PDF
+        "registration_no": registration_no,
+        "qr_svg": qr_svg,
         "chassis_no": cert.vehicle.chassis_no,
         "inspection_no": insp.inspection_no,
         "inspected_on_en": date_en(timezone.localtime(insp.inspected_at).date()),
