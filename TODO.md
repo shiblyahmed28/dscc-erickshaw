@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.5 — Limits, rejection & appeals (P3.4 done on `master`). P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.5 — Limits, rejection & appeals (Message 1 plan approved; next: Message 2 Build). P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -455,6 +455,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
 | 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
+| 2026-11-21 | P3.5 | 1 Plan | Plan approved (decisions: new types started from the registration by counter and citizen with one short form each; appeals need strictly higher rank and `appeal.decide` is also granted to `admin`; limit/quota as gates on the final step + re-check under person/zone locks at issuance; counting now includes live registrations); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.4 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, API, SECURITY, ADR-030, README), tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.4 | 3 Verify | migrations reversible, lint clean, frontend 368, backend 858 + 2 test-isolation fixes (geo registry restore; Celery flag race in the threaded test), suite time cut by switching auto-issuance off in tests; Done-when 1–7 shown, plate/sheet/Blue Book/certificate viewed (sheet fixed to one page); E5+E7 green. Uncommitted; next: Message 4 |
 | 2026-11-21 | P3.4 | 2 Build | Built on master, not committed: fleet models (registration, status history, QR token, Blue Book) + compliance `AnnualCycle` (migrations fleet/0004, compliance/0002-0003), `fleet/{plates,qr,bluebook,documents}.py`, `compliance/eligibility.py` + public verify, `workflow/issuance.py` (atomic issue, PDFs after commit, regenerate, reissue QR, subscribers), registrations API, retry-issuance, citizen vehicle docs, plate search, profile blocks (registration/fitness/eligibility now filled), UI (panel, card, list, citizen cards), E5+E7 green, `segno` added (backend image rebuilt). Gaps: driver-card QR not done. Next: Message 3 Verify on "go" |
