@@ -30,7 +30,15 @@ from apps.iam.models import User
 from apps.iam.selectors import effective_access
 from apps.person import services as person_services
 
-from . import approval_selectors, approval_serializers, approvals, selectors, serializers, services
+from . import (
+    appeal_serializers,
+    approval_selectors,
+    approval_serializers,
+    approvals,
+    selectors,
+    serializers,
+    services,
+)
 from .enums import OPEN_STATES, ApplicationState
 from .models import Application
 
@@ -144,6 +152,9 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "resubmit": CREATE,
         "add_document": CREATE,
         "retry_issuance": "registration.issue_documents",
+        "rejection_letter": DETAIL,
+        "file_appeal": CREATE,
+        "regenerate_rejection_letter": "registration.reject",
     }
 
     def get_serializer_class(self) -> Any:
@@ -175,6 +186,61 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                 date_to=p.get("date_to", ""),
             )
         return qs.distinct()
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="rejection-letter", pagination_class=None)
+    def rejection_letter(self, request: Request, pk: str) -> Response:
+        """A 5-minute link to the rejection letter PDF (also for printing at the counter)."""
+        from apps.core import storage
+
+        app = self.get_object()
+        file = app.rejection_letter_file
+        if file is None:
+            raise BusinessRuleError(
+                "FILE_NOT_FOUND",
+                "প্রত্যাখ্যানের নোটিশ এখনও তৈরি হয়নি।",
+                "The rejection letter has not been made yet.",
+                status=404,
+            )
+        url, expires = storage.presign_get(file.object_key, file.original_name)
+        return Response({"url": url, "expires_at": expires.isoformat()})
+
+    @extend_schema(
+        request=appeal_serializers.FileAppealSerializer,
+        responses={201: appeal_serializers.AppealSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="appeal")
+    def file_appeal(self, request: Request, pk: str) -> Response:
+        """Counter staff file an appeal on behalf of the rejected applicant."""
+        from . import appeals
+
+        body = appeal_serializers.FileAppealSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        appeal = appeals.file_appeal(
+            actor=_user(request),
+            application=self.get_object(),
+            grounds=body.validated_data["grounds"],
+            file_ids=body.validated_data["file_ids"],
+            request=request,
+        )
+        return Response(
+            appeal_serializers.AppealSerializer(appeal, context={"request": request}).data,
+            status=201,
+        )
+
+    @extend_schema(request=None, responses=serializers.ApplicationDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="regenerate-rejection-letter")
+    def regenerate_rejection_letter(self, request: Request, pk: str) -> Response:
+        from . import rejection
+
+        app = self.get_object()
+        if app.state not in ("REJECTED", "APPEALED"):
+            raise BusinessRuleError.from_code("LETTER_NOT_REJECTED")
+        rejection.generate_rejection_letter(app.pk, actor=_user(request))
+        fresh = selectors.application_queryset().get(pk=app.pk)
+        return Response(
+            serializers.ApplicationDetailSerializer(fresh, context={"request": request}).data
+        )
 
     @extend_schema(request=None, responses=serializers.ApplicationDetailSerializer)
     @action(detail=True, methods=["post"], url_path="retry-issuance")

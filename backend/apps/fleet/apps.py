@@ -10,10 +10,13 @@ class FleetConfig(AppConfig):
     def ready(self) -> None:
         from apps.geo import services as geo_services
 
-        from . import timeline
+        from . import selectors, timeline
         from .models import Registration
 
         timeline.register()
+        from apps.person import selectors as person_selectors
+
+        person_selectors.register_registration_counter(selectors.registrations_of_owner)
         # once a registration uses a zone's area code the code can no longer change (P1.3 hook)
         geo_services.register_area_code_check(
             lambda zone: Registration.objects.filter(op_zone=zone).exists()

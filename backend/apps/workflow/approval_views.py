@@ -140,6 +140,7 @@ class ApprovalTaskViewSet(
             actor=_user(request),
             task=obj,
             comment=body.validated_data["comment"],
+            limit_acknowledged=body.validated_data["limit_acknowledged"],
             request=request,
         )
         return self._out(request, task)

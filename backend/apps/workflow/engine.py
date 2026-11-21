@@ -113,6 +113,8 @@ def can_act(user: User, task: ApprovalTask) -> bool:
     """May ``user`` decide this task: the named person, or a holder of the step role in the zone."""
     if not _active_staff(user) or not holds_act(user):
         return False
+    if task.excluded_user_id == user.pk:  # e.g. the approver whose rejection was overturned
+        return False
     if task.assignee_user_id is not None:
         return bool(task.assignee_user_id == user.pk)
     zone = task.application.op_zone
@@ -174,12 +176,14 @@ def new_task(
     actor: Any,
     user: User | None = None,
     due_on: date | None = None,
+    excluded_user: User | None = None,
 ) -> ApprovalTask:
     today = timezone.localdate()
     task = ApprovalTask(
         application=app,
         step=step,
         assignee_user=user,
+        excluded_user=excluded_user,
         assignee_role=None if user else step.role,
         activated_on=today,
         due_on=due_on or sla.due_on_for(today, step.sla_working_days),

@@ -21,6 +21,7 @@ class RequiredDocument:
 
 
 NID_COPY = RequiredDocument("nid_copy", DocType.NID_COPY)
+NEW_OWNER_NID_COPY = RequiredDocument("nid_copy", DocType.NID_COPY, required=False)
 PHOTO = RequiredDocument("photo", DocType.PHOTO, count=2)
 FEE_RECEIPT = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, needs_file=False)
 SIGNED_FORM = RequiredDocument("signed_form", DocType.OTHER, subtype="SIGNED_FORM")
@@ -28,11 +29,20 @@ FITNESS = RequiredDocument("fitness_cert", DocType.FITNESS_CERT, required=False)
 BUET = RequiredDocument("buet_clearance", DocType.BUET_CLEARANCE, required=False)
 INSURANCE = RequiredDocument("insurance", DocType.INSURANCE, required=False)
 
+# requests made from an existing registration (P3.5); fees are not billed yet (P4)
+CONSENT = RequiredDocument("ownership_consent", DocType.OWNERSHIP_PROOF, subtype="SIGNED_CONSENT")
+GD_COPY = RequiredDocument("gd_copy", DocType.OTHER, subtype="GD_COPY", required=False)
+REQUEST_FEE = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, required=False, needs_file=False)
+
 _COMMON = (NID_COPY, PHOTO, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
 
 REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
     ApplicationType.NEW: _COMMON,
     ApplicationType.REGULARISE: _COMMON,
+    ApplicationType.TRANSFER: (CONSENT, NEW_OWNER_NID_COPY, REQUEST_FEE),
+    ApplicationType.DUPLICATE_PLATE: (GD_COPY, REQUEST_FEE),
+    ApplicationType.DUPLICATE_BLUE_BOOK: (GD_COPY, REQUEST_FEE),
+    ApplicationType.CANCEL: (),
 }
 
 

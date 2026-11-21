@@ -35,6 +35,9 @@ class ApplicationState(models.TextChoices):
 
 # states in which an application counts towards a person's limit and a zone's quota (§6)
 OPEN_STATES = (ApplicationState.SUBMITTED, ApplicationState.IN_REVIEW, ApplicationState.APPROVED)
+# states of an application that still counts against the applicant's NID limit (RETURNED is waiting
+# for the applicant, it is not dead)
+LIMIT_COUNTING_STATES = (*OPEN_STATES, ApplicationState.RETURNED)
 
 
 class Decision(models.TextChoices):
@@ -71,6 +74,7 @@ class EventType(models.TextChoices):
     REJECTED = "REJECTED", _("Rejected")
     ISSUED = "ISSUED", _("Issued")
     APPEALED = "APPEALED", _("Appealed")
+    APPEAL_DECIDED = "APPEAL_DECIDED", _("Appeal decided")
     WITHDRAWN = "WITHDRAWN", _("Withdrawn")
     COMMENT = "COMMENT", _("Comment")
 
@@ -87,6 +91,7 @@ class Flag(models.TextChoices):
     QUOTA_FULL = "QUOTA_FULL", _("Zone quota reached")
     MISSING_FITNESS = "MISSING_FITNESS", _("No fitness certificate yet")
     CITIZEN_LINK_UNVERIFIED = "CITIZEN_LINK_UNVERIFIED", _("Citizen link not verified")
+    FEE_PENDING_DSCC = "FEE_PENDING_DSCC", _("Fee not decided by DSCC yet")
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)
@@ -122,3 +127,13 @@ class SlaState(models.TextChoices):
     GREEN = "GREEN", _("On time")
     AMBER = "AMBER", _("Due soon")
     RED = "RED", _("Overdue")
+
+
+class AppealSubject(models.TextChoices):
+    APPLICATION = "APPLICATION", _("Application")
+    CASE = "CASE", _("Enforcement case")  # P6.2
+
+
+class AppealDecision(models.TextChoices):
+    UPHELD = "UPHELD", _("Rejection upheld")
+    OVERTURNED = "OVERTURNED", _("Rejection overturned")

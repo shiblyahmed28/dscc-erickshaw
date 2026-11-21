@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}</style></head>
+<body>
+<div class="head">
+  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন · Dhaka South City Corporation</div>
+  <h1>আবেদন প্রত্যাখ্যানের নোটিশ · Notice of Rejection</h1>
+  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৬) / S.R.O. 384-Law/2026, Rule 4(6)</div>
+</div>
+<table class="kv">
+  <tr><td class="k">আবেদন নম্বর / Application No.</td><td>{{ application_no }}</td><td class="k">সিদ্ধান্তের তারিখ / Decision date</td><td>{{ decided.bn }} · {{ decided.en }}</td></tr>
+  <tr><td class="k">আবেদনকারী / Applicant</td><td>{{ applicant_bn }}{% if applicant_en %} · {{ applicant_en }}{% endif %}</td><td class="k">চেসিস / Chassis No.</td><td>{{ chassis_no|default:"—" }}</td></tr>
+</table>
+<h2>আপনার আবেদন প্রত্যাখ্যান করা হয়েছে / Your application has been rejected</h2>
+<h2>কারণ / Reason</h2>
+<table class="kv">
+  <tr><td class="k">বাংলা</td><td>{{ reason_bn }}</td></tr>
+  <tr><td class="k">English</td><td>{{ reason_en }}</td></tr>
+</table>
+<div class="banner" style="border-color:#0b6b4f;background:#eef7f2;color:#12211b">
+  আপিলের অধিকার: এই সিদ্ধান্তের বিরুদ্ধে {{ window_bn }} কার্যদিবসের মধ্যে, অর্থাৎ <b>{{ deadline.bn }}</b> তারিখের মধ্যে, উচ্চতর কর্তৃপক্ষের কাছে আপিল করা যাবে। আপিলের সিদ্ধান্ত চূড়ান্ত।<br>
+  Right of appeal: you may appeal to a higher authority within {{ window }} working days, that is by <b>{{ deadline.en }}</b>. The decision on appeal is final.
+</div>
+<p class="muted">আপিল করতে ডিএসসিসির নাগরিক পোর্টালে এই আবেদনের পাতায় যান বা কাউন্টারে যোগাযোগ করুন। / To appeal, open this application in the DSCC citizen portal or visit the counter.</p>
+<div class="foot">{{ application_no }}</div>
+</body>
+</html>

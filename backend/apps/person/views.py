@@ -58,6 +58,7 @@ class _PersonListMixin(viewsets.GenericViewSet):
             is_driver=self.fixed.get("is_driver", _flag(q.get("is_driver"))),
             verify_status=q.get("verify_status", ""),
             ward=q.get("ward", ""),
+            over_limit=_flag(q.get("over_limit")),
         )
 
 

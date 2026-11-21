@@ -6,7 +6,7 @@ from rest_framework import serializers as s
 
 from apps.core.permissions import user_has_permission
 
-from . import approvals, engine, fitness
+from . import approvals, engine, fitness, limits
 from .enums import OPEN_TASK_STATUSES, ApplicationType, StepMode
 from .models import (
     ApprovalPolicy,
@@ -154,6 +154,7 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
     can_escalate = s.SerializerMethodField()
     can_reassign = s.SerializerMethodField()
     fitness = s.SerializerMethodField()
+    limits = s.SerializerMethodField()
 
     class Meta(ApprovalTaskSerializer.Meta):
         fields = [
@@ -164,8 +165,40 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
             "can_escalate",
             "can_reassign",
             "fitness",
+            "limits",
         ]
         read_only_fields = fields
+
+    def get_limits(self, obj: ApprovalTask) -> Any:
+        """Per-NID limit and zone quota as the approver sees them on a NEW/REGULARISE task."""
+        app = obj.application
+        if app.type not in (ApplicationType.NEW, ApplicationType.REGULARISE):
+            return None
+        person = app.applicant_person
+        nid = (
+            limits.check_nid(person, exclude_application=app)
+            if person is not None and person.has_nid
+            else None
+        )
+        quota = limits.check_quota(app.op_zone, exclude_application=app) if app.op_zone else None
+        return {
+            "nid": (
+                {
+                    "count": nid.count,
+                    "limit": nid.limit,
+                    "mode": nid.mode,
+                    "exceeds": nid.exceeds,
+                    "breakdown": nid.breakdown,
+                    "ack_required": bool(obj.step.is_final and nid.warns),
+                }
+                if nid
+                else None
+            ),
+            "quota": (
+                {"used": quota.used, "quota": quota.quota, "full": quota.full} if quota else None
+            ),
+            "acknowledged": obj.limit_warning_acknowledged,
+        }
 
     def get_fitness(self, obj: ApprovalTask) -> Any:
         """Inspection and certificate of this application (Inspector and Traffic steps)."""
@@ -195,6 +228,8 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
 
 class CommentSerializer(s.Serializer[None]):
     comment = s.CharField(required=False, allow_blank=True, max_length=1000, default="")
+    # the final approver confirms they reviewed the per-NID limit warning (BUSINESS_RULES §6)
+    limit_acknowledged = s.BooleanField(required=False, default=False)
 
 
 class RejectSerializer(s.Serializer[None]):

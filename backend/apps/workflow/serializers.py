@@ -2,6 +2,7 @@
 applications also mask mobile numbers unless the viewer holds ``person.view_mobile``."""
 
 import copy
+from datetime import date
 from typing import Any
 
 from rest_framework import serializers as s
@@ -9,6 +10,7 @@ from rest_framework import serializers as s
 from apps.core import pii
 from apps.core.permissions import user_has_permission
 
+from . import letters
 from .enums import ApplicationType
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
@@ -115,6 +117,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     documents = DocumentSerializer(many=True, read_only=True)
     vehicle_id = s.UUIDField(read_only=True)
     registration_id = s.UUIDField(read_only=True)
+    appeal_deadline = s.SerializerMethodField()
     applicant_person_id = s.UUIDField(read_only=True)
     assisted_by_name = s.SerializerMethodField()
     can_edit = s.SerializerMethodField()
@@ -126,11 +129,18 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "documents",
             "vehicle_id",
             "registration_id",
+            "rejection_notice_due_on",
+            "rejection_letter_issued_at",
+            "appeal_deadline",
             "applicant_person_id",
             "assisted_by_name",
             "can_edit",
         ]
         read_only_fields = fields
+
+    def get_appeal_deadline(self, obj: Application) -> date | None:
+        """Last day to appeal a rejection (None when the application was not rejected)."""
+        return letters.appeal_deadline(obj) if obj.state in ("REJECTED", "APPEALED") else None
 
     def _user(self) -> Any:
         request = self.context.get("request")

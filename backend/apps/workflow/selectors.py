@@ -9,7 +9,7 @@ from django.db.models import Q, QuerySet
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
-from .enums import OPEN_STATES, ApplicationState
+from .enums import LIMIT_COUNTING_STATES, ApplicationState
 from .models import Application
 
 PAGE_PERMISSION = "page.applications"
@@ -42,7 +42,9 @@ def my_drafts(user: Any) -> QuerySet[Application]:
 
 def open_applications_of(person: Any) -> int:
     """Applications of this person that count against the per-NID limit."""
-    return Application.objects.filter(applicant_person=person, state__in=OPEN_STATES).count()
+    return Application.objects.filter(
+        applicant_person=person, state__in=LIMIT_COUNTING_STATES
+    ).count()
 
 
 def application_search(

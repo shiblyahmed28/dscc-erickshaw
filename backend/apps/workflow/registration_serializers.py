@@ -109,3 +109,16 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
 
 class ReasonSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=300)
+
+
+class RequestSerializer(s.Serializer[None]):
+    """A TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL request from a registration."""
+
+    type = s.ChoiceField(choices=["TRANSFER", "DUPLICATE_PLATE", "DUPLICATE_BLUE_BOOK", "CANCEL"])
+    reason = s.CharField(required=False, allow_blank=True, max_length=500)
+    gd_number = s.CharField(required=False, allow_blank=True, max_length=60)
+    fee_receipt_no = s.CharField(required=False, allow_blank=True, max_length=60)
+    new_owner_id = s.UUIDField(required=False)
+    new_owner_nid = s.CharField(required=False, allow_blank=True, max_length=20)
+    consent_file_id = s.UUIDField(required=False)
+    nid_copy_file_id = s.UUIDField(required=False)

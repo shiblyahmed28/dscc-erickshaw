@@ -32,6 +32,7 @@ from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
 
+from . import limits
 from .enums import OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
 from .required_documents import documents_for
@@ -259,11 +260,23 @@ def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
         if not person.has_nid:
             result.warnings.append(warning(Flag.NID_MISSING))  # the per-NID limit cannot be checked
         else:
-            count = person_selectors.nid_registration_count(person)
-            limit = rules.nid_limit(today).limit
-            if count + 1 > limit:
-                result.warnings.append(warning(Flag.OVER_NID_LIMIT, count=count, limit=limit))
-                block["nid_count"] = count
+            check = limits.check_nid(person, exclude_application=app)
+            if check.exceeds:
+                block["nid_count"] = check.count
+                block["nid_breakdown"] = check.breakdown
+                if check.mode == "BLOCK":  # the rule says refuse: the step is invalid (red)
+                    result.errors.append(
+                        issue(
+                            "NID_LIMIT_EXCEEDED",
+                            "person",
+                            count=check.count,
+                            limit=check.limit,
+                        )
+                    )
+                else:
+                    result.warnings.append(
+                        warning(Flag.OVER_NID_LIMIT, count=check.count, limit=check.limit)
+                    )
             if person.nid_verify_status == "UNVERIFIED":
                 result.warnings.append(warning(Flag.NID_UNVERIFIED))
     elif block.get("mode") == "new":

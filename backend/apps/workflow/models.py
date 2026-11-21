@@ -15,6 +15,8 @@ from django.utils import timezone
 from apps.core.models import BaseModel
 
 from .enums import (
+    AppealDecision,
+    AppealSubject,
     ApplicationState,
     ApplicationType,
     Channel,
@@ -243,7 +245,12 @@ class ApprovalTask(BaseModel):
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     comment = models.TextField(blank=True)
-    limit_warning_acknowledged = models.BooleanField(default=False)  # used by P3.5
+    limit_warning_acknowledged = models.BooleanField(default=False)
+    # after an overturned appeal the final step reopens for someone other than the approver who
+    # rejected
+    excluded_user = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
 
     class Meta:
         ordering = ["due_on", "created_at"]
@@ -283,3 +290,45 @@ class Clarification(BaseModel):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class Appeal(BaseModel):
+    """An appeal against a rejection (Rule 4(7)), decided once by a higher authority."""
+
+    appeal_no = models.CharField(max_length=30, unique=True)
+    subject_type = models.CharField(
+        max_length=12, choices=AppealSubject.choices, default=AppealSubject.APPLICATION
+    )
+    subject_id = models.UUIDField()
+    # for an application appeal the application itself (one appeal per application)
+    application = models.OneToOneField(
+        Application, null=True, blank=True, on_delete=models.PROTECT, related_name="appeal"
+    )
+    filed_by_person = models.ForeignKey(
+        "person.Person", null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    filed_by_user = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )  # the counter officer who filed it for the applicant
+    rejected_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )  # whose rank the decider must exceed
+    filed_on = models.DateField()
+    deadline_on = models.DateField()
+    grounds = models.TextField()
+    file_ids = models.JSONField(default=list, blank=True)
+    decision = models.CharField(max_length=10, choices=AppealDecision.choices, blank=True)
+    decided_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+    letter_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.appeal_no

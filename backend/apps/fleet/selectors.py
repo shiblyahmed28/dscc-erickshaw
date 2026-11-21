@@ -12,6 +12,7 @@ from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
 from . import plates
+from .enums import LIVE_REGISTRATION_STATUSES
 from .models import (
     DriverAssignment,
     Registration,
@@ -153,3 +154,18 @@ def registration_search(qs: QuerySet[Registration], term: str) -> QuerySet[Regis
     from .services import normalise_serial
 
     return qs.filter(vehicle__chassis_no__contains=normalise_serial(text))
+
+
+def registrations_of_owner(person: Any, on: date | None = None) -> int:
+    """Live (ACTIVE or SUSPENDED) registrations of vehicles this person owns on ``on``; counted
+    against the per-NID limit (docs/BUSINESS_RULES.md §6)."""
+    owned = VehicleOwnership.objects.filter(person=person, period__contains=on or _today()).values(
+        "vehicle"
+    )
+    return Registration.objects.filter(
+        vehicle__in=owned, status__in=LIVE_REGISTRATION_STATUSES
+    ).count()
+
+
+def live_registrations_in_zone(zone: Any) -> int:
+    return Registration.objects.filter(op_zone=zone, status__in=LIVE_REGISTRATION_STATUSES).count()

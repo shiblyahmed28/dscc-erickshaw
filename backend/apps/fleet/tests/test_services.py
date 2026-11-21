@@ -262,10 +262,37 @@ def test_photo_replacement_keeps_history_and_requires_a_vehicle_photo_file(actor
         services.set_vehicle_photo(actor=actor, vehicle=v, view="TOP", file_id=photo_file().pk)
 
 
-def test_transfer_is_a_stub():
-    with pytest.raises(BusinessRuleError) as e:
-        services.transfer_ownership()
-    assert e.value.code == "OWNERSHIP_TRANSFER_NOT_AVAILABLE"
+def test_transfer_closes_the_old_period_opens_the_new_and_keeps_both_as_history(
+    actor, owner, model4
+):
+    v = vehicle(actor, owner, model_id=model4.pk)
+    buyer = make_person(actor, name_en="BUYER")
+    tomorrow = timezone.localdate() + timedelta(days=1)
+    fresh = services.transfer_ownership(
+        actor=actor, vehicle=v, new_owner_id=buyer.pk, application_id=None, on=tomorrow
+    )
+    assert fresh.acquired_by == "TRANSFER" and fresh.person == buyer
+    rows = list(VehicleOwnership.objects.filter(vehicle=v).order_by("created_at"))
+    assert [r.person_id for r in rows] == [owner.pk, buyer.pk]
+    assert rows[0].period.upper == tomorrow and rows[1].period.upper is None
+    assert selectors.current_owner(v, tomorrow).person == buyer
+    assert selectors.current_owner(v, timezone.localdate()).person == owner  # the past stays true
+    with pytest.raises(BusinessRuleError) as same:
+        services.transfer_ownership(actor=actor, vehicle=v, new_owner_id=buyer.pk, on=tomorrow)
+    assert same.value.code == "OWNERSHIP_SAME_OWNER"
+
+
+def test_end_assignments_ends_only_the_chosen_driver_when_asked(actor, owner, model4):
+    v = vehicle(actor, owner, model_id=model4.pk)
+    d1, d2 = make_driver(actor), make_driver(actor)
+    services.assign_driver(actor=actor, vehicle=v, driver_person_id=d1.pk, shift=Shift.DAY)
+    services.assign_driver(actor=actor, vehicle=v, driver_person_id=d2.pk, shift=Shift.NIGHT)
+    assert (
+        services.end_assignments(actor=actor, vehicle=v, reason="sold", only_driver_id=d1.pk) == 1
+    )
+    assert [a.driver_person_id for a in selectors.current_drivers(v)] == [d2.pk]
+    assert services.end_assignments(actor=actor, vehicle=v, reason="sold") == 1
+    assert selectors.current_drivers(v) == []
 
 
 # ---------------------------------------------------------------- garage links

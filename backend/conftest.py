@@ -20,11 +20,13 @@ def _no_automatic_issuance(request):
         yield
         return
     from apps.core import events
-    from apps.workflow import issuance
+    from apps.workflow import issuance, rejection
 
     events.unregister("application.approved", issuance.on_application_approved)
+    events.unregister("application.rejected", rejection.on_application_rejected)
     yield
     events.subscriber("application.approved", asynchronous=True)(issuance.on_application_approved)
+    events.subscriber("application.rejected", asynchronous=True)(rejection.on_application_rejected)
 
 
 @pytest.fixture

@@ -44,9 +44,20 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="citizen-defect-notice",
     ),
     path(
+        "vehicles/<str:pk>/requests/",
+        views.VehicleRequestView.as_view(),
+        name="citizen-vehicle-request",
+    ),
+    path(
         "vehicles/<str:pk>/<str:kind>/",
         views.VehicleDocumentView.as_view(),
         name="citizen-vehicle-document",
+    ),
+    path("applications/<str:pk>/appeal/", views.AppealView.as_view(), name="citizen-appeal"),
+    path(
+        "applications/<str:pk>/letters/<slug:kind>/",
+        views.CitizenLetterView.as_view(),
+        name="citizen-letter",
     ),
     path("vehicles/", views.VehicleListView.as_view(), name="citizen-vehicles"),
     path("garages/approved/", views.ApprovedGaragesView.as_view(), name="citizen-garages"),

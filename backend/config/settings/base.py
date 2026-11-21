@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 from ._email import email_settings
 
@@ -109,6 +110,11 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
+    # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
+    "workflow-nid-limit-scan": {
+        "task": "workflow.nid_limit_scan",
+        "schedule": crontab(hour=2, minute=0),
+    },
 }
 
 # --- i18n / time ---

@@ -29,7 +29,9 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
 from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatusHistory
 from apps.geo.models import OpZone
+from apps.person.models import Person
 
+from . import limits
 from .enums import ApplicationState, ApplicationType, EventType
 from .models import Application
 from .services import record_event
@@ -38,14 +40,35 @@ logger = logging.getLogger(__name__)
 ISSUING_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
 
 
-def _lock_vehicle_and_zone(app: Application) -> tuple[Any, OpZone]:
+def _lock_and_check(app: Application) -> tuple[Any, OpZone]:
+    """Lock the rows in the fixed order **person → zone → vehicle**, then re-check the per-NID limit
+    and the zone quota on what is really registered (``registered_only``): of two parallel
+    issuances that would both exceed a limit, the second waits on the lock, sees the first
+    registration and is refused (BLOCK mode / quota). Raises before anything is written."""
     from apps.fleet.models import Vehicle
 
-    vehicle = Vehicle.objects.select_for_update().get(pk=str(app.vehicle_id))
-    zone_id = app.op_zone_id or vehicle.op_zone_id
+    person = None
+    if app.applicant_person_id:
+        person = Person.objects.select_for_update().get(pk=app.applicant_person_id)
+    vehicle_zone = Vehicle.objects.only("op_zone_id").get(pk=str(app.vehicle_id)).op_zone_id
+    zone_id = app.op_zone_id or vehicle_zone
     if zone_id is None:
         raise BusinessRuleError.from_code("ISSUANCE_NO_ZONE")
-    return vehicle, OpZone.objects.select_for_update().get(pk=zone_id)
+    zone = OpZone.objects.select_for_update().get(pk=zone_id)
+    vehicle = Vehicle.objects.select_for_update().get(pk=str(app.vehicle_id))
+    if person is not None and person.has_nid:
+        nid = limits.check_nid(person, exclude_application=app, registered_only=True)
+        if nid.blocks:
+            raise BusinessRuleError.from_code(
+                "NID_LIMIT_EXCEEDED",
+                count=nid.count,
+                limit=nid.limit,
+                data={"breakdown": nid.breakdown},
+            )
+    quota = limits.check_quota(zone, exclude_application=app, registered_only=True)
+    if quota.full:
+        raise BusinessRuleError.from_code("QUOTA_FULL", used=quota.used, quota=quota.quota)
+    return vehicle, zone
 
 
 def _dates(issue_date: date) -> tuple[date, date]:
@@ -69,7 +92,7 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
             return None
         if app.state != ApplicationState.APPROVED:
             raise BusinessRuleError.from_code("ISSUANCE_NOT_APPROVED")
-        vehicle, zone = _lock_vehicle_and_zone(app)
+        vehicle, zone = _lock_and_check(app)
         if vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).exists():
             raise BusinessRuleError.from_code("ISSUANCE_ALREADY_REGISTERED")
         owner = fleet_selectors.current_owner(vehicle)
@@ -213,8 +236,14 @@ def reissue_qr(*, registration: Registration, reason: str, actor: Any) -> QrToke
 
 @events.subscriber("application.approved", asynchronous=True)
 def on_application_approved(*, code: str, payload: dict[str, Any], log_id: int) -> None:
-    """Issue the registration when an application is approved; failure leaves it APPROVED."""
-    issue_for_application(payload["application_id"])
+    """Issue the registration (NEW/REGULARISE) or apply the request (transfer, duplicate, cancel)
+    when an application is approved; a failure leaves it APPROVED with ``issuance.failed``."""
+    if payload.get("type") in ISSUING_TYPES:
+        issue_for_application(payload["application_id"])
+    else:
+        from . import effects
+
+        effects.effect_for_application(payload["application_id"])
 
 
 def issue_for_application(application_id: Any, *, actor: Any = None) -> Registration | None:
@@ -233,6 +262,11 @@ def issue_for_application(application_id: Any, *, actor: Any = None) -> Registra
 
 @events.subscriber("registration.issued", asynchronous=True)
 def on_registration_issued(*, code: str, payload: dict[str, Any], log_id: int) -> None:
+    generate_documents(payload["registration_id"])
+
+
+@events.subscriber("registration.documents_needed", asynchronous=True)
+def on_documents_needed(*, code: str, payload: dict[str, Any], log_id: int) -> None:
     generate_documents(payload["registration_id"])
 
 

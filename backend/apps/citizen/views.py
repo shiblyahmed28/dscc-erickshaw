@@ -4,6 +4,7 @@ through ``selectors`` so another citizen's data is a 404 (docs/SECURITY.md §3).
 from typing import Any, cast
 
 from django.conf import settings
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -327,11 +328,120 @@ class DefectNoticeView(_CitizenView):
         return Response({"url": url, "expires_at": expires.isoformat()})
 
 
+class AppealView(_CitizenView):
+    """The applicant's own appeal against a rejection: the deadline and status, and filing."""
+
+    def _state(self, app: Application) -> dict[str, Any]:
+        from apps.workflow import letters
+        from apps.workflow.models import Appeal
+
+        appeal = Appeal.objects.filter(application=app).first()
+        rejected = app.state in ("REJECTED", "APPEALED")
+        deadline = letters.appeal_deadline(app) if rejected else None
+        today = timezone.localdate()
+        return {
+            "can_appeal": bool(
+                app.state == "REJECTED" and appeal is None and deadline and today <= deadline
+            ),
+            "deadline": deadline,
+            "has_rejection_letter": app.rejection_letter_file_id is not None,
+            "appeal": (
+                {
+                    "appeal_no": appeal.appeal_no,
+                    "filed_on": appeal.filed_on,
+                    "decision": appeal.decision,
+                    "decision_note": appeal.decision_note,
+                    "has_letter": appeal.letter_file_id is not None,
+                }
+                if appeal
+                else None
+            ),
+        }
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        return Response(self._state(_app(request, pk)))
+
+    @extend_schema(request=dict, responses={201: dict})
+    def post(self, request: Request, pk: str) -> Response:
+        from apps.workflow import appeal_serializers, appeals
+
+        app = _app(request, pk)
+        body = appeal_serializers.FileAppealSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        appeals.file_appeal(
+            actor=_user(request),
+            application=app,
+            grounds=body.validated_data["grounds"],
+            file_ids=body.validated_data["file_ids"],
+            request=request,
+        )
+        return Response(self._state(_app(request, pk)), status=status.HTTP_201_CREATED)
+
+
+class CitizenLetterView(_CitizenView):
+    """5-minute links to the applicant's own rejection letter or appeal decision letter."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str, kind: str) -> Response:
+        from apps.workflow.models import Appeal
+
+        app = _app(request, pk)
+        if kind == "rejection":
+            file = app.rejection_letter_file
+        elif kind == "appeal":
+            appeal = Appeal.objects.filter(application=app).first()
+            file = appeal.letter_file if appeal else None
+        else:
+            raise NotFound()
+        if file is None:
+            raise NotFound()
+        url, expires = storage.presign_get(file.object_key, file.original_name)
+        return Response({"url": url, "expires_at": expires.isoformat()})
+
+
 class VehicleListView(_CitizenView):
     @extend_schema(responses=serializers.CitizenVehicleSerializer(many=True))
     def get(self, request: Request) -> Response:
         rows = selectors.my_vehicles(_user(request))
         return Response(serializers.CitizenVehicleSerializer(rows, many=True).data)
+
+
+class VehicleRequestView(_CitizenView):
+    """The owner starts a duplicate, a cancellation or a transfer of their own registration. The
+    vehicle must be currently theirs (404 otherwise); the request follows the approval chain."""
+
+    @extend_schema(request=dict, responses={201: dict})
+    def post(self, request: Request, pk: str) -> Response:
+        from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+        from apps.workflow import registration_serializers
+        from apps.workflow import requests as workflow_requests
+
+        vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
+        reg = (
+            vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
+            if vehicle
+            else None
+        )
+        if reg is None:
+            raise NotFound()
+        body = registration_serializers.RequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data)
+        kind = data.pop("type")
+        data.pop("new_owner_id", None)  # a citizen names the buyer by NID only, never by person id
+        app = workflow_requests.create_request(
+            actor=_user(request),
+            type=kind,
+            registration=reg,
+            data={k: str(v) for k, v in data.items()},
+            channel="ONLINE",
+            request=request,
+        )
+        return Response(
+            {"id": str(app.pk), "application_no": app.application_no, "flags": app.flags},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class VehicleDocumentView(_CitizenView):

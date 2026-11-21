@@ -27,8 +27,8 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import steps
-from .enums import ApplicationState, ApplicationType, Channel, DocType, EventType
+from . import limits, steps
+from .enums import ApplicationState, ApplicationType, Channel, DocType, EventType, Flag
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .required_documents import by_key
 
@@ -305,6 +305,20 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                 actor, form["owner"], as_owner=True, as_driver=False, request=request
             )
 
+        # the per-NID limit is decided under a lock on the person row (a concurrent submission of
+        # the same owner waits here), with the rule mode read now (docs/BUSINESS_RULES.md §6)
+        Person.objects.select_for_update().get(pk=owner.pk)
+        nid_check = limits.check_nid(owner, exclude_application=app) if owner.has_nid else None
+        if nid_check is not None and nid_check.blocks:
+            raise BusinessRuleError.from_code(
+                "NID_LIMIT_EXCEEDED",
+                count=nid_check.count,
+                limit=nid_check.limit,
+                data={"breakdown": nid_check.breakdown},
+            )
+        if nid_check is not None and nid_check.warns and Flag.OVER_NID_LIMIT not in flags:
+            flags = [*flags, Flag.OVER_NID_LIMIT]
+
         zone = geo_selectors.get_op_zone(form["zone_garage"]["op_zone_id"])
         vehicle = None
         vehicle_data = results["vehicle"].data
@@ -458,6 +472,18 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         from . import engine  # the engine imports this module for ``record_event``
 
         engine.start_workflow(app=app, actor=actor, request=request)
+        if nid_check is not None and nid_check.warns:
+            events.emit(
+                "nid_limit.flagged",
+                payload={
+                    "application_id": app.pk,
+                    "person_id": owner.pk,
+                    "count": nid_check.count,
+                    "limit": nid_check.limit,
+                    "breakdown": nid_check.breakdown,
+                },
+                actor=actor,
+            )
         events.emit(
             "application.submitted",
             payload={

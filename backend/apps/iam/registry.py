@@ -628,7 +628,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         80,
         "ডিএসসিসির সিস্টেম প্রশাসক",
         "DSCC system administrator",
-        set(_ADMIN),
+        set(_ADMIN) | {"appeal.decide"},  # may decide appeals (rank rule still applies, P3.5)
     ),
     _role(
         "approver",
@@ -795,6 +795,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "vehicle.manage",
             "registration.issue_documents",
             "registration.print_plate",
+            "registration.transfer",  # may start a transfer or cancellation (P3.5); the
+            "registration.cancel",  # approval chain still decides
             "page.owners",
             "page.drivers",
             "person.create",

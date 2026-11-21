@@ -1,0 +1,220 @@
+"""Appeals against a rejection (Rule 4(7), docs/BUSINESS_RULES.md §4).
+
+* filed by the applicant (citizen portal) or at the counter, only while ``today <= deadline`` (the
+  deadline day itself is allowed), once per application;
+* decided once, by a user holding ``appeal.decide`` whose highest role rank is **strictly greater**
+  than the rank of the user who rejected;
+* UPHELD is final; OVERTURNED returns the application to IN_REVIEW and reopens the **final** step as
+  a new task that excludes the approver who rejected, when another eligible approver exists.
+"""
+
+import logging
+from collections.abc import Sequence
+from typing import Any
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import audit, events, numbering
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError, ConflictError
+from apps.core.models import File
+from apps.core.permissions import user_has_permission
+
+from . import engine, letters
+from .enums import (
+    AppealDecision,
+    ApplicationState,
+    EventType,
+    StepStatus,
+    TaskStatus,
+)
+from .models import Appeal, Application
+from .services import record_event
+
+logger = logging.getLogger(__name__)
+
+
+def rejecting_user(app: Application) -> Any:
+    """The user who rejected the application (the latest REJECTED task)."""
+    task = (
+        app.approval_tasks.filter(status=TaskStatus.REJECTED)
+        .select_related("decided_by")
+        .order_by("-decided_at")
+        .first()
+    )
+    return task.decided_by if task else None
+
+
+def can_decide(user: Any, appeal: Appeal) -> bool:
+    """Permission and rank: the decider must outrank whoever rejected."""
+    if not user_has_permission(user, "appeal.decide"):
+        return False
+    rejecter = appeal.rejected_by
+    return rejecter is None or engine.highest_rank(user) > engine.highest_rank(rejecter)
+
+
+def file_appeal(
+    *,
+    actor: Any,
+    application: Application,
+    grounds: str,
+    file_ids: Sequence[Any] = (),
+    request: Any = None,
+) -> Appeal:
+    if not grounds.strip():
+        raise BusinessRuleError.from_code("APPEAL_GROUNDS_REQUIRED")
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        if Appeal.objects.filter(application=app).exists():
+            raise ConflictError.from_code("APPEAL_EXISTS")
+        if app.state != ApplicationState.REJECTED:
+            raise BusinessRuleError.from_code("APPEAL_NOT_REJECTED")
+        deadline = letters.appeal_deadline(app)
+        today = timezone.localdate()
+        if today > deadline:
+            raise BusinessRuleError.from_code("APPEAL_WINDOW_CLOSED", deadline=deadline.isoformat())
+        files = list(File.objects.filter(pk__in=list(file_ids), uploaded_by=actor))
+        if len(files) != len(set(map(str, file_ids))):
+            raise BusinessRuleError.from_code("APPEAL_FILE_INVALID")
+        counter = getattr(actor, "user_type", "") == "STAFF"
+        appeal = Appeal(
+            appeal_no=numbering.appeal_no(today.year),
+            subject_id=app.pk,
+            application=app,
+            filed_by_person=app.applicant_person,
+            filed_by_user=actor if counter else None,
+            rejected_by=rejecting_user(app),
+            filed_on=today,
+            deadline_on=deadline,
+            grounds=grounds.strip(),
+            file_ids=[str(f.pk) for f in files],
+        )
+        appeal.stamp(actor)
+        appeal.save()
+        app.state = ApplicationState.APPEALED
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.APPEALED,
+            actor=actor,
+            data={"appeal_no": appeal.appeal_no},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="workflow.appeal",
+            entity_id=appeal.pk,
+            after={"appeal_no": appeal.appeal_no, "application": str(app.pk)},
+            request=request,
+        )
+        events.emit(
+            "application.appealed",
+            payload={"application_id": app.pk, "appeal_id": appeal.pk},
+            actor=actor,
+        )
+    return appeal
+
+
+def decide_appeal(
+    *, actor: Any, appeal: Appeal, decision: str, note: str, request: Any = None
+) -> Appeal:
+    if decision not in AppealDecision.values:
+        raise BusinessRuleError.from_code("APPEAL_DECISION_INVALID")
+    if not note.strip():
+        raise BusinessRuleError.from_code("APPEAL_NOTE_REQUIRED")
+    with transaction.atomic():
+        row = (
+            Appeal.objects.select_for_update(of=("self",))
+            .select_related("rejected_by")
+            .get(pk=appeal.pk)
+        )
+        app = Application.objects.select_for_update().get(pk=str(row.application_id))
+        if row.decision:
+            raise ConflictError.from_code("APPEAL_DECIDED")
+        if app.state != ApplicationState.APPEALED:
+            raise BusinessRuleError.from_code("APPEAL_NOT_OPEN")
+        if not user_has_permission(actor, "appeal.decide"):
+            raise BusinessRuleError.from_code("APPEAL_NOT_ALLOWED")
+        if not can_decide(actor, row):
+            raise BusinessRuleError.from_code("APPEAL_RANK_TOO_LOW")
+        row.decision = decision
+        row.decided_by = actor
+        row.decided_at = timezone.now()
+        row.decision_note = note.strip()
+        if decision == AppealDecision.UPHELD:
+            app.state = ApplicationState.REJECTED  # final: the application stays rejected
+        else:
+            row.decision_note = _reopen_final_step(app, row, actor)
+            app.state = ApplicationState.IN_REVIEW
+            app.decision = ""  # undecided again; the earlier reasons stay in the history
+        row.stamp(actor)
+        row.save()
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.APPEAL_DECIDED,
+            actor=actor,
+            data={"appeal_no": row.appeal_no, "decision": decision},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.appeal",
+            entity_id=row.pk,
+            before={"decision": ""},
+            after={"decision": decision, "application": str(app.pk)},
+            request=request,
+        )
+        events.emit(
+            "appeal.decided",
+            payload={
+                "appeal_id": row.pk,
+                "application_id": app.pk,
+                "decision": decision,
+            },
+            actor=actor,
+        )
+    return row
+
+
+def _reopen_final_step(app: Application, appeal: Appeal, actor: Any) -> str:
+    """Reopen the final step as a new task that excludes the approver who rejected. Returns the
+    decision note (with a remark when nobody else could be assigned)."""
+    note = appeal.decision_note
+    step = app.workflow_steps.filter(is_final=True).order_by("-step_no").first()
+    if step is None:  # pragma: no cover - every application has a final step
+        return note
+    step.status = StepStatus.ACTIVE
+    step.activated_on = timezone.localdate()
+    step.completed_at = None
+    step.stamp(actor)
+    step.save()
+    excluded = appeal.rejected_by
+    others = [u for u in engine.eligible_users(step.role, app.op_zone) if u != excluded]
+    if excluded is not None and not others:
+        excluded = None  # nobody else: the same approver must be allowed (recorded for DSCC)
+        note = f"{note}\n[No other eligible approver in this zone: reopened without exclusion.]"
+    engine.new_task(app, step, actor=actor, excluded_user=excluded)
+    return note
+
+
+@events.subscriber("appeal.decided", asynchronous=True)
+def on_appeal_decided(*, code: str, payload: dict[str, Any], log_id: int) -> None:
+    """The decision letter PDF is made after the decision committed; failure is logged only."""
+    try:
+        generate_letter(payload["appeal_id"])
+    except Exception:
+        logger.exception("appeal letter failed for appeal %s", payload["appeal_id"])
+        events.emit("appeal.letter_failed", payload={"appeal_id": payload["appeal_id"]})
+
+
+def generate_letter(appeal_id: Any, *, actor: Any = None) -> Appeal:
+    appeal = Appeal.objects.select_related("application__applicant_person").get(pk=appeal_id)
+    if not appeal.decision:
+        raise BusinessRuleError.from_code("APPEAL_NOT_OPEN")
+    appeal.letter_file = letters.render_appeal_letter(appeal, actor=actor)
+    appeal.save(update_fields=["letter_file", "updated_at"])
+    return appeal

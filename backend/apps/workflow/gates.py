@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from apps.compliance import selectors as compliance
 
+from . import limits
 from .enums import Channel, DocStatus, DocType
 from .models import Application
 from .required_documents import documents_for
@@ -103,8 +104,26 @@ def fitness_countersigned(app: Application) -> bool:
     return compliance.application_certificate(app.vehicle_id, app.pk) is not None
 
 
+def nid_limit_ok(app: Application) -> bool:
+    """Final approval of NEW/REGULARISE: refused only when the rule mode is BLOCK and one more
+    registration would pass the limit (WARN is allowed, with the approver's acknowledgement)."""
+    person = app.applicant_person
+    if person is None or not person.has_nid:
+        return True
+    return not limits.check_nid(person, exclude_application=app).blocks
+
+
+def quota_available(app: Application) -> bool:
+    """The zone still has room (no quota set means no limit)."""
+    if app.op_zone is None:
+        return True
+    return not limits.check_quota(app.op_zone, exclude_application=app).full
+
+
 register("DOCS_VERIFIED", docs_verified, "GATE_DOCS_VERIFIED")
 register("NID_PRESENT", nid_present, "GATE_NID_PRESENT")
 register("FEE_PAID", fee_paid, "GATE_FEE_PAID")
 register("INSPECTION_PASSED", inspection_passed, "GATE_INSPECTION_PASSED")
 register("FITNESS_COUNTERSIGNED", fitness_countersigned, "GATE_FITNESS_COUNTERSIGNED")
+register("NID_LIMIT_OK", nid_limit_ok, "GATE_NID_LIMIT_OK")
+register("QUOTA_AVAILABLE", quota_available, "GATE_QUOTA_AVAILABLE")

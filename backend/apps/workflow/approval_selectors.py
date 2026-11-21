@@ -50,7 +50,7 @@ def _role_q(user: Any) -> Q:
     q = Q(pk__in=[])
     for a in engine.role_assignments(user=user):
         zones = _zones_of(a.scope_type, a.scope_ids)
-        cond = Q(step__role=a.role, assignee_user__isnull=True)
+        cond = Q(step__role=a.role, assignee_user__isnull=True) & ~Q(excluded_user=user)
         if zones is not None:
             cond &= Q(application__op_zone_id__in=zones)
         q |= cond

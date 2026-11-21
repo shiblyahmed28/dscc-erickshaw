@@ -566,6 +566,110 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সর্বনিম্ন অনুমোদনকারীর সংখ্যা ১ থেকে ভূমিকাধারীর সংখ্যা ({holders}) এর মধ্যে হতে হবে।",
         "The minimum number of approvers must be from 1 to the number of role holders ({holders}).",
     ),
+    "NID_LIMIT_EXCEEDED": (
+        "এই এনআইডিতে সর্বোচ্চ সংখ্যক ({limit}) নিবন্ধন আছে ({count}/{limit}); আর নতুন নিবন্ধন করা যাবে না।",
+        "This NID already holds the maximum number of registrations ({count}/{limit}); "
+        "no further registration is allowed.",
+    ),
+    "QUOTA_FULL": (
+        "এই অঞ্চলের কোটা পূর্ণ ({used}/{quota})।",
+        "The zone quota is full ({used}/{quota}).",
+    ),
+    "NID_LIMIT_ACK_REQUIRED": (
+        "এনআইডি সীমা সতর্কতা পর্যালোচনার নিশ্চয়তা ও মন্তব্য দিন।",
+        "Confirm that you reviewed the NID limit warning and add a comment.",
+    ),
+    "GATE_NID_LIMIT_OK": (
+        "এনআইডি-প্রতি নিবন্ধনের সীমা পূর্ণ।",
+        "The per-NID registration limit is reached.",
+    ),
+    "GATE_QUOTA_AVAILABLE": (
+        "অঞ্চলের কোটা পূর্ণ।",
+        "The zone quota is full.",
+    ),
+    "APPEAL_GROUNDS_REQUIRED": ("আপিলের কারণ লিখুন।", "State the grounds of the appeal."),
+    "APPEAL_EXISTS": (
+        "এই আবেদনের বিরুদ্ধে আপিল আগেই করা হয়েছে; আর আপিল করা যাবে না।",
+        "An appeal has already been filed for this application; there is no second appeal.",
+    ),
+    "APPEAL_NOT_REJECTED": (
+        "শুধু প্রত্যাখ্যাত আবেদনের বিরুদ্ধে আপিল করা যায়।",
+        "Only a rejected application can be appealed.",
+    ),
+    "APPEAL_WINDOW_CLOSED": (
+        "আপিলের সময় শেষ হয়েছে ({deadline})।",
+        "The appeal window closed on {deadline}.",
+    ),
+    "APPEAL_FILE_INVALID": (
+        "সংযুক্ত ফাইল পাওয়া যায়নি বা আপনার নয়।",
+        "An attached file was not found or is not yours.",
+    ),
+    "APPEAL_DECISION_INVALID": (
+        "সিদ্ধান্ত UPHELD বা OVERTURNED হতে হবে।",
+        "The decision must be UPHELD or OVERTURNED.",
+    ),
+    "APPEAL_NOTE_REQUIRED": ("সিদ্ধান্তের কারণ লিখুন।", "Give the reason for the decision."),
+    "APPEAL_DECIDED": (
+        "এই আপিলের সিদ্ধান্ত আগেই হয়েছে।",
+        "This appeal has already been decided.",
+    ),
+    "APPEAL_NOT_OPEN": (
+        "এই আপিল এখন নিষ্পত্তির জন্য খোলা নেই।",
+        "This appeal is not open for a decision.",
+    ),
+    "APPEAL_NOT_ALLOWED": (
+        "আপিল নিষ্পত্তির অনুমতি আপনার নেই।",
+        "You may not decide appeals.",
+    ),
+    "APPEAL_RANK_TOO_LOW": (
+        "আপনার পদমর্যাদা প্রত্যাখ্যানকারীর চেয়ে উচ্চতর নয়; আপিল নিষ্পত্তি করা যাবে না।",
+        "Your role is not senior to the person who rejected; you cannot decide this appeal.",
+    ),
+    "LETTER_NOT_REJECTED": (
+        "শুধু প্রত্যাখ্যাত আবেদনের নোটিশ তৈরি করা যায়।",
+        "A rejection letter exists only for a rejected application.",
+    ),
+    "OWNERSHIP_NOT_FOUND": (
+        "যানবাহনের বর্তমান মালিক পাওয়া যায়নি।",
+        "The vehicle has no current owner.",
+    ),
+    "OWNERSHIP_SAME_OWNER": (
+        "নতুন মালিক ও বর্তমান মালিক একই ব্যক্তি।",
+        "The new owner is the current owner.",
+    ),
+    "REGISTRATION_NOT_LIVE": (
+        "নিবন্ধনটি সক্রিয় বা স্থগিত নয়।",
+        "The registration is not active or suspended.",
+    ),
+    "REQUEST_TYPE_INVALID": (
+        "এই ধরনের অনুরোধ নিবন্ধন থেকে করা যায় না।",
+        "This request type cannot be made from a registration.",
+    ),
+    "REQUEST_REASON_REQUIRED": ("কারণ লিখুন।", "A reason is required."),
+    "REQUEST_REASON_INVALID": (
+        "কারণ হারানো (LOST) বা ক্ষতিগ্রস্ত (DAMAGED) হতে হবে।",
+        "The reason must be LOST or DAMAGED.",
+    ),
+    "REQUEST_OPEN_EXISTS": (
+        "এই নিবন্ধনের জন্য একই ধরনের একটি আবেদন চলমান।",
+        "An application of this type is already open for this registration.",
+    ),
+    "TRANSFER_NEW_OWNER_REQUIRED": (
+        "নতুন মালিক নির্বাচন করুন।",
+        "Choose the new owner.",
+    ),
+    "TRANSFER_NEW_OWNER_NOT_FOUND": (
+        "নতুন মালিক ডিএসসিসিতে নিবন্ধিত নন; কাউন্টারে তাকে আগে নিবন্ধন করুন।",
+        "The new owner is not registered with DSCC; register them at the counter first.",
+    ),
+    "TRANSFER_CONSENT_REQUIRED": (
+        "বর্তমান মালিকের স্বাক্ষরিত সম্মতিপত্র সংযুক্ত করুন।",
+        "Attach the current owner's signed consent.",
+    ),
+    "WARN_FEE_PENDING_DSCC": (
+        "এই আবেদনের ফি এখনও ডিএসসিসি নির্ধারণ করেনি; ফি পরে নেওয়া হবে।",
+        "DSCC has not decided the fee for this application yet; it will be billed later.",
+    ),
     "ISSUANCE_NO_ZONE": (
         "আবেদন বা যানবাহনের কোনো অপারেটিং অঞ্চল নেই।",
         "The application and the vehicle have no operating zone.",

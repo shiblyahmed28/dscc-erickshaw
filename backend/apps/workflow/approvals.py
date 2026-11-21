@@ -18,10 +18,11 @@ from apps.core.messages import message_pair
 from apps.core.permissions import user_has_permission
 from apps.iam.models import User
 
-from . import engine, gates, sla
+from . import engine, gates, letters, limits, sla
 from .enums import (
     OPEN_TASK_STATUSES,
     ApplicationState,
+    ApplicationType,
     Decision,
     EventType,
     StepStatus,
@@ -152,8 +153,24 @@ def release(*, actor: User, task: ApprovalTask, request: Any = None) -> Approval
 # ------------------------------------------------------------------ decisions
 
 
+def _needs_limit_ack(app: Any, step: Any) -> bool:
+    """The final approval of a NEW/REGULARISE application whose owner is over the limit while the
+    rule only warns: the approver must say they reviewed it (docs/BUSINESS_RULES.md §6)."""
+    person = app.applicant_person
+    if not step.is_final or app.type not in (ApplicationType.NEW, ApplicationType.REGULARISE):
+        return False
+    if person is None or not person.has_nid:
+        return False
+    return limits.check_nid(person, exclude_application=app).warns
+
+
 def approve(
-    *, actor: User, task: ApprovalTask, comment: str = "", request: Any = None
+    *,
+    actor: User,
+    task: ApprovalTask,
+    comment: str = "",
+    limit_acknowledged: bool = False,
+    request: Any = None,
 ) -> ApprovalTask:
     with transaction.atomic():
         app, task = _open(actor, task)
@@ -172,6 +189,11 @@ def approve(
             and step.tasks.filter(status=TaskStatus.APPROVED, decided_by=actor).exists()
         ):
             raise BusinessRuleError.from_code("STEP_ALREADY_APPROVED_BY_YOU")
+        if _needs_limit_ack(app, step):
+            if not limit_acknowledged or not comment.strip():
+                raise BusinessRuleError.from_code("NID_LIMIT_ACK_REQUIRED")
+            task.limit_warning_acknowledged = True
+            task.save(update_fields=["limit_warning_acknowledged", "updated_at"])
         _enter_review(app, actor)
         before = {"status": task.status}
         engine.complete_task(task=task, actor=actor, comment=comment.strip())
@@ -204,6 +226,7 @@ def reject(
         app.decided_at = timezone.now()
         app.decision_reason_bn = reason_bn.strip()
         app.decision_reason_en = reason_en.strip()
+        app.rejection_notice_due_on = letters.notice_due_on(app)
         app.stamp(actor)
         app.save()
         record_event(

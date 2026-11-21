@@ -47,7 +47,7 @@ APPROVE: Step = (
     "approver",
     StepMode.ANY_ONE,
     5,
-    ["DOCS_VERIFIED", "FEE_PAID"],
+    ["DOCS_VERIFIED", "FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"],
 )
 
 

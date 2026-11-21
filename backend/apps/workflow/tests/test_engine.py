@@ -679,7 +679,7 @@ def test_the_default_policies_are_seeded_once():
         (1, "reviewer", 5, ["DOCS_VERIFIED"]),
         (2, "inspector", 10, ["INSPECTION_PASSED"]),
         (3, "traffic_countersigner", 7, ["FITNESS_COUNTERSIGNED"]),
-        (4, "approver", 5, ["DOCS_VERIFIED", "FEE_PAID"]),
+        (4, "approver", 5, ["DOCS_VERIFIED", "FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
     ]
     assert timezone.now()  # keeps the import used
 

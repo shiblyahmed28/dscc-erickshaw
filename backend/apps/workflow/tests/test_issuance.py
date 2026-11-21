@@ -17,7 +17,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog, RegulatoryRule
 from apps.fleet import documents, qr
 from apps.fleet.models import BlueBook, QrToken, Registration
-from apps.workflow import approvals, fitness, issuance
+from apps.workflow import approvals, fitness, issuance, services
 from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
@@ -54,7 +54,7 @@ def object_store(monkeypatch):
     return objects
 
 
-def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW"):
+def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", owner=None):
     """An application walked through all four steps to APPROVED (the issuance trigger)."""
     r, i, t, a = (
         person("reviewer"),
@@ -63,7 +63,13 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW"):
         person("approver"),
     )
     with django_capture_on_commit_callbacks(execute=True):
-        app = submitted(world, kind)
+        if owner is None:
+            app = submitted(world, kind)
+        else:  # the same owner applies again (limit tests)
+            filled = world.fill(
+                world.draft(kind), owner={"mode": "existing", "person_id": str(owner.pk)}
+            )
+            app = services.submit_application(actor=world.actor, application=filled)
     verify_docs(app)
     with django_capture_on_commit_callbacks(execute=True):
         approvals.approve(actor=r, task=open_task(app, "reviewer"))

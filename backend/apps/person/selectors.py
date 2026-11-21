@@ -44,6 +44,7 @@ def search_persons(
     is_driver: bool | None = None,
     verify_status: str = "",
     ward: str = "",
+    over_limit: bool | None = None,
 ) -> QuerySet[Person]:
     """Search by partial name (Bangla or English, trigram-indexed), exact owner_no / driver_no /
     mobile, or the last four NID digits. A full NID is never matched here (use ``lookup_by_nid``
@@ -72,6 +73,8 @@ def search_persons(
         qs = qs.filter(nid_verify_status=verify_status)
     if ward:
         qs = qs.filter(present_ward__pk=ward)
+    if over_limit:  # owners the nightly scan flagged as holding more registrations than the limit
+        qs = qs.filter(owner_profile__over_limit_flag=True)
     return qs
 
 
@@ -95,7 +98,18 @@ def nid_registration_count(person: Person) -> int:
     everything the registered counters report plus the declared registrations in other City
     Corporations. The caller compares ``count + 1`` with the limit."""
     declared = getattr(getattr(person, "owner_profile", None), "declared_regs_other_cc", 0)
-    return declared + sum(counter(person) for counter in _registration_counters)
+    elsewhere = intercc_count(person)
+    return declared + elsewhere + sum(counter(person) for counter in _registration_counters)
+
+
+def intercc_count(person: Person) -> int:
+    """Registrations held in other City Corporations according to the inter-CC registry (mock until
+    P9.3); 0 for a person without a NID."""
+    if not person.nid_hash:
+        return 0
+    from integrations.intercc import get_registry
+
+    return get_registry().count_registrations(person.nid_hash)
 
 
 def get_by_nid_hash(digest: str) -> Person | None:

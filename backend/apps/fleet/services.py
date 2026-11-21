@@ -24,6 +24,7 @@ from apps.geo.enums import GarageStatus
 from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 
+from . import selectors
 from .enums import AcquiredBy, ManufacturerStatus, ModelStatus, PhotoView, Shift, VehicleStatus
 from .models import (
     ApprovedModel,
@@ -455,10 +456,70 @@ def set_vehicle_photo(
     return photo
 
 
-def transfer_ownership(*args: Any, **kwargs: Any) -> None:
-    """Closes the old ownership period and opens a new one: arrives with P3.5."""
-    # TODO(P3.5): transfer with NID-limit re-check, Blue Book re-issue
-    raise _err("OWNERSHIP_TRANSFER_NOT_AVAILABLE")
+def transfer_ownership(
+    *,
+    actor: Any,
+    vehicle: Vehicle,
+    new_owner_id: Any,
+    application_id: Any = None,
+    on: date | None = None,
+    request: Any = None,
+) -> VehicleOwnership:
+    """Close the current ownership period and open the new owner's (``acquired_by`` TRANSFER). The
+    old row stays as history. Callers hold the vehicle lock and have checked the new owner's
+    limit."""
+    on = on or _today()
+    with transaction.atomic():
+        current = (
+            VehicleOwnership.objects.select_for_update()
+            .filter(vehicle=vehicle, period__contains=on)
+            .first()
+        )
+        if current is None:
+            raise _err("OWNERSHIP_NOT_FOUND")
+        if str(current.person_id) == str(new_owner_id):
+            raise _err("OWNERSHIP_SAME_OWNER")
+        current.period = _close(current.period, on)
+        current.stamp(actor)
+        current.save()
+        fresh = VehicleOwnership(
+            vehicle=vehicle,
+            person_id=new_owner_id,
+            period=open_period(on),
+            acquired_by=AcquiredBy.TRANSFER,
+            application_id=application_id,
+        )
+        fresh.stamp(actor)
+        fresh.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.vehicle_ownership",
+            entity_id=fresh.pk,
+            before={"owner": str(current.person_id)},
+            after={"owner": str(new_owner_id), "on": str(on), "vehicle": str(vehicle.pk)},
+            request=request,
+        )
+    return fresh
+
+
+def end_assignments(
+    *,
+    actor: Any,
+    vehicle: Vehicle,
+    reason: str,
+    only_driver_id: Any = None,
+    on: date | None = None,
+) -> int:
+    """End the vehicle's open driver assignments (only one driver's when ``only_driver_id``)."""
+    on = on or _today()
+    ended = 0
+    for assignment in selectors.current_drivers(vehicle, on):
+        if only_driver_id is not None and str(assignment.driver_person_id) != str(only_driver_id):
+            continue
+        end_assignment(actor=actor, assignment=assignment, reason=reason, on=on)
+        ended += 1
+    return ended
 
 
 # ------------------------------------------------------------------ garage links

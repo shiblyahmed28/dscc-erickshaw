@@ -8,6 +8,7 @@ from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.routers import SimpleRouter
@@ -23,6 +24,7 @@ from apps.iam.models import User
 
 from . import issuance
 from . import registration_serializers as ser
+from . import requests as requests_module
 
 READ = "page.vehicles"
 PRINT = "registration.print_plate"
@@ -45,6 +47,7 @@ class RegistrationViewSet(
         "blue_book_pdf": ISSUE,
         "regenerate": ISSUE,
         "reissue_qr": ISSUE,
+        "requests": READ,  # the type-specific permission is checked in the action
     }
     serializer_class = ser.RegistrationSerializer
 
@@ -120,6 +123,31 @@ class RegistrationViewSet(
         issuance.regenerate_documents(registration=reg, actor=_user(request))
         return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
 
+    @extend_schema(request=ser.RequestSerializer, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="requests")
+    def requests(self, request: Request, pk: str) -> Response:
+        """Counter: start a transfer, duplicate or cancellation from this registration. The
+        permission depends on the type; the application then follows its approval chain."""
+        from apps.core.permissions import user_has_permission
+
+        body = ser.RequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data)
+        kind = data.pop("type")
+        if not user_has_permission(_user(request), REQUEST_PERMISSION[kind]):
+            raise PermissionDenied()
+        app = requests_module.create_request(
+            actor=_user(request),
+            type=kind,
+            registration=self.get_object(),
+            data={k: str(v) for k, v in data.items()},
+            request=request,
+        )
+        return Response(
+            {"id": str(app.pk), "application_no": app.application_no, "flags": app.flags},
+            status=201,
+        )
+
     @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
     @action(detail=True, methods=["post"], url_path="reissue-qr")
     def reissue_qr(self, request: Request, pk: str) -> Response:
@@ -131,6 +159,14 @@ class RegistrationViewSet(
         )
         issuance.regenerate_documents(registration=reg, actor=_user(request))
         return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
+
+
+REQUEST_PERMISSION = {
+    "TRANSFER": "registration.transfer",
+    "CANCEL": "registration.cancel",
+    "DUPLICATE_PLATE": ISSUE,
+    "DUPLICATE_BLUE_BOOK": ISSUE,
+}
 
 
 router = SimpleRouter()
