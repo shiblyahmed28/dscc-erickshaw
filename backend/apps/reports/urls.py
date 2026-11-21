@@ -9,5 +9,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("questions/", views.QuestionsView.as_view(), name="reports-questions"),
     path("map-summary/", views.MapSummaryView.as_view(), name="reports-map-summary"),
     path("trends/", views.TrendsView.as_view(), name="reports-trends"),
+    path("activity/", views.ActivityView.as_view(), name="reports-activity"),
+    path("pipeline/", views.PipelineView.as_view(), name="reports-pipeline"),
+    path("zone/<str:code>/", views.ZonePageView.as_view(), name="reports-zone"),
     path("drilldown/<str:kpi>/", views.DrilldownView.as_view(), name="reports-drilldown"),
 ]

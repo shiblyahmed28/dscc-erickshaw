@@ -125,3 +125,21 @@ def test_the_latest_scan_of_a_registration_is_kept_for_the_reports(geo):
     scan(geo, IN_ZONE)  # newer: OK
     assert RegistrationLastSeen.objects.get(registration=geo["reg"]).result == ScanResult.OK
     assert RegistrationLastSeen.objects.count() == 1
+
+
+def test_a_scan_is_judged_on_dhakas_day_not_utcs(geo):
+    """18:30 UTC is already the next day in Dhaka: a registration that starts that day is valid."""
+    from datetime import UTC, date, datetime
+
+    import time_machine
+
+    from apps.compliance.models import FitnessCertificate
+
+    reg = geo["reg"]
+    reg.valid_from, reg.valid_until = date(2026, 11, 22), date(2030, 1, 1)
+    reg.save()
+    FitnessCertificate.objects.filter(vehicle=reg.vehicle).update(
+        issued_on=date(2026, 11, 1), valid_until=date(2027, 10, 31)
+    )
+    with time_machine.travel(datetime(2026, 11, 21, 18, 30, tzinfo=UTC), tick=False):
+        assert scan(geo).result == ScanResult.OK

@@ -15,6 +15,7 @@ from django.db.models import Count, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.core import rules
+from apps.core.permissions import user_has_permission
 from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
@@ -129,6 +130,12 @@ def owners_over_limit(user: Any, f: Filters) -> QuerySet[Any]:
 # ------------------------------------------------------------------ KPIs
 
 
+def can_see_revenue(user: Any) -> bool:
+    """Revenue needs ``page.revenue`` or ``report.revenue``; a dashboard user without them gets
+    no revenue figure anywhere (kpis, Q11, trends)."""
+    return user_has_permission(user, "page.revenue") or user_has_permission(user, "report.revenue")
+
+
 def stock(user: Any, f: Filters) -> dict[str, Any]:
     """Every stock number in one pass over the status view."""
     limit = rules.nid_limit().limit
@@ -154,7 +161,7 @@ def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[st
     apps = application_qs(user, f)
     in_period = apps.filter(submitted_at__gte=f.start_dt, submitted_at__lt=f.end_dt)
     decided = apps.filter(decided_at__gte=f.start_dt, decided_at__lt=f.end_dt)
-    rev = revenue.summary(user, f)
+    rev = revenue.summary(user, f) if can_see_revenue(user) else None
     st = _stock if _stock is not None else stock(user, f)
     return {
         "asof": timezone.now().isoformat(),
@@ -167,6 +174,10 @@ def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[st
         "suspended": st["suspended"],
         "owners_over_limit": st["owners_over_limit"],
         "arrears": f"{(st['arrears'] or Decimal('0')):.2f}",
+        "windows": {
+            "observed_hours": rules.int_("OBSERVED_WINDOW_HOURS"),
+            "active_days": rules.int_("ACTIVE_WINDOW_DAYS"),
+        },
         "observed": observed_registrations(user, f).count(),
         "active": active_registrations(user, f).count(),
         "tracked": None,
@@ -318,7 +329,7 @@ def answer_questions(user: Any, f: Filters) -> dict[str, Any]:
         ),
         "Q11": _q(
             "Q11",
-            rev["total"],
+            rev["total"] if rev else None,
             "BDT",
             {
                 "by_fee": rev["by_fee"],
@@ -327,7 +338,9 @@ def answer_questions(user: Any, f: Filters) -> dict[str, Any]:
                 "source": rev["source"],
                 "interim": True,
                 "period": {"from": f.start.isoformat(), "to": f.end.isoformat()},
-            },
+            }
+            if rev
+            else {"hidden": True},
         ),
         "Q12": _q(
             "Q12",
@@ -471,6 +484,8 @@ def _flow_by_day(user: Any, f: Filters, column: str) -> dict[date, Decimal | int
 def trends(user: Any, metric: str, f: Filters, group: str = "day") -> dict[str, Any]:
     if metric not in METRICS or group not in ("day", "month"):
         raise ValueError("metric")
+    if metric == "revenue" and not can_see_revenue(user):
+        raise PermissionError("revenue")
     values: dict[date, Decimal | int]
     if metric == "registrations":
         visible = fleet_selectors.scope_vehicles(user, permission=DASHBOARD).values("pk")

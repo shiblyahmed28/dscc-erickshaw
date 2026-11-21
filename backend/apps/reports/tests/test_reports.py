@@ -219,7 +219,7 @@ def test_a_zone_officer_sees_only_their_zone_and_the_admin_the_sum(full, admin, 
     assert mine["applications"] == {
         "submitted": 3, "approved": 1, "rejected": 0, "in_review": 0, "sla_breached": 1,
     }  # fmt: skip
-    assert mine["revenue"]["total"] == "1000.00"
+    assert mine["revenue"] is None  # the zone officer has no revenue access (P5.2)
     everything = selectors.kpis(admin, f())
     other = selectors.kpis(person("officer", zone=full.b), f())
     for key in ("registered", "eligible", "suspended", "overdue"):

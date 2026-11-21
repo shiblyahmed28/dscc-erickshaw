@@ -11,10 +11,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.permissions import HasPermission, user_has_permission
+from apps.geo.models import OpZone
 from apps.iam.models import User
 
-from . import cache, filters, selectors
-from .scope import DASHBOARD
+from . import cache, dashboard, filters, selectors
+from .scope import DASHBOARD, zone_scope
 from .serializers import FilterParams, TrendParams
 
 
@@ -78,6 +79,8 @@ class TrendsView(_Dashboard):
             raise ValidationError(
                 {"detail": "metric must be one of " + ", ".join(selectors.METRICS)}
             )
+        if metric == "revenue" and not selectors.can_see_revenue(_user(request)):
+            raise PermissionDenied()
         return Response(
             cache.cached(
                 _user(request),
@@ -112,3 +115,52 @@ class DrilldownView(GenericAPIView):
 
     def get_queryset(self) -> Any:  # pragma: no cover - pagination needs the attribute
         return []
+
+
+class ActivityView(_Dashboard):
+    """``GET /reports/activity/``: recent alerts and events in the user's scope."""
+
+    @extend_schema(parameters=[FilterParams], responses={200: dict})
+    def get(self, request: Request) -> Response:
+        f = _filters(request)
+        before = request.query_params.get("before")
+        try:
+            cursor = int(before) if before else None
+            limit = min(int(request.query_params.get("limit", 20)), 50)
+        except ValueError as exc:
+            raise ValidationError({"detail": "invalid cursor"}) from exc
+        return Response(dashboard.activity(_user(request), f, before=cursor, limit=limit))
+
+
+class PipelineView(_Dashboard):
+    @extend_schema(parameters=[FilterParams], responses={200: dict})
+    def get(self, request: Request) -> Response:
+        f = _filters(request)
+        return Response(
+            cache.cached(
+                _user(request), "pipeline", f.key(), lambda: dashboard.pipeline(_user(request), f)
+            )
+        )
+
+
+class ZonePageView(APIView):
+    """``GET /reports/zone/{code}/``: one zone's KPIs, wards and top garages."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": "page.zone_dashboard"}
+
+    @extend_schema(parameters=[FilterParams], responses={200: dict})
+    def get(self, request: Request, code: str) -> Response:
+        zone = OpZone.objects.filter(code=code, is_active=True).first()
+        allowed = zone_scope(_user(request), "page.zone_dashboard")
+        if zone is None or (allowed is not None and str(zone.pk) not in allowed):
+            raise NotFound()
+        f = _filters(request)
+        return Response(
+            cache.cached(
+                _user(request),
+                "zone",
+                f"{code}|{f.key()}",
+                lambda: dashboard.zone_page(_user(request), zone, f),
+            )
+        )

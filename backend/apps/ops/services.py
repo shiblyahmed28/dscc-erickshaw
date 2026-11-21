@@ -27,7 +27,7 @@ RESTRICTED_ROAD_BUFFER_M = 20
 
 def on_restricted_road(lon: float, lat: float, on: datetime | None = None) -> bool:
     """Is the point within ``RESTRICTED_ROAD_BUFFER_M`` metres of an active restricted road?"""
-    day = (on or timezone.now()).date()
+    day = timezone.localtime(on or timezone.now()).date()  # Dhaka's day, not UTC's
     qs = RestrictedRoad.objects.filter(is_active=True).filter(
         Q(valid_from__isnull=True) | Q(valid_from__lte=day),
         Q(valid_to__isnull=True) | Q(valid_to__gte=day),
@@ -56,7 +56,7 @@ def classify(
         return ScanResult.UNKNOWN_QR, flags
     if token is not None and token.revoked_at is not None:
         return ScanResult.REVOKED_QR, flags
-    verdict = eligibility.eligibility(registration, on=on.date())
+    verdict = eligibility.eligibility(registration, on=timezone.localtime(on).date())
     if not verdict.eligible:
         flags.extend(f"NOT_ELIGIBLE:{r}" for r in verdict.reasons)
     if not has_location:
@@ -144,6 +144,7 @@ def record_scan(
                 "scan_id": scan.pk,
                 "registration_id": registration.pk if registration else None,
                 "result": result,
+                "on_restricted_road": restricted,
             },
             actor=actor,
         )
