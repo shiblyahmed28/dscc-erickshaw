@@ -1,0 +1,314 @@
+"""360° profile payloads: vehicle, owner, driver (frozen contract for P3-P6, docs/API.md).
+
+Builders return plain dicts shaped exactly like the serializers in ``profile_serializers``. Parts
+that belong to later phases (registration, fitness, dues) are ``None`` until their phase fills them.
+Everything is read through the caller's scope: what is outside it is only *counted*
+(``hidden_vehicle_count``), never listed.
+"""
+
+from collections.abc import Callable
+from datetime import date
+from typing import Any
+
+from django.db.models import QuerySet
+
+from apps.core import pii, rules
+from apps.core.permissions import user_has_permission
+from apps.geo.models import Garage
+from apps.iam.scoping import scope_queryset
+from apps.person import selectors as person_selectors
+from apps.person.enums import CardStatus
+from apps.person.models import DriverCard, Person
+
+from . import selectors
+from .models import DriverAssignment, Vehicle, VehicleOwnership
+
+# registered by the workflow app: (user, vehicle=… | person=…) -> list of application dicts
+ApplicationsProvider = Callable[..., list[dict[str, Any]]]
+_applications_providers: list[ApplicationsProvider] = []
+
+
+def register_applications_provider(provider: ApplicationsProvider) -> None:
+    if provider not in _applications_providers:
+        _applications_providers.append(provider)
+
+
+def applications_for(user: Any, **subject: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for provider in _applications_providers:
+        out.extend(provider(user, **subject))
+    return out
+
+
+def _today() -> date:
+    return selectors._today()
+
+
+def mobile_for(user: Any, person: Person) -> str:
+    if user_has_permission(user, "person.view_mobile"):
+        return person.mobile
+    return pii.mask_mobile(person.mobile)
+
+
+def person_block(user: Any, person: Person, today: date) -> dict[str, Any]:
+    owner = getattr(person, "owner_profile", None)
+    driver = getattr(person, "driver_profile", None)
+    return {
+        "person_id": str(person.pk),
+        "name_bn": person.name_bn,
+        "name_en": person.name_en,
+        "nid_masked": pii.mask_nid(person.nid_last4),  # the full NID is only ever an audited reveal
+        "mobile": mobile_for(user, person),
+        "age": person.age_on(today),
+        "occupation": person.occupation,
+        "education": person.education,
+        "marital_status": person.marital_status,
+        "dependants_count": person.dependants_count,
+        "present_address": person.present_address,
+        "permanent_address": person.permanent_address,
+        "owner_no": owner.owner_no if owner else None,
+        "driver_no": driver.driver_no if driver else None,
+    }
+
+
+def _zone(vehicle: Vehicle) -> dict[str, Any] | None:
+    z = vehicle.op_zone
+    if z is None:
+        return None
+    return {
+        "id": str(z.pk),
+        "code": z.code,
+        "name_bn": z.name_bn,
+        "name_en": z.name_en,
+        "colour_hex": z.colour_hex,
+    }
+
+
+def _vehicle_row(v: Vehicle) -> dict[str, Any]:
+    return {
+        "id": str(v.pk),
+        "chassis_no": v.chassis_no,
+        "motor_no": v.motor_no,
+        "model_name": v.model.model_name if v.model else "",
+        "manufacturer_name_text": v.manufacturer_name_text,
+        "passenger_capacity": v.passenger_capacity,
+        "status": v.status,
+        "op_zone": _zone(v),
+    }
+
+
+def _garage_block(link: Any, owner_person_id: Any) -> dict[str, Any]:
+    g = link.garage
+    return {
+        "id": str(g.pk),
+        "link_id": str(link.pk),
+        "garage_no": g.garage_no,
+        "name_bn": g.name_bn,
+        "name_en": g.name_en,
+        "ward_number": g.ward.number,
+        "op_zone_code": g.ward.op_zone.code,
+        "owner_person_id": str(g.owner_person_id) if g.owner_person_id else None,
+        "owner_is_vehicle_owner": owner_person_id is not None
+        and g.owner_person_id == owner_person_id,
+        "location": {"lon": g.location.x, "lat": g.location.y},
+        "capacity": g.capacity,
+        "has_charging": g.has_charging,
+        "charging_licence_no": g.charging_licence_no,
+        "charging_licence_valid_to": g.charging_licence_valid_to,
+        "since": link.period.lower,
+    }
+
+
+def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
+    """The 360° view of one vehicle (the caller has already scoped ``vehicle``)."""
+    today = _today()
+    ownership = selectors.current_owner(vehicle, today)
+    owner_person = ownership.person if ownership else None
+    link = selectors.current_garage(vehicle, today)
+    drivers = []
+    for a in selectors.current_drivers(vehicle, today):
+        p = a.driver_person
+        prof = getattr(p, "driver_profile", None)
+        block = person_block(user, p, today)
+        drivers.append(
+            {
+                **block,
+                "assignment_id": str(a.pk),
+                "shift": a.shift,
+                "brta_licence_no": prof.brta_licence_no if prof else "",
+                "brta_licence_expiry": prof.brta_licence_expiry if prof else None,
+                "since": a.period.lower,
+                "driver_is_owner": owner_person is not None and p.pk == owner_person.pk,
+            }
+        )
+    owner = None
+    if ownership and owner_person:
+        owned = VehicleOwnership.objects.filter(person=owner_person, period__upper_inf=True)
+        owner = {
+            **person_block(user, owner_person, today),
+            "since": ownership.period.lower,
+            "vehicle_count": owned.count(),
+        }
+    detail = {
+        **_vehicle_row(vehicle),
+        "controller_no": vehicle.controller_no,
+        "body_colour": vehicle.body_colour,
+        "manufacture_year": vehicle.manufacture_year,
+        "insurance_policy_no": vehicle.insurance_policy_no,
+        "battery_type": vehicle.battery_type,
+        "battery_count": vehicle.battery_count,
+        "created_at": vehicle.created_at,
+    }
+    photos = [
+        {
+            "id": str(p.pk),
+            "view": p.view,
+            "file": str(p.file_id),
+            "taken_at": p.taken_at,
+            "is_current": p.is_current,
+        }
+        for p in vehicle.photos.filter(is_current=True)
+    ]
+    return {
+        "vehicle": detail,
+        "registration": None,  # P3.4
+        "fitness": None,  # P3.3
+        "dues": None,  # P4
+        "owner": owner,
+        "garage": _garage_block(link, owner_person.pk if owner_person else None) if link else None,
+        "drivers": drivers,
+        "photos": photos,
+        "applications": applications_for(user, vehicle=vehicle),
+        "eligibility": {"status": "NOT_REGISTERED", "reasons": []},
+    }
+
+
+def nid_meter(person: Person, today: date) -> dict[str, Any]:
+    """Registrations counted against the NID, with the limit and a level for the colour:
+    below the limit OK (neutral), at it AT_LIMIT (amber), above it OVER (red)."""
+    limit = rules.nid_limit(today)
+    count = person_selectors.nid_registration_count(person)
+    level = "OVER" if count > limit.limit else "AT_LIMIT" if count == limit.limit else "OK"
+    return {"count": count, "limit": limit.limit, "mode": limit.mode, "level": level}
+
+
+def _scoped_list(qs: QuerySet[Vehicle], total: int) -> tuple[list[dict[str, Any]], int]:
+    rows = [_vehicle_row(v) for v in qs.select_related("model", "op_zone")]
+    return rows, max(total - len(rows), 0)
+
+
+def owner_summary(person: Person, user: Any) -> dict[str, Any]:
+    today = _today()
+    owned_ids = VehicleOwnership.objects.filter(person=person, period__upper_inf=True).values(
+        "vehicle"
+    )
+    visible = selectors.owner_vehicles(person, user)
+    rows, hidden = _scoped_list(visible, Vehicle.objects.filter(pk__in=owned_ids).count())
+    garages = scope_queryset(
+        Garage.objects.filter(owner_person=person),
+        user,
+        "page.garages",
+        scope_paths={"OP_ZONE": "ward__op_zone_id", "WARD": "ward_id"},
+    ).select_related("ward__op_zone")
+    employed = (
+        DriverAssignment.objects.filter(vehicle__in=visible, period__contains=today)
+        .select_related("driver_person")
+        .order_by("shift")
+    )
+    return {
+        "person": person_block(user, person, today),
+        "over_limit_flag": bool(getattr(person.owner_profile, "over_limit_flag", False)),
+        "nid_meter": nid_meter(person, today),
+        "vehicles": rows,
+        "hidden_vehicle_count": hidden,
+        "garages": [
+            {
+                "id": str(g.pk),
+                "garage_no": g.garage_no,
+                "name_bn": g.name_bn,
+                "name_en": g.name_en,
+                "ward_number": g.ward.number,
+                "op_zone_code": g.ward.op_zone.code,
+            }
+            for g in garages
+        ],
+        "drivers": [
+            {
+                "person_id": str(a.driver_person_id),
+                "name_bn": a.driver_person.name_bn,
+                "name_en": a.driver_person.name_en,
+                "shift": a.shift,
+                "vehicle_id": str(a.vehicle_id),
+            }
+            for a in employed
+        ],
+        "is_driver": getattr(person, "driver_profile", None) is not None,
+        "applications": applications_for(user, person=person),
+        "totals": None,  # dues and revenue: P4
+    }
+
+
+def driver_summary(person: Person, user: Any) -> dict[str, Any]:
+    today = _today()
+    profile = person.driver_profile
+    cards = DriverCard.objects.filter(driver_profile=profile).order_by("-version")
+    assignments = (
+        DriverAssignment.objects.filter(driver_person=person, period__contains=today)
+        .select_related("vehicle__op_zone", "vehicle__model")
+        .order_by("shift")
+    )
+    visible_ids = set(selectors.driver_vehicles(person, user).values_list("pk", flat=True))
+    shown = [a for a in assignments if a.vehicle_id in visible_ids]
+    owned = VehicleOwnership.objects.filter(
+        person=person, vehicle__in=[a.vehicle_id for a in assignments], period__upper_inf=True
+    ).values_list("vehicle_id", flat=True)
+    owned_set = set(owned)
+    return {
+        "person": person_block(user, person, today),
+        "driver_no": profile.driver_no,
+        "blood_group": profile.blood_group,
+        "licence": {
+            "brta_licence_no": profile.brta_licence_no,
+            "brta_licence_expiry": profile.brta_licence_expiry,
+            "expired": bool(profile.brta_licence_expiry and profile.brta_licence_expiry < today),
+        },
+        "training_status": profile.training_status,
+        "trainings": [
+            {
+                "id": str(t.pk),
+                "course": t.course,
+                "provider": t.provider,
+                "completed_on": t.completed_on,
+                "certificate_no": t.certificate_no,
+            }
+            for t in person.training_records.order_by("-completed_on")
+        ],
+        "card": {
+            "card_no": profile.card_no,
+            "status": profile.card_status,
+            "issued_on": profile.card_issued_on,
+            "history": [
+                {
+                    "version": c.version,
+                    "card_no": c.card_no,
+                    "issued_on": c.issued_on,
+                    "status": c.status,
+                    "status_reason": c.status_reason,
+                }
+                for c in cards
+            ],
+            "can_reissue": profile.card_status == CardStatus.ACTIVE,
+        },
+        "vehicles": [
+            {
+                **_vehicle_row(a.vehicle),
+                "shift": a.shift,
+                "since": a.period.lower,
+                "driver_is_owner": a.vehicle_id in owned_set,
+            }
+            for a in shown
+        ],
+        "hidden_vehicle_count": len(assignments) - len(shown),
+        "is_owner": getattr(person, "owner_profile", None) is not None,
+        "applications": applications_for(user, person=person),
+    }

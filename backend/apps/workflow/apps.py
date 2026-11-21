@@ -14,3 +14,13 @@ class WorkflowConfig(AppConfig):
 
         # open applications count against the applicant's NID limit (BUSINESS_RULES §6)
         person_selectors.register_registration_counter(open_applications_of)
+
+        from . import timeline
+
+        timeline.register()
+
+        from apps.fleet import profiles
+
+        from .selectors import applications_for_profile
+
+        profiles.register_applications_provider(applications_for_profile)

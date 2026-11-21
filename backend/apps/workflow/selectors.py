@@ -83,3 +83,28 @@ def application_search(
     if date_to:
         qs = qs.filter(created_at__date__lte=date_to)
     return qs
+
+
+def applications_for_profile(
+    user: Any, *, vehicle: Any = None, person: Any = None
+) -> list[dict[str, Any]]:
+    """Applications of a vehicle or of an applicant, inside the caller's scope (newest first);
+    registered with the fleet profiles so fleet never imports workflow."""
+    qs = scope_applications(user)
+    if vehicle is not None:
+        qs = qs.filter(vehicle=vehicle)
+    elif person is not None:
+        qs = qs.filter(applicant_person=person)
+    else:
+        return []
+    return [
+        {
+            "id": str(a.pk),
+            "application_no": a.application_no,
+            "type": a.type,
+            "state": a.state,
+            "created_at": a.created_at,
+            "link": f"/applications/{a.pk}",
+        }
+        for a in qs.exclude(state=ApplicationState.DRAFT).order_by("-created_at")[:20]
+    ]
