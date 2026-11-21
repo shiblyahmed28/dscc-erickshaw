@@ -128,6 +128,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "compliance.end_of_life",
         "schedule": crontab(hour=2, minute=45),
     },
+    # P5.1 KPI materialised view
+    "reports-refresh-kpi-daily": {"task": "reports.refresh_kpi_daily", "schedule": 900.0},
     # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
     "workflow-nid-limit-scan": {
         "task": "workflow.nid_limit_scan",

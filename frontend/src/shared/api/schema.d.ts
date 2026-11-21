@@ -3149,6 +3149,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/drilldown/{kpi}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /reports/drilldown/{kpi}/``: the rows behind a KPI, paginated, same filters. */
+        get: operations["reports_drilldown_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/kpis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_kpis_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/map-summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_map_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/questions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_questions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/trends/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_trends_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search/": {
         parameters: {
             query?: never;
@@ -13207,6 +13288,231 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicZone"][];
+                };
+            };
+        };
+    };
+    reports_drilldown_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                reason?: string;
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path: {
+                kpi: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_kpis_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_map_summary_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_questions_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_trends_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /**
+                 * @description * `day` - day
+                 *     * `month` - month
+                 */
+                group?: "day" | "month";
+                /**
+                 * @description * `revenue` - revenue
+                 *     * `registrations` - registrations
+                 *     * `applications` - applications
+                 *     * `scans` - scans
+                 */
+                metric: "revenue" | "registrations" | "applications" | "scans";
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

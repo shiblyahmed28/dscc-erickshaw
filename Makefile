@@ -147,6 +147,8 @@ seed: ## Load masters (rules, calendar; safe to run again)
 	$(BEX) python manage.py seed_all
 simulate-days: ## Dev only: run the nightly compliance jobs for the next DAYS days (writes to the DB!)
 	$(BEX) python manage.py simulate_days --days $(DAYS)
+refresh-kpis: ## Refresh the KPI materialised view now
+	$(BEX) python manage.py shell -c "from apps.reports import services, cache; services.refresh_kpi_daily(); cache.invalidate(); print('refreshed')"
 seed-demo: ## Load demo data (P5.5)
 	$(call BE,P5.5,python manage.py seed_demo)
 api-types: ## Regenerate frontend API types (needs backend + frontend running)
