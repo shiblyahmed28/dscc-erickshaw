@@ -31,10 +31,12 @@ Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend
 | E3 | Operator assisted entry → counter application | P2.3 |
 | E4 | Citizen email-OTP login → NEW application → submit | P3.1 |
 | E5 | Full approval chain → plate/QR/Blue Book issued | P3.4 |
-| E6 | 6th vehicle on one NID: WARN flag; BLOCK refusal | P3.5 |
-| E7 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
-| E8 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
-| E9 | Field scan: eligible / revoked / out of zone | P6.1 |
+| E6 | Failed inspection → defect notice → re-inspection → countersign (`e2e/fitness.spec.ts`) | P3.3 |
+| E7 | Registration issued after approval: plate, Blue Book, signed QR, public verify, tamper (inside `e2e/approvals.spec.ts`) | P3.4 |
+| E8 | Cancellation rejected → rejection letter → counter appeal → rank rule (`e2e/appeals.spec.ts`); NID WARN/BLOCK, senior overturn and concurrency are covered by backend tests | P3.5 |
+| E9 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
+| E10 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
+| E11 | Field scan: eligible / revoked / out of zone | P6.1 |
 
 ## 4. Verification commands per sub-phase
 

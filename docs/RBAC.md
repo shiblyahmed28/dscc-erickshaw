@@ -118,3 +118,9 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 - Disable instead of delete. Disabling in Django disables in Keycloak and revokes sessions.
 - An admin cannot remove their own `admin` role or disable themselves.
 - Role changes take effect within 60 s (permission cache) and are audited.
+
+## Appeals and requests (P3.5)
+
+- `appeal.decide` is held by `approver`, `admin` and `super_admin` (the `admin` grant was added in P3.5, migration `iam/0006`). It is necessary but not sufficient: the decider's **highest role rank must be strictly greater** than the rank of the user who rejected the application (`approver` 50 cannot overrule another `approver`; `admin` 80 and `super_admin` 90 can). Nobody can decide their own rejection. The appeals list is scoped by the application's zone.
+- `officer` holds `registration.transfer` and `registration.cancel` (P3.5) next to `registration.issue_documents` / `registration.print_plate`: the counter may start a transfer, a cancellation or a duplicate; the approval chains decide them.
+- A citizen may start a duplicate, a cancellation or a transfer only for a vehicle they currently own (object-level 404) and file an appeal only for their own rejected application.

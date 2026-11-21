@@ -183,8 +183,14 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/workflow/policies/` | GET POST | `page.settings` / `settings.policies_manage`; POST `{application_type, op_zone?, name_bn/en, is_active, steps[{step_no,name_bn/en,role,mode,min_approvals,sla_working_days,gates,allow_reject}]}`; creating an active policy deactivates the old one (version +1); 422 `POLICY_INVALID` with `data.issues` | P3.2 |
 | `/workflow/policies/{id}/` `/activate/` `/deactivate/` | GET PUT POST | edit in place (running applications keep their snapshot); policies are never deleted | P3.2 |
 | `/workflow/policies/validate/` `/roles/` | POST GET | problems in a proposed chain without saving; roles and gate names for the editor | P3.2 |
-| `/workflow/appeals/` | R C | | P3.5 |
-| `/workflow/appeals/{id}/decide/` | A | | P3.5 |
+| `/workflow/appeals/` | R | `appeal.decide`, scoped by the application's zone; `?status=pending\|decided`. Row: appeal, application, both rejection reasons, grounds, deadline, who rejected, `decision`, `can_decide` (permission **and** rank), `has_letter` | P3.5 |
+| `/workflow/appeals/{id}/decide/` | POST | `{decision: UPHELD\|OVERTURNED, note}`; 422 `APPEAL_RANK_TOO_LOW` / `APPEAL_NOT_ALLOWED`, 409 `APPEAL_DECIDED` | P3.5 |
+| `/workflow/appeals/{id}/letter/` | GET | 5-minute link to the decision letter PDF | P3.5 |
+| `/workflow/applications/{id}/appeal/` | POST | counter files an appeal for the applicant (`application.create_counter`): `{grounds, file_ids[]}`; 409 `APPEAL_EXISTS`, 422 `APPEAL_WINDOW_CLOSED` / `APPEAL_NOT_REJECTED` | P3.5 |
+| `/workflow/applications/{id}/rejection-letter/` | GET | 5-minute PDF link (404 until the letter is made); `/regenerate-rejection-letter/` POST (`registration.reject`); the detail also returns `rejection_notice_due_on`, `rejection_letter_issued_at`, `appeal_deadline` | P3.5 |
+| `/fleet/registrations/{id}/requests/` | POST | `{type: TRANSFER\|DUPLICATE_PLATE\|DUPLICATE_BLUE_BOOK\|CANCEL, reason, gd_number?, new_owner_id\|new_owner_nid, consent_file_id, nid_copy_file_id?, fee_receipt_no?}`; permission by type (`registration.transfer`, `registration.cancel`, `registration.issue_documents`); 422 `REQUEST_OPEN_EXISTS`, `NID_LIMIT_EXCEEDED`, `TRANSFER_CONSENT_REQUIRED` … | P3.5 |
+| `/workflow/approval-tasks/{id}/approve/` | POST | now also `{limit_acknowledged}`: required (with a comment) at the final step when the owner is over the limit under WARN (422 `NID_LIMIT_ACK_REQUIRED`); the task detail has `limits{nid{count,limit,mode,exceeds,breakdown,ack_required}, quota{used,quota,full}, acknowledged}` | P3.5 |
+| `/person/owners/?over_limit=true` | GET | owners flagged by the nightly scan | P3.5 |
 
 ### finance
 | Endpoint | Methods | Notes | Phase |
@@ -239,7 +245,7 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/citizen/files/` | POST | multipart `file` + `purpose` (APPLICATION_DOC, VEHICLE_PHOTO, PERSON_DOC); 30/hour; only the uploader can attach or read the file | P3.1 |
 | `/citizen/invoices/` (+ `/pay/`) | R A | | P4.2 |
 | `/citizen/drivers/` | R C | assign own drivers | later |
-| `/citizen/appeals/` | C | | P3.5 |
+| `/citizen/applications/{id}/appeal/` | GET POST | `{can_appeal, deadline, has_rejection_letter, appeal{…}}`; POST `{grounds, file_ids}` (object-level 404; 409 `APPEAL_EXISTS`); `/citizen/applications/{id}/letters/rejection\|appeal/` return 5-minute PDF links; `/citizen/vehicles/{id}/requests/` POST starts a duplicate, cancellation or transfer (buyer by `new_owner_nid` only) for the citizen's own vehicle | P3.5 |
 
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |

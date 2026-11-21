@@ -231,7 +231,7 @@ Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid
 Indexes: trigram GIN on `name_bn`, `name_en` (`person_name_bn_trgm`, `person_name_en_trgm`); btree on `mobile`, `nid_last4`; UNIQUE `nid_hash`. **As built (P2.1):** `nid_encrypted` blob = key id ‖ nonce ‖ ciphertext ‖ tag (ADR-007); `nid_hash` is a 64-character hex HMAC; there is no plain-NID column or property; unset text fields are `''`, not NULL; `present_ward_id` and `photo_file_id` reference `geo_ward` / `core_file`; `iam_user.person_id` (nullable, unique) and `person_link_verified` now exist (migration `iam/0005`).
 
 ### person_owner_profile
-`person_id UNIQUE`, `owner_no UNIQUE` (`OWN-2026-000001`), `declared_regs_other_cc smallint default 0` (self-declared registrations in other City Corporations), `over_limit_flag bool`, `over_limit_flagged_at`.
+`person_id UNIQUE`, `owner_no UNIQUE` (`OWN-2026-000001`), `declared_regs_other_cc smallint default 0` (self-declared registrations in other City Corporations), `over_limit_flag bool`, `over_limit_flagged_at` (set and cleared by the nightly scan `workflow.nid_limit_scan`; owners with a NID only).
 
 ### person_driver_profile
 `person_id UNIQUE`, `driver_no UNIQUE` (`DSCC-DRV-2026-000001`, generated on create), `blood_group`, `brta_licence_no NULL`, `brta_licence_expiry NULL`, `training_status` (NONE/ENROLLED/COMPLETED), `card_no NULL UNIQUE`, `card_issued_on NULL`, `card_status` (NOT_ISSUED/ACTIVE/LOST/REVOKED).
@@ -435,7 +435,7 @@ Snapshot of the policy steps copied at submission (`application_id`, `step_no`, 
 `application_id`, `asked_by_id`, `question`, `asked_at`, `answer`, `answered_at`, `answer_files uuid[]`.
 
 ### workflow_appeal
-`appeal_no UNIQUE`, `subject_type` (APPLICATION/CASE), `subject_id uuid`, `filed_by_person_id`, `filed_on`, `deadline_on` (+10 working days from decision notice), `grounds`, `decision` (UPHELD/OVERTURNED/NULL), `decided_by_id`, `decided_at`, `decision_note`.
+**As built (P3.5):** also `application_id` (one-to-one: one appeal per application), `rejected_by_id` (whose rank the decider must exceed), `filed_by_user_id` (counter), `file_ids` jsonb, `letter_file_id`. Original design: `appeal_no UNIQUE`, `subject_type` (APPLICATION/CASE), `subject_id uuid`, `filed_by_person_id`, `filed_on`, `deadline_on` (+10 working days from decision notice), `grounds`, `decision` (UPHELD/OVERTURNED/NULL), `decided_by_id`, `decided_at`, `decision_note`.
 
 ## 10. `finance` — fees, invoices, payments
 

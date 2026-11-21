@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [P3.5] — 2026-11-21 — Limits, rejection & appeals
+### Added
+- `workflow/limits.py`: per-NID limit (Rule 4(8)) and zone quota (Rule 3). Count = live registrations + approved-not-issued + other open applications (SUBMITTED/IN_REVIEW/RETURNED) + declared other-CC + inter-CC registry (mock); WARN flags and emits `nid_limit.flagged`, BLOCK refuses at submission and final approval; mode and limit read when the check runs. Gates `NID_LIMIT_OK` and `QUOTA_AVAILABLE` on the final step; the approver acknowledges a WARN with a comment; issuance re-checks under locks (person → zone → vehicle) and fails safely.
+- Nightly `workflow.nid_limit_scan` (02:00 Asia/Dhaka), Owners "Over the NID limit" filter, `nid_limit.owner_flagged`.
+- Rejection letter PDF (bilingual, appeal right and deadline), notice date (7 working days) and appeal deadline (10 working days).
+- Appeals: filed by the citizen or at the counter once per application within the window; decided by a user with `appeal.decide` whose rank is strictly higher than the rejecter's (UPHELD final / OVERTURNED reopens the final step for a different approver); decision letter; officer inbox and citizen portal.
+- TRANSFER, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL started from a registration (counter and citizen) with effects on ownership history, Blue Book, QR and cycles; `fleet.transfer_ownership`, `fleet.registration_services`.
+### Database (migrations: workflow/0004_limit_quota_gates, workflow/0005_appeals, iam/0006_p35_default_grants)
+- `workflow_appeal`; `ApprovalTask.excluded_user`; event type `APPEAL_DECIDED`; gates added to existing default policies; `officer` gets `registration.transfer` / `registration.cancel`, `admin` gets `appeal.decide`.
+### Changed
+- Live registrations now count against the per-NID limit; test suite turns the rejection-letter subscriber off by default.
+### Docs
+- DATABASE §6/§9, BUSINESS_RULES §4/§6/§9, API, RBAC, TESTING, ADR-031.
+### Known gaps
+- `declared_regs_other_cc` has no input; e2e lacks NID WARN/BLOCK and senior-overturn (backend tests cover them); no breakdown banner on the owner profile; fees for the new types not billed (P4).
+
 ## [P3.4] — 2026-11-21 — Registration issuance
 ### Added
 - Atomic issuance on `application.approved` (NEW/REGULARISE): `DSCC-ER-YYYY-NNNNNN`, per-zone plate serial (`ঢাকা দক্ষিণ-গ-০০০১` / `Dhaka South-GA-0001`), dates from the rules **on the issue date** (valid 12 years − 1 day, capped at the economic life), status history, Ed25519-signed QR token, Blue Book snapshot, annual cycle 1, vehicle REGISTERED, application ISSUED; idempotent; failure leaves APPROVED with `issuance.failed` and "Retry issuance".

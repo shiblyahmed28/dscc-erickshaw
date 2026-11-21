@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.5 — Limits, rejection & appeals (Message 1 plan approved; next: Message 2 Build). P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.6 — Notifications (P3.5 done on `master`). P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -144,11 +144,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Annual cycle model + cycle 1; eligibility function; minimal public verify API; plate search
 - [ ] (open) driver card QR to the driver's current vehicle (see gaps)
 
-### [ ] P3.5 Limits, rejection & appeals
-- [ ] Per-NID limit (WARN flag / BLOCK) incl. declared other-CC count; nightly over-limit scan
-- [ ] Zone quota check with row lock
-- [ ] Rejection letter (bn/en PDF) within 7 working days; refund decision task
-- [ ] Appeals (10 working days); TRANSFER, DUPLICATE, CANCEL application types
+### [x] P3.5 Limits, rejection & appeals
+- [x] Per-NID limit (WARN flag / BLOCK) incl. declared other-CC count; nightly over-limit scan
+- [x] Zone quota check with row lock
+- [x] Rejection letter (bn/en PDF) within 7 working days; refund decision task (the refund task itself is P4.3, which subscribes to `application.rejected`)
+- [x] Appeals (10 working days); TRANSFER, DUPLICATE, CANCEL application types
+- [ ] (open) record `declared_regs_other_cc` (no API/UI yet), e2e for NID WARN/BLOCK, owner-profile breakdown (see gaps)
 
 ### [ ] P3.6 Notifications
 - [ ] Notify subscriber on `core.events`, audiences, templates bn/en, event rules UI, in-app bell
@@ -315,6 +316,19 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 
 - Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
 
+- P3.5: **reviewer session mandatory and pending** (concurrency, locks, rank rule).
+  - `declared_regs_other_cc` can only be set in the database: there is no API or UI to record a self-declared registration in another City Corporation (the count and the scan use it).
+  - e2e E8 covers rejection → letter → counter appeal → rank refusal only: the e2e officer is the only staff user, so a senior overturn/uphold, and NID WARN/BLOCK (needs five registrations or edited rule versions, which are history) are covered by backend tests and the threaded concurrency test, not by e2e.
+  - Owner profile shows the NID meter but not the component breakdown (registered / approved / open / declared / other-CC); the breakdown is shown to the approver and in the submit error.
+  - Inter-CC registry is a mock returning 0 (`integrations/intercc/mock.py`, tests set numbers); the real adapter is P9.3.
+  - The rejection letter's "where to appeal" text is generic until DSCC names the authority; the appeal decider rule is rank-based (strictly higher than the rejecter) and `admin` now holds `appeal.decide`.
+  - Overturn with one approver in the zone cannot exclude the rejecter: the final step reopens without exclusion and the decision note says so (flag for DSCC).
+  - A transfer made on the day the vehicle was registered leaves the old ownership period empty (`[today, today)`); the row stays as history.
+  - Fees for TRANSFER / duplicates are only looked up: an inactive fee sets `FEE_PENDING_DSCC` and the request continues (billing is P4).
+  - Grants changed by migration `iam/0006`: `officer` may start a transfer or cancellation, `admin` may decide appeals; databases that edited those roles may want to review.
+  - Live registrations now count toward the per-NID limit (they did not before P3.5), so owners already at the limit are flagged by the nightly scan.
+  - The worker and beat must be restarted after deploying (new subscribers: rejection letter, appeal letter, documents-needed).
+  - Test infrastructure: the `application.rejected` subscriber is also off by default in tests; threaded tests must silence async subscribers.
 - P3.4: **reviewer session mandatory and pending** (issuance, QR signing, public verify).
   - Driver card has no QR yet: `person` cannot see the driver's vehicle without importing `fleet`; needs a provider hook like the profile blocks (follow-up).
   - Plate size `PLATE_SIZE_MM` (300x150) and the plate artwork are placeholders until DSCC confirms Schedule III; the zone colour is SAMPLE.
@@ -360,10 +374,23 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P0.1: second review fixed smoke wait, Makefile guards, profile comment.
 - P1.2 (`7d17161`): offices list readable with `page.users`; auth events audited; e2e Keycloak screen-order handling.
 - P1.3 (`ae9db32`): inactive layer rows hidden with switch/chip and an Active switch; admin-zone write API + "Admin zones" tab; frontend image rebuilt with `npm ci`; toast lost after remount (`mutateAsync`); colour contrast rounding.
+- P3.5 (during build): `select_for_update` with a nullable join (`select_related`) failed on Postgres (use `of=("self",)`); the nightly-scan hook and OPEN states did not count RETURNED applications; the Bangla window in the letter used ASCII digits (fixed); the rank rule means the e2e officer cannot decide an appeal they rejected.
 - P3.3 (during build): e2e found the task `countersign` action missing from the permission map (403) and the completed form hiding measured values; E5 cancel click hit a document Reject button (scoped to the decision panel); two timed-out e2e runs leaked role grants on the e2e officer (ended)
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P3.5 (restart `worker` and `beat`; sign in as an officer, approver, admin and a citizen):**
+- [ ] Give one owner five registrations (or declared registrations); submit a 6th: it is flagged red; at final approval the approver must tick "I have reviewed the NID limit warning" and add a comment, and the breakdown (registered / approved / open / declared / other-CC) is shown.
+- [ ] Settings → Rules: set `MAX_REG_PER_NID` mode to BLOCK: a new application of that owner is refused at the owner step with "N/5"; an already-submitted one cannot be approved ("NID limit" gate). Set it back to WARN.
+- [ ] After 02:00 (or run `workflow.nid_limit_scan`): Owners → "Over the NID limit" lists owners above the limit.
+- [ ] Set a zone quota equal to its registrations: the next final approval is refused ("Zone quota is full").
+- [ ] Reject an application at the final step (both reasons, 20+ characters): the officer page shows the rejection letter PDF (Bangla correct, appeal deadline 10 working days); the notice date is 7 working days.
+- [ ] As the citizen: the rejected application shows the letter, the deadline countdown and the appeal form (grounds + files); file it; a second appeal is not offered; the outcome and decision letter show after the decision.
+- [ ] Appeals (admin or a senior role): a peer approver sees "not senior"; the admin overturns: the application is back at final approval for a different approver; or upholds: final.
+- [ ] Registration page: Transfer ownership (new owner by id at the counter, consent upload), Request duplicate (plate / Blue Book), Cancel registration; the citizen starts the same from "My e-rickshaws" (buyer by NID only).
+- [ ] After a transfer: same plate and number, new owner, old owner's past ownership, new Blue Book number; after a duplicate plate the old QR answers REVOKED; after a cancel the verify answer is REVOKED and the next plate in the zone does not reuse the number.
+- [ ] DSCC to confirm: the authority named for appeals, the fee for transfer/duplicates, whether `officer` may start transfers and cancellations, and the appeal decider role.
 
 **P3.4 (stack on the rebuilt image: `docker compose build backend && docker compose up -d backend worker beat`; sign in as reviewer / inspector / traffic / approver / an officer):**
 - [ ] Walk an application to the final approval; the application page shows "Registration" with the plate (white Bangla text on the zone colour), the QR, number `DSCC-ER-YYYY-NNNNNN`, valid until 12 years minus a day.
@@ -455,6 +482,9 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
 | 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
+| 2026-11-21 | P3.5 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, API, RBAC, TESTING, SECURITY note, ADR-031), tracking, `make ci`, commit and push; next: Message 5 final report |
+| 2026-11-21 | P3.5 | 3 Verify | migrations reversible, lint clean, backend 906, frontend 381; Done-when 1–6 shown (WARN flag + ack, BLOCK refusal, one of two parallel issuances wins, quota gate, rejection letter + appeal + rank rule + overturn, transfer, cancel + verify REVOKED + serial retired); letters viewed (Bangla digits fixed). Uncommitted; next: Message 4 |
+| 2026-11-21 | P3.5 | 2 Build | Built on master, not committed: `workflow/limits.py` (NID + quota checks, locks person→zone→vehicle, scan), mock inter-CC registry, fleet counter, gates `NID_LIMIT_OK`/`QUOTA_AVAILABLE` (migration workflow/0004) + approver acknowledgement, issuance re-check, nightly scan task + owners filter, rejection letters + deadlines, `Appeal` model/services/API (workflow/0005, rank rule, overturn reopens the final step excluding the rejecter), requests/effects for TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL (+ fleet `transfer_ownership`, `registration_services`), iam grants migration 0006, UI (appeals, request dialog, citizen appeal, acknowledgement), E8. Tests: backend 906 (before the last small changes), frontend 381, e2e E5/E6/E8 green. Gaps: no API/UI to record `declared_regs_other_cc`; e2e covers no NID WARN/BLOCK (needs 5 registrations or rule edits); owner profile has no breakdown banner. Next: Message 3 Verify on "go" |
 | 2026-11-21 | P3.5 | 1 Plan | Plan approved (decisions: new types started from the registration by counter and citizen with one short form each; appeals need strictly higher rank and `appeal.decide` is also granted to `admin`; limit/quota as gates on the final step + re-check under person/zone locks at issuance; counting now includes live registrations); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.4 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, API, SECURITY, ADR-030, README), tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.4 | 3 Verify | migrations reversible, lint clean, frontend 368, backend 858 + 2 test-isolation fixes (geo registry restore; Celery flag race in the threaded test), suite time cut by switching auto-issuance off in tests; Done-when 1–7 shown, plate/sheet/Blue Book/certificate viewed (sheet fixed to one page); E5+E7 green. Uncommitted; next: Message 4 |
