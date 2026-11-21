@@ -20,6 +20,8 @@ export async function uploadFile(opts: {
   purpose: FilePurpose
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
+  /** Defaults to `/core/files/`; the Citizen Portal uploads through `/citizen/files/`. */
+  endpoint?: string
 }): Promise<UploadedFile> {
   const token = await getAuthToken()
   const requestId = newRequestId()
@@ -29,7 +31,7 @@ export async function uploadFile(opts: {
 
   return new Promise<UploadedFile>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', apiUrl('/core/files/'))
+    xhr.open('POST', apiUrl(opts.endpoint ?? '/core/files/'))
     xhr.setRequestHeader('Accept', 'application/json')
     xhr.setRequestHeader('X-Request-ID', requestId)
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)

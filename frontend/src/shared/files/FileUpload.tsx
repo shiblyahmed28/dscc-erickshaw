@@ -21,6 +21,8 @@ interface Props {
   onUploaded?: (file: UploadedFile) => void
   disabled?: boolean
   className?: string
+  /** Upload address when it is not the staff one. */
+  endpoint?: string
 }
 
 type State =
@@ -34,7 +36,7 @@ type State =
  * Drag-and-drop file field: checks type and size in the browser (mirroring the server), shows upload
  * progress, and on success the short SHA-256 of the stored file. The server stays the authority.
  */
-export function FileUpload({ purpose, onUploaded, disabled, className }: Props) {
+export function FileUpload({ purpose, onUploaded, disabled, className, endpoint }: Props) {
   const { t } = useTranslation('files')
   const lang = useLang()
   const apiError = useApiError()
@@ -55,6 +57,7 @@ export function FileUpload({ purpose, onUploaded, disabled, className }: Props) 
       const uploaded = await uploadFile({
         file,
         purpose,
+        endpoint,
         onProgress: (progress) => setState({ kind: 'uploading', name: file.name, progress }),
       })
       setState({ kind: 'done', file: uploaded })

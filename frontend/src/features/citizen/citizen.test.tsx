@@ -1,0 +1,508 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes, useLocation } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/shared/api/errors'
+import { renderWithProviders } from '@/test/utils'
+import HomePage from '@/apps/citizen/pages/HomePage'
+import { CitizenNav } from './components/CitizenNav'
+import ApplicationDetailPage from './pages/ApplicationDetailPage'
+import ApplyPage from './pages/ApplyPage'
+import ApplyWizardPage from './pages/ApplyWizardPage'
+import ProfilePage from './pages/ProfilePage'
+import VehiclesPage from './pages/VehiclesPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: { full_name_bn: 'রহিম', full_name_en: 'Rahim', email: 'r@x.com' }, isPending: false },
+}))
+vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+vi.mock('@/shared/map/BaseMap', () => ({ BaseMap: () => <div data-testid="map" /> }))
+vi.mock('@/features/garages/components/PlacesLayer', () => ({ PlacesLayer: () => null }))
+
+const PROFILE = {
+  person_id: 'p1',
+  name_bn: 'রহিম উদ্দিন',
+  name_en: 'RAHIM UDDIN',
+  father_name: 'আব্দুল',
+  mother_name: 'ফাতেমা',
+  date_of_birth: '1988-03-12',
+  gender: 'MALE',
+  mobile: '01712344521',
+  email: '',
+  occupation: 'ব্যবসা',
+  education: 'NONE',
+  marital_status: '',
+  present_address: 'ঢাকা',
+  permanent_address: 'কুমিল্লা',
+  nid_masked: '•••••• 4567',
+  nid_verify_status: 'UNVERIFIED',
+}
+const ME = (over: Record<string, unknown> = {}) => ({
+  id: 'u1',
+  email: 'r@x.com',
+  full_name_bn: 'রহিম',
+  full_name_en: 'Rahim',
+  profile_complete: true,
+  link_verified: false,
+  identity_locked: false,
+  profile: PROFILE,
+  ...over,
+})
+const STEP = (valid: boolean, saved = valid) => ({ saved, valid, errors: [], warnings: [] })
+const APP = (over: Record<string, unknown> = {}) => ({
+  id: 'a1',
+  application_no: 'APP-2026-000007',
+  type: 'NEW',
+  state: 'DRAFT',
+  op_zone: null,
+  op_zone_code: null,
+  colour_hex: null,
+  owner_name_bn: '',
+  owner_name_en: '',
+  chassis_no: '',
+  submitted_at: null,
+  sla_due_on: null,
+  created_at: '2026-11-21T10:00:00+06:00',
+  updated_at: '2026-11-21T10:00:00+06:00',
+  form_data: {},
+  documents: [],
+  vehicle_id: null,
+  can_edit: true,
+  can_withdraw: true,
+  form_fee: null,
+  valid: false,
+  steps: {
+    owner: STEP(true),
+    vehicle: STEP(false, false),
+    zone_garage: STEP(false, false),
+    drivers: STEP(false, false),
+    documents: STEP(false, false),
+    declaration: STEP(false, false),
+  },
+  ...over,
+})
+
+function routeApi(map: Record<string, unknown>) {
+  mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+    const key = `${init?.method ?? 'GET'} ${url.split('?')[0]}`
+    if (key in map) {
+      const v = map[key]
+      return v instanceof Error ? Promise.reject(v) : Promise.resolve(v)
+    }
+    if (url.startsWith('/citizen/zones')) return Promise.resolve([])
+    if (url.startsWith('/citizen/garages')) return Promise.resolve([])
+    if (url.startsWith('/citizen/models')) return Promise.resolve([])
+    if (url.startsWith('/citizen/wards'))
+      return Promise.resolve({ type: 'FeatureCollection', features: [] })
+    return Promise.reject(new Error(`unexpected ${key}`))
+  })
+}
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>
+}
+function wizard(route: string) {
+  return renderWithProviders(
+    <>
+      <Where />
+      <Routes>
+        <Route path="/apply/:id" element={<ApplyWizardPage />} />
+        <Route path="/apply/:id/:step" element={<ApplyWizardPage />} />
+        <Route path="/applications/:id" element={<p>detail page</p>} />
+      </Routes>
+    </>,
+    { route },
+  )
+}
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+})
+
+describe('Home and navigation', () => {
+  it('asks an unlinked citizen to complete the profile first', async () => {
+    routeApi({
+      'GET /citizen/me/': ME({ profile_complete: false, profile: null }),
+      'GET /citizen/applications/': [],
+    })
+    renderWithProviders(<HomePage />)
+    expect(await screen.findByText('প্রোফাইল সম্পূর্ণ করুন')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'নতুন আবেদন' })).toBeNull()
+  })
+
+  it('shows the new-application button and recent applications once the profile is done', async () => {
+    routeApi({
+      'GET /citizen/me/': ME(),
+      'GET /citizen/applications/': [APP({ state: 'SUBMITTED', sla_due_on: '2026-12-31' })],
+    })
+    renderWithProviders(<HomePage />)
+    expect(await screen.findByRole('link', { name: 'নতুন আবেদন' })).toHaveAttribute('href', '/apply')
+    expect(screen.getByRole('link', { name: 'APP-2026-000007' })).toHaveAttribute(
+      'href',
+      '/applications/a1',
+    )
+    expect(screen.getByText('জমা হয়েছে')).toBeInTheDocument()
+  })
+
+  it('has four large tabs', () => {
+    renderWithProviders(<CitizenNav />)
+    const nav = screen.getByRole('navigation', { name: 'নাগরিক মেনু' })
+    expect(within(nav).getAllByRole('link')).toHaveLength(4)
+  })
+})
+
+describe('Profile', () => {
+  it('sets up a profile: NID first, then the form, and sends the NID in the body only', async () => {
+    routeApi({
+      'GET /citizen/me/': ME({ profile_complete: false, profile: null }),
+      'PUT /citizen/me/profile/': PROFILE,
+    })
+    renderWithProviders(<ProfilePage />)
+    const nid = await screen.findByLabelText('এনআইডি নম্বর')
+    await userEvent.type(nid, '৯৯৯১২৩৪৫৬৭')
+    await userEvent.click(screen.getByRole('button', { name: 'এগিয়ে যান' }))
+    await userEvent.type(await screen.findByLabelText('নাম (বাংলা)'), 'রহিম উদ্দিন')
+    await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1988-03-12')
+    await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/citizen/me/profile/',
+        expect.objectContaining({
+          method: 'PUT',
+          body: expect.objectContaining({ nid: '9991234567', name_bn: 'রহিম উদ্দিন' }),
+        }),
+      ),
+    )
+    const urls = mocks.apiFetch.mock.calls.map((c) => String(c[0]))
+    expect(urls.every((u) => !u.includes('9991234567'))).toBe(true)
+  })
+
+  it('shows the neutral refusal exactly as the server words it', async () => {
+    routeApi({
+      'GET /citizen/me/': ME({ profile_complete: false, profile: null }),
+      'PUT /citizen/me/profile/': new ApiError({
+        status: 422,
+        type: 'business_rule',
+        code: 'PROFILE_LINK_FAILED',
+        messageBn: 'যাচাই করা যায়নি — নিকটস্থ আঞ্চলিক কার্যালয়ে যোগাযোগ করুন।',
+        messageEn: 'Could not verify — please contact your zonal office.',
+      }),
+    })
+    renderWithProviders(<ProfilePage />)
+    await userEvent.type(await screen.findByLabelText('এনআইডি নম্বর'), '9991234567')
+    await userEvent.click(screen.getByRole('button', { name: 'এগিয়ে যান' }))
+    await userEvent.type(await screen.findByLabelText('নাম (বাংলা)'), 'রহিম')
+    await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1988-03-12')
+    await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    expect(await screen.findByText(/যাচাই করা যায়নি/)).toBeInTheDocument()
+  })
+
+  it('locks identity fields after a submission but keeps contact fields editable', async () => {
+    routeApi({
+      'GET /citizen/me/': ME({ identity_locked: true }),
+      'PATCH /citizen/me/profile/': PROFILE,
+    })
+    renderWithProviders(<ProfilePage />)
+    expect(await screen.findByLabelText('নাম (বাংলা)')).toBeDisabled()
+    expect(screen.getByLabelText('জন্ম তারিখ')).toBeDisabled()
+    expect(screen.getByLabelText('মোবাইল নম্বর')).toBeEnabled()
+    expect(screen.getByText(/বদলানো যায় না/)).toBeInTheDocument()
+    expect(screen.getByText('•••••• 4567')).toBeInTheDocument()
+  })
+
+  it('sends only what changed', async () => {
+    routeApi({ 'GET /citizen/me/': ME(), 'PATCH /citizen/me/profile/': PROFILE })
+    renderWithProviders(<ProfilePage />)
+    const mobile = await screen.findByLabelText('মোবাইল নম্বর')
+    await userEvent.clear(mobile)
+    await userEvent.type(mobile, '01811111111')
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/citizen/me/profile/',
+        expect.objectContaining({ method: 'PATCH', body: { mobile: '01811111111' } }),
+      ),
+    )
+  })
+})
+
+describe('Apply', () => {
+  it('needs a profile first', async () => {
+    routeApi({ 'GET /citizen/me/': ME({ profile_complete: false, profile: null }) })
+    renderWithProviders(<ApplyPage />)
+    expect(await screen.findByText('আবেদনের আগে প্রোফাইল সম্পূর্ণ করুন।')).toBeInTheDocument()
+  })
+
+  it('explains both kinds and opens the wizard on the vehicle step', async () => {
+    routeApi({ 'GET /citizen/me/': ME(), 'POST /citizen/applications/': APP({ id: 'new1' }) })
+    renderWithProviders(
+      <>
+        <Where />
+        <Routes>
+          <Route path="/" element={<ApplyPage />} />
+          <Route path="/apply/:id/:step" element={<p>wizard</p>} />
+        </Routes>
+      </>,
+    )
+    await userEvent.click(await screen.findByRole('radio', { name: /নিয়মিতকরণ/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'আবেদন শুরু করুন' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent('/apply/new1/vehicle'),
+    )
+    expect(mocks.apiFetch).toHaveBeenCalledWith(
+      '/citizen/applications/',
+      expect.objectContaining({ body: { type: 'REGULARISE' } }),
+    )
+  })
+})
+
+describe('Wizard (mobile first)', () => {
+  it('resumes at the first incomplete step and shows progress and a bottom action bar', async () => {
+    routeApi({ 'GET /citizen/applications/a1/': APP() })
+    wizard('/apply/a1')
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/apply/a1/vehicle'))
+    expect(await screen.findByRole('heading', { name: 'যানবাহন', level: 2 })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'ধাপ ১ / ৫' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' })).toBeInTheDocument()
+    // a citizen can only add a new vehicle: no "find an existing one" box
+    expect(screen.queryByLabelText(/চেসিস নম্বর দিয়ে খুঁজুন/)).toBeNull()
+  })
+
+  it('documents: no counter receipt and no signed paper form', async () => {
+    routeApi({ 'GET /citizen/applications/a1/': APP() })
+    wizard('/apply/a1/documents')
+    expect(await screen.findByTestId('doc-nid_copy')).toBeInTheDocument()
+    expect(screen.getByTestId('doc-photo')).toBeInTheDocument()
+    expect(screen.queryByTestId('doc-fee_receipt')).toBeNull()
+    expect(screen.queryByTestId('doc-signed_form')).toBeNull()
+    expect(screen.queryByLabelText('কাউন্টারের রসিদ নম্বর')).toBeNull()
+  })
+
+  it('drivers are optional and "I will drive it myself" adds the owner as a driver', async () => {
+    routeApi({
+      'GET /citizen/applications/a1/': APP(),
+      'PUT /citizen/applications/a1/steps/drivers/': {
+        step: 'drivers',
+        valid: true,
+        errors: [],
+        warnings: [],
+        application: APP(),
+      },
+    })
+    wizard('/apply/a1/drivers')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'আমি নিজেই চালাব' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/citizen/applications/a1/steps/drivers/',
+        expect.objectContaining({ body: { drivers: [{ shift: 'DAY', who: 'owner' }] } }),
+      ),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'চালক যোগ করুন' }))
+    expect(await screen.findByLabelText('নাম (বাংলা)')).toBeInTheDocument()
+  })
+
+  it('review: confirm stays off until the declaration is ticked, then goes to payment when a fee is due', async () => {
+    const full = APP({
+      valid: true,
+      form_data: {
+        vehicle: { summary: { chassis_no: 'CH1' } },
+        drivers: { drivers: [] },
+        documents: { items: [] },
+      },
+      steps: {
+        owner: STEP(true),
+        vehicle: STEP(true),
+        zone_garage: STEP(true),
+        drivers: STEP(true),
+        documents: STEP(true),
+        declaration: STEP(false, false),
+      },
+      form_fee: null,
+    })
+    routeApi({
+      'GET /citizen/applications/a1/': full,
+      'PUT /citizen/applications/a1/steps/declaration/': {
+        step: 'declaration',
+        valid: true,
+        errors: [],
+        warnings: [],
+        application: { ...full, form_data: { ...full.form_data, declaration: { signed: true } } },
+      },
+      'POST /citizen/applications/a1/submit/': APP({
+        state: 'AWAITING_PAYMENT',
+        form_fee: { status: 'DUE', amount: '100.00', ref: null },
+      }),
+    })
+    wizard('/apply/a1/declaration')
+    const confirm = await screen.findByRole('button', { name: /নিশ্চিত করে/ })
+    expect(confirm).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: /আমি ঘোষণা করছি/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /নিশ্চিত করে/ })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: /নিশ্চিত করে/ }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/apply/a1/pay'))
+  })
+
+  it('payment: shows the amount in Bangla digits, says it is a test, and submits after paying', async () => {
+    const due = APP({
+      state: 'AWAITING_PAYMENT',
+      form_fee: { status: 'DUE', amount: '100.00', ref: null },
+    })
+    routeApi({
+      'GET /citizen/applications/a1/': due,
+      'POST /citizen/applications/a1/mock-pay-form-fee/': APP({
+        state: 'SUBMITTED',
+        sla_due_on: '2026-12-31',
+        form_fee: { status: 'PAID', amount: '100.00', ref: 'MOCK-1' },
+      }),
+    })
+    wizard('/apply/a1/pay')
+    expect(await screen.findByRole('heading', { name: 'ফরম ফি পরিশোধ করুন' })).toBeInTheDocument()
+    expect(screen.getByLabelText('পরিমাণ')).toHaveTextContent('১০০')
+    expect(screen.getByText(/পরীক্ষামূলক/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'এখন পরিশোধ করুন' }))
+    expect(await screen.findByText('detail page')).toBeInTheDocument()
+  })
+
+  it('a submitted application opens its detail page, not the wizard', async () => {
+    routeApi({ 'GET /citizen/applications/a1/': APP({ state: 'SUBMITTED' }) })
+    wizard('/apply/a1/vehicle')
+    expect(await screen.findByText('detail page')).toBeInTheDocument()
+  })
+
+  it('an unknown application shows a not-found message', async () => {
+    routeApi({
+      'GET /citizen/applications/zzz/': new ApiError({
+        status: 404,
+        type: 'not_found',
+        code: 'not_found',
+        messageBn: 'নেই',
+        messageEn: 'none',
+      }),
+    })
+    wizard('/apply/zzz/vehicle')
+    expect(await screen.findByText('এই আবেদন খুঁজে পাওয়া যায়নি।')).toBeInTheDocument()
+  })
+})
+
+describe('Application detail', () => {
+  const open = (
+    app = APP({
+      state: 'SUBMITTED',
+      sla_due_on: '2026-12-31',
+      form_fee: { status: 'PAID', amount: '100.00', ref: 'MOCK-1' },
+    }),
+  ) => {
+    routeApi({
+      'GET /citizen/applications/a1/': app,
+      'GET /citizen/applications/a1/timeline/': [
+        {
+          at: '2026-11-21T10:00:00+06:00',
+          event: 'CREATED',
+          title_bn: 'আবেদন শুরু হয়েছে',
+          title_en: 'Application started',
+          by: 'you',
+        },
+        {
+          at: '2026-11-21T10:05:00+06:00',
+          event: 'SUBMITTED',
+          title_bn: 'আবেদন জমা হয়েছে',
+          title_en: 'Application submitted',
+          by: 'you',
+          sla_due_on: '2026-12-31',
+        },
+        {
+          at: '2026-11-22T10:05:00+06:00',
+          event: 'APPROVED',
+          title_bn: 'আবেদন অনুমোদিত',
+          title_en: 'Application approved',
+          by: 'office',
+        },
+      ],
+      'POST /citizen/applications/a1/withdraw/': APP({ state: 'WITHDRAWN', can_withdraw: false }),
+    })
+    return renderWithProviders(
+      <Routes>
+        <Route path="/applications/:id" element={<ApplicationDetailPage />} />
+      </Routes>,
+      { route: '/applications/a1' },
+    )
+  }
+
+  it('shows status, the decision date, the fee and a citizen-safe timeline (role only, no names)', async () => {
+    open()
+    expect(await screen.findByRole('heading', { name: 'APP-2026-000007' })).toBeInTheDocument()
+    const status = screen.getByRole('region', { name: 'অবস্থা' })
+    expect(status).toHaveTextContent('জমা হয়েছে')
+    expect(status).toHaveTextContent('৩১ ডিসেম্বর ২০২৬')
+    expect(status).toHaveTextContent('পরিশোধিত')
+    const items = within(await screen.findByRole('list', { name: 'অগ্রগতি' })).getAllByRole(
+      'listitem',
+    )
+    expect(items).toHaveLength(3)
+    expect(items[2]).toHaveTextContent('ডিএসসিসি কার্যালয়')
+  })
+
+  it('withdraw needs a reason and is hidden when not allowed', async () => {
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'প্রত্যাহার' }))
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'প্রত্যাহার' })
+    expect(confirm).toBeDisabled()
+    await userEvent.type(within(dialog).getByRole('textbox'), 'বিক্রি করে দিয়েছি')
+    await userEvent.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/citizen/applications/a1/withdraw/',
+        expect.objectContaining({ body: { reason: 'বিক্রি করে দিয়েছি' } }),
+      ),
+    )
+  })
+
+  it('no withdraw button once review has started', async () => {
+    open(APP({ state: 'IN_REVIEW', can_withdraw: false }))
+    await screen.findByRole('heading', { name: 'APP-2026-000007' })
+    expect(screen.queryByRole('button', { name: 'প্রত্যাহার' })).toBeNull()
+  })
+
+  it('a draft offers to continue', async () => {
+    open(APP())
+    expect(await screen.findByRole('link', { name: 'আবেদন চালিয়ে যান' })).toHaveAttribute(
+      'href',
+      '/apply/a1',
+    )
+  })
+})
+
+describe('My e-rickshaws', () => {
+  it('shows an empty state, then the vehicles with "not registered yet"', async () => {
+    routeApi({ 'GET /citizen/vehicles/': [] })
+    const { unmount } = renderWithProviders(<VehiclesPage />)
+    expect(await screen.findByText('এখনও কোনো ই-রিকশা নেই।')).toBeInTheDocument()
+    unmount()
+    routeApi({
+      'GET /citizen/vehicles/': [
+        {
+          id: 'v1',
+          chassis_no: 'CH1',
+          motor_no: 'M1',
+          model_name: 'S4',
+          passenger_capacity: 4,
+          status: 'DRAFT',
+          op_zone_code: 'Z9',
+          colour_hex: '#2e7d32',
+          registration: null,
+        },
+      ],
+    })
+    renderWithProviders(<VehiclesPage />)
+    expect(await screen.findByText('CH1')).toBeInTheDocument()
+    expect(screen.getByText('এখনও নিবন্ধিত নয়।')).toBeInTheDocument()
+  })
+})

@@ -1,22 +1,60 @@
 import { useTranslation } from 'react-i18next'
-import { PageHeader } from '@/shared/components/PageHeader'
-import { LoadingState } from '@/shared/components/LoadingState'
+import { Link } from 'react-router'
+import { ApplicationCard } from '@/features/citizen/pages/ApplicationsPage'
+import { useCitizenMe, useMyApplications } from '@/features/citizen/api/citizenApi'
 import { displayName, useMe } from '@/shared/auth/useMe'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
 import { useLang } from '@/shared/i18n/useLang'
 
-/** Protected citizen home (placeholder until P3.1). */
+/** Protected citizen home: profile prompt, the new-application button and recent applications. */
 export default function HomePage() {
-  const { t } = useTranslation(['auth', 'common'])
+  const { t } = useTranslation(['auth', 'citizen'])
   const lang = useLang()
   const me = useMe()
-  if (me.isPending) return <LoadingState />
+  const mine = useCitizenMe()
+  const apps = useMyApplications()
+  if (me.isPending || mine.isPending) return <LoadingState />
   const name = displayName(me.data, lang)
+  const complete = Boolean(mine.data?.profile_complete)
+  const recent = (apps.data ?? []).slice(0, 3)
   return (
     <div className="grid gap-4">
       <PageHeader title={t('auth:home.welcome', { name })} subtitle={t('auth:home.intro')} />
-      <div className="rounded-xl border border-line bg-surface p-6 text-muted">
-        {t('common:placeholder.arrives', { phase: 'P3.1' })}
-      </div>
+      {complete ? (
+        <Button asChild size="lg" className="min-h-12 w-full">
+          <Link to="/apply">{t('citizen:home.newApplication')}</Link>
+        </Button>
+      ) : (
+        <section
+          aria-label={t('citizen:home.profileCard')}
+          className="grid gap-3 rounded-xl border border-warn bg-warn/10 p-4"
+        >
+          <p className="m-0 font-semibold">{t('citizen:home.profileCard')}</p>
+          <p className="m-0 text-sm">{t('citizen:home.profileHelp')}</p>
+          <Button asChild className="min-h-11 justify-self-start">
+            <Link to="/profile">{t('citizen:home.completeProfile')}</Link>
+          </Button>
+        </section>
+      )}
+      <section aria-label={t('citizen:home.recent')} className="grid gap-2">
+        <div className="flex items-center justify-between">
+          <h3 className="m-0 text-sm font-semibold">{t('citizen:home.recent')}</h3>
+          <Link to="/applications" className="min-h-11 content-center text-sm">
+            {t('citizen:home.all')}
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('citizen:applications.empty')}</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {recent.map((a) => (
+              <ApplicationCard key={a.id} a={a} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

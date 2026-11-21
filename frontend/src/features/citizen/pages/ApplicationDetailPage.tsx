@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { useApiError } from '@/shared/api/useApiError'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
+import { formatDate, formatDateTime, formatMoney, pickLang } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import {
+  useCitizenApplication,
+  useCitizenTimeline,
+  useWithdrawApplication,
+} from '../api/citizenApi'
+import { StateChip } from '../components/StateChip'
+
+function Timeline({ id }: { id: string }) {
+  const { t } = useTranslation('citizen')
+  const lang = useLang()
+  const q = useCitizenTimeline(id)
+  if (q.isLoading) return <LoadingState />
+  const rows = q.data ?? []
+  return (
+    <ol className="m-0 grid list-none gap-3 p-0" aria-label={t('detail.timeline')}>
+      {rows.map((e, i) => (
+        <li key={`${e.event}-${i}`} className="grid gap-0.5 border-s-2 border-line ps-3">
+          <span className="font-semibold">
+            {pickLang(e as unknown as Record<string, unknown>, 'title', lang)}
+          </span>
+          <time dateTime={e.at} className="text-xs text-muted">
+            {formatDateTime(e.at, lang)} · {t(`detail.by.${e.by}`)}
+          </time>
+          {e.sla_due_on ? (
+            <span className="text-xs">
+              {t('detail.decisionBy', { date: formatDate(e.sla_due_on, lang) })}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Status, the decision date, fee, a citizen-safe timeline and withdraw while it is allowed. */
+export default function ApplicationDetailPage() {
+  const { t } = useTranslation('citizen')
+  const { t: ta } = useTranslation('applications')
+  const lang = useLang()
+  const apiError = useApiError()
+  const { id } = useParams()
+  const q = useCitizenApplication(id)
+  const withdraw = useWithdrawApplication(id ?? '')
+  const [asking, setAsking] = useState(false)
+
+  if (q.isLoading) return <LoadingState />
+  if (q.isError || !q.data)
+    return (
+      <ErrorState
+        message={q.isError ? apiError(q.error) : t('detail.notFound')}
+        onRetry={() => void q.refetch()}
+      />
+    )
+  const a = q.data
+  const vehicle = a.form_data.vehicle?.summary as { chassis_no?: string } | undefined
+  const zone = a.form_data.zone_garage?.zone_summary as
+    { code: string; name_bn: string; name_en: string } | undefined
+
+  return (
+    <div className="grid gap-4">
+      <PageHeader title={a.application_no} subtitle={ta(`type.${a.type}`)} />
+      <section
+        aria-label={t('detail.status')}
+        className="grid gap-2 rounded-xl border border-line bg-surface p-4"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <StateChip state={a.state} />
+          {a.sla_due_on ? (
+            <span className="text-sm">
+              {t('detail.decisionBy', { date: formatDate(a.sla_due_on, lang) })}
+            </span>
+          ) : null}
+        </div>
+        <dl className="m-0 grid gap-2 text-sm">
+          <div>
+            <dt className="text-xs text-muted">{t('detail.vehicle')}</dt>
+            <dd className="m-0" dir="ltr">
+              {a.chassis_no || vehicle?.chassis_no || '—'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t('detail.zone')}</dt>
+            <dd className="m-0">
+              {zone
+                ? `${zone.code} · ${pickLang(zone as unknown as Record<string, unknown>, 'name', lang)}`
+                : '—'}
+            </dd>
+          </div>
+          {a.form_fee ? (
+            <div>
+              <dt className="text-xs text-muted">{t('detail.fee')}</dt>
+              <dd className="m-0">
+                {a.form_fee.amount ? formatMoney(a.form_fee.amount, lang) : '—'} ·{' '}
+                {t(`detail.feeStatus.${a.form_fee.status}`)}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        {a.state === 'DRAFT' ? (
+          <Button asChild className="min-h-11 justify-self-start">
+            <Link to={`/apply/${a.id}`}>{t('detail.continue')}</Link>
+          </Button>
+        ) : null}
+        {a.can_withdraw ? (
+          <Button
+            variant="outline"
+            className="min-h-11 justify-self-start"
+            onClick={() => setAsking(true)}
+          >
+            {t('detail.withdraw')}
+          </Button>
+        ) : null}
+      </section>
+      <section aria-label={t('detail.timeline')} className="grid gap-2">
+        <h3 className="m-0 text-sm font-semibold">{t('detail.timeline')}</h3>
+        <Timeline id={a.id} />
+      </section>
+      {asking ? (
+        <ConfirmDialog
+          open
+          requireReason
+          destructive
+          title={t('detail.withdrawTitle')}
+          confirmLabel={t('detail.withdraw')}
+          onCancel={() => setAsking(false)}
+          onConfirm={(reason) => {
+            setAsking(false)
+            withdraw
+              .mutateAsync({ reason })
+              .then(() => toast.success(t('detail.withdrawn')))
+              .catch((e: unknown) => toast.error(apiError(e)))
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}

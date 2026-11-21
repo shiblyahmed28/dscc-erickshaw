@@ -76,7 +76,8 @@
     "NID_UNVERIFIED": "এনআইডি যাচাই হয়নি",
     "AGE_CHECK": "বয়স যাচাই",
     "QUOTA_FULL": "অঞ্চলের কোটা পূর্ণ",
-    "MISSING_FITNESS": "ফিটনেস সনদ নেই"
+    "MISSING_FITNESS": "ফিটনেস সনদ নেই",
+    "CITIZEN_LINK_UNVERIFIED": "নাগরিকের সংযোগ যাচাই হয়নি"
   },
   "wizard": {
     "title": "কাউন্টার আবেদন {{no}}",

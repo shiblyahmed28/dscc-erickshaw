@@ -1,0 +1,112 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type {
+  CitizenApplication,
+  CitizenApplicationRow,
+  CitizenMe,
+  CitizenProfile,
+  CitizenStepResponse,
+  CitizenTimelineEntry,
+  CitizenVehicle,
+} from '../types'
+
+const ROOT = '/citizen'
+const KEY = ['citizen'] as const
+
+export function useCitizenMe() {
+  return useQuery({ queryKey: [...KEY, 'me'], queryFn: () => apiFetch<CitizenMe>(`${ROOT}/me/`) })
+}
+
+export type ProfileBody = Record<string, string | number | null>
+
+export function useLinkProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ProfileBody) =>
+      apiFetch<CitizenProfile>(`${ROOT}/me/profile/`, { method: 'PUT', body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ProfileBody) =>
+      apiFetch<CitizenProfile>(`${ROOT}/me/profile/`, { method: 'PATCH', body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useMyApplications() {
+  return useQuery({
+    queryKey: [...KEY, 'applications'],
+    queryFn: () => apiFetch<CitizenApplicationRow[]>(`${ROOT}/applications/`),
+  })
+}
+
+export function useCitizenApplication(id: string | undefined) {
+  return useQuery({
+    queryKey: [...KEY, 'application', id],
+    queryFn: () => apiFetch<CitizenApplication>(`${ROOT}/applications/${id}/`),
+    enabled: !!id,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useStartApplication() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (type: 'NEW' | 'REGULARISE') =>
+      apiFetch<CitizenApplication>(`${ROOT}/applications/`, { method: 'POST', body: { type } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'applications'] }),
+  })
+}
+
+export function useCitizenSaveStep(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { step: string; data: unknown }) =>
+      apiFetch<CitizenStepResponse>(`${ROOT}/applications/${id}/steps/${b.step}/`, {
+        method: 'PUT',
+        body: b.data,
+      }),
+    onSuccess: (res) => qc.setQueryData([...KEY, 'application', id], res.application),
+  })
+}
+
+function useApplicationAction(id: string, path: string, body?: unknown) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (override?: unknown) =>
+      apiFetch<CitizenApplication>(`${ROOT}/applications/${id}/${path}/`, {
+        method: 'POST',
+        body: override ?? body,
+      }),
+    onSuccess: (app) => {
+      qc.setQueryData([...KEY, 'application', id], app)
+      void qc.invalidateQueries({ queryKey: [...KEY, 'applications'] })
+      void qc.invalidateQueries({ queryKey: [...KEY, 'timeline', id] })
+      void qc.invalidateQueries({ queryKey: [...KEY, 'vehicles'] })
+    },
+  })
+}
+
+/** "Confirm": waits for the form fee when there is one, otherwise submits. */
+export const useConfirmApplication = (id: string) => useApplicationAction(id, 'submit')
+export const usePayFormFee = (id: string) => useApplicationAction(id, 'mock-pay-form-fee')
+export const useWithdrawApplication = (id: string) => useApplicationAction(id, 'withdraw')
+
+export function useCitizenTimeline(id: string | undefined) {
+  return useQuery({
+    queryKey: [...KEY, 'timeline', id],
+    queryFn: () => apiFetch<CitizenTimelineEntry[]>(`${ROOT}/applications/${id}/timeline/`),
+    enabled: !!id,
+  })
+}
+
+export function useMyVehicles() {
+  return useQuery({
+    queryKey: [...KEY, 'vehicles'],
+    queryFn: () => apiFetch<CitizenVehicle[]>(`${ROOT}/vehicles/`),
+  })
+}

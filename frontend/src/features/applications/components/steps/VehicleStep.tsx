@@ -10,6 +10,7 @@ import { PHOTO_VIEWS, type PhotoView } from '@/features/vehicles/types'
 import { useWizardModels, useWizardVehicles } from '../../api/applicationApi'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
+import { useWizardMode, WIZARD_PATHS } from '../WizardMode'
 
 function Photos({
   photos,
@@ -19,6 +20,7 @@ function Photos({
   onChange: (next: Record<string, string>) => void
 }) {
   const { t } = useTranslation('fleet')
+  const endpoint = WIZARD_PATHS[useWizardMode()].upload
   return (
     <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-3">
       {PHOTO_VIEWS.map((view: PhotoView) => (
@@ -32,6 +34,7 @@ function Photos({
           </span>
           <FileUpload
             purpose="VEHICLE_PHOTO"
+            endpoint={endpoint}
             onUploaded={(f) => onChange({ ...photos, [view]: f.id })}
           />
         </li>
@@ -46,7 +49,8 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
   const lang = useLang()
   const models = useWizardModels()
   const [chassis, setChassis] = useState('')
-  const [creating, setCreating] = useState(false)
+  const citizen = useWizardMode() === 'citizen'
+  const [creating, setCreating] = useState(citizen) // a citizen can only add a new vehicle
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [notes, setNotes] = useState(String(value.condition_notes ?? ''))
   const found = useWizardVehicles(chassis)
@@ -99,51 +103,53 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
 
   return (
     <div className="grid gap-4">
-      <section
-        className="grid gap-2 rounded-xl border border-line bg-surface p-4"
-        aria-label={t('vehicle.findExisting')}
-      >
-        <TextField
-          label={t('vehicle.search')}
-          value={chassis}
-          autoComplete="off"
-          onChange={(e) => setChassis(e.target.value)}
-          dir="ltr"
-        />
-        {chassis.trim().length >= 3 ? (
-          (found.data ?? []).length > 0 ? (
-            <ul className="m-0 grid list-none gap-1 p-0">
-              {(found.data ?? []).map((v) => (
-                <li
-                  key={v.id}
-                  className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2"
-                >
-                  <strong dir="ltr">{v.chassis_no}</strong>
-                  <span className="text-xs text-muted">
-                    {lang === 'bn' ? v.owner_name_bn : v.owner_name_en || v.owner_name_bn} ·{' '}
-                    <span dir="ltr">{digits(v.owner_nid_masked)}</span>
-                  </span>
-                  <Button
-                    size="sm"
-                    className="ms-auto"
-                    disabled={saving}
-                    onClick={() =>
-                      onChange(
-                        { mode: 'existing', vehicle_id: v.id, condition_notes: notes },
-                        { save: true },
-                      )
-                    }
+      {citizen ? null : (
+        <section
+          className="grid gap-2 rounded-xl border border-line bg-surface p-4"
+          aria-label={t('vehicle.findExisting')}
+        >
+          <TextField
+            label={t('vehicle.search')}
+            value={chassis}
+            autoComplete="off"
+            onChange={(e) => setChassis(e.target.value)}
+            dir="ltr"
+          />
+          {chassis.trim().length >= 3 ? (
+            (found.data ?? []).length > 0 ? (
+              <ul className="m-0 grid list-none gap-1 p-0">
+                {(found.data ?? []).map((v) => (
+                  <li
+                    key={v.id}
+                    className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2"
                   >
-                    {t('vehicle.useThis')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : found.isFetching ? null : (
-            <p className="m-0 text-sm text-muted">{t('vehicle.none')}</p>
-          )
-        ) : null}
-      </section>
+                    <strong dir="ltr">{v.chassis_no}</strong>
+                    <span className="text-xs text-muted">
+                      {lang === 'bn' ? v.owner_name_bn : v.owner_name_en || v.owner_name_bn} ·{' '}
+                      <span dir="ltr">{digits(v.owner_nid_masked)}</span>
+                    </span>
+                    <Button
+                      size="sm"
+                      className="ms-auto"
+                      disabled={saving}
+                      onClick={() =>
+                        onChange(
+                          { mode: 'existing', vehicle_id: v.id, condition_notes: notes },
+                          { save: true },
+                        )
+                      }
+                    >
+                      {t('vehicle.useThis')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : found.isFetching ? null : (
+              <p className="m-0 text-sm text-muted">{t('vehicle.none')}</p>
+            )
+          ) : null}
+        </section>
+      )}
 
       {creating ? (
         <section className="grid gap-3" aria-label={t('vehicle.newVehicle')}>
@@ -163,7 +169,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
             submitLabel={t('vehicle.useDetails')}
             submitting={saving}
             error={null}
-            onCancel={() => setCreating(false)}
+            onCancel={() => setCreating(citizen)}
             onSubmit={(body) =>
               onChange(
                 { mode: 'new', vehicle: body, photos, condition_notes: regularise ? notes : '' },

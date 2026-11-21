@@ -1,0 +1,129 @@
+{
+  "nav": {
+    "label": "Citizen menu",
+    "home": "Home",
+    "applications": "Applications",
+    "vehicles": "E-rickshaws",
+    "profile": "Profile"
+  },
+  "home": {
+    "newApplication": "New application",
+    "profileCard": "Complete your profile",
+    "profileHelp": "We need your NID and basic details before you can apply.",
+    "completeProfile": "Complete profile",
+    "recent": "My applications",
+    "all": "See all"
+  },
+  "applications": {
+    "title": "My applications",
+    "empty": "You have no applications yet."
+  },
+  "apply": {
+    "title": "New application",
+    "subtitle": "Choose what you want to apply for.",
+    "needProfile": "Please complete your profile before applying.",
+    "completeProfile": "Complete profile",
+    "start": "Start application",
+    "kind": {
+      "NEW": "New e-rickshaw registration",
+      "REGULARISE": "Regularise my existing e-rickshaw"
+    },
+    "kindHelp": {
+      "NEW": "For an e-rickshaw that is not yet registered with Dhaka South City Corporation.",
+      "REGULARISE": "For an e-rickshaw already running on the road that needs to be brought into the system."
+    }
+  },
+  "wizard": {
+    "steps": {
+      "vehicle": "Vehicle",
+      "zone_garage": "Zone and garage",
+      "drivers": "Drivers",
+      "documents": "Documents",
+      "declaration": "Review and confirm"
+    },
+    "progress": "Step {{n}} of {{total}}",
+    "back": "Back",
+    "exit": "Close",
+    "next": "Save and continue",
+    "saving": "Saving…",
+    "unsaved": "You have changes that are not saved yet.",
+    "later": "Pay later",
+    "notFound": "This application could not be found."
+  },
+  "drivers": {
+    "hint": "Drivers are optional now; the office can add them later.",
+    "myself": "I will drive it myself",
+    "driverN": "Driver {{n}}",
+    "shift": "Shift",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "dob": "Date of birth",
+    "mobile": "Mobile number",
+    "nid": "National ID",
+    "remove": "Remove this driver",
+    "add": "Add a driver"
+  },
+  "review": {
+    "edit": "Change",
+    "noDrivers": "No drivers added",
+    "you": "You",
+    "declare": "I declare that the information and documents are correct.",
+    "feeNote": "A form fee of {{amount}} is paid in the next step.",
+    "confirming": "Please wait…",
+    "confirmPay": "Confirm and go to payment",
+    "confirm": "Confirm and submit",
+    "submitted": "Application submitted"
+  },
+  "pay": {
+    "title": "Pay the form fee",
+    "help": "Your application is submitted as soon as the fee is paid.",
+    "amount": "Amount",
+    "mock": "Test mode: no real money is taken.",
+    "button": "Pay now",
+    "paying": "Paying…",
+    "done": "Paid. Your application is submitted."
+  },
+  "detail": {
+    "status": "Status",
+    "vehicle": "E-rickshaw",
+    "zone": "Zone",
+    "fee": "Form fee",
+    "feeStatus": {
+      "DUE": "Due",
+      "PAID": "Paid"
+    },
+    "decisionBy": "Decision expected by {{date}}",
+    "timeline": "Progress",
+    "by": {
+      "you": "You",
+      "office": "DSCC office",
+      "system": "System"
+    },
+    "continue": "Continue the application",
+    "withdraw": "Withdraw",
+    "withdrawTitle": "Withdraw this application?",
+    "withdrawn": "Application withdrawn",
+    "notFound": "Application not found."
+  },
+  "vehicles": {
+    "title": "My e-rickshaws",
+    "empty": "No e-rickshaws yet.",
+    "emptyHelp": "Once an application is submitted your e-rickshaw appears here.",
+    "seats": "seats",
+    "notRegistered": "Not registered yet."
+  },
+  "profile": {
+    "setupTitle": "Set up your profile",
+    "setupHint": "Enter your national ID first.",
+    "nidKept": "Your NID is stored securely and shown only in part.",
+    "continue": "Continue",
+    "save": "Save",
+    "saved": "Profile saved",
+    "title": "My profile",
+    "verified": "Verified",
+    "notVerified": "Not verified yet",
+    "identity": "Identity",
+    "contact": "Contact",
+    "locked": "These details cannot be changed after an application is submitted. Please contact your zonal office."
+  }
+}

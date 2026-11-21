@@ -76,7 +76,8 @@
     "NID_UNVERIFIED": "NID not verified",
     "AGE_CHECK": "Age check",
     "QUOTA_FULL": "Zone quota full",
-    "MISSING_FITNESS": "No fitness certificate"
+    "MISSING_FITNESS": "No fitness certificate",
+    "CITIZEN_LINK_UNVERIFIED": "Citizen link not verified"
   },
   "wizard": {
     "title": "Counter application {{no}}",

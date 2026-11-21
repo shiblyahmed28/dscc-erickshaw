@@ -11,6 +11,7 @@ import bnPerson from '@/locales/bn/person.json'
 import bnFleet from '@/locales/bn/fleet.json'
 import bnApplications from '@/locales/bn/applications.json'
 import bnProfiles from '@/locales/bn/profiles.json'
+import bnCitizen from '@/locales/bn/citizen.json'
 import bnValidation from '@/locales/bn/validation.json'
 import enAudit from '@/locales/en/audit.json'
 import enAuth from '@/locales/en/auth.json'
@@ -25,6 +26,7 @@ import enPerson from '@/locales/en/person.json'
 import enFleet from '@/locales/en/fleet.json'
 import enApplications from '@/locales/en/applications.json'
 import enProfiles from '@/locales/en/profiles.json'
+import enCitizen from '@/locales/en/citizen.json'
 import enValidation from '@/locales/en/validation.json'
 
 export const resources = {
@@ -42,6 +44,7 @@ export const resources = {
     fleet: bnFleet,
     applications: bnApplications,
     profiles: bnProfiles,
+    citizen: bnCitizen,
     iam: bnIam,
   },
   en: {
@@ -58,6 +61,7 @@ export const resources = {
     fleet: enFleet,
     applications: enApplications,
     profiles: enProfiles,
+    citizen: enCitizen,
     iam: enIam,
   },
 } as const

@@ -11,6 +11,7 @@ import { PlaceForm } from '@/features/garages/components/PlaceForm'
 import { useWizardGarages, useWizardWards, useWizardZones } from '../../api/applicationApi'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
+import { useWizardMode } from '../WizardMode'
 
 /** Requested zone (colour cards with quota use) and the garage: an existing one or a new pin. */
 export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
@@ -19,6 +20,7 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
   const zones = useWizardZones()
   const garages = useWizardGarages()
   const wards = useWizardWards()
+  const citizen = useWizardMode() === 'citizen'
   const [creating, setCreating] = useState(false)
   const garage = (value.garage ?? {}) as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- step data
   const summary = garage.summary as
@@ -113,7 +115,14 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
             onCancel={() => setCreating(false)}
             onSubmit={(body) => {
               setCreating(false)
-              onChange({ ...value, garage: { mode: 'new', garage: body } }, { save: true })
+              onChange(
+                {
+                  ...value,
+                  garage: { mode: 'new', garage: body },
+                  ...(citizen ? { owner_is_garage_owner: true } : {}),
+                },
+                { save: true },
+              )
             }}
           />
         ) : (
@@ -165,16 +174,18 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
             </div>
           </>
         )}
-        <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={Boolean(value.owner_is_garage_owner)}
-            onChange={(e) =>
-              onChange({ ...value, owner_is_garage_owner: e.target.checked }, { save: true })
-            }
-          />
-          {t('zone.ownerIsGarageOwner')}
-        </label>
+        {citizen ? null : (
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={Boolean(value.owner_is_garage_owner)}
+              onChange={(e) =>
+                onChange({ ...value, owner_is_garage_owner: e.target.checked }, { save: true })
+              }
+            />
+            {t('zone.ownerIsGarageOwner')}
+          </label>
+        )}
       </section>
       {info?.saved ? <StepMessages errors={info.errors} warnings={info.warnings} /> : null}
     </div>

@@ -25,6 +25,264 @@ export interface paths {
         patch: operations["._partial_update"];
         trace?: never;
     };
+    "/api/v1/citizen/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_applications_list"];
+        put?: never;
+        post: operations["citizen_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/mock-pay-form-fee/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST …/mock-pay-form-fee/``: only exists while ``PAYMENT_MODE=mock`` (404 otherwise). */
+        post: operations["citizen_applications_mock_pay_form_fee_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/steps/{step}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["citizen_applications_steps_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST …/submit/``: with a form fee the application moves to AWAITING_PAYMENT, without
+         *     one it is submitted at once.
+         */
+        post: operations["citizen_applications_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/timeline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_applications_timeline_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["citizen_applications_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /citizen/files/``: multipart ``file`` + ``purpose``; 30 an hour per citizen. */
+        post: operations["citizen_files_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/garages/approved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Approved garages to pick from (a citizen can also propose their own in the wizard). */
+        get: operations["citizen_garages_approved_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/me/``: the account and, once set up, the person it is linked to. */
+        get: operations["citizen_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/me/profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description ``PUT``: first setup (create or link by NID). ``PATCH``: contact details, and identity
+         *     details until the first application is submitted.
+         */
+        put: operations["citizen_me_profile_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description ``PUT``: first setup (create or link by NID). ``PATCH``: contact details, and identity
+         *     details until the first application is submitted.
+         */
+        patch: operations["citizen_me_profile_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/citizen/models/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_models_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/vehicles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_vehicles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/wards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Ward outlines for the garage map (number and zone colour only). */
+        get: operations["citizen_wards_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/zones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operating zones with colour, quota and how many open applications use it. */
+        get: operations["citizen_zones_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/core/audit-logs/": {
         parameters: {
             query?: never;
@@ -2252,6 +2510,13 @@ export interface components {
          * @enum {string}
          */
         BoundarySourceEnum: "OFFICIAL" | "OSM" | "SAMPLE";
+        /**
+         * @description * `you` - you
+         *     * `office` - office
+         *     * `system` - system
+         * @enum {string}
+         */
+        ByEnum: "you" | "office" | "system";
         CalendarDay: {
             is_working_day: boolean;
             /** @default  */
@@ -2322,12 +2587,100 @@ export interface components {
             readonly licence_valid_to: string | null;
             readonly operator_name: string;
         };
+        /**
+         * @description List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
+         *     drafts, ``form_fee`` for the payment step.
+         */
+        CitizenApplication: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application_no: string;
+            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly state: components["schemas"]["StateEnum"];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** @default  */
+            readonly owner_name_bn: string;
+            /** @default  */
+            readonly owner_name_en: string;
+            /** @default  */
+            readonly chassis_no: string;
+            /** Format: date-time */
+            readonly submitted_at: string | null;
+            /** Format: date */
+            readonly sla_due_on: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly form_data: {
+                [key: string]: unknown;
+            };
+            readonly documents: components["schemas"]["Document"][];
+            /** Format: uuid */
+            readonly vehicle_id: string;
+            readonly can_edit: boolean;
+            readonly steps: {
+                [key: string]: unknown;
+            };
+            readonly valid: boolean;
+            readonly form_fee: {
+                [key: string]: unknown;
+            } | null;
+            readonly can_withdraw: boolean;
+        };
+        CitizenApplicationList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application_no: string;
+            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly state: components["schemas"]["StateEnum"];
+            readonly op_zone_code: string;
+            readonly colour_hex: string;
+            /** @default  */
+            readonly chassis_no: string;
+            /** Format: date-time */
+            readonly submitted_at: string | null;
+            /** Format: date */
+            readonly sla_due_on: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
         CitizenSignup: {
             /** Format: email */
             email: string;
             full_name_bn: string;
             /** @default  */
             full_name_en: string;
+        };
+        CitizenUpload: {
+            /** Format: uri */
+            file: string;
+            purpose: components["schemas"]["CitizenUploadPurposeEnum"];
+        };
+        /**
+         * @description * `APPLICATION_DOC` - APPLICATION_DOC
+         *     * `VEHICLE_PHOTO` - VEHICLE_PHOTO
+         *     * `PERSON_DOC` - PERSON_DOC
+         * @enum {string}
+         */
+        CitizenUploadPurposeEnum: "APPLICATION_DOC" | "VEHICLE_PHOTO" | "PERSON_DOC";
+        CitizenVehicle: {
+            /** Format: uuid */
+            id: string;
+            chassis_no: string;
+            motor_no: string;
+            /** @default  */
+            model_name: string;
+            passenger_capacity: number;
+            status: string;
+            op_zone_code?: string;
+            colour_hex?: string;
+            registration?: unknown;
         };
         /**
          * @description * `FORM` - Application form
@@ -2346,6 +2699,26 @@ export interface components {
         Disable: {
             reason: string;
         };
+        Document: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly doc_type: components["schemas"]["DocumentDocTypeEnum"];
+            readonly subtype: string;
+            /** Format: uuid */
+            readonly file: string | null;
+            /** @default  */
+            readonly original_name: string;
+            readonly reference: string;
+            readonly status: components["schemas"]["DocumentStatusEnum"];
+            readonly remarks: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        DocumentCreate: {
+            doc_type: components["schemas"]["DocumentCreateDocTypeEnum"];
+            /** Format: uuid */
+            file_id: string;
+        };
         /**
          * @description * `NID_COPY` - NID copy
          *     * `PHOTO` - Photo
@@ -2354,26 +2727,19 @@ export interface components {
          *     * `OTHER` - Other
          * @enum {string}
          */
-        DocTypeEnum: "NID_COPY" | "PHOTO" | "TRAINING_CERT" | "MEDICAL" | "OTHER";
-        Document: {
-            /** Format: uuid */
-            readonly id: string;
-            readonly doc_type: components["schemas"]["DocTypeEnum"];
-            /** Format: uuid */
-            readonly file: string;
-            readonly original_name: string;
-            readonly status: components["schemas"]["DocumentStatusEnum"];
-            /** Format: date-time */
-            readonly verified_at: string | null;
-            readonly remarks: string;
-            /** Format: date-time */
-            readonly created_at: string;
-        };
-        DocumentCreate: {
-            doc_type: components["schemas"]["DocTypeEnum"];
-            /** Format: uuid */
-            file_id: string;
-        };
+        DocumentCreateDocTypeEnum: "NID_COPY" | "PHOTO" | "TRAINING_CERT" | "MEDICAL" | "OTHER";
+        /**
+         * @description * `NID_COPY` - NID copy
+         *     * `PHOTO` - Photo
+         *     * `FEE_RECEIPT` - Fee receipt
+         *     * `FITNESS_CERT` - Fitness certificate
+         *     * `BUET_CLEARANCE` - BUET clearance
+         *     * `INSURANCE` - Insurance
+         *     * `OWNERSHIP_PROOF` - Ownership proof
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        DocumentDocTypeEnum: "NID_COPY" | "PHOTO" | "FEE_RECEIPT" | "FITNESS_CERT" | "BUET_CLEARANCE" | "INSURANCE" | "OWNERSHIP_PROOF" | "OTHER";
         /**
          * @description * `PENDING` - Pending
          *     * `VERIFIED` - Verified
@@ -2615,12 +2981,12 @@ export interface components {
             readonly mime_type: string;
             readonly size_bytes: number;
             readonly sha256: string;
-            readonly purpose: components["schemas"]["PurposeEnum"];
+            readonly purpose: components["schemas"]["Purpose0c2Enum"];
         };
         FileUpload: {
             /** Format: uri */
             file: string;
-            purpose: components["schemas"]["PurposeEnum"];
+            purpose: components["schemas"]["Purpose0c2Enum"];
         };
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         Garage: {
@@ -2681,6 +3047,28 @@ export interface components {
          * @enum {string}
          */
         LevelEnum: "OK" | "AT_LIMIT" | "OVER";
+        /** @description Fields shared by create and update (all optional on update). */
+        LinkProfile: {
+            name_bn: string;
+            name_en?: string;
+            father_name?: string;
+            mother_name?: string;
+            spouse_name?: string;
+            /** Format: date */
+            date_of_birth: string;
+            gender: components["schemas"]["GenderEnum"];
+            mobile?: string;
+            email?: string;
+            occupation?: string;
+            education?: components["schemas"]["EducationEnum"];
+            marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
+            dependants_count?: number | null;
+            present_address?: string;
+            permanent_address?: string;
+            /** Format: uuid */
+            present_ward?: string | null;
+            nid: string;
+        };
         LoginEvent: {
             readonly id: number;
             /** Format: date-time */
@@ -3028,6 +3416,27 @@ export interface components {
             /** Format: date */
             valid_to?: string | null;
         };
+        /** @description PATCH: every field optional; identity fields are refused once locked. */
+        PatchedContact: {
+            name_bn?: string;
+            name_en?: string;
+            father_name?: string;
+            mother_name?: string;
+            spouse_name?: string;
+            /** Format: date */
+            date_of_birth?: string;
+            gender?: components["schemas"]["GenderEnum"];
+            mobile?: string;
+            email?: string;
+            occupation?: string;
+            education?: components["schemas"]["EducationEnum"];
+            marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
+            dependants_count?: number | null;
+            present_address?: string;
+            permanent_address?: string;
+            /** Format: uuid */
+            present_ward?: string | null;
+        };
         PatchedDriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
             brta_licence_no?: string;
@@ -3372,6 +3781,30 @@ export interface components {
          * @enum {string}
          */
         PreviousStatusEnum: "LOST" | "REVOKED";
+        /**
+         * @description The citizen's own person record, read-only; ``identity_locked`` tells the form which fields
+         *     can still change.
+         */
+        Profile: {
+            /** Format: uuid */
+            person_id: string;
+            name_bn: string;
+            name_en: string;
+            father_name: string;
+            mother_name: string;
+            /** Format: date */
+            date_of_birth: string;
+            gender: string;
+            mobile: string;
+            email: string;
+            occupation: string;
+            education: string;
+            marital_status: string;
+            present_address: string;
+            permanent_address: string;
+            readonly nid_masked: string;
+            nid_verify_status: string;
+        };
         ProfileApplicationRow: {
             /** Format: uuid */
             id: string;
@@ -3517,7 +3950,7 @@ export interface components {
          *     * `OTHER` - Other
          * @enum {string}
          */
-        PurposeEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        Purpose0c2Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
         Reason: {
             reason: string;
         };
@@ -3791,6 +4224,15 @@ export interface components {
             id: string;
             name_bn: string;
             name_en: string;
+        };
+        TimelineEntry: {
+            /** Format: date-time */
+            at: string;
+            event: string;
+            title_bn: string;
+            title_en: string;
+            by: components["schemas"]["ByEnum"];
+            sla_due_on?: string;
         };
         TimelineItemOut: {
             /** Format: date-time */
@@ -4195,6 +4637,394 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    citizen_applications_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplicationList"][];
+                };
+            };
+        };
+    };
+    citizen_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["DraftCreate"];
+                "multipart/form-data": components["schemas"]["DraftCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_mock_pay_form_fee_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_steps_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                step: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_timeline_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEntry"][];
+                };
+            };
+        };
+    };
+    citizen_applications_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Withdraw"];
+                "application/x-www-form-urlencoded": components["schemas"]["Withdraw"];
+                "multipart/form-data": components["schemas"]["Withdraw"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_files_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["CitizenUpload"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["File"];
+                };
+            };
+        };
+    };
+    citizen_garages_approved_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_me_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_me_profile_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkProfile"];
+                "application/x-www-form-urlencoded": components["schemas"]["LinkProfile"];
+                "multipart/form-data": components["schemas"]["LinkProfile"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    citizen_me_profile_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedContact"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedContact"];
+                "multipart/form-data": components["schemas"]["PatchedContact"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    citizen_models_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_vehicles_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenVehicle"][];
+                };
+            };
+        };
+    };
+    citizen_wards_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_zones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };

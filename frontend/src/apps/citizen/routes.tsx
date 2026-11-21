@@ -4,17 +4,25 @@ import { CallbackPage } from '@/shared/auth/CallbackPage'
 import { PreferenceSync } from '@/shared/auth/PreferenceSync'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { SignedOutPage } from '@/shared/auth/SignedOutPage'
+import { CitizenNav } from '@/features/citizen/components/CitizenNav'
 import { CitizenLayout } from '@/shared/layout/CitizenLayout'
 import { NotFoundPage } from '@/shared/pages/ErrorPages'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const HomePage = lazy(() => import('./pages/HomePage'))
+const ProfilePage = lazy(() => import('@/features/citizen/pages/ProfilePage'))
+const ApplyPage = lazy(() => import('@/features/citizen/pages/ApplyPage'))
+const ApplyWizardPage = lazy(() => import('@/features/citizen/pages/ApplyWizardPage'))
+const ApplicationsPage = lazy(() => import('@/features/citizen/pages/ApplicationsPage'))
+const ApplicationDetailPage = lazy(() => import('@/features/citizen/pages/ApplicationDetailPage'))
+const VehiclesPage = lazy(() => import('@/features/citizen/pages/VehiclesPage'))
 
 function ProtectedArea() {
   return (
     <RequireAuth>
       <PreferenceSync />
+      <CitizenNav />
       <Outlet />
     </RequireAuth>
   )
@@ -29,7 +37,19 @@ export const routes: RouteObject[] = [
       { path: 'register', element: <RegisterPage /> },
       { path: 'auth/callback', element: <CallbackPage fallback="/home" /> },
       { path: 'signed-out', element: <SignedOutPage /> },
-      { element: <ProtectedArea />, children: [{ path: 'home', element: <HomePage /> }] },
+      {
+        element: <ProtectedArea />,
+        children: [
+          { path: 'home', element: <HomePage /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'apply', element: <ApplyPage /> },
+          { path: 'apply/:id', element: <ApplyWizardPage /> },
+          { path: 'apply/:id/:step', element: <ApplyWizardPage /> },
+          { path: 'applications', element: <ApplicationsPage /> },
+          { path: 'applications/:id', element: <ApplicationDetailPage /> },
+          { path: 'vehicles', element: <VehiclesPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

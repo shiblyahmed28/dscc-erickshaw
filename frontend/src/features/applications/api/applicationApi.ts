@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import type { GeoCollection } from '@/shared/map/geo'
+import { useWizardMode, WIZARD_PATHS } from '../components/WizardMode'
 import type { ApprovedModel } from '@/features/vehicles/types'
 import type {
   ApplicationDetail,
@@ -136,40 +137,45 @@ export function useWithdrawDraft() {
 // ------------------------------------------------------------------ wizard lookups
 
 export function useWizardZones() {
+  const mode = useWizardMode()
   return useQuery({
-    queryKey: ['applications', 'wizard', 'zones'],
-    queryFn: () => apiFetch<WizardZone[]>(`${ROOT}/wizard/zones/`),
+    queryKey: ['applications', 'wizard', mode, 'zones'],
+    queryFn: () => apiFetch<WizardZone[]>(WIZARD_PATHS[mode].zones),
   })
 }
 
 export function useWizardGarages() {
+  const mode = useWizardMode()
   return useQuery({
-    queryKey: ['applications', 'wizard', 'garages'],
-    queryFn: () => apiFetch<WizardGarage[]>(`${ROOT}/wizard/garages/`),
+    queryKey: ['applications', 'wizard', mode, 'garages'],
+    queryFn: () => apiFetch<WizardGarage[]>(WIZARD_PATHS[mode].garages),
   })
 }
 
 export function useWizardModels() {
+  const mode = useWizardMode()
   return useQuery({
-    queryKey: ['applications', 'wizard', 'models'],
-    queryFn: () => apiFetch<ApprovedModel[]>(`${ROOT}/wizard/models/`),
+    queryKey: ['applications', 'wizard', mode, 'models'],
+    queryFn: () => apiFetch<ApprovedModel[]>(WIZARD_PATHS[mode].models),
   })
 }
 
 export function useWizardWards() {
+  const mode = useWizardMode()
   return useQuery({
-    queryKey: ['applications', 'wizard', 'wards'],
-    queryFn: () => apiFetch<GeoCollection>(`${ROOT}/wizard/wards/`),
+    queryKey: ['applications', 'wizard', mode, 'wards'],
+    queryFn: () => apiFetch<GeoCollection>(WIZARD_PATHS[mode].wards),
     staleTime: 5 * 60_000,
   })
 }
 
 export function useWizardVehicles(chassis: string) {
+  const mode = useWizardMode()
   const term = chassis.trim()
   return useQuery({
     queryKey: ['applications', 'wizard', 'vehicles', term],
     queryFn: () =>
       apiFetch<WizardVehicle[]>(`${ROOT}/wizard/vehicles/?${qs({ chassis_no: term })}`),
-    enabled: term.length >= 3,
+    enabled: term.length >= 3 && mode === 'counter', // citizens add a new vehicle only
   })
 }

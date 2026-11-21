@@ -8,6 +8,7 @@ import { useLang } from '@/shared/i18n/useLang'
 import { REQUIRED_DOCS } from '../../types'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
+import { useWizardMode, WIZARD_PATHS } from '../WizardMode'
 
 type Item = { key: string; file_id: string }
 
@@ -15,6 +16,11 @@ type Item = { key: string; file_id: string }
 export function DocumentsStep({ value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('applications')
   const lang = useLang()
+  const mode = useWizardMode()
+  const citizen = mode === 'citizen'
+  const docs = REQUIRED_DOCS.filter(
+    (d) => !citizen || (d.key !== 'fee_receipt' && d.key !== 'signed_form'), // paid and declared online
+  )
   const items = (value.items as Item[] | undefined) ?? []
   const receipt = String(value.receipt_no ?? '')
   const send = (next: Item[], receipt_no = receipt) =>
@@ -23,15 +29,17 @@ export function DocumentsStep({ value, info, saving, onChange }: StepProps) {
   return (
     <div className="grid gap-4">
       <p className="m-0 text-sm text-muted">{t('documents.hint')}</p>
-      <TextField
-        label={t('documents.receipt')}
-        hint={t('documents.receiptHint')}
-        value={receipt}
-        onChange={(e) => onChange({ receipt_no: e.target.value, items })}
-        dir="ltr"
-      />
+      {citizen ? null : (
+        <TextField
+          label={t('documents.receipt')}
+          hint={t('documents.receiptHint')}
+          value={receipt}
+          onChange={(e) => onChange({ receipt_no: e.target.value, items })}
+          dir="ltr"
+        />
+      )}
       <ul className="m-0 grid list-none gap-3 p-0" aria-label={t('documents.title')}>
-        {REQUIRED_DOCS.map((d) => {
+        {docs.map((d) => {
           const mine = items.filter((i) => i.key === d.key)
           return (
             <li
@@ -64,6 +72,7 @@ export function DocumentsStep({ value, info, saving, onChange }: StepProps) {
               {mine.length < d.count || d.count === 1 ? (
                 <FileUpload
                   purpose="APPLICATION_DOC"
+                  endpoint={WIZARD_PATHS[mode].upload}
                   disabled={saving}
                   onUploaded={(f) =>
                     send([

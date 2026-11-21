@@ -29,6 +29,7 @@ export type FlagCode =
   | 'AGE_CHECK'
   | 'QUOTA_FULL'
   | 'MISSING_FITNESS'
+  | 'CITIZEN_LINK_UNVERIFIED'
 
 export interface Paginated<T> {
   count: number
