@@ -6,10 +6,10 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 4 — Revenue (1 / 3 done) |
+| Current phase | Phase 5 — Insight (P5.1 planned); Phase 4 — Revenue paused at 1 / 3 (P4.2 and P4.3 skipped on purpose, to be done later) |
 | Last completed sub-phase | P4.1 — Invoices & annual cycles (2026-11-21) |
 | In progress | — |
-| **Next sub-phase** | P4.2 — Payment channels (`docs/prompts/P4.2-payment-channels.md`) |
+| **Next sub-phase** | P5.1 — Status view & KPI layer (`docs/prompts/P5.1-status-kpis.md`), plan approved; **P4.2 and P4.3 are deferred by the human** |
 | Progress | 20 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 673 tests at 97.4% (≥ 80% gate), frontend 272 tests with `src/shared` ≥ 60%, build; e2e 25/26, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
@@ -69,6 +69,8 @@
 | 10 CI/CD with GitHub Actions | planned (P10.1), start when the human decides | — |
 
 ## Blockers / waiting on DSCC or the human
+
+- **Deferred by the human (2026-11-21):** P4.2 Payment channels and P4.3 Finance operations. Until then the system has no real payments: money is recorded only by the mock and by counter receipt numbers, and P5.x revenue is read from paid invoices (interim, labelled as such). Do P4.2 then P4.3 before the demo milestone M1 and before any production use; `phase-4` is not tagged until both are done.
 
 - Human: set GitHub default branch to `master`.
 - Human checks done 2026-11-20: Gmail delivery from Django (`make mail-test`, `EMAIL_MODE=gmail`) and Keycloak admin login both OK. **Still open (human):** Keycloak's login-code mails through Gmail (set `EMAIL_MODE=gmail` in `.env`, `make kc-config`, register a citizen, check the inbox); Keycloak is currently configured for Mailpit.

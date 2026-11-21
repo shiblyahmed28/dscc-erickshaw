@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P4.2 — Payment channels (plan mode first). P4.1 done on `master`. Phase 3 complete (tag `phase-3`). P3.6 done on `master`. P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P5.1 — Status view & KPI layer (Message 1 plan approved; next: Message 2 Build). **P4.2 and P4.3 are skipped on purpose and come later** (revenue is read from paid invoices until P4.2 adds payments); P4.1 done on `master`. Phase 3 complete (tag `phase-3`).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -550,3 +550,4 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-21 | P4.1 | 2 Build | Built, uncommitted: `finance_invoice`/`_line` (+ backfill of paid dev applications), invoices service + amount in words + PDF, application-stage invoice replacing the JSON form-fee gate (counter receipt = PAID), request invoices, fitness invoice that blocks completion, annual cycles 2–12 (generator, status, reminders, waive), fitness expiry + end-of-life jobs, `simulate_days`, dues API (`/compliance/dues/`, not `/finance/dues/`), invoices API, citizen dues, notification data, Dues & invoices page, cycle timeline, fee panel, citizen Dues tab; e2e E10. Backend suite and full e2e re-run pending |
 | 2026-11-21 | P4.1 | 3 Verify | lint clean; frontend 405; e2e E5/E6/E8/E9/E10 green; 400-day simulation (rolled back) showed cycle 2 opening 2027-09-22 with ৳৫,০০০, reminders 60/30/7, OVERDUE 2027-11-22, not eligible; invoice PDF viewed; migrations reversible; E5 inbox pagination finding |
 | 2026-11-21 | P4.1 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, ARCHITECTURE, API, UI_GUIDE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits |
+| 2026-11-21 | P5.1 | 1 Plan | Plan approved. Decision (human): skip P4.2/P4.3 for now; revenue/Q11 interim from paid invoices in one module (`reports/revenue.py`), labelled as interim; `ops_field_scan` lands here; matview holds flow metrics, stock KPIs are live from `rpt_vehicle_status`; parity test SQL vs Python eligibility; benchmark on a scratch DB; next: Message 2 Build on "go" |
