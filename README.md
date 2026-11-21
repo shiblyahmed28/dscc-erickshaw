@@ -151,7 +151,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `QR_` | `QR_SIGNING_PRIVATE_KEY`, `QR_VERIFY_BASE_URL` |
 | `MINIO_` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` (MinIO admin; the app uses the limited `S3_*` user) |
 | `S3_` | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
-| `PAYMENT_` | `PAYMENT_MODE=mock|live`, per-channel merchant credentials |
+| `PAYMENT_` | `PAYMENT_MODE=mock|live` (default `mock`: the Citizen Portal records a fake form-fee payment; any other value disables that endpoint until P4.2), per-channel merchant credentials |
 | `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `MAILPIT_SMTP_HOST`, `MAILPIT_SMTP_PORT`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
 | `SMS_` | `SMS_PROVIDER=mock` (optional notification channel; not used for login) |
 | `NID_VERIFY_MODE` | `off` \| `manual` (default: needs a verified NID copy) \| `api` (mock service until P9.2); `NID_MOCK_DELAY_SECONDS` (default 0.3) |

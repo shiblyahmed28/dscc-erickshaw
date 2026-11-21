@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.1 — Citizen portal: apply & track (Message 1 plan approved; next: Message 2 Build). Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.2 — Approval engine (P3.1 done on `master`). Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -120,10 +120,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 3 — Applications & approval
 
-### [ ] P3.1 Citizen portal: apply & track
-- [ ] Citizen email-OTP login, profile from NID (safe linking), "My e-rickshaws"
-- [ ] Schedule I form (NEW, REGULARISE) reusing P2.3 services, document upload, declaration, form fee (mock pay until P4.2)
-- [ ] Application tracking timeline (citizen-safe); withdraw
+### [x] P3.1 Citizen portal: apply & track
+- [x] Citizen email-OTP login, profile from NID (safe linking), "My e-rickshaws"
+- [x] Schedule I form (NEW, REGULARISE) reusing P2.3 services, document upload, declaration, form fee (mock pay until P4.2)
+- [x] Application tracking timeline (citizen-safe); withdraw
 
 ### [ ] P3.2 Approval engine
 - [ ] `core.events` dispatcher + event log
@@ -312,6 +312,8 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 
 ## B. Gaps (open, not fixed yet)
 
+- P3.1: reviewer session pending; NID existence can be probed by trial (limited 5/hour); detail page lacks a documents list; officers cannot mark `person_link_verified` until P3.2; `applications.spec`/`person.spec`/`shell.spec` flake under load
+
 - P2.4: reviewer session pending; NID meter counts declared-elsewhere + open applications only (direct vehicles count from P3.4); no `files.can_access` rule for card PDFs; Bangla PDF text cannot be asserted by extraction (screenshot checked); `person.spec` flakes under full-suite load
 
 - P2.3: reviewer session pending; a duplicate chassis/motor submits without creating a vehicle (Phase 3 must offer link/return/reject); no sidebar quick action (the button is on the Applications page); the acknowledgement is a browser print view, not a PDF (P3.4); `INSURANCE_REQUIRED` and fitness documents are not enforced (optional documents); person NID copies attached to an application are not copied to the person's own documents; E3 runs as `admin` + a temporary `operator` role (the API tests prove operator-only access); abandoned drafts stay in the dev DB (withdrawn by hand).
@@ -343,6 +345,13 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P3.1 (http://localhost:8080/citizen/, phone-sized window or a phone on the LAN):**
+- [ ] Sign up a new citizen, complete the profile with a `999…` NID; the four tabs fit without scrolling.
+- [ ] Run the 5-step wizard at 390 px; check the sticky bottom buttons and progress bar; try "I will drive it myself".
+- [ ] Confirm, see the test-mode Pay page (৳১০০), pay, read the decision date and timeline.
+- [ ] Withdraw before review; identity fields are greyed out after submit.
+- [ ] A second citizen using the same NID sees the neutral message.
 
 **P2.4 (http://localhost:8080/officer/):**
 - [ ] Open an e-rickshaw: badges, "Not registered", Registration/Fitness/Dues show "—" with P3.4/P3.3/P4, owner and driver links work, garage map pin.
@@ -395,6 +404,9 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P3.1 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
+| 2026-11-21 | P3.1 | 3 Verify | lint clean; Done-when 1–6 shown on a scratch DB; E4 green; full e2e 26/28 (`applications` and `person` flaked under load, both pass alone). Uncommitted; next: Message 4 |
+| 2026-11-21 | P3.1 | 2 Build | Built blocks A–D: workflow online rules, `apps/citizen` (services, selectors, API, throttles), mobile-first citizen portal reusing the P2.3 steps via a mode context, E4 e2e passes alone. Backend 732+ / citizen 32 tests, frontend 317. Uncommitted; next: Message 3 Verify |
 | 2026-11-21 | P3.1 | 1 Plan | Plan approved (drivers optional online only; no iam migration; shared step components with a mode prop); next: Message 2 Build on "go" |
 | 2026-11-21 | P2.4 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push (hashes in STATUS); next: Message 5 final report; `phase-2` tag after approval |
 | 2026-11-21 | P2.4 | 3 Verify | lint/types clean; migration reverse OK; scratch-DB Done-when checks OK; e2e profiles+fleet green alone; full e2e run: person/shell flaky under load. Uncommitted; next: Message 4 |

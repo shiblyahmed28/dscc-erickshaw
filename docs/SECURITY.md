@@ -40,6 +40,9 @@ Fail closed: every view declares its permission map; zone scope enforced in quer
 | Brute force | throttles: OTP send 3/10 min per email address, verify 60/min per IP, login via Keycloak lockout |
 | Secrets | env/secret store only; `.env` git-ignored; rotate on staff exit |
 
+### Citizen API (P3.1)
+Every `/citizen/*` query is filtered by the signed-in citizen (`applicant_person` or own draft); other people's rows are 404, staff tokens 403, citizen tokens on officer endpoints 403. The owner of an online application is forced server-side. Files attached to an online application must have been uploaded by that citizen. NID linking is rate-limited (5/hour) and refuses with one neutral message; an unknown NID is created, so the residual risk is that many trials could reveal which NIDs exist (mitigated by the limit, accepted for the demo). Uploads 30/hour, drafts 5/day per citizen.
+
 ## 5. Audit
 
 `core_audit_log` for every create/update/delete/approve/reject/export/login/sensitive view; PII redacted in snapshots; DB role has no UPDATE/DELETE on the table (P7.1); retained ≥ 7 years (DSCC to confirm).

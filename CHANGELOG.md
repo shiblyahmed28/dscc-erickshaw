@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [P3.1] — 2026-11-21 — Citizen Portal: profile, apply online, track
+### Added
+- `apps/citizen`: `link_or_create_person` (neutral refusal), contact/identity profile updates with identity lock, online draft/step/confirm/mock-pay/withdraw services, own-record selectors and citizen-safe timeline, `/api/v1/citizen/*` (object-level 404s, staff 403), throttles (5 drafts/day, 30 uploads/hour, 5 NID-link attempts/hour).
+- Workflow: flag `CITIZEN_LINK_UNVERIFIED`, `move_to_awaiting_payment`, withdraw from AWAITING_PAYMENT/SUBMITTED, online rules (owner forced to the citizen, drivers optional, no counter receipt/paper form, own files only, approved garages only); `PAYMENT_MODE` setting.
+- Frontend: Citizen Home, Profile, new application, 5-step mobile wizard with sticky action bar, Payment, My applications, Application detail with timeline and withdraw, My e-rickshaws, `citizen` namespace (bn/en); `WizardModeProvider` so the P2.3 step components serve both portals; e2e E4.
+### Changed
+- `FileUpload`/`uploadFile` take an optional endpoint; wizard lookups pick their address by mode.
+### Database
+- No migration (`iam_user.person` and `person_link_verified` exist since P2.1).
+### Docs
+- API (citizen section), BUSINESS_RULES §4.1 and §9, SECURITY, UI_GUIDE §11, DATABASE note, README config table.
+### Known gaps
+- An unknown NID is created while a known one with a wrong birth date is refused, so NID existence could be probed by trial (limited to 5 attempts/hour per account).
+- Application detail does not list uploaded documents; officers cannot yet mark `person_link_verified` (P3.2).
+- Full-suite e2e flakes under load: `person.spec.ts`, `shell.spec.ts`, and once `applications.spec.ts` (a second photo upload not reflected; all pass alone).
+
 ## [P2.4] — 2026-11-21 — Profiles (360°), timeline, global search, driver ID card
 ### Added
 - `core/pdf.py` (WeasyPrint, embedded Noto Sans Bengali) and `core.files.store_generated`; `templates/pdf/driver_card.html` (CR80 85.6×54 mm, bilingual).

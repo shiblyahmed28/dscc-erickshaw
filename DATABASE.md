@@ -115,7 +115,7 @@ The ORM refuses update/delete (`AppendOnlyError`; the queryset blocks `update`, 
 | designation_bn, designation_en | varchar(150) | |
 | posting_office_id | FK iam_office NULL | |
 | person_id | FK person_person NULL UNIQUE | citizen ↔ their person record |
-| person_link_verified | bool default false | set by the reviewer after checking the NID copy (P3.1/P3.2) |
+| person_link_verified | bool default false | set false when a citizen links an existing person (P3.1); the reviewer sets it true after checking the NID copy (P3.2) |
 | preferred_language | enum (BN/EN) default BN | |
 | preferred_theme | enum (DSCC/LIGHT/DARK) default DSCC | |
 | is_active | bool | mirrors Keycloak enabled |

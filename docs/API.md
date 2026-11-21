@@ -150,7 +150,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/workflow/applications/` | GET | submitted applications, scoped (zone scope; the creator always sees their own): `?q=` (number, owner name, chassis/motor), `state`, `type`, `zone`, `flags=A,B`, `date_from`, `date_to`; read `page.applications` / `application.view` | P2.3 |
 | `/workflow/applications/{id}/` | GET | read-only detail (Schedule I data without encrypted NIDs, mobile masked without `person.view_mobile`, documents, flags) | P2.3 |
 | `/workflow/wizard/zones/` `/garages/` `/models/` `/wards/` `/vehicles/?chassis_no=` | GET | lookups for the counter wizard, gated by `application.create_counter` only (zone colour/quota/usage, usable garages, approved models, ward outlines, vehicles by chassis with masked owner) | P2.3 |
-| `/workflow/applications/{id}/ (online)` | C U | citizen/online side reuses the draft services | P3.1 |
+| `/workflow/applications/{id}/ (online)` | C U | superseded by `/citizen/applications/` (same services, channel ONLINE) | P3.1 |
 | `/workflow/applications/{id}/timeline/` | GET | events (`CREATED`, `SUBMITTED`, …) | P2.3 |
 | `/workflow/approval-tasks/` | R | `?mine=true&status=PENDING` | P3.2 |
 | `/workflow/approval-tasks/{id}/claim/` `/approve/` `/reject/` `/return/` `/clarify/` `/escalate/` `/reassign/` | A | | P3.2 |
@@ -193,13 +193,24 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/assistant/ask/` | POST | | P8.2 |
 
 ### citizen (`/api/v1/citizen/…`, citizen tokens only, always scoped to own person)
+Staff tokens get 403; another citizen's application, step, file or timeline is a **404** (never a confirmation that it exists). Built in P3.1.
+
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/citizen/me/` | GET PATCH | profile from person | P3.1 |
-| `/citizen/vehicles/` | R | own registrations, dues, plate, QR | P3.1 |
-| `/citizen/applications/` | R C U | own; submit/withdraw/clarify actions | P3.1 |
+| `/citizen/me/` | GET | `{id, email, full_name_*, profile_complete, link_verified, identity_locked, profile\|null}` | P3.1 |
+| `/citizen/me/profile/` | PUT PATCH | PUT = first setup `{nid, name_bn, date_of_birth, gender, …}`: new NID → person created and linked (201); known, unlinked, same date of birth → linked with `person_link_verified=false`; anything else → 422 `PROFILE_LINK_FAILED` (identical neutral text for "linked to someone else" and "birth date differs"; 422 `PROFILE_ALREADY_LINKED` when already set up). Throttled 5/hour. PATCH = contact fields always; names, parents, date of birth, gender until the first submission (then 422 `PROFILE_IDENTITY_LOCKED`); the NID never changes here | P3.1 |
+| `/citizen/applications/` | GET POST | own applications and drafts; POST `{type: NEW\|REGULARISE}` → draft with the owner step done (422 `PROFILE_INCOMPLETE` without a profile); 5 drafts/day | P3.1 |
+| `/citizen/applications/{id}/` | GET | `{…, form_data (own data, unmasked), steps, valid, form_fee{status DUE\|PAID, amount, ref}\|null, can_withdraw}`; no flags, no officer fields | P3.1 |
+| `/citizen/applications/{id}/steps/{step}/` | PUT | steps `vehicle, zone_garage, drivers, documents, declaration` (an `owner` body is ignored: the owner is always the citizen); → `{step, valid, errors, warnings, application}` | P3.1 |
+| `/citizen/applications/{id}/submit/` | POST | "confirm": with an active FORM fee → `AWAITING_PAYMENT`, else submitted at once; 422 `STEP_INVALID` names failing steps | P3.1 |
+| `/citizen/applications/{id}/mock-pay-form-fee/` | POST | only while `PAYMENT_MODE=mock` (404 otherwise); records `form_fee {PAID, MOCK-…}` and submits. `TODO(P4.2)` | P3.1 |
+| `/citizen/applications/{id}/withdraw/` | POST | `{reason}` while DRAFT, AWAITING_PAYMENT or SUBMITTED (422 `WITHDRAW_NOT_ALLOWED` once in review) | P3.1 |
+| `/citizen/applications/{id}/timeline/` | GET | `[{at, event, title_bn, title_en, by: you\|office\|system, sla_due_on?}]`, only CREATED, SUBMITTED, RETURNED, CLARIFICATION_REQUESTED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN; no comments, no officer names | P3.1 |
+| `/citizen/vehicles/` | GET | own vehicles (`registration: null` until P3.4) | P3.1 |
+| `/citizen/garages/approved/`, `/zones/`, `/models/`, `/wards/` | GET | wizard lookups (approved garages only) | P3.1 |
+| `/citizen/files/` | POST | multipart `file` + `purpose` (APPLICATION_DOC, VEHICLE_PHOTO, PERSON_DOC); 30/hour; only the uploader can attach or read the file | P3.1 |
 | `/citizen/invoices/` (+ `/pay/`) | R A | | P4.2 |
-| `/citizen/drivers/` | R C | assign own drivers | P3.1 |
+| `/citizen/drivers/` | R C | assign own drivers | later |
 | `/citizen/appeals/` | C | | P3.5 |
 
 ### public (`/api/v1/public/…`, no auth, throttled)
