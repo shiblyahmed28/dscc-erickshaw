@@ -8,6 +8,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
+import { FeePanel } from '@/features/finance/components/FeePanel'
 import { FileUpload } from '@/shared/files/FileUpload'
 import { formatDateTime, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -108,6 +109,7 @@ function InspectionForm({ data }: { data: Inspection }) {
           </Button>
         }
       />
+      {open ? <FeePanel fee={data.fee} /> : null}
       <div className="flex flex-wrap items-center gap-2" aria-live="polite">
         {open && preview ? (
           preview.result === 'INCOMPLETE' ? (

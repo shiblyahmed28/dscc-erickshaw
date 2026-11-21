@@ -4,6 +4,7 @@ import { apiJson } from './helpers'
 import {
   fillInspection,
   grantRoles,
+  payFitnessFee,
   revokeRoles,
   submitCounterApplication,
 } from './workflow-helpers'
@@ -37,7 +38,12 @@ test('a failed inspection is repaired, re-inspected, passed and countersigned', 
       application_id: app.id,
     })
     expect(started.status).toBe(201)
-    const first = started.data as { id: string; items: Array<{ code: string }> }
+    const first = started.data as {
+      id: string
+      items: Array<{ code: string }>
+      fee?: { invoice_id: string } | null
+    }
+    await payFitnessFee(page, first)
     const results = first.items.map((i) => ({
       item: i.code,
       passed: true,

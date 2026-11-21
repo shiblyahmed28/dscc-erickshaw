@@ -6,14 +6,15 @@ const ITEMS = [
   { to: '/home', key: 'home' },
   { to: '/applications', key: 'applications' },
   { to: '/vehicles', key: 'vehicles' },
+  { to: '/dues', key: 'dues' },
   { to: '/profile', key: 'profile' },
 ] as const
 
-/** Four big tabs that fit a 360 px phone without scrolling. */
+/** Five big tabs that fit a 360 px phone without scrolling. */
 export function CitizenNav() {
   const { t } = useTranslation('citizen')
   return (
-    <nav aria-label={t('nav.label')} className="grid grid-cols-4 gap-1 rounded-xl bg-soft p-1">
+    <nav aria-label={t('nav.label')} className="grid grid-cols-5 gap-1 rounded-xl bg-soft p-1">
       {ITEMS.map(({ to, key }) => (
         <NavLink
           key={to}

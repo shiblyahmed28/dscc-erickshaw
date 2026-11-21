@@ -264,6 +264,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/dues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/dues/``: what the citizen owes (open invoices) with the totals. */
+        get: operations["citizen_dues_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/files/": {
         parameters: {
             query?: never;
@@ -290,6 +307,59 @@ export interface paths {
         };
         /** @description Approved garages to pick from (a citizen can also propose their own in the wizard). */
         get: operations["citizen_garages_approved_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/invoices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/invoices/``: the citizen's own invoices, newest first. */
+        get: operations["citizen_invoices_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/invoices/{id}/mock-pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). An
+         *     application's invoice also submits the application.
+         */
+        post: operations["citizen_invoices_mock_pay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/invoices/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_invoices_pdf_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -478,6 +548,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/annual-cycles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Annual cycles of the registrations the user sees (``page.vehicles``); ``waive`` needs
+         *     ``cycle.waive``.
+         */
+        get: operations["compliance_annual_cycles_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/annual-cycles/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Annual cycles of the registrations the user sees (``page.vehicles``); ``waive`` needs
+         *     ``cycle.waive``.
+         */
+        get: operations["compliance_annual_cycles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/annual-cycles/{id}/waive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Annual cycles of the registrations the user sees (``page.vehicles``); ``waive`` needs
+         *     ``cycle.waive``.
+         */
+        post: operations["compliance_annual_cycles_waive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/certificates/": {
         parameters: {
             query?: never;
@@ -614,6 +744,43 @@ export interface paths {
             cookie?: never;
         };
         get: operations["compliance_checklists_centres_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/dues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /compliance/dues/``: registrations that owe money. ``?tab=overdue|due_soon|all``,
+         *     ``zone``, ``ward``, ``capacity``, ``search``, ``due_in`` (days); ``summary/`` has the tiles;
+         *     ``?format=csv`` is the export (audited).
+         */
+        get: operations["compliance_dues_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/dues/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_dues_summary_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1002,6 +1169,95 @@ export interface paths {
         };
         /** @description ``GET /finance/fees/quote/?code=REG_2P&capacity=2&on=2026-12-01``: the amount on a date. */
         get: operations["finance_fees_quote_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff invoices, scoped to the vehicles the user sees through ``page.revenue``. */
+        get: operations["finance_invoices_list"];
+        put?: never;
+        /** @description Staff invoices, scoped to the vehicles the user sees through ``page.revenue``. */
+        post: operations["finance_invoices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff invoices, scoped to the vehicles the user sees through ``page.revenue``. */
+        get: operations["finance_invoices_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Staff invoices, scoped to the vehicles the user sees through ``page.revenue``. */
+        post: operations["finance_invoices_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/mock-pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Development payment (``PAYMENT_MODE=mock``). The counter may pay any invoice in its
+         *     scope; an inspector only the fitness fee of a vehicle in theirs.
+         */
+        post: operations["finance_invoices_mock_pay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Staff invoices, scoped to the vehicles the user sees through ``page.revenue``. */
+        get: operations["finance_invoices_pdf_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3771,6 +4027,35 @@ export interface components {
             name_en: string;
             is_active?: boolean;
         };
+        AnnualCycle: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly registration_id: string;
+            registration_no: string;
+            readonly cycle_no: number;
+            /** Format: date */
+            readonly period_start: string;
+            /** Format: date */
+            readonly period_end: string;
+            /** Format: date */
+            readonly renewal_due_on: string | null;
+            readonly status: components["schemas"]["AnnualCycleStatusEnum"];
+            /** Format: uuid */
+            readonly invoice_id: string | null;
+            invoice_no?: string;
+            invoice_status?: string;
+            readonly waive_reason: string;
+        };
+        /**
+         * @description * `UPCOMING` - Upcoming
+         *     * `OPEN` - Open
+         *     * `COMPLIANT` - Compliant
+         *     * `OVERDUE` - Overdue
+         *     * `WAIVED` - Waived
+         * @enum {string}
+         */
+        AnnualCycleStatusEnum: "UPCOMING" | "OPEN" | "COMPLIANT" | "OVERDUE" | "WAIVED";
         Answer: {
             answer: string;
             file_ids?: string[];
@@ -4613,6 +4898,24 @@ export interface components {
             since: string;
             driver_is_owner: boolean;
         };
+        /** @description One registration in the Dues list (annotated by ``dues.dues_queryset``). */
+        DuesRow: {
+            /** Format: uuid */
+            registration_id: string;
+            registration_no: string;
+            /** Format: uuid */
+            vehicle_id: string;
+            plate_no_bn: string;
+            plate_no_en: string;
+            zone_code: string;
+            owner_name_bn: string;
+            owner_name_en: string;
+            capacity: number;
+            readonly arrears: string;
+            overdue: boolean;
+            due_soon: boolean;
+            readonly next_due_on: string | null;
+        };
         /**
          * @description * `NONE` - কিছু না
          *     * `PRIMARY` - Primary
@@ -4785,6 +5088,10 @@ export interface components {
             readonly items: {
                 [key: string]: unknown;
             }[];
+            /** @description The fitness invoice: the screen shows what is owed and whether it blocks completion. */
+            readonly fee: {
+                [key: string]: unknown;
+            } | null;
         };
         InspectionCreate: {
             /** Format: uuid */
@@ -4802,6 +5109,96 @@ export interface components {
          * @enum {string}
          */
         InspectionResultEnum: "PASS" | "FAIL";
+        Invoice: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly invoice_no: string;
+            readonly kind: components["schemas"]["InvoiceKindEnum"];
+            readonly status: components["schemas"]["InvoiceStatusEnum"];
+            readonly payer: {
+                [key: string]: string;
+            } | null;
+            /** Format: uuid */
+            readonly registration_id: string | null;
+            registration_no?: string;
+            /** Format: uuid */
+            readonly application_id: string | null;
+            application_no?: string;
+            /** Format: date */
+            readonly issue_date: string;
+            /** Format: date */
+            readonly due_date: string;
+            /** Format: decimal */
+            readonly subtotal: string;
+            /** Format: decimal */
+            readonly penalty: string;
+            /** Format: decimal */
+            readonly discount: string;
+            /** Format: decimal */
+            readonly total: string;
+            /** Format: decimal */
+            readonly paid_total: string;
+            readonly balance: string;
+            readonly paid_channel: components["schemas"]["PaidChannelEnum"];
+            readonly paid_ref: string;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            readonly cancel_reason: string;
+            readonly note: string;
+            readonly is_overdue: boolean;
+            readonly can_mock_pay: boolean;
+            readonly lines: components["schemas"]["InvoiceLine"][];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        InvoiceCancel: {
+            reason: string;
+        };
+        InvoiceCreate: {
+            /** Format: uuid */
+            payer_person_id: string;
+            /** Format: uuid */
+            registration_id?: string | null;
+            lines: components["schemas"]["InvoiceLineInput"][];
+            /** Format: date */
+            due_date?: string;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `APPLICATION` - Application stage (form and registration fee)
+         *     * `FITNESS` - Fitness inspection
+         *     * `RENEWAL` - Annual renewal
+         *     * `REQUEST` - Transfer or duplicate
+         *     * `MANUAL` - Raised by an officer
+         *     * `FINE` - Fine
+         * @enum {string}
+         */
+        InvoiceKindEnum: "APPLICATION" | "FITNESS" | "RENEWAL" | "REQUEST" | "MANUAL" | "FINE";
+        InvoiceLine: {
+            readonly code: string;
+            readonly description_bn: string;
+            readonly description_en: string;
+            readonly quantity: number;
+            /** Format: decimal */
+            readonly unit_amount: string;
+            /** Format: decimal */
+            readonly line_total: string;
+        };
+        InvoiceLineInput: {
+            code: components["schemas"]["CodeEnum"];
+            /** @default 1 */
+            quantity: number;
+        };
+        /**
+         * @description * `UNPAID` - Unpaid
+         *     * `PARTIAL` - Partly paid
+         *     * `PAID` - Paid
+         *     * `CANCELLED` - Cancelled
+         *     * `REFUNDED` - Refunded
+         * @enum {string}
+         */
+        InvoiceStatusEnum: "UNPAID" | "PARTIAL" | "PAID" | "CANCELLED" | "REFUNDED";
         IssueCard: {
             /** @default  */
             reason: string;
@@ -5099,6 +5496,21 @@ export interface components {
             applications: components["schemas"]["ProfileApplicationRow"][];
             totals: unknown;
         };
+        PaginatedAnnualCycleList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AnnualCycle"][];
+        };
         PaginatedAppealList: {
             /** @example 123 */
             count: number;
@@ -5189,6 +5601,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["DriverList"][];
         };
+        PaginatedDuesRowList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["DuesRow"][];
+        };
         PaginatedInspectionList: {
             /** @example 123 */
             count: number;
@@ -5203,6 +5630,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Inspection"][];
+        };
+        PaginatedInvoiceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Invoice"][];
         };
         PaginatedLoginEventList: {
             /** @example 123 */
@@ -5294,6 +5736,12 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["VehicleList"][];
         };
+        /**
+         * @description * `MOCK` - Test payment
+         *     * `COUNTER` - Counter receipt
+         * @enum {string}
+         */
+        PaidChannelEnum: "MOCK" | "COUNTER";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         ParkingArea: {
             /** Format: uuid */
@@ -7229,6 +7677,27 @@ export interface operations {
             };
         };
     };
+    citizen_dues_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     citizen_files_create: {
         parameters: {
             query?: never;
@@ -7257,6 +7726,73 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_invoices_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_invoices_mock_pay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_invoices_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -7529,6 +8065,84 @@ export interface operations {
             };
         };
     };
+    compliance_annual_cycles_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAnnualCycleList"];
+                };
+            };
+        };
+    };
+    compliance_annual_cycles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this annual cycle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnualCycle"];
+                };
+            };
+        };
+    };
+    compliance_annual_cycles_waive_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this annual cycle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnualCycle"];
+                };
+            };
+        };
+    };
     compliance_certificates_list: {
         parameters: {
             query?: {
@@ -7772,6 +8386,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Centre"][];
+                };
+            };
+        };
+    };
+    compliance_dues_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDuesRowList"];
+                };
+            };
+        };
+    };
+    compliance_dues_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -8484,6 +9147,155 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_invoices_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInvoiceList"];
+                };
+            };
+        };
+    };
+    finance_invoices_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["InvoiceCreate"];
+                "multipart/form-data": components["schemas"]["InvoiceCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
+    finance_invoices_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this invoice. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
+    finance_invoices_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this invoice. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceCancel"];
+                "application/x-www-form-urlencoded": components["schemas"]["InvoiceCancel"];
+                "multipart/form-data": components["schemas"]["InvoiceCancel"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
+    finance_invoices_mock_pay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this invoice. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+        };
+    };
+    finance_invoices_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this invoice. */
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

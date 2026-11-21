@@ -4,7 +4,8 @@
     "home": "Home",
     "applications": "Applications",
     "vehicles": "E-rickshaws",
-    "profile": "Profile"
+    "profile": "Profile",
+    "dues": "Dues"
   },
   "home": {
     "newApplication": "New application",
@@ -75,8 +76,8 @@
     "submitted": "Application submitted"
   },
   "pay": {
-    "title": "Pay the form fee",
-    "help": "Your application is submitted as soon as the fee is paid.",
+    "title": "Pay the fees",
+    "help": "The form fee and the one-time registration fee are paid together. Your application is submitted as soon as they are paid.",
     "amount": "Amount",
     "mock": "Test mode: no real money is taken.",
     "button": "Pay now",
@@ -87,7 +88,7 @@
     "status": "Status",
     "vehicle": "E-rickshaw",
     "zone": "Zone",
-    "fee": "Form fee",
+    "fee": "Fees",
     "feeStatus": {
       "DUE": "Due",
       "PAID": "Paid"

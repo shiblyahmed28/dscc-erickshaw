@@ -152,10 +152,10 @@ describe('Home and navigation', () => {
     expect(screen.getByText('জমা হয়েছে')).toBeInTheDocument()
   })
 
-  it('has four large tabs', () => {
+  it('has five large tabs', () => {
     renderWithProviders(<CitizenNav />)
     const nav = screen.getByRole('navigation', { name: 'নাগরিক মেনু' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(4)
+    expect(within(nav).getAllByRole('link')).toHaveLength(5)
   })
 })
 
@@ -355,19 +355,19 @@ describe('Wizard (mobile first)', () => {
   it('payment: shows the amount in Bangla digits, says it is a test, and submits after paying', async () => {
     const due = APP({
       state: 'AWAITING_PAYMENT',
-      form_fee: { status: 'DUE', amount: '100.00', ref: null },
+      form_fee: { status: 'DUE', amount: '10100.00', ref: null },
     })
     routeApi({
       'GET /citizen/applications/a1/': due,
       'POST /citizen/applications/a1/mock-pay-form-fee/': APP({
         state: 'SUBMITTED',
         sla_due_on: '2026-12-31',
-        form_fee: { status: 'PAID', amount: '100.00', ref: 'MOCK-1' },
+        form_fee: { status: 'PAID', amount: '10100.00', ref: 'MOCK-1' },
       }),
     })
     wizard('/apply/a1/pay')
-    expect(await screen.findByRole('heading', { name: 'ফরম ফি পরিশোধ করুন' })).toBeInTheDocument()
-    expect(screen.getByLabelText('পরিমাণ')).toHaveTextContent('১০০')
+    expect(await screen.findByRole('heading', { name: 'ফি পরিশোধ করুন' })).toBeInTheDocument()
+    expect(screen.getByLabelText('পরিমাণ')).toHaveTextContent('১০,১০০')
     expect(screen.getByText(/পরীক্ষামূলক/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'এখন পরিশোধ করুন' }))
     expect(await screen.findByText('detail page')).toBeInTheDocument()

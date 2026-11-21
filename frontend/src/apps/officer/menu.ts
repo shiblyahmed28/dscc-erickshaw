@@ -137,7 +137,14 @@ export const OFFICER_MENU: MenuGroup[] = [
   {
     key: 'revenueField',
     items: [
-      { key: 'revenue', path: '/revenue', icon: Wallet, permission: 'page.revenue', phase: 'P4.1' },
+      {
+        key: 'revenue',
+        path: '/revenue',
+        icon: Wallet,
+        permission: 'page.revenue',
+        phase: 'P4.1',
+        ready: true,
+      },
       {
         key: 'fitness',
         path: '/fitness',

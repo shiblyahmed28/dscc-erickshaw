@@ -16,6 +16,7 @@ const ApplyPage = lazy(() => import('@/features/citizen/pages/ApplyPage'))
 const ApplyWizardPage = lazy(() => import('@/features/citizen/pages/ApplyWizardPage'))
 const ApplicationsPage = lazy(() => import('@/features/citizen/pages/ApplicationsPage'))
 const ApplicationDetailPage = lazy(() => import('@/features/citizen/pages/ApplicationDetailPage'))
+const CitizenDuesPage = lazy(() => import('@/features/finance/pages/CitizenDuesPage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
 const VehiclesPage = lazy(() => import('@/features/citizen/pages/VehiclesPage'))
 
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
           { path: 'applications', element: <ApplicationsPage /> },
           { path: 'applications/:id', element: <ApplicationDetailPage /> },
           { path: 'vehicles', element: <VehiclesPage /> },
+          { path: 'dues', element: <CitizenDuesPage /> },
           { path: 'notifications', element: <NotificationsPage portal="citizen" /> },
         ],
       },

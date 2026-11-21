@@ -96,6 +96,7 @@ const inspection = (over: Partial<Inspection> = {}): Inspection => ({
   has_defect_notice: false,
   certificate: null,
   items: [BRAKES, HORN, TYRES],
+  fee: null,
   ...over,
 })
 

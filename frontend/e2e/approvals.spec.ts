@@ -36,11 +36,21 @@ test('a counter application goes through the four approval steps in the inbox to
   try {
     const app = await submitCounterApplication(page, tag)
 
+    // The inbox lists the oldest tasks first and e2e runs leave tasks behind, so the task is found
+    // through the inbox search (the same API the list uses) and opened from there.
     const openFromInbox = async () => {
       await page.goto('/officer/approvals')
-      await page.getByRole('tab', { name: /দাবিহীন/ }).click()
-      const list = page.getByRole('list', { name: 'দাবিহীন' })
-      await list.getByRole('link', { name: app.no }).click()
+      const rows = (
+        (
+          await apiJson(
+            page,
+            'GET',
+            `/workflow/approval-tasks/?view=unclaimed&q=${app.no}&page_size=50`,
+          )
+        ).data as { results: Array<{ id: string }> }
+      ).results
+      expect(rows.length, `an open task for ${app.no}`).toBeGreaterThan(0)
+      await page.goto(`/officer/approvals/${rows[0]?.id}`)
       await expect(page).toHaveURL(/\/officer\/approvals\/[0-9a-f-]{36}$/)
     }
     const approve = async () => {
@@ -89,6 +99,11 @@ test('a counter application goes through the four approval steps in the inbox to
       .click()
     await page.getByRole('button', { name: 'পরিদর্শন শুরু করুন' }).click()
     await fillInspection(page, { horn: '38', speed: '24' })
+    // the fitness fee is paid before the inspection can be completed (P4.1, test mode)
+    await page.getByRole('button', { name: 'পরিশোধ (পরীক্ষামূলক)' }).click()
+    await expect(
+      page.getByRole('region', { name: 'ফিটনেস ফি' }).getByText('পরিশোধিত', { exact: true }),
+    ).toBeVisible({ timeout: 20_000 })
     await page.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' }).click()
     await expect(page.getByRole('button', { name: 'সনদের পিডিএফ' })).toBeVisible({
       timeout: 20_000,

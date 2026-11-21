@@ -147,6 +147,16 @@ export async function fillInspection(
   }
 }
 
+/** The fitness fee has to be paid before an inspection can be completed (P4.1): test payment. */
+export async function payFitnessFee(
+  page: Page,
+  inspection: { fee?: { invoice_id: string } | null },
+): Promise<void> {
+  if (!inspection.fee) return
+  const r = await apiJson(page, 'POST', `/finance/invoices/${inspection.fee.invoice_id}/mock-pay/`)
+  expect(r.status, 'pay the fitness fee').toBe(200)
+}
+
 type TaskRow = { id: string; step: { role_code: string } }
 
 /** The open task of ``role`` for an application, from the unclaimed tab of the inbox. */
@@ -190,7 +200,8 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
       kind: 'INITIAL',
       application_id: app.id,
     })
-  ).data as { id: string; items: Array<{ code: string }> }
+  ).data as { id: string; items: Array<{ code: string }>; fee?: { invoice_id: string } | null }
+  await payFitnessFee(page, started)
   const results = started.items.map((i) => ({
     item: i.code,
     passed: true,

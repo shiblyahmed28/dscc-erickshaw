@@ -9,11 +9,11 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Timeline } from '@/shared/components/Timeline'
 import { Button } from '@/shared/components/ui/button'
 import { ZoneSwatch } from '@/shared/components/ZoneSwatch'
-import { formatDate, formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatDate, formatMoney, formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useOwnerSummary, useTimeline } from '../api/profileApi'
 import { NidMeter } from '../components/NidMeter'
-import { Later, PrintStamp, Section } from '../components/parts'
+import { PrintStamp, Section } from '../components/parts'
 import { PersonFacts } from '../components/PersonFacts'
 import type { OwnerSummary } from '../types'
 
@@ -190,11 +190,41 @@ function Profile({ s }: { s: OwnerSummary }) {
           </ul>
         )}
       </Section>
-      <Later title={t('sections.dues')} phase="P4" />
+      <OwnerDues
+        totals={
+          s.totals as { dues?: { open_invoices: number; arrears: string; overdue: string } } | null
+        }
+      />
       <Can perm={['page.owners', 'page.drivers']}>
         <History id={p.person_id} />
       </Can>
     </div>
+  )
+}
+
+function OwnerDues({
+  totals,
+}: {
+  totals: { dues?: { open_invoices: number; arrears: string; overdue: string } } | null
+}) {
+  const { t } = useTranslation('finance')
+  const lang = useLang()
+  const d = totals?.dues
+  return (
+    <Section title={t('dues.title')}>
+      {d ? (
+        <p className="m-0 text-sm">
+          {t('dues.openCount', { count: formatNumber(d.open_invoices, lang) })} ·{' '}
+          {t('dues.arrears')}:{' '}
+          <strong className={Number(d.arrears) > 0 ? 'text-bad' : ''}>
+            {formatMoney(d.arrears, lang)}
+          </strong>{' '}
+          · {t('dues.overdue')}: {formatMoney(d.overdue, lang)}
+        </p>
+      ) : (
+        <p className="m-0 text-sm text-muted">{t('dues.none')}</p>
+      )}
+    </Section>
   )
 }
 

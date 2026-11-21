@@ -270,10 +270,13 @@ describe('Vehicle profile', () => {
     open()
     expect(await screen.findByRole('heading', { name: 'CH-1', level: 2 })).toBeInTheDocument()
     expect(screen.getAllByText('নিবন্ধিত নয়').length).toBeGreaterThan(0)
-    for (const name of ['নিবন্ধন', 'ফিটনেস', 'পাওনা']) {
+    for (const name of ['নিবন্ধন', 'ফিটনেস']) {
       expect(screen.getByRole('region', { name })).toHaveTextContent('—')
     }
-    expect(screen.getByRole('region', { name: 'পাওনা' })).toHaveTextContent('P4')
+    // dues are filled since P4.1: with no registration there is nothing owed
+    expect(screen.getByRole('region', { name: 'পাওনা' })).toHaveTextContent(
+      'কোনো বকেয়া নথিভুক্ত নেই।',
+    )
     expect(screen.getByText('গ্যারেজের মালিক = গাড়ির মালিক')).toBeInTheDocument()
     expect(screen.getAllByText('মালিক-চালক').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'APP-2026-000001' })).toHaveAttribute(

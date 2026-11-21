@@ -24,7 +24,9 @@ import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
 import { VehicleRegistration } from '@/features/registration/components/VehicleRegistration'
 import { VehicleFitness } from '@/features/fitness/components/VehicleFitness'
-import { Field, Later, PrintStamp, Section } from '../components/parts'
+import { DuesBlock } from '@/features/finance/components/DuesBlock'
+import type { DuesBlockData } from '@/features/finance/types'
+import { Field, PrintStamp, Section } from '../components/parts'
 import { PersonFacts } from '../components/PersonFacts'
 import type { VehicleProfile } from '../types'
 
@@ -140,7 +142,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
 
         <VehicleRegistration vehicleId={v.id} />
         <VehicleFitness vehicleId={v.id} />
-        <Later title={t('sections.dues')} phase="P4" />
+        <DuesBlock dues={profile.dues as DuesBlockData | null} />
 
         <Section title={t('sections.owner')}>
           {owner ? (

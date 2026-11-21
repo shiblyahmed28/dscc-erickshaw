@@ -31,6 +31,7 @@ const InspectionPage = lazy(() => import('@/features/fitness/pages/InspectionPag
 const RegistrationsPage = lazy(() => import('@/features/registration/pages/RegistrationsPage'))
 const AppealsPage = lazy(() => import('@/features/appeals/pages/AppealsPage'))
 const AppealDecisionPage = lazy(() => import('@/features/appeals/pages/AppealDecisionPage'))
+const RevenuePage = lazy(() => import('@/features/finance/pages/RevenuePage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
 const NotificationSettingsPage = lazy(
   () => import('@/features/notify/pages/NotificationSettingsPage'),
@@ -107,6 +108,7 @@ export const routes: RouteObject[] = [
       guarded('roles', 'page.roles', <RolesPage />, 'nav:item.roles'),
       guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
       guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),
+      guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
       guarded('settings', 'page.settings', <SettingsHubPage />, 'nav:item.settings'),
       {
         path: 'notifications',

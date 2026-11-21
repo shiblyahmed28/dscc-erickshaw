@@ -66,6 +66,13 @@ export interface Inspection {
   has_defect_notice: boolean
   certificate: Certificate | null
   items: InspectionItem[]
+  fee: {
+    invoice_id: string
+    invoice_no: string
+    status: 'UNPAID' | 'PARTIAL' | 'PAID' | 'CANCELLED' | 'REFUNDED'
+    total: string
+    blocks_completion: boolean
+  } | null
 }
 
 /** What the task review screen knows about an application's fitness. */

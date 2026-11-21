@@ -1,0 +1,89 @@
+{
+  "title": "Dues & invoices",
+  "subtitle": "Who owes money, who is due soon, and every invoice.",
+  "export": "Export CSV",
+  "tab": {
+    "overdue": "Overdue",
+    "due_soon": "Due soon",
+    "invoices": "All invoices"
+  },
+  "tile": {
+    "overdue": "Overdue",
+    "due_soon": "Due in 30 days",
+    "all": "Anything owed"
+  },
+  "filter": {
+    "search": "Search (plate, registration, invoice)",
+    "zone": "Zone",
+    "capacity": "Seats",
+    "status": "Status",
+    "all": "All",
+    "apply": "Filter"
+  },
+  "empty": {
+    "overdue": "No overdue vehicles.",
+    "due_soon": "Nothing falls due in the next 30 days.",
+    "invoices": "No invoices.",
+    "all": "Nothing is owed."
+  },
+  "page": {
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "kind": {
+    "APPLICATION": "Application and registration fee",
+    "FITNESS": "Fitness inspection fee",
+    "RENEWAL": "Annual renewal fee",
+    "REQUEST": "Service fee",
+    "MANUAL": "Invoice",
+    "FINE": "Fine"
+  },
+  "invoice": {
+    "due": "Due",
+    "balance": "Balance",
+    "overdue": "Overdue",
+    "pdf": "Invoice PDF",
+    "mockPay": "Pay (test mode)",
+    "pay": "Pay (test mode)",
+    "paid": "Payment recorded",
+    "cancel": "Cancel invoice",
+    "cancelTitle": "Cancel invoice {{no}}?",
+    "cancelled": "Invoice cancelled",
+    "status": {
+      "UNPAID": "Unpaid",
+      "PARTIAL": "Part paid",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled",
+      "REFUNDED": "Refunded"
+    }
+  },
+  "cycle": {
+    "title": "Annual cycles",
+    "future": "Later",
+    "status": {
+      "UPCOMING": "Upcoming",
+      "OPEN": "Open",
+      "COMPLIANT": "Compliant",
+      "OVERDUE": "Overdue",
+      "WAIVED": "Waived"
+    }
+  },
+  "dues": {
+    "title": "Dues",
+    "none": "No dues recorded.",
+    "arrears": "Owed",
+    "open": "Open invoices",
+    "overdue": "Overdue",
+    "openCount": "{{count}} open invoices"
+  },
+  "fee": {
+    "title": "Fitness fee",
+    "blocks": "Pay the fee before completing the inspection."
+  },
+  "citizen": {
+    "title": "Dues to pay",
+    "total": "Total owed",
+    "none": "You owe nothing.",
+    "mock": "Test mode: no real money moves yet. Pressing Pay records a test payment."
+  }
+}
