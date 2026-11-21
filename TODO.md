@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.3 — Fitness & inspection (P3.2 done on `master`). Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.3 — Fitness & inspection (Message 1 plan approved; next: Message 2 Build). P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -417,6 +417,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
 | 2026-11-21 | Change | Logo + optional NID | DSCC logo in the UI; NID optional for person/wizard/Add e-rickshaw (flag `NID_MISSING`, gate `NID_PRESENT`, similar-people hint); backend + frontend tests; separate commits |
 | 2026-11-21 | P3.2 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.2 | 3 Verify | backend 780 passed, lint clean, migrations reversible; Done-when 1–6 shown on a scratch DB; E5 green; full e2e 27/29 (`person`, `rbac` flake under load, both pass alone). Uncommitted; next: Message 4 |
