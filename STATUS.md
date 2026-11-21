@@ -6,18 +6,18 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 3 — Applications & approval (3 / 6 done) |
-| Last completed sub-phase | P3.3 — Fitness & inspection (2026-11-21) |
+| Current phase | Phase 3 — Applications & approval (4 / 6 done) |
+| Last completed sub-phase | P3.4 — Registration issuance (2026-11-21) |
 | In progress | — |
-| **Next sub-phase** | P3.4 — Registration issuance (`docs/prompts/P3.4-registration-issuance.md`) |
-| Progress | 16 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 3 / 6 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
+| **Next sub-phase** | P3.5 — Limits, rejection & appeals (`docs/prompts/P3.5-limits-rejection-appeals.md`) |
+| Progress | 17 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 4 / 6 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| Git | branch `master` (only branch) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 673 tests at 97.4% (≥ 80% gate), frontend 272 tests with `src/shared` ≥ 60%, build; e2e 25/26, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. Reviewer sessions for P3.2 (mandatory) and P3.3; then P3.4 — Registration issuance (plan mode first)
-2. Human: reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3; back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`
+1. Reviewer sessions for P3.2, P3.3 and **P3.4 (mandatory)**; then P3.5 — Limits, rejection & appeals (plan mode first)
+2. Human: generate and back up `QR_SIGNING_PRIVATE_KEY` (and the PII keys); rebuild/restart `backend`, `worker`, `beat` on the new image; reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3
 3. Human: DSCC decisions (four pending fees, refund/grace rules, moveable holidays, real BUET-approved models and garage registry)
 
 ## In progress (only when a sub-phase is half done)
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P3.4 | Registration issuance | 2026-11-21 | see `git log` (Refs: P3.4) | self-checked: lint clean, backend 858+ / frontend 368 tests, migrations reversible, Done-when 1–7 shown, PDFs viewed, E5+E7 green; **reviewer session mandatory, pending** | Atomic issuance on approval (number, plate serial, dates on the issue-date rules, Ed25519 QR, Blue Book snapshot, cycle 1), PDFs after commit, eligibility + public verify, registrations API/UI, citizen vehicles, plate search; driver-card QR open |
 | P3.3 | Fitness & inspection | 2026-11-21 | see `git log` (Refs: P3.3) | self-checked: lint clean, backend 817 / frontend 359 tests, migrations reversible, Done-when 1–5 shown, PDFs viewed, E5 + E6 green; reviewer session pending | Versioned checklist, inspections with limits stored at inspection time, certificate (PENDING→VALID on Traffic countersign), defect notice, gates `INSPECTION_PASSED`/`FITNESS_COUNTERSIGNED`, Fitness UI, task-screen panel, citizen outcome |
 | P3.2 | Approval engine | 2026-11-21 | see `git log` (Refs: P3.2) | self-checked: lint clean, backend 780 / frontend 338 tests, migrations reversible, Done-when 1–6 + concurrency shown on a scratch DB, E5 green (`person`/`rbac`/`shell` flake under load); **reviewer session mandatory, pending** | core.events, policy/steps/tasks with snapshot, parallel/ANY_ONE/ALL/MIN_N, gates, SLA job, escalation, clarification pause, inbox/review/policy editor, citizen question and resubmit |
 | P3.1 | Citizen portal | 2026-11-21 | see `git log` (Refs: P3.1) | self-checked: lint clean, backend 732+ / frontend 317 tests, Done-when 1–6 shown on a scratch DB, E4 green (`applications`/`person`/`shell` flake under load); reviewer session pending | Citizen API with object-level security, neutral NID-link refusal, mock form-fee payment, mobile wizard reusing the counter steps, citizen-safe timeline |
@@ -55,7 +56,7 @@
 | 0 Foundation | done (5/5) | `phase-0` |
 | 1 Core & masters | done (4/4) | `phase-1` |
 | 2 Registry | done (4/4) | `phase-2` |
-| 3 Applications & approval | in progress (3/6) | — |
+| 3 Applications & approval | in progress (4/6) | — |
 | 4 Revenue | not started | — |
 | 5 Insight (M1 demo) | not started | — |
 | 6 Field & enforcement | not started | — |

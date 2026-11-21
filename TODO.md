@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.4 — Registration issuance (Message 1 plan approved; next: Message 2 Build). P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.5 — Limits, rejection & appeals (P3.4 done on `master`). P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -137,11 +137,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Certificate issue + Traffic countersign; certificate PDF
 - [x] Gates INSPECTION_PASSED + FITNESS_COUNTERSIGNED added to default policies; defect notice + re-inspection
 
-### [ ] P3.4 Registration issuance
-- [ ] On final approval: registration_no, plate serial, plate_no_bn/en, dates (12y), ownership row, annual cycle 1
-- [ ] Signed QR token; plate artwork PDF (zone colour, white letters)
-- [ ] Blue Book PDF (vehicle, owner, zone, garage + charging details)
-- [ ] Annual cycle model + cycle 1; eligibility function; minimal public verify API; plate search
+### [x] P3.4 Registration issuance
+- [x] On final approval: registration_no, plate serial, plate_no_bn/en, dates (12y), ownership row, annual cycle 1
+- [x] Signed QR token; plate artwork PDF (zone colour, white letters)
+- [x] Blue Book PDF (vehicle, owner, zone, garage + charging details)
+- [x] Annual cycle model + cycle 1; eligibility function; minimal public verify API; plate search
+- [ ] (open) driver card QR to the driver's current vehicle (see gaps)
 
 ### [ ] P3.5 Limits, rejection & appeals
 - [ ] Per-NID limit (WARN flag / BLOCK) incl. declared other-CC count; nightly over-limit scan
@@ -314,7 +315,19 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 
 - Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
 
-- P3.3: reviewer session pending; vehicle profile API `fitness` slot still null (UI reads `/compliance/certificates/`); no "start inspection" from the Fitness page (task screen / API only); registration no. on the certificate stays blank until P3.4; annual cycles P4.1; fitness fee `fee_status` is a placeholder until P4
+- P3.4: **reviewer session mandatory and pending** (issuance, QR signing, public verify).
+  - Driver card has no QR yet: `person` cannot see the driver's vehicle without importing `fleet`; needs a provider hook like the profile blocks (follow-up).
+  - Plate size `PLATE_SIZE_MM` (300x150) and the plate artwork are placeholders until DSCC confirms Schedule III; the zone colour is SAMPLE.
+  - The QR encodes `{QR_VERIFY_BASE_URL}{token}?s=…`: the public **verify page** (P6.1) does not exist yet, only the API `/api/v1/public/verify/{token}/`.
+  - Certificates issued before P3.4 show no registration number until `regenerate` (Registrations → Regenerate documents).
+  - No Blue Book vehicle photo and no explicit "re-issue Blue Book" (a regenerate re-renders the same snapshot; a new snapshot row only on future owner/garage changes, P3.5).
+  - `QR_SIGNING_PRIVATE_KEY` is empty in `.env`: dev uses a fixed development key (warning in the log); **generate a real one with `infra/scripts/gen-secrets.sh` before any real plate is printed and back it up with the PII keys**; production refuses to start without it.
+  - Backend image rebuilt for `segno` (`docker compose build backend` then recreate `backend`, `worker`, `beat`); the worker must run the new code or issuance never runs.
+  - Issuance is asynchronous (Celery): if the worker is down the application stays APPROVED until it is back or an officer presses "Retry issuance".
+  - Verify answers `UNKNOWN` for both a bad signature and an unknown token (never confirms a token exists); no throttle on the QR public-key endpoint.
+  - Driver assignments and garage are taken as they are at issue time; NID-limit/quota re-checks at issuance wait for P3.5.
+  - Test infrastructure: automatic issuance is off in tests unless `@pytest.mark.automatic_issuance` (root `conftest.py`); Celery's join-block flag is process-wide, so eager tasks must not run in parallel threads in tests.
+- P3.3: reviewer session pending; (the profile `fitness` slot is now filled by P3.4); no "start inspection" from the Fitness page (task screen / API only); annual cycles P4.1; fitness fee `fee_status` is a placeholder until P4
 - P3.2: **reviewer session mandatory and pending**; no role holds `approval.reassign` except `super_admin`, only `approver` holds `approval.escalate`/`view_all`, `admin` lacks `approval.act` (DSCC decision); resubmission = documents and note only; E5 uses temporary grants; `FITNESS_COUNTERSIGNED` gate in P3.3
 
 - P3.1: reviewer session pending; NID existence can be probed by trial (limited 5/hour); detail page lacks a documents list; officers cannot mark `person_link_verified` until P3.2; `applications.spec`/`person.spec`/`shell.spec` flake under load
@@ -330,7 +343,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - **DSCC decisions:** amounts for `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`; refund window and refundable fee codes; `RENEWAL_GRACE_DAYS`; moveable 2026 holidays; verification of the six fixed holidays; official copy of S.R.O. 392-Law/2026.
 - **All geography is SAMPLE** (zones, wards, routes, roads, slow areas, colours) and must be replaced with DSCC data.
 - **Reviewer sessions pending** for P1.2, P1.3, P1.4 (fresh session checks the commits against AGENTS.md §4).
-- `calendar.affected_deadlines()` is a stub until Phase 3; fee amounts are unused until Phase 4; area-code immutability hook inert until P3.4.
+- `calendar.affected_deadlines()` is a stub until Phase 3; fee amounts are unused until Phase 4; area-code immutability enforced since P3.4.
 - Bangla names of permissions/roles/screens are my draft and need native review.
 - Keycloak: login-code mails through Gmail not yet checked by the human; whether to keep Keycloak was raised (kept; replacement would be its own sub-phase).
 - GitHub: protect `master`; GitHub Actions deferred to Phase 10 (ADR-029).
@@ -351,6 +364,20 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P3.4 (stack on the rebuilt image: `docker compose build backend && docker compose up -d backend worker beat`; sign in as reviewer / inspector / traffic / approver / an officer):**
+- [ ] Walk an application to the final approval; the application page shows "Registration" with the plate (white Bangla text on the zone colour), the QR, number `DSCC-ER-YYYY-NNNNNN`, valid until 12 years minus a day.
+- [ ] Stop the worker (`docker compose stop worker`), approve an application: it stays APPROVED with "Retry issuance"; start the worker or press Retry and see it become ISSUED.
+- [ ] Registrations (sidebar): search `গ-০০০১` and `GA-0001`; filter eligible / status; the vehicle opens.
+- [ ] As an officer: plate PDF, print sheet (one A4 page, two copies, dashed cut lines), Blue Book PDF (garage and charging, masked NID), Regenerate documents, Re-issue QR with a reason.
+- [ ] Set `QR_VERIFY_BASE_URL` to your LAN IP and `BIND_HOST=0.0.0.0`; scan the plate QR with a phone: it opens the verify URL (the page itself arrives in P6.1; the API `/api/v1/public/verify/<token>/?s=…` answers VALID). Change one character of `s`: `signature_valid=false`.
+- [ ] After Re-issue QR the old QR answers REVOKED.
+- [ ] Open the certificate PDF of that vehicle after Regenerate: registration number and QR present.
+- [ ] Settings → Geography: try to change the area code of a zone that has a registration: refused.
+- [ ] Citizen (phone width): "My e-rickshaws" shows the plate, status, QR, Blue Book and plate downloads.
+- [ ] Global search (Ctrl K) finds the vehicle by plate in Bangla and English.
+- [ ] DSCC to confirm: plate size, plate artwork/lettering, Blue Book layout, who may print plates.
+- [ ] Generate the real QR key (`infra/scripts/gen-secrets.sh`) into `.env` and back it up.
 
 **P3.3 (after `make seed && make seed-dev-users`; inspector / traffic / citizen):**
 - [ ] Inspector: on a task at the Inspector step press "পরিদর্শন শুরু করুন"; horn 45 dB shows "অনুত্তীর্ণ হবে"; complete → defect notice PDF lists the horn in Bangla and English.
@@ -377,7 +404,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - [ ] A second citizen using the same NID sees the neutral message.
 
 **P2.4 (http://localhost:8080/officer/):**
-- [ ] Open an e-rickshaw: badges, "Not registered", Registration/Fitness/Dues show "—" with P3.4/P3.3/P4, owner and driver links work, garage map pin.
+- [ ] Open an e-rickshaw: badges, "Not registered" (or the registration and status once issued), Fitness/Dues sections, owner and driver links work, garage map pin.
 - [ ] Print the vehicle page (A4, no sidebar, printed-by line).
 - [ ] Driver page: issue a card, re-issue with a reason, open the PDF and read the Bangla.
 - [ ] One-zone officer on an owner with vehicles elsewhere: "+N অন্য অঞ্চলে", no rows from other zones.
@@ -428,6 +455,9 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
 | 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
+| 2026-11-21 | P3.4 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, API, SECURITY, ADR-030, README), tracking, `make ci`, commit and push; next: Message 5 final report |
+| 2026-11-21 | P3.4 | 3 Verify | migrations reversible, lint clean, frontend 368, backend 858 + 2 test-isolation fixes (geo registry restore; Celery flag race in the threaded test), suite time cut by switching auto-issuance off in tests; Done-when 1–7 shown, plate/sheet/Blue Book/certificate viewed (sheet fixed to one page); E5+E7 green. Uncommitted; next: Message 4 |
+| 2026-11-21 | P3.4 | 2 Build | Built on master, not committed: fleet models (registration, status history, QR token, Blue Book) + compliance `AnnualCycle` (migrations fleet/0004, compliance/0002-0003), `fleet/{plates,qr,bluebook,documents}.py`, `compliance/eligibility.py` + public verify, `workflow/issuance.py` (atomic issue, PDFs after commit, regenerate, reissue QR, subscribers), registrations API, retry-issuance, citizen vehicle docs, plate search, profile blocks (registration/fitness/eligibility now filled), UI (panel, card, list, citizen cards), E5+E7 green, `segno` added (backend image rebuilt). Gaps: driver-card QR not done. Next: Message 3 Verify on "go" |
 | 2026-11-21 | P3.4 | 1 Plan | Plan approved (issuance orchestrator in workflow, eligibility + public verify in compliance because fleet sits below them; `segno` dependency; plate size 300x150 flagged; only NEW/REGULARISE; QR key via gen-secrets, I do not touch `.env`); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.3 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.3 | 3 Verify | backend 817, frontend 359, lint clean, migrations reversible; Done-when 1–5 shown, both PDFs viewed as images. Uncommitted; next: Message 4 |

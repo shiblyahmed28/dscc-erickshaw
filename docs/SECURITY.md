@@ -37,7 +37,7 @@ Fail closed: every view declares its permission map; zone scope enforced in quer
 | File upload | allow-list MIME (pdf, jpg, png), magic-byte check, max 5 MB, SHA-256, random object keys, presigned GET ≤ 5 min, optional ClamAV in P7.1 |
 | Enumeration | UUIDs; public verify uses random 22-char token; throttling |
 | Payment fraud | gateway signature/IPN validation; amount & invoice match; idempotency; status re-query before marking paid |
-| QR forgery | Ed25519-signed token; verify page checks live status → copied plate of cancelled vehicle shows REVOKED |
+| QR forgery | Ed25519 over `token\|registration_no\|issued_at` with `QR_SIGNING_PRIVATE_KEY` (never in git; production refuses to start without it; changing it invalidates printed plates, so back it up). The verify API re-checks the live status → a copied plate of a cancelled vehicle shows CANCELLED/REVOKED; a bad signature and an unknown token give the same empty answer; the public answer holds no NID, phone or address (owner initials only); 60 requests/min per IP. The QR image and link are shown only to staff who may print the plate and to the owner of that vehicle. |
 | Replay/duplicates | `Idempotency-Key`, `client_uuid` on scans |
 | Brute force | throttles: OTP send 3/10 min per email address, verify 60/min per IP, login via Keycloak lockout |
 | Secrets | env/secret store only; `.env` git-ignored; rotate on staff exit |

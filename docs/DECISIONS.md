@@ -28,6 +28,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-027 | GPS evidence is reviewable, never an automatic penalty | To be written in P9.2 |
 | ADR-028 | Inter-CC exchange: shared exchange hash + signed files before API; no EC/BRTA | To be written in P9.3 |
 | ADR-029 | CI is local until Phase 10; `make ci` is the single gate | Accepted |
+| ADR-030 | Registration issuance is atomic; PDFs and the QR images are made after commit | Accepted |
 
 ---
 
@@ -114,3 +115,8 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 ### ADR-029 CI is local until Phase 10; `make ci` is the single gate
 **Context:** the original plan put GitHub Actions in P0.5. On 2026-11-20 the project lead decided not to implement CI on GitHub in Phase 0 and to add it later as **Phase 10 (P10.1)**. **Decision:** P0.5 delivers the local gate `make ci` (stack health, hygiene incl. gitleaks and Compose validation, lint and type-check, migration check, backend tests with an 80% coverage gate, frontend tests with a 60% `src/shared` gate, production build) built from small Makefile targets (`wait-healthy`, `hygiene`, `lint-be`, `lint-fe`, `check-migrations`, `test-be-ci`, `test-fe-ci`, `build-fe`, `build-images`, `audit`, `compose-check`). The CI targets exec strictly (they fail when a container is down). Workflows, Dependabot, the PR template and the badge move to P10.1, which must call only these targets, pin third-party actions to a commit SHA and never lower a gate. **Consequences:** until Phase 10 nothing is verified remotely, so `make ci` must be green before every commit; branch protection for `master` (block force pushes and deletion) is documented in the README and set by the human.
+
+### ADR-030 Registration issuance is atomic; PDFs are made after commit
+**Context:** approving an application must produce one consistent legal record (number, plate serial, dates, QR, Blue Book snapshot, annual cycle) without ever leaving a half-issued registration, while PDF rendering (WeasyPrint, object store) can fail or be slow. Layering: `fleet` sits below `compliance` and `workflow`, so the orchestration cannot live in `fleet`.
+**Decision:** `workflow/issuance.py` issues in **one transaction** (locks application, vehicle and zone; the number sequences roll back with it; idempotent by `application.registration_id`). It runs from the asynchronous `application.approved` subscriber; failure leaves the application APPROVED, emits `issuance.failed` and offers "Retry issuance". PDFs (plate, sheet, Blue Book, certificate back-fill) run in a second step on `registration.issued`; their failure never rolls the registration back and `regenerate` rebuilds them from the stored snapshot. Eligibility and the public verify API live in `compliance` (it may import `fleet`); fleet profiles receive the registration/fitness/eligibility blocks through a provider hook. QR = random 22-character token + Ed25519 signature (key in `QR_SIGNING_PRIVATE_KEY`), `segno` draws the image (pure Python).
+**Consequences:** the worker must run the current code and image; tests switch automatic issuance off by default (`@pytest.mark.automatic_issuance` turns it on) and must not run eager Celery tasks in parallel threads (Celery's join-block flag is process-wide).

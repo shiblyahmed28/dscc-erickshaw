@@ -126,8 +126,13 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/vehicles/{id}/timeline/` | GET | as the person timeline; ownership, garage, driver, photo, application events | P2.4 |
 | `/fleet/vehicles/{id}/assign-driver/`, `/end-assignment/` | POST | `{driver_person, shift: DAY\|NIGHT\|FULL, start?}` → 422 `ASSIGNMENT_VEHICLE_SHIFT_TAKEN`, `ASSIGNMENT_DRIVER_SHIFT_TAKEN`, `ASSIGNMENT_FULL_CONFLICT_VEHICLE`, `ASSIGNMENT_FULL_CONFLICT_DRIVER`, `DRIVER_PROFILE_REQUIRED`, `PERSON_TOO_YOUNG_DRIVER`; end `{assignment, reason}` (404 `ASSIGNMENT_NOT_FOUND`, 422 `ASSIGNMENT_NOT_ACTIVE`) | P2.2 |
 | `/fleet/vehicles/{id}/assign-garage/` | POST | `{garage, primary=true, start?}`; a new primary closes the old one; 422 `GARAGE_NOT_USABLE` (closed/suspended), `GARAGE_NOT_FOUND`, `VEHICLE_CLOSED` | P2.2 |
-| `/fleet/registrations/` | R | `?op_zone=&status=&eligible=` | P3.4 |
-| `/fleet/registrations/{id}/plate-pdf/` `/blue-book-pdf/` | GET | file URL | P3.4 |
+| `/fleet/registrations/` | R | `page.vehicles`, scoped by the vehicle's zone (404 outside). Filters `zone` (code), `status`, `eligible=true\|false`, `vehicle`, `application`, `search` (plate bn/en, registration no., chassis). Row: numbers, dates, `zone`, `owner_name`, `eligible`, `status_word`, `reasons[]`, `documents{plate,plate_sheet,blue_book}`; `qr_svg` and `qr_url` only for `registration.print_plate` | P3.4 |
+| `/fleet/registrations/{id}/plate-pdf/` `/plate-sheet-pdf/` | GET | `registration.print_plate`: 5-minute link, audited `EXPORT` | P3.4 |
+| `/fleet/registrations/{id}/blue-book-pdf/` | GET | `registration.issue_documents`: 5-minute link, audited | P3.4 |
+| `/fleet/registrations/{id}/regenerate/` | POST | `registration.issue_documents`: re-make plate, sheet, Blue Book and the certificate PDF from stored data | P3.4 |
+| `/fleet/registrations/{id}/reissue-qr/` | POST | `{reason}`: revokes the live token, issues a new one, regenerates documents | P3.4 |
+| `/workflow/applications/{id}/retry-issuance/` | POST | `registration.issue_documents`: issue an APPROVED application again (idempotent) | P3.4 |
+| `/citizen/vehicles/` | GET | now includes `registration` (plate, status word, valid until, QR image, `has_blue_book`, `has_plate`); `/citizen/vehicles/{id}/blue-book/` and `/plate/` return a 5-minute link for the citizen's own vehicle (404 otherwise), audited | P3.4 |
 | `/fleet/registrations/{id}/suspend/` `/reinstate/` `/cancel/` | A | | P6.2 |
 
 ### compliance
@@ -240,5 +245,6 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
 | `/public/citizen-signup/` | POST | `{email, full_name_bn, full_name_en?}` → always `202 {login_hint}` (no account-exists leak); throttled 3 / 10 min per email, 20 / h per IP; Keycloak down → 503 envelope | P0.4 |
-| `/public/verify/{token}/` | GET | plate, zone, colour, status, masked owner, valid until | P6.1 |
+| `/public/verify/{token}/?s=` | GET | **P3.4 (API; the page is P6.1).** `{status: VALID\|NOT_ELIGIBLE\|SUSPENDED\|CANCELLED\|REVOKED\|UNKNOWN, signature_valid, plate_no_bn/en, zone{code,name,colour_hex}, valid_until, owner_initials, checked_at}`; a bad signature or unknown token returns only `{status: UNKNOWN, signature_valid: false}`; throttle 60/min per IP | P3.4 |
+| `/public/qr-public-key/` | GET | `{algorithm: Ed25519, public_key}` (base64url, for the offline field app) | P3.4 |
 | `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |

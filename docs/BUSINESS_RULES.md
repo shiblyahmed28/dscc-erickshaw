@@ -121,7 +121,7 @@ A vehicle is **legally eligible** on date *d* when all are true:
 3. no annual cycle in `OVERDUE`;
 4. no active suspension.
 
-Implemented once in `reports.selectors.eligibility` and the `rpt_vehicle_status` view; every screen and the AI assistant use it.
+Implemented once in `compliance/eligibility.py` (`eligibility(registration, on)` and the SQL twin `eligible_queryset`; P3.4); the public verify API, the vehicle profile and the registrations list use it, and `reports` (later) must reuse it. Reason codes: `REGISTRATION_NOT_ACTIVE`, `REGISTRATION_OUT_OF_DATES`, `ECONOMIC_LIFE_OVER`, `NO_VALID_FITNESS`, `CYCLE_OVERDUE`.
 
 ## 6a. Registering without a NID
 
@@ -146,6 +146,8 @@ Before registrations exist (P2.3) the count is: open applications of the person 
 - Line 1: `ঢাকা দক্ষিণ` (CC name) · Line 2: `{area_code_bn}-{serial in Bangla digits, 4 places}` · Line 3: `ই-রিক্সা` · plus QR.
 - English rendering (`plate_no_en`) is for search/export only; the physical plate is Bangla as in the Gazette sample.
 - Serial is per area code, never reused.
+
+**As built (P3.4):** serial from `numbering.plate_serial(area_code_en)` inside the issuance transaction (a rolled-back issue gives the number back); `ঢাকা দক্ষিণ-<area_bn>-<serial Bangla digits>` padded to 4 places and growing beyond; plate PDF size from the setting `PLATE_SIZE_MM` (default `300x150`, **to be confirmed by DSCC**, the A4 sheet scales it down to fit two copies); QR = `{QR_VERIFY_BASE_URL}{token}?s=<signature>`. Plate numbers are searched by normalised area + serial (`গ-০০০১`, `GA-0001`, `ga 1`).
 
 ## 8. Questions the system must answer (KPI definitions)
 

@@ -13,6 +13,25 @@ Entry template:
 ### Known gaps
 ```
 
+## [P3.4] — 2026-11-21 — Registration issuance
+### Added
+- Atomic issuance on `application.approved` (NEW/REGULARISE): `DSCC-ER-YYYY-NNNNNN`, per-zone plate serial (`ঢাকা দক্ষিণ-গ-০০০১` / `Dhaka South-GA-0001`), dates from the rules **on the issue date** (valid 12 years − 1 day, capped at the economic life), status history, Ed25519-signed QR token, Blue Book snapshot, annual cycle 1, vehicle REGISTERED, application ISSUED; idempotent; failure leaves APPROVED with `issuance.failed` and "Retry issuance".
+- PDFs after commit: plate (zone colour, white Bangla text, QR), A4 print sheet, Blue Book (A5, from the snapshot); fitness certificate regenerated with the registration number and QR; `regenerate`, `reissue-qr`.
+- `compliance/eligibility.py` (the single definition, BUSINESS_RULES §5), public `GET /public/verify/{token}/?s=` (throttled 60/min/IP) and `/public/qr-public-key/`, registrations API, retry-issuance, citizen own-vehicle documents, plate search (bn/en), vehicle profile `registration`/`fitness`/`eligibility` filled.
+- UI: Registration panel on the application, registration card on the vehicle profile, Registrations list, citizen "My e-rickshaws" with plate/QR/downloads, plate in global search.
+- Zone area-code immutability enforced once a registration uses it.
+### Database (migrations: fleet/0004_registration_models, compliance/0002–0003_registration_models)
+- `fleet_registration`, `fleet_registration_status_history`, `fleet_qr_token`, `fleet_blue_book`, `compliance_annual_cycle`.
+### Dependencies
+- `segno==1.6.6` (pure-Python QR images; no native libraries). Backend image must be rebuilt.
+### Changed
+- Settings `QR_SIGNING_PRIVATE_KEY` (required in production), `QR_VERIFY_BASE_URL`, `PLATE_SIZE_MM`; `gen-secrets.sh` prints the QR key.
+- Tests: automatic issuance off by default (`@pytest.mark.automatic_issuance`), geo test restores the area-code registry, E5 now ends ISSUED and covers E7.
+### Docs
+- DATABASE §7–8, BUSINESS_RULES §5/§7, API, SECURITY §4, DECISIONS ADR-030, README.
+### Known gaps
+- Driver card QR; verify page (P6.1); plate size/artwork unconfirmed; real QR key not generated; NID-limit/quota re-check at issuance (P3.5).
+
 ## [P3.3] — 2026-11-21 — Fitness inspection & certificate
 ### Added
 - Compliance: inspection centres, versioned checklist (v1: 10 items), inspections with measured values and the limit stored at inspection time, fitness certificates (`PENDING_COUNTERSIGN → VALID`, `issued_on` = countersign date, `valid_until` = +`FITNESS_VALIDITY_MONTHS` − 1 day); services `start_inspection`, `record_results`, `complete_inspection`, `countersign_certificate`, `refuse_countersign`, `revoke_certificate` (for P6.2), `request_reinspection`, `create_checklist_version`; events `fitness.*`.
