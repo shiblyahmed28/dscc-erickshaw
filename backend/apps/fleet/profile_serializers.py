@@ -151,7 +151,7 @@ class ProfileEmployedDriver(s.Serializer[Any]):
 class OwnerSummary(s.Serializer[Any]):
     person = ProfilePersonBlock()
     over_limit_flag = s.BooleanField()
-    nid_meter = NidMeter()
+    nid_meter = NidMeter(allow_null=True)  # null for a person without a NID
     vehicles = ProfileVehicleRow(many=True)
     hidden_vehicle_count = s.IntegerField()
     garages = ProfileGarageRow(many=True)

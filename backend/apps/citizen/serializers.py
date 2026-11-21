@@ -36,7 +36,7 @@ class ProfileSerializer(s.Serializer[Any]):
     nid_verify_status = s.CharField()
 
     def get_nid_masked(self, obj: Any) -> str:
-        return pii.mask_nid(obj.nid_last4)
+        return pii.mask_optional_nid(obj.nid_last4)
 
 
 class LinkProfileSerializer(PersonWriteSerializer):

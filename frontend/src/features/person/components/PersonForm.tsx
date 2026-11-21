@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
@@ -46,6 +46,8 @@ interface Props {
   /** Embedded use (counter wizard): no role toggles, own button label, nothing is created here. */
   embedded?: boolean
   submitLabel?: string
+  /** Called whenever the typed values change (used for the "similar people" hint). */
+  onDraftChange?: (body: PersonBody) => void
   mode: 'create' | 'edit'
   initial?: PersonDetail
   submitting: boolean
@@ -114,6 +116,7 @@ export function PersonForm({
   onCancel,
   embedded,
   submitLabel,
+  onDraftChange,
 }: Props) {
   const { t } = useTranslation('person')
   const lang = useLang()
@@ -136,6 +139,9 @@ export function PersonForm({
   const set = <K extends keyof PersonBody>(key: K, value: PersonBody[K]) =>
     setBody((b) => ({ ...b, [key]: value }))
   const age = ageOn(body.date_of_birth)
+  useEffect(() => {
+    onDraftChange?.(body)
+  }, [body, onDraftChange])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -338,14 +344,22 @@ export function PersonForm({
           </label>
         </Section>
       ) : mode === 'edit' ? (
-        <Section title={t('form.changeNid')}>
-          <NidInput label={t('form.newNid')} value={newNid} onValueChange={setNewNid} />
-          <TextField
-            label={t('form.changeReason')}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required={newNid !== ''}
+        <Section title={initial?.has_nid === false ? t('form.addNid') : t('form.changeNid')}>
+          <NidInput
+            label={initial?.has_nid === false ? t('nid.label') : t('form.newNid')}
+            value={newNid}
+            onValueChange={setNewNid}
           />
+          {initial?.has_nid === false ? (
+            <p className="m-0 text-[12.5px] text-muted sm:col-span-2">{t('form.addNidNote')}</p>
+          ) : (
+            <TextField
+              label={t('form.changeReason')}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              required={newNid !== ''}
+            />
+          )}
         </Section>
       ) : null}
 

@@ -10,6 +10,8 @@ export interface PersonRow {
   name_bn: string
   name_en: string
   nid_masked: string
+  /** False for a person registered without a NID (nid_masked is then empty). */
+  has_nid: boolean
   /** Already masked by the API unless the viewer holds `person.view_mobile`. */
   mobile: string
   owner_no: string | null

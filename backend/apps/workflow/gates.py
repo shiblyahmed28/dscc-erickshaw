@@ -84,5 +84,12 @@ def fee_paid(app: Application) -> bool:
     )
 
 
+def nid_present(app: Application) -> bool:
+    """The applicant's NID has been recorded (it can be added after registration without one)."""
+    person = app.applicant_person
+    return bool(person is not None and person.has_nid)
+
+
 register("DOCS_VERIFIED", docs_verified, "GATE_DOCS_VERIFIED")
+register("NID_PRESENT", nid_present, "GATE_NID_PRESENT")
 register("FEE_PAID", fee_paid, "GATE_FEE_PAID")

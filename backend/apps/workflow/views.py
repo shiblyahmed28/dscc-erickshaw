@@ -405,7 +405,9 @@ class WizardVehiclesView(_WizardView):
                     "capacity": vehicle.passenger_capacity,
                     "owner_name_bn": owner.person.name_bn if owner else "",
                     "owner_name_en": owner.person.name_en if owner else "",
-                    "owner_nid_masked": pii.mask_nid(owner.person.nid_last4) if owner else "",
+                    "owner_nid_masked": pii.mask_optional_nid(owner.person.nid_last4)
+                    if owner
+                    else "",
                 }
             )
         return Response(out)

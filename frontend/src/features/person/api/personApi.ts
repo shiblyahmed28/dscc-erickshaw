@@ -76,9 +76,27 @@ export function useLookupNid() {
 }
 
 export interface CreateBody extends PersonBody {
-  nid: string
+  /** Optional: a person can be added without a NID. */
+  nid?: string
   as_owner: boolean
   as_driver: boolean
+}
+
+export interface SimilarQuery {
+  name_bn: string
+  date_of_birth: string | null
+  mobile: string
+}
+
+/** People who look like the one being added without a NID (same name and birth date, or mobile). */
+export function useSimilarPersons(q: SimilarQuery) {
+  const ready = (q.name_bn.trim() !== '' && !!q.date_of_birth) || q.mobile.trim().length >= 6
+  return useQuery({
+    queryKey: ['person', 'similar', q.name_bn.trim(), q.date_of_birth, q.mobile.trim()],
+    queryFn: () => apiFetch<PersonRow[]>(`${ROOT}/persons/similar/`, { method: 'POST', body: q }),
+    enabled: ready,
+    staleTime: 30_000,
+  })
 }
 
 export function useCreatePerson() {

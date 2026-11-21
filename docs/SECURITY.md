@@ -2,6 +2,8 @@
 
 ## 1. Data classification
 
+> A person may exist without a NID (`nid_hash`, `nid_encrypted`, `nid_last4` all empty); everything that is stored is still encrypted, hashed and shown masked as before, and reveal/verify refuse a person who has none.
+
 | Class | Examples | Handling |
 | --- | --- | --- |
 | Restricted PII | NID number | AES-256-GCM encrypted at rest + HMAC-SHA256 hash for lookup + last 4 for display; never logged; unmask needs `person.view_full_nid` and is audited (reason of 10+ characters) |

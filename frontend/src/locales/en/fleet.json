@@ -72,7 +72,10 @@
     },
     "identity": "Identification",
     "specs": "Specification",
-    "ownerSection": "Owner"
+    "ownerSection": "Owner",
+    "ownerAddNew": "Add a new owner",
+    "ownerAddNote": "The NID is optional: without one the owner is marked \"NID not recorded\".",
+    "ownerAddSave": "Add this owner"
   },
   "detail": {
     "back": "Back to the list",

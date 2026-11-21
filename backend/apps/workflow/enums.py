@@ -82,6 +82,7 @@ class Flag(models.TextChoices):
     DUPLICATE_MOTOR = "DUPLICATE_MOTOR", _("Duplicate motor number")
     OVER_NID_LIMIT = "OVER_NID_LIMIT", _("Over the per-NID limit")
     NID_UNVERIFIED = "NID_UNVERIFIED", _("NID not verified")
+    NID_MISSING = "NID_MISSING", _("NID not recorded")
     AGE_CHECK = "AGE_CHECK", _("Owner below the minimum age")
     QUOTA_FULL = "QUOTA_FULL", _("Zone quota reached")
     MISSING_FITNESS = "MISSING_FITNESS", _("No fitness certificate yet")

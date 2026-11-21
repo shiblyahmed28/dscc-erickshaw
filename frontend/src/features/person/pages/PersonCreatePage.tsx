@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCreatePerson, useLookupNid } from '../api/personApi'
 import { PersonForm, type FormResult } from '../components/PersonForm'
+import { SimilarPeople } from '../components/SimilarPeople'
 import { nidState } from '../lib/nid'
 import type { PersonBody } from '../types'
 
@@ -35,6 +36,8 @@ export default function PersonCreatePage() {
   const [phase, setPhase] = useState<'nid' | 'exists' | 'form'>('nid')
   const [existing, setExisting] = useState<Existing | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [draft, setDraft] = useState<PersonBody | null>(null)
+  const onDraft = useCallback((b: PersonBody) => setDraft(b), [])
   const { state } = nidState(nid)
   const digits = (v: string) => (lang === 'bn' ? toBnDigits(v) : v)
 
@@ -69,7 +72,7 @@ export default function PersonCreatePage() {
     try {
       const made = await create.mutateAsync({
         ...(r.body as PersonBody),
-        nid,
+        ...(nid ? { nid } : {}), // a NID is optional: without one the person is added and flagged
         as_owner: r.asOwner,
         as_driver: r.asDriver,
       })
@@ -95,9 +98,20 @@ export default function PersonCreatePage() {
       <div className="grid gap-3 rounded-xl border border-line bg-surface p-4">
         <NidInput label={t('nid.label')} value={nid} onValueChange={edit} />
         <p className="m-0 text-[12.5px] text-muted">{t('new.nidNote')}</p>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button onClick={() => void check()} disabled={state !== 'valid' || lookup.isPending}>
             {lookup.isPending ? t('new.checking') : t('new.check')}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setNid('')
+              setExisting(null)
+              setError(null)
+              setPhase('form')
+            }}
+          >
+            {t('new.noNid')}
           </Button>
         </div>
         {phase === 'nid' && error ? (
@@ -123,8 +137,18 @@ export default function PersonCreatePage() {
 
       {phase === 'form' ? (
         <>
-          <p className="m-0 text-sm text-muted">{t('new.notFound')}</p>
+          <p className="m-0 text-sm text-muted">{nid ? t('new.notFound') : t('new.noNidNote')}</p>
+          {!nid && draft ? (
+            <SimilarPeople
+              query={{
+                name_bn: draft.name_bn,
+                date_of_birth: draft.date_of_birth || null,
+                mobile: draft.mobile,
+              }}
+            />
+          ) : null}
           <PersonForm
+            onDraftChange={onDraft}
             mode="create"
             submitting={create.isPending}
             error={error}

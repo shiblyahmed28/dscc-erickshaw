@@ -77,7 +77,8 @@
     "AGE_CHECK": "Age check",
     "QUOTA_FULL": "Zone quota full",
     "MISSING_FITNESS": "No fitness certificate",
-    "CITIZEN_LINK_UNVERIFIED": "Citizen link not verified"
+    "CITIZEN_LINK_UNVERIFIED": "Citizen link not verified",
+    "NID_MISSING": "NID not recorded"
   },
   "wizard": {
     "title": "Counter application {{no}}",
@@ -117,7 +118,9 @@
     "age": "Age {{n}}",
     "useDetails": "Use these details",
     "nidKept": "The NID is kept encrypted until the application is submitted.",
-    "count": "{{count}} of {{limit}} registrations/applications on this NID"
+    "count": "{{count}} of {{limit}} registrations/applications on this NID",
+    "noNid": "No NID",
+    "addNewNoNid": "No NID: the person is added without one and marked \"NID not recorded\"."
   },
   "vehicle": {
     "findExisting": "Find an existing vehicle by chassis number",

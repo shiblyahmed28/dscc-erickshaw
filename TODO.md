@@ -312,6 +312,8 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 
 ## B. Gaps (open, not fixed yet)
 
+- Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
+
 - P3.2: **reviewer session mandatory and pending**; no role holds `approval.reassign` except `super_admin`, only `approver` holds `approval.escalate`/`view_all`, `admin` lacks `approval.act` (DSCC decision); resubmission = documents and note only; E5 uses temporary grants; `FITNESS_COUNTERSIGNED` gate in P3.3
 
 - P3.1: reviewer session pending; NID existence can be probed by trial (limited 5/hour); detail page lacks a documents list; officers cannot mark `person_link_verified` until P3.2; `applications.spec`/`person.spec`/`shell.spec` flake under load
@@ -415,6 +417,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | Change | Logo + optional NID | DSCC logo in the UI; NID optional for person/wizard/Add e-rickshaw (flag `NID_MISSING`, gate `NID_PRESENT`, similar-people hint); backend + frontend tests; separate commits |
 | 2026-11-21 | P3.2 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.2 | 3 Verify | backend 780 passed, lint clean, migrations reversible; Done-when 1–6 shown on a scratch DB; E5 green; full e2e 27/29 (`person`, `rbac` flake under load, both pass alone). Uncommitted; next: Message 4 |
 | 2026-11-21 | P3.2 | 2 Build | Built blocks A–F: core.events, approval models/migration, engine+gates+SLA, task/policy/clarification API, inbox/review/policy-editor/citizen UI, seeds + dev users; backend engine/API/citizen tests, frontend 338, e2e E5 passes alone. Uncommitted; next: Message 3 Verify |

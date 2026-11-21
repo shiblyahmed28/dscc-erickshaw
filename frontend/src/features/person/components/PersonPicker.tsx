@@ -43,7 +43,7 @@ export function PersonPicker({ label, kind, onPick, emptyText }: Props) {
                     {pickLang(p as unknown as Record<string, unknown>, 'name', lang)}
                   </span>
                   <span dir="ltr" className="font-mono text-xs text-muted">
-                    {digits(p.nid_masked)}
+                    {digits(p.nid_masked) || '—'}
                   </span>
                   {p.owner_no ? <span className="text-xs">{digits(p.owner_no)}</span> : null}
                   {p.driver_no ? <span className="text-xs">{digits(p.driver_no)}</span> : null}

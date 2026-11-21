@@ -69,6 +69,7 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         "create": "person.create",
         "partial_update": "person.edit",
         "lookup": (*READ, "person.create"),
+        "similar": (*READ, "person.create"),
         "reveal_nid": "person.view_full_nid",
         "verify_nid": "person.verify_nid",
         "profiles": "person.edit",
@@ -96,7 +97,7 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         data = dict(ser.validated_data)
         person = services.create_person(
             actor=_user(request),
-            nid=data.pop("nid"),
+            nid=data.pop("nid", None) or None,
             as_owner=data.pop("as_owner"),
             as_driver=data.pop("as_driver"),
             request=request,
@@ -133,6 +134,18 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
             bn, en = message_pair("PERSON_NOT_FOUND")
             raise BusinessRuleError("PERSON_NOT_FOUND", bn, en, status=404)
         return Response(_person_data(request, person))
+
+    @extend_schema(request=serializers.SimilarSerializer, responses={200: dict})
+    @action(detail=False, methods=["post"], pagination_class=None)
+    def similar(self, request: Request) -> Response:
+        """Existing people who look like the one being added (same name and birth date, or the
+        same mobile): a hint for entries without a NID."""
+        ser = serializers.SimilarSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        rows = selectors.similar_persons(**ser.validated_data)
+        return Response(
+            serializers.PersonListSerializer(rows, many=True, context={"request": request}).data
+        )
 
     @extend_schema(request=serializers.RevealSerializer, responses={200: dict})
     @action(detail=True, methods=["post"], url_path="reveal-nid")

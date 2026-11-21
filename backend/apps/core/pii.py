@@ -68,6 +68,11 @@ def validate_nid(raw: str) -> str:
     return nid
 
 
+def mask_optional_nid(last4: str) -> str:
+    """Masked NID, or an empty string for a person registered without a NID."""
+    return mask_nid(last4) if last4 else ""
+
+
 def mask_nid(last4: str) -> str:
     """Display form built from the stored last four digits only."""
     return f"•••••• {last4}" if last4 else "••••••"

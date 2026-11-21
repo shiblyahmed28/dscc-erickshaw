@@ -85,7 +85,7 @@ def _exists_error(person: Person) -> ConflictError:
         data={
             "person_id": str(person.pk),
             "name_bn": person.name_bn,
-            "nid_masked": pii.mask_nid(person.nid_last4),
+            "nid_masked": pii.mask_optional_nid(person.nid_last4),
         },
     )
 
@@ -122,7 +122,7 @@ def assert_driver_eligible(person: Person, on: date | None = None) -> None:
 def create_person(
     *,
     actor: Any,
-    nid: str,
+    nid: str | None = None,
     as_owner: bool = False,
     as_driver: bool = False,
     request: Any = None,
@@ -130,16 +130,17 @@ def create_person(
 ) -> Person:
     """Register a person. 409 ``PERSON_EXISTS`` (with the existing id) when the NID is known."""
     clean = _clean(fields)
-    normalised = pii.validate_nid(nid)
-    digest = pii.nid_hash(normalised)
+    normalised = pii.validate_nid(nid) if nid and nid.strip() else None
+    digest = pii.nid_hash(normalised) if normalised else None
     with transaction.atomic():
-        existing = Person.objects.filter(nid_hash=digest).first()
-        if existing is not None:
-            raise _exists_error(existing)
+        if digest:
+            existing = Person.objects.filter(nid_hash=digest).first()
+            if existing is not None:
+                raise _exists_error(existing)
         person = Person(
             nid_hash=digest,
-            nid_encrypted=pii.encrypt(normalised),
-            nid_last4=normalised[-4:],
+            nid_encrypted=pii.encrypt(normalised) if normalised else None,
+            nid_last4=normalised[-4:] if normalised else "",
             **clean,
         )
         person.stamp(actor)
@@ -187,7 +188,8 @@ def update_person(
             normalised = pii.validate_nid(nid)
             digest = pii.nid_hash(normalised)
             if digest != locked.nid_hash:
-                if not reason.strip():
+                # adding a NID to a person who has none needs no reason; changing one does
+                if locked.nid_hash and not reason.strip():
                     raise BusinessRuleError.from_code("NID_CHANGE_REASON_REQUIRED")
                 other = Person.objects.filter(nid_hash=digest).exclude(pk=locked.pk).first()
                 if other is not None:
@@ -388,6 +390,8 @@ def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
     mode = verify_mode()
     if mode == "off":
         raise BusinessRuleError.from_code("NID_VERIFY_DISABLED")
+    if not person.has_nid:
+        raise BusinessRuleError.from_code("NID_NOT_SET")
     with transaction.atomic():
         locked = Person.objects.select_for_update().get(pk=person.pk)
         before = {"nid_verify_status": locked.nid_verify_status}
@@ -400,7 +404,7 @@ def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
             status = NidVerifyStatus.MANUAL_VERIFIED
         else:
             result = get_verifier().verify(
-                pii.decrypt(bytes(locked.nid_encrypted)),
+                pii.decrypt(bytes(locked.nid_encrypted or b"")),
                 locked.date_of_birth.isoformat(),
                 locked.name_en or locked.name_bn,
             )
@@ -426,6 +430,8 @@ def reveal_nid(*, actor: Any, person: Person, reason: str, request: Any = None) 
     """The full NID, after a reason of at least 10 characters. Every call writes an audit row
     (action ``VIEW_SENSITIVE``) that records who and why, never the number."""
     reason = reason.strip()
+    if not person.has_nid or person.nid_encrypted is None:
+        raise BusinessRuleError.from_code("NID_NOT_SET")
     if len(reason) < REVEAL_REASON_MIN:
         raise BusinessRuleError.from_code("REVEAL_REASON_REQUIRED")
     nid = pii.decrypt(bytes(person.nid_encrypted))

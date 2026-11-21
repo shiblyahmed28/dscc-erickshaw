@@ -1,8 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { Can } from '@/shared/auth/Can'
+import { useCreatePerson } from '@/features/person/api/personApi'
+import { PersonForm } from '@/features/person/components/PersonForm'
 import { PersonPicker } from '@/features/person/components/PersonPicker'
+import { SimilarPeople } from '@/features/person/components/SimilarPeople'
+import type { PersonBody } from '@/features/person/types'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog'
 import type { PersonRow } from '@/features/person/types'
 import { useApiError } from '@/shared/api/useApiError'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -21,6 +33,11 @@ export default function VehicleCreatePage() {
   const create = useCreateVehicle()
   const [owner, setOwner] = useState<PersonRow | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  const [draft, setDraft] = useState<PersonBody | null>(null)
+  const onDraft = useCallback((b: PersonBody) => setDraft(b), [])
+  const createPerson = useCreatePerson()
   const digits = (v: string) => (lang === 'bn' ? toBnDigits(v) : v)
 
   return (
@@ -38,7 +55,7 @@ export default function VehicleCreatePage() {
                 name: pickLang(owner as unknown as Record<string, unknown>, 'name', lang),
               })}{' '}
               <span dir="ltr" className="font-mono text-xs text-muted">
-                {digits(owner.nid_masked)}
+                {digits(owner.nid_masked) || '—'}
               </span>
             </span>
             <Button variant="outline" size="sm" onClick={() => setOwner(null)}>
@@ -53,12 +70,59 @@ export default function VehicleCreatePage() {
               onPick={setOwner}
               emptyText={t('form.ownerNone')}
             />
-            <Link to="/persons/new" className="text-sm">
-              {t('form.ownerAdd')}
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Can
+                perm="person.create"
+                fallback={
+                  <Link to="/persons/new" className="text-sm">
+                    {t('form.ownerAdd')}
+                  </Link>
+                }
+              >
+                <Button variant="outline" className="min-h-11" onClick={() => setAdding(true)}>
+                  {t('form.ownerAddNew')}
+                </Button>
+              </Can>
+            </div>
           </>
         )}
       </section>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-auto">
+          <DialogHeader>
+            <DialogTitle>{t('form.ownerAddNew')}</DialogTitle>
+            <DialogDescription>{t('form.ownerAddNote')}</DialogDescription>
+          </DialogHeader>
+          {draft ? (
+            <SimilarPeople
+              query={{
+                name_bn: draft.name_bn,
+                date_of_birth: draft.date_of_birth || null,
+                mobile: draft.mobile,
+              }}
+            />
+          ) : null}
+          <PersonForm
+            mode="create"
+            embedded
+            submitLabel={t('form.ownerAddSave')}
+            submitting={createPerson.isPending}
+            error={addError}
+            onDraftChange={onDraft}
+            onCancel={() => setAdding(false)}
+            onSubmit={(r) => {
+              setAddError(null)
+              createPerson
+                .mutateAsync({ ...(r.body as PersonBody), as_owner: true, as_driver: false })
+                .then((made) => {
+                  setOwner(made)
+                  setAdding(false)
+                })
+                .catch((e: unknown) => setAddError(apiError(e)))
+            }}
+          />
+        </DialogContent>
+      </Dialog>
       {owner ? (
         <VehicleForm
           mode="create"

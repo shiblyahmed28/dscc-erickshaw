@@ -89,7 +89,7 @@ class OwnerSerializer(s.Serializer[VehicleOwnership]):
     since = s.SerializerMethodField()
 
     def get_nid_masked(self, obj: VehicleOwnership) -> str:
-        return pii.mask_nid(obj.person.nid_last4)
+        return pii.mask_optional_nid(obj.person.nid_last4)
 
     def get_owner_no(self, obj: VehicleOwnership) -> str | None:
         profile = getattr(obj.person, "owner_profile", None)

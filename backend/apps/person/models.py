@@ -28,9 +28,11 @@ from .enums import (
 
 
 class Person(BaseModel):
-    nid_hash = models.CharField(max_length=64, unique=True)
-    nid_encrypted = models.BinaryField()
-    nid_last4 = models.CharField(max_length=4, db_index=True)
+    # a person may be registered without a NID (all three empty) and get one later; the hash is
+    # unique among those that have one (several NULLs are allowed)
+    nid_hash = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    nid_encrypted = models.BinaryField(null=True, blank=True)
+    nid_last4 = models.CharField(max_length=4, db_index=True, blank=True, default="")
     name_bn = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150, blank=True)
     father_name = models.CharField(max_length=150, blank=True)
@@ -77,9 +79,16 @@ class Person(BaseModel):
             years -= 1
         return years
 
+    @property
+    def has_nid(self) -> bool:
+        return bool(self.nid_hash)
+
     def save(self, *args: Any, **kwargs: Any) -> None:
-        if len(self.nid_last4) != 4:
-            raise ValueError("nid_last4 must be the last four digits")
+        if self.nid_hash:
+            if len(self.nid_last4) != 4:
+                raise ValueError("nid_last4 must be the last four digits")
+        elif self.nid_encrypted or self.nid_last4:
+            raise ValueError("a person without a NID cannot have an encrypted NID or last four")
         super().save(*args, **kwargs)
 
 

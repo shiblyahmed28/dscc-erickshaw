@@ -63,7 +63,7 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
       header: t('list.columns.nid'),
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono">
-          {digits(row.original.nid_masked)}
+          {digits(row.original.nid_masked) || '—'}
         </span>
       ),
     }),

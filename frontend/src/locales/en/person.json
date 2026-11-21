@@ -12,7 +12,8 @@
     "revealReason": "Reason (at least 10 characters)",
     "revealReasonShort": "Write a reason of at least 10 characters.",
     "revealConfirm": "Show the NID",
-    "shownFor": "Shown for {{seconds}} more seconds"
+    "shownFor": "Shown for {{seconds}} more seconds",
+    "missing": "NID not recorded"
   },
   "owners": {
     "title": "Owner profiles",
@@ -69,7 +70,9 @@
     "exists": "This NID is already registered",
     "openExisting": "Open existing record",
     "notFound": "No record with this NID. Fill in the details below.",
-    "nidNote": "The NID is saved encrypted and shown masked."
+    "nidNote": "The NID is saved encrypted and shown masked.",
+    "noNid": "Continue without a NID",
+    "noNidNote": "No NID: the person is added and marked \"NID not recorded\". You can add the NID later."
   },
   "form": {
     "identity": "Identity",
@@ -105,7 +108,9 @@
     "changeNid": "Correct the NID",
     "newNid": "New NID number",
     "changeReason": "Reason for the change",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "addNid": "Add the NID",
+    "addNidNote": "This person was added without a NID. Enter it here when you have it; no reason is needed."
   },
   "gender": {
     "MALE": "Male",
@@ -195,5 +200,9 @@
     "card": "Card status",
     "save": "Save driver details",
     "saved": "Driver details saved"
+  },
+  "similar": {
+    "title": "These people may be the same person",
+    "note": "Check before saving: a person without a NID cannot be matched automatically."
   }
 }

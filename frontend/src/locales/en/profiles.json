@@ -75,7 +75,8 @@
       "OK": "Within the limit",
       "AT_LIMIT": "At the limit",
       "OVER": "Over the limit"
-    }
+    },
+    "notCheckable": "Not checkable: no NID is recorded for this owner."
   },
   "hiddenVehicles": "+{{count}} in other zones",
   "applications": {

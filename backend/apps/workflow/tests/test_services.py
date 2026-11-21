@@ -624,9 +624,13 @@ def test_resaving_an_unchanged_new_person_keeps_the_stored_nid(actor, world):
         )
         == nid
     )
-    # a different last four digits is not trusted
+    # a different last four digits is not trusted: no NID is kept (it cannot be forged), and the
+    # person is treated as entered without one (flagged NID_MISSING)
     block["person"]["nid_last4"] = "0000"
-    assert not save(actor, app, "owner", block)[1].valid
+    forged_app, forged = save(actor, app, "owner", block)
+    stored = forged_app.form_data["owner"]["person"]
+    assert "nid_hash" not in stored and "nid_encrypted" not in stored
+    assert [w["flag"] for w in forged.warnings] == ["NID_MISSING"]
     drivers = {
         "drivers": [
             {

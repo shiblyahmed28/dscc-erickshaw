@@ -56,7 +56,7 @@ export function DriversStep({ value, info, saving, onChange }: StepProps) {
                 </span>
                 {s ? (
                   <span dir="ltr" className="font-mono text-xs text-muted">
-                    {digits(s.nid_masked)}
+                    {digits(s.nid_masked) || '—'}
                   </span>
                 ) : null}
                 <Button

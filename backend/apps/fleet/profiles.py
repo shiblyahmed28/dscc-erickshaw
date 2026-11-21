@@ -57,7 +57,9 @@ def person_block(user: Any, person: Person, today: date) -> dict[str, Any]:
         "person_id": str(person.pk),
         "name_bn": person.name_bn,
         "name_en": person.name_en,
-        "nid_masked": pii.mask_nid(person.nid_last4),  # the full NID is only ever an audited reveal
+        "nid_masked": pii.mask_optional_nid(
+            person.nid_last4
+        ),  # the full NID is only ever an audited reveal
         "mobile": mobile_for(user, person),
         "age": person.age_on(today),
         "occupation": person.occupation,
@@ -183,9 +185,11 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
     }
 
 
-def nid_meter(person: Person, today: date) -> dict[str, Any]:
+def nid_meter(person: Person, today: date) -> dict[str, Any] | None:
     """Registrations counted against the NID, with the limit and a level for the colour:
     below the limit OK (neutral), at it AT_LIMIT (amber), above it OVER (red)."""
+    if not person.has_nid:
+        return None  # the per-NID limit cannot be checked for a person without a NID
     limit = rules.nid_limit(today)
     count = person_selectors.nid_registration_count(person)
     level = "OVER" if count > limit.limit else "AT_LIMIT" if count == limit.limit else "OK"

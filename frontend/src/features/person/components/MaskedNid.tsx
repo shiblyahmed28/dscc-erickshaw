@@ -76,6 +76,8 @@ export function MaskedNid({ personId, masked }: Props) {
     }
   }
 
+  if (!masked) return <span className="text-muted">{t('nid.missing')}</span>
+
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <span dir="ltr" className="font-mono tracking-wider" data-testid="nid-value">

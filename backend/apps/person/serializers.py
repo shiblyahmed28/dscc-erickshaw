@@ -46,6 +46,7 @@ class DriverProfileSerializer(serializers.ModelSerializer[DriverProfile]):
 
 class _PersonBase(serializers.ModelSerializer[Person]):
     nid_masked = serializers.SerializerMethodField()
+    has_nid = serializers.SerializerMethodField()
     mobile = MaskedField(perm="person.view_mobile", mask_fn=pii.mask_mobile)
     owner_no = serializers.SerializerMethodField()
     driver_no = serializers.SerializerMethodField()
@@ -54,7 +55,10 @@ class _PersonBase(serializers.ModelSerializer[Person]):
     present_ward_number = serializers.SerializerMethodField()
 
     def get_nid_masked(self, obj: Person) -> str:
-        return pii.mask_nid(obj.nid_last4)
+        return pii.mask_optional_nid(obj.nid_last4)
+
+    def get_has_nid(self, obj: Person) -> bool:
+        return obj.has_nid
 
     def _profile(self, obj: Person, name: str) -> Any:
         return getattr(obj, name, None)
@@ -85,6 +89,7 @@ class PersonListSerializer(_PersonBase):
             "name_bn",
             "name_en",
             "nid_masked",
+            "has_nid",
             "mobile",
             "owner_no",
             "driver_no",
@@ -185,7 +190,8 @@ class PersonWriteSerializer(serializers.Serializer[None]):
 
 
 class PersonCreateSerializer(PersonWriteSerializer):
-    nid = serializers.CharField(max_length=40, write_only=True)
+    # optional: a person can be registered without a NID and get it later
+    nid = serializers.CharField(max_length=40, write_only=True, required=False, allow_blank=True)
     as_owner = serializers.BooleanField(required=False, default=False)
     as_driver = serializers.BooleanField(required=False, default=False)
 
@@ -202,6 +208,12 @@ class PersonUpdateSerializer(PersonWriteSerializer):
 
 class NidLookupSerializer(serializers.Serializer[None]):
     nid = serializers.CharField(max_length=40, write_only=True)
+
+
+class SimilarSerializer(serializers.Serializer[None]):
+    name_bn = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    date_of_birth = serializers.DateField(required=False, allow_null=True, default=None)
+    mobile = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
 
 
 class RevealSerializer(serializers.Serializer[None]):

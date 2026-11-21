@@ -114,6 +114,10 @@ A vehicle is **legally eligible** on date *d* when all are true:
 
 Implemented once in `reports.selectors.eligibility` and the `rpt_vehicle_status` view; every screen and the AI assistant use it.
 
+## 6a. Registering without a NID
+
+An owner or driver may be added without a NID (Add person, the counter wizard, Add e-rickshaw's "add a new owner"); citizen sign-up and linking still need one. The person is shown as "NID not recorded". Consequences, all non-blocking: applications get the flag `NID_MISSING`; the per-NID limit **cannot be checked** for that person (no `OVER_NID_LIMIT`, the owner profile shows "not checkable" instead of the meter); duplicate people cannot be matched by NID, so the form shows existing people with the same name and birth date or the same mobile as a hint; the full NID cannot be revealed or verified until it exists. The NID can be added later without a reason (changing an existing one still needs one). Approval is not blocked by default; the policy editor offers the gate `NID_PRESENT` (applicant's NID recorded) that DSCC can switch on for a step.
+
 ## 6. Per-NID limit (Rule 4(8))
 
 ```

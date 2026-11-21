@@ -2,6 +2,7 @@
 non-sensitive columns and the serializers mask the NID and mobile by permission."""
 
 from collections.abc import Callable
+from typing import Any
 from uuid import UUID
 
 from django.db.models import Q, QuerySet
@@ -21,6 +22,19 @@ def lookup_by_nid(nid: str) -> Person | None:
     """Exact match through the keyed hash. Raises ``NID_INVALID_FORMAT`` for a malformed NID."""
     digest = pii.nid_hash(pii.validate_nid(nid))
     return person_queryset().filter(nid_hash=digest).first()
+
+
+def similar_persons(
+    *, name_bn: str = "", date_of_birth: Any = None, mobile: str = "", limit: int = 5
+) -> QuerySet[Person]:
+    """People who may be the same as one being added without a NID: same name and date of birth,
+    or the same mobile number. Shown as a hint; it never blocks anything."""
+    cond = Q(pk__in=[])
+    if name_bn.strip() and date_of_birth:
+        cond |= Q(name_bn__iexact=name_bn.strip(), date_of_birth=date_of_birth)
+    if mobile.strip():
+        cond |= Q(mobile=mobile.strip())
+    return person_queryset().filter(cond)[:limit]
 
 
 def search_persons(

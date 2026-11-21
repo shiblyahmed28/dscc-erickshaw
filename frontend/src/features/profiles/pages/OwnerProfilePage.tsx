@@ -76,7 +76,11 @@ function Profile({ s }: { s: OwnerSummary }) {
           <PersonFacts p={p} family={false} />
         </Section>
         <Section title={t('meter.title')}>
-          <NidMeter meter={s.nid_meter} />
+          {s.nid_meter ? (
+            <NidMeter meter={s.nid_meter} />
+          ) : (
+            <p className="m-0 text-sm">{t('meter.notCheckable')}</p>
+          )}
           <p className="m-0 text-xs text-muted">{t('meter.help')}</p>
         </Section>
       </div>

@@ -37,7 +37,7 @@ def _person(p: Any) -> dict[str, Any]:
         "id": str(p.pk),
         "name_bn": p.name_bn,
         "name_en": p.name_en,
-        "nid_masked": pii.mask_nid(p.nid_last4),
+        "nid_masked": pii.mask_optional_nid(p.nid_last4),
         "owner_no": owner.owner_no if owner else None,
         "driver_no": driver.driver_no if driver else None,
         "link": f"/owners/{p.pk}"

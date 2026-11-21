@@ -78,7 +78,7 @@ export function ReviewStep({
   return (
     <div className="grid gap-3">
       <Block title={t('review.owner')} step="owner" onGo={onGo}>
-        {name(owner)} · <span dir="ltr">{digits(owner?.nid_masked)}</span>
+        {name(owner)} · <span dir="ltr">{digits(owner?.nid_masked) || '—'}</span>
       </Block>
       <Block title={t('review.vehicle')} step="vehicle" onGo={onGo}>
         <span dir="ltr">{vehicle?.chassis_no ?? '—'}</span> · {digits(vehicle?.capacity)} ·{' '}

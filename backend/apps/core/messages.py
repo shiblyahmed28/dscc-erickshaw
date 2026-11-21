@@ -400,6 +400,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "আবেদনের আগে আপনার প্রোফাইল সম্পূর্ণ করুন।",
         "Complete your profile before applying.",
     ),
+    "NID_NOT_SET": (
+        "এই ব্যক্তির এনআইডি নথিভুক্ত নেই।",
+        "This person has no NID on record.",
+    ),
+    "WARN_NID_MISSING": (
+        "এনআইডি ছাড়া নথিভুক্ত: এনআইডি-ভিত্তিক সীমা যাচাই করা যাচ্ছে না, পরে এনআইডি যোগ করুন।",
+        "Registered without a NID: the per-NID limit cannot be checked; add the NID later.",
+    ),
+    "GATE_NID_PRESENT": (
+        "আবেদনকারীর এনআইডি নথিভুক্ত করা হয়নি।",
+        "The applicant's NID has not been recorded.",
+    ),
     "WARN_NID_UNVERIFIED": ("এনআইডি এখনও যাচাই হয়নি।", "The NID has not been verified yet."),
     "WARN_DUPLICATE_CHASSIS": (
         "এই চেসিস নম্বরে আগেই একটি যানবাহন আছে।",

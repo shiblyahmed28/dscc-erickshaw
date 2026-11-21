@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [Change] — 2026-11-21 — DSCC logo and optional NID (requested outside a sub-phase)
+### Added
+- The DSCC emblem (`docs/dscc.png` → `frontend/src/assets/dscc-logo.png`) replaces the "DSCC" text in the officer sidebar and the citizen header, and is the favicon of the four entries (`shared/layout/Logo.tsx`).
+- A NID is optional for officers: `person.create` and the counter wizard (owner and driver entry, "No NID" button) accept a person without one, and Add e-rickshaw has "Add a new owner" (quick form, creates the owner profile). `POST /person/persons/similar/` and a "these people may be the same" hint; flag `NID_MISSING`; gate `NID_PRESENT` (off by default); owner profile shows "not checkable" instead of the meter; the NID can be added later without a reason.
+### Database (migrations: person/0003_nid_optional)
+- `person_person.nid_hash`, `nid_encrypted` nullable, `nid_last4` blank. Reversing the migration fails while people without a NID exist (add their NIDs or remove them first).
+### Changed
+- `test_resaving_an_unchanged_new_person_keeps_the_stored_nid`: a forged last four now yields "no NID" (flagged) instead of an invalid step; the property that a NID can never be forged is unchanged.
+### Docs
+- DATABASE (`person_person`), API, BUSINESS_RULES §6a, SECURITY §1.
+### Known gaps
+- Merging a person created without a NID into the record that later gets the same NID is not automatic (the NID add refuses with `PERSON_EXISTS`; a merge tool would be its own sub-phase).
+- The citizen driver step still shows the NID field (optional on the server, filled or empty).
+
 ## [P3.2] — 2026-11-21 — Approval engine, inbox, clarifications, escalation, SLA
 ### Added
 - `core.events` (`emit`, `@subscriber`, after-commit dispatch, Celery wrapper) and `core_event_log`.

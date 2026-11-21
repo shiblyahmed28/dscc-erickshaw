@@ -136,7 +136,8 @@
     "gates": "Conditions before approving",
     "gate": {
       "DOCS_VERIFIED": "All documents verified",
-      "FEE_PAID": "Form fee paid"
+      "FEE_PAID": "Form fee paid",
+      "NID_PRESENT": "Applicant's NID recorded"
     },
     "allowReject": "May reject at this step",
     "addStep": "Add a step",

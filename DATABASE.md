@@ -209,9 +209,9 @@ Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid
 ### person_person
 | Column | Type | Notes |
 | --- | --- | --- |
-| nid_hash | char(64) UNIQUE | HMAC-SHA256(normalised NID, pepper); NID = 10, 13 or 17 ASCII digits after normalisation |
-| nid_encrypted | bytea | AES-256-GCM |
-| nid_last4 | char(4) | display/search |
+| nid_hash | char(64) UNIQUE NULL | HMAC-SHA256(normalised NID, pepper); NID = 10, 13 or 17 ASCII digits after normalisation. **NULL for a person registered without a NID** (several NULLs are allowed; migration `person/0003_nid_optional`) |
+| nid_encrypted | bytea NULL | AES-256-GCM; NULL together with `nid_hash` |
+| nid_last4 | char(4) | display/search; empty together with `nid_hash` (the model refuses half a NID) |
 | name_bn, name_en | varchar(150) | `name_en` block letters per Schedule I |
 | father_name, mother_name, spouse_name | varchar(150) | spouse NULL |
 | date_of_birth | date | age ≥ rule `MIN_AGE` for owners |

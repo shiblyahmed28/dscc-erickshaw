@@ -2061,6 +2061,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/person/persons/similar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Existing people who look like the one being added (same name and birth date, or the
+         *     same mobile): a hint for entries without a NID.
+         */
+        post: operations["person_persons_similar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/citizen-signup/": {
         parameters: {
             query?: never;
@@ -3393,6 +3413,7 @@ export interface components {
             readonly name_bn: string;
             readonly name_en: string;
             readonly nid_masked: string;
+            readonly has_nid: boolean;
             readonly mobile: string;
             readonly owner_no: string | null;
             readonly driver_no: string | null;
@@ -3832,7 +3853,7 @@ export interface components {
         OwnerSummary: {
             person: components["schemas"]["ProfilePersonBlock"];
             over_limit_flag: boolean;
-            nid_meter: components["schemas"]["NidMeter"];
+            nid_meter: components["schemas"]["NidMeter"] | null;
             vehicles: components["schemas"]["ProfileVehicleRow"][];
             hidden_vehicle_count: number;
             garages: components["schemas"]["ProfileGarageRow"][];
@@ -4262,7 +4283,7 @@ export interface components {
             permanent_address?: string;
             /** Format: uuid */
             present_ward?: string | null;
-            nid: string;
+            nid?: string;
             /** @default false */
             as_owner: boolean;
             /** @default false */
@@ -4274,6 +4295,7 @@ export interface components {
             readonly name_bn: string;
             readonly name_en: string;
             readonly nid_masked: string;
+            readonly has_nid: boolean;
             readonly mobile: string;
             readonly owner_no: string | null;
             readonly driver_no: string | null;
@@ -4311,6 +4333,7 @@ export interface components {
             readonly name_bn: string;
             readonly name_en: string;
             readonly nid_masked: string;
+            readonly has_nid: boolean;
             readonly mobile: string;
             readonly owner_no: string | null;
             readonly driver_no: string | null;
@@ -4805,6 +4828,14 @@ export interface components {
          * @enum {string}
          */
         ShiftEnum: "DAY" | "NIGHT" | "FULL";
+        Similar: {
+            /** @default  */
+            name_bn: string;
+            /** Format: date */
+            date_of_birth?: string | null;
+            /** @default  */
+            mobile: string;
+        };
         /**
          * @description * `GREEN` - On time
          *     * `AMBER` - Due soon
@@ -9501,6 +9532,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+        };
+    };
+    person_persons_similar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Similar"];
+                "application/x-www-form-urlencoded": components["schemas"]["Similar"];
+                "multipart/form-data": components["schemas"]["Similar"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

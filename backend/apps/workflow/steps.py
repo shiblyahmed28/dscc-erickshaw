@@ -157,8 +157,7 @@ def _new_person(
             data["nid_encrypted"] = raw["nid_encrypted"]
             data["nid_hash"] = raw["nid_hash"]
             data["nid_last4"] = raw.get("nid_last4", "")
-    else:
-        errors.append(issue("FIELD_REQUIRED", f"{prefix}nid"))
+    # no NID at all is allowed (it can be added later); the application is flagged NID_MISSING
     digest = data.get("nid_hash")
     if digest:
         known = person_selectors.get_by_nid_hash(str(digest))
@@ -169,8 +168,11 @@ def _new_person(
     return (data if data else None), errors
 
 
-def decrypt_nid(person_data: dict[str, Any]) -> str:
-    """The plain NID of a saved new-person block (only ``submit`` calls this)."""
+def decrypt_nid(person_data: dict[str, Any]) -> str | None:
+    """The plain NID of a saved new-person block (only ``submit`` calls this); None when the
+    person was entered without a NID."""
+    if not person_data.get("nid_encrypted"):
+        return None
     return pii.decrypt(base64.b64decode(person_data["nid_encrypted"]))
 
 
@@ -178,7 +180,7 @@ def _person_summary(person: Any) -> dict[str, Any]:
     return {
         "name_bn": person.name_bn,
         "name_en": person.name_en,
-        "nid_masked": pii.mask_nid(person.nid_last4),
+        "nid_masked": pii.mask_optional_nid(person.nid_last4),
         "age": age_on(person.date_of_birth, _today()),
     }
 
@@ -188,7 +190,7 @@ def _new_person_summary(data: dict[str, Any]) -> dict[str, Any]:
     return {
         "name_bn": data.get("name_bn", ""),
         "name_en": data.get("name_en", ""),
-        "nid_masked": pii.mask_nid(data.get("nid_last4", "")),
+        "nid_masked": pii.mask_optional_nid(data.get("nid_last4", "")),
         "age": age_on(dob, _today()) if dob else None,
     }
 
@@ -254,15 +256,24 @@ def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
             issue("PERSON_TOO_YOUNG_OWNER", "person.date_of_birth", min_age=min_age)
         )
     if person is not None:
-        count = person_selectors.nid_registration_count(person)
-        limit = rules.nid_limit(today).limit
-        if count + 1 > limit:
-            result.warnings.append(warning(Flag.OVER_NID_LIMIT, count=count, limit=limit))
-            block["nid_count"] = count
-        if person.nid_verify_status == "UNVERIFIED":
-            result.warnings.append(warning(Flag.NID_UNVERIFIED))
+        if not person.has_nid:
+            result.warnings.append(warning(Flag.NID_MISSING))  # the per-NID limit cannot be checked
+        else:
+            count = person_selectors.nid_registration_count(person)
+            limit = rules.nid_limit(today).limit
+            if count + 1 > limit:
+                result.warnings.append(warning(Flag.OVER_NID_LIMIT, count=count, limit=limit))
+                block["nid_count"] = count
+            if person.nid_verify_status == "UNVERIFIED":
+                result.warnings.append(warning(Flag.NID_UNVERIFIED))
     elif block.get("mode") == "new":
-        result.warnings.append(warning(Flag.NID_UNVERIFIED))
+        result.warnings.append(
+            warning(
+                Flag.NID_UNVERIFIED
+                if (block.get("person") or {}).get("nid_hash")
+                else Flag.NID_MISSING
+            )
+        )
     if online and person is not None and not link_verified:
         result.warnings.append(warning(Flag.CITIZEN_LINK_UNVERIFIED))
     return result
@@ -436,6 +447,7 @@ _GARAGE_KEYS = (
 
 def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
     errors: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
     entries_raw = list(raw.get("drivers") or [])
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -464,6 +476,15 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
                 if str(person.pk) in seen:
                     errors.append(issue("DRIVER_DUPLICATE", f"drivers.{i}.person_id"))
                 seen.add(str(person.pk))
+                if not person.has_nid and not any(w["flag"] == Flag.NID_MISSING for w in warnings):
+                    warnings.append(warning(Flag.NID_MISSING))
+            elif (
+                who == "new"
+                and not (item.get("person") or {}).get("nid")
+                and not (item.get("person") or {}).get("nid_hash")
+                and not any(w["flag"] == Flag.NID_MISSING for w in warnings)
+            ):
+                warnings.append(warning(Flag.NID_MISSING))
         else:
             errors.append(issue("FIELD_INVALID", f"drivers.{i}.who"))
         entries.append(entry)
@@ -479,7 +500,7 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
         errors.append(issue("DRIVER_SHIFTS_INVALID", "drivers"))
     if sum(1 for e in entries if e.get("who") == "owner") > 1:
         errors.append(issue("DRIVER_DUPLICATE", "drivers"))
-    return StepResult({"drivers": entries}, errors)
+    return StepResult({"drivers": entries}, errors, warnings)
 
 
 def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
