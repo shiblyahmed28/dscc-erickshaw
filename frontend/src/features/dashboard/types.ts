@@ -64,6 +64,7 @@ export interface ZoneSummary {
   observed: number
   active: number
   quota: number | null
+  label_point: { lat: number; lon: number } | null
 }
 
 export interface MapSummary {

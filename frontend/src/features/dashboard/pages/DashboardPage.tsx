@@ -60,7 +60,16 @@ export default function DashboardPage() {
         <Skeleton className="h-24 w-full" />
       )}
       <section className="grid gap-4 lg:grid-cols-2">
-        <ZoneMapCard />
+        <ZoneMapCard
+          zones={map.data?.zones ?? []}
+          onSelect={(id) =>
+            set({
+              zones: filters.zones.includes(id)
+                ? filters.zones.filter((z) => z !== id)
+                : [...filters.zones, id],
+            })
+          }
+        />
         <ZoneCards
           zones={map.data?.zones ?? []}
           revenue={k?.revenue ?? null}

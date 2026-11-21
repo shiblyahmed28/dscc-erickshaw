@@ -7,6 +7,7 @@ import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
 import { ALL_MENU_ITEMS } from './menu'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
+const MapPage = lazy(() => import('@/features/map/pages/MapPage'))
 const ZoneDashboardPage = lazy(() => import('@/features/dashboard/pages/ZoneDashboardPage'))
 const ZoneIndexPage = lazy(() => import('@/features/dashboard/pages/ZoneIndexPage'))
 const DrilldownListPage = lazy(() => import('@/features/dashboard/pages/DrilldownListPage'))
@@ -111,6 +112,7 @@ export const routes: RouteObject[] = [
       guarded('roles', 'page.roles', <RolesPage />, 'nav:item.roles'),
       guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
       guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),
+      guarded('map', 'page.map', <MapPage />, 'map:title'),
       guarded('zone-dashboard', 'page.zone_dashboard', <ZoneIndexPage />, 'dashboard:zone.index'),
       guarded('zones/:code', 'page.zone_dashboard', <ZoneDashboardPage />, 'dashboard:zone.index'),
       guarded('dashboard/list/:kpi', 'page.dashboard', <DrilldownListPage />, 'dashboard:title'),

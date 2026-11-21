@@ -1,0 +1,83 @@
+{
+  "title": "Map view",
+  "layers": {
+    "title": "Layers"
+  },
+  "group": {
+    "areas": "Areas",
+    "places": "Places",
+    "roads": "Roads",
+    "fieldData": "Field data"
+  },
+  "layer": {
+    "zones": "Zones",
+    "badges": "Zone badges",
+    "wards": "Wards",
+    "garages": "Garages",
+    "charging": "Charging points",
+    "parking": "Parking areas",
+    "routes": "Approved routes",
+    "restricted": "Restricted roads",
+    "slow": "Slow areas",
+    "heat": "Observed heat",
+    "scans": "Recent scans",
+    "gps": "GPS",
+    "gpsHint": "Available when GPS is enabled"
+  },
+  "window": {
+    "label": "Observed window",
+    "observed": "Observed: last {{hours}} h",
+    "day": "Last 24 hours",
+    "active": "Active: last {{days}} days"
+  },
+  "metric": {
+    "label": "Ward shading",
+    "registered": "Registered",
+    "eligible": "Eligible",
+    "observed": "Observed"
+  },
+  "badge": {
+    "registered": "Registered",
+    "eligible": "Eligible",
+    "observed": "Operating now (observed)",
+    "active": "Active",
+    "hours": "{{hours}} h",
+    "open": "Open zone dashboard"
+  },
+  "scan": {
+    "ok": "Scanned in zone",
+    "outOfZone": "Out of zone",
+    "age": "{{minutes}} min ago"
+  },
+  "search": {
+    "title": "Find a plate",
+    "label": "Plate number",
+    "placeholder": "Plate, e.g. GA-0001",
+    "go": "Search",
+    "notFound": "No such plate in your scope.",
+    "noGarage": "This vehicle has no garage (zone {{zone}}).",
+    "error": "The search failed. Try again."
+  },
+  "garage": {
+    "title": "Garage",
+    "summary": "Capacity {{capacity}} · {{count}} vehicles shown",
+    "empty": "No vehicles of this garage in your scope.",
+    "vehicles": "Vehicles"
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "NONE": "Not registered"
+  },
+  "legend": {
+    "title": "Legend",
+    "zones": "Zones",
+    "lines": "Lines",
+    "routes": "Approved route (zone colour)",
+    "restricted": "Restricted road",
+    "slow": "Slow area",
+    "heat": "Fewer to more observations",
+    "observed": "Observed = seen by field scans in the selected window.",
+    "tiles": "Map data © OpenStreetMap contributors. Production needs its own tile server."
+  }
+}

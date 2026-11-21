@@ -64,7 +64,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         phase: 'P5.2',
         ready: true,
       },
-      { key: 'map', path: '/map', icon: Map, permission: 'page.map', phase: 'P5.3' },
+      {
+        key: 'map',
+        path: '/map',
+        icon: Map,
+        permission: 'page.map',
+        phase: 'P5.3',
+        ready: true,
+      },
     ],
   },
   {

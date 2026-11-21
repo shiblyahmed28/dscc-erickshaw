@@ -36,6 +36,23 @@ vi.mock('@/shared/map/BaseMap', () => ({
   ),
 }))
 vi.mock('@/shared/map/ZoneLayer', () => ({ ZoneLayer: () => null }))
+vi.mock('@/features/map/components/ZoneBadgesLayer', () => ({
+  ZoneBadgesLayer: ({
+    zones,
+    onSelect,
+  }: {
+    zones: { op_zone_id: string; code: string }[]
+    onSelect?: (z: { op_zone_id: string }) => void
+  }) => (
+    <div data-testid="badges">
+      {zones.map((z) => (
+        <button key={z.op_zone_id} type="button" onClick={() => onSelect?.(z)}>
+          badge {z.code}
+        </button>
+      ))}
+    </div>
+  ),
+}))
 
 function as(perms: string[], all = true) {
   mocks.me = {
@@ -379,6 +396,13 @@ describe('Dashboard', () => {
     expect(mocks.apiFetch.mock.calls.some((c) => String(c[0]).includes('metric=revenue'))).toBe(
       false,
     )
+  })
+
+  it('a badge on the map card filters the dashboard by that zone', async () => {
+    const user = userEvent.setup()
+    dashboard()
+    await user.click(await screen.findByRole('button', { name: 'badge Z1' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('zone=z1'))
   })
 
   it('charts have a text summary and a data table toggle', async () => {

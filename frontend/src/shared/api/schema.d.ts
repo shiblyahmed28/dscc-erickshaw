@@ -1799,6 +1799,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/garages/{id}/vehicles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /geo/garages/{id}/vehicles/``: the vehicles whose current primary garage this is,
+         *     limited to the vehicles the caller may see (``page.garages`` or ``page.map`` scope).
+         */
+        get: operations["geo_garages_vehicles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geo/garages/geojson/": {
         parameters: {
             query?: never;
@@ -3207,6 +3227,57 @@ export interface paths {
             cookie?: never;
         };
         get: operations["reports_map_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/map/heat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /reports/map/heat/``: where e-rickshaws were observed, as grid cells. */
+        get: operations["reports_map_heat_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/map/locate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /reports/map/locate/?plate=``: the garage and zone of a plate, bn or en. */
+        get: operations["reports_map_locate_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/map/scans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /reports/map/scans/``: the newest scan points (plate, result, age; no person data). */
+        get: operations["reports_map_scans_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10528,6 +10599,29 @@ export interface operations {
             };
         };
     };
+    geo_garages_vehicles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     geo_garages_geojson_retrieve: {
         parameters: {
             query?: never;
@@ -10648,7 +10742,12 @@ export interface operations {
     };
     geo_op_zones_geojson_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description simplifies by zoom, cached 5 min */
+                zoom?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10934,7 +11033,12 @@ export interface operations {
     };
     geo_restricted_roads_geojson_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description simplifies by zoom, cached 5 min */
+                zoom?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11077,7 +11181,12 @@ export interface operations {
     };
     geo_routes_geojson_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description simplifies by zoom, cached 5 min */
+                zoom?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11220,7 +11329,12 @@ export interface operations {
     };
     geo_slow_areas_geojson_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description simplifies by zoom, cached 5 min */
+                zoom?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11365,7 +11479,12 @@ export interface operations {
     };
     geo_wards_geojson_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description simplifies by zoom, cached 5 min */
+                zoom?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13495,6 +13614,69 @@ export interface operations {
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
             };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_map_heat_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_map_locate_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_map_scans_retrieve: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
