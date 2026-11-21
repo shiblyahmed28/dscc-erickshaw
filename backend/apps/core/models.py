@@ -225,3 +225,22 @@ class AuditLog(models.Model):
 
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
         raise AppendOnlyError("core_audit_log rows cannot be deleted")
+
+
+class EventLog(models.Model):
+    """One row per domain event (``core.events.emit``): what happened, to what, when. Written in the
+    caller's transaction, so a rolled-back change leaves no event behind."""
+
+    id = models.BigAutoField(primary_key=True)
+    code = models.CharField(max_length=60, db_index=True)
+    payload = models.JSONField(default=dict, blank=True)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.code} #{self.pk}"

@@ -434,6 +434,114 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সময়রেখার কার্সর সঠিক নয়।",
         "The timeline cursor is not a valid time.",
     ),
+    "TASK_NOT_OPEN": (
+        "এই কাজটি আর খোলা নেই।",
+        "This task is no longer open.",
+    ),
+    "TASK_NOT_ELIGIBLE": (
+        "এই কাজে সিদ্ধান্ত দেওয়ার অধিকার আপনার নেই।",
+        "You are not eligible to act on this task.",
+    ),
+    "TASK_CLAIMED_BY_OTHER": (
+        "কাজটি অন্য একজন দাবি করেছেন।",
+        "Another officer has claimed this task.",
+    ),
+    "STEP_ALREADY_APPROVED_BY_YOU": (
+        "এই ধাপে আপনি আগেই অনুমোদন দিয়েছেন; অন্য একজনের অনুমোদন দরকার।",
+        "You have already approved this step; someone else must approve as well.",
+    ),
+    "GATE_FAILED": (
+        "অনুমোদনের আগে শর্ত পূরণ করতে হবে: {gate}।",
+        "A condition must be met before approving: {gate}.",
+    ),
+    "GATE_DOCS_VERIFIED": (
+        "সব প্রয়োজনীয় নথি যাচাই করা হয়নি।",
+        "Not every required document has been verified.",
+    ),
+    "GATE_FEE_PAID": (
+        "ফরম ফি পরিশোধ করা হয়নি।",
+        "The form fee has not been paid.",
+    ),
+    "REJECT_NOT_ALLOWED": (
+        "এই ধাপে আবেদন প্রত্যাখ্যান করা যায় না; শুধু শেষ ধাপে করা যায়।",
+        "An application can only be rejected at the final step, or where the step allows it.",
+    ),
+    "REJECT_REASON_REQUIRED": (
+        "প্রত্যাখ্যানের কারণ বাংলা ও ইংরেজি উভয় ভাষায় লিখুন (কমপক্ষে {min} অক্ষর)।",
+        "Give the reason for rejection in both Bangla and English (at least {min} characters).",
+    ),
+    "RETURN_REASON_REQUIRED": (
+        "ফেরত পাঠানোর কারণ লিখুন।",
+        "Give the reason for returning the application.",
+    ),
+    "CLARIFY_QUESTION_REQUIRED": (
+        "আবেদনকারীকে কী জানতে চান তা লিখুন।",
+        "Write what you need to ask the applicant.",
+    ),
+    "CLARIFICATION_OPEN": (
+        "এই কাজে একটি প্রশ্নের উত্তর এখনও বাকি।",
+        "A question on this task is still waiting for an answer.",
+    ),
+    "CLARIFICATION_NOT_FOUND": (
+        "প্রশ্নটি খুঁজে পাওয়া যায়নি বা আগেই উত্তর দেওয়া হয়েছে।",
+        "The question was not found or has already been answered.",
+    ),
+    "CLARIFICATION_ANSWER_REQUIRED": (
+        "উত্তর লিখুন।",
+        "Write an answer.",
+    ),
+    "ESCALATE_TARGET_INVALID": (
+        "যাঁকে পাঠাতে চান তাঁর পদমর্যাদা আপনার চেয়ে উপরে এবং এই অঞ্চলে কর্মরত হতে হবে।",
+        "The person must hold a higher-ranked role and cover this zone.",
+    ),
+    "REASSIGN_TARGET_INVALID": (
+        "যাঁকে দিতে চান তিনি এই ধাপের ভূমিকায় এই অঞ্চলে কর্মরত নন।",
+        "The person does not hold this step's role in this zone.",
+    ),
+    "APPLICATION_NOT_RETURNED": (
+        "আবেদনটি সংশোধনের জন্য ফেরত নয়।",
+        "The application has not been returned for correction.",
+    ),
+    "NO_APPROVAL_POLICY": (
+        "এই ধরনের আবেদনের জন্য কোনো অনুমোদন নীতি চালু নেই।",
+        "There is no active approval policy for this type of application.",
+    ),
+    "POLICY_INVALID": (
+        "অনুমোদন নীতিতে ত্রুটি আছে।",
+        "The approval policy has problems.",
+    ),
+    "POLICY_NOT_FOUND": (
+        "অনুমোদন নীতি খুঁজে পাওয়া যায়নি।",
+        "Approval policy not found.",
+    ),
+    "POLICY_STEPS_EMPTY": (
+        "নীতিতে কমপক্ষে একটি ধাপ থাকতে হবে।",
+        "A policy needs at least one step.",
+    ),
+    "POLICY_ROLE_UNKNOWN": (
+        "ধাপের ভূমিকাটি পাওয়া যায়নি বা বন্ধ।",
+        "The step's role does not exist or is inactive.",
+    ),
+    "POLICY_STEP_NO_INVALID": (
+        "ধাপ নম্বর ১ বা তার বেশি পূর্ণসংখ্যা হতে হবে।",
+        "The step number must be a whole number from 1.",
+    ),
+    "POLICY_MODE_INVALID": (
+        "ধাপের পদ্ধতি সঠিক নয়।",
+        "The step mode is not valid.",
+    ),
+    "POLICY_SLA_INVALID": (
+        "সময়সীমা কমপক্ষে ১ কার্যদিবস হতে হবে।",
+        "The time limit must be at least 1 working day.",
+    ),
+    "POLICY_GATE_UNKNOWN": (
+        "অজানা শর্ত: {gate}।",
+        "Unknown gate: {gate}.",
+    ),
+    "POLICY_MIN_N_INVALID": (
+        "সর্বনিম্ন অনুমোদনকারীর সংখ্যা ১ থেকে ভূমিকাধারীর সংখ্যা ({holders}) এর মধ্যে হতে হবে।",
+        "The minimum number of approvers must be from 1 to the number of role holders ({holders}).",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

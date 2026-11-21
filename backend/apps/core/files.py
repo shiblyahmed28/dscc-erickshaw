@@ -179,5 +179,7 @@ def can_access(user: Any, file: File) -> bool:
     if file.purpose == FilePurpose.VEHICLE_PHOTO:
         return user_has_permission(user, "page.vehicles")
     if file.purpose == FilePurpose.APPLICATION_DOC:
-        return user_has_permission(user, "page.applications")
+        return user_has_permission(user, "page.applications") or user_has_permission(
+            user, "page.approvals"
+        )
     return False

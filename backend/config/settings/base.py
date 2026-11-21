@@ -108,6 +108,7 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
+    "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
 }
 
 # --- i18n / time ---
