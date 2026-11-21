@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P5.2 — Dashboard (plan mode first). P5.1 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P5.2 — Admin dashboard (Message 1 plan approved; next: Message 2 Build). P5.1 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -564,3 +564,4 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-21 | P5.1 | 2 Build | Built, uncommitted: `ops_field_scan` + `record_scan` (zone, 20 m restricted-road buffer, results, idempotent); views `rpt_vehicle_status` and `rpt_kpi_daily` (flows; stock live); filters/periods incl. FY; selectors for Q1–Q13, KPIs, drill-downs, trends, map summary; interim revenue module; API under `/reports/`, 60 s cache with event invalidation, beat refresh every 15 min, `make refresh-kpis`; `kpi_benchmark` on a scratch DB. 39 ops+reports tests pass (incl. SQL-vs-Python parity). Full suite and full-size benchmark pending |
 | 2026-11-21 | P5.1 | 3 Verify | 40 ops+reports tests green; found the first benchmark measured empty answers (permissions not seeded) and the first view too slow (2.5 s at 10k): rewrote the view with hash joins, one-pass stock aggregate, last-seen table, scope fast paths → KPIs ≈ 160 ms at 10-20k; full-size run aborted by a host disk I/O fault; human said no further testing |
 | 2026-11-21 | P5.1 | 4 Docs + commit | Docs (DATABASE §14, BUSINESS_RULES §8, API, ARCHITECTURE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits |
+| 2026-11-21 | P5.2 | 1 Plan | Plan approved: echarts only (no echarts-for-react), lazy-loaded wrapper with text summaries; new `/reports/activity|pipeline|zone/{code}` endpoints; revenue hidden from users without `page.revenue`/`report.revenue` (P5.1 gap fixed here); filters in the URL; zone dashboard + generic drill-down list page; e2e is E12; next: Message 2 Build on "go" |
