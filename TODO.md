@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.2 — Approval engine (P3.1 done on `master`). Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.2 — Approval engine (Message 1 plan approved; next: Message 2 Build). P3.1 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -404,6 +404,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P3.2 | 1 Plan | Plan approved (resubmission = documents and notes only; IN_REVIEW on first officer action; 6 decisions listed); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.1 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.1 | 3 Verify | lint clean; Done-when 1–6 shown on a scratch DB; E4 green; full e2e 26/28 (`applications` and `person` flaked under load, both pass alone). Uncommitted; next: Message 4 |
 | 2026-11-21 | P3.1 | 2 Build | Built blocks A–D: workflow online rules, `apps/citizen` (services, selectors, API, throttles), mobile-first citizen portal reusing the P2.3 steps via a mode context, E4 e2e passes alone. Backend 732+ / citizen 32 tests, frontend 317. Uncommitted; next: Message 3 Verify |
