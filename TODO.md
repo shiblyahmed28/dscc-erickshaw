@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P5.3 — Map view (plan mode first). P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P5.3 — Map view (Message 1 plan approved; next: Message 2 Build). P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -578,3 +578,4 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-21 | P5.2 | 2 Build | Built, uncommitted: backend `/reports/activity|pipeline|zone/{code}` + revenue gate (P5.1 gap fixed) + `windows` in kpis; frontend `features/dashboard` (filters in URL, KPI tiles, drill-down drawer and list page, zone cards and map card, echarts-based charts with text summaries and data tables, inbox, activity feed, zone dashboard), `shared/charts`, `dashboard` locale, routes/menu; e2e E12 passes on the real stack; 17 dashboard vitest + 9 backend dashboard tests; screenshots of 3 themes × 2 languages × desktop/phone taken and viewed. Pipeline drawn as horizontal bars (funnel labels were unreadable). Full suites pending |
 | 2026-11-22 | P5.2 | 3 Verify | frontend 423, backend 1045 (2 midnight-rollover flakes pass alone; 1 real UTC-vs-Dhaka bug in `record_scan` fixed); tile numbers = Q endpoint for 3 filter sets; e2e E12, approvals, fitness, billing green; shell e2e updated (placeholder numbers gone); screenshots 3 themes × 2 languages × 2 widths taken, 4 inspected |
 | 2026-11-22 | P5.2 | 4 Docs + commit | Docs (API, UI_GUIDE §8, TESTING, CHANGELOG), TODO/STATUS, `make ci`, commits |
+| 2026-11-22 | P5.3 | 1 Plan | Plan approved: `leaflet.markercluster` + `leaflet.heat` only (small hooks, no wrappers); server-side bbox/zoom simplification and caching; new `/reports/map/{heat,scans,locate}/`, `/geo/garages/{id}/vehicles/`, `label_point` in the map summary; badges equal dashboard numbers; dashboard map card gets click-to-filter; e2e is part of E12; benchmark small (2,000 vehicles / 300 garages / 20,000 scans) in a scratch DB after a disk check; next: Message 2 Build on "go" |
