@@ -98,6 +98,35 @@ Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; 
 
 `core.events.emit(code, payload)` → logged in `core_event_log` → subscribers. Catalogue (extended by later phases): `application.submitted|in_review|returned|clarification_requested|clarified|approved|rejected|appealed|withdrawn`, `appeal.decided`, `task.assigned|claimed|approved|escalated|reassigned|sla_amber|sla_breached`, `fitness.inspected|passed|failed|countersigned|revoked`, `registration.issued|transferred|cancelled`, `issuance.failed`, `nid_limit.flagged`, `nid_limit.owner_flagged`; P4: `invoice.created`, `payment.received|failed`, `renewal.due|overdue`; P6: `case.opened`, `registration.suspended|reinstated`. Subscribers: issuance (P3.4), type effects (P3.5), notifications (P3.6), refunds (P4.3).
 
+### Notifications (P3.6)
+
+`apps/notify` listens to the catalogue above (one asynchronous subscriber per code, registered in `NotifyConfig.ready()`); it sits above workflow/fleet/iam and nothing below imports it. For each event: active `notify_event_rule` rows give audiences and channels, `catalogue.build()` makes a whitelisted context (no NID, no mobile), each audience resolves to recipients (language = `preferred_language`, else `bn`), the active `notify_template` is rendered with a restricted Django engine, and one `notify_message` is created per (event, recipient, channel) (the unique key prevents duplicates). EMAIL and SMS go out through Celery `notify.send_message` with backoff 1, 5, 15, 60, 240 minutes then FAILED; `notify.dispatch_due` (beat, every minute) picks up due QUEUED rows; Gmail is guarded by `EMAIL_MAX_PER_MINUTE` / `EMAIL_MAX_PER_DAY` Redis counters. IN_APP rows are born SENT and read from the bell. Audiences: `APPLICANT`, `OWNER`, `NEW_OWNER`, `DRIVERS`, `TASK_ASSIGNEES`, `TASK_CLAIMANT`, `ESCALATION_TARGET`, `ESCALATION_SOURCE`, `ZONE_ROLE:<role>`, `USER:<id>`, `PERMISSION:<code>`. Adding an event or a P4 notification is data-only (a catalogue builder, a template and a rule). Seeded defaults (`seed_templates`):
+
+| Event | Audience | Channels |
+| --- | --- | --- |
+| `appeal.decided` | `APPLICANT` | EMAIL,IN_APP |
+| `application.appealed` | `PERMISSION:appeal.decide` | IN_APP |
+| `application.approved` | `APPLICANT` | EMAIL,IN_APP |
+| `application.clarification_requested` | `APPLICANT` | EMAIL,IN_APP |
+| `application.rejected` | `APPLICANT` | EMAIL,IN_APP |
+| `application.returned` | `APPLICANT` | EMAIL,IN_APP |
+| `application.submitted` | `APPLICANT` | EMAIL,IN_APP |
+| `application.submitted` | `ZONE_ROLE:reviewer` | IN_APP |
+| `fitness.countersigned` | `OWNER` | IN_APP |
+| `fitness.failed` | `OWNER` | EMAIL,IN_APP |
+| `issuance.failed` | `PERMISSION:registration.issue_documents` | EMAIL,IN_APP |
+| `nid_limit.flagged` | `ZONE_ROLE:approver` | IN_APP |
+| `notify.daily_cap_near` | `PERMISSION:notification.log_view` | IN_APP |
+| `registration.cancelled` | `OWNER` | EMAIL,IN_APP |
+| `registration.issued` | `OWNER` | EMAIL,IN_APP |
+| `registration.transferred` | `NEW_OWNER` | EMAIL,IN_APP |
+| `registration.transferred` | `OWNER` | EMAIL,IN_APP |
+| `task.assigned` | `TASK_ASSIGNEES` | IN_APP |
+| `task.escalated` | `ESCALATION_TARGET` | EMAIL,IN_APP |
+| `task.sla_amber` | `TASK_ASSIGNEES` | IN_APP |
+| `task.sla_breached` | `TASK_ASSIGNEES` | EMAIL,IN_APP |
+| `task.sla_breached` | `ZONE_ROLE:approver` | EMAIL,IN_APP |
+
 ## 6. Integrations (adapter pattern)
 
 ```python

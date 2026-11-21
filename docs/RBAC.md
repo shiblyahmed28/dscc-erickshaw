@@ -119,6 +119,10 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 - An admin cannot remove their own `admin` role or disable themselves.
 - Role changes take effect within 60 s (permission cache) and are audited.
 
+## Notifications (P3.6)
+
+`notification.templates_manage` (templates, event rules) and `notification.log_view` (delivery log, resend) are as seeded; any signed-in user reads and clears only their own in-app notifications. Default rules also notify role holders in the event's zone (`ZONE_ROLE:`) and holders of a permission (`PERMISSION:`, used for admin alerts).
+
 ## Appeals and requests (P3.5)
 
 - `appeal.decide` is held by `approver`, `admin` and `super_admin` (the `admin` grant was added in P3.5, migration `iam/0006`). It is necessary but not sufficient: the decider's **highest role rank must be strictly greater** than the rank of the user who rejected the application (`approver` 50 cannot overrule another `approver`; `admin` 80 and `super_admin` 90 can). Nobody can decide their own rejection. The appeals list is scoped by the application's zone.

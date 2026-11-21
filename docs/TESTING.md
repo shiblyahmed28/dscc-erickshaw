@@ -34,7 +34,8 @@ Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend
 | E6 | Failed inspection → defect notice → re-inspection → countersign (`e2e/fitness.spec.ts`) | P3.3 |
 | E7 | Registration issued after approval: plate, Blue Book, signed QR, public verify, tamper (inside `e2e/approvals.spec.ts`) | P3.4 |
 | E8 | Cancellation rejected → rejection letter → counter appeal → rank rule (`e2e/appeals.spec.ts`); NID WARN/BLOCK, senior overturn and concurrency are covered by backend tests | P3.5 |
-| E9 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
+| E9 | Submit an application with an owner email → Bangla email in Mailpit; the officer's bell shows the in-app notification and "mark all read" clears it (`e2e/notifications.spec.ts`; run with `EMAIL_MODE=mailpit`) | P3.6 |
+| E10 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
 | E10 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
 | E11 | Field scan: eligible / revoked / out of zone | P6.1 |
 

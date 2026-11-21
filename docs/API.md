@@ -38,6 +38,17 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 
 `R` = list/retrieve, `C` = create, `U` = update, `A` = custom action. Permissions per RBAC.md. Phase tag shows when it appears.
 
+### notify (P3.6)
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/notify/templates/` | R C U | `notification.templates_manage`; validated on save (both languages, only the event's variables, only text/variable/`if`, subject ≤ 120); no delete (switch `is_active` off); audited | P3.6 |
+| `/notify/templates/preview/` | POST | `{event_code, channel, lang, subject, body}` → `{ok, subject, body, length, sms_too_long}` or `{ok:false, problems[]}` using sample values | P3.6 |
+| `/notify/event-rules/` | R C U | same permission; audience and channels validated; audited | P3.6 |
+| `/notify/meta/` | GET | events with their variables, audiences, channels (either notification permission) | P3.6 |
+| `/notify/messages/` | R, `{id}/resend/` | `notification.log_view`; filters `event_code`, `channel`, `status`, `recipient`; addresses masked; resend refused (422) for IN_APP | P3.6 |
+| `/notify/me/` | GET, `unread-count/`, `{id}/read/`, `read-all/` | own in-app notifications for any signed-in user; someone else's id is 404 | P3.6 |
+| `/citizen/notifications/` | GET, `{id}/read/` (`all` marks all) | the citizen's own only | P3.6 |
+
 ### core / iam
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |

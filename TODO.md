@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.6 — Notifications (Message 1 plan approved; next: Message 2 Build). P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** Phase 3 complete (tag `phase-3`); next: P4.1 — Invoices & annual cycles (plan mode first). P3.6 done on `master`. P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -151,10 +151,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Appeals (10 working days); TRANSFER, DUPLICATE, CANCEL application types
 - [ ] (open) record `declared_regs_other_cc` (no API/UI yet), e2e for NID WARN/BLOCK, owner-profile breakdown (see gaps)
 
-### [ ] P3.6 Notifications
-- [ ] Notify subscriber on `core.events`, audiences, templates bn/en, event rules UI, in-app bell
-- [ ] Email via Gmail SMTP (Mailpit in dev) as the primary channel; SMS adapter kept optional (mock) via Celery; delivery log
-- [ ] Events wired for every application/payment/registration status change
+### [x] P3.6 Notifications
+- [x] Notify subscriber on `core.events`, audiences, templates bn/en, event rules UI, in-app bell
+- [x] Email via Gmail SMTP (Mailpit in dev) as the primary channel; SMS adapter kept optional (mock) via Celery; delivery log
+- [x] Events wired for every application/registration status change (payment events join in P4 as data: catalogue builder + template + rule)
 
 ---
 
@@ -301,6 +301,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 | Sub-phase | Main changes | Commits / tag |
 | --- | --- | --- |
+| P3.6 Notifications | `apps/notify` (templates, rules, messages), data-driven subscriber, audiences, whitelisted contexts, restricted template engine, send/retry/resend, Gmail caps, mock SMS, API, bell + notifications page + Settings → Notifications, E9; Phase 3 complete | see `git log` (Refs: P3.6), tag `phase-3` |
 | P0.1–P0.5 Foundation | Monorepo, 11-service Docker stack, backend skeleton (health, error envelope, `iam.User`), Vite/React shell (3 themes, bn/en), Keycloak login (staff + passwordless citizen, TOTP, lockout), local quality gate `make ci` | tag `phase-0` |
 | P1.1 Core framework | Rules/calendar/numbering/files/audit, Audit-log page, `FileUpload`; ADR-014/015 | `6d79c81` `23f3bb6` `70981c3` |
 | P1.2 RBAC | 81 permissions, 11 roles, zone/ward scoping, Keycloak-backed user admin, users/roles/offices/login-history screens | `0197f73` `5a6e0b8` `8d94e60` (+ fixes `7d17161`) |
@@ -313,6 +314,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, frontend 295, e2e profiles/fleet green; `shell.spec.ts` and occasionally `person.spec.ts` flake under load).
 
 ## B. Gaps (open, not fixed yet)
+- P3.6: real Gmail delivery untested (human check); `.env` has `EMAIL_MODE=gmail`, so dev runs send real mail (use `EMAIL_MODE=mailpit` for tests/e2e); payment/renewal notifications arrive with P4; unread count is polled every 60 s (no websockets); SMS is a mock; no per-user notification preferences; templates cannot be deleted (switch off); **reviewer session for P3.6 recommended** (template engine restriction, audiences, rate guard).
 
 - Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
 
@@ -379,6 +381,15 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P3.6 (restart `worker` and `beat`; set `EMAIL_MODE=mailpit` for these checks unless you are testing Gmail):**
+- [ ] Submit an application for an owner with an email: Mailpit (http://localhost:8025) shows a Bangla "জমা হয়েছে" email with the DSCC header and footer; the reviewers' bell shows a new unread item; opening it goes to the application and clears it; "Mark all as read" clears the rest
+- [ ] Switch a citizen's language to English: their next emails and in-app messages are in English
+- [ ] Settings → Notifications → Templates: edit `application.approved`, watch the preview change; type `{{ nid }}` and see it refused; save, approve an application, the email shows your wording
+- [ ] Event rules: switch the `APPLICANT` rule of `application.approved` off: nothing is sent; on again: sent
+- [ ] Stop Mailpit (`docker compose stop mailpit`), trigger an event: the delivery log shows it retrying, then FAILED after the 5th try; start Mailpit and press Resend: sent, still one row
+- [ ] Set `EMAIL_MAX_PER_MINUTE=2`, trigger four emails: two go out, two wait and go out a minute later
+- [ ] **Real Gmail** (`EMAIL_MODE=gmail`, app password): one real email arrives, check spam, Bangla renders, and the daily cap warning appears near 90%
 
 **P3.5 (restart `worker` and `beat`; sign in as an officer, approver, admin and a citizen):**
 - [ ] Give one owner five registrations (or declared registrations); submit a 6th: it is flagged red; at final approval the approver must tick "I have reviewed the NID limit warning" and add a comment, and the breakdown (registered / approved / open / declared / other-CC) is shown.
@@ -483,6 +494,7 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
 | 2026-11-21 | P3.3 | 1 Plan | Plan approved (refusal = revoke + re-inspection without engine change; gates and countersign orchestration in workflow; `limit_rule` column; 6 decisions in the plan); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.6 | 1 Plan | Plan approved (notify above workflow/fleet/iam; data-driven subscriber per catalogue event; audiences as in the prompt plus a small `PERMISSION:<code>` extension for admin alerts; whitelisted contexts, no NID/mobile; backoff 1/5/15/60/240 min; Gmail guard via Redis counters; SMS mock to Mailpit; Gmail itself untestable here → manual check); next: Message 2 Build on "go" |
+| 2026-11-21 | P3.6 | 2 Build | Built, uncommitted: notify models+migration 0001, catalogue (whitelisted contexts), audiences, restricted template rendering, send/retry/resend, Gmail guard, mock SMS, seeds (32 templates, 22 rules); API (templates, rules, meta, delivery log, `/notify/me/`, `/citizen/notifications/`); bell + notifications page + Settings → Notifications; e2e E9 passes. Backend notify 28 tests, frontend notify 10 tests. NOTE: `.env` has `EMAIL_MODE=gmail`, so dev runs sent a few real emails to `@example.com` addresses through the Gmail account; e2e/Verify must run the stack with `EMAIL_MODE=mailpit`. Full suites running at time of writing |
 | 2026-11-21 | P3.5 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, API, RBAC, TESTING, SECURITY note, ADR-031), tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.5 | 3 Verify | migrations reversible, lint clean, backend 906, frontend 381; Done-when 1–6 shown (WARN flag + ack, BLOCK refusal, one of two parallel issuances wins, quota gate, rejection letter + appeal + rank rule + overturn, transfer, cancel + verify REVOKED + serial retired); letters viewed (Bangla digits fixed). Uncommitted; next: Message 4 |
 | 2026-11-21 | P3.5 | 2 Build | Built on master, not committed: `workflow/limits.py` (NID + quota checks, locks person→zone→vehicle, scan), mock inter-CC registry, fleet counter, gates `NID_LIMIT_OK`/`QUOTA_AVAILABLE` (migration workflow/0004) + approver acknowledgement, issuance re-check, nightly scan task + owners filter, rejection letters + deadlines, `Appeal` model/services/API (workflow/0005, rank rule, overturn reopens the final step excluding the rejecter), requests/effects for TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL (+ fleet `transfer_ownership`, `registration_services`), iam grants migration 0006, UI (appeals, request dialog, citizen appeal, acknowledgement), E8. Tests: backend 906 (before the last small changes), frontend 381, e2e E5/E6/E8 green. Gaps: no API/UI to record `declared_regs_other_cc`; e2e covers no NID WARN/BLOCK (needs 5 registrations or rule edits); owner profile has no breakdown banner. Next: Message 3 Verify on "go" |
@@ -522,3 +534,5 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P2.1 | 2 Build | Built (crypto, models, services, API, UI, tests, e2e); all green locally; not committed; next: Message 3 Verify on approval |
 
 (Detailed history: `STATUS.md` session log, `CHANGELOG.md`, `git log`.)
+| 2026-11-21 | P3.6 | 3 Verify | lint clean; notify backend 28 tests, frontend 392; E9 green; walkthrough on dev DB: bn email in Mailpit, disabled rule → 0 messages, SMTP down → FAILED after 5, resend one row, 32 templates scanned (no NID-like digits) |
+| 2026-11-21 | P3.6 | 4 Docs + commit | Docs (ARCHITECTURE §5b table, DATABASE, API, SECURITY §5b, RBAC, UI_GUIDE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits, tag `phase-3` |

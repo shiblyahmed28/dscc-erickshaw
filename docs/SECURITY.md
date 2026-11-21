@@ -49,6 +49,10 @@ Every `/citizen/*` query is filtered by the signed-in citizen (`applicant_person
 
 `core_audit_log` for every create/update/delete/approve/reject/export/login/sensitive view; PII redacted in snapshots; DB role has no UPDATE/DELETE on the table (P7.1); retained ≥ 7 years (DSCC to confirm).
 
+## 5b. Notifications (P3.6)
+
+Messages never contain a NID or a mobile number: each event has a whitelisted context (`apps/notify/catalogue.py`) and templates may use only that event's variables (unknown variables, tags such as `load`/`include`, and syntax errors are refused at save and in preview). A test renders every seeded template with sample data and scans for NID-like digits. The delivery log shows addresses masked. Gmail is protected by per-minute and per-day caps (`EMAIL_MAX_PER_MINUTE` 20, `EMAIL_MAX_PER_DAY` 400); at 90% of the day cap holders of `notification.log_view` are told. Citizens read only their own notifications (object-level 404). `.env` with `EMAIL_MODE=gmail` sends **real** mail from every environment that uses it, including dev and e2e runs: run tests with `EMAIL_MODE=mailpit`.
+
 ## 6. Infrastructure
 
 HTTPS only (TLS 1.2+), HSTS, security headers (CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy); Postgres/Redis/MinIO/Keycloak admin not exposed publicly; Keycloak admin console restricted by IP; containers run as non-root; images pinned and scanned.

@@ -62,6 +62,8 @@ The whole system is deployed from `docker-compose.yml`. The first `make up` **bu
 
 Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). After five wrong passwords an account is locked for 15 minutes.
 
+**Notifications (P3.6):** `make seed` loads default templates and rules (`seed_templates`, `--reset` restores them); edit them in Settings → Notifications. Restart `worker` and `beat` after a code change. Gmail is capped by `EMAIL_MAX_PER_MINUTE` / `EMAIL_MAX_PER_DAY` in `.env`. Dev and e2e must run with `EMAIL_MODE=mailpit`: with gmail, every event email is really sent.
+
 **Gmail instead of Mailpit:** set `EMAIL_MODE=gmail` plus the app password in `.env`, then run `make kc-config` (Keycloak) and restart the backend (Django); `make mail-test TO=you@example.com` checks Django's side. Switch back with `EMAIL_MODE=mailpit` and `make kc-config`. `make e2e` and `make smoke` expect Keycloak on **Mailpit**.
 
 `make e2e` runs Playwright in Docker with **host networking** (the browser must reach Keycloak at `http://localhost:8081`, the token issuer): Linux dev machines only.

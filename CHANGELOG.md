@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [P3.6] — 2026-11-21 — Notifications
+### Added
+- `apps/notify`: bilingual templates and event rules (editable), data-driven subscriber for every catalogued event, audiences (applicant, owner, new owner, drivers, task assignees/claimant, escalation, `ZONE_ROLE:`, `USER:`, `PERMISSION:`), whitelisted contexts (no NID or mobile), restricted template engine with save-time validation, HTML+text email layout, in-app messages, mock SMS channel (to Mailpit), Celery send with backoff 1/5/15/60/240 min then FAILED, beat sweeper, resend without duplicates, Gmail per-minute/day caps with a 90% warning (`notify.daily_cap_near`).
+- API: templates (+preview), event rules, meta, delivery log (+resend), `/notify/me/`, `/citizen/notifications/`.
+- UI: bell with unread badge in both portals, notifications page, Settings → Notifications (templates, rules, log). e2e E9.
+- `seed_templates` (32 templates, 22 rules) in `seed_all`.
+### Database (migrations: notify/0001_notification_models)
+- `notify_template`, `notify_event_rule`, `notify_message` (unique per event, recipient, channel).
+### Changed
+- Test suite turns the notify subscribers off by default (marker `notifications` turns them on).
+### Docs
+- ARCHITECTURE §5b, DATABASE §13, API, SECURITY §5b, RBAC, UI_GUIDE §12, TESTING (E9 now notifications; payments E10), README.
+### Known gaps
+- Real Gmail delivery untested here; no push/WhatsApp; payment/renewal notifications arrive with P4 (data-only); in-app polling, no websockets.
+
 ## [P3.5] — 2026-11-21 — Limits, rejection & appeals
 ### Added
 - `workflow/limits.py`: per-NID limit (Rule 4(8)) and zone quota (Rule 3). Count = live registrations + approved-not-issued + other open applications (SUBMITTED/IN_REVIEW/RETURNED) + declared other-CC + inter-CC registry (mock); WARN flags and emits `nid_limit.flagged`, BLOCK refuses at submission and final approval; mode and limit read when the check runs. Gates `NID_LIMIT_OK` and `QUOTA_AVAILABLE` on the final step; the approver acknowledges a WARN with a comment; issuance re-checks under locks (person → zone → vehicle) and fails safely.
