@@ -10,8 +10,16 @@ from apps.core import pii
 from apps.core.serializers import MaskedField
 from integrations.nid import verify_mode
 
-from .enums import BloodGroup, DocumentStatus, DocumentType, Education, Gender, MaritalStatus
-from .models import DriverProfile, OwnerProfile, Person, PersonDocument, TrainingRecord
+from .enums import (
+    BloodGroup,
+    CardStatus,
+    DocumentStatus,
+    DocumentType,
+    Education,
+    Gender,
+    MaritalStatus,
+)
+from .models import DriverCard, DriverProfile, OwnerProfile, Person, PersonDocument, TrainingRecord
 
 
 class OwnerProfileSerializer(serializers.ModelSerializer[OwnerProfile]):
@@ -258,3 +266,17 @@ class TrainingCreateSerializer(serializers.Serializer[None]):
     completed_on = serializers.DateField()
     certificate_no = serializers.CharField(max_length=60, required=False, allow_blank=True)
     file_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class DriverCardSerializer(serializers.ModelSerializer[DriverCard]):
+    class Meta:
+        model = DriverCard
+        fields = ["id", "card_no", "version", "issued_on", "status", "status_reason"]
+        read_only_fields = fields
+
+
+class IssueCardSerializer(serializers.Serializer[None]):
+    reason = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+    previous_status = serializers.ChoiceField(
+        choices=[CardStatus.LOST, CardStatus.REVOKED], required=False, default=CardStatus.LOST
+    )

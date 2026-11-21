@@ -389,6 +389,23 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফিটনেস সনদ এখনও নেই (পরিদর্শন পরবর্তী ধাপে)।",
         "No fitness certificate yet (inspection comes later).",
     ),
+    "CARD_NOT_FOUND": ("পরিচয়পত্র খুঁজে পাওয়া যায়নি।", "Driver card not found."),
+    "CARD_STATUS_INVALID": (
+        "পুরোনো কার্ড হারানো বা বাতিল হিসেবে চিহ্নিত করতে হবে।",
+        "The old card must be marked as lost or revoked.",
+    ),
+    "SEARCH_TOO_SHORT": (
+        "খুঁজতে কমপক্ষে {min}টি অক্ষর লিখুন।",
+        "Type at least {min} characters to search.",
+    ),
+    "SEARCH_NID_USE_POST": (
+        "এনআইডি দিয়ে খোঁজার অনুরোধ ঠিকানায় নয়, বার্তার অংশে পাঠাতে হবে।",
+        "A national ID search must be sent in the request body, not in the address.",
+    ),
+    "TIMELINE_CURSOR_INVALID": (
+        "সময়রেখার কার্সর সঠিক নয়।",
+        "The timeline cursor is not a valid time.",
+    ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }
 

@@ -3,6 +3,8 @@
 from django.urls import include, path, re_path
 
 from apps.core.views import ApiNotFoundView
+from apps.fleet import profile_urls
+from apps.workflow.search_views import SearchView
 
 APP_ROUTES = [
     "iam",
@@ -22,6 +24,9 @@ urlpatterns = [
     path("", include("apps.core.urls")),
     path("public/", include("apps.iam.public_urls")),
     path("public/", include("apps.geo.public_urls")),
+    path("search/", SearchView.as_view(), name="search"),
+    path("fleet/", include(profile_urls.fleet_patterns)),
+    path("person/", include(profile_urls.person_patterns)),
     *[path(f"{app}/", include(f"apps.{app}.urls")) for app in APP_ROUTES],
     # keep last: unmatched /api/v1/ paths return the JSON error envelope (also when DEBUG=True)
     re_path(r"^.*$", ApiNotFoundView.as_view()),

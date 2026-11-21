@@ -80,6 +80,56 @@ def upload(
 
     name = clean_name(uploaded_file.name or "")
     mime, extension = detect_type(data, name, purpose)
+    return _store(
+        actor=actor,
+        data=data,
+        name=name,
+        mime=mime,
+        extension=extension,
+        purpose=purpose,
+        app=app,
+        request=request,
+    )
+
+
+def store_generated(
+    *,
+    actor: Any,
+    data: bytes,
+    name: str,
+    purpose: str = FilePurpose.GENERATED_PDF,
+    app: str = "core",
+    request: Any = None,
+) -> File:
+    """Store a file the system itself produced (a PDF): same object store, hash and audit row as an
+    upload, without the user-upload type whitelist (the caller made the bytes)."""
+    if not data:
+        raise BusinessRuleError.from_code("FILE_EMPTY")
+    extension = "pdf" if data.startswith(b"%PDF-") else "bin"
+    mime = "application/pdf" if extension == "pdf" else "application/octet-stream"
+    return _store(
+        actor=actor,
+        data=data,
+        name=clean_name(name),
+        mime=mime,
+        extension=extension,
+        purpose=purpose,
+        app=app,
+        request=request,
+    )
+
+
+def _store(
+    *,
+    actor: Any,
+    data: bytes,
+    name: str,
+    mime: str,
+    extension: str,
+    purpose: str,
+    app: str,
+    request: Any,
+) -> File:
     key = storage.build_object_key(app, extension)
     storage.put_object(key, data, mime)
     try:

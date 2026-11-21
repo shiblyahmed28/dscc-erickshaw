@@ -12,15 +12,22 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.core import audit, numbering, pii, rules
+from apps.core import audit, numbering, pdf, pii, rules, storage
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
 from integrations.nid import get_verifier, verify_mode
 
-from .enums import DocumentStatus, DocumentType, NidVerifyStatus, TrainingStatus
-from .models import DriverProfile, OwnerProfile, Person, PersonDocument, TrainingRecord
+from .enums import CardStatus, DocumentStatus, DocumentType, NidVerifyStatus, TrainingStatus
+from .models import (
+    DriverCard,
+    DriverProfile,
+    OwnerProfile,
+    Person,
+    PersonDocument,
+    TrainingRecord,
+)
 
 REVEAL_REASON_MIN = 10
 
@@ -431,3 +438,129 @@ def reveal_nid(*, actor: Any, person: Person, reason: str, request: Any = None) 
         request=request,
     )
     return nid
+
+
+# ------------------------------------------------------------------ driver ID card
+
+CARD_PHOTO_MAX_BYTES = 3 * 1024 * 1024
+BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+MONTHS_BN = [
+    "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+    "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
+]  # fmt: skip
+
+
+def card_number(profile: DriverProfile) -> str:
+    """The number printed on the card: the driver number for now (a separate card numbering would
+    change only this function)."""
+    return profile.driver_no
+
+
+def _photo_data_uri(person: Person) -> str:
+    """The person's newest PHOTO document as a data URI for the card, or '' when there is none."""
+    import base64
+
+    doc = (
+        PersonDocument.objects.filter(person=person, doc_type=DocumentType.PHOTO)
+        .exclude(status=DocumentStatus.REJECTED)
+        .select_related("file")
+        .order_by("-created_at")
+        .first()
+    )
+    if doc is None or not doc.file.mime_type.startswith("image/"):
+        return ""
+    try:
+        data = storage.read_object(doc.file.object_key, max_bytes=CARD_PHOTO_MAX_BYTES)
+    except Exception:  # a missing photo must not stop the card
+        return ""
+    return f"data:{doc.file.mime_type};base64,{base64.b64encode(data).decode()}"
+
+
+def issue_driver_card(
+    *,
+    actor: Any,
+    person: Person,
+    reason: str = "",
+    previous_status: str = CardStatus.LOST,
+    request: Any = None,
+) -> DriverCard:
+    """Issue (or re-issue) the driver ID card and its bilingual PDF.
+
+    A re-issue marks the old ACTIVE card LOST or REVOKED and needs a reason; every card stays as
+    history. Needs a driver profile and a driver who is old enough."""
+    if previous_status not in (CardStatus.LOST, CardStatus.REVOKED):
+        raise BusinessRuleError.from_code("CARD_STATUS_INVALID")
+    with transaction.atomic():
+        locked = Person.objects.select_for_update().get(pk=person.pk)
+        profile = DriverProfile.objects.select_for_update().filter(person=locked).first()
+        if profile is None:
+            raise BusinessRuleError.from_code("DRIVER_PROFILE_REQUIRED")
+        assert_driver_eligible(locked)
+        today = _today()
+        active = DriverCard.objects.filter(driver_profile=profile, status=CardStatus.ACTIVE).first()
+        if active is not None:
+            if not reason.strip():
+                raise BusinessRuleError.from_code("REASON_REQUIRED")
+            active.status = CardStatus(previous_status)
+            active.status_reason = reason.strip()[:300]
+            active.stamp(actor)
+            active.save()
+        last = DriverCard.objects.filter(driver_profile=profile).order_by("-version").first()
+        version = (last.version if last else 0) + 1
+        number = card_number(profile)
+        file = pdf.render(
+            "pdf/driver_card.html",
+            {
+                "name_bn": locked.name_bn,
+                "name_en": locked.name_en,
+                "card_no": number,
+                "blood_group": profile.blood_group,
+                "issued_on_en": f"{today.day} {today:%B %Y}",
+                "issued_on_bn": (
+                    f"{today.day} {MONTHS_BN[today.month - 1]} {today.year}".translate(BN_DIGITS)
+                ),
+                "photo_data_uri": _photo_data_uri(locked),
+                "version": version,
+            },
+            actor=actor,
+            name=f"driver-card-{number}-{version}.pdf",
+            app="person",
+            request=request,
+        )
+        card = DriverCard(
+            driver_profile=profile,
+            card_no=number,
+            version=version,
+            issued_on=today,
+            status=CardStatus.ACTIVE,
+            file=file,
+        )
+        card.stamp(actor)
+        card.save()
+        profile.card_no = number
+        profile.card_issued_on = today
+        profile.card_status = CardStatus.ACTIVE
+        profile.stamp(actor)
+        profile.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.ISSUE,
+            entity="person.driver_card",
+            entity_id=card.pk,
+            before=(
+                {"card_id": str(active.pk), "status": "ACTIVE", "version": active.version}
+                if active
+                else None
+            ),
+            after={
+                "driver_profile_id": str(profile.pk),
+                "card_no": number,
+                "version": version,
+                "replaced": {"status": previous_status, "reason": reason.strip()}
+                if active
+                else None,
+                "file_id": str(file.pk),
+            },
+            request=request,
+        )
+    return card

@@ -10,3 +10,4 @@ django-stubs[compatible-mypy]==6.1.2
 djangorestframework-stubs==3.18.2
 django-extensions==4.1
 ipython==9.18.1
+pypdf==7.1.1  # tests only: read the text back from generated PDFs

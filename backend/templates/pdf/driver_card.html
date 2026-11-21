@@ -1,0 +1,51 @@
+{% load i18n %}<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
+  /* CR80 card: 85.6 x 54 mm */
+  @page { size: 85.6mm 54mm; margin: 0 }
+  * { box-sizing: border-box }
+  body { margin: 0; font-family: "Noto Sans Bengali", sans-serif; color: #12211b; font-size: 7.2pt; line-height: 1.25 }
+  .card { width: 85.6mm; height: 54mm; position: relative; background: #fff; border: 0.3mm solid #0b6b4f; overflow: hidden }
+  .head { background: #0b6b4f; color: #fff; padding: 1.6mm 3mm; height: 11mm }
+  .head .org { font-weight: 700; font-size: 7.6pt }
+  .head .sub { font-size: 6pt; opacity: .95 }
+  .title { position: absolute; top: 2.5mm; right: 3mm; text-align: right; font-weight: 700; font-size: 7.4pt; color: #fff }
+  .body { padding: 2mm 3mm; display: flex; gap: 3mm }
+  .photo { width: 20mm; height: 25mm; border: 0.25mm solid #9bb; background: #eef3f0; flex: none; text-align: center }
+  .photo img { width: 20mm; height: 25mm; object-fit: cover }
+  .photo .ph { padding-top: 9mm; font-size: 5.5pt; color: #678 }
+  dl { margin: 0 }
+  dt { font-size: 5.6pt; color: #567; margin-top: 0.8mm }
+  dd { margin: 0; font-weight: 700; font-size: 7.6pt }
+  .no { font-size: 9pt; letter-spacing: .2pt }
+  .foot { position: absolute; bottom: 1.4mm; left: 3mm; right: 3mm; font-size: 5.2pt; color: #567; display: flex; justify-content: space-between }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন</div>
+    <div class="sub">Dhaka South City Corporation</div>
+    <div class="title">চালক পরিচয়পত্র<br>Driver ID card</div>
+  </div>
+  <div class="body">
+    <div class="photo">{% if photo_data_uri %}<img src="{{ photo_data_uri }}" alt="">{% else %}<div class="ph">ছবি<br>Photo</div>{% endif %}</div>
+    <dl>
+      <dt>নাম / Name</dt>
+      <dd>{{ name_bn }}{% if name_en %}<br><span style="font-weight:400">{{ name_en }}</span>{% endif %}</dd>
+      <dt>চালক নম্বর / Driver no.</dt>
+      <dd class="no">{{ card_no }}</dd>
+      <dt>রক্তের গ্রুপ / Blood group</dt>
+      <dd>{{ blood_group|default:"—" }}</dd>
+      <dt>ইস্যুর তারিখ / Issued on</dt>
+      <dd>{{ issued_on_bn }} · {{ issued_on_en }}</dd>
+    </dl>
+  </div>
+  <div class="foot"><span>ই-রিকশা ব্যবস্থাপনা / E-rickshaw management</span><span>#{{ version }}</span></div>
+</div>
+</body>
+</html>

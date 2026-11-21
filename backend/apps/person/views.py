@@ -15,13 +15,14 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.core import storage
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 
 from . import selectors, serializers, services
-from .models import Person, PersonDocument
+from .models import DriverCard, Person, PersonDocument
 
 READ = ("page.owners", "page.drivers")
 REVEAL_SECONDS = 30
@@ -261,7 +262,12 @@ class DriverViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.UpdateModelM
     """``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile)."""
 
     permission_classes = [HasPermission]
-    permission_map = {"list": "page.drivers", "partial_update": "person.edit"}
+    permission_map = {
+        "list": "page.drivers",
+        "partial_update": "person.edit",
+        "issue_card": "driver.issue_card",
+        "card_pdf": "page.drivers",
+    }
     serializer_class = serializers.DriverListSerializer
     fixed = {"is_driver": True}
 
@@ -279,3 +285,45 @@ class DriverViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.UpdateModelM
         return Response(serializers.DriverListSerializer(fresh, context={"request": request}).data)
 
     update = partial_update
+
+    @extend_schema(
+        request=serializers.IssueCardSerializer, responses={201: serializers.DriverCardSerializer}
+    )
+    @action(detail=True, methods=["post"], url_path="issue-card")
+    def issue_card(self, request: Request, pk: str) -> Response:
+        ser = serializers.IssueCardSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        card = services.issue_driver_card(
+            actor=_user(request),
+            person=self.get_object(),
+            reason=ser.validated_data["reason"],
+            previous_status=ser.validated_data["previous_status"],
+            request=request,
+        )
+        return Response(serializers.DriverCardSerializer(card).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="card-pdf", pagination_class=None)
+    def card_pdf(self, request: Request, pk: str) -> Response:
+        """A 5-minute link to the PDF of the active card (``?version=`` for an older one)."""
+        person = self.get_object()
+        cards = DriverCard.objects.filter(driver_profile__person=person).select_related("file")
+        version = request.query_params.get("version")
+        card = (
+            cards.filter(version=version).first()
+            if version
+            else cards.filter(status="ACTIVE").first()
+        )
+        if card is None or card.file is None:
+            bn, en = message_pair("CARD_NOT_FOUND")
+            raise BusinessRuleError("CARD_NOT_FOUND", bn, en, status=404)
+        url, expires = storage.presign_get(card.file.object_key, card.file.original_name)
+        return Response(
+            {
+                "url": url,
+                "expires_at": expires.isoformat(),
+                "card_no": card.card_no,
+                "version": card.version,
+                "status": card.status,
+            }
+        )

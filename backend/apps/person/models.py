@@ -10,6 +10,7 @@ from typing import Any
 
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
+from django.db.models import Q
 
 from apps.core.models import BaseModel
 
@@ -141,3 +142,36 @@ class TrainingRecord(BaseModel):
 
     class Meta:
         ordering = ["-completed_on"]
+
+
+class DriverCard(BaseModel):
+    """One issued driver ID card (history is kept). ``person_driver_profile.card_*`` mirror the
+    current ACTIVE card; re-issuing marks the old one LOST or REVOKED with a reason."""
+
+    driver_profile = models.ForeignKey(
+        DriverProfile, on_delete=models.PROTECT, related_name="cards"
+    )
+    card_no = models.CharField(max_length=30)
+    version = models.PositiveSmallIntegerField(default=1)
+    issued_on = models.DateField()
+    status = models.CharField(max_length=10, choices=CardStatus.choices, default=CardStatus.ACTIVE)
+    status_reason = models.CharField(max_length=300, blank=True)
+    file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["driver_profile"],
+                condition=Q(status="ACTIVE"),
+                name="person_one_active_card_per_driver",
+            ),
+            models.UniqueConstraint(
+                fields=["driver_profile", "version"], name="person_card_version_unique"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.card_no} #{self.version}"

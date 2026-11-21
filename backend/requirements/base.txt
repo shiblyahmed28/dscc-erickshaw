@@ -17,3 +17,4 @@ cryptography==50.0.2  # AES-256-GCM for NIDs (already pulled in by PyJWT[crypto]
 requests==2.34.2
 python-json-logger==4.2.0
 whitenoise==6.12.0
+weasyprint==70.0  # PDF rendering (core/pdf.py: driver card now; plates, Blue Book, certificates later)
