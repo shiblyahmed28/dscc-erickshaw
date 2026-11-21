@@ -64,6 +64,8 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 
 ## 3. Fee seed (`finance_fee_type`, Schedule II)
 
+**When each fee is invoiced (P4.1):** the application stage (`FORM` + `REG_2P/4P` by capacity) on one invoice when the application waits for payment (online) or is submitted (counter; the receipt number records it paid until P4.2); a `FITNESS` invoice when an inspection starts (not for a re-inspection of the same application) and, with `FITNESS_FEE_BEFORE_INSPECTION` on, the inspection cannot be completed until it is paid; `RENEW_*` per cycle; `TRANSFER` / `DUP_*` at submission when the fee is active (otherwise the flag `FEE_PENDING_DSCC` and no invoice). A fee that is not active is never billed. Re-inspection fees are not charged again: a DSCC decision is open.
+
 | Code | Amount (Tk) | When charged |
 | --- | --- | --- |
 | `FORM` | 100 | application form (DSCC notice, in effect from 2026-11-03) |
@@ -97,6 +99,7 @@ DRAFT | AWAITING_PAYMENT | SUBMITTED ──withdraw──► WITHDRAWN (not once
 `ACTIVE ⇄ SUSPENDED` (enforcement action / lifted) · `ACTIVE|SUSPENDED → CANCELLED` (owner request, enforcement, economic life end) · `ACTIVE → EXPIRED` (valid_until passed — with 12-year validity this coincides with life end). History row on every change.
 
 ### 4.3 Annual cycle
+**As built (P4.1):** cycle 1 is made at issuance; cycle n ≥ 2 is created one ahead as UPCOMING and opened `max(RENEWAL_REMINDER_DAYS)` (60) days before its `period_start` with a `RENEW_2P/4P` invoice due on `period_start + RENEWAL_GRACE_DAYS` (a `LATE_RENEWAL` line only when that fee is active and the cycle is opened late; never compounding). COMPLIANT needs the renewal invoice PAID **and** a countersigned certificate issued from 60 days before the cycle until its end that reaches `period_start` (the initial certificate cannot be reused); OVERDUE when today is after the due date plus grace; WAIVED by `cycle.waive` with a reason (its unpaid invoice is cancelled). Reminders: one `renewal.due` per configured day (a job that missed days sends the nearest one, once). No cycle starts after `economic_life_end`; at 12 years the nightly job cancels the registration (reason END_OF_LIFE: QR revoked, vehicle END_OF_LIFE, open cycles WAIVED) and warns owners 90 and 30 days ahead. Earlier text:
 `UPCOMING → OPEN` (60 days before anniversary; renewal invoice created) `→ COMPLIANT` (renewal paid AND valid fitness covering the period start) or `→ OVERDUE` (due date + grace passed). `WAIVED` by authorised officer with reason.
 
 ### 4.4 Invoice / payment

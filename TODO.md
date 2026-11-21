@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P4.1 — Invoices & annual cycles (Message 1 plan approved; next: Message 2 Build). Phase 3 complete (tag `phase-3`). P3.6 done on `master`. P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P4.2 — Payment channels (plan mode first). P4.1 done on `master`. Phase 3 complete (tag `phase-3`). P3.6 done on `master`. P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -160,9 +160,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 4 — Revenue
 
-### [ ] P4.1 Invoices & annual cycles
-- [ ] Invoice generation from fee table (application stage FORM+REG, fitness, renewal, transfer/duplicate); invoice PDF with amount in words; arrears; due dates
-- [ ] Annual cycle generator (beat), renewal invoices, OVERDUE marking, reminders (60/30/7 days); fitness expiry + economic-life jobs; `make simulate-days`
+### [x] P4.1 Invoices & annual cycles
+- [x] Invoice generation from fee table (application stage FORM+REG, fitness, renewal, transfer/duplicate); invoice PDF with amount in words; arrears; due dates
+- [x] Annual cycle generator (beat), renewal invoices, OVERDUE marking, reminders (60/30/7 days); fitness expiry + economic-life jobs; `make simulate-days`
 
 ### [ ] P4.2 Payment channels
 - [ ] `PaymentGateway` interface; Mock gateway (success/fail/timeout)
@@ -301,6 +301,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 | Sub-phase | Main changes | Commits / tag |
 | --- | --- | --- |
+| P4.1 Invoices & cycles | Invoices + PDF + words, application-stage invoice behind `FEE_PAID`, fitness fee gate on inspection completion, cycles 2–12 with reminders/OVERDUE/waive, fitness expiry + end-of-life jobs, `make simulate-days`, dues/invoice API, Dues & invoices page, cycle timeline, citizen Dues, notification data, E10 | see `git log` (Refs: P4.1) |
 | P3.6 Notifications | `apps/notify` (templates, rules, messages), data-driven subscriber, audiences, whitelisted contexts, restricted template engine, send/retry/resend, Gmail caps, mock SMS, API, bell + notifications page + Settings → Notifications, E9; Phase 3 complete | see `git log` (Refs: P3.6), tag `phase-3` |
 | P0.1–P0.5 Foundation | Monorepo, 11-service Docker stack, backend skeleton (health, error envelope, `iam.User`), Vite/React shell (3 themes, bn/en), Keycloak login (staff + passwordless citizen, TOTP, lockout), local quality gate `make ci` | tag `phase-0` |
 | P1.1 Core framework | Rules/calendar/numbering/files/audit, Audit-log page, `FileUpload`; ADR-014/015 | `6d79c81` `23f3bb6` `70981c3` |
@@ -314,6 +315,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, frontend 295, e2e profiles/fleet green; `shell.spec.ts` and occasionally `person.spec.ts` flake under load).
 
 ## B. Gaps (open, not fixed yet)
+- P4.1: money is recorded only by the mock and by counter receipt numbers (honour system until P4.2); no manual-invoice form in the UI (API only); re-inspections are not billed again (DSCC to decide); approvals inbox lists only the oldest tasks on page 1 (needs paging/search; e2e works around it); dues reach officers through vehicles, so an application invoice shows only once its vehicle exists; dues API lives at `/compliance/dues/` (not `/finance/dues/`); `LATE_RENEWAL`, `TRANSFER`, `DUP_*` fees still need DSCC amounts; **reviewer session for P4.1 recommended** (invoice totals, gate change, job idempotency).
 - P3.6: real Gmail delivery untested (human check); `.env` has `EMAIL_MODE=gmail`, so dev runs send real mail (use `EMAIL_MODE=mailpit` for tests/e2e); payment/renewal notifications arrive with P4; unread count is polled every 60 s (no websockets); SMS is a mock; no per-user notification preferences; templates cannot be deleted (switch off); **reviewer session for P3.6 recommended** (template engine restriction, audiences, rate guard).
 
 - Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
@@ -381,6 +383,14 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P4.1 (restart `worker` and `beat`; set `EMAIL_MODE=mailpit`):**
+- [ ] Counter: submit an application, then Dues & invoices → All invoices: one invoice ৳১০,১০০ (form + registration), PAID by the receipt number; open its PDF (Bangla and English words)
+- [ ] Citizen: finish an online application: the payment step shows ৳১০,১০০; "Pay (test mode)" submits it; the Dues tab is empty afterwards
+- [ ] Inspector: start an inspection: the fitness fee panel shows ৳১,০০০ and completing is refused until "Pay (test mode)"
+- [ ] Vehicle profile → Dues: arrears and the 12 cycle boxes (cycle 1 compliant, the rest later)
+- [ ] On a throwaway DB copy only: `make simulate-days DAYS=330` then look at cycle 2 (invoice ৳৫,০০০, reminder mails in Mailpit); `DAYS=400` makes it Overdue and the vehicle not eligible
+- [ ] Waive an overdue cycle as the tax officer (`cycle.waive`): its invoice is cancelled and the vehicle becomes eligible again if it has a valid fitness certificate
 
 **P3.6 (restart `worker` and `beat`; set `EMAIL_MODE=mailpit` for these checks unless you are testing Gmail):**
 - [ ] Submit an application for an owner with an email: Mailpit (http://localhost:8025) shows a Bangla "জমা হয়েছে" email with the DSCC header and footer; the reviewers' bell shows a new unread item; opening it goes to the application and clears it; "Mark all as read" clears the rest
@@ -537,3 +547,6 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-21 | P3.6 | 3 Verify | lint clean; notify backend 28 tests, frontend 392; E9 green; walkthrough on dev DB: bn email in Mailpit, disabled rule → 0 messages, SMTP down → FAILED after 5, resend one row, 32 templates scanned (no NID-like digits) |
 | 2026-11-21 | P3.6 | 4 Docs + commit | Docs (ARCHITECTURE §5b table, DATABASE, API, SECURITY §5b, RBAC, UI_GUIDE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits, tag `phase-3` |
 | 2026-11-21 | P4.1 | 1 Plan | Plan approved (invoices + lines from the fee table; application-stage invoice replaces the JSON form-fee gate; counter receipt no. records the invoice PAID until P4.2; fitness invoice blocks inspection completion, staff mock-pay; cycles 2–12 generator, status, reminders, fitness expiry, economic-life jobs with explicit `today` and `make simulate-days`; dues API/UI; notification templates as data); next: Message 2 Build on "go" |
+| 2026-11-21 | P4.1 | 2 Build | Built, uncommitted: `finance_invoice`/`_line` (+ backfill of paid dev applications), invoices service + amount in words + PDF, application-stage invoice replacing the JSON form-fee gate (counter receipt = PAID), request invoices, fitness invoice that blocks completion, annual cycles 2–12 (generator, status, reminders, waive), fitness expiry + end-of-life jobs, `simulate_days`, dues API (`/compliance/dues/`, not `/finance/dues/`), invoices API, citizen dues, notification data, Dues & invoices page, cycle timeline, fee panel, citizen Dues tab; e2e E10. Backend suite and full e2e re-run pending |
+| 2026-11-21 | P4.1 | 3 Verify | lint clean; frontend 405; e2e E5/E6/E8/E9/E10 green; 400-day simulation (rolled back) showed cycle 2 opening 2027-09-22 with ৳৫,০০০, reminders 60/30/7, OVERDUE 2027-11-22, not eligible; invoice PDF viewed; migrations reversible; E5 inbox pagination finding |
+| 2026-11-21 | P4.1 | 4 Docs + commit | Docs (DATABASE, BUSINESS_RULES, ARCHITECTURE, API, UI_GUIDE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits |

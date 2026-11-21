@@ -13,6 +13,23 @@ Entry template:
 ### Known gaps
 ```
 
+## [P4.1] — 2026-11-21 — Invoices, dues & annual renewal cycles
+### Added
+- `finance_invoice` / `_line`, invoice service (`create_invoice`, `cancel_invoice`, `mock_pay`, `record_counter_payment`, `apply_payment_amount` for P4.2), amount in words (Bangla/English, lakh/crore), bilingual invoice PDF with QR.
+- Application-stage invoice (`FORM` + `REG_2P/4P`) replacing the JSON form-fee check behind gate `FEE_PAID`; counter receipt number records it paid; transfer/duplicate request invoices; withdrawal cancels an unpaid invoice.
+- Fitness invoice at inspection start; `FITNESS_FEE_UNPAID` blocks completion while `FITNESS_FEE_BEFORE_INSPECTION` is on.
+- Annual cycles 2–12 (`compliance/cycles.py`): generator, COMPLIANT/OVERDUE status, reminders at 60/30/7 days, waive; fitness expiry and end-of-economic-life jobs (`compliance/jobs.py`, beat 01:00/01:30/02:30/02:45); `make simulate-days`.
+- API: invoices, dues (+summary, CSV), annual cycles (+waive), citizen invoices/dues; vehicle `dues` block and owner totals in the profiles; notification templates for `invoice.created`, `renewal.due`, `renewal.overdue`, `fitness.expired`, `registration.life_ending`.
+- UI: Dues & invoices page, 12-box cycle timeline, fee panel on the inspection page, citizen Dues tab; e2e E10.
+### Changed
+- Citizen payment covers form + registration fee (৳১০,১০০). Test helpers that complete inspections pay the fitness fee first. E5 finds its task through the inbox search.
+### Database (migrations: finance/0003_invoices, finance/0004_backfill_application_invoices, compliance/0004_invoice_links)
+- Invoice tables; `compliance_annual_cycle.invoice_id` becomes a FK (+ `reminders_sent`, `overdue_notified`, `waive_reason`); `compliance_inspection.invoice_id`.
+### Docs
+- DATABASE §8/§10, BUSINESS_RULES §3/§4.3, ARCHITECTURE §5/§5b, API, UI_GUIDE §13, TESTING (E10, time travel; later E-numbers shifted), README.
+### Known gaps
+- Money is only recorded by the mock and by counter receipt numbers (an honour system until P4.2); no manual-invoice form in the UI (API only); re-inspections are not billed again (DSCC to decide); the approvals inbox shows only the oldest tasks on page 1 (needs paging or search); dues are scoped through vehicles, so an application invoice appears to officers only once its vehicle exists.
+
 ## [P3.6] — 2026-11-21 — Notifications
 ### Added
 - `apps/notify`: bilingual templates and event rules (editable), data-driven subscriber for every catalogued event, audiences (applicant, owner, new owner, drivers, task assignees/claimant, escalation, `ZONE_ROLE:`, `USER:`, `PERMISSION:`), whitelisted contexts (no NID or mobile), restricted template engine with save-time validation, HTML+text email layout, in-app messages, mock SMS channel (to Mailpit), Celery send with backoff 1/5/15/60/240 min then FAILED, beat sweeper, resend without duplicates, Gmail per-minute/day caps with a 90% warning (`notify.daily_cap_near`).

@@ -146,6 +146,19 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/citizen/vehicles/` | GET | now includes `registration` (plate, status word, valid until, QR image, `has_blue_book`, `has_plate`); `/citizen/vehicles/{id}/blue-book/` and `/plate/` return a 5-minute link for the citizen's own vehicle (404 otherwise), audited | P3.4 |
 | `/fleet/registrations/{id}/suspend/` `/reinstate/` `/cancel/` | A | | P6.2 |
 
+### finance and dues (P4.1)
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/finance/invoices/` | R C | `page.revenue`, scoped to vehicles in the user's scope (scope ALL also sees manual invoices); filters `status`, `kind`, `registration`, `payer`, `overdue=1`, `search`; POST needs `invoice.create` (`{payer_person_id, registration_id?, lines:[{code,quantity}], due_date?, note}`, fees must be active) | P4.1 |
+| `/finance/invoices/{id}/cancel/` | POST | `invoice.cancel`, `{reason}`, only UNPAID | P4.1 |
+| `/finance/invoices/{id}/pdf/` | GET | `{url, expires_at}`, audited export | P4.1 |
+| `/finance/invoices/{id}/mock-pay/` | POST | `payment.record_counter`, or `inspection.record` for a fitness fee; 404 unless `PAYMENT_MODE=mock`; 422 `INVOICE_ALREADY_PAID` | P4.1 |
+| `/compliance/dues/` | GET | `page.revenue`; `tab=overdue|due_soon|all`, `zone`, `ward`, `capacity`, `search`, `due_in`; `export=csv` (audited); `dues/summary/` has the tiles. Lives under compliance (cycles are its data) rather than `/finance/dues/` | P4.1 |
+| `/compliance/annual-cycles/` | R, `{id}/waive/` | list needs `page.vehicles`; waive needs `cycle.waive` and `{reason}` | P4.1 |
+| `/citizen/invoices/`, `{id}/pdf/`, `{id}/mock-pay/`, `/citizen/dues/` | GET/POST | the citizen's own (payer) only, 404 otherwise; paying an application invoice also submits the application | P4.1 |
+
+The inspection representation now has `fee` (invoice id/no, status, total, `blocks_completion`); the citizen application `form_fee` shows the application invoice total and `invoice_id`.
+
 ### compliance
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |

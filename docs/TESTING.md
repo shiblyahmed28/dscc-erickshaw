@@ -35,9 +35,10 @@ Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend
 | E7 | Registration issued after approval: plate, Blue Book, signed QR, public verify, tamper (inside `e2e/approvals.spec.ts`) | P3.4 |
 | E8 | Cancellation rejected → rejection letter → counter appeal → rank rule (`e2e/appeals.spec.ts`); NID WARN/BLOCK, senior overturn and concurrency are covered by backend tests | P3.5 |
 | E9 | Submit an application with an owner email → Bangla email in Mailpit; the officer's bell shows the in-app notification and "mark all read" clears it (`e2e/notifications.spec.ts`; run with `EMAIL_MODE=mailpit`) | P3.6 |
-| E10 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
-| E10 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
-| E11 | Field scan: eligible / revoked / out of zone | P6.1 |
+| E10 | Counter application invoice ৳১০,১০০ paid by the receipt; fitness fee blocks the inspection until paid (test mode); Dues & invoices page (`e2e/billing.spec.ts`; renewal time travel is in the backend tests and `make simulate-days`) | P4.1 |
+| E11 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
+| E12 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
+| E13 | Field scan: eligible / revoked / out of zone | P6.1 |
 
 ## 4. Verification commands per sub-phase
 
@@ -72,3 +73,6 @@ Each sub-phase in `docs/WORKPLAN.md` has a **Done when** check. The agent perfor
 
 ### E2E users that need the Keycloak first-login screens
 `e2e/rbac.spec.ts` creates a user through the UI, so the new account really goes through Keycloak's required actions. The spec handles the screens in whichever order Keycloak shows them (authenticator enrolment and password change) and generates the TOTP code with `totp()` from the secret shown for manual entry. If those screens become flaky, create the user and clear its required actions with the Keycloak admin API (`helpers.ts`) instead. The test leaves a disabled Django user and a custom role in the dev database and deletes the Keycloak user.
+
+## Time travel (P4.1)
+Nightly jobs (`apps/compliance/jobs.py`) and cycle functions take an explicit `today`; tests pass any date (`period_of`, `ensure_cycles(today=…)`, `jobs.run_all(day)`) and countersign certificates under `time_machine.travel`. `make simulate-days DAYS=n` runs the same jobs day by day on the dev database and **writes to it** (dev only; refuses when `DEBUG` is off): to look without keeping, run it inside `transaction.atomic()` in a shell and roll back. Never run two pytest runs at once (shared test database).
