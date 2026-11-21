@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P2.4 — Profiles (360°) (Message 1 plan approved; next: Message 2 Build)
+**Current sub-phase:** P3.1 — Citizen portal: apply & track (P2.4 and Phase 2 done on `master`; tag `phase-2` after the human approves)
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -109,12 +109,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] `workflow_application`, `_document`, `_event` models; submit creates a SUBMITTED COUNTER application (one transaction, full rollback; SLA = 30 working days); read-only application detail, list, timeline, acknowledgement print view; wizard lookups for the operator role
 - Decisions: a draft is an Application in DRAFT (nothing created before submit); new persons' NIDs kept only encrypted until submit; duplicate chassis/motor is flagged and **no second vehicle is created**; NID count through a registered-counter list; creator always sees their own applications; acknowledgement is a browser print view (no PDF).
 
-### [ ] P2.4 Profiles (360°)
-- [ ] E-rickshaw profile (all fields in `docs/UI_GUIDE.md` §6)
-- [ ] Owner profile (vehicles list, 5-limit meter, garages, drivers, dues)
-- [ ] Driver profile (family status, licence, vehicles, history)
-- [ ] Timeline component (ownership, assignment, inspections, payments, scans, status)
-- [ ] Frozen profile payload contracts; global quick search; driver ID card issue + PDF (`core.pdf` with Bangla fonts)
+### [x] P2.4 Profiles (360°)
+- [x] E-rickshaw profile (all fields in `docs/UI_GUIDE.md` §6)
+- [x] Owner profile (vehicles list, 5-limit meter, garages, drivers, dues)
+- [x] Driver profile (family status, licence, vehicles, history)
+- [x] Timeline component (ownership, assignment, inspections, payments, scans, status)
+- [x] Frozen profile payload contracts; global quick search; driver ID card issue + PDF (`core.pdf` with Bangla fonts)
 
 ---
 
@@ -308,9 +308,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 | P2.2 Vehicles & garages | Manufacturers/models, vehicles (normalised unique chassis/motor, photos with history, DRAFT), ownership/garage/driver-assignment history with DB exclusion constraints, garages/charging points/parking areas with ward detection, vehicle and garage screens, fleet masters page | see STATUS.md |
 | P2.3 Assisted entry wizard | `workflow_application/_document/_event`, draft + step validation + flags + atomic submit services, drafts/applications API and operator wizard lookups, six-step counter wizard with autosave/resume, My drafts, application list/detail, acknowledgement print view | see STATUS.md |
 
-Test totals at the last green `make ci`: backend 673 tests (97.4% coverage), frontend 272 tests, e2e 25/26 (the one failure is the pre-existing `shell.spec.ts` flake).
+Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, frontend 295, e2e profiles/fleet green; `shell.spec.ts` and occasionally `person.spec.ts` flake under load).
 
 ## B. Gaps (open, not fixed yet)
+
+- P2.4: reviewer session pending; NID meter counts declared-elsewhere + open applications only (direct vehicles count from P3.4); no `files.can_access` rule for card PDFs; Bangla PDF text cannot be asserted by extraction (screenshot checked); `person.spec` flakes under full-suite load
 
 - P2.3: reviewer session pending; a duplicate chassis/motor submits without creating a vehicle (Phase 3 must offer link/return/reject); no sidebar quick action (the button is on the Applications page); the acknowledgement is a browser print view, not a PDF (P3.4); `INSURANCE_REQUIRED` and fitness documents are not enforced (optional documents); person NID copies attached to an application are not copied to the person's own documents; E3 runs as `admin` + a temporary `operator` role (the API tests prove operator-only access); abandoned drafts stay in the dev DB (withdrawn by hand).
 
@@ -341,6 +343,13 @@ Test totals at the last green `make ci`: backend 673 tests (97.4% coverage), fro
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P2.4 (http://localhost:8080/officer/):**
+- [ ] Open an e-rickshaw: badges, "Not registered", Registration/Fitness/Dues show "—" with P3.4/P3.3/P4, owner and driver links work, garage map pin.
+- [ ] Print the vehicle page (A4, no sidebar, printed-by line).
+- [ ] Driver page: issue a card, re-issue with a reason, open the PDF and read the Bangla.
+- [ ] One-zone officer on an owner with vehicles elsewhere: "+N অন্য অঞ্চলে", no rows from other zones.
+- [ ] Ctrl/⌘+K: search a Bangla name, a chassis, a driver number, a full NID; arrows + Enter.
 
 **P1.4 (do these in the browser at http://localhost:8080/officer/):**
 - [ ] Settings → Fees: change a fee from a future date, read the summary, confirm; today's price must stay; then delete the scheduled version.
@@ -386,6 +395,9 @@ Test totals at the last green `make ci`: backend 673 tests (97.4% coverage), fro
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P2.4 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push (hashes in STATUS); next: Message 5 final report; `phase-2` tag after approval |
+| 2026-11-21 | P2.4 | 3 Verify | lint/types clean; migration reverse OK; scratch-DB Done-when checks OK; e2e profiles+fleet green alone; full e2e run: person/shell flaky under load. Uncommitted; next: Message 4 |
+| 2026-11-21 | P2.4 | 2 Build | Built blocks A–D (PDF engine + driver card, timeline + search, profile endpoints, frontend, e2e spec written, not yet run). Backend 700 tests, frontend 295. Uncommitted; next: Message 3 Verify on "go" |
 | 2026-11-21 | P2.4 | 1 Plan | Plan approved (card history table chosen; 7 decisions listed in the plan); next: Message 2 Build on "go" |
 | 2026-11-21 | P2.3 | 5 Final report | Reported; waiting for "start P2.4" (plan only) |
 | 2026-11-21 | P2.3 | 4 Docs + commit | Docs, tracking, `make ci` green, committed and pushed; next: Message 5 final report, then start P2.4 (plan only) |

@@ -236,6 +236,9 @@ Indexes: trigram GIN on `name_bn`, `name_en` (`person_name_bn_trgm`, `person_nam
 ### person_driver_profile
 `person_id UNIQUE`, `driver_no UNIQUE` (`DSCC-DRV-2026-000001`, generated on create), `blood_group`, `brta_licence_no NULL`, `brta_licence_expiry NULL`, `training_status` (NONE/ENROLLED/COMPLETED), `card_no NULL UNIQUE`, `card_issued_on NULL`, `card_status` (NOT_ISSUED/ACTIVE/LOST/REVOKED).
 
+### person_driver_card
+History of issued driver ID cards (P2.4). `driver_profile_id`, `card_no` (= the driver number), `version` (UNIQUE with driver_profile), `issued_on`, `status` (ACTIVE/LOST/REVOKED), `status_reason`, `file_id NULL` (the PDF, `core_file` purpose GENERATED_PDF). Partial UNIQUE (`driver_profile_id`) WHERE `status = 'ACTIVE'`: one active card per driver. `person_driver_profile.card_*` mirror the current card. Never deleted.
+
 ### person_person_document
 `person_id`, `doc_type` (NID_COPY/PHOTO/TRAINING_CERT/MEDICAL/OTHER), `file_id`, `status` (PENDING/VERIFIED/REJECTED), `verified_by_id`, `verified_at`, `remarks`.
 

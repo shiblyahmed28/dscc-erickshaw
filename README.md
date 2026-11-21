@@ -188,6 +188,10 @@ Never commit `.env`. Secrets in production come from the server's secret store.
 
 Every regulated value (fees, limits, durations) lives in the `core_regulatory_rule` and `finance_fee_type` tables with its Gazette reference, never in code.
 
+## Third-party fonts
+
+PDFs embed Noto Sans Bengali (Regular, Bold) from `backend/static/fonts/`, licensed under the SIL Open Font License 1.1 (text in `backend/static/fonts/NOTO-LICENCE.txt`). New runtime dependency: `weasyprint` (PDF rendering); `pypdf` is for tests only.
+
 ## Licence
 
 Proprietary demo for DSCC evaluation. Set the copyright holder and licence terms before any handover.

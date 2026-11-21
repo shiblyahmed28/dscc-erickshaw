@@ -96,7 +96,11 @@ Home (my e-rickshaws, dues, alerts) · New application · My applications (track
 
 **Driver profile:** driver no.; ID card status; identity; age; blood group; family status; addresses; education; BRTA licence (optional); training; current vehicles & shifts; history; offences; owner link.
 
+**Built in P2.4:** `/vehicles/:id`, `/owners/:id`, `/drivers/:id` follow the lists above. Parts owned by later phases (registration, fitness, dues) show "—" with the phase that fills them. Out-of-scope vehicles appear only as "+N in other zones". The 5-limit meter is neutral below the limit, amber at it, red above it, always with text. Badges: Owner-driver, Owns a garage, Garage owner = vehicle owner. Print: A4, no sidebar or top bar, "printed by … on …" line.
+
 ## 7. Components (shared)
+
+**P2.4:** `Timeline` (`shared/components`, icon per kind, bn/en times, "load more"), `GlobalSearch` (top bar, Ctrl/⌘+K, grouped results, arrow keys + Enter; a full NID goes in a POST body only; labelled "সর্বত্র অনুসন্ধান" so it never clashes with list search buttons).
 
 `KpiTile` (value, label, delta, onClick → drill-down drawer) · `ZoneSwatch` · `PlateBadge` (bn/en, zone colour) · `StatusChip` (maps enum → colour + label) · `DataTable` (TanStack; server pagination, column chooser, export) · `Timeline` · `FileUpload` (drag-drop, type/size check, progress) · `MaskedNid` (reveal button if permitted) · `Can` · `EmptyState` · `ConfirmDialog` (typed reason for reject/cancel) · `Drawer` · `EChart` presets (bar, line, stacked by zone) · `BaseMap` + layers.
 

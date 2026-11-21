@@ -111,7 +111,7 @@ Same pattern for `SmsSender.send(to, text, lang)`, `NidVerifier.verify(nid, dob,
 ## 7. Files & documents
 
 - Uploads go to MinIO bucket `dscc-er` under `<app>/<yyyy>/<mm>/<uuid>.<ext>`; private; served through short-lived presigned URLs created by the API after a permission check.
-- Generated PDFs (plate, Blue Book, fitness certificate, receipt, rejection letter) rendered by WeasyPrint from `backend/templates/pdf/` with embedded Bangla fonts; stored as `core_file` rows.
+- Generated PDFs (plate, Blue Book, fitness certificate, receipt, rejection letter) rendered by WeasyPrint from `backend/templates/pdf/` with embedded Bangla fonts; stored as `core_file` rows. Implemented in `apps/core/pdf.py` (`render(template, context, …) -> core_file`; fonts Noto Sans Bengali in `backend/static/fonts/`). Timelines are assembled by `apps/core/timeline.py` from sources the apps register (core never imports upward); the vehicle profile gets its applications the same way.
 
 ## 8. Internationalisation
 

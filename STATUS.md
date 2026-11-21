@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 2 — Registry (3 / 4 done) |
-| Last completed sub-phase | P2.3 — Assisted entry wizard (2026-11-21) |
+| Current phase | Phase 2 — Registry (4 / 4 done) |
+| Last completed sub-phase | P2.4 — Profiles 360° (2026-11-21) — Phase 2 complete |
 | In progress | — |
-| **Next sub-phase** | P2.4 — Profiles 360° (`docs/prompts/P2.4-profiles.md`) |
-| Progress | 12 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 3 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
-| Git | branch `master` (only branch) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
+| **Next sub-phase** | P3.1 — Citizen portal: apply & track (tag `phase-2` first, after the human approves) |
+| Progress | 13 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| Git | branch `master` (only branch) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 673 tests at 97.4% (≥ 80% gate), frontend 272 tests with `src/shared` ≥ 60%, build; e2e 25/26, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. P2.4 — Profiles 360° (e-rickshaw, owner and driver profile pages, 5-limit meter, timeline, global quick search, driver ID card); plan mode first
+1. Human: approve Phase 2 → tag `phase-2`; then P3.1 Citizen portal (plan mode first)
 2. Human: reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3; back up `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` from `.env`
 3. Human: DSCC decisions (four pending fees, refund/grace rules, moveable holidays, real BUET-approved models and garage registry)
 
@@ -31,6 +31,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| P2.4 | Profiles (360°) | 2026-11-21 | see `git log` (Refs: P2.4) | self-checked: lint clean, backend 700+ / frontend 295 tests, migration reversible, Done-when shown on scratch DB, e2e profiles+fleet green (`shell`/`person` flake under load); reviewer session pending | WeasyPrint PDFs with embedded Bangla font, driver card history, timeline registry, `/search/`, frozen profile payloads, three profile pages, GlobalSearch |
 | P2.3 | Assisted entry wizard | 2026-11-21 | `f3196a4` `77507c8` `56d630b` | self-checked: `make ci` green, 673+272 tests, e2e 25/26 (incl. E3 `applications.spec.ts`; `shell.spec.ts` flake pre-exists), migration reversible, Done-when 1–6 shown; reviewer session pending | Application/document/event models, draft + step validation + flags + atomic submit (SLA 30 working days), counter wizard with autosave/resume, My drafts, application list/detail, wizard lookups for the operator role; duplicate chassis flagged without a second vehicle |
 | P2.2 | Vehicles & garages | 2026-11-20 | `4e5c769` `5fad7cc` `5a1acae` | self-checked: `make ci` green, 628+248 tests, e2e 25/25 (incl. `fleet.spec.ts`), migrations reversible, Done-when 1–6 + DB-level refusals shown; reviewer session pending | Manufacturers/models, vehicles with normalised unique chassis/motor and photo history, ownership/garage/assignment periods with exclusion constraints, garages/charging/parking on the map with ward detection; all seeded masters are SAMPLE |
 | P2.1 | Person registry | 2026-11-20 | `94ddf81` `57ce36c` `2c68810` | self-checked: `make ci` green, 568+227 tests, e2e 23/24 (incl. `person.spec.ts`; `shell.spec.ts` flake pre-exists), migrations reversible, Done-when 1–7 shown; **reviewer session mandatory (PII), pending** | NID AES-256-GCM + HMAC + last4, owner/driver profiles with numbers, POST lookup, audited reveal, verify modes, Owners/Drivers/person UI; ADR-007 updated |
@@ -50,7 +51,7 @@
 | --- | --- | --- |
 | 0 Foundation | done (5/5) | `phase-0` |
 | 1 Core & masters | done (4/4) | `phase-1` |
-| 2 Registry | in progress (3/4) | — |
+| 2 Registry | done (4/4), tag `phase-2` pending approval | — |
 | 3 Applications & approval | not started | — |
 | 4 Revenue | not started | — |
 | 5 Insight (M1 demo) | not started | — |
@@ -111,6 +112,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-21 | P2.4 | Planned, built (PDF engine, card history, timeline, search, profiles, UI), verified on a scratch DB; fixed search-button name clash, NID cache-key and digit bugs; docs, committed |
 | 2026-11-21 | P2.3 | Planned (plan mode), asked the user about duplicate vehicles, built models/steps/services/API/wizard UI/e2e E3; verified Done-when on a scratch DB, `make ci` + e2e green; fixed save-on-blur, shift and submit-race bugs; docs/tracking, committed |
 | 2026-11-20 | P2.2 | Planned (plan mode), built models/constraints/services/API/UI/e2e; verified Done-when on a scratch DB, `make ci` + e2e green; fixed Bangla duplicate message and ward-override rule; docs/tracking, committed |
 | 2026-11-20 | P2.1 | Planned (plan mode), built crypto/models/services/API/UI/e2e; found empty dev PII keys via e2e; verified Done-when on a scratch DB, `make ci` green; docs/ADR-007/tracking, committed |

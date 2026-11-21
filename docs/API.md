@@ -102,10 +102,14 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/person/persons/{id}/documents/{doc_id}/verify/` | POST | `{status: VERIFIED\|REJECTED, remarks}` (`person.verify_nid`) | P2.1 |
 | `/person/persons/{id}/training/` | GET POST | training records (`person.edit` to add; completing one marks the driver's training COMPLETED) | P2.1 |
 | `/person/owners/` | GET | persons with an owner profile (`page.owners`) | P2.1 |
-| `/person/owners/{id}/summary/` | GET | vehicles, limit meter, dues | P2.4 |
+| `/person/owners/{id}/summary/` | GET | `page.owners`. `{person, over_limit_flag, nid_meter{count,limit,mode,level OK\|AT_LIMIT\|OVER}, vehicles[] (in scope), hidden_vehicle_count, garages[], drivers[], is_driver, applications[], totals:null (P4)}`; vehicles in other zones are only counted. Mounted under `/person/` but implemented in `fleet` (needs vehicles) | P2.4 |
 | `/person/drivers/` | GET | persons with a driver profile, incl. blood group, training, card status (`page.drivers`) | P2.1 |
 | `/person/drivers/{person_id}/` | PATCH | driver profile fields `blood_group, brta_licence_no, brta_licence_expiry, training_status` (`person.edit`) | P2.1 |
-| `/person/drivers/{id}/issue-card/` | A | | P2.4 |
+| `/person/drivers/{id}/summary/` | GET | `page.drivers`. `{person, driver_no, blood_group, licence{…,expired}, training_status, trainings[], card{card_no,status,issued_on,history[],can_reissue}, vehicles[] (in scope, with shift and driver_is_owner), hidden_vehicle_count, is_owner, applications[]}` | P2.4 |
+| `/person/drivers/{id}/issue-card/` | POST | `{reason?, previous_status?: LOST\|REVOKED}` (`driver.issue_card`) → 201 `{id, card_no, version, issued_on, status, status_reason}`; a re-issue needs `reason` (422 `REASON_REQUIRED`) and keeps the old card as history; 422 `DRIVER_PROFILE_REQUIRED`, `PERSON_TOO_YOUNG_DRIVER`. Audited `ISSUE` | P2.4 |
+| `/person/drivers/{id}/card-pdf/` | GET | `page.drivers`; `?version=` for an older card. `{url, expires_at, card_no, version, status}` (5-minute link); 404 `CARD_NOT_FOUND` | P2.4 |
+| `/person/persons/{id}/timeline/` | GET | `?before=<iso>&limit=1-50`. `{items[{at, kind, title_bn, title_en, actor{id,name_bn,name_en}\|null, link}], next_before}`, newest first; vehicle-related items only for vehicles in the caller's scope; 422 `TIMELINE_CURSOR_INVALID` | P2.4 |
+| `/search/` | GET POST | `GET ?q=` (min 3 characters, 422 `SEARCH_TOO_SHORT`) and `POST {q}` for a full NID (10/13/17 digits, exact hash lookup; GET refuses it with `SEARCH_NID_USE_POST`). `{persons[], vehicles[], applications[]}`, max 5 each, each group scoped and gated by its page permission, NID masked | P2.4 |
 
 ### fleet
 | Endpoint | Methods | Notes | Phase |
@@ -117,7 +121,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/vehicles/{id}/` | GET PATCH | detail (owner masked, current garage with `owner_is_vehicle_owner`, current drivers per shift, current photos); update (chassis/motor only while DRAFT and with `reason`: 422 `VEHICLE_EDIT_LOCKED`, `REASON_REQUIRED`) | P2.2 |
 | `/fleet/vehicles/check-duplicates/` | GET | `?chassis_no=&motor_no=&exclude=` → `{duplicates:[{field, vehicle_id, status, owner_name_bn/en, owner_nid_masked}]}` (any status; never a full NID) | P2.2 |
 | `/fleet/vehicles/{id}/photos/` | GET POST | all photos incl. history; set the current photo `{view: FRONT\|BACK\|LEFT\|RIGHT\|CHASSIS_NO\|MOTOR_NO, file_id}` for a `VEHICLE_PHOTO` file (the old one stays, `is_current=false`) | P2.2 |
-| `/fleet/vehicles/{id}/profile/` | GET | 360° payload | P2.4 |
+| `/fleet/vehicles/{id}/profile/` | GET | 360° payload (frozen keys): `{vehicle, registration:null (P3.4), fitness:null (P3.3), dues:null (P4), owner, garage{…, owner_is_vehicle_owner, location{lon,lat}}, drivers[per shift, driver_is_owner], photos[], applications[], eligibility{status:"NOT_REGISTERED", reasons:[]}}`; 404 outside the caller's scope; mobile masked unless `person.view_mobile`; the NID is never unmasked here | P2.4 |
+| `/fleet/vehicles/{id}/timeline/` | GET | as the person timeline; ownership, garage, driver, photo, application events | P2.4 |
 | `/fleet/vehicles/{id}/assign-driver/`, `/end-assignment/` | POST | `{driver_person, shift: DAY\|NIGHT\|FULL, start?}` → 422 `ASSIGNMENT_VEHICLE_SHIFT_TAKEN`, `ASSIGNMENT_DRIVER_SHIFT_TAKEN`, `ASSIGNMENT_FULL_CONFLICT_VEHICLE`, `ASSIGNMENT_FULL_CONFLICT_DRIVER`, `DRIVER_PROFILE_REQUIRED`, `PERSON_TOO_YOUNG_DRIVER`; end `{assignment, reason}` (404 `ASSIGNMENT_NOT_FOUND`, 422 `ASSIGNMENT_NOT_ACTIVE`) | P2.2 |
 | `/fleet/vehicles/{id}/assign-garage/` | POST | `{garage, primary=true, start?}`; a new primary closes the old one; 422 `GARAGE_NOT_USABLE` (closed/suspended), `GARAGE_NOT_FOUND`, `VEHICLE_CLOSED` | P2.2 |
 | `/fleet/registrations/` | R | `?op_zone=&status=&eligible=` | P3.4 |

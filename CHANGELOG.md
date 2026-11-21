@@ -13,6 +13,25 @@ Entry template:
 ### Known gaps
 ```
 
+## [P2.4] — 2026-11-21 — Profiles (360°), timeline, global search, driver ID card
+### Added
+- `core/pdf.py` (WeasyPrint, embedded Noto Sans Bengali) and `core.files.store_generated`; `templates/pdf/driver_card.html` (CR80 85.6×54 mm, bilingual).
+- `person_driver_card` history; `person.services.issue_driver_card` (re-issue needs a reason, old card kept LOST/REVOKED, audit ISSUE); `POST …/issue-card/`, `GET …/card-pdf/`.
+- `core/timeline.py` registry with fleet, person and workflow sources; `GET /fleet/vehicles/{id}/timeline/`, `/person/persons/{id}/timeline/`.
+- `GET|POST /api/v1/search/` (persons, vehicles, applications; NID by hash through POST only).
+- Frozen profile payloads: `GET /fleet/vehicles/{id}/profile/`, `/person/owners/{id}/summary/`, `/person/drivers/{id}/summary/` (zone-scoped, hidden counts, NID meter levels).
+- Frontend: Vehicle/Owner/Driver profile pages, `Timeline`, `GlobalSearch`, print styles, `profiles` namespace (bn/en); e2e `profiles.spec.ts`.
+### Changed
+- `/vehicles/:id` is now the profile page (old detail page removed); Owners/Drivers list rows open the new profiles; `fleet.spec.ts` and the owners list test follow.
+- WeasyPrint/fontTools loggers set to WARNING.
+### Database (migrations: person/0002_driver_card)
+### Docs
+- API, DATABASE, ARCHITECTURE §7, UI_GUIDE §6–7, README (font licence).
+### Known gaps
+- The NID meter counts declared registrations elsewhere plus open applications only; directly created vehicles count from P3.4.
+- No `files.can_access` rule for card PDFs (the endpoint is permission-checked and presigns directly).
+- Full-suite e2e flakes under load: `shell.spec.ts` (pre-existing) and occasionally `person.spec.ts` (passes alone).
+
 ## [P2.3] — 2026-11-21 — Assisted entry wizard (counter application)
 ### Added
 - `apps/workflow`: `Application`, `ApplicationDocument`, `ApplicationEvent` (append-only); enums for type, state, channel, flags, documents, events; `required_documents.py`.
