@@ -258,7 +258,12 @@ All need `page.dashboard` and are scoped to the caller (zone officer: their zone
 | `/reports/kpis/` | GET | `?op_zone=&ward=&period=` | P5.1 |
 | `/reports/questions/` | GET | Q1–Q13 answers | P5.1 |
 | `/reports/drilldown/{kpi}/` | GET | filtered list | P5.2 |
-| `/reports/map-summary/` | GET | per-zone badges | P5.3 |
+| `/reports/map-summary/` | GET | per-zone badges (`label_point`), per-ward counts, `windows` (observed hours, active days) | P5.1/P5.3 |
+| `/reports/map/heat/` | GET | `?window=observed\|24h\|active&bbox=&zoom=` → `{cells: [[lat, lon, weight 0..1]]}` grid cells | P5.3 |
+| `/reports/map/scans/` | GET | `?window=&bbox=` newest 500 scan points (plate, result, out_of_zone, age); no person data | P5.3 |
+| `/reports/map/locate/` | GET | `?plate=` (bn or en) → zone + primary garage point; 404 outside scope | P5.3 |
+| `/geo/garages/{id}/vehicles/` | GET | vehicles of a garage within the caller's scope (`page.garages` or `page.map`) | P5.3 |
+| `/geo/{op-zones,wards,routes,restricted-roads,slow-areas,garages,…}/geojson/` | GET | optional `?bbox=minLon,minLat,maxLon,maxLat&zoom=` limits and simplifies (cached per scope) | P5.3 |
 | `/reports/catalogue/`, `/reports/run/`, `/reports/saved/`, `/reports/schedules/` | | exports | P5.4 |
 | `/notify/templates/`, `/notify/event-rules/`, `/notify/messages/` | R C U | | P3.6 |
 | `/assistant/ask/` | POST | | P8.2 |

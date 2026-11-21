@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P5.3 — Map view (Message 1 plan approved; next: Message 2 Build). P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P5.4 — Reports (next; plan mode first). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -186,9 +186,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] KPI tiles with drill-down lists; zone cards; revenue, channel, pipeline charts; inbox; alerts
 - [x] Filters in URL (zone, ward, period, capacity); zone dashboards; activity feed; ECharts wrapper
 
-### [ ] P5.3 Map view
-- [ ] Leaflet + OSM; layers: zones, wards, garages, charging, parking, routes, restricted roads, slow areas
-- [ ] Per-zone badges (registered / eligible / operating now); heat + recent scans layers; garage clusters; plate search; click-through
+### [x] P5.3 Map view
+- [x] Leaflet + OSM; layers: zones, wards, garages, charging, parking, routes, restricted roads, slow areas
+- [x] Per-zone badges (registered / eligible / operating now); heat + recent scans layers; garage clusters; plate search; click-through
 
 ### [ ] P5.4 Reports
 - [ ] Report registry + catalogue; async PDF (Bangla) / XLSX / CSV exports with expiry; saved (shared to roles) & scheduled reports (email link)
@@ -579,3 +579,5 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-22 | P5.2 | 3 Verify | frontend 423, backend 1045 (2 midnight-rollover flakes pass alone; 1 real UTC-vs-Dhaka bug in `record_scan` fixed); tile numbers = Q endpoint for 3 filter sets; e2e E12, approvals, fitness, billing green; shell e2e updated (placeholder numbers gone); screenshots 3 themes × 2 languages × 2 widths taken, 4 inspected |
 | 2026-11-22 | P5.2 | 4 Docs + commit | Docs (API, UI_GUIDE §8, TESTING, CHANGELOG), TODO/STATUS, `make ci`, commits |
 | 2026-11-22 | P5.3 | 1 Plan | Plan approved: `leaflet.markercluster` + `leaflet.heat` only (small hooks, no wrappers); server-side bbox/zoom simplification and caching; new `/reports/map/{heat,scans,locate}/`, `/geo/garages/{id}/vehicles/`, `label_point` in the map summary; badges equal dashboard numbers; dashboard map card gets click-to-filter; e2e is part of E12; benchmark small (2,000 vehicles / 300 garages / 20,000 scans) in a scratch DB after a disk check; next: Message 2 Build on "go" |
+| 2026-11-22 | P5.3 | 3-4 Verify, docs | Full backend + vitest green, e2e map spec; screenshots fixed popup width and badge overflow; benchmark skipped by the human; docs, `make ci`, commits |
+| 2026-11-22 | P5.3 | 2 Build | Backend: bbox/zoom/simplify/cache on layer GeoJSON, `reports/map.py` (heat, scans, locate), garage vehicles, `label_point`, `windows` and ward `observed` in map summary, `map_benchmark` command (not yet run), 12 backend tests. Frontend: `features/map` (page, 8 layers, control, legend, search, garage drawer), `map` locale, route/menu, dashboard card click-to-filter, vitest (32 pass), e2e `map.spec.ts` passes. Next: Message 3 Verify |

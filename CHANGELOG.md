@@ -13,6 +13,18 @@ Entry template:
 ### Known gaps
 ```
 
+## [P5.3] — 2026-11-22 — Map view
+### Added
+- `/map`: zones with live badges (registered · eligible · operating now), wards shaded by a metric, garage clusters with a scoped vehicles drawer, charging/parking points, routes, restricted roads, slow areas, heat and recent-scan layers, plate search (bn/en), legend, layer choices kept in the browser, GPS toggle disabled until P9.
+- API: `/reports/map/{heat,scans,locate}/`, `/geo/garages/{id}/vehicles/`, `bbox`/`zoom` (simplify + cache) on layer GeoJSON, `label_point`/`windows`/ward `observed` in the map summary.
+- `map_benchmark` command (not run; skipped by the human).
+### Changed
+- The dashboard map card shows the same badges and a click filters the dashboard by that zone.
+### Docs
+- API, UI_GUIDE (§8), TESTING (E12), DECISIONS (ADR-012), README.
+### Known gaps
+- Heat and scans look sparse on dev data; production needs its own tile server; garage cluster layer is checked by hand (mocked in vitest).
+
 ## [P4.1] fix — 2026-11-22
 ### Fixed
 - A counter application whose receipt was uploaded as a scan without typing the receipt number failed at submit with "This invoice cannot be paid now." (the wizard accepts either, the new invoice payment required the number). The payment is now recorded with the number, or `SCAN-<file id>` when only the scan exists; with neither, the clear message "Enter the counter receipt number." is shown. Test added.
