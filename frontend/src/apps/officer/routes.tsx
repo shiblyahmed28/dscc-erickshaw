@@ -26,6 +26,8 @@ const PersonDetailPage = lazy(() => import('@/features/person/pages/PersonDetail
 const PersonEditPage = lazy(() => import('@/features/person/pages/PersonEditPage'))
 const VehiclesPage = lazy(() => import('@/features/vehicles/pages/VehiclesPage'))
 const VehicleCreatePage = lazy(() => import('@/features/vehicles/pages/VehicleCreatePage'))
+const FitnessPage = lazy(() => import('@/features/fitness/pages/FitnessPage'))
+const InspectionPage = lazy(() => import('@/features/fitness/pages/InspectionPage'))
 const InboxPage = lazy(() => import('@/features/approvals/pages/InboxPage'))
 const TaskReviewPage = lazy(() => import('@/features/approvals/pages/TaskReviewPage'))
 const PolicyEditorPage = lazy(() => import('@/features/approvals/pages/PolicyEditorPage'))
@@ -104,6 +106,13 @@ export const routes: RouteObject[] = [
       guarded('settings/calendar', 'page.settings', <CalendarPage />, 'settings:calendar.title'),
       guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
+      guarded('fitness', 'page.fitness', <FitnessPage />, 'nav:item.fitness'),
+      guarded(
+        'fitness/inspections/:id',
+        'page.fitness',
+        <InspectionPage />,
+        'fitness:inspection.title',
+      ),
       guarded('approvals', 'page.approvals', <InboxPage />, 'nav:item.approvals'),
       guarded('approvals/:id', 'page.approvals', <TaskReviewPage />, 'nav:item.approvals'),
       guarded('settings/policies', 'page.settings', <PolicyEditorPage />, 'approvals:policy.title'),

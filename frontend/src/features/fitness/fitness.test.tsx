@@ -1,0 +1,368 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '@/test/utils'
+import type { ApprovalTaskDetail } from '@/features/approvals/types'
+import { FitnessPanel } from './components/FitnessPanel'
+import { InspectionOutcome } from './components/InspectionOutcome'
+import { VehicleFitness } from './components/VehicleFitness'
+import { itemState, previewResult } from './lib/evaluate'
+import InspectionPage from './pages/InspectionPage'
+import type { Certificate, FitnessSummary, Inspection, InspectionItem } from './types'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+function as(perms: string[]) {
+  mocks.me = {
+    data: { permissions: perms, scopes: {}, all_scope_codes: perms, is_super_admin: false },
+    isError: false,
+  }
+}
+
+const item = (over: Partial<InspectionItem>): InspectionItem => ({
+  code: 'BRAKES',
+  name_bn: 'ব্রেক ব্যবস্থা',
+  name_en: 'Brake system',
+  criteria_bn: 'ব্রেক ঠিক আছে',
+  criteria_en: 'Brakes work',
+  is_mandatory: true,
+  sort_order: 1,
+  measure_unit: '',
+  limit_rule: '',
+  limit: null,
+  passed: null,
+  measured_value: null,
+  limit_value: null,
+  remarks: '',
+  photo_file_id: null,
+  ...over,
+})
+const BRAKES = item({})
+const HORN = item({
+  code: 'HORN',
+  name_bn: 'হর্ন',
+  name_en: 'Horn',
+  measure_unit: 'dB',
+  limit_rule: 'HORN_MAX_DB',
+  limit: 40,
+  sort_order: 2,
+})
+const TYRES = item({ code: 'TYRES', name_bn: 'টায়ার', name_en: 'Tyres', is_mandatory: false })
+
+const cert = (over: Partial<Certificate> = {}): Certificate => ({
+  id: 'c1',
+  cert_no: 'FIT-2026-000001',
+  status: 'PENDING_COUNTERSIGN',
+  vehicle_id: 'v1',
+  chassis_no: 'CH1',
+  inspection_id: 'i1',
+  inspection_no: 'INS-2026-000001',
+  application_id: 'a1',
+  issued_on: null,
+  valid_until: null,
+  countersigned_at: null,
+  countersigned_by_name: null,
+  refusal_reason: '',
+  revoke_reason: '',
+  fee_status: 'PENDING',
+  created_at: '2026-11-21T10:00:00+06:00',
+  ...over,
+})
+
+const inspection = (over: Partial<Inspection> = {}): Inspection => ({
+  id: 'i1',
+  inspection_no: 'INS-2026-000001',
+  kind: 'INITIAL',
+  vehicle_id: 'v1',
+  chassis_no: 'CH1',
+  zone_code: 'Z9',
+  application_id: 'a1',
+  checklist_version: 'v1',
+  inspector_name: { bn: 'পরিদর্শক', en: 'Inspector' },
+  inspected_at: '2026-11-21T10:00:00+06:00',
+  completed_at: null,
+  result: '',
+  defects_summary: '',
+  needs_reinspection: false,
+  has_defect_notice: false,
+  certificate: null,
+  items: [BRAKES, HORN, TYRES],
+  ...over,
+})
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+  as(['page.fitness', 'inspection.record'])
+})
+
+describe('live preview logic (mirrors the server)', () => {
+  it('a measured item fails above its limit whatever was ticked, and passes at the limit', () => {
+    expect(itemState(HORN, { passed: true, measured: 45 })).toBe('fail')
+    expect(itemState(HORN, { passed: true, measured: 40 })).toBe('pass')
+    expect(itemState(HORN, { passed: null, measured: 38 })).toBe('open')
+    expect(itemState(BRAKES, { passed: false, measured: null })).toBe('fail')
+  })
+
+  it('PASS needs every mandatory item answered and passing; optional items may stay blank', () => {
+    const items = [BRAKES, HORN, TYRES]
+    const ok = { BRAKES: { passed: true, measured: null }, HORN: { passed: true, measured: 38 } }
+    expect(previewResult(items, ok).result).toBe('PASS')
+    expect(previewResult(items, { ...ok, HORN: { passed: true, measured: null } })).toMatchObject({
+      result: 'INCOMPLETE',
+      missing: ['HORN'],
+    })
+    expect(previewResult(items, { ...ok, HORN: { passed: true, measured: 45 } })).toMatchObject({
+      result: 'FAIL',
+      failed: ['HORN'],
+    })
+    expect(previewResult(items, {}).result).toBe('INCOMPLETE')
+  })
+})
+
+function openForm(data: Inspection) {
+  mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+    if (url === '/compliance/inspections/i1/' && !init?.method) return Promise.resolve(data)
+    if (init?.method === 'PUT') return Promise.resolve(data)
+    if (url.endsWith('/complete/'))
+      return Promise.resolve(inspection({ completed_at: 'x', result: 'PASS' }))
+    return Promise.resolve([])
+  })
+  return renderWithProviders(
+    <Routes>
+      <Route path="/fitness/inspections/:id" element={<InspectionPage />} />
+    </Routes>,
+    { route: '/fitness/inspections/i1' },
+  )
+}
+
+describe('Inspection form', () => {
+  it('shows each item with the limit in force and a live result that follows the entries', async () => {
+    const user = userEvent.setup()
+    openForm(inspection())
+    const horn = await screen.findByTestId('item-HORN')
+    expect(horn).toHaveTextContent('সীমা: সর্বোচ্চ ৪০ dB')
+    expect(screen.getByText(/আরও ২টি বাধ্যতামূলক আইটেমের উত্তর বাকি/)).toBeInTheDocument()
+    const complete = screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })
+    expect(complete).toBeDisabled()
+
+    await user.click(
+      within(screen.getByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    await user.click(within(horn).getByRole('button', { name: 'উত্তীর্ণ' }))
+    await user.type(within(horn).getByRole('textbox', { name: /পরিমাপকৃত মান/ }), '45')
+    expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument() // 45 dB > 40 dB: fails although ticked
+    expect(horn).toHaveTextContent('অনুত্তীর্ণ')
+
+    const box = within(horn).getByRole('textbox', { name: /পরিমাপকৃত মান/ })
+    await user.clear(box)
+    await user.type(box, '38')
+    expect(screen.getByText('উত্তীর্ণ হবে')).toBeInTheDocument()
+    expect(complete).toBeEnabled()
+  })
+
+  it('completing saves every entry first and then completes', async () => {
+    const user = userEvent.setup()
+    openForm(inspection({ items: [BRAKES] }))
+    await user.click(
+      within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch.mock.calls.some((c) => String(c[0]).endsWith('/complete/'))).toBe(true),
+    )
+    const put = mocks.apiFetch.mock.calls.find((c) => c[1]?.method === 'PUT')
+    expect(put?.[0]).toBe('/compliance/inspections/i1/results/')
+    expect(put?.[1].body.results[0]).toMatchObject({ item: 'BRAKES', passed: true })
+  })
+
+  it('a completed failed inspection offers the defect notice and a re-inspection', async () => {
+    openForm(
+      inspection({
+        completed_at: '2026-11-21T11:00:00+06:00',
+        result: 'FAIL',
+        needs_reinspection: true,
+        has_defect_notice: true,
+        defects_summary: 'Horn',
+        items: [BRAKES, { ...HORN, measured_value: 45, limit_value: 40, passed: false }, TYRES],
+      }),
+    )
+    expect(await screen.findByRole('button', { name: 'ত্রুটি নোটিশের পিডিএফ' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('item-HORN')).toHaveTextContent('পরিমাপকৃত: ৪৫ dB (সীমা ৪০ dB)')
+  })
+})
+
+const taskWith = (
+  fitness: Partial<FitnessSummary>,
+  gates: string[],
+  role = 'inspector',
+): ApprovalTaskDetail =>
+  ({
+    id: 't1',
+    status: 'PENDING',
+    can_act: true,
+    application: { id: 'a1' },
+    step: { gates, role_code: role },
+    fitness: {
+      vehicle_id: 'v1',
+      inspection: null,
+      certificate: null,
+      can_record: true,
+      can_countersign: false,
+      ...fitness,
+    },
+  }) as unknown as ApprovalTaskDetail
+
+describe('Task screen: fitness panel', () => {
+  it('the Inspector starts an inspection for this application, prefilled with its vehicle', async () => {
+    const user = userEvent.setup()
+    mocks.apiFetch.mockResolvedValue(inspection())
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<FitnessPanel task={taskWith({}, ['INSPECTION_PASSED'])} />} />
+        <Route path="/fitness/inspections/:id" element={<p>form opened</p>} />
+      </Routes>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'পরিদর্শন শুরু করুন' }))
+    expect(await screen.findByText('form opened')).toBeInTheDocument()
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/compliance/inspections/', {
+      method: 'POST',
+      body: { vehicle: 'v1', kind: 'INITIAL', application_id: 'a1' },
+    })
+  })
+
+  it('after a failure the next step is a re-inspection, not a second initial one', async () => {
+    const failed = {
+      id: 'i1',
+      inspection_no: 'INS-1',
+      kind: 'INITIAL' as const,
+      result: 'FAIL' as const,
+      open: false,
+      needs_reinspection: true,
+      has_defect_notice: true,
+      defects_summary: 'Horn',
+    }
+    mocks.apiFetch.mockResolvedValue(inspection({ kind: 'REINSPECTION' }))
+    renderWithProviders(
+      <FitnessPanel task={taskWith({ inspection: failed }, ['INSPECTION_PASSED'])} />,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch.mock.calls[0]?.[1].body).toMatchObject({ kind: 'REINSPECTION' }),
+    )
+  })
+
+  it('the Traffic Division countersigns through the task, and can refuse with a reason', async () => {
+    as(['page.fitness', 'fitness.countersign'])
+    const user = userEvent.setup()
+    mocks.apiFetch.mockResolvedValue({})
+    const t = taskWith({ certificate: cert(), can_countersign: true, can_record: false }, [
+      'FITNESS_COUNTERSIGNED',
+    ])
+    renderWithProviders(<FitnessPanel task={t} />)
+    expect(await screen.findByText('প্রতিস্বাক্ষরের অপেক্ষায়')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'প্রতিস্বাক্ষর ও অনুমোদন করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/approval-tasks/t1/countersign/', {
+        method: 'POST',
+        body: {},
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'প্রত্যাখ্যান করুন' }))
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'প্রত্যাখ্যান করুন' })
+    expect(confirm).toBeDisabled() // a reason is required
+    await user.type(within(dialog).getByRole('textbox'), 'ছবি অস্পষ্ট')
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/compliance/certificates/c1/refuse/', {
+        method: 'POST',
+        body: { reason: 'ছবি অস্পষ্ট' },
+      }),
+    )
+  })
+
+  it('shows nothing on a step without a fitness gate', () => {
+    const { container } = renderWithProviders(
+      <FitnessPanel task={taskWith({}, ['DOCS_VERIFIED'], 'reviewer')} />,
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('Citizen portal: inspection outcome', () => {
+  it('lists the defects with measured value and limit and offers the notice', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      inspection: {
+        inspection_no: 'INS-1',
+        kind: 'INITIAL',
+        result: 'FAIL',
+        inspected_at: '2026-11-21T10:00:00+06:00',
+        has_defect_notice: true,
+        failed: [
+          {
+            name_bn: 'হর্ন',
+            name_en: 'Horn',
+            measured_value: '45.00',
+            limit_value: '40.00',
+            unit: 'dB',
+          },
+        ],
+        certificate: null,
+      },
+    })
+    renderWithProviders(<InspectionOutcome applicationId="a1" />)
+    expect(await screen.findByText(/হর্ন — ৪৫ dB \(সীমা ৪০ dB\)/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ত্রুটি নোটিশ ডাউনলোড করুন' })).toBeInTheDocument()
+  })
+
+  it('renders nothing before an inspection exists and the valid date once countersigned', async () => {
+    mocks.apiFetch.mockResolvedValueOnce({ inspection: null })
+    const first = renderWithProviders(<InspectionOutcome applicationId="a1" />)
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled())
+    expect(first.container).toBeEmptyDOMElement()
+    first.unmount()
+    mocks.apiFetch.mockResolvedValue({
+      inspection: {
+        inspection_no: 'INS-1',
+        kind: 'INITIAL',
+        result: 'PASS',
+        inspected_at: '2026-11-21T10:00:00+06:00',
+        has_defect_notice: false,
+        failed: [],
+        certificate: { cert_no: 'FIT-1', status: 'VALID', valid_until: '2027-11-20' },
+      },
+    })
+    renderWithProviders(<InspectionOutcome applicationId="a2" />)
+    expect(await screen.findByText(/২০ নভেম্বর ২০২৭ পর্যন্ত বৈধ/)).toBeInTheDocument()
+  })
+})
+
+describe('Vehicle profile: fitness section', () => {
+  it('shows the newest certificate to staff with the fitness page and a dash to everyone else', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      count: 1,
+      results: [cert({ status: 'VALID', valid_until: '2027-11-20' })],
+    })
+    const first = renderWithProviders(<VehicleFitness vehicleId="v1" />)
+    expect(await screen.findByText('FIT-2026-000001')).toBeInTheDocument()
+    expect(screen.getByText('বৈধ')).toBeInTheDocument()
+    expect(mocks.apiFetch.mock.calls[0]?.[0]).toContain('vehicle=v1')
+    first.unmount()
+    as(['page.vehicles'])
+    mocks.apiFetch.mockClear()
+    renderWithProviders(<VehicleFitness vehicleId="v1" />)
+    expect(screen.getByRole('region', { name: 'ফিটনেস' })).toHaveTextContent('—')
+    expect(mocks.apiFetch).not.toHaveBeenCalled() // no request without the permission
+  })
+})

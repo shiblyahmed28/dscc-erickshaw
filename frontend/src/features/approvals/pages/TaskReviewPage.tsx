@@ -14,6 +14,7 @@ import type { ApplicationDetail } from '@/features/applications/types'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
+import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
 import { DecisionPanel } from '../components/DecisionPanel'
 import { SlaChip } from '../components/SlaChip'
 import { WorkflowProgress } from '../components/WorkflowProgress'
@@ -175,6 +176,12 @@ export default function TaskReviewPage() {
           )}
         </div>
         <div className="grid content-start gap-4">
+          {d.fitness &&
+          d.step.gates.some((g) => g.startsWith('INSPECTION') || g.startsWith('FITNESS')) ? (
+            <Section title={t('review.fitness')}>
+              <FitnessPanel task={d} />
+            </Section>
+          ) : null}
           <Section title={t('review.decision')}>
             <DecisionPanel task={d} />
           </Section>

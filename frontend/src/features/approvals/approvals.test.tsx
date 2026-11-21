@@ -75,6 +75,7 @@ const detail = (over: Partial<ApprovalTaskDetail> = {}): ApprovalTaskDetail => (
   escalations: [],
   can_escalate: false,
   can_reassign: false,
+  fitness: null,
   ...over,
 })
 

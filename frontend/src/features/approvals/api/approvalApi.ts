@@ -63,7 +63,15 @@ export function useTaskCounts(enabled = true) {
 }
 
 export type TaskAction =
-  'claim' | 'release' | 'approve' | 'reject' | 'return' | 'clarify' | 'escalate' | 'reassign'
+  | 'claim'
+  | 'release'
+  | 'approve'
+  | 'countersign'
+  | 'reject'
+  | 'return'
+  | 'clarify'
+  | 'escalate'
+  | 'reassign'
 
 export function useTaskAction(id: string) {
   const qc = useQueryClient()

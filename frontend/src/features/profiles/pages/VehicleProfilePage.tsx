@@ -22,6 +22,7 @@ import { AssignGarageDialog } from '@/features/vehicles/components/AssignGarageD
 import { PhotoGrid } from '@/features/vehicles/components/PhotoGrid'
 import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
+import { VehicleFitness } from '@/features/fitness/components/VehicleFitness'
 import { Field, Later, PrintStamp, Section } from '../components/parts'
 import { PersonFacts } from '../components/PersonFacts'
 import type { VehicleProfile } from '../types'
@@ -129,7 +130,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
         </Section>
 
         <Later title={t('sections.registration')} phase="P3.4" />
-        <Later title={t('sections.fitness')} phase="P3.3" />
+        <VehicleFitness vehicleId={v.id} />
         <Later title={t('sections.dues')} phase="P4" />
 
         <Section title={t('sections.owner')}>

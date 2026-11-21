@@ -1,0 +1,105 @@
+{
+  "title": "Fitness inspections",
+  "subtitle": "Inspect e-rickshaws, issue fitness certificates and countersign them.",
+  "back": "Back",
+  "tab": {
+    "inspections": "Inspections",
+    "certificates": "Certificates",
+    "countersign": "To countersign"
+  },
+  "kind": {
+    "INITIAL": "Initial",
+    "ANNUAL": "Annual",
+    "REINSPECTION": "Re-inspection",
+    "DEFECT_CHECK": "Defect check"
+  },
+  "result": {
+    "PASS": "Passed",
+    "FAIL": "Failed",
+    "OPEN": "In progress"
+  },
+  "preview": {
+    "PASS": "Would pass",
+    "FAIL": "Would fail",
+    "INCOMPLETE": "{{n}} mandatory item(s) still to answer"
+  },
+  "list": {
+    "onlyOpen": "Only open inspections",
+    "noInspections": "No inspections yet.",
+    "noCertificates": "No certificates yet.",
+    "noQueue": "Nothing waiting for countersignature."
+  },
+  "inspection": {
+    "title": "Inspection",
+    "checklist": "Checklist {{v}}",
+    "items": "Checklist items",
+    "mandatory": "Mandatory",
+    "optional": "Optional",
+    "measured": "Measured value ({{unit}})",
+    "limit": "Limit: up to {{limit}} {{unit}}",
+    "remarks": "Remarks",
+    "photo": "Photo attached",
+    "save": "Save progress",
+    "complete": "Complete inspection",
+    "outcome": "Outcome",
+    "reinspect": "Start a re-inspection",
+    "measuredShown": "Measured: {{value}} {{unit}} (limit {{limit}} {{unit}})"
+  },
+  "item": {
+    "pass": "OK",
+    "fail": "Fails",
+    "passBtn": "Pass",
+    "failBtn": "Fail"
+  },
+  "done": {
+    "saved": "Progress saved",
+    "pass": "Inspection passed: the certificate is waiting for the Traffic Division",
+    "fail": "Inspection failed: a defect notice has been issued"
+  },
+  "cert": {
+    "status": {
+      "PENDING_COUNTERSIGN": "Waiting for countersignature",
+      "VALID": "Valid",
+      "EXPIRED": "Expired",
+      "REVOKED": "Revoked"
+    },
+    "pdf": "Certificate PDF",
+    "countersign": "Countersign",
+    "refuse": "Refuse",
+    "revoke": "Revoke",
+    "refuseTitle": "Refuse to countersign {{no}}?",
+    "revokeTitle": "Revoke {{no}}?",
+    "until": "Valid until {{date}}",
+    "done": {
+      "countersign": "Certificate countersigned",
+      "countersignApproved": "Countersigned and approved",
+      "refuse": "Countersignature refused: a re-inspection is needed",
+      "revoke": "Certificate revoked"
+    }
+  },
+  "defect": {
+    "pdf": "Defect notice PDF"
+  },
+  "panel": {
+    "title": "Fitness",
+    "none": "No inspection has been recorded for this application yet.",
+    "start": "Start inspection",
+    "continue": "Continue the inspection",
+    "reinspect": "Start a re-inspection",
+    "countersign": "Countersign and approve"
+  },
+  "citizen": {
+    "title": "Fitness inspection",
+    "passed": "Your e-rickshaw passed the inspection. The certificate is waiting for the Traffic Division.",
+    "valid": "Fitness certificate valid until {{date}}.",
+    "failed": "Your e-rickshaw failed the inspection. Repair these items and ask for a re-inspection:",
+    "limit": "{{value}} {{unit}} (limit {{limit}} {{unit}})",
+    "notice": "Download the defect notice"
+  },
+  "profile": {
+    "title": "Fitness",
+    "none": "No fitness certificate yet.",
+    "open": "Open the inspection",
+    "noAccess": "You do not have access to fitness certificates."
+  }
+}

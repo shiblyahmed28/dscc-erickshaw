@@ -1,0 +1,132 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type {
+  Certificate,
+  CitizenInspection,
+  Inspection,
+  InspectionKind,
+  Paged,
+  ResultInput,
+} from '../types'
+
+const ROOT = '/compliance'
+
+function qs(params: Record<string, string | number | undefined>): string {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && String(v) !== '') p.set(k, String(v))
+  }
+  return p.toString()
+}
+
+export function useInspections(filters: { open?: boolean; vehicle?: string }, page: number) {
+  return useQuery({
+    queryKey: ['fitness', 'inspections', filters, page],
+    queryFn: () =>
+      apiFetch<Paged<Inspection>>(
+        `${ROOT}/inspections/?${qs({ open: filters.open ? '1' : '', vehicle: filters.vehicle, page })}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useInspection(id: string | undefined) {
+  return useQuery({
+    queryKey: ['fitness', 'inspection', id],
+    queryFn: () => apiFetch<Inspection>(`${ROOT}/inspections/${id}/`),
+    enabled: !!id,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useCertificates(
+  filters: { status?: string; vehicle?: string; enabled?: boolean },
+  page = 1,
+) {
+  return useQuery({
+    queryKey: ['fitness', 'certificates', filters, page],
+    queryFn: () =>
+      apiFetch<Paged<Certificate>>(
+        `${ROOT}/certificates/?${qs({ status: filters.status, vehicle: filters.vehicle, page })}`,
+      ),
+    enabled: filters.enabled ?? true,
+    placeholderData: keepPreviousData,
+  })
+}
+
+function useInvalidate() {
+  const qc = useQueryClient()
+  return async () => {
+    await qc.invalidateQueries({ queryKey: ['fitness'] })
+    await qc.invalidateQueries({ queryKey: ['approvals'] })
+  }
+}
+
+export function useStartInspection() {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: (b: { vehicle: string; kind: InspectionKind; application_id?: string | null }) =>
+      apiFetch<Inspection>(`${ROOT}/inspections/`, { method: 'POST', body: b }),
+    onSuccess: done,
+  })
+}
+
+export function useSaveResults(id: string) {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: (results: ResultInput[]) =>
+      apiFetch<Inspection>(`${ROOT}/inspections/${id}/results/`, {
+        method: 'PUT',
+        body: { results },
+      }),
+    onSuccess: done,
+  })
+}
+
+export function useCompleteInspection(id: string) {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<Inspection>(`${ROOT}/inspections/${id}/complete/`, { method: 'POST' }),
+    onSuccess: done,
+  })
+}
+
+export function useReinspect() {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: (inspectionId: string) =>
+      apiFetch<Inspection>(`${ROOT}/inspections/${inspectionId}/reinspect/`, { method: 'POST' }),
+    onSuccess: done,
+  })
+}
+
+export function useCertificateAction() {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: (b: { id: string; action: 'countersign' | 'refuse' | 'revoke'; reason?: string }) =>
+      apiFetch<Certificate>(`${ROOT}/certificates/${b.id}/${b.action}/`, {
+        method: 'POST',
+        body: b.reason === undefined ? {} : { reason: b.reason },
+      }),
+    onSuccess: done,
+  })
+}
+
+/** Opens a 5-minute link to a generated PDF in a new tab. */
+export async function openPdf(path: string): Promise<void> {
+  const link = await apiFetch<{ url: string }>(path)
+  window.open(link.url, '_blank', 'noopener')
+}
+export const certificatePdf = (id: string) => openPdf(`${ROOT}/certificates/${id}/pdf/`)
+export const defectNoticePdf = (id: string) => openPdf(`${ROOT}/inspections/${id}/defect-notice/`)
+
+export function useCitizenInspection(applicationId: string) {
+  return useQuery({
+    queryKey: ['citizen', 'inspection', applicationId],
+    queryFn: () =>
+      apiFetch<CitizenInspection>(`/citizen/applications/${applicationId}/inspection/`),
+  })
+}
+export const citizenDefectNotice = (applicationId: string) =>
+  openPdf(`/citizen/applications/${applicationId}/inspection/defect-notice/`)

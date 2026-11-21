@@ -1,3 +1,5 @@
+import type { FitnessSummary } from '@/features/fitness/types'
+
 export type TaskView = 'mine' | 'unclaimed' | 'all'
 export type SlaState = 'GREEN' | 'AMBER' | 'RED'
 export type TaskStatus =
@@ -84,6 +86,7 @@ export interface ApprovalTaskDetail extends ApprovalTask {
   escalations: EscalationRow[]
   can_escalate: boolean
   can_reassign: boolean
+  fitness: FitnessSummary | null
 }
 
 export interface TaskCounts {

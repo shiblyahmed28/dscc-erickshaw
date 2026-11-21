@@ -126,6 +126,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: CalendarCheck,
         permission: 'page.fitness',
         phase: 'P3.3',
+        ready: true,
       },
       {
         key: 'enforcement',

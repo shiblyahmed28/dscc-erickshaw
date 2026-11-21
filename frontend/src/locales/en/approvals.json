@@ -37,7 +37,8 @@
     "full": "Open the application",
     "decision": "Decision",
     "escalations": "Escalations",
-    "notFound": "Task not found."
+    "notFound": "Task not found.",
+    "fitness": "Fitness inspection and certificate"
   },
   "panel": {
     "title": "Decision",
@@ -78,7 +79,8 @@
     "return": "Returned to the applicant",
     "clarify": "Question sent",
     "escalate": "Task escalated",
-    "reassign": "Task reassigned"
+    "reassign": "Task reassigned",
+    "countersign": "Countersigned and approved"
   },
   "docs": {
     "PENDING": "Not checked",
@@ -137,7 +139,9 @@
     "gate": {
       "DOCS_VERIFIED": "All documents verified",
       "FEE_PAID": "Form fee paid",
-      "NID_PRESENT": "Applicant's NID recorded"
+      "NID_PRESENT": "Applicant's NID recorded",
+      "INSPECTION_PASSED": "Fitness inspection passed",
+      "FITNESS_COUNTERSIGNED": "Fitness certificate countersigned"
     },
     "allowReject": "May reject at this step",
     "addStep": "Add a step",

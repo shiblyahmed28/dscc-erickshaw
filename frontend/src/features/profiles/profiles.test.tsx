@@ -274,7 +274,6 @@ describe('Vehicle profile', () => {
       expect(screen.getByRole('region', { name })).toHaveTextContent('—')
     }
     expect(screen.getByRole('region', { name: 'নিবন্ধন' })).toHaveTextContent('P3.4')
-    expect(screen.getByRole('region', { name: 'ফিটনেস' })).toHaveTextContent('P3.3')
     expect(screen.getByRole('region', { name: 'পাওনা' })).toHaveTextContent('P4')
     expect(screen.getByText('গ্যারেজের মালিক = গাড়ির মালিক')).toBeInTheDocument()
     expect(screen.getAllByText('মালিক-চালক').length).toBeGreaterThan(0)

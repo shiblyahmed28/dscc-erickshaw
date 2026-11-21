@@ -91,6 +91,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/inspection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The owner's view of the fitness inspection of their application: the outcome, the defects to
+         *     repair and the defect notice (object-level check through ``_app``; no staff permission).
+         */
+        get: operations["citizen_applications_inspection_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/inspection/defect-notice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_applications_inspection_defect_notice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/mock-pay-form-fee/": {
         parameters: {
             query?: never;
@@ -327,6 +363,246 @@ export interface paths {
         /** @description Operating zones with colour, quota and how many open applications use it. */
         get: operations["citizen_zones_retrieve"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/certificates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_certificates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/certificates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_certificates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/certificates/{id}/countersign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["compliance_certificates_countersign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/certificates/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_certificates_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/certificates/{id}/refuse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["compliance_certificates_refuse_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/certificates/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["compliance_certificates_revoke_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/checklists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_checklists_list"];
+        put?: never;
+        post: operations["compliance_checklists_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/checklists/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_checklists_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/checklists/centres/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_checklists_centres_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_inspections_list"];
+        put?: never;
+        post: operations["compliance_inspections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_inspections_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/{id}/complete/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["compliance_inspections_complete_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/{id}/defect-notice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["compliance_inspections_defect_notice_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/{id}/reinspect/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["compliance_inspections_reinspect_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/{id}/results/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["compliance_inspections_results_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2376,6 +2652,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/approval-tasks/{id}/countersign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Traffic step: countersign the fitness certificate and approve the task together. */
+        post: operations["workflow_approval_tasks_countersign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/approval-tasks/{id}/escalate/": {
         parameters: {
             query?: never;
@@ -2974,6 +3267,8 @@ export interface components {
             readonly escalations: unknown;
             readonly can_escalate: boolean;
             readonly can_reassign: boolean;
+            /** @description Inspection and certificate of this application (Inspector and Traffic steps). */
+            readonly fitness: unknown;
         };
         ApprovedModel: {
             /** Format: uuid */
@@ -3133,6 +3428,57 @@ export interface components {
          * @enum {string}
          */
         CardStatusEnum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        Centre: {
+            /** Format: uuid */
+            readonly id: string;
+            name_bn: string;
+            name_en: string;
+            kind?: components["schemas"]["CentreKindEnum"];
+            is_sample?: boolean;
+        };
+        /**
+         * @description * `DSCC` - DSCC
+         *     * `PARTNER` - Partner
+         *     * `BUET` - BUET
+         * @enum {string}
+         */
+        CentreKindEnum: "DSCC" | "PARTNER" | "BUET";
+        Certificate: {
+            /** Format: uuid */
+            readonly id: string;
+            cert_no: string;
+            status?: components["schemas"]["CertificateStatusEnum"];
+            /** Format: uuid */
+            readonly vehicle_id: string;
+            readonly chassis_no: string;
+            /** Format: uuid */
+            readonly inspection_id: string;
+            readonly inspection_no: string;
+            /** Format: uuid */
+            readonly application_id: string;
+            /** Format: date */
+            issued_on?: string | null;
+            /** Format: date */
+            valid_until?: string | null;
+            /** Format: date-time */
+            countersigned_at?: string | null;
+            readonly countersigned_by_name: {
+                [key: string]: string;
+            } | null;
+            refusal_reason?: string;
+            revoke_reason?: string;
+            fee_status?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `PENDING_COUNTERSIGN` - Waiting for countersignature
+         *     * `VALID` - Valid
+         *     * `EXPIRED` - Expired
+         *     * `REVOKED` - Revoked
+         * @enum {string}
+         */
+        CertificateStatusEnum: "PENDING_COUNTERSIGN" | "VALID" | "EXPIRED" | "REVOKED";
         /**
          * @description * `ONLINE` - Online
          *     * `COUNTER` - Counter
@@ -3162,6 +3508,51 @@ export interface components {
             /** Format: date */
             readonly licence_valid_to: string | null;
             readonly operator_name: string;
+        };
+        Checklist: {
+            /** Format: uuid */
+            readonly id: string;
+            version: string;
+            /** Format: date */
+            effective_from: string;
+            /** Format: date */
+            effective_to?: string | null;
+            approved_ref?: string;
+            readonly items: components["schemas"]["ChecklistItem"][];
+        };
+        ChecklistCreate: {
+            version: string;
+            /** Format: date */
+            effective_from: string;
+            approved_ref?: string;
+            items: components["schemas"]["ChecklistItemInput"][];
+        };
+        ChecklistItem: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            criteria_bn?: string;
+            criteria_en?: string;
+            is_mandatory?: boolean;
+            sort_order?: number;
+            measure_unit?: string;
+            limit_rule?: string;
+            /**
+             * Format: double
+             * @description The limit in force today, for the form's hint (the stored limit is set on completion).
+             */
+            readonly limit: number | null;
+        };
+        ChecklistItemInput: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            criteria_bn?: string;
+            criteria_en?: string;
+            /** @default true */
+            is_mandatory: boolean;
+            measure_unit?: string;
+            limit_rule?: string;
         };
         /**
          * @description List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
@@ -3616,12 +4007,69 @@ export interface components {
          * @enum {string}
          */
         GenderEnum: "MALE" | "FEMALE" | "THIRD_GENDER";
+        Inspection: {
+            /** Format: uuid */
+            readonly id: string;
+            inspection_no: string;
+            kind: components["schemas"]["KindCccEnum"];
+            /** Format: uuid */
+            readonly vehicle_id: string;
+            readonly chassis_no: string;
+            /** @default  */
+            readonly zone_code: string;
+            /** Format: uuid */
+            application_id?: string | null;
+            readonly checklist_version: string;
+            readonly centre: components["schemas"]["Centre"];
+            readonly inspector_name: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            inspected_at?: string;
+            /** Format: date-time */
+            completed_at?: string | null;
+            result?: components["schemas"]["InspectionResultEnum"] | components["schemas"]["BlankEnum"];
+            defects_summary?: string;
+            needs_reinspection?: boolean;
+            readonly has_defect_notice: boolean;
+            readonly certificate: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Every checklist item merged with what was recorded (empty before the first save). */
+            readonly items: {
+                [key: string]: unknown;
+            }[];
+        };
+        InspectionCreate: {
+            /** Format: uuid */
+            vehicle: string;
+            /** @default INITIAL */
+            kind: components["schemas"]["KindCccEnum"];
+            /** Format: uuid */
+            application_id?: string | null;
+            /** Format: uuid */
+            centre?: string | null;
+        };
+        /**
+         * @description * `PASS` - Pass
+         *     * `FAIL` - Fail
+         * @enum {string}
+         */
+        InspectionResultEnum: "PASS" | "FAIL";
         IssueCard: {
             /** @default  */
             reason: string;
             /** @default LOST */
             previous_status: components["schemas"]["PreviousStatusEnum"];
         };
+        /**
+         * @description * `INITIAL` - Initial
+         *     * `ANNUAL` - Annual
+         *     * `REINSPECTION` - Re-inspection
+         *     * `DEFECT_CHECK` - Defect check
+         * @enum {string}
+         */
+        KindCccEnum: "INITIAL" | "ANNUAL" | "REINSPECTION" | "DEFECT_CHECK";
         /**
          * @description * `SCHOOL` - School
          *     * `HOSPITAL` - Hospital
@@ -3664,11 +4112,19 @@ export interface components {
             /** Format: date-time */
             readonly at: string;
             readonly user: components["schemas"]["_UserBrief"];
-            readonly result: components["schemas"]["ResultEnum"];
+            readonly result: components["schemas"]["LoginEventResultEnum"];
             readonly source: components["schemas"]["SourceEnum"];
             readonly ip: string | null;
             readonly user_agent: string;
         };
+        /**
+         * @description * `SUCCESS` - Success
+         *     * `FAILURE` - Failure
+         *     * `LOCKED` - Locked
+         *     * `MFA_FAILED` - MFA failed
+         * @enum {string}
+         */
+        LoginEventResultEnum: "SUCCESS" | "FAILURE" | "LOCKED" | "MFA_FAILED";
         Manufacturer: {
             /** Format: uuid */
             readonly id: string;
@@ -3907,6 +4363,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["AuditLog"][];
         };
+        PaginatedCertificateList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Certificate"][];
+        };
         PaginatedDriverListList: {
             /** @example 123 */
             count: number;
@@ -3921,6 +4392,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["DriverList"][];
+        };
+        PaginatedInspectionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Inspection"][];
         };
         PaginatedLoginEventList: {
             /** @example 123 */
@@ -4691,14 +5177,18 @@ export interface components {
             /** @default  */
             note: string;
         };
-        /**
-         * @description * `SUCCESS` - Success
-         *     * `FAILURE` - Failure
-         *     * `LOCKED` - Locked
-         *     * `MFA_FAILED` - MFA failed
-         * @enum {string}
-         */
-        ResultEnum: "SUCCESS" | "FAILURE" | "LOCKED" | "MFA_FAILED";
+        ResultInput: {
+            item: string;
+            passed?: boolean | null;
+            /** Format: decimal */
+            measured_value?: string | null;
+            remarks?: string;
+            /** Format: uuid */
+            photo_file?: string | null;
+        };
+        Results: {
+            results: components["schemas"]["ResultInput"][];
+        };
         Reveal: {
             reason: string;
         };
@@ -5513,6 +6003,52 @@ export interface operations {
             };
         };
     };
+    citizen_applications_inspection_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_inspection_defect_notice_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     citizen_applications_mock_pay_form_fee_create: {
         parameters: {
             query?: never;
@@ -5859,6 +6395,424 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    compliance_certificates_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCertificateList"];
+                };
+            };
+        };
+    };
+    compliance_certificates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this fitness certificate. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Certificate"];
+                };
+            };
+        };
+    };
+    compliance_certificates_countersign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this fitness certificate. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Certificate"];
+                };
+            };
+        };
+    };
+    compliance_certificates_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this fitness certificate. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    compliance_certificates_refuse_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this fitness certificate. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Certificate"];
+                };
+            };
+        };
+    };
+    compliance_certificates_revoke_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this fitness certificate. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Certificate"];
+                };
+            };
+        };
+    };
+    compliance_checklists_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"][];
+                };
+            };
+        };
+    };
+    compliance_checklists_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistCreate"];
+                "multipart/form-data": components["schemas"]["ChecklistCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    compliance_checklists_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this checklist. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checklist"];
+                };
+            };
+        };
+    };
+    compliance_checklists_centres_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Centre"][];
+                };
+            };
+        };
+    };
+    compliance_inspections_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInspectionList"];
+                };
+            };
+        };
+    };
+    compliance_inspections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["InspectionCreate"];
+                "multipart/form-data": components["schemas"]["InspectionCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    compliance_inspections_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    compliance_inspections_complete_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    compliance_inspections_defect_notice_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    compliance_inspections_reinspect_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    compliance_inspections_results_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Results"];
+                "application/x-www-form-urlencoded": components["schemas"]["Results"];
+                "multipart/form-data": components["schemas"]["Results"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inspection"];
                 };
             };
         };
@@ -10044,6 +10998,34 @@ export interface operations {
                 "application/json": components["schemas"]["Question"];
                 "application/x-www-form-urlencoded": components["schemas"]["Question"];
                 "multipart/form-data": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_countersign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Comment"];
+                "application/x-www-form-urlencoded": components["schemas"]["Comment"];
+                "multipart/form-data": components["schemas"]["Comment"];
             };
         };
         responses: {

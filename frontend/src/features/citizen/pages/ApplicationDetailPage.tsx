@@ -15,6 +15,7 @@ import {
   useCitizenTimeline,
   useWithdrawApplication,
 } from '../api/citizenApi'
+import { InspectionOutcome } from '@/features/fitness/components/InspectionOutcome'
 import { ReturnedAndQuestions } from '../components/ReturnedAndQuestions'
 import { StateChip } from '../components/StateChip'
 
@@ -125,6 +126,7 @@ export default function ApplicationDetailPage() {
         ) : null}
       </section>
       <ReturnedAndQuestions app={a} />
+      {a.state === 'DRAFT' ? null : <InspectionOutcome applicationId={a.id} />}
       <section aria-label={t('detail.timeline')} className="grid gap-2">
         <h3 className="m-0 text-sm font-semibold">{t('detail.timeline')}</h3>
         <Timeline id={a.id} />
