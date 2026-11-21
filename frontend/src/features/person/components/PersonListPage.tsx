@@ -47,7 +47,7 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
       id: 'name',
       header: t('list.columns.name'),
       cell: ({ row }) => (
-        <Link to={`/persons/${row.original.id}`} className="font-semibold">
+        <Link to={`/${kind}/${row.original.id}`} className="font-semibold">
           {pickLang(row.original as unknown as Record<string, unknown>, 'name', lang)}
         </Link>
       ),
@@ -165,7 +165,7 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
           data={(q.data?.results ?? []) as DriverRow[]}
           getRowId={(r: PersonRow) => r.id}
           isLoading={q.isLoading}
-          onRowClick={(r: PersonRow) => void navigate(`/persons/${r.id}`)}
+          onRowClick={(r: PersonRow) => void navigate(`/${kind}/${r.id}`)}
           page={page}
           pageSize={PAGE_SIZE}
           total={q.data?.count ?? 0}

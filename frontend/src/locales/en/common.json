@@ -84,5 +84,23 @@
     "page": "Page {{page}} of {{pages}}",
     "total": "{{count}} in total",
     "rowsLabel": "List"
+  },
+  "search": {
+    "open": "Find anything",
+    "button": "Find anything",
+    "title": "Find anything",
+    "placeholder": "Name, NID, driver no., chassis, application no.",
+    "hint": "Type at least {{n}} characters.",
+    "loading": "Searching…",
+    "none": "Nothing found.",
+    "group": {
+      "persons": "People",
+      "vehicles": "E-rickshaws",
+      "applications": "Applications"
+    }
+  },
+  "timeline": {
+    "empty": "Nothing recorded yet.",
+    "more": "Load more"
   }
 }

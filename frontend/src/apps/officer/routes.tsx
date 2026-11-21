@@ -26,7 +26,9 @@ const PersonDetailPage = lazy(() => import('@/features/person/pages/PersonDetail
 const PersonEditPage = lazy(() => import('@/features/person/pages/PersonEditPage'))
 const VehiclesPage = lazy(() => import('@/features/vehicles/pages/VehiclesPage'))
 const VehicleCreatePage = lazy(() => import('@/features/vehicles/pages/VehicleCreatePage'))
-const VehicleDetailPage = lazy(() => import('@/features/vehicles/pages/VehicleDetailPage'))
+const VehicleProfilePage = lazy(() => import('@/features/profiles/pages/VehicleProfilePage'))
+const OwnerProfilePage = lazy(() => import('@/features/profiles/pages/OwnerProfilePage'))
+const DriverProfilePage = lazy(() => import('@/features/profiles/pages/DriverProfilePage'))
 const VehicleEditPage = lazy(() => import('@/features/vehicles/pages/VehicleEditPage'))
 const GaragesPage = lazy(() => import('@/features/garages/pages/GaragesPage'))
 const ChargingPointsPage = lazy(() => import('@/features/garages/pages/ChargingPointsPage'))
@@ -101,6 +103,8 @@ export const routes: RouteObject[] = [
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
       guarded('owners', 'page.owners', <OwnersPage />, 'nav:item.owners'),
       guarded('drivers', 'page.drivers', <DriversPage />, 'nav:item.drivers'),
+      guarded('owners/:id', 'page.owners', <OwnerProfilePage />, 'nav:item.owners'),
+      guarded('drivers/:id', 'page.drivers', <DriverProfilePage />, 'nav:item.drivers'),
       // /persons/new before /persons/:id so "new" is never read as an id
       guarded('persons/new', 'person.create', <PersonCreatePage />, 'person:new.title'),
       guarded(
@@ -113,7 +117,7 @@ export const routes: RouteObject[] = [
       guarded('vehicles', 'page.vehicles', <VehiclesPage />, 'nav:item.vehicles'),
       // /vehicles/new before /vehicles/:id so "new" is never read as an id
       guarded('vehicles/new', 'vehicle.manage', <VehicleCreatePage />, 'fleet:form.newTitle'),
-      guarded('vehicles/:id', 'page.vehicles', <VehicleDetailPage />, 'fleet:detail.title'),
+      guarded('vehicles/:id', 'page.vehicles', <VehicleProfilePage />, 'fleet:detail.title'),
       guarded('vehicles/:id/edit', 'vehicle.manage', <VehicleEditPage />, 'fleet:form.editTitle'),
       guarded('garages', 'page.garages', <GaragesPage />, 'nav:item.garages'),
       guarded('garages/new', 'garage.manage', <GarageFormPage />, 'fleet:place.newTitle.garage'),

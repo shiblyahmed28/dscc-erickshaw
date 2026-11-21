@@ -1,0 +1,100 @@
+{
+  "later": "Available from {{phase}}.",
+  "print": {
+    "button": "Print",
+    "stamp": "Printed {{date}} by {{user}}"
+  },
+  "eligibility": {
+    "NOT_REGISTERED": "Not registered"
+  },
+  "badge": {
+    "ownerDriver": "Owner-driver",
+    "garageOwnerIsOwner": "Garage owner = vehicle owner",
+    "ownsGarage": "Owns a garage",
+    "overLimit": "Over the NID limit"
+  },
+  "sections": {
+    "vehicle": "Vehicle",
+    "registration": "Registration",
+    "fitness": "Fitness",
+    "dues": "Dues",
+    "owner": "Owner",
+    "garage": "Garage",
+    "drivers": "Drivers",
+    "photos": "Photos",
+    "applications": "Applications",
+    "history": "History",
+    "identity": "Identity",
+    "vehicles": "Vehicles",
+    "garagesOwned": "Garages owned",
+    "driversEmployed": "Drivers employed",
+    "card": "Driver ID card",
+    "licence": "Licence and training",
+    "trainings": "Training records",
+    "drives": "Vehicles driven"
+  },
+  "owner": {
+    "vehicleCount": "{{count}} vehicle(s) owned",
+    "noVehicles": "No vehicles in your area.",
+    "status": "Status"
+  },
+  "garage": {
+    "charging": "Charging available",
+    "map": "Garage location"
+  },
+  "driver": {
+    "licenceNo": "BRTA licence no.",
+    "licenceExpiry": "Licence expiry",
+    "licenceExpired": "Licence expired",
+    "bloodGroup": "Blood group",
+    "training": "Training",
+    "trainingStatus": {
+      "NONE": "None",
+      "ENROLLED": "Enrolled",
+      "COMPLETED": "Completed"
+    },
+    "noVehicles": "Not driving any vehicle in your area."
+  },
+  "person": {
+    "nid": "National ID",
+    "mobile": "Mobile",
+    "age": "Age",
+    "occupation": "Occupation",
+    "maritalStatus": "Marital status",
+    "dependants": "Dependants",
+    "education": "Education",
+    "presentAddress": "Present address",
+    "permanentAddress": "Permanent address",
+    "identityPage": "Identity and documents"
+  },
+  "meter": {
+    "title": "Registrations against the NID limit",
+    "label": "{{count}} of {{limit}}",
+    "help": "Counts registrations and open applications on this NID, including those declared in other city corporations.",
+    "level": {
+      "OK": "Within the limit",
+      "AT_LIMIT": "At the limit",
+      "OVER": "Over the limit"
+    }
+  },
+  "hiddenVehicles": "+{{count}} in other zones",
+  "applications": {
+    "none": "No applications."
+  },
+  "card": {
+    "issue": "Issue card",
+    "issued": "Card issued",
+    "reissue": "Re-issue card",
+    "reissueTitle": "Re-issue the driver ID card",
+    "reissueHelp": "The old card is kept as history and marked lost or revoked.",
+    "oldCardWas": "The old card was",
+    "print": "Open card PDF",
+    "history": "Card history",
+    "status": {
+      "NOT_ISSUED": "Not issued",
+      "ACTIVE": "Active",
+      "LOST": "Lost",
+      "REVOKED": "Revoked"
+    }
+  }
+}

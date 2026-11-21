@@ -73,10 +73,14 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await expect(page).toHaveURL(/\/officer\/vehicles\/[0-9a-f-]{36}$/)
     const vehicleUrl = page.url()
     const vehicleId = vehicleUrl.split('/').pop() ?? ''
-    const detail = page.getByRole('region', { name: 'ই-রিকশা' })
-    await expect(detail.getByText(chassis.replace(/-/g, ''))).toBeVisible() // stored normalised
-    await expect(detail.getByText(/খসড়া/)).toBeVisible()
-    await expect(detail.getByText(/••••••/)).toBeVisible() // owner NID masked
+    // the profile page: chassis in the heading, status chip, owner section with the masked NID
+    await expect(
+      page.getByRole('heading', { name: chassis.replace(/-/g, ''), level: 2 }),
+    ).toBeVisible() // stored normalised
+    await expect(page.getByText(/খসড়া/).first()).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'মালিক', exact: true }).getByText(/••••••/),
+    ).toBeVisible() // owner NID masked
 
     // 2) the same chassis again shows a live warning; saving is refused by the server too
     await page.goto('/officer/vehicles/new')
@@ -195,7 +199,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await page.getByRole('button', { name: 'গ্যারেজ নির্ধারণ করুন' }).click()
     await page.getByRole('dialog').getByLabel('গ্যারেজ', { exact: true }).selectOption(garageId)
     await page.getByRole('dialog').getByRole('button', { name: 'নিযুক্ত করুন' }).click()
-    await expect(page.getByText('গ্যারেজের মালিকই যানবাহনের মালিক')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('গ্যারেজের মালিক = গাড়ির মালিক')).toBeVisible({ timeout: 15_000 })
   } finally {
     if (garageId) {
       await apiJson(page, 'POST', `/geo/garages/${garageId}/status/`, {

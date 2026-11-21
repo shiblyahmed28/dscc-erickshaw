@@ -7,6 +7,7 @@ import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { cn } from '@/shared/utils/cn'
 import { Brand } from './Brand'
 import { Footer } from './Footer'
+import { GlobalSearch } from './GlobalSearch'
 import { useDocumentTitle } from './useDocumentTitle'
 
 export interface RouteHandle {
@@ -34,7 +35,7 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
   const access = useAccess()
   const groups = visibleGroups(allGroups, access.has)
   return (
-    <aside className="sticky top-0 h-screen overflow-auto border-r border-line bg-side px-3 py-[18px] text-side-ink max-[820px]:static max-[820px]:h-auto max-[820px]:border-r-0">
+    <aside className="print:hidden sticky top-0 h-screen overflow-auto border-r border-line bg-side px-3 py-[18px] text-side-ink max-[820px]:static max-[820px]:h-auto max-[820px]:border-r-0">
       <Brand />
       <nav
         aria-label={t('common:menu.main')}
@@ -82,15 +83,18 @@ export function OfficerLayout() {
     <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] max-[820px]:grid-cols-1">
       <Sidebar groups={OFFICER_MENU} />
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink">
+        <header className="print:hidden sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink">
           <h1 className="m-0 flex-1 text-lg font-semibold">{title ?? t('portal.officer')}</h1>
+          <GlobalSearch />
           <LanguageSwitch />
           <UserMenu />
         </header>
         <main className="mx-auto grid w-full max-w-[1440px] flex-1 content-start gap-[18px] px-6 pt-[22px] pb-2">
           <Outlet />
         </main>
-        <Footer />
+        <div className="print:hidden">
+          <Footer />
+        </div>
       </div>
     </div>
   )

@@ -164,3 +164,23 @@ html[data-skin='dark'] {
     animation: none !important;
   }
 }
+
+/* Print (profiles): A4, no sidebar or top bar, cards break cleanly. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

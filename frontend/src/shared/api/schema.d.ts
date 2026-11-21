@@ -477,6 +477,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/vehicles/{id}/profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /fleet/vehicles/{id}/profile/``: 404 for a vehicle outside the caller's scope. */
+        get: operations["fleet_vehicles_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/timeline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_vehicles_timeline_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/vehicles/check-duplicates/": {
         parameters: {
             query?: never;
@@ -1463,6 +1496,56 @@ export interface paths {
         patch: operations["person_drivers_partial_update"];
         trace?: never;
     };
+    "/api/v1/person/drivers/{id}/card-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A 5-minute link to the PDF of the active card (``?version=`` for an older one). */
+        get: operations["person_drivers_card_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/drivers/{id}/issue-card/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile). */
+        post: operations["person_drivers_issue_card_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/drivers/{id}/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["person_drivers_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/person/owners/": {
         parameters: {
             query?: never;
@@ -1472,6 +1555,22 @@ export interface paths {
         };
         /** @description ``GET /person/owners/``: persons with an owner profile. */
         get: operations["person_owners_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/owners/{id}/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["person_owners_summary_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1585,6 +1684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/person/persons/{id}/timeline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["person_persons_timeline_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/person/persons/{id}/training/": {
         parameters: {
             query?: never;
@@ -1668,6 +1783,22 @@ export interface paths {
         get: operations["public_zones_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_retrieve"];
+        put?: never;
+        post: operations["search_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2137,6 +2268,22 @@ export interface components {
             /** @default  */
             reason: string;
         };
+        CardBlock: {
+            card_no: string | null;
+            status: string;
+            /** Format: date */
+            issued_on: string | null;
+            history: components["schemas"]["CardHistoryRow"][];
+            can_reissue: boolean;
+        };
+        CardHistoryRow: {
+            version: number;
+            card_no: string;
+            /** Format: date */
+            issued_on: string;
+            status: string;
+            status_reason: string;
+        };
         /**
          * @description * `NOT_ISSUED` - Not issued
          *     * `ACTIVE` - Active
@@ -2295,6 +2442,16 @@ export interface components {
          * @enum {string}
          */
         DraftCreateTypeEnum: "NEW" | "REGULARISE";
+        DriverCard: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly card_no: string;
+            readonly version: number;
+            /** Format: date */
+            readonly issued_on: string;
+            readonly status: components["schemas"]["StatusD88Enum"];
+            readonly status_reason: string;
+        };
         DriverList: {
             /** Format: uuid */
             readonly id: string;
@@ -2350,6 +2507,34 @@ export interface components {
          * @enum {string}
          */
         DriverProfileWriteTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
+        DriverSummary: {
+            person: components["schemas"]["ProfilePersonBlock"];
+            driver_no: string;
+            blood_group: string;
+            licence: components["schemas"]["ProfileLicence"];
+            training_status: string;
+            trainings: components["schemas"]["ProfileTrainingRow"][];
+            card: components["schemas"]["CardBlock"];
+            vehicles: components["schemas"]["DriverVehicleRow"][];
+            hidden_vehicle_count: number;
+            is_owner: boolean;
+            applications: components["schemas"]["ProfileApplicationRow"][];
+        };
+        DriverVehicleRow: {
+            /** Format: uuid */
+            id: string;
+            chassis_no: string;
+            motor_no: string;
+            model_name: string;
+            manufacturer_name_text: string;
+            passenger_capacity: number;
+            status: string;
+            op_zone: components["schemas"]["ProfileZoneRef"] | null;
+            shift: string;
+            /** Format: date */
+            since: string;
+            driver_is_owner: boolean;
+        };
         /**
          * @description * `NONE` - কিছু না
          *     * `PRIMARY` - Primary
@@ -2475,6 +2660,12 @@ export interface components {
          * @enum {string}
          */
         GenderEnum: "MALE" | "FEMALE" | "THIRD_GENDER";
+        IssueCard: {
+            /** @default  */
+            reason: string;
+            /** @default LOST */
+            previous_status: components["schemas"]["PreviousStatusEnum"];
+        };
         /**
          * @description * `SCHOOL` - School
          *     * `HOSPITAL` - Hospital
@@ -2483,6 +2674,13 @@ export interface components {
          * @enum {string}
          */
         KindDbfEnum: "SCHOOL" | "HOSPITAL" | "WORSHIP" | "CROWDED";
+        /**
+         * @description * `OK` - OK
+         *     * `AT_LIMIT` - AT_LIMIT
+         *     * `OVER` - OVER
+         * @enum {string}
+         */
+        LevelEnum: "OK" | "AT_LIMIT" | "OVER";
         LoginEvent: {
             readonly id: number;
             /** Format: date-time */
@@ -2557,6 +2755,12 @@ export interface components {
         };
         NidLookup: {
             nid: string;
+        };
+        NidMeter: {
+            count: number;
+            limit: number;
+            mode: string;
+            level: components["schemas"]["LevelEnum"];
         };
         /**
          * @description * `UNVERIFIED` - Unverified
@@ -2656,6 +2860,18 @@ export interface components {
             readonly owner_no: string;
             readonly declared_regs_other_cc: number;
             readonly over_limit_flag: boolean;
+        };
+        OwnerSummary: {
+            person: components["schemas"]["ProfilePersonBlock"];
+            over_limit_flag: boolean;
+            nid_meter: components["schemas"]["NidMeter"];
+            vehicles: components["schemas"]["ProfileVehicleRow"][];
+            hidden_vehicle_count: number;
+            garages: components["schemas"]["ProfileGarageRow"][];
+            drivers: components["schemas"]["ProfileEmployedDriver"][];
+            is_driver: boolean;
+            applications: components["schemas"]["ProfileApplicationRow"][];
+            totals: unknown;
         };
         PaginatedApplicationListList: {
             /** @example 123 */
@@ -3150,6 +3366,130 @@ export interface components {
          * @enum {string}
          */
         PreferredThemeEnum: "DSCC" | "LIGHT" | "DARK";
+        /**
+         * @description * `LOST` - LOST
+         *     * `REVOKED` - REVOKED
+         * @enum {string}
+         */
+        PreviousStatusEnum: "LOST" | "REVOKED";
+        ProfileApplicationRow: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            type: string;
+            state: string;
+            /** Format: date-time */
+            created_at: string;
+            link: string;
+        };
+        ProfileEligibility: {
+            status: string;
+            reasons: string[];
+        };
+        ProfileEmployedDriver: {
+            /** Format: uuid */
+            person_id: string;
+            name_bn: string;
+            name_en: string;
+            shift: string;
+            /** Format: uuid */
+            vehicle_id: string;
+        };
+        ProfileGarageRow: {
+            /** Format: uuid */
+            id: string;
+            garage_no: string;
+            name_bn: string;
+            name_en: string;
+            ward_number: number;
+            op_zone_code: string;
+        };
+        ProfileLicence: {
+            brta_licence_no: string;
+            /** Format: date */
+            brta_licence_expiry: string | null;
+            expired: boolean;
+        };
+        ProfilePersonBlock: {
+            /** Format: uuid */
+            person_id: string;
+            name_bn: string;
+            name_en: string;
+            nid_masked: string;
+            mobile: string;
+            age: number;
+            occupation: string;
+            education: string;
+            marital_status: string;
+            dependants_count: number | null;
+            present_address: string;
+            permanent_address: string;
+            owner_no: string | null;
+            driver_no: string | null;
+        };
+        ProfilePhotoBlock: {
+            /** Format: uuid */
+            id: string;
+            view: string;
+            /** Format: uuid */
+            file: string;
+            /** Format: date-time */
+            taken_at: string | null;
+            is_current: boolean;
+        };
+        ProfilePoint: {
+            /** Format: double */
+            lon: number;
+            /** Format: double */
+            lat: number;
+        };
+        ProfileTrainingRow: {
+            /** Format: uuid */
+            id: string;
+            course: string;
+            provider: string;
+            /** Format: date */
+            completed_on: string;
+            certificate_no: string;
+        };
+        ProfileVehicleDetail: {
+            /** Format: uuid */
+            id: string;
+            chassis_no: string;
+            motor_no: string;
+            model_name: string;
+            manufacturer_name_text: string;
+            passenger_capacity: number;
+            status: string;
+            op_zone: components["schemas"]["ProfileZoneRef"] | null;
+            controller_no: string;
+            body_colour: string;
+            manufacture_year: number | null;
+            insurance_policy_no: string;
+            battery_type: string;
+            battery_count: number | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProfileVehicleRow: {
+            /** Format: uuid */
+            id: string;
+            chassis_no: string;
+            motor_no: string;
+            model_name: string;
+            manufacturer_name_text: string;
+            passenger_capacity: number;
+            status: string;
+            op_zone: components["schemas"]["ProfileZoneRef"] | null;
+        };
+        ProfileZoneRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name_bn: string;
+            name_en: string;
+            colour_hex: string;
+        };
         Profiles: {
             /** @default false */
             owner: boolean;
@@ -3355,6 +3695,9 @@ export interface components {
          * @enum {string}
          */
         ScopeTypeEnum: "ALL" | "OP_ZONE" | "WARD" | "OFFICE";
+        SearchBody: {
+            q: string;
+        };
         /**
          * @description * `DAY` - Day
          *     * `NIGHT` - Night
@@ -3435,6 +3778,34 @@ export interface components {
          * @enum {string}
          */
         Status57fEnum: "PENDING" | "APPROVED" | "SUSPENDED" | "CLOSED";
+        /**
+         * @description * `NOT_ISSUED` - Not issued
+         *     * `ACTIVE` - Active
+         *     * `LOST` - Lost
+         *     * `REVOKED` - Revoked
+         * @enum {string}
+         */
+        StatusD88Enum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        TimelineActor: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+        };
+        TimelineItemOut: {
+            /** Format: date-time */
+            at: string;
+            kind: string;
+            title_bn: string;
+            title_en: string;
+            actor: components["schemas"]["TimelineActor"] | null;
+            link: string | null;
+        };
+        TimelinePage: {
+            items: components["schemas"]["TimelineItemOut"][];
+            /** Format: date-time */
+            next_before: string | null;
+        };
         Training: {
             /** Format: uuid */
             readonly id: string;
@@ -3579,6 +3950,54 @@ export interface components {
             readonly drivers: unknown;
             readonly photos: unknown;
         };
+        VehicleDriverBlock: {
+            /** Format: uuid */
+            person_id: string;
+            name_bn: string;
+            name_en: string;
+            nid_masked: string;
+            mobile: string;
+            age: number;
+            occupation: string;
+            education: string;
+            marital_status: string;
+            dependants_count: number | null;
+            present_address: string;
+            permanent_address: string;
+            owner_no: string | null;
+            driver_no: string | null;
+            /** Format: uuid */
+            assignment_id: string;
+            shift: string;
+            brta_licence_no: string;
+            /** Format: date */
+            brta_licence_expiry: string | null;
+            /** Format: date */
+            since: string;
+            driver_is_owner: boolean;
+        };
+        VehicleGarageBlock: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            link_id: string;
+            garage_no: string;
+            name_bn: string;
+            name_en: string;
+            ward_number: number;
+            op_zone_code: string;
+            /** Format: uuid */
+            owner_person_id: string | null;
+            owner_is_vehicle_owner: boolean;
+            location: components["schemas"]["ProfilePoint"];
+            capacity: number;
+            has_charging: boolean;
+            charging_licence_no: string;
+            /** Format: date */
+            charging_licence_valid_to: string | null;
+            /** Format: date */
+            since: string;
+        };
         VehicleList: {
             /** Format: uuid */
             readonly id: string;
@@ -3599,6 +4018,38 @@ export interface components {
             readonly owner_name_en: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        VehicleOwnerBlock: {
+            /** Format: uuid */
+            person_id: string;
+            name_bn: string;
+            name_en: string;
+            nid_masked: string;
+            mobile: string;
+            age: number;
+            occupation: string;
+            education: string;
+            marital_status: string;
+            dependants_count: number | null;
+            present_address: string;
+            permanent_address: string;
+            owner_no: string | null;
+            driver_no: string | null;
+            /** Format: date */
+            since: string;
+            vehicle_count: number;
+        };
+        VehicleProfile: {
+            vehicle: components["schemas"]["ProfileVehicleDetail"];
+            registration: unknown;
+            fitness: unknown;
+            dues: unknown;
+            owner: components["schemas"]["VehicleOwnerBlock"] | null;
+            garage: components["schemas"]["VehicleGarageBlock"] | null;
+            drivers: components["schemas"]["VehicleDriverBlock"][];
+            photos: components["schemas"]["ProfilePhotoBlock"][];
+            applications: components["schemas"]["ProfileApplicationRow"][];
+            eligibility: components["schemas"]["ProfileEligibility"];
         };
         /**
          * @description * `FRONT` - Front
@@ -4720,6 +5171,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Photo"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_profile_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleProfile"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_timeline_retrieve: {
+        parameters: {
+            query?: {
+                /** @description ISO time: items older than this */
+                before?: string;
+                /** @description 1-50, default 25 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelinePage"];
                 };
             };
         };
@@ -6878,6 +7376,79 @@ export interface operations {
             };
         };
     };
+    person_drivers_card_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    person_drivers_issue_card_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IssueCard"];
+                "application/x-www-form-urlencoded": components["schemas"]["IssueCard"];
+                "multipart/form-data": components["schemas"]["IssueCard"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverCard"];
+                };
+            };
+        };
+    };
+    person_drivers_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriverSummary"];
+                };
+            };
+        };
+    };
     person_owners_list: {
         parameters: {
             query?: {
@@ -6902,6 +7473,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedPersonListList"];
+                };
+            };
+        };
+    };
+    person_owners_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerSummary"];
                 };
             };
         };
@@ -7151,6 +7743,32 @@ export interface operations {
             };
         };
     };
+    person_persons_timeline_retrieve: {
+        parameters: {
+            query?: {
+                /** @description ISO time: items older than this */
+                before?: string;
+                /** @description 1-50, default 25 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelinePage"];
+                };
+            };
+        };
+    };
     person_persons_training_list: {
         parameters: {
             query?: {
@@ -7295,6 +7913,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicZone"][];
+                };
+            };
+        };
+    };
+    search_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    search_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchBody"];
+                "application/x-www-form-urlencoded": components["schemas"]["SearchBody"];
+                "multipart/form-data": components["schemas"]["SearchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

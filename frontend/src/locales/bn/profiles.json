@@ -1,0 +1,100 @@
+{
+  "later": "{{phase}}-এ পাওয়া যাবে।",
+  "print": {
+    "button": "প্রিন্ট",
+    "stamp": "{{date}} তারিখে {{user}} কর্তৃক প্রিন্ট"
+  },
+  "eligibility": {
+    "NOT_REGISTERED": "নিবন্ধিত নয়"
+  },
+  "badge": {
+    "ownerDriver": "মালিক-চালক",
+    "garageOwnerIsOwner": "গ্যারেজের মালিক = গাড়ির মালিক",
+    "ownsGarage": "গ্যারেজের মালিক",
+    "overLimit": "এনআইডি সীমা ছাড়িয়েছে"
+  },
+  "sections": {
+    "vehicle": "যানবাহন",
+    "registration": "নিবন্ধন",
+    "fitness": "ফিটনেস",
+    "dues": "পাওনা",
+    "owner": "মালিক",
+    "garage": "গ্যারেজ",
+    "drivers": "চালক",
+    "photos": "ছবি",
+    "applications": "আবেদন",
+    "history": "ইতিহাস",
+    "identity": "পরিচিতি",
+    "vehicles": "যানবাহন",
+    "garagesOwned": "মালিকানাধীন গ্যারেজ",
+    "driversEmployed": "নিযুক্ত চালক",
+    "card": "চালক পরিচয়পত্র",
+    "licence": "লাইসেন্স ও প্রশিক্ষণ",
+    "trainings": "প্রশিক্ষণের তথ্য",
+    "drives": "চালানো যানবাহন"
+  },
+  "owner": {
+    "vehicleCount": "{{count}}টি যানবাহনের মালিক",
+    "noVehicles": "আপনার এলাকায় কোনো যানবাহন নেই।",
+    "status": "অবস্থা"
+  },
+  "garage": {
+    "charging": "চার্জিং সুবিধা আছে",
+    "map": "গ্যারেজের অবস্থান"
+  },
+  "driver": {
+    "licenceNo": "বিআরটিএ লাইসেন্স নম্বর",
+    "licenceExpiry": "লাইসেন্সের মেয়াদ",
+    "licenceExpired": "লাইসেন্সের মেয়াদ শেষ",
+    "bloodGroup": "রক্তের গ্রুপ",
+    "training": "প্রশিক্ষণ",
+    "trainingStatus": {
+      "NONE": "নেই",
+      "ENROLLED": "ভর্তি",
+      "COMPLETED": "সম্পন্ন"
+    },
+    "noVehicles": "আপনার এলাকায় কোনো যানবাহন চালাচ্ছেন না।"
+  },
+  "person": {
+    "nid": "জাতীয় পরিচয়পত্র",
+    "mobile": "মোবাইল",
+    "age": "বয়স",
+    "occupation": "পেশা",
+    "maritalStatus": "বৈবাহিক অবস্থা",
+    "dependants": "নির্ভরশীল",
+    "education": "শিক্ষা",
+    "presentAddress": "বর্তমান ঠিকানা",
+    "permanentAddress": "স্থায়ী ঠিকানা",
+    "identityPage": "পরিচিতি ও নথি"
+  },
+  "meter": {
+    "title": "এনআইডি সীমার বিপরীতে নিবন্ধন",
+    "label": "{{limit}}-এর মধ্যে {{count}}",
+    "help": "এই এনআইডিতে নিবন্ধন ও চলমান আবেদন গোনা হয়, অন্য সিটি কর্পোরেশনে ঘোষিতগুলোসহ।",
+    "level": {
+      "OK": "সীমার মধ্যে",
+      "AT_LIMIT": "সীমায় পৌঁছেছে",
+      "OVER": "সীমা ছাড়িয়েছে"
+    }
+  },
+  "hiddenVehicles": "+{{count}}টি অন্য অঞ্চলে",
+  "applications": {
+    "none": "কোনো আবেদন নেই।"
+  },
+  "card": {
+    "issue": "কার্ড ইস্যু করুন",
+    "issued": "কার্ড ইস্যু হয়েছে",
+    "reissue": "কার্ড পুনরায় ইস্যু",
+    "reissueTitle": "চালক পরিচয়পত্র পুনরায় ইস্যু",
+    "reissueHelp": "পুরোনো কার্ড ইতিহাসে থাকবে এবং হারানো বা বাতিল হিসেবে চিহ্নিত হবে।",
+    "oldCardWas": "পুরোনো কার্ডটি",
+    "print": "কার্ডের পিডিএফ খুলুন",
+    "history": "কার্ডের ইতিহাস",
+    "status": {
+      "NOT_ISSUED": "ইস্যু হয়নি",
+      "ACTIVE": "সচল",
+      "LOST": "হারানো",
+      "REVOKED": "বাতিল"
+    }
+  }
+}

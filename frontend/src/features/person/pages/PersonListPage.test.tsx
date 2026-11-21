@@ -50,7 +50,7 @@ describe('Owners and Drivers lists', () => {
     const table = await screen.findByRole('table', { name: 'মালিক প্রোফাইল' })
     expect(within(table).getByRole('link', { name: 'করিম আলী' })).toHaveAttribute(
       'href',
-      '/persons/p-1',
+      '/owners/p-1',
     )
     expect(within(table).getByText('•••••• ৪৫৬৭')).toBeInTheDocument()
     expect(within(table).getByText('০১৭••••৪৫২১')).toBeInTheDocument()
