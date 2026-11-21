@@ -1,1 +1,270 @@
-"""Citizen-facing API views (thin; reuse services)."""
+"""Citizen-facing API (``/api/v1/citizen/``): citizen tokens only, and every object lookup goes
+through ``selectors`` so another citizen's data is a 404 (docs/SECURITY.md §3)."""
+
+from typing import Any, cast
+
+from django.conf import settings
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.exceptions import NotFound
+from rest_framework.parsers import MultiPartParser
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core import files
+from apps.core.permissions import IsCitizenUser
+from apps.core.serializers import FileSerializer
+from apps.iam.models import User
+from apps.person.models import Person
+from apps.workflow import views as workflow_views
+from apps.workflow.models import Application
+
+from . import selectors, serializers, services
+from .throttles import DraftCreateThrottle, ProfileLinkThrottle, UploadThrottle
+
+
+def _user(request: Request) -> User:
+    return cast(User, request.user)
+
+
+def _app(request: Request, pk: str) -> Application:
+    app = selectors.get_application(_user(request), pk)
+    if app is None:
+        raise NotFound()
+    return app
+
+
+def _draft(request: Request, pk: str) -> Application:
+    app = selectors.get_draft(_user(request), pk)
+    if app is None:
+        raise NotFound()
+    return app
+
+
+def _out(request: Request, app: Application) -> dict[str, Any]:
+    fresh = selectors.my_applications(_user(request)).get(pk=app.pk)
+    data: dict[str, Any] = serializers.CitizenApplicationSerializer(
+        fresh, context={"request": request}
+    ).data
+    return data
+
+
+class _CitizenView(APIView):
+    permission_classes = [IsCitizenUser]
+
+
+class MeView(_CitizenView):
+    """``GET /citizen/me/``: the account and, once set up, the person it is linked to."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        user = _user(request)
+        person = Person.objects.filter(pk=user.person_id).first() if user.person_id else None
+        return Response(
+            {
+                "id": str(user.pk),
+                "email": user.email,
+                "full_name_bn": user.full_name_bn,
+                "full_name_en": user.full_name_en,
+                "profile_complete": person is not None,
+                "link_verified": user.person_link_verified,
+                "identity_locked": services.identity_locked(user),
+                "profile": serializers.ProfileSerializer(person).data if person else None,
+            }
+        )
+
+
+class ProfileView(_CitizenView):
+    """``PUT``: first setup (create or link by NID). ``PATCH``: contact details, and identity
+    details until the first application is submitted."""
+
+    def get_throttles(self) -> list[Any]:
+        return [ProfileLinkThrottle()] if self.request.method == "PUT" else []
+
+    @extend_schema(
+        request=serializers.LinkProfileSerializer, responses={201: serializers.ProfileSerializer}
+    )
+    def put(self, request: Request) -> Response:
+        ser = serializers.LinkProfileSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = dict(ser.validated_data)
+        person = services.link_or_create_person(
+            user=_user(request), nid=data.pop("nid"), data=data, request=request
+        )
+        return Response(serializers.ProfileSerializer(person).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        request=serializers.ContactSerializer, responses={200: serializers.ProfileSerializer}
+    )
+    def patch(self, request: Request) -> Response:
+        ser = serializers.ContactSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        person = services.update_profile(
+            user=_user(request), data=dict(ser.validated_data), request=request
+        )
+        return Response(serializers.ProfileSerializer(person).data)
+
+
+class ApplicationListView(_CitizenView):
+    throttle_classes: list[Any] = []
+
+    def get_throttles(self) -> list[Any]:
+        return [DraftCreateThrottle()] if self.request.method == "POST" else []
+
+    @extend_schema(responses=serializers.CitizenApplicationListSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        qs = selectors.my_applications(_user(request))
+        return Response(serializers.CitizenApplicationListSerializer(qs, many=True).data)
+
+    @extend_schema(
+        request=serializers.DraftCreateSerializer,
+        responses={201: serializers.CitizenApplicationSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        ser = serializers.DraftCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        app = services.start_online_draft(
+            user=_user(request), type=ser.validated_data["type"], request=request
+        )
+        return Response(_out(request, app), status=status.HTTP_201_CREATED)
+
+
+class ApplicationDetailView(_CitizenView):
+    @extend_schema(responses={200: serializers.CitizenApplicationSerializer})
+    def get(self, request: Request, pk: str) -> Response:
+        return Response(_out(request, _app(request, pk)))
+
+
+class StepView(_CitizenView):
+    @extend_schema(request=dict, responses={200: dict})
+    def put(self, request: Request, pk: str, step: str) -> Response:
+        app, result = services.save_online_step(
+            user=_user(request),
+            application=_draft(request, pk),
+            step=step,
+            data=dict(request.data) if hasattr(request.data, "items") else {},
+            request=request,
+        )
+        return Response(
+            {
+                "step": step,
+                "valid": result.valid,
+                "errors": result.errors,
+                "warnings": result.warnings,
+                "application": _out(request, app),
+            }
+        )
+
+
+class ConfirmView(_CitizenView):
+    """``POST …/submit/``: with a form fee the application moves to AWAITING_PAYMENT, without
+    one it is submitted at once."""
+
+    @extend_schema(request=None, responses={200: serializers.CitizenApplicationSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        app = services.confirm_online(
+            user=_user(request), application=_draft(request, pk), request=request
+        )
+        return Response(_out(request, app))
+
+
+class MockPayView(_CitizenView):
+    """``POST …/mock-pay-form-fee/``: only exists while ``PAYMENT_MODE=mock`` (404 otherwise)."""
+
+    @extend_schema(request=None, responses={200: serializers.CitizenApplicationSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        if settings.PAYMENT_MODE != "mock":
+            raise NotFound()
+        app = services.mock_pay_form_fee(
+            user=_user(request), application=_app(request, pk), request=request
+        )
+        return Response(_out(request, app))
+
+
+class WithdrawView(_CitizenView):
+    @extend_schema(
+        request=serializers.WithdrawSerializer,
+        responses={200: serializers.CitizenApplicationSerializer},
+    )
+    def post(self, request: Request, pk: str) -> Response:
+        ser = serializers.WithdrawSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        app = services.withdraw(
+            user=_user(request),
+            application=_app(request, pk),
+            reason=ser.validated_data["reason"],
+            request=request,
+        )
+        return Response(_out(request, app))
+
+
+class TimelineView(_CitizenView):
+    @extend_schema(responses=serializers.TimelineEntrySerializer(many=True))
+    def get(self, request: Request, pk: str) -> Response:
+        app = _app(request, pk)
+        items = selectors.citizen_timeline(app, _user(request))
+        return Response(serializers.TimelineEntrySerializer(items, many=True).data)
+
+
+class VehicleListView(_CitizenView):
+    @extend_schema(responses=serializers.CitizenVehicleSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        rows = selectors.my_vehicles(_user(request))
+        return Response(serializers.CitizenVehicleSerializer(rows, many=True).data)
+
+
+class ApprovedGaragesView(_CitizenView):
+    """Approved garages to pick from (a citizen can also propose their own in the wizard)."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response(
+            [
+                {
+                    "id": str(g.pk),
+                    "garage_no": g.garage_no,
+                    "name_bn": g.name_bn,
+                    "name_en": g.name_en,
+                    "ward_number": g.ward.number,
+                    "op_zone_code": g.ward.op_zone.code,
+                    "colour_hex": g.ward.op_zone.colour_hex,
+                    "lon": round(float(g.location.x), 6),
+                    "lat": round(float(g.location.y), 6),
+                    "has_charging": g.has_charging,
+                }
+                for g in selectors.approved_garages()
+            ]
+        )
+
+
+class ZonesView(workflow_views.WizardZonesView):
+    permission_classes = [IsCitizenUser]
+
+
+class ModelsView(workflow_views.WizardModelsView):
+    permission_classes = [IsCitizenUser]
+
+
+class WardsView(workflow_views.WizardWardsView):
+    permission_classes = [IsCitizenUser]
+
+
+class FileUploadView(_CitizenView):
+    """``POST /citizen/files/``: multipart ``file`` + ``purpose``; 30 an hour per citizen."""
+
+    parser_classes = [MultiPartParser]
+    throttle_classes = [UploadThrottle]
+
+    @extend_schema(request=serializers.CitizenUploadSerializer, responses={201: FileSerializer})
+    def post(self, request: Request) -> Response:
+        ser = serializers.CitizenUploadSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        record = files.upload(
+            actor=request.user,
+            uploaded_file=ser.validated_data["file"],
+            purpose=ser.validated_data["purpose"],
+            app="citizen",
+            request=request,
+        )
+        return Response(FileSerializer(record).data, status=status.HTTP_201_CREATED)

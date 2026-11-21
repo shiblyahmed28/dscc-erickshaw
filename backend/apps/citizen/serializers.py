@@ -1,1 +1,146 @@
-"""Citizen-facing API views (thin; reuse services)."""
+"""Citizen API shapes. A citizen sees their own data unmasked, but never officer-only parts
+(flags, who assisted) or internal comments."""
+
+from typing import Any
+
+from rest_framework import serializers as s
+
+from apps.core import pii
+from apps.person.serializers import PersonWriteSerializer
+from apps.workflow.enums import ApplicationState, ApplicationType
+from apps.workflow.models import Application
+from apps.workflow.serializers import DraftSerializer, clean_form_data
+
+from . import services
+
+
+class ProfileSerializer(s.Serializer[Any]):
+    """The citizen's own person record, read-only; ``identity_locked`` tells the form which fields
+    can still change."""
+
+    person_id = s.UUIDField(source="pk")
+    name_bn = s.CharField()
+    name_en = s.CharField(allow_blank=True)
+    father_name = s.CharField(allow_blank=True)
+    mother_name = s.CharField(allow_blank=True)
+    date_of_birth = s.DateField()
+    gender = s.CharField()
+    mobile = s.CharField(allow_blank=True)
+    email = s.CharField(allow_blank=True)
+    occupation = s.CharField(allow_blank=True)
+    education = s.CharField(allow_blank=True)
+    marital_status = s.CharField(allow_blank=True)
+    present_address = s.CharField(allow_blank=True)
+    permanent_address = s.CharField(allow_blank=True)
+    nid_masked = s.SerializerMethodField()
+    nid_verify_status = s.CharField()
+
+    def get_nid_masked(self, obj: Any) -> str:
+        return pii.mask_nid(obj.nid_last4)
+
+
+class LinkProfileSerializer(PersonWriteSerializer):
+    nid = s.CharField(max_length=40, write_only=True)
+
+
+class ContactSerializer(PersonWriteSerializer):
+    """PATCH: every field optional; identity fields are refused once locked."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs["partial"] = True
+        super().__init__(*args, **kwargs)
+
+
+class DraftCreateSerializer(s.Serializer[None]):
+    type = s.ChoiceField(choices=[ApplicationType.NEW, ApplicationType.REGULARISE])
+
+
+class WithdrawSerializer(s.Serializer[None]):
+    reason = s.CharField(max_length=300)
+
+
+class CitizenApplicationSerializer(DraftSerializer):
+    """List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
+    drafts, ``form_fee`` for the payment step."""
+
+    form_fee = s.SerializerMethodField()
+    can_withdraw = s.SerializerMethodField()
+
+    class Meta(DraftSerializer.Meta):
+        fields = [
+            f
+            for f in DraftSerializer.Meta.fields
+            if f not in ("flags", "assisted_by_name", "applicant_person_id", "channel")
+        ] + ["form_fee", "can_withdraw"]
+        read_only_fields = fields
+
+    def get_form_data(self, obj: Application) -> dict[str, Any]:
+        return clean_form_data(obj.form_data, mask_mobile=False)  # their own data
+
+    def get_form_fee(self, obj: Application) -> dict[str, Any] | None:
+        paid = (obj.form_data or {}).get("form_fee")
+        if paid:
+            return {
+                "status": paid.get("status"),
+                "amount": paid.get("amount"),
+                "ref": paid.get("ref"),
+            }
+        if obj.state == ApplicationState.AWAITING_PAYMENT:
+            return {"status": "DUE", "amount": services.form_fee_due(), "ref": None}
+        return None
+
+    def get_can_withdraw(self, obj: Application) -> bool:
+        return obj.state in (
+            ApplicationState.DRAFT,
+            ApplicationState.AWAITING_PAYMENT,
+            ApplicationState.SUBMITTED,
+        )
+
+
+class CitizenApplicationListSerializer(s.ModelSerializer[Application]):
+    chassis_no = s.CharField(source="vehicle.chassis_no", default="", read_only=True)
+    op_zone_code = s.CharField(source="op_zone.code", default=None, read_only=True)
+    colour_hex = s.CharField(source="op_zone.colour_hex", default=None, read_only=True)
+
+    class Meta:
+        model = Application
+        fields = [
+            "id",
+            "application_no",
+            "type",
+            "state",
+            "op_zone_code",
+            "colour_hex",
+            "chassis_no",
+            "submitted_at",
+            "sla_due_on",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class TimelineEntrySerializer(s.Serializer[Any]):
+    at = s.DateTimeField()
+    event = s.CharField()
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    by = s.ChoiceField(choices=["you", "office", "system"])
+    sla_due_on = s.CharField(required=False)
+
+
+class CitizenVehicleSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    chassis_no = s.CharField()
+    motor_no = s.CharField()
+    model_name = s.CharField(source="model.model_name", default="")
+    passenger_capacity = s.IntegerField()
+    status = s.CharField()
+    op_zone_code = s.CharField(source="op_zone.code", default=None)
+    colour_hex = s.CharField(source="op_zone.colour_hex", default=None)
+    registration = s.JSONField(default=None)  # filled by P3.4
+
+
+class CitizenUploadSerializer(s.Serializer[None]):
+    file = s.FileField()
+    purpose = s.ChoiceField(choices=["APPLICATION_DOC", "VEHICLE_PHOTO", "PERSON_DOC"])

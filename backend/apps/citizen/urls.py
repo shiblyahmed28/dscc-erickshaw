@@ -1,5 +1,33 @@
-"""Citizen-facing API views (thin; reuse services)."""
+"""Citizen-facing API routes (``/api/v1/citizen/``)."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from . import views
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("me/", views.MeView.as_view(), name="citizen-me"),
+    path("me/profile/", views.ProfileView.as_view(), name="citizen-profile"),
+    path("applications/", views.ApplicationListView.as_view(), name="citizen-applications"),
+    path(
+        "applications/<str:pk>/", views.ApplicationDetailView.as_view(), name="citizen-application"
+    ),
+    path(
+        "applications/<str:pk>/steps/<str:step>/",
+        views.StepView.as_view(),
+        name="citizen-application-step",
+    ),
+    path("applications/<str:pk>/submit/", views.ConfirmView.as_view(), name="citizen-submit"),
+    path("applications/<str:pk>/withdraw/", views.WithdrawView.as_view(), name="citizen-withdraw"),
+    path("applications/<str:pk>/timeline/", views.TimelineView.as_view(), name="citizen-timeline"),
+    path(
+        "applications/<str:pk>/mock-pay-form-fee/",
+        views.MockPayView.as_view(),
+        name="citizen-mock-pay",
+    ),
+    path("vehicles/", views.VehicleListView.as_view(), name="citizen-vehicles"),
+    path("garages/approved/", views.ApprovedGaragesView.as_view(), name="citizen-garages"),
+    path("zones/", views.ZonesView.as_view(), name="citizen-zones"),
+    path("models/", views.ModelsView.as_view(), name="citizen-models"),
+    path("wards/", views.WardsView.as_view(), name="citizen-wards"),
+    path("files/", views.FileUploadView.as_view(), name="citizen-files"),
+]

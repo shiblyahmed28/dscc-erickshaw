@@ -1,1 +1,228 @@
-"""Citizen-facing API views (thin; reuse services)."""
+"""Citizen Portal services: link an account to a person, update contact details and run an online
+application. Business rules live in ``workflow``; this module only adds who the citizen is and the
+form-fee step (docs/prompts/P3.1)."""
+
+from datetime import date
+from typing import Any
+
+from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.core import audit, pii
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from apps.finance import fees
+from apps.finance.enums import FeeCode
+from apps.iam.models import User
+from apps.person import services as person_services
+from apps.person.models import Person
+from apps.workflow import services as workflow_services
+from apps.workflow.enums import ApplicationState, Channel
+from apps.workflow.models import Application
+
+from . import selectors
+
+IDENTITY_FIELDS = ("name_bn", "name_en", "father_name", "mother_name", "date_of_birth", "gender")
+CONTACT_FIELDS = (
+    "mobile",
+    "email",
+    "occupation",
+    "education",
+    "marital_status",
+    "dependants_count",
+    "present_address",
+    "permanent_address",
+    "present_ward",
+)
+CREATE_FIELDS = (*IDENTITY_FIELDS, "spouse_name", *CONTACT_FIELDS)
+
+
+def _refuse() -> BusinessRuleError:
+    """One answer for every refusal, so it never tells whether the NID is registered."""
+    return BusinessRuleError.from_code("PROFILE_LINK_FAILED")
+
+
+def link_or_create_person(
+    *, user: User, nid: str, data: dict[str, Any], request: Any = None
+) -> Person:
+    """First profile setup. NID unknown → create the person and link it. Known, not linked to any
+    account and the date of birth matches → link it (``person_link_verified`` stays False until an
+    officer checks the NID copy). Linked to another account or date of birth different → the same
+    neutral refusal, with nothing about the NID in it."""
+    if user.person_id:
+        raise BusinessRuleError.from_code("PROFILE_ALREADY_LINKED")
+    normalised = pii.validate_nid(nid)  # a malformed NID is reported without echoing it
+    digest = pii.nid_hash(normalised)
+    fields = {k: data[k] for k in CREATE_FIELDS if k in data}
+    with transaction.atomic():
+        locked = User.objects.select_for_update().get(pk=user.pk)
+        if locked.person_id:
+            raise BusinessRuleError.from_code("PROFILE_ALREADY_LINKED")
+        person = Person.objects.select_for_update().filter(nid_hash=digest).first()
+        if person is None:
+            try:
+                person = person_services.create_person(
+                    actor=locked, nid=normalised, request=request, **fields
+                )
+            except BusinessRuleError as exc:
+                if exc.code == "PERSON_EXISTS":  # lost a race with another sign-up: same answer
+                    raise _refuse() from None
+                raise
+            outcome = "created"
+        else:
+            dob = fields.get("date_of_birth")
+            taken = User.objects.filter(person=person).exists()
+            if taken or dob is None or _as_date(dob) != person.date_of_birth:
+                raise _refuse()
+            outcome = "linked"
+        locked.person = person
+        locked.person_link_verified = False
+        try:
+            locked.save(update_fields=["person", "person_link_verified"])
+        except IntegrityError:  # two accounts raced for the same person
+            raise _refuse() from None
+        audit.record(
+            actor=locked,
+            action=AuditAction.UPDATE,
+            entity="iam.user",
+            entity_id=locked.pk,
+            after={"person_id": str(person.pk), "link": outcome, "verified": False},
+            request=request,
+        )
+    user.person = person
+    user.person_link_verified = False
+    return person
+
+
+def _as_date(value: Any) -> date | None:
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def identity_locked(user: User) -> bool:
+    return bool(user.person_id) and selectors.person_has_submitted(user.person_id)
+
+
+def update_profile(*, user: User, data: dict[str, Any], request: Any = None) -> Person:
+    """Contact details always; identity details (names, parents, date of birth, gender) only until
+    the first application is submitted. The NID itself is never changed here."""
+    if not user.person_id:
+        raise BusinessRuleError.from_code("PROFILE_INCOMPLETE")
+    person = Person.objects.get(pk=user.person_id)
+    changes = {k: v for k, v in data.items() if k in (*CONTACT_FIELDS, *IDENTITY_FIELDS)}
+    if identity_locked(user):
+        for key in IDENTITY_FIELDS:
+            if key in changes and changes[key] != getattr(person, key):
+                raise BusinessRuleError.from_code("PROFILE_IDENTITY_LOCKED")
+            changes.pop(key, None)
+    return person_services.update_person(actor=user, person=person, request=request, **changes)
+
+
+# ------------------------------------------------------------------ online application
+
+
+def _require_profile(user: User) -> None:
+    if not user.person_id:
+        raise BusinessRuleError.from_code("PROFILE_INCOMPLETE")
+
+
+def start_online_draft(*, user: User, type: str, request: Any = None) -> Application:
+    _require_profile(user)
+    app = workflow_services.start_draft(
+        actor=user, type=type, channel=Channel.ONLINE, request=request
+    )
+    # the owner is always the citizen: store that step now so the stepper shows it as done
+    workflow_services.save_step(actor=user, application=app, step="owner", data={}, request=request)
+    return Application.objects.get(pk=app.pk)
+
+
+def save_online_step(
+    *, user: User, application: Application, step: str, data: dict[str, Any], request: Any = None
+) -> tuple[Application, Any]:
+    return workflow_services.save_step(
+        actor=user,
+        application=application,
+        step=step,
+        data={} if step == "owner" else data,  # whatever is sent for the owner is ignored
+        request=request,
+    )
+
+
+def form_fee_due(on: date | None = None) -> str | None:
+    """The form fee amount as text when it is billable today, else None (inactive or not set)."""
+    try:
+        return f"{fees.get_fee(FeeCode.FORM, on=on).amount:.2f}"
+    except BusinessRuleError:
+        return None
+
+
+def confirm_online(*, user: User, application: Application, request: Any = None) -> Application:
+    """Every step valid: with a form fee the application waits for payment, without one it is
+    submitted at once."""
+    if form_fee_due() is None:
+        return workflow_services.submit_application(
+            actor=user, application=application, request=request
+        )
+    return workflow_services.move_to_awaiting_payment(
+        actor=user, application=application, request=request
+    )
+
+
+def mock_pay_form_fee(*, user: User, application: Application, request: Any = None) -> Application:
+    """Development stand-in for the payment gateway (replaced in P4.2): records a fake paid form
+    fee, then submits. Refused outside ``PAYMENT_MODE=mock`` (the view answers 404 first)."""
+    # TODO(P4.2): real payment through the PaymentGateway adapter
+    if settings.PAYMENT_MODE != "mock":
+        raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE", data={"mode": settings.PAYMENT_MODE})
+    amount = form_fee_due()
+    with transaction.atomic():
+        locked = Application.objects.select_for_update().get(pk=application.pk)
+        if locked.state != ApplicationState.AWAITING_PAYMENT or amount is None:
+            raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE")
+        form = dict(locked.form_data)
+        form["form_fee"] = {
+            "status": "PAID",
+            "amount": amount,
+            "ref": f"MOCK-{locked.application_no}",
+            "paid_at": timezone.now().isoformat(),
+        }
+        locked.form_data = form
+        locked.stamp(user)
+        locked.save(update_fields=["form_data", "updated_at", "updated_by"])
+        audit.record(
+            actor=user,
+            action=AuditAction.PAYMENT,
+            entity="workflow.application",
+            entity_id=locked.pk,
+            after={"form_fee": "PAID", "amount": amount, "mode": "mock"},
+            request=request,
+        )
+        return workflow_services.submit_application(actor=user, application=locked, request=request)
+
+
+def withdraw(
+    *, user: User, application: Application, reason: str, request: Any = None
+) -> Application:
+    """Draft, waiting for payment, or submitted but not yet in review."""
+    if application.state not in (
+        ApplicationState.DRAFT,
+        ApplicationState.AWAITING_PAYMENT,
+        ApplicationState.SUBMITTED,
+    ):
+        raise BusinessRuleError.from_code("WITHDRAW_NOT_ALLOWED")
+    return workflow_services.withdraw_draft(
+        actor=user,
+        application=application,
+        reason=reason,
+        request=request,
+        allowed=(
+            ApplicationState.DRAFT,
+            ApplicationState.AWAITING_PAYMENT,
+            ApplicationState.SUBMITTED,
+        ),
+    )
