@@ -1,0 +1,74 @@
+{
+  "title": "Notifications",
+  "subtitle": "Messages about your applications and tasks.",
+  "empty": "No notifications.",
+  "markAll": "Mark all as read",
+  "seeAll": "See all notifications",
+  "onlyUnread": "Only unread",
+  "bell": {
+    "label": "Notifications, {{n}} unread"
+  },
+  "hub": {
+    "title": "Notifications",
+    "summary": "Templates, who gets what, and the delivery log."
+  },
+  "settings": {
+    "title": "Notifications",
+    "subtitle": "Edit the messages, decide who gets them and see what was sent."
+  },
+  "tab": {
+    "templates": "Templates",
+    "rules": "Event rules",
+    "log": "Delivery log"
+  },
+  "channel": {
+    "EMAIL": "Email",
+    "IN_APP": "In-app",
+    "SMS": "SMS"
+  },
+  "status": {
+    "QUEUED": "Queued",
+    "SENT": "Sent",
+    "FAILED": "Failed"
+  },
+  "templates": {
+    "event": "Event",
+    "channel": "Channel",
+    "language": "Language",
+    "subject": "Subject",
+    "body": "Message",
+    "chars": "{{n}} / {{max}} characters",
+    "variables": "Variables",
+    "active": "This template is active",
+    "save": "Save template",
+    "saved": "Template saved",
+    "preview": "Preview",
+    "smsLong": "Longer than one SMS (160 characters)."
+  },
+  "problem": {
+    "TEMPLATE_SYNTAX": "Template syntax error",
+    "TEMPLATE_TAG_FORBIDDEN": "This tag is not allowed",
+    "TEMPLATE_VARIABLE_UNKNOWN": "Unknown variable"
+  },
+  "rules": {
+    "title": "Rules",
+    "none": "No rule for this event: nobody is notified.",
+    "active": "Active",
+    "audience": "Audience",
+    "value": "Value (role code, permission code or user id)",
+    "add": "Add a rule",
+    "added": "Rule added"
+  },
+  "log": {
+    "title": "Delivery log",
+    "event": "Event",
+    "channel": "Channel",
+    "status": "Status",
+    "recipient": "Recipient",
+    "apply": "Filter",
+    "empty": "No messages.",
+    "retry": "Attempt {{n}} failed; next try {{at}}",
+    "resend": "Resend",
+    "resent": "Queued again"
+  }
+}

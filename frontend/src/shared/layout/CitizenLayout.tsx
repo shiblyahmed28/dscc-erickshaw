@@ -2,6 +2,7 @@ import { Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
+import { NotificationBell } from '@/features/notify/components/NotificationBell'
 import { Footer } from './Footer'
 import { Logo } from './Logo'
 import { useDocumentTitle } from './useDocumentTitle'
@@ -15,6 +16,7 @@ export function CitizenLayout() {
       <header className="flex items-center gap-3 bg-top px-4 py-3 text-top-ink">
         <Logo className="size-10" />
         <h1 className="m-0 flex-1 text-lg font-semibold">{t('portal.citizen')}</h1>
+        <NotificationBell portal="citizen" />
         <LanguageSwitch />
         <UserMenu />
       </header>

@@ -36,6 +36,7 @@ async function upload(page: Page, purpose: string): Promise<string> {
 export async function submitCounterApplication(
   page: Page,
   tag: string,
+  ownerEmail?: string,
 ): Promise<{ id: string; no: string }> {
   const draft = await apiJson(page, 'POST', '/workflow/drafts/', { type: 'NEW' })
   expect(draft.status).toBe(201)
@@ -72,6 +73,7 @@ export async function submitCounterApplication(
         date_of_birth: '1988-03-12',
         gender: 'MALE',
         mobile: '01712344521',
+        ...(ownerEmail ? { email: ownerEmail } : {}),
       },
     },
     vehicle: {

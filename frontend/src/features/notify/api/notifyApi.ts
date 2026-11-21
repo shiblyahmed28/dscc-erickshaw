@@ -1,0 +1,118 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type { EventRule, Inbox, LogRow, Meta, NotifyTemplate, Portal, Preview } from '../types'
+
+const base = (portal: Portal) => (portal === 'citizen' ? '/citizen/notifications' : '/notify/me')
+
+/** The bell polls the unread count once a minute (no websockets yet). */
+export const POLL_MS = 60_000
+
+export function useInbox(
+  portal: Portal,
+  opts: { unread?: boolean; limit?: number; poll?: boolean } = {},
+) {
+  const { unread = false, limit = 10, poll = false } = opts
+  return useQuery({
+    queryKey: ['notify', portal, 'inbox', { unread, limit }],
+    queryFn: () => apiFetch<Inbox>(`${base(portal)}/?limit=${limit}${unread ? '&unread=1' : ''}`),
+    refetchInterval: poll ? POLL_MS : false,
+  })
+}
+
+export function useMarkRead(portal: Portal) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<{ unread: number }>(`${base(portal)}/${id}/read/`, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notify', portal] }),
+  })
+}
+
+export function useMarkAllRead(portal: Portal) {
+  const qc = useQueryClient()
+  const path = portal === 'citizen' ? '/citizen/notifications/all/read/' : '/notify/me/read-all/'
+  return useMutation({
+    mutationFn: () => apiFetch<{ unread: number }>(path, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notify', portal] }),
+  })
+}
+
+const ROOT = '/notify'
+
+export function useMeta() {
+  return useQuery({ queryKey: ['notify', 'meta'], queryFn: () => apiFetch<Meta>(`${ROOT}/meta/`) })
+}
+
+export function useTemplates() {
+  return useQuery({
+    queryKey: ['notify', 'templates'],
+    queryFn: () => apiFetch<NotifyTemplate[]>(`${ROOT}/templates/`),
+  })
+}
+
+export function useSaveTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (t: Partial<NotifyTemplate> & { id?: string }) =>
+      t.id
+        ? apiFetch<NotifyTemplate>(`${ROOT}/templates/${t.id}/`, { method: 'PATCH', body: t })
+        : apiFetch<NotifyTemplate>(`${ROOT}/templates/`, { method: 'POST', body: t }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notify', 'templates'] }),
+  })
+}
+
+export function usePreview() {
+  return useMutation({
+    mutationFn: (b: {
+      event_code: string
+      channel: string
+      lang: 'bn' | 'en'
+      subject: string
+      body: string
+    }) => apiFetch<Preview>(`${ROOT}/templates/preview/`, { method: 'POST', body: b }),
+  })
+}
+
+export function useRules() {
+  return useQuery({
+    queryKey: ['notify', 'rules'],
+    queryFn: () => apiFetch<EventRule[]>(`${ROOT}/event-rules/`),
+  })
+}
+
+export function useSaveRule() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (r: Partial<EventRule> & { id?: string }) =>
+      r.id
+        ? apiFetch<EventRule>(`${ROOT}/event-rules/${r.id}/`, { method: 'PATCH', body: r })
+        : apiFetch<EventRule>(`${ROOT}/event-rules/`, { method: 'POST', body: r }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notify', 'rules'] }),
+  })
+}
+
+export interface LogFilters {
+  event_code: string
+  channel: string
+  status: string
+  recipient: string
+}
+export const EMPTY_LOG: LogFilters = { event_code: '', channel: '', status: '', recipient: '' }
+
+export function useLog(filters: LogFilters) {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(filters)) if (v.trim()) p.set(k, v.trim())
+  return useQuery({
+    queryKey: ['notify', 'log', filters],
+    queryFn: () => apiFetch<{ count: number; results: LogRow[] }>(`${ROOT}/messages/?${p}`),
+  })
+}
+
+export function useResend() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<LogRow>(`${ROOT}/messages/${id}/resend/`, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notify', 'log'] }),
+  })
+}

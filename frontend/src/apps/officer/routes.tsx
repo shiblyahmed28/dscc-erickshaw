@@ -31,6 +31,10 @@ const InspectionPage = lazy(() => import('@/features/fitness/pages/InspectionPag
 const RegistrationsPage = lazy(() => import('@/features/registration/pages/RegistrationsPage'))
 const AppealsPage = lazy(() => import('@/features/appeals/pages/AppealsPage'))
 const AppealDecisionPage = lazy(() => import('@/features/appeals/pages/AppealDecisionPage'))
+const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
+const NotificationSettingsPage = lazy(
+  () => import('@/features/notify/pages/NotificationSettingsPage'),
+)
 const InboxPage = lazy(() => import('@/features/approvals/pages/InboxPage'))
 const TaskReviewPage = lazy(() => import('@/features/approvals/pages/TaskReviewPage'))
 const PolicyEditorPage = lazy(() => import('@/features/approvals/pages/PolicyEditorPage'))
@@ -104,6 +108,17 @@ export const routes: RouteObject[] = [
       guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
       guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),
       guarded('settings', 'page.settings', <SettingsHubPage />, 'nav:item.settings'),
+      {
+        path: 'notifications',
+        element: <NotificationsPage portal="officer" />,
+        handle: { titleKey: 'notify:title' },
+      },
+      guarded(
+        'settings/notifications',
+        ['notification.templates_manage', 'notification.log_view'],
+        <NotificationSettingsPage />,
+        'notify:settings.title',
+      ),
       guarded('settings/rules', 'page.settings', <RulesPage />, 'settings:rules.title'),
       guarded('settings/fees', 'page.settings', <FeesPage />, 'settings:fees.title'),
       guarded('settings/calendar', 'page.settings', <CalendarPage />, 'settings:calendar.title'),

@@ -355,6 +355,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/notifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The citizen's own in-app notifications (never anyone else's). */
+        get: operations["citizen_notifications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/notifications/{id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["citizen_notifications_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/vehicles/": {
         parameters: {
             query?: never;
@@ -2253,6 +2286,229 @@ export interface paths {
         patch: operations["iam_users_roles_partial_update"];
         trace?: never;
     };
+    "/api/v1/notify/event-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        get: operations["notify_event_rules_list"];
+        put?: never;
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        post: operations["notify_event_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/event-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        get: operations["notify_event_rules_retrieve"];
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        put: operations["notify_event_rules_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        patch: operations["notify_event_rules_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/notify/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notify_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/me/{id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notify_me_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/me/read-all/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notify_me_read_all_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/me/unread-count/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notify_me_unread_count_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The delivery log. */
+        get: operations["notify_messages_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/messages/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The delivery log. */
+        get: operations["notify_messages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/messages/{id}/resend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The delivery log. */
+        post: operations["notify_messages_resend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/meta/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the editors need: events with their variables, audiences and channels. */
+        get: operations["notify_meta_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        get: operations["notify_templates_list"];
+        put?: never;
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        post: operations["notify_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        get: operations["notify_templates_retrieve"];
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        put: operations["notify_templates_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Create and edit with an audit row; nothing is deleted (switch ``is_active`` off instead). */
+        patch: operations["notify_templates_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/notify/templates/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Render a draft with made-up values of the event: what the editor shows live. */
+        post: operations["notify_templates_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/person/drivers/": {
         parameters: {
             query?: never;
@@ -3565,7 +3821,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
-            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
             /** Format: uuid */
@@ -3613,7 +3869,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
-            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
             /** Format: uuid */
@@ -3911,11 +4167,18 @@ export interface components {
          */
         CertificateStatusEnum: "PENDING_COUNTERSIGN" | "VALID" | "EXPIRED" | "REVOKED";
         /**
+         * @description * `EMAIL` - Email
+         *     * `SMS` - SMS
+         *     * `IN_APP` - In-app
+         * @enum {string}
+         */
+        Channel454Enum: "EMAIL" | "SMS" | "IN_APP";
+        /**
          * @description * `ONLINE` - Online
          *     * `COUNTER` - Counter
          * @enum {string}
          */
-        ChannelEnum: "ONLINE" | "COUNTER";
+        Channel890Enum: "ONLINE" | "COUNTER";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         ChargingPoint: {
             /** Format: uuid */
@@ -4200,7 +4463,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
-            readonly channel: components["schemas"]["ChannelEnum"];
+            readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
             /** Format: uuid */
@@ -4396,6 +4659,16 @@ export interface components {
          * @enum {string}
          */
         EventEnum: "CREATED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "APPEAL_DECIDED" | "WITHDRAWN" | "COMMENT";
+        EventRule: {
+            /** Format: uuid */
+            readonly id: string;
+            event_code: string;
+            audience: string;
+            channels?: unknown;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
         FeeChange: {
             amount: unknown;
             /** Format: date */
@@ -4552,6 +4825,12 @@ export interface components {
          */
         KindDbfEnum: "SCHOOL" | "HOSPITAL" | "WORSHIP" | "CROWDED";
         /**
+         * @description * `bn` - bn
+         *     * `en` - en
+         * @enum {string}
+         */
+        LangEnum: "bn" | "en";
+        /**
          * @description * `OK` - OK
          *     * `AT_LIMIT` - AT_LIMIT
          *     * `OVER` - OVER
@@ -4645,6 +4924,35 @@ export interface components {
             readonly all_scope_codes: string[];
             readonly is_super_admin: boolean;
         };
+        Message: {
+            /** Format: uuid */
+            readonly id: string;
+            event_code: string;
+            channel: components["schemas"]["Channel454Enum"];
+            readonly to_address: string;
+            readonly recipient_name: string;
+            language?: string;
+            subject?: string;
+            body: string;
+            status?: components["schemas"]["MessageStatusEnum"];
+            attempts?: number;
+            /** Format: date-time */
+            next_attempt_at?: string;
+            error?: string;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** Format: date-time */
+            read_at?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `QUEUED` - Queued
+         *     * `SENT` - Sent
+         *     * `FAILED` - Failed
+         * @enum {string}
+         */
+        MessageStatusEnum: "QUEUED" | "SENT" | "FAILED";
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -4911,6 +5219,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["LoginEvent"][];
         };
+        PaginatedMessageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Message"][];
+        };
         PaginatedPersonListList: {
             /** @example 123 */
             count: number;
@@ -5048,6 +5371,16 @@ export interface components {
             /** Format: date */
             brta_licence_expiry?: string | null;
             training_status?: components["schemas"]["DriverProfileWriteTrainingStatusEnum"];
+        };
+        PatchedEventRule: {
+            /** Format: uuid */
+            readonly id?: string;
+            event_code?: string;
+            audience?: string;
+            channels?: unknown;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly updated_at?: string;
         };
         PatchedFeeEdit: {
             amount?: unknown;
@@ -5196,6 +5529,19 @@ export interface components {
             readonly speed_limit_kmh?: number;
             readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
             readonly is_active?: boolean;
+        };
+        PatchedTemplate: {
+            /** Format: uuid */
+            readonly id?: string;
+            event_code?: string;
+            channel?: components["schemas"]["Channel454Enum"];
+            subject_bn?: string;
+            subject_en?: string;
+            body_bn?: string;
+            body_en?: string;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly updated_at?: string;
         };
         PatchedUserUpdate: {
             full_name_bn?: string;
@@ -5443,6 +5789,16 @@ export interface components {
          * @enum {string}
          */
         PreferredThemeEnum: "DSCC" | "LIGHT" | "DARK";
+        Preview: {
+            event_code: string;
+            /** @default EMAIL */
+            channel: components["schemas"]["Channel454Enum"];
+            /** @default bn */
+            lang: components["schemas"]["LangEnum"];
+            /** @default  */
+            subject: string;
+            body: string;
+        };
         /**
          * @description * `LOST` - LOST
          *     * `REVOKED` - REVOKED
@@ -6037,6 +6393,19 @@ export interface components {
             gates: string[];
             is_final: boolean;
             allow_reject: boolean;
+        };
+        Template: {
+            /** Format: uuid */
+            readonly id: string;
+            event_code: string;
+            channel: components["schemas"]["Channel454Enum"];
+            subject_bn?: string;
+            subject_en?: string;
+            body_bn: string;
+            body_en: string;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         TimelineActor: {
             /** Format: uuid */
@@ -6980,6 +7349,50 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_notifications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_notifications_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -10826,6 +11239,466 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Assignment"];
+                };
+            };
+        };
+    };
+    notify_event_rules_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRule"][];
+                };
+            };
+        };
+    };
+    notify_event_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventRule"];
+                "application/x-www-form-urlencoded": components["schemas"]["EventRule"];
+                "multipart/form-data": components["schemas"]["EventRule"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRule"];
+                };
+            };
+        };
+    };
+    notify_event_rules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this event rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRule"];
+                };
+            };
+        };
+    };
+    notify_event_rules_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this event rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventRule"];
+                "application/x-www-form-urlencoded": components["schemas"]["EventRule"];
+                "multipart/form-data": components["schemas"]["EventRule"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRule"];
+                };
+            };
+        };
+    };
+    notify_event_rules_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this event rule. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEventRule"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEventRule"];
+                "multipart/form-data": components["schemas"]["PatchedEventRule"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRule"];
+                };
+            };
+        };
+    };
+    notify_me_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_me_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_me_read_all_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_me_unread_count_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_messages_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMessageList"];
+                };
+            };
+        };
+    };
+    notify_messages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this message. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+        };
+    };
+    notify_messages_resend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this message. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+        };
+    };
+    notify_meta_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_templates_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"][];
+                };
+            };
+        };
+    };
+    notify_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Template"];
+                "application/x-www-form-urlencoded": components["schemas"]["Template"];
+                "multipart/form-data": components["schemas"]["Template"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"];
+                };
+            };
+        };
+    };
+    notify_templates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this template. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"];
+                };
+            };
+        };
+    };
+    notify_templates_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this template. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Template"];
+                "application/x-www-form-urlencoded": components["schemas"]["Template"];
+                "multipart/form-data": components["schemas"]["Template"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"];
+                };
+            };
+        };
+    };
+    notify_templates_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this template. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTemplate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTemplate"];
+                "multipart/form-data": components["schemas"]["PatchedTemplate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Template"];
+                };
+            };
+        };
+    };
+    notify_templates_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preview"];
+                "application/x-www-form-urlencoded": components["schemas"]["Preview"];
+                "multipart/form-data": components["schemas"]["Preview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

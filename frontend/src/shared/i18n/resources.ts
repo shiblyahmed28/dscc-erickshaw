@@ -16,6 +16,7 @@ import bnApprovals from '@/locales/bn/approvals.json'
 import bnFitness from '@/locales/bn/fitness.json'
 import bnRegistration from '@/locales/bn/registration.json'
 import bnAppeals from '@/locales/bn/appeals.json'
+import bnNotify from '@/locales/bn/notify.json'
 import bnValidation from '@/locales/bn/validation.json'
 import enAudit from '@/locales/en/audit.json'
 import enAuth from '@/locales/en/auth.json'
@@ -35,6 +36,7 @@ import enApprovals from '@/locales/en/approvals.json'
 import enFitness from '@/locales/en/fitness.json'
 import enRegistration from '@/locales/en/registration.json'
 import enAppeals from '@/locales/en/appeals.json'
+import enNotify from '@/locales/en/notify.json'
 import enValidation from '@/locales/en/validation.json'
 
 export const resources = {
@@ -57,6 +59,7 @@ export const resources = {
     fitness: bnFitness,
     registration: bnRegistration,
     appeals: bnAppeals,
+    notify: bnNotify,
     iam: bnIam,
   },
   en: {
@@ -78,6 +81,7 @@ export const resources = {
     fitness: enFitness,
     registration: enRegistration,
     appeals: enAppeals,
+    notify: enNotify,
     iam: enIam,
   },
 } as const

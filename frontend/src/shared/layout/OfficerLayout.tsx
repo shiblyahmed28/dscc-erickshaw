@@ -6,6 +6,7 @@ import { ApprovalBadge } from '@/features/approvals/components/ApprovalBadge'
 import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { cn } from '@/shared/utils/cn'
+import { NotificationBell } from '@/features/notify/components/NotificationBell'
 import { Brand } from './Brand'
 import { Footer } from './Footer'
 import { GlobalSearch } from './GlobalSearch'
@@ -88,6 +89,7 @@ export function OfficerLayout() {
         <header className="print:hidden sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink">
           <h1 className="m-0 flex-1 text-lg font-semibold">{title ?? t('portal.officer')}</h1>
           <GlobalSearch />
+          <NotificationBell portal="officer" />
           <LanguageSwitch />
           <UserMenu />
         </header>

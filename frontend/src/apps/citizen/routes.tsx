@@ -16,6 +16,7 @@ const ApplyPage = lazy(() => import('@/features/citizen/pages/ApplyPage'))
 const ApplyWizardPage = lazy(() => import('@/features/citizen/pages/ApplyWizardPage'))
 const ApplicationsPage = lazy(() => import('@/features/citizen/pages/ApplicationsPage'))
 const ApplicationDetailPage = lazy(() => import('@/features/citizen/pages/ApplicationDetailPage'))
+const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
 const VehiclesPage = lazy(() => import('@/features/citizen/pages/VehiclesPage'))
 
 function ProtectedArea() {
@@ -48,6 +49,7 @@ export const routes: RouteObject[] = [
           { path: 'applications', element: <ApplicationsPage /> },
           { path: 'applications/:id', element: <ApplicationDetailPage /> },
           { path: 'vehicles', element: <VehiclesPage /> },
+          { path: 'notifications', element: <NotificationsPage portal="citizen" /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

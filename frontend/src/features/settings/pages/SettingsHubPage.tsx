@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  Bell,
   Bike,
   Building2,
   CalendarDays,
@@ -50,6 +51,7 @@ export default function SettingsHubPage() {
   const year = Number(todayDhaka().slice(0, 4))
   const calendar = useCalendar(year)
   const { t: tf } = useTranslation('fleet')
+  const { t: tn } = useTranslation('notify')
   const makers = useManufacturers()
   const models = useModels()
   const nid = rules.data?.find((r) => r.code === 'MAX_REG_PER_NID')?.current?.value as
@@ -119,6 +121,12 @@ export default function SettingsHubPage() {
           icon={Building2}
           title={t('hub.offices.title')}
           summary={t('hub.offices.summary')}
+        />
+        <HubCard
+          to="/settings/notifications"
+          icon={Bell}
+          title={tn('hub.title')}
+          summary={tn('hub.summary')}
         />
         <HubCard
           to="/settings/policies"
