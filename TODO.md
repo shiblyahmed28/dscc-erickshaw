@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** Phase 3 complete (tag `phase-3`); next: P4.1 — Invoices & annual cycles (plan mode first). P3.6 done on `master`. P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P4.1 — Invoices & annual cycles (Message 1 plan approved; next: Message 2 Build). Phase 3 complete (tag `phase-3`). P3.6 done on `master`. P3.5 done on `master`. P3.4 done on `master`. P3.3 done on `master`. P3.2 done on `master`. Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -536,3 +536,4 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 (Detailed history: `STATUS.md` session log, `CHANGELOG.md`, `git log`.)
 | 2026-11-21 | P3.6 | 3 Verify | lint clean; notify backend 28 tests, frontend 392; E9 green; walkthrough on dev DB: bn email in Mailpit, disabled rule → 0 messages, SMTP down → FAILED after 5, resend one row, 32 templates scanned (no NID-like digits) |
 | 2026-11-21 | P3.6 | 4 Docs + commit | Docs (ARCHITECTURE §5b table, DATABASE, API, SECURITY §5b, RBAC, UI_GUIDE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits, tag `phase-3` |
+| 2026-11-21 | P4.1 | 1 Plan | Plan approved (invoices + lines from the fee table; application-stage invoice replaces the JSON form-fee gate; counter receipt no. records the invoice PAID until P4.2; fitness invoice blocks inspection completion, staff mock-pay; cycles 2–12 generator, status, reminders, fitness expiry, economic-life jobs with explicit `today` and `make simulate-days`; dues API/UI; notification templates as data); next: Message 2 Build on "go" |
