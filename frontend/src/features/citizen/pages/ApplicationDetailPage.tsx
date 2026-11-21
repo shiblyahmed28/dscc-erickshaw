@@ -15,6 +15,7 @@ import {
   useCitizenTimeline,
   useWithdrawApplication,
 } from '../api/citizenApi'
+import { ReturnedAndQuestions } from '../components/ReturnedAndQuestions'
 import { StateChip } from '../components/StateChip'
 
 function Timeline({ id }: { id: string }) {
@@ -123,6 +124,7 @@ export default function ApplicationDetailPage() {
           </Button>
         ) : null}
       </section>
+      <ReturnedAndQuestions app={a} />
       <section aria-label={t('detail.timeline')} className="grid gap-2">
         <h3 className="m-0 text-sm font-semibold">{t('detail.timeline')}</h3>
         <Timeline id={a.id} />

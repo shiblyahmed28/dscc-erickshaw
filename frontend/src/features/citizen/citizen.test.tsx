@@ -74,6 +74,9 @@ const APP = (over: Record<string, unknown> = {}) => ({
   vehicle_id: null,
   can_edit: true,
   can_withdraw: true,
+  open_clarifications: [],
+  return_reason: '',
+  can_resubmit: false,
   form_fee: null,
   valid: false,
   steps: {

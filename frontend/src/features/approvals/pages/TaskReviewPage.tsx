@@ -1,0 +1,201 @@
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { Can } from '@/shared/auth/Can'
+import { useApiError } from '@/shared/api/useApiError'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { StatusChip } from '@/shared/components/StatusChip'
+import { Button } from '@/shared/components/ui/button'
+import { useApplication } from '@/features/applications/api/applicationApi'
+import { ApplicationSections, Section } from '@/features/applications/pages/ApplicationDetailPage'
+import type { ApplicationDetail } from '@/features/applications/types'
+import { pickLang } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
+import { DecisionPanel } from '../components/DecisionPanel'
+import { SlaChip } from '../components/SlaChip'
+import { WorkflowProgress } from '../components/WorkflowProgress'
+import type { ApprovalTaskDetail } from '../types'
+
+function Documents({ app, canVerify }: { app: ApplicationDetail; canVerify: boolean }) {
+  const { t } = useTranslation('approvals')
+  const { t: ta } = useTranslation('applications')
+  const apiError = useApiError()
+  const verify = useVerifyDocument(app.id)
+  const set = (docId: string, status: 'VERIFIED' | 'REJECTED') =>
+    verify.mutateAsync({ docId, status }).catch((e: unknown) => toast.error(apiError(e)))
+  return (
+    <Section title={ta('detail.documents')}>
+      {app.documents.length === 0 ? (
+        <span className="text-muted">{ta('detail.noDocs')}</span>
+      ) : (
+        <ul className="m-0 grid list-none gap-2 p-0">
+          {app.documents.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-2">
+              <span>
+                {ta(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)}
+                {d.reference ? ` · ${d.reference}` : ''}
+              </span>
+              <StatusChip
+                variant={
+                  d.status === 'VERIFIED'
+                    ? 'good'
+                    : d.status === 'REJECTED'
+                      ? 'critical'
+                      : 'neutral'
+                }
+              >
+                {t(`docs.${d.status}`)}
+              </StatusChip>
+              {canVerify && d.file ? (
+                <span className="ms-auto flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => void set(d.id, 'VERIFIED')}
+                  >
+                    {t('docs.verify')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-11"
+                    onClick={() => void set(d.id, 'REJECTED')}
+                  >
+                    {t('docs.reject')}
+                  </Button>
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+function ApplicantChecks({ app, task }: { app: ApplicationDetail; task: ApprovalTaskDetail }) {
+  const { t } = useTranslation('approvals')
+  const apiError = useApiError()
+  const nid = useVerifyApplicant(app.id, 'verify-nid')
+  const link = useVerifyApplicant(app.id, 'verify-link')
+  const run = (m: typeof nid, done: string) =>
+    m
+      .mutateAsync()
+      .then(() => toast.success(done))
+      .catch((e: unknown) => toast.error(apiError(e)))
+  if (!task.can_act) return null
+  return (
+    <Section title={t('checks.title')}>
+      <div className="flex flex-wrap gap-2">
+        <Can perm="person.verify_nid">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={nid.isPending}
+            onClick={() => void run(nid, t('checks.nidDone'))}
+          >
+            {t('checks.nid')}
+          </Button>
+        </Can>
+        {app.channel === 'ONLINE' ? (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={link.isPending}
+            onClick={() => void run(link, t('checks.linkDone'))}
+          >
+            {t('checks.link')}
+          </Button>
+        ) : null}
+      </div>
+    </Section>
+  )
+}
+
+/** `/approvals/:id`: the application on the left, the chain and the decision panel on the right. */
+export default function TaskReviewPage() {
+  const { t } = useTranslation('approvals')
+  const { t: ta } = useTranslation('applications')
+  const lang = useLang()
+  const apiError = useApiError()
+  const { id } = useParams()
+  const task = useTask(id)
+  const app = useApplication(task.data?.application.id)
+  if (task.isLoading) return <LoadingState />
+  if (task.isError || !task.data)
+    return (
+      <ErrorState
+        message={task.isError ? apiError(task.error) : t('review.notFound')}
+        onRetry={() => void task.refetch()}
+      />
+    )
+  const d = task.data
+  const flags = d.application.flags
+  return (
+    <div className="grid gap-4">
+      <PageHeader
+        title={d.application.application_no}
+        subtitle={`${ta(`type.${d.application.type}`)} · ${d.step.step_no}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/approvals">{t('review.back')}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={`/applications/${d.application.id}`}>{t('review.full')}</Link>
+            </Button>
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SlaChip state={d.sla_state} dueOn={d.due_on} paused={d.paused} />
+        <StatusChip variant="neutral">{ta(`state.${d.application.state}`)}</StatusChip>
+        {flags.includes('OVER_NID_LIMIT') ? (
+          <StatusChip variant="critical">{ta('flag.OVER_NID_LIMIT')}</StatusChip>
+        ) : null}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid content-start gap-4">
+          {app.isLoading || !app.data ? (
+            <LoadingState />
+          ) : (
+            <>
+              <ApplicantChecks app={app.data} task={d} />
+              <ApplicationSections
+                app={app.data}
+                documents={
+                  <Documents app={app.data} canVerify={d.can_act && d.status === 'PENDING'} />
+                }
+              />
+            </>
+          )}
+        </div>
+        <div className="grid content-start gap-4">
+          <Section title={t('review.decision')}>
+            <DecisionPanel task={d} />
+          </Section>
+          <Section title={t('progress.title')}>
+            <WorkflowProgress applicationId={d.application.id} />
+          </Section>
+          {d.escalations.length > 0 ? (
+            <Section title={t('review.escalations')}>
+              <ul className="m-0 grid list-none gap-1 p-0">
+                {d.escalations.map((e) => (
+                  <li key={e.id}>
+                    {pickLang(e.from_user as unknown as Record<string, unknown>, 'name', lang)} →{' '}
+                    {pickLang(e.to_user as unknown as Record<string, unknown>, 'name', lang)} —{' '}
+                    {e.reason}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}

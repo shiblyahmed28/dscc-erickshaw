@@ -1,0 +1,278 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { Field, selectClass } from '@/features/iam/components/fields'
+import { useApiError } from '@/shared/api/useApiError'
+import { Button } from '@/shared/components/ui/button'
+import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useEscalationTargets, useReassignTargets, useTaskAction } from '../api/approvalApi'
+import type { ApprovalTaskDetail } from '../types'
+
+export const REASON_MIN = 20
+type Mode = null | 'approve' | 'reject' | 'return' | 'clarify' | 'escalate' | 'reassign'
+
+function Area({
+  id,
+  label,
+  value,
+  onChange,
+  hint,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (v: string) => void
+  hint?: string
+}) {
+  return (
+    <Field label={label} {...(hint ? { hint } : {})}>
+      {(fid) => (
+        <textarea
+          id={`${id}-${fid}`}
+          rows={3}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full rounded-md border border-line bg-surface p-2 text-ink"
+          aria-label={label}
+        />
+      )}
+    </Field>
+  )
+}
+
+/**
+ * Claim and the six decisions. Gate failures are shown before the click (approve stays off while one
+ * holds); a rejection needs both reasons (20+ characters each) and is only offered where allowed.
+ */
+export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
+  const { t } = useTranslation('approvals')
+  const lang = useLang()
+  const apiError = useApiError()
+  const act = useTaskAction(task.id)
+  const [mode, setMode] = useState<Mode>(null)
+  const [comment, setComment] = useState('')
+  const [reasonBn, setReasonBn] = useState('')
+  const [reasonEn, setReasonEn] = useState('')
+  const [text, setText] = useState('')
+  const [target, setTarget] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const targets = useEscalationTargets(task.id, mode === 'escalate')
+  const reassignees = useReassignTargets(task.id, mode === 'reassign')
+  const n = (v: number) => formatNumber(v, lang)
+  const open = task.status === 'PENDING'
+  const mine = task.claimed_by_me
+  const gateOpen = task.gate_failures.length > 0
+  const canReject = task.step.is_final || task.step.allow_reject
+  const bnLen = reasonBn.trim().length
+  const enLen = reasonEn.trim().length
+
+  const run = (action: Parameters<typeof act.mutateAsync>[0]['action'], body?: unknown) => {
+    setError(null)
+    act
+      .mutateAsync({ action, body })
+      .then(() => {
+        toast.success(t(`done.${action}`))
+        setMode(null)
+        setComment('')
+        setReasonBn('')
+        setReasonEn('')
+        setText('')
+        setTarget('')
+      })
+      .catch((e: unknown) => setError(apiError(e)))
+  }
+
+  if (!open) return <p className="m-0 text-sm text-muted">{t('panel.closed')}</p>
+  if (!task.can_act) return <p className="m-0 text-sm text-muted">{t('panel.notYours')}</p>
+
+  const submit = () => {
+    if (mode === 'approve') run('approve', { comment })
+    else if (mode === 'reject')
+      run('reject', { reason_bn: reasonBn.trim(), reason_en: reasonEn.trim() })
+    else if (mode === 'return') run('return', { reason: text })
+    else if (mode === 'clarify') run('clarify', { question: text })
+    else if (mode === 'escalate') run('escalate', { to_user_id: target, reason: text })
+    else if (mode === 'reassign') run('reassign', { to_user_id: target })
+  }
+  const ready =
+    mode === 'approve'
+      ? !gateOpen
+      : mode === 'reject'
+        ? canReject && bnLen >= REASON_MIN && enLen >= REASON_MIN
+        : mode === 'return' || mode === 'clarify'
+          ? text.trim().length > 0
+          : mode === 'escalate'
+            ? Boolean(target) && text.trim().length > 0
+            : mode === 'reassign'
+              ? Boolean(target)
+              : false
+
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap gap-2">
+        {mine ? (
+          <Button variant="outline" disabled={act.isPending} onClick={() => run('release')}>
+            {t('panel.release')}
+          </Button>
+        ) : (
+          <Button variant="outline" disabled={act.isPending} onClick={() => run('claim')}>
+            {t('panel.claim')}
+          </Button>
+        )}
+        {task.claimed_by && !mine ? (
+          <span className="self-center text-xs text-muted">
+            {t('panel.claimedBy', {
+              name: pickLang(task.claimed_by as unknown as Record<string, unknown>, 'name', lang),
+            })}
+          </span>
+        ) : null}
+      </div>
+
+      {gateOpen ? (
+        <div role="alert" className="rounded-xl border border-warn bg-warn/10 p-3 text-sm">
+          <p className="m-0 font-semibold">{t('panel.gates')}</p>
+          <ul className="m-0 mt-1 list-disc ps-5">
+            {task.gate_failures.map((g) => (
+              <li key={g.gate}>{lang === 'bn' ? g.message_bn : g.message_en}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {task.open_clarification ? (
+        <p role="status" className="m-0 rounded-xl border border-line bg-soft p-3 text-sm">
+          {t('panel.waitingAnswer', { question: task.open_clarification.question })}
+        </p>
+      ) : null}
+
+      <div role="group" aria-label={t('panel.title')} className="flex flex-wrap gap-2">
+        <Button disabled={act.isPending} onClick={() => setMode('approve')}>
+          {t('panel.approve')}
+        </Button>
+        <Button variant="outline" onClick={() => setMode('reject')}>
+          {t('panel.reject')}
+        </Button>
+        <Button variant="outline" onClick={() => setMode('return')}>
+          {t('panel.return')}
+        </Button>
+        <Button variant="outline" onClick={() => setMode('clarify')}>
+          {t('panel.clarify')}
+        </Button>
+        {task.can_escalate ? (
+          <Button variant="outline" onClick={() => setMode('escalate')}>
+            {t('panel.escalate')}
+          </Button>
+        ) : null}
+        {task.can_reassign ? (
+          <Button variant="outline" onClick={() => setMode('reassign')}>
+            {t('panel.reassign')}
+          </Button>
+        ) : null}
+      </div>
+
+      {mode ? (
+        <form
+          aria-label={t(`panel.${mode}`)}
+          className="grid gap-3 rounded-xl border border-line bg-surface p-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (ready) submit()
+          }}
+        >
+          <h4 className="m-0 text-sm font-semibold">{t(`panel.${mode}`)}</h4>
+          {mode === 'approve' ? (
+            <Area id="c" label={t('panel.comment')} value={comment} onChange={setComment} />
+          ) : null}
+          {mode === 'reject' ? (
+            <>
+              {!canReject ? (
+                <p role="alert" className="m-0 text-sm text-bad">
+                  {t('panel.rejectFinalOnly')}
+                </p>
+              ) : null}
+              <Area
+                id="bn"
+                label={t('panel.reasonBn')}
+                value={reasonBn}
+                onChange={setReasonBn}
+                hint={t('panel.minChars', { n: n(REASON_MIN), count: n(bnLen) })}
+              />
+              <Area
+                id="en"
+                label={t('panel.reasonEn')}
+                value={reasonEn}
+                onChange={setReasonEn}
+                hint={t('panel.minChars', { n: n(REASON_MIN), count: n(enLen) })}
+              />
+            </>
+          ) : null}
+          {mode === 'return' ? (
+            <Area id="r" label={t('panel.returnReason')} value={text} onChange={setText} />
+          ) : null}
+          {mode === 'clarify' ? (
+            <Area id="q" label={t('panel.question')} value={text} onChange={setText} />
+          ) : null}
+          {mode === 'escalate' ? (
+            <>
+              <Field label={t('panel.escalateTo')}>
+                {(id) => (
+                  <select
+                    id={id}
+                    className={selectClass}
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                  >
+                    <option value="">{t('panel.choose')}</option>
+                    {(targets.data ?? []).map((x) => (
+                      <option key={x.user_id} value={x.user_id}>
+                        {pickLang(x as unknown as Record<string, unknown>, 'name', lang)} ·{' '}
+                        {pickLang(x as unknown as Record<string, unknown>, 'role_name', lang)} ·{' '}
+                        {t('panel.rank', { n: n(x.rank) })}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              {targets.isSuccess && targets.data.length === 0 ? (
+                <p className="m-0 text-sm text-muted">{t('panel.noTargets')}</p>
+              ) : null}
+              <Area id="e" label={t('panel.escalateReason')} value={text} onChange={setText} />
+            </>
+          ) : null}
+          {mode === 'reassign' ? (
+            <Field label={t('panel.reassignTo')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className={selectClass}
+                  value={target}
+                  onChange={(e) => setTarget(e.target.value)}
+                >
+                  <option value="">{t('panel.choose')}</option>
+                  {(reassignees.data ?? []).map((x) => (
+                    <option key={x.user_id} value={x.user_id}>
+                      {pickLang(x as unknown as Record<string, unknown>, 'name', lang)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          ) : null}
+          {error ? (
+            <p role="alert" className="m-0 text-sm text-bad">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={!ready || act.isPending}>
+              {t('panel.confirm')}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setMode(null)}>
+              {t('panel.cancel')}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  )
+}

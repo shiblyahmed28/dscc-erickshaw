@@ -80,6 +80,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Inbox,
         permission: 'page.approvals',
         phase: 'P3.2',
+        ready: true,
       },
       {
         key: 'vehicles',

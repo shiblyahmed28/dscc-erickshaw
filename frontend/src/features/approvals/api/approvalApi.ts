@@ -1,0 +1,188 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type { Paginated } from '@/features/applications/types'
+import type {
+  ApprovalTask,
+  ApprovalTaskDetail,
+  EscalationTarget,
+  Policy,
+  PolicyIssue,
+  PolicyOptions,
+  PolicyStep,
+  ReassignTarget,
+  TaskCounts,
+  TaskView,
+  WorkflowProgress,
+} from '../types'
+
+const ROOT = '/workflow'
+
+export interface TaskFilters {
+  sla: '' | 'GREEN' | 'AMBER' | 'RED'
+  type: string
+  q: string
+}
+export const EMPTY_TASK_FILTERS: TaskFilters = { sla: '', type: '', q: '' }
+
+function qs(params: Record<string, string | number | undefined>): string {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && String(v).trim() !== '') p.set(k, String(v).trim())
+  }
+  return p.toString()
+}
+
+export function useTasks(view: TaskView, filters: TaskFilters, page: number) {
+  return useQuery({
+    queryKey: ['approvals', 'tasks', view, filters, page],
+    queryFn: () =>
+      apiFetch<Paginated<ApprovalTask>>(
+        `${ROOT}/approval-tasks/?${qs({ view, ...filters, page, page_size: 25 })}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTask(id: string | undefined) {
+  return useQuery({
+    queryKey: ['approvals', 'task', id],
+    queryFn: () => apiFetch<ApprovalTaskDetail>(`${ROOT}/approval-tasks/${id}/`),
+    enabled: !!id,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/** Numbers for the sidebar badge; refreshed every minute while the page is open. */
+export function useTaskCounts(enabled = true) {
+  return useQuery({
+    queryKey: ['approvals', 'counts'],
+    queryFn: () => apiFetch<TaskCounts>(`${ROOT}/approval-tasks/counts/`),
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export type TaskAction =
+  'claim' | 'release' | 'approve' | 'reject' | 'return' | 'clarify' | 'escalate' | 'reassign'
+
+export function useTaskAction(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { action: TaskAction; body?: unknown }) =>
+      apiFetch<ApprovalTaskDetail>(`${ROOT}/approval-tasks/${id}/${b.action}/`, {
+        method: 'POST',
+        body: b.body ?? {},
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['approvals'] })
+      await qc.invalidateQueries({ queryKey: ['applications'] })
+    },
+  })
+}
+
+export function useEscalationTargets(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['approvals', 'targets', id],
+    queryFn: () => apiFetch<EscalationTarget[]>(`${ROOT}/approval-tasks/${id}/escalation-targets/`),
+    enabled,
+  })
+}
+
+export function useReassignTargets(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['approvals', 'reassign-targets', id],
+    queryFn: () => apiFetch<ReassignTarget[]>(`${ROOT}/approval-tasks/${id}/reassign-targets/`),
+    enabled,
+  })
+}
+
+export function useWorkflowProgress(applicationId: string | undefined) {
+  return useQuery({
+    queryKey: ['approvals', 'progress', applicationId],
+    queryFn: () => apiFetch<WorkflowProgress>(`${ROOT}/applications/${applicationId}/workflow/`),
+    enabled: !!applicationId,
+  })
+}
+
+export function useVerifyDocument(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { docId: string; status: 'VERIFIED' | 'REJECTED' }) =>
+      apiFetch(`${ROOT}/applications/${applicationId}/documents/${b.docId}/verify/`, {
+        method: 'POST',
+        body: { status: b.status },
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['applications'] })
+      await qc.invalidateQueries({ queryKey: ['approvals'] })
+    },
+  })
+}
+
+export function useVerifyApplicant(applicationId: string, kind: 'verify-nid' | 'verify-link') {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch(`${ROOT}/applications/${applicationId}/${kind}/`, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['approvals'] }),
+  })
+}
+
+// ------------------------------------------------------------------ policies
+
+export function usePolicies() {
+  return useQuery({
+    queryKey: ['approvals', 'policies'],
+    queryFn: () => apiFetch<Policy[]>(`${ROOT}/policies/`),
+  })
+}
+
+export function usePolicyOptions() {
+  return useQuery({
+    queryKey: ['approvals', 'policy-options'],
+    queryFn: () => apiFetch<PolicyOptions>(`${ROOT}/policies/roles/`),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useValidatePolicy() {
+  return useMutation({
+    mutationFn: (steps: PolicyStep[]) =>
+      apiFetch<{ valid: boolean; issues: PolicyIssue[] }>(`${ROOT}/policies/validate/`, {
+        method: 'POST',
+        body: { steps },
+      }),
+  })
+}
+
+export interface PolicyBody {
+  application_type: string
+  op_zone: string | null
+  name_bn: string
+  name_en: string
+  is_active: boolean
+  steps: PolicyStep[]
+}
+
+export function useSavePolicy() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { id?: string; body: PolicyBody }) =>
+      apiFetch<Policy>(b.id ? `${ROOT}/policies/${b.id}/` : `${ROOT}/policies/`, {
+        method: b.id ? 'PUT' : 'POST',
+        body: b.body,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['approvals', 'policies'] }),
+  })
+}
+
+export function useSetPolicyActive() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { id: string; active: boolean }) =>
+      apiFetch<Policy>(`${ROOT}/policies/${b.id}/${b.active ? 'activate' : 'deactivate'}/`, {
+        method: 'POST',
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['approvals', 'policies'] }),
+  })
+}

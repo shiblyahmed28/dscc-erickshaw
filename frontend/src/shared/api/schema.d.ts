@@ -57,6 +57,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/clarifications/{cid}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST …/clarifications/{cid}/answer/``: the answer, with files the citizen uploaded. */
+        post: operations["citizen_applications_clarifications_answer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST …/documents/``: a document added after the office returned the application. */
+        post: operations["citizen_applications_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/mock-pay-form-fee/": {
         parameters: {
             query?: never;
@@ -68,6 +102,23 @@ export interface paths {
         put?: never;
         /** @description ``POST …/mock-pay-form-fee/``: only exists while ``PAYMENT_MODE=mock`` (404 otherwise). */
         post: operations["citizen_applications_mock_pay_form_fee_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/resubmit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST …/resubmit/``: back to the office; work restarts at the step that returned it. */
+        post: operations["citizen_applications_resubmit_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2095,6 +2146,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/applications/{id}/clarifications/{cid}/answer/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The counter answers on behalf of an applicant who came in person. */
+        post: operations["workflow_applications_clarifications_answer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_applications_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/documents/{doc_id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_applications_documents_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/resubmit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_applications_resubmit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/applications/{id}/timeline/": {
         parameters: {
             query?: never;
@@ -2103,6 +2219,264 @@ export interface paths {
             cookie?: never;
         };
         get: operations["workflow_applications_timeline_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/verify-link/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_applications_verify_link_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/verify-nid/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_applications_verify_nid_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/workflow/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Steps with their tasks, clarifications and the restart point, for the progress view. */
+        get: operations["workflow_applications_workflow_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_approval_tasks_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_approval_tasks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/claim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_claim_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/clarify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_clarify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/escalate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_escalate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/escalation-targets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_approval_tasks_escalation_targets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/reassign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_reassign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/reassign-targets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_approval_tasks_reassign_targets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/release/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_release_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/{id}/return/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_approval_tasks_return_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/approval-tasks/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Numbers for the sidebar badge: my tasks, unclaimed ones, my overdue ones. */
+        get: operations["workflow_approval_tasks_counts_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2185,6 +2559,104 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["workflow_drafts_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/policies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_policies_list"];
+        put?: never;
+        post: operations["workflow_policies_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/policies/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflow_policies_retrieve"];
+        put: operations["workflow_policies_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/policies/{id}/activate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_policies_activate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/policies/{id}/deactivate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflow_policies_deactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/policies/roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Roles and gate names the editor offers. */
+        get: operations["workflow_policies_roles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/policies/validate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Problems in a proposed chain, without saving it (the editor shows them as you type). */
+        post: operations["workflow_policies_validate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2320,6 +2792,24 @@ export interface components {
          * @enum {string}
          */
         ActorTypeEnum: "USER" | "CITIZEN" | "SYSTEM";
+        AddDocument: {
+            doc_type: components["schemas"]["AddDocumentDocTypeEnum"];
+            /** Format: uuid */
+            file_id: string;
+            /** @default  */
+            subtype: string;
+        };
+        /**
+         * @description * `NID_COPY` - NID_COPY
+         *     * `PHOTO` - PHOTO
+         *     * `FITNESS_CERT` - FITNESS_CERT
+         *     * `BUET_CLEARANCE` - BUET_CLEARANCE
+         *     * `INSURANCE` - INSURANCE
+         *     * `OWNERSHIP_PROOF` - OWNERSHIP_PROOF
+         *     * `OTHER` - OTHER
+         * @enum {string}
+         */
+        AddDocumentDocTypeEnum: "NID_COPY" | "PHOTO" | "FITNESS_CERT" | "BUET_CLEARANCE" | "INSURANCE" | "OWNERSHIP_PROOF" | "OTHER";
         AdminZone: {
             /** Format: uuid */
             readonly id: string;
@@ -2334,6 +2824,10 @@ export interface components {
             name_bn: string;
             name_en: string;
             is_active?: boolean;
+        };
+        Answer: {
+            answer: string;
+            file_ids?: string[];
         };
         ApplicationDetail: {
             /** Format: uuid */
@@ -2398,6 +2892,68 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        /**
+         * @description * `NEW` - New registration
+         *     * `REGULARISE` - Regularise an existing vehicle
+         *     * `TRANSFER` - Ownership transfer
+         *     * `DUPLICATE_PLATE` - Duplicate number plate
+         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
+         *     * `CANCEL` - Cancellation
+         *     * `DRIVER_CARD` - Driver card
+         *     * `GARAGE_LICENCE` - Garage licence
+         * @enum {string}
+         */
+        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
+        ApprovalTask: {
+            /** Format: uuid */
+            readonly id: string;
+            application: components["schemas"]["TaskApplication"];
+            step: components["schemas"]["TaskStep"];
+            readonly status: components["schemas"]["StatusF38Enum"];
+            readonly assignee_user: unknown;
+            readonly claimed_by: unknown;
+            /** Format: date-time */
+            readonly claimed_until: string | null;
+            readonly claimed_by_me: boolean;
+            /** Format: date */
+            readonly due_on: string | null;
+            readonly sla_state: components["schemas"]["SlaStateEnum"];
+            readonly paused: boolean;
+            readonly can_act: boolean;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly comment: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description One task with what the review screen needs next to the application. */
+        ApprovalTaskDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            application: components["schemas"]["TaskApplication"];
+            step: components["schemas"]["TaskStep"];
+            readonly status: components["schemas"]["StatusF38Enum"];
+            readonly assignee_user: unknown;
+            readonly claimed_by: unknown;
+            /** Format: date-time */
+            readonly claimed_until: string | null;
+            readonly claimed_by_me: boolean;
+            /** Format: date */
+            readonly due_on: string | null;
+            readonly sla_state: components["schemas"]["SlaStateEnum"];
+            readonly paused: boolean;
+            readonly can_act: boolean;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly comment: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly gate_failures: unknown;
+            readonly open_clarification: unknown;
+            readonly escalations: unknown;
+            readonly can_escalate: boolean;
+            readonly can_reassign: boolean;
         };
         ApprovedModel: {
             /** Format: uuid */
@@ -2630,6 +3186,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             readonly can_withdraw: boolean;
+            readonly open_clarifications: {
+                [key: string]: unknown;
+            }[];
+            readonly return_reason: string;
+            readonly can_resubmit: boolean;
         };
         CitizenApplicationList: {
             /** Format: uuid */
@@ -2682,6 +3243,10 @@ export interface components {
             colour_hex?: string;
             registration?: unknown;
         };
+        ClarificationAnswer: {
+            answer: string;
+            file_ids?: string[];
+        };
         /**
          * @description * `FORM` - Application form
          *     * `REG_2P` - Registration, 2 passengers
@@ -2696,6 +3261,10 @@ export interface components {
          * @enum {string}
          */
         CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "LATE_RENEWAL";
+        Comment: {
+            /** @default  */
+            comment: string;
+        };
         Disable: {
             reason: string;
         };
@@ -3131,7 +3700,14 @@ export interface components {
          *     * `email_link` - email_link
          * @enum {string}
          */
-        ModeEnum: "temporary" | "email_link";
+        Mode740Enum: "temporary" | "email_link";
+        /**
+         * @description * `ANY_ONE` - Any one approver
+         *     * `ALL` - Every eligible approver
+         *     * `MIN_N` - At least N approvers
+         * @enum {string}
+         */
+        ModeC52Enum: "ANY_ONE" | "ALL" | "MIN_N";
         ModelWrite: {
             /** Format: uuid */
             manufacturer: string;
@@ -3158,6 +3734,10 @@ export interface components {
          * @enum {string}
          */
         NidVerifyStatusEnum: "UNVERIFIED" | "MANUAL_VERIFIED" | "API_VERIFIED" | "FAILED";
+        Note: {
+            /** @default  */
+            note: string;
+        };
         Office: {
             /** Format: uuid */
             readonly id: string;
@@ -3275,6 +3855,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["ApplicationList"][];
+        };
+        PaginatedApprovalTaskList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ApprovalTask"][];
         };
         PaginatedAuditLogList: {
             /** @example 123 */
@@ -3762,6 +4357,67 @@ export interface components {
             licence_valid_to?: string | null;
             operator_name?: string;
         };
+        Policy: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application_type: components["schemas"]["ApplicationTypeEnum"];
+            /** Format: uuid */
+            readonly op_zone: string | null;
+            readonly zone_code: string;
+            readonly version: number;
+            /** @default true */
+            readonly is_active: boolean;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly steps: components["schemas"]["PolicyStep"][];
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        PolicyInput: {
+            application_type: components["schemas"]["ApplicationTypeEnum"];
+            /** Format: uuid */
+            op_zone?: string | null;
+            name_bn: string;
+            name_en: string;
+            /** @default true */
+            is_active: boolean;
+            steps: components["schemas"]["PolicyStepInput"][];
+        };
+        PolicyStep: {
+            /** Format: uuid */
+            readonly id: string;
+            step_no: number;
+            name_bn: string;
+            name_en: string;
+            /** Format: uuid */
+            role: string;
+            readonly role_code: string;
+            readonly role_name_bn: string;
+            readonly role_name_en: string;
+            mode?: components["schemas"]["ModeC52Enum"];
+            min_approvals?: number;
+            sla_working_days?: number;
+            gates?: string[];
+            allow_reject?: boolean;
+        };
+        PolicyStepInput: {
+            step_no: number;
+            name_bn: string;
+            name_en: string;
+            role: string;
+            /** @default ANY_ONE */
+            mode: components["schemas"]["ModeC52Enum"];
+            /** @default 1 */
+            min_approvals: number;
+            /** @default 5 */
+            sla_working_days: number;
+            gates?: string[];
+            /** @default false */
+            allow_reject: boolean;
+        };
+        PolicyValidateInput: {
+            steps: components["schemas"]["PolicyStepInput"][];
+        };
         /**
          * @description * `BN` - Bangla
          *     * `EN` - ইংলিশ
@@ -3951,6 +4607,9 @@ export interface components {
          * @enum {string}
          */
         Purpose0c2Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        Question: {
+            question: string;
+        };
         Reason: {
             reason: string;
         };
@@ -3964,9 +4623,13 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "NATIONAL_HIGHWAY" | "EXPRESSWAY" | "ELEVATED_EXPRESSWAY" | "BRT_CORRIDOR" | "MAIN_BUS_ROUTE" | "DECLARED";
+        Reject: {
+            reason_bn: string;
+            reason_en: string;
+        };
         ResetPassword: {
             /** @default temporary */
-            mode: components["schemas"]["ModeEnum"];
+            mode: components["schemas"]["Mode740Enum"];
             /** @default  */
             temporary_password: string;
         };
@@ -4000,6 +4663,10 @@ export interface components {
             readonly geometry: {
                 [key: string]: unknown;
             } | null;
+        };
+        Resubmit: {
+            /** @default  */
+            note: string;
         };
         /**
          * @description * `SUCCESS` - Success
@@ -4138,6 +4805,13 @@ export interface components {
          * @enum {string}
          */
         ShiftEnum: "DAY" | "NIGHT" | "FULL";
+        /**
+         * @description * `GREEN` - On time
+         *     * `AMBER` - Due soon
+         *     * `RED` - Overdue
+         * @enum {string}
+         */
+        SlaStateEnum: "GREEN" | "AMBER" | "RED";
         SlowArea: {
             /** Format: uuid */
             readonly id: string;
@@ -4219,6 +4893,54 @@ export interface components {
          * @enum {string}
          */
         StatusD88Enum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        /**
+         * @description * `PENDING` - Pending
+         *     * `APPROVED` - Approved
+         *     * `REJECTED` - Rejected
+         *     * `RETURNED` - Returned
+         *     * `SKIPPED` - Skipped
+         *     * `ESCALATED` - Escalated
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        StatusF38Enum: "PENDING" | "APPROVED" | "REJECTED" | "RETURNED" | "SKIPPED" | "ESCALATED" | "CANCELLED";
+        Target: {
+            /** Format: uuid */
+            to_user_id: string;
+            /** @default  */
+            reason: string;
+        };
+        TaskApplication: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            type: string;
+            state: string;
+            channel: string;
+            flags: string[];
+            op_zone_code?: string;
+            colour_hex?: string;
+            /** @default  */
+            owner_name_bn: string;
+            /** @default  */
+            owner_name_en: string;
+            /** @default  */
+            chassis_no: string;
+            /** Format: date */
+            sla_due_on?: string;
+        };
+        TaskStep: {
+            step_no: number;
+            name_bn: string;
+            name_en: string;
+            role_code: string;
+            role_name_bn: string;
+            role_name_en: string;
+            mode: string;
+            gates: string[];
+            is_final: boolean;
+            allow_reject: boolean;
+        };
         TimelineActor: {
             /** Format: uuid */
             id: string;
@@ -4705,6 +5427,61 @@ export interface operations {
             };
         };
     };
+    citizen_applications_clarifications_answer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClarificationAnswer"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClarificationAnswer"];
+                "multipart/form-data": components["schemas"]["ClarificationAnswer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDocument"];
+                "application/x-www-form-urlencoded": components["schemas"]["AddDocument"];
+                "multipart/form-data": components["schemas"]["AddDocument"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
     citizen_applications_mock_pay_form_fee_create: {
         parameters: {
             query?: never;
@@ -4715,6 +5492,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_resubmit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Resubmit"];
+                "application/x-www-form-urlencoded": components["schemas"]["Resubmit"];
+                "multipart/form-data": components["schemas"]["Resubmit"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -8844,6 +9648,124 @@ export interface operations {
             };
         };
     };
+    workflow_applications_clarifications_answer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+                "application/x-www-form-urlencoded": components["schemas"]["Answer"];
+                "multipart/form-data": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDocument"];
+                "application/x-www-form-urlencoded": components["schemas"]["AddDocument"];
+                "multipart/form-data": components["schemas"]["AddDocument"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_documents_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentVerify"];
+                "application/x-www-form-urlencoded": components["schemas"]["DocumentVerify"];
+                "multipart/form-data": components["schemas"]["DocumentVerify"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_resubmit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Note"];
+                "application/x-www-form-urlencoded": components["schemas"]["Note"];
+                "multipart/form-data": components["schemas"]["Note"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     workflow_applications_timeline_list: {
         parameters: {
             query?: {
@@ -8866,6 +9788,416 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Event"][];
+                };
+            };
+        };
+    };
+    workflow_applications_verify_link_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_verify_nid_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_workflow_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                q?: string;
+                /** @description A search term. */
+                search?: string;
+                /** @description GREEN | AMBER | RED */
+                sla?: string;
+                state?: string;
+                /** @description application type */
+                type?: string;
+                /** @description mine | unclaimed | all */
+                view?: string;
+                /** @description zone code */
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedApprovalTaskList"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Comment"];
+                "application/x-www-form-urlencoded": components["schemas"]["Comment"];
+                "multipart/form-data": components["schemas"]["Comment"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_claim_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_clarify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+                "application/x-www-form-urlencoded": components["schemas"]["Question"];
+                "multipart/form-data": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_escalate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+                "application/x-www-form-urlencoded": components["schemas"]["Target"];
+                "multipart/form-data": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_escalation_targets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_reassign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+                "application/x-www-form-urlencoded": components["schemas"]["Target"];
+                "multipart/form-data": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_reassign_targets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reject"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reject"];
+                "multipart/form-data": components["schemas"]["Reject"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_release_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_return_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval task. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalTaskDetail"];
+                };
+            };
+        };
+    };
+    workflow_approval_tasks_counts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -9020,6 +10352,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_policies_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"][];
+                };
+            };
+        };
+    };
+    workflow_policies_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PolicyInput"];
+                "multipart/form-data": components["schemas"]["PolicyInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    workflow_policies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval policy. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    workflow_policies_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval policy. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PolicyInput"];
+                "multipart/form-data": components["schemas"]["PolicyInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    workflow_policies_activate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval policy. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    workflow_policies_deactivate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approval policy. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Policy"];
+                };
+            };
+        };
+    };
+    workflow_policies_roles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_policies_validate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyValidateInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PolicyValidateInput"];
+                "multipart/form-data": components["schemas"]["PolicyValidateInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

@@ -125,5 +125,31 @@
     "identity": "Identity",
     "contact": "Contact",
     "locked": "These details cannot be changed after an application is submitted. Please contact your zonal office."
+  },
+  "question": {
+    "title": "The office has a question",
+    "answer": "Your answer",
+    "attach": "Attach a document (optional)",
+    "attached": "{{count}} file(s) attached",
+    "send": "Send answer",
+    "sent": "Your answer was sent"
+  },
+  "returned": {
+    "title": "Returned for correction",
+    "noReason": "The office asked for a correction.",
+    "help": "Add the corrected documents, write a short note if you like, then send it back.",
+    "docType": "Document type",
+    "added": "{{count}} document(s) added",
+    "note": "Note for the office (optional)",
+    "resubmit": "Send back to the office",
+    "done": "Sent back to the office",
+    "doc": {
+      "NID_COPY": "NID copy",
+      "PHOTO": "Photo",
+      "FITNESS_CERT": "Fitness certificate",
+      "BUET_CLEARANCE": "BUET clearance",
+      "INSURANCE": "Insurance",
+      "OTHER": "Other"
+    }
   }
 }

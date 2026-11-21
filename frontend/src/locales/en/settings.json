@@ -27,6 +27,10 @@
     "offices": {
       "title": "Offices",
       "summary": "DSCC offices and their zones"
+    },
+    "policies": {
+      "title": "Approval policies",
+      "summary": "Who approves each type of application, in which order and within how many working days."
     }
   },
   "tabs": {

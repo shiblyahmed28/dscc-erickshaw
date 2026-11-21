@@ -1,0 +1,165 @@
+{
+  "sla": {
+    "GREEN": "On time",
+    "AMBER": "Due soon",
+    "RED": "Overdue",
+    "PAUSED": "Paused (waiting for the applicant)"
+  },
+  "badge": {
+    "label": "{{mine}} mine, {{unclaimed}} unclaimed, {{overdue}} overdue"
+  },
+  "inbox": {
+    "title": "My approvals",
+    "subtitle": "Tasks waiting for a decision.",
+    "tab": {
+      "mine": "Mine",
+      "unclaimed": "Unclaimed",
+      "all": "All"
+    },
+    "filter": {
+      "q": "Search",
+      "sla": "Deadline",
+      "type": "Type",
+      "any": "Any",
+      "apply": "Apply"
+    },
+    "empty": {
+      "mine": "You have no tasks.",
+      "unclaimed": "No unclaimed tasks.",
+      "all": "No tasks."
+    },
+    "claimedBy": "claimed by {{name}}",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "review": {
+    "back": "Back to the inbox",
+    "full": "Open the application",
+    "decision": "Decision",
+    "escalations": "Escalations",
+    "notFound": "Task not found."
+  },
+  "panel": {
+    "title": "Decision",
+    "claim": "Claim",
+    "release": "Release",
+    "claimedBy": "Claimed by {{name}}",
+    "gates": "Before you can approve:",
+    "waitingAnswer": "Waiting for the applicant's answer to: {{question}}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "return": "Return for correction",
+    "clarify": "Ask the applicant",
+    "escalate": "Escalate",
+    "reassign": "Reassign",
+    "comment": "Comment (optional)",
+    "reasonBn": "Reason in Bangla",
+    "reasonEn": "Reason in English",
+    "minChars": "At least {{n}} characters ({{count}} so far)",
+    "rejectFinalOnly": "An application can only be rejected at the final step.",
+    "returnReason": "What must the applicant correct?",
+    "question": "What do you need to ask?",
+    "escalateTo": "Escalate to",
+    "escalateReason": "Why is this being escalated?",
+    "reassignTo": "Reassign to",
+    "choose": "Choose…",
+    "noTargets": "No higher-ranked person covers this zone.",
+    "rank": "rank {{n}}",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "closed": "This task is closed.",
+    "notYours": "This task is not assigned to you."
+  },
+  "done": {
+    "claim": "Task claimed",
+    "release": "Task released",
+    "approve": "Approved",
+    "reject": "Application rejected",
+    "return": "Returned to the applicant",
+    "clarify": "Question sent",
+    "escalate": "Task escalated",
+    "reassign": "Task reassigned"
+  },
+  "docs": {
+    "PENDING": "Not checked",
+    "VERIFIED": "Verified",
+    "REJECTED": "Rejected",
+    "verify": "Verify",
+    "reject": "Reject"
+  },
+  "checks": {
+    "title": "Applicant checks",
+    "nid": "Mark the NID verified",
+    "nidDone": "NID check recorded",
+    "link": "Confirm the citizen link",
+    "linkDone": "Citizen link confirmed"
+  },
+  "progress": {
+    "title": "Approval chain",
+    "none": "No approval chain yet.",
+    "status": {
+      "PENDING": "Waiting",
+      "ACTIVE": "Open",
+      "DONE": "Done",
+      "CANCELLED": "Cancelled"
+    },
+    "mode": {
+      "ANY_ONE": "any one approver",
+      "ALL": "every approver",
+      "MIN_N": "at least N approvers"
+    },
+    "task": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "RETURNED": "Returned",
+      "SKIPPED": "Not needed",
+      "ESCALATED": "Escalated",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "policy": {
+    "title": "Approval policies",
+    "subtitle": "The chain of steps for each application type.",
+    "new": "New policy",
+    "editor": "Policy editor",
+    "type": "Application type",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "steps": "Steps",
+    "stepN": "Step {{n}}",
+    "stepNo": "Step number (same number = in parallel)",
+    "role": "Role",
+    "mode": "Mode",
+    "minN": "Minimum approvers",
+    "sla": "Working days allowed",
+    "gates": "Conditions before approving",
+    "gate": {
+      "DOCS_VERIFIED": "All documents verified",
+      "FEE_PAID": "Form fee paid"
+    },
+    "allowReject": "May reject at this step",
+    "addStep": "Add a step",
+    "removeStep": "Remove",
+    "up": "Move up",
+    "down": "Move down",
+    "active": "Active",
+    "save": "Save policy",
+    "saved": "Policy saved",
+    "edit": "Edit",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activeChip": "Active",
+    "inactiveChip": "Inactive",
+    "snapshotNote": "Applications already in progress keep the steps they started with.",
+    "types": {
+      "NEW": "New registration",
+      "REGULARISE": "Regularisation",
+      "TRANSFER": "Ownership transfer",
+      "DUPLICATE_PLATE": "Duplicate plate",
+      "DUPLICATE_BLUE_BOOK": "Duplicate Blue Book",
+      "CANCEL": "Cancellation",
+      "DRIVER_CARD": "Driver card"
+    }
+  }
+}

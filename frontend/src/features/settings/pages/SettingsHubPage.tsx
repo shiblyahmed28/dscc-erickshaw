@@ -1,5 +1,14 @@
 import type { LucideIcon } from 'lucide-react'
-import { Bike, Building2, CalendarDays, MapPinned, Scale, ShieldAlert, Wallet } from 'lucide-react'
+import {
+  Bike,
+  Building2,
+  CalendarDays,
+  MapPinned,
+  Scale,
+  ShieldAlert,
+  Wallet,
+  Workflow,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -110,6 +119,12 @@ export default function SettingsHubPage() {
           icon={Building2}
           title={t('hub.offices.title')}
           summary={t('hub.offices.summary')}
+        />
+        <HubCard
+          to="/settings/policies"
+          icon={Workflow}
+          title={t('hub.policies.title')}
+          summary={t('hub.policies.summary')}
         />
       </div>
     </div>

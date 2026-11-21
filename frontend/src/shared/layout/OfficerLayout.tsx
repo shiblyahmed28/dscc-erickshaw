@@ -2,6 +2,7 @@ import { NavLink, Outlet, useMatches } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { OFFICER_MENU, type MenuGroup } from '@/apps/officer/menu'
 import { useAccess } from '@/shared/auth/useAccess'
+import { ApprovalBadge } from '@/features/approvals/components/ApprovalBadge'
 import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { cn } from '@/shared/utils/cn'
@@ -65,6 +66,7 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
               >
                 <Icon aria-hidden className="size-[18px] flex-none" />
                 <span>{t(`nav:item.${key}`)}</span>
+                {key === 'approvals' ? <ApprovalBadge /> : null}
               </NavLink>
             ))}
           </div>

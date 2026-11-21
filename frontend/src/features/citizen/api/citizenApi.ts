@@ -91,6 +91,49 @@ function useApplicationAction(id: string, path: string, body?: unknown) {
   })
 }
 
+export function useAnswerClarification(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { clarificationId: string; answer: string; fileIds: string[] }) =>
+      apiFetch<CitizenApplication>(
+        `${ROOT}/applications/${id}/clarifications/${b.clarificationId}/answer/`,
+        { method: 'POST', body: { answer: b.answer, file_ids: b.fileIds } },
+      ),
+    onSuccess: (app) => {
+      qc.setQueryData([...KEY, 'application', id], app)
+      void qc.invalidateQueries({ queryKey: [...KEY, 'timeline', id] })
+    },
+  })
+}
+
+export function useAddReturnedDocument(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { docType: string; fileId: string }) =>
+      apiFetch<CitizenApplication>(`${ROOT}/applications/${id}/documents/`, {
+        method: 'POST',
+        body: { doc_type: b.docType, file_id: b.fileId },
+      }),
+    onSuccess: (app) => qc.setQueryData([...KEY, 'application', id], app),
+  })
+}
+
+export function useResubmitApplication(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (note: string) =>
+      apiFetch<CitizenApplication>(`${ROOT}/applications/${id}/resubmit/`, {
+        method: 'POST',
+        body: { note },
+      }),
+    onSuccess: (app) => {
+      qc.setQueryData([...KEY, 'application', id], app)
+      void qc.invalidateQueries({ queryKey: [...KEY, 'applications'] })
+      void qc.invalidateQueries({ queryKey: [...KEY, 'timeline', id] })
+    },
+  })
+}
+
 /** "Confirm": waits for the form fee when there is one, otherwise submits. */
 export const useConfirmApplication = (id: string) => useApplicationAction(id, 'submit')
 export const usePayFormFee = (id: string) => useApplicationAction(id, 'mock-pay-form-fee')

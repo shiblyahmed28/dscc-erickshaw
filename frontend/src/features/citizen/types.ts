@@ -38,9 +38,18 @@ export interface FormFee {
 
 /** A citizen's application. The wizard step components were written for the counter's `Draft`, so
  * this keeps its shape (officer-only fields such as `flags` are simply absent at run time). */
+export interface OpenClarification {
+  id: string
+  question: string
+  asked_at: string
+}
+
 export type CitizenApplication = Omit<Draft, 'flags' | 'channel'> & {
   form_fee: FormFee | null
   can_withdraw: boolean
+  open_clarifications: OpenClarification[]
+  return_reason: string
+  can_resubmit: boolean
 }
 
 export interface CitizenApplicationRow {

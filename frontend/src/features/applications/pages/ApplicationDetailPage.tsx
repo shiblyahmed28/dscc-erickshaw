@@ -12,7 +12,7 @@ import { useApplication, useTimeline } from '../api/applicationApi'
 import { FlagChips } from '../components/Messages'
 import type { ApplicationDetail } from '../types'
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="grid gap-2 rounded-xl border border-line bg-surface p-4">
       <h3 className="m-0 text-sm font-semibold">{title}</h3>
@@ -21,12 +21,18 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-/** Read-only view of a submitted application: the Schedule I data, flags, documents, timeline. */
-function Detail({ app }: { app: ApplicationDetail }) {
+/** The Schedule I data of an application: flags, owner, vehicle, garage, drivers, documents. The
+ * officer's review screen passes its own ``documents`` (with verify buttons). */
+export function ApplicationSections({
+  app,
+  documents,
+}: {
+  app: ApplicationDetail
+  documents?: React.ReactNode
+}) {
   const { t } = useTranslation('applications')
   const { t: tf } = useTranslation('fleet')
   const lang = useLang()
-  const timeline = useTimeline(app.id)
   const digits = (v: string | number | null | undefined) =>
     lang === 'bn' ? toBnDigits(String(v ?? '')) : String(v ?? '')
   const form = app.form_data
@@ -38,6 +44,80 @@ function Detail({ app }: { app: ApplicationDetail }) {
     person_id?: string
     summary?: { name_bn: string; name_en: string }
   }> = form.drivers?.drivers ?? []
+  return (
+    <>
+      <Section title={t('detail.flags')}>
+        {app.flags.length > 0 ? (
+          <FlagChips flags={app.flags} />
+        ) : (
+          <span className="text-muted">{t('detail.noFlags')}</span>
+        )}
+      </Section>
+      <Section title={t('detail.owner')}>
+        {name(form.owner?.summary)} ·{' '}
+        <span dir="ltr">{digits(form.owner?.summary?.nid_masked)}</span>
+        {app.applicant_person_id ? (
+          <>
+            {' '}
+            <Link to={`/persons/${app.applicant_person_id}`}>›</Link>
+          </>
+        ) : null}
+      </Section>
+      <Section title={t('detail.vehicle')}>
+        {app.vehicle_id ? (
+          <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
+            {form.vehicle?.summary?.chassis_no ?? app.chassis_no}
+          </Link>
+        ) : (
+          <span>
+            <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}
+            {t('detail.vehicleMissing')}
+          </span>
+        )}
+        {form.vehicle?.condition_notes ? (
+          <p className="m-0 mt-1 text-muted">{form.vehicle.condition_notes}</p>
+        ) : null}
+      </Section>
+      <Section title={t('detail.garage')}>
+        {name(form.zone_garage?.garage?.summary)}
+        {form.zone_garage?.owner_is_garage_owner ? ` · ${t('zone.ownerIsGarageOwner')}` : ''}
+      </Section>
+      <Section title={t('detail.drivers')}>
+        {drivers.length === 0
+          ? '—'
+          : drivers.map((d, i) => (
+              <span key={i} className="me-4 inline-flex items-center gap-1">
+                <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
+                {d.who === 'owner' ? t('review.owner_driver') : name(d.summary)}
+              </span>
+            ))}
+      </Section>
+      {documents ?? (
+        <Section title={t('detail.documents')}>
+          {app.documents.length === 0 ? (
+            <span className="text-muted">{t('detail.noDocs')}</span>
+          ) : (
+            <ul className="m-0 grid list-none gap-1 p-0">
+              {app.documents.map((d) => (
+                <li key={d.id}>
+                  {t(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)}
+                  {d.reference ? ` · ${d.reference}` : ''}
+                  {d.original_name ? ` · ${d.original_name}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
+    </>
+  )
+}
+
+/** Read-only view of a submitted application: the Schedule I data, flags, documents, timeline. */
+function Detail({ app }: { app: ApplicationDetail }) {
+  const { t } = useTranslation('applications')
+  const lang = useLang()
+  const timeline = useTimeline(app.id)
   return (
     <div className="grid max-w-5xl gap-4">
       <PageHeader
@@ -91,67 +171,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
         </div>
       </section>
 
-      <Section title={t('detail.flags')}>
-        {app.flags.length > 0 ? (
-          <FlagChips flags={app.flags} />
-        ) : (
-          <span className="text-muted">{t('detail.noFlags')}</span>
-        )}
-      </Section>
-      <Section title={t('detail.owner')}>
-        {name(form.owner?.summary)} ·{' '}
-        <span dir="ltr">{digits(form.owner?.summary?.nid_masked)}</span>
-        {app.applicant_person_id ? (
-          <>
-            {' '}
-            <Link to={`/persons/${app.applicant_person_id}`}>›</Link>
-          </>
-        ) : null}
-      </Section>
-      <Section title={t('detail.vehicle')}>
-        {app.vehicle_id ? (
-          <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
-            {form.vehicle?.summary?.chassis_no ?? app.chassis_no}
-          </Link>
-        ) : (
-          <span>
-            <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}
-            {t('detail.vehicleMissing')}
-          </span>
-        )}
-        {form.vehicle?.condition_notes ? (
-          <p className="m-0 mt-1 text-muted">{form.vehicle.condition_notes}</p>
-        ) : null}
-      </Section>
-      <Section title={t('detail.garage')}>
-        {name(form.zone_garage?.garage?.summary)}
-        {form.zone_garage?.owner_is_garage_owner ? ` · ${t('zone.ownerIsGarageOwner')}` : ''}
-      </Section>
-      <Section title={t('detail.drivers')}>
-        {drivers.length === 0
-          ? '—'
-          : drivers.map((d, i) => (
-              <span key={i} className="me-4 inline-flex items-center gap-1">
-                <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
-                {d.who === 'owner' ? t('review.owner_driver') : name(d.summary)}
-              </span>
-            ))}
-      </Section>
-      <Section title={t('detail.documents')}>
-        {app.documents.length === 0 ? (
-          <span className="text-muted">{t('detail.noDocs')}</span>
-        ) : (
-          <ul className="m-0 grid list-none gap-1 p-0">
-            {app.documents.map((d) => (
-              <li key={d.id}>
-                {t(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)}
-                {d.reference ? ` · ${d.reference}` : ''}
-                {d.original_name ? ` · ${d.original_name}` : ''}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <ApplicationSections app={app} />
       <Section title={t('detail.timeline')}>
         <ol className="m-0 grid list-none gap-1 p-0">
           {(timeline.data ?? []).map((e) => (
