@@ -89,3 +89,35 @@ class Flag(models.TextChoices):
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)
+
+
+class StepMode(models.TextChoices):
+    ANY_ONE = "ANY_ONE", _("Any one approver")
+    ALL = "ALL", _("Every eligible approver")
+    MIN_N = "MIN_N", _("At least N approvers")
+
+
+class StepStatus(models.TextChoices):
+    PENDING = "PENDING", _("Waiting")
+    ACTIVE = "ACTIVE", _("Open")
+    DONE = "DONE", _("Done")
+    CANCELLED = "CANCELLED", _("Cancelled")
+
+
+class TaskStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending")
+    APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")
+    RETURNED = "RETURNED", _("Returned")
+    SKIPPED = "SKIPPED", _("Skipped")
+    ESCALATED = "ESCALATED", _("Escalated")
+    CANCELLED = "CANCELLED", _("Cancelled")
+
+
+OPEN_TASK_STATUSES = (TaskStatus.PENDING, TaskStatus.ESCALATED)
+
+
+class SlaState(models.TextChoices):
+    GREEN = "GREEN", _("On time")
+    AMBER = "AMBER", _("Due soon")
+    RED = "RED", _("Overdue")
