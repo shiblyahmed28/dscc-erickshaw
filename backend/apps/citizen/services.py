@@ -17,6 +17,7 @@ from apps.finance.enums import FeeCode
 from apps.iam.models import User
 from apps.person import services as person_services
 from apps.person.models import Person
+from apps.workflow import approvals
 from apps.workflow import services as workflow_services
 from apps.workflow.enums import ApplicationState, Channel
 from apps.workflow.models import Application
@@ -226,3 +227,55 @@ def withdraw(
             ApplicationState.SUBMITTED,
         ),
     )
+
+
+# ----------------------------------------------------------- questions and corrections (P3.2)
+
+
+def _own_files(user: User, file_ids: list[Any], purpose: str) -> list[Any]:
+    """Only files the citizen uploaded themselves may be attached."""
+    from apps.core.models import File
+
+    ids = [str(i) for i in file_ids]
+    found = set(
+        str(pk)
+        for pk in File.objects.filter(pk__in=ids, uploaded_by=user, purpose=purpose).values_list(
+            "pk", flat=True
+        )
+    )
+    if found != set(ids):
+        raise BusinessRuleError.from_code("DOCUMENT_FILE_INVALID")
+    return file_ids
+
+
+def answer_clarification(
+    *,
+    user: User,
+    application: Application,
+    clarification_id: Any,
+    answer: str,
+    file_ids: list[Any],
+    request: Any = None,
+) -> Any:
+    item = application.clarifications.filter(pk=clarification_id, answered_at__isnull=True).first()
+    if item is None:
+        raise BusinessRuleError.from_code("CLARIFICATION_NOT_FOUND")
+    files = _own_files(user, file_ids, "APPLICATION_DOC")
+    return approvals.answer_clarification(
+        actor=user, clarification=item, answer=answer, file_ids=files, request=request
+    )
+
+
+def add_document(
+    *, user: User, application: Application, doc_type: str, file_id: Any, subtype: str = ""
+) -> Any:
+    _own_files(user, [file_id], "APPLICATION_DOC")
+    return approvals.add_document(
+        actor=user, application=application, doc_type=doc_type, file_id=file_id, subtype=subtype
+    )
+
+
+def resubmit(
+    *, user: User, application: Application, note: str, request: Any = None
+) -> Application:
+    return approvals.resubmit(actor=user, application=application, note=note, request=request)

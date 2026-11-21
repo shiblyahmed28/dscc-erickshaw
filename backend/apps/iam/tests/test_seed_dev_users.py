@@ -6,7 +6,7 @@ from django.core.management.base import CommandError
 from django.test import override_settings
 
 from apps.iam import keycloak_admin
-from apps.iam.models import User
+from apps.iam.models import Role, User
 
 pytestmark = pytest.mark.django_db
 
@@ -48,7 +48,7 @@ def test_requires_a_strong_seed_password(kc):
 def test_creates_users_once_and_is_idempotent(kc):
     call_command("seed_dev_users")
     call_command("seed_dev_users")
-    assert len(kc["created"]) == 6  # second run creates nothing new in Keycloak
+    assert len(kc["created"]) == 11  # second run creates nothing new in Keycloak
     admin = User.objects.get(email="admin@dscc.local")
     assert admin.is_superuser and admin.is_staff and admin.keycloak_sub
     assert User.objects.get(email="citizen@example.com").user_type == "CITIZEN"
@@ -80,6 +80,12 @@ def test_dev_users_get_their_roles_once(kc):
         "approver.z1@dscc.local": [("approver", "OP_ZONE")],
         "e2e.officer@dscc.local": [("admin", "ALL")],
         "operator@dscc.local": [("operator", "OFFICE")],
+        # the approval chain users (P3.2), all in zone Z3
+        "reviewer@dscc.local": [("reviewer", "OP_ZONE")],
+        "inspector@dscc.local": [("inspector", "OP_ZONE")],
+        "traffic@dscc.local": [("traffic_countersigner", "OP_ZONE")],
+        "approver@dscc.local": [("approver", "OP_ZONE")],
+        "approver.senior@dscc.local": [("senior_approver", "OP_ZONE")],
     }
     from apps.geo.models import OpZone
 
@@ -87,6 +93,10 @@ def test_dev_users_get_their_roles_once(kc):
     z1 = OpZone.objects.get(code="Z1").pk
     assert UserRole.objects.get(user__email="officer@dscc.local").scope_ids == [z3]
     assert UserRole.objects.get(user__email="approver.z1@dscc.local").scope_ids == [z1]
+    for email in ("reviewer", "inspector", "traffic", "approver", "approver.senior"):
+        assert UserRole.objects.get(user__email=f"{email}@dscc.local").scope_ids == [z3]
+    senior = Role.objects.get(code="senior_approver")
+    assert senior.rank > Role.objects.get(code="approver").rank and not senior.is_system
     hq = Office.objects.get(code="HQ").pk
     assert UserRole.objects.get(user__email="operator@dscc.local").scope_ids == [hq]
     assert effective_access(User.objects.get(email="e2e.officer@dscc.local")).has("user.manage")

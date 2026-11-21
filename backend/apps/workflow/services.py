@@ -14,7 +14,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, calendar, numbering, rules
+from apps.core import audit, calendar, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
@@ -193,6 +193,14 @@ def withdraw_draft(
             before={"state": before_state},
             after={"state": ApplicationState.WITHDRAWN, "reason": reason.strip()},
             request=request,
+        )
+        from . import engine
+
+        engine.cancel_workflow(app)  # a submitted application may have open tasks
+        events.emit(
+            "application.withdrawn",
+            payload={"application_id": app.pk, "reason": reason.strip()},
+            actor=actor,
         )
     return app
 
@@ -446,5 +454,19 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                 "sla_due_on": app.sla_due_on.isoformat(),
             },
             request=request,
+        )
+        from . import engine  # the engine imports this module for ``record_event``
+
+        engine.start_workflow(app=app, actor=actor, request=request)
+        events.emit(
+            "application.submitted",
+            payload={
+                "application_id": app.pk,
+                "type": app.type,
+                "channel": app.channel,
+                "vehicle_id": app.vehicle_id,
+                "applicant_person_id": app.applicant_person_id,
+            },
+            actor=actor,
         )
     return app

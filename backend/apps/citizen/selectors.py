@@ -71,6 +71,7 @@ CITIZEN_EVENTS: dict[str, tuple[str, str]] = {
     EventType.SUBMITTED: ("আবেদন জমা হয়েছে", "Application submitted"),
     EventType.RETURNED: ("সংশোধনের জন্য ফেরত", "Returned for correction"),
     EventType.CLARIFICATION_REQUESTED: ("আরও তথ্য চাওয়া হয়েছে", "More information requested"),
+    EventType.CLARIFIED: ("আপনার উত্তর পাঠানো হয়েছে", "Your answer was sent"),
     EventType.APPROVED: ("আবেদন অনুমোদিত", "Application approved"),
     EventType.REJECTED: ("আবেদন প্রত্যাখ্যাত", "Application rejected"),
     EventType.ISSUED: ("নিবন্ধন ইস্যু হয়েছে", "Registration issued"),
@@ -97,3 +98,13 @@ def citizen_timeline(app: Application, user: Any) -> list[dict[str, Any]]:
             item["sla_due_on"] = ev.data["sla_due_on"]
         out.append(item)
     return out
+
+
+def return_reason(app: Application) -> str:
+    """Why the office sent the application back (the latest RETURNED event), shown to the owner."""
+    ev = (
+        ApplicationEvent.objects.filter(application=app, event=EventType.RETURNED)
+        .order_by("-at", "-id")
+        .first()
+    )
+    return str(ev.data.get("reason", "")) if ev else ""

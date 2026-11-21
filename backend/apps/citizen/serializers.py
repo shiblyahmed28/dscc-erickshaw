@@ -65,13 +65,16 @@ class CitizenApplicationSerializer(DraftSerializer):
 
     form_fee = s.SerializerMethodField()
     can_withdraw = s.SerializerMethodField()
+    open_clarifications = s.SerializerMethodField()
+    return_reason = s.SerializerMethodField()
+    can_resubmit = s.SerializerMethodField()
 
     class Meta(DraftSerializer.Meta):
         fields = [
             f
             for f in DraftSerializer.Meta.fields
             if f not in ("flags", "assisted_by_name", "applicant_person_id", "channel")
-        ] + ["form_fee", "can_withdraw"]
+        ] + ["form_fee", "can_withdraw", "open_clarifications", "return_reason", "can_resubmit"]
         read_only_fields = fields
 
     def get_form_data(self, obj: Application) -> dict[str, Any]:
@@ -88,6 +91,20 @@ class CitizenApplicationSerializer(DraftSerializer):
         if obj.state == ApplicationState.AWAITING_PAYMENT:
             return {"status": "DUE", "amount": services.form_fee_due(), "ref": None}
         return None
+
+    def get_open_clarifications(self, obj: Application) -> list[dict[str, Any]]:
+        return [
+            {"id": str(c.pk), "question": c.question, "asked_at": c.created_at}
+            for c in obj.clarifications.filter(answered_at__isnull=True)
+        ]
+
+    def get_return_reason(self, obj: Application) -> str:
+        from . import selectors
+
+        return selectors.return_reason(obj) if obj.state == ApplicationState.RETURNED else ""
+
+    def get_can_resubmit(self, obj: Application) -> bool:
+        return obj.state == ApplicationState.RETURNED
 
     def get_can_withdraw(self, obj: Application) -> bool:
         return obj.state in (
@@ -144,3 +161,28 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
 class CitizenUploadSerializer(s.Serializer[None]):
     file = s.FileField()
     purpose = s.ChoiceField(choices=["APPLICATION_DOC", "VEHICLE_PHOTO", "PERSON_DOC"])
+
+
+class ClarificationAnswerSerializer(s.Serializer[None]):
+    answer = s.CharField(max_length=4000)
+    file_ids = s.ListField(child=s.UUIDField(), required=False, default=list, max_length=10)
+
+
+class ResubmitSerializer(s.Serializer[None]):
+    note = s.CharField(max_length=1000, required=False, allow_blank=True, default="")
+
+
+class AddDocumentSerializer(s.Serializer[None]):
+    doc_type = s.ChoiceField(
+        choices=[
+            "NID_COPY",
+            "PHOTO",
+            "FITNESS_CERT",
+            "BUET_CLEARANCE",
+            "INSURANCE",
+            "OWNERSHIP_PROOF",
+            "OTHER",
+        ]
+    )
+    file_id = s.UUIDField()
+    subtype = s.CharField(max_length=30, required=False, allow_blank=True, default="")

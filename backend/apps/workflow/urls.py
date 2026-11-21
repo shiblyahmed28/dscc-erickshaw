@@ -3,11 +3,13 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import views
+from . import approval_views, views
 
 router = SimpleRouter()
 router.register("drafts", views.DraftViewSet, basename="workflow-draft")
 router.register("applications", views.ApplicationViewSet, basename="workflow-application")
+router.register("approval-tasks", approval_views.ApprovalTaskViewSet, basename="approval-task")
+router.register("policies", approval_views.PolicyViewSet, basename="approval-policy")
 
 urlpatterns = [
     path("wizard/zones/", views.WizardZonesView.as_view(), name="wizard-zones"),

@@ -13,11 +13,13 @@ from django.db.models import Count, QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core import pii
+from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
@@ -26,14 +28,17 @@ from apps.geo import selectors as geo_selectors
 from apps.geo.models import Garage, OpZone, Ward
 from apps.iam.models import User
 from apps.iam.selectors import effective_access
+from apps.person import services as person_services
 
-from . import selectors, serializers, services
+from . import approval_selectors, approval_serializers, approvals, selectors, serializers, services
 from .enums import OPEN_STATES, ApplicationState
 from .models import Application
 
 CREATE = "application.create_counter"
 EDIT = "application.edit_draft"
 VIEW = ("page.applications", "application.view")
+# the review screen opens one application: anyone with the approval inbox may (zone-scoped)
+DETAIL = (*VIEW, "page.approvals")
 
 
 def _user(request: Request) -> User:
@@ -127,7 +132,18 @@ class DraftViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
 
 class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     permission_classes = [HasPermission]
-    permission_map = {"list": VIEW, "retrieve": VIEW, "timeline": VIEW}
+    permission_map = {
+        "list": VIEW,
+        "retrieve": DETAIL,
+        "timeline": DETAIL,
+        "workflow": DETAIL,
+        "verify_document": "approval.act",
+        "verify_nid": "person.verify_nid",
+        "verify_link": "approval.act",
+        "answer": CREATE,
+        "resubmit": CREATE,
+        "add_document": CREATE,
+    }
 
     def get_serializer_class(self) -> Any:
         return (
@@ -139,7 +155,8 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def get_queryset(self) -> QuerySet[Application]:
         user = _user(self.request)
         access = effective_access(user)
-        held = [c for c in VIEW if access.has(c)] or [VIEW[0]]
+        codes = VIEW if self.action == "list" else DETAIL
+        held = [c for c in codes if access.has(c)] or [codes[0]]
         qs: QuerySet[Application] = selectors.application_queryset().none()
         for code in held:
             qs = qs | selectors.scope_applications(user, code)
@@ -163,6 +180,110 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def timeline(self, request: Request, pk: str) -> Response:
         rows = self.get_object().events.select_related("actor")
         return Response(serializers.EventSerializer(rows, many=True).data)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def workflow(self, request: Request, pk: str) -> Response:
+        """Steps with their tasks, clarifications and the restart point, for the progress view."""
+        return Response(approval_selectors.progress(self.get_object()))
+
+    def _acting(self, request: Request, app: Application) -> None:
+        """Verifying documents, the NID or the citizen link belongs to whoever may act on an open
+        task of this application."""
+        if approval_selectors.acting_task_for(_user(request), app) is None:
+            raise PermissionDenied()
+
+    @extend_schema(request=approval_serializers.DocumentVerifySerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path=r"documents/(?P<doc_id>[0-9a-f-]{36})/verify")
+    def verify_document(self, request: Request, pk: str, doc_id: str) -> Response:
+        app = self.get_object()
+        self._acting(request, app)
+        body = approval_serializers.DocumentVerifySerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        doc = app.documents.filter(pk=doc_id).first()
+        if doc is None:
+            raise NotFound()
+        row = approvals.verify_document(
+            actor=_user(request),
+            application=app,
+            document=doc,
+            status=body.validated_data["status"],
+            remarks=body.validated_data["remarks"],
+            request=request,
+        )
+        return Response(serializers.DocumentSerializer(row).data)
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="verify-nid")
+    def verify_nid(self, request: Request, pk: str) -> Response:
+        app = self.get_object()
+        self._acting(request, app)
+        if app.applicant_person is None:
+            raise NotFound()
+        person = person_services.verify_nid(
+            actor=_user(request), person=app.applicant_person, request=request
+        )
+        return Response({"nid_verify_status": person.nid_verify_status})
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="verify-link")
+    def verify_link(self, request: Request, pk: str) -> Response:
+        app = self.get_object()
+        self._acting(request, app)
+        account = approvals.verify_citizen_link(
+            actor=_user(request), application=app, request=request
+        )
+        return Response({"person_link_verified": account.person_link_verified})
+
+    @extend_schema(request=approval_serializers.AnswerSerializer, responses={200: dict})
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path=r"clarifications/(?P<cid>[0-9a-f-]{36})/answer",
+    )
+    def answer(self, request: Request, pk: str, cid: str) -> Response:
+        """The counter answers on behalf of an applicant who came in person."""
+        app = self.get_object()
+        body = approval_serializers.AnswerSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        item = app.clarifications.filter(pk=cid, answered_at__isnull=True).first()
+        if item is None:
+            raise BusinessRuleError.from_code("CLARIFICATION_NOT_FOUND")
+        done = approvals.answer_clarification(
+            actor=_user(request),
+            clarification=item,
+            answer=body.validated_data["answer"],
+            file_ids=body.validated_data["file_ids"],
+            request=request,
+        )
+        return Response(approval_serializers.ClarificationSerializer(done).data)
+
+    @extend_schema(request=approval_serializers.NoteSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"])
+    def resubmit(self, request: Request, pk: str) -> Response:
+        body = approval_serializers.NoteSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = approvals.resubmit(
+            actor=_user(request),
+            application=self.get_object(),
+            note=body.validated_data["note"],
+            request=request,
+        )
+        return Response({"id": str(app.pk), "state": app.state})
+
+    @extend_schema(request=approval_serializers.AddDocumentSerializer, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="documents")
+    def add_document(self, request: Request, pk: str) -> Response:
+        body = approval_serializers.AddDocumentSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        row = approvals.add_document(
+            actor=_user(request),
+            application=self.get_object(),
+            doc_type=body.validated_data["doc_type"],
+            file_id=body.validated_data["file_id"],
+            subtype=body.validated_data["subtype"],
+        )
+        return Response(serializers.DocumentSerializer(row).data, status=status.HTTP_201_CREATED)
 
 
 # ------------------------------------------------------------------ wizard lookups

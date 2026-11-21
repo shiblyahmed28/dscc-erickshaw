@@ -1,0 +1,602 @@
+"""Task actions (P3.2): claim, release, approve, reject, return, clarify, escalate, reassign, and
+the applicant's side (answer a clarification, resubmit a returned application).
+
+Every action locks the application row first (``select_for_update``) so two officers acting at the
+same moment are serialised and only one wins; each writes an audit row and its domain event.
+"""
+
+from datetime import timedelta
+from typing import Any
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import audit, events
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError, ConflictError
+from apps.core.messages import message_pair
+from apps.core.permissions import user_has_permission
+from apps.iam.models import User
+
+from . import engine, gates, sla
+from .enums import (
+    OPEN_TASK_STATUSES,
+    ApplicationState,
+    Decision,
+    EventType,
+    StepStatus,
+    TaskStatus,
+)
+from .models import (
+    Application,
+    ApplicationDocument,
+    ApplicationStep,
+    ApprovalTask,
+    Clarification,
+    Escalation,
+)
+from .services import record_event
+
+CLAIM_HOURS = 2
+REJECT_MIN_CHARS = 20
+REVIEWABLE = (ApplicationState.SUBMITTED, ApplicationState.IN_REVIEW)
+
+
+# ------------------------------------------------------------------ shared checks
+
+
+def _locked(task: ApprovalTask) -> tuple[Application, ApprovalTask]:
+    """Lock the application, then re-read the task: the first caller through wins."""
+    app = Application.objects.select_for_update().get(pk=task.application_id)
+    fresh = ApprovalTask.objects.select_related("step__role", "application").get(pk=task.pk)
+    return app, fresh
+
+
+def _open(
+    actor: User, task: ApprovalTask, *, require_claim_free: bool = True
+) -> tuple[Application, ApprovalTask]:
+    app, task = _locked(task)
+    if task.status not in OPEN_TASK_STATUSES or app.state not in REVIEWABLE:
+        raise BusinessRuleError.from_code("TASK_NOT_OPEN")
+    if not engine.can_act(actor, task):
+        raise BusinessRuleError.from_code("TASK_NOT_ELIGIBLE")
+    if require_claim_free and _claimed_by_other(task, actor):
+        raise ConflictError.from_code("TASK_CLAIMED_BY_OTHER")
+    return app, task
+
+
+def _claimed_by_other(task: ApprovalTask, actor: User) -> bool:
+    return bool(
+        task.claimed_by_id
+        and task.claimed_by_id != actor.pk
+        and task.claimed_until
+        and task.claimed_until > timezone.now()
+    )
+
+
+def _enter_review(app: Application, actor: User) -> None:
+    """The first officer action moves SUBMITTED to IN_REVIEW (before that: withdraw)."""
+    if app.state == ApplicationState.SUBMITTED:
+        app.state = ApplicationState.IN_REVIEW
+        app.stamp(actor)
+        app.save()
+        events.emit("application.in_review", payload={"application_id": app.pk}, actor=actor)
+
+
+def _audit(
+    actor: User,
+    action: str,
+    task: ApprovalTask,
+    before: dict[str, Any],
+    after: dict[str, Any],
+    request: Any,
+) -> None:
+    audit.record(
+        actor=actor,
+        action=action,
+        entity="workflow.approval_task",
+        entity_id=task.pk,
+        before=before,
+        after={"application_id": str(task.application_id), **after},
+        request=request,
+    )
+
+
+def gate_failures(app: Application, step: ApplicationStep) -> list[dict[str, Any]]:
+    """The gates of ``step`` that do not hold yet, with bn/en text (shown before the click too)."""
+    out = []
+    for gate in gates.failed(app, list(step.gates)):
+        bn, en = message_pair(gate.message_code)
+        out.append({"gate": gate.name, "message_bn": bn, "message_en": en})
+    return out
+
+
+# ------------------------------------------------------------------ claim / release
+
+
+def claim(*, actor: User, task: ApprovalTask, request: Any = None) -> ApprovalTask:
+    """Lock the task for two hours so nobody else works on it."""
+    with transaction.atomic():
+        app, task = _open(actor, task)
+        _enter_review(app, actor)
+        task.claimed_by = actor
+        task.claimed_until = timezone.now() + timedelta(hours=CLAIM_HOURS)
+        task.stamp(actor)
+        task.save()
+        _audit(actor, AuditAction.UPDATE, task, {}, {"claimed_by": str(actor.pk)}, request)
+        events.emit(
+            "task.claimed",
+            payload={"application_id": app.pk, "task_id": task.pk},
+            actor=actor,
+        )
+    return task
+
+
+def release(*, actor: User, task: ApprovalTask, request: Any = None) -> ApprovalTask:
+    """Give a claimed task back (the claimer, or someone allowed to reassign)."""
+    with transaction.atomic():
+        _, task = _locked(task)
+        if task.status not in OPEN_TASK_STATUSES:
+            raise BusinessRuleError.from_code("TASK_NOT_OPEN")
+        mine = task.claimed_by_id == actor.pk
+        if not mine and not user_has_permission(actor, "approval.reassign"):
+            raise BusinessRuleError.from_code("TASK_NOT_ELIGIBLE")
+        task.claimed_by = None
+        task.claimed_until = None
+        task.stamp(actor)
+        task.save()
+        _audit(actor, AuditAction.UPDATE, task, {"claimed": True}, {"claimed": False}, request)
+    return task
+
+
+# ------------------------------------------------------------------ decisions
+
+
+def approve(
+    *, actor: User, task: ApprovalTask, comment: str = "", request: Any = None
+) -> ApprovalTask:
+    with transaction.atomic():
+        app, task = _open(actor, task)
+        step = task.step
+        failing = gate_failures(app, step)
+        if failing:
+            first = failing[0]
+            raise BusinessRuleError(
+                "GATE_FAILED",
+                first["message_bn"],
+                first["message_en"],
+                data={"gates": [g["gate"] for g in failing], "details": failing},
+            )
+        if (
+            step.mode == "MIN_N"
+            and step.tasks.filter(status=TaskStatus.APPROVED, decided_by=actor).exists()
+        ):
+            raise BusinessRuleError.from_code("STEP_ALREADY_APPROVED_BY_YOU")
+        _enter_review(app, actor)
+        before = {"status": task.status}
+        engine.complete_task(task=task, actor=actor, comment=comment.strip())
+        _audit(actor, AuditAction.APPROVE, task, before, {"status": TaskStatus.APPROVED}, request)
+    return ApprovalTask.objects.get(pk=task.pk)
+
+
+def reject(
+    *, actor: User, task: ApprovalTask, reason_bn: str, reason_en: str, request: Any = None
+) -> Application:
+    """Refuse the application: only at the final step, unless the step allows it."""
+    if min(len(reason_bn.strip()), len(reason_en.strip())) < REJECT_MIN_CHARS:
+        raise BusinessRuleError.from_code("REJECT_REASON_REQUIRED", min=REJECT_MIN_CHARS)
+    with transaction.atomic():
+        app, task = _open(actor, task)
+        if not (task.step.is_final or task.step.allow_reject):
+            raise BusinessRuleError.from_code("REJECT_NOT_ALLOWED")
+        _enter_review(app, actor)
+        engine.close_open_work(
+            app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.CANCELLED
+        )
+        task.status = TaskStatus.REJECTED
+        task.decided_by = actor
+        task.decided_at = timezone.now()
+        task.comment = reason_en.strip()
+        task.stamp(actor)
+        task.save()
+        app.state = ApplicationState.REJECTED
+        app.decision = Decision.REJECTED
+        app.decided_at = timezone.now()
+        app.decision_reason_bn = reason_bn.strip()
+        app.decision_reason_en = reason_en.strip()
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.REJECTED,
+            actor=actor,
+            data={"reason_bn": reason_bn.strip(), "reason_en": reason_en.strip()},
+        )
+        _audit(actor, AuditAction.REJECT, task, {}, {"reason": reason_en.strip()}, request)
+        events.emit(
+            "application.rejected",
+            payload={"application_id": app.pk, "type": app.type, "task_id": task.pk},
+            actor=actor,
+        )
+    return app
+
+
+def return_for_correction(
+    *, actor: User, task: ApprovalTask, reason: str, request: Any = None
+) -> Application:
+    """Send the application back to the applicant; work restarts at this step after resubmission."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("RETURN_REASON_REQUIRED")
+    with transaction.atomic():
+        app, task = _open(actor, task)
+        number = task.step.step_no
+        engine.close_open_work(
+            app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.PENDING
+        )
+        # steps already finished before this number stay done; this number and later ones wait
+        task.status = TaskStatus.RETURNED
+        task.decided_by = actor
+        task.decided_at = timezone.now()
+        task.comment = reason.strip()
+        task.stamp(actor)
+        task.save()
+        app.state = ApplicationState.RETURNED
+        app.restart_step_no = number
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.RETURNED,
+            actor=actor,
+            data={"reason": reason.strip(), "step_no": number},
+        )
+        _audit(actor, AuditAction.RETURN, task, {}, {"reason": reason.strip()}, request)
+        events.emit(
+            "application.returned",
+            payload={"application_id": app.pk, "step_no": number, "task_id": task.pk},
+            actor=actor,
+        )
+    return app
+
+
+# ------------------------------------------------------------------ clarification
+
+
+def request_clarification(
+    *, actor: User, task: ApprovalTask, question: str, request: Any = None
+) -> Clarification:
+    """Ask the applicant something; this task's SLA clock stops until the answer arrives."""
+    if not question.strip():
+        raise BusinessRuleError.from_code("CLARIFY_QUESTION_REQUIRED")
+    with transaction.atomic():
+        app, task = _open(actor, task)
+        if task.paused_at is not None:
+            raise BusinessRuleError.from_code("CLARIFICATION_OPEN")
+        _enter_review(app, actor)
+        item = Clarification(application=app, task=task, asked_by=actor, question=question.strip())
+        item.stamp(actor)
+        item.save()
+        task.paused_at = timezone.now()
+        task.stamp(actor)
+        task.save()
+        record_event(
+            application=app,
+            event=EventType.CLARIFICATION_REQUESTED,
+            actor=actor,
+            data={"clarification_id": str(item.pk), "question": question.strip()},
+        )
+        _audit(actor, AuditAction.UPDATE, task, {}, {"clarification": str(item.pk)}, request)
+        events.emit(
+            "application.clarification_requested",
+            payload={"application_id": app.pk, "clarification_id": item.pk, "task_id": task.pk},
+            actor=actor,
+        )
+    return item
+
+
+def answer_clarification(
+    *,
+    actor: User,
+    clarification: Clarification,
+    answer: str,
+    file_ids: list[Any] | None = None,
+    request: Any = None,
+) -> Clarification:
+    """The applicant's (or the counter's) answer; the task's clock restarts, pushed back by the days
+    spent waiting."""
+    if not answer.strip():
+        raise BusinessRuleError.from_code("CLARIFICATION_ANSWER_REQUIRED")
+    with transaction.atomic():
+        item = Clarification.objects.select_for_update().get(pk=clarification.pk)
+        if item.answered_at is not None:
+            raise BusinessRuleError.from_code("CLARIFICATION_NOT_FOUND")
+        app = Application.objects.select_for_update().get(pk=item.application_id)
+        item.answer = answer.strip()
+        item.answered_at = timezone.now()
+        item.answered_by = actor
+        item.answer_files = list(file_ids or [])
+        item.stamp(actor)
+        item.save()
+        task = item.task
+        if task is not None and task.paused_at is not None and task.due_on is not None:
+            task.due_on, waited = sla.extend_for_pause(
+                task.due_on, task.paused_at, timezone.localdate()
+            )
+            task.paused_days += waited
+            task.paused_at = None
+            task.sla_state = sla.state_for(
+                task.due_on, task.step.sla_working_days, timezone.localdate()
+            )
+            task.save()
+        record_event(
+            application=app,
+            event=EventType.CLARIFIED,
+            actor=actor,
+            data={"clarification_id": str(item.pk)},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.clarification",
+            entity_id=item.pk,
+            after={"answered": True, "files": len(item.answer_files)},
+            request=request,
+        )
+        events.emit(
+            "application.clarified",
+            payload={"application_id": app.pk, "clarification_id": item.pk},
+            actor=actor,
+        )
+    return item
+
+
+# ------------------------------------------------------------------ escalate / reassign
+
+
+def escalation_targets(actor: User, task: ApprovalTask) -> list[dict[str, Any]]:
+    """People the actor may hand the task to: a role ranked higher than the actor's own that covers
+    the application's zone, and the right to act on approval tasks."""
+    zone = task.application.op_zone
+    mine = engine.highest_rank(actor)
+    best: dict[Any, dict[str, Any]] = {}
+    for a in engine.role_assignments():
+        if a.user_id == actor.pk or a.role.rank <= mine or not engine.assignment_covers(a, zone):
+            continue
+        if not engine.holds_act(a.user):
+            continue
+        current = best.get(a.user_id)
+        if current is None or a.role.rank > current["rank"]:
+            best[a.user_id] = {
+                "user_id": str(a.user_id),
+                "name_bn": a.user.full_name_bn or a.user.email,
+                "name_en": a.user.full_name_en or a.user.email,
+                "role_code": a.role.code,
+                "role_name_bn": a.role.name_bn,
+                "role_name_en": a.role.name_en,
+                "rank": a.role.rank,
+            }
+    return sorted(best.values(), key=lambda t: (t["rank"], t["name_en"]))
+
+
+def reassign_targets(task: ApprovalTask) -> list[dict[str, Any]]:
+    """Other holders of the step's role in the application's zone (who may take the task over)."""
+    people = engine.eligible_users(task.step.role, task.application.op_zone)
+    return [
+        {
+            "user_id": str(u.pk),
+            "name_bn": u.full_name_bn or u.email,
+            "name_en": u.full_name_en or u.email,
+        }
+        for u in people
+        if u.pk != task.assignee_user_id
+    ]
+
+
+def escalate(
+    *, actor: User, task: ApprovalTask, to_user: User, reason: str, request: Any = None
+) -> ApprovalTask:
+    """Hand the task to someone of higher rank. The old task is closed (ESCALATED) and a new one,
+    with the same deadline, opens for the target; the move is logged."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("RETURN_REASON_REQUIRED")
+    with transaction.atomic():
+        app, task = _open(actor, task)
+        if task.paused_at is not None:
+            raise BusinessRuleError.from_code("CLARIFICATION_OPEN")
+        if str(to_user.pk) not in {t["user_id"] for t in escalation_targets(actor, task)}:
+            raise BusinessRuleError.from_code("ESCALATE_TARGET_INVALID")
+        _enter_review(app, actor)
+        task.status = TaskStatus.ESCALATED
+        task.decided_by = actor
+        task.decided_at = timezone.now()
+        task.comment = reason.strip()
+        task.claimed_until = None
+        task.stamp(actor)
+        task.save()
+        new = engine.new_task(app, task.step, actor=actor, user=to_user, due_on=task.due_on)
+        row = Escalation(
+            application=app, task=task, from_user=actor, to_user=to_user, reason=reason.strip()
+        )
+        row.stamp(actor)
+        row.save()
+        record_event(
+            application=app,
+            event=EventType.ESCALATED,
+            actor=actor,
+            data={"to_user_id": str(to_user.pk), "reason": reason.strip()},
+        )
+        _audit(
+            actor,
+            AuditAction.ESCALATE,
+            task,
+            {"holder": str(actor.pk)},
+            {"to_user_id": str(to_user.pk), "new_task_id": str(new.pk)},
+            request,
+        )
+        events.emit(
+            "task.escalated",
+            payload={
+                "application_id": app.pk,
+                "task_id": task.pk,
+                "new_task_id": new.pk,
+                "from_user_id": actor.pk,
+                "to_user_id": to_user.pk,
+            },
+            actor=actor,
+        )
+    return new
+
+
+def reassign(
+    *, actor: User, task: ApprovalTask, to_user: User, request: Any = None
+) -> ApprovalTask:
+    """Give the task to another holder of the step role in the zone (``approval.reassign``)."""
+    with transaction.atomic():
+        app, task = _locked(task)
+        if task.status not in OPEN_TASK_STATUSES or app.state not in REVIEWABLE:
+            raise BusinessRuleError.from_code("TASK_NOT_OPEN")
+        if not user_has_permission(actor, "approval.reassign"):
+            raise BusinessRuleError.from_code("TASK_NOT_ELIGIBLE")
+        eligible = {u.pk for u in engine.eligible_users(task.step.role, app.op_zone)}
+        if to_user.pk not in eligible:
+            raise BusinessRuleError.from_code("REASSIGN_TARGET_INVALID")
+        before = {"assignee": str(task.assignee_user_id) if task.assignee_user_id else None}
+        task.assignee_user = to_user
+        task.assignee_role = None
+        task.claimed_by = None
+        task.claimed_until = None
+        task.stamp(actor)
+        task.save()
+        _audit(actor, AuditAction.UPDATE, task, before, {"assignee": str(to_user.pk)}, request)
+        events.emit(
+            "task.reassigned",
+            payload={"application_id": app.pk, "task_id": task.pk, "to_user_id": to_user.pk},
+            actor=actor,
+        )
+    return task
+
+
+# ------------------------------------------------------------------ the applicant's side
+
+
+def resubmit(
+    *, actor: User, application: Application, note: str = "", request: Any = None
+) -> Application:
+    """After a return: the documents are updated (see ``add_document``), the applicant adds a note,
+    and the work restarts at the step that returned it."""
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        if app.state != ApplicationState.RETURNED:
+            raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
+        app.state = ApplicationState.SUBMITTED
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.SUBMITTED,
+            actor=actor,
+            data={
+                "resubmitted": True,
+                "note": note.strip(),
+                "restart_step_no": app.restart_step_no,
+            },
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.SUBMIT,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before={"state": ApplicationState.RETURNED},
+            after={"state": ApplicationState.SUBMITTED, "resubmitted": True},
+            request=request,
+        )
+        engine.activate_next_steps(app=app, actor=actor)
+        events.emit(
+            "application.submitted",
+            payload={"application_id": app.pk, "resubmitted": True},
+            actor=actor,
+        )
+    return app
+
+
+def add_document(
+    *, actor: User, application: Application, doc_type: str, file_id: Any, subtype: str = ""
+) -> ApplicationDocument:
+    """Attach a new document to a RETURNED application (a replacement is a new row; the old one
+    stays as history). The applicant may only do this while the application is returned."""
+    from apps.core.models import File
+
+    app = Application.objects.get(pk=application.pk)
+    if app.state != ApplicationState.RETURNED:
+        raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
+    row = ApplicationDocument(
+        application=app,
+        doc_type=doc_type,
+        subtype=subtype,
+        file=File.objects.get(pk=file_id),
+    )
+    row.stamp(actor)
+    row.save()
+    return row
+
+
+# ------------------------------------------------------------------ verification inside the review
+
+
+def verify_document(
+    *,
+    actor: User,
+    application: Application,
+    document: ApplicationDocument,
+    status: str,
+    remarks: str = "",
+    request: Any = None,
+) -> ApplicationDocument:
+    """The reviewer marks one document VERIFIED or REJECTED (the DOCS_VERIFIED gate reads these)."""
+    if status not in ("VERIFIED", "REJECTED"):
+        raise ValueError("status must be VERIFIED or REJECTED")
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        if app.state not in REVIEWABLE or document.application_id != app.pk:
+            raise BusinessRuleError.from_code("TASK_NOT_OPEN")
+        before = {"status": document.status}
+        document.status = status
+        document.remarks = remarks.strip()
+        document.verified_by = actor
+        document.verified_at = timezone.now()
+        document.stamp(actor)
+        document.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application_document",
+            entity_id=document.pk,
+            before=before,
+            after={"status": status, "application_id": str(app.pk)},
+            request=request,
+        )
+    return document
+
+
+def verify_citizen_link(*, actor: User, application: Application, request: Any = None) -> User:
+    """After checking the NID copy the reviewer confirms that the citizen account really belongs to
+    the person it is linked to (``iam_user.person_link_verified``)."""
+    person = application.applicant_person
+    account = getattr(person, "user", None) if person else None
+    if account is None:
+        raise BusinessRuleError.from_code("TASK_NOT_OPEN")
+    with transaction.atomic():
+        account = User.objects.select_for_update().get(pk=account.pk)
+        before = {"person_link_verified": account.person_link_verified}
+        account.person_link_verified = True
+        account.save(update_fields=["person_link_verified"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="iam.user",
+            entity_id=account.pk,
+            before=before,
+            after={"person_link_verified": True, "application_id": str(application.pk)},
+            request=request,
+        )
+    return account

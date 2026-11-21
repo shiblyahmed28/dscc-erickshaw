@@ -199,6 +199,68 @@ class WithdrawView(_CitizenView):
         return Response(_out(request, app))
 
 
+class ClarificationAnswerView(_CitizenView):
+    """``POST …/clarifications/{cid}/answer/``: the answer, with files the citizen uploaded."""
+
+    @extend_schema(
+        request=serializers.ClarificationAnswerSerializer,
+        responses={200: serializers.CitizenApplicationSerializer},
+    )
+    def post(self, request: Request, pk: str, cid: str) -> Response:
+        body = serializers.ClarificationAnswerSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = _app(request, pk)
+        services.answer_clarification(
+            user=_user(request),
+            application=app,
+            clarification_id=cid,
+            answer=body.validated_data["answer"],
+            file_ids=body.validated_data["file_ids"],
+            request=request,
+        )
+        return Response(_out(request, app))
+
+
+class AddDocumentView(_CitizenView):
+    """``POST …/documents/``: a document added after the office returned the application."""
+
+    @extend_schema(
+        request=serializers.AddDocumentSerializer,
+        responses={200: serializers.CitizenApplicationSerializer},
+    )
+    def post(self, request: Request, pk: str) -> Response:
+        body = serializers.AddDocumentSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = _app(request, pk)
+        services.add_document(
+            user=_user(request),
+            application=app,
+            doc_type=body.validated_data["doc_type"],
+            file_id=body.validated_data["file_id"],
+            subtype=body.validated_data["subtype"],
+        )
+        return Response(_out(request, app))
+
+
+class ResubmitView(_CitizenView):
+    """``POST …/resubmit/``: back to the office; work restarts at the step that returned it."""
+
+    @extend_schema(
+        request=serializers.ResubmitSerializer,
+        responses={200: serializers.CitizenApplicationSerializer},
+    )
+    def post(self, request: Request, pk: str) -> Response:
+        body = serializers.ResubmitSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = services.resubmit(
+            user=_user(request),
+            application=_app(request, pk),
+            note=body.validated_data["note"],
+            request=request,
+        )
+        return Response(_out(request, app))
+
+
 class TimelineView(_CitizenView):
     @extend_schema(responses=serializers.TimelineEntrySerializer(many=True))
     def get(self, request: Request, pk: str) -> Response:
