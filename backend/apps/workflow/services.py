@@ -293,6 +293,18 @@ def _resolve_person(
     )
 
 
+def _counter_receipt_ref(documents: dict[str, Any]) -> str:
+    """What the counter wrote for this payment: the receipt number, or, when only a scan of the
+    receipt was uploaded (the wizard accepts either), a reference to that file."""
+    number = str(documents.get("receipt_no", "")).strip()
+    if number:
+        return number
+    for item in documents.get("items", []):
+        if item.get("key") == "fee_receipt" and item.get("file_id"):
+            return f"SCAN-{str(item['file_id'])[:8]}"
+    return ""
+
+
 def submit_application(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit a counter draft. One transaction: every step is re-validated, the owner, vehicle,
     garage, drivers and assignments are created or reused, the documents attached, the SLA date set
@@ -454,7 +466,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                 invoices.record_counter_payment(
                     actor=actor,
                     invoice=invoice,
-                    receipt_no=str(form["documents"].get("receipt_no", "")),
+                    receipt_no=_counter_receipt_ref(form["documents"]),
                     request=request,
                 )
         app.state = ApplicationState.SUBMITTED

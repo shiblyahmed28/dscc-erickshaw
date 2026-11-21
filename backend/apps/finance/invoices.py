@@ -209,7 +209,7 @@ def record_counter_payment(
 ) -> Invoice:
     """The counter took the money and wrote a receipt number (the invoice is paid in full)."""
     if not receipt_no.strip():
-        raise BusinessRuleError.from_code("INVOICE_NOT_PAYABLE")
+        raise BusinessRuleError.from_code("RECEIPT_REQUIRED")
     return apply_payment_amount(
         actor=actor,
         invoice_id=invoice.pk,

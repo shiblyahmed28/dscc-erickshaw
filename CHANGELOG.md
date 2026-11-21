@@ -13,6 +13,10 @@ Entry template:
 ### Known gaps
 ```
 
+## [P4.1] fix — 2026-11-22
+### Fixed
+- A counter application whose receipt was uploaded as a scan without typing the receipt number failed at submit with "This invoice cannot be paid now." (the wizard accepts either, the new invoice payment required the number). The payment is now recorded with the number, or `SCAN-<file id>` when only the scan exists; with neither, the clear message "Enter the counter receipt number." is shown. Test added.
+
 ## [P5.2] — 2026-11-22 — Admin dashboard & zone dashboards
 ### Added
 - API: `/reports/activity/` (scoped alert and activity feed), `/reports/pipeline/` (application funnel counts), `/reports/zone/{code}/` (zone KPIs, ward table, top garages); `windows` in `/reports/kpis/`.

@@ -98,3 +98,19 @@ def test_duplicate_plate_invoice_when_the_fee_is_active_else_the_flag(issued, fe
     assert invoice.kind == InvoiceKind.REQUEST and invoice.total == 500
     assert invoice.registration_id == reg.pk and invoice.status == InvoiceStatus.PAID
     assert invoice.paid_ref == "R-77" and "FEE_PENDING_DSCC" not in on.flags
+
+
+def test_a_scanned_receipt_without_a_number_still_records_the_counter_payment(world, fees_on):
+    from apps.workflow.tests.factories import app_file
+
+    app = world.fill(world.draft("NEW"))
+    docs = dict(app.form_data["documents"])
+    docs["receipt_no"] = ""
+    docs["items"] = [*docs["items"], {"key": "fee_receipt", "file_id": str(app_file().pk)}]
+    app.form_data = {**app.form_data, "documents": docs}
+    app.save()
+    app = services.submit_application(actor=world.actor, application=app)
+    invoice = billing.application_invoice(app)
+    assert invoice is not None and invoice.status == InvoiceStatus.PAID
+    assert invoice.paid_channel == "COUNTER" and invoice.paid_ref.startswith("SCAN-")
+    assert app.state == "SUBMITTED"
