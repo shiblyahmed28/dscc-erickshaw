@@ -37,7 +37,7 @@ Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend
 | E9 | Submit an application with an owner email → Bangla email in Mailpit; the officer's bell shows the in-app notification and "mark all read" clears it (`e2e/notifications.spec.ts`; run with `EMAIL_MODE=mailpit`) | P3.6 |
 | E10 | Counter application invoice ৳১০,১০০ paid by the receipt; fitness fee blocks the inspection until paid (test mode); Dues & invoices page (`e2e/billing.spec.ts`; renewal time travel is in the backend tests and `make simulate-days`) | P4.1 |
 | E11 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
-| E12 | Dashboard tile drill-down; map zone click | P5.2–P5.3 |
+| E12 | Dashboard: "Legally eligible" and "Revenue" tiles open the rows behind them, "View all" keeps the filters in the URL, filters survive a reload (`e2e/dashboard.spec.ts`); map zone click comes with P5.3 | P5.2 |
 | E13 | Field scan: eligible / revoked / out of zone | P6.1 |
 
 ## 4. Verification commands per sub-phase

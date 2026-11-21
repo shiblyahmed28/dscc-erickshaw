@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [P5.2] — 2026-11-22 — Admin dashboard & zone dashboards
+### Added
+- API: `/reports/activity/` (scoped alert and activity feed), `/reports/pipeline/` (application funnel counts), `/reports/zone/{code}/` (zone KPIs, ward table, top garages); `windows` in `/reports/kpis/`.
+- UI: the admin dashboard (headline, filters in the URL, seven drill-down KPI tiles, zone map and cards, revenue / channel / pipeline / registrations charts with text summaries and data tables, approvals inbox, alerts and activity, 60 s auto-refresh), the zone dashboard (`/zones/:code`, `/zone-dashboard`) and a generic drill-down list page (`/dashboard/list/:kpi`); `shared/charts` (ECharts wrapper and option builders); `dashboard` locale (bn + en). Dependency added: `echarts` 6.1.0 (lazy-loaded; `echarts-for-react` not used).
+- e2e E12.
+### Changed
+- **Revenue is hidden from users without `page.revenue` / `report.revenue`** (kpis, Q11, revenue trend); the zone officer in the P5.1 scope test no longer sees revenue.
+- The sample placeholder dashboard is gone; the shell e2e checks the real headline.
+### Fixed
+- `ops.record_scan` judged eligibility and the restricted-road validity on the UTC date instead of Dhaka's (a scan between 18:00 and 24:00 UTC could be wrongly NOT_ELIGIBLE); regression test added.
+### Docs
+- API (activity, pipeline, zone, revenue gate), UI_GUIDE §8, TESTING (E12).
+### Known gaps
+- Pipeline is drawn as horizontal bars (the funnel's Bangla labels were unreadable); it follows the default approval policy. Zone map has no click-to-filter or observed badges yet (zone cards filter); the ward filter does not narrow applications or revenue; the e2e `shell.spec.ts` "switches language and theme" test flakes under load; only 4 of 12 theme/language/device screenshots were inspected; the dev database is sparse (6 registrations), so charts look empty.
+
 ## [P5.1] — 2026-11-21 — Status view & KPI layer
 ### Added
 - `ops_field_scan`, `ops_registration_last_seen` and `ops.services.record_scan` (zone at the point, 20 m restricted-road flag, results OK / NOT_ELIGIBLE / OUT_OF_ZONE / REVOKED_QR / UNKNOWN_QR, idempotent by `client_uuid`, event `scan.recorded`).

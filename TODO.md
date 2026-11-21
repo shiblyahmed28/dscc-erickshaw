@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P5.2 — Admin dashboard (Message 1 plan approved; next: Message 2 Build). P5.1 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P5.3 — Map view (plan mode first). P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -182,9 +182,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] `rpt_vehicle_status` view (parity with Python eligibility), `rpt_kpi_daily` matview + refresh task
 - [x] Selectors + endpoints answering Q1–Q13 (`docs/BUSINESS_RULES.md` §8), drill-downs, trends, map summary; caching; benchmark (command built; **full-size run not completed**, see gaps)
 
-### [ ] P5.2 Admin dashboard
-- [ ] KPI tiles with drill-down lists; zone cards; revenue, channel, pipeline charts; inbox; alerts
-- [ ] Filters in URL (zone, ward, period, capacity); zone dashboards; activity feed; ECharts wrapper
+### [x] P5.2 Admin dashboard
+- [x] KPI tiles with drill-down lists; zone cards; revenue, channel, pipeline charts; inbox; alerts
+- [x] Filters in URL (zone, ward, period, capacity); zone dashboards; activity feed; ECharts wrapper
 
 ### [ ] P5.3 Map view
 - [ ] Leaflet + OSM; layers: zones, wards, garages, charging, parking, routes, restricted roads, slow areas
@@ -301,6 +301,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 | Sub-phase | Main changes | Commits / tag |
 | --- | --- | --- |
+| P5.2 Dashboard | activity/pipeline/zone endpoints, revenue gate, `features/dashboard` (tiles + drawer + list pages, zone cards/map, echarts charts with summaries, inbox, feed, zone dashboard), `shared/charts`, E12, scan timezone fix | see `git log` (Refs: P5.2) |
 | P5.1 Status & KPIs | `ops_field_scan` + `record_scan`, `rpt_vehicle_status` view (SQL/Python parity test), `rpt_kpi_daily` matview + refresh, Q1–Q13 selectors, KPIs, drill-downs, trends, map summary, `/reports/` API, cache, `kpi_benchmark` | see `git log` (Refs: P5.1) |
 | P4.1 Invoices & cycles | Invoices + PDF + words, application-stage invoice behind `FEE_PAID`, fitness fee gate on inspection completion, cycles 2–12 with reminders/OVERDUE/waive, fitness expiry + end-of-life jobs, `make simulate-days`, dues/invoice API, Dues & invoices page, cycle timeline, citizen Dues, notification data, E10 | see `git log` (Refs: P4.1) |
 | P3.6 Notifications | `apps/notify` (templates, rules, messages), data-driven subscriber, audiences, whitelisted contexts, restricted template engine, send/retry/resend, Gmail caps, mock SMS, API, bell + notifications page + Settings → Notifications, E9; Phase 3 complete | see `git log` (Refs: P3.6), tag `phase-3` |
@@ -316,6 +317,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, frontend 295, e2e profiles/fleet green; `shell.spec.ts` and occasionally `person.spec.ts` flake under load).
 
 ## B. Gaps (open, not fixed yet)
+- P5.2: pipeline is horizontal bars (follows the default approval policy); zone map has no click-to-filter or observed badges (zone cards filter); ward filter does not narrow applications/revenue; `shell.spec.ts` language/theme test flakes under load; only 4 of 12 screenshots inspected, mockup match is by eye; dev data is sparse; **review recommended** (revenue gate, activity scoping).
 - P5.1: **benchmark at 50,000 vehicles / 1,000,000 scans not completed** (host disk I/O error made Postgres restart; the disk is 96% full): measured only up to 20,000 / 200,000 (KPIs ≈ 160-250 ms, questions ≈ 780 ms, drill-down ≈ 145 ms, map summary ≈ 550 ms before the last optimisation); revenue is interim (invoices) until P4.2; Q10 `penalised` is null until P6.2; ward filter ignores applications/revenue; **review is mandatory for P5.1** (SQL/Python parity, scope, cache).
 - **Host: check disk health and free space** (Postgres PANIC `could not fsync ... Input/output error` at 2026-11-21 16:42 UTC; `/` at 96%).
 - P4.1: money is recorded only by the mock and by counter receipt numbers (honour system until P4.2); no manual-invoice form in the UI (API only); re-inspections are not billed again (DSCC to decide); approvals inbox lists only the oldest tasks on page 1 (needs paging/search; e2e works around it); dues reach officers through vehicles, so an application invoice shows only once its vehicle exists; dues API lives at `/compliance/dues/` (not `/finance/dues/`); `LATE_RENEWAL`, `TRANSFER`, `DUP_*` fees still need DSCC amounts; **reviewer session for P4.1 recommended** (invoice totals, gate change, job idempotency).
@@ -386,6 +388,14 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P5.2 (sign in as the admin, then as a zone officer and a user without revenue access):**
+- [ ] `/officer/`: headline, seven tiles, zone map and cards, four charts, alerts; click "Legally eligible": drawer with vehicles; "View all" opens the full list with the same filters
+- [ ] Set the period to "Last 30 days" and pick a zone card, reload: both stay (they are in the URL); Reset clears them
+- [ ] Switch Bangla/English and DSCC/Light/Dark: charts and digits follow; each chart has a summary and "Show data"
+- [ ] "Open zone" on a card: ward table and top garages; as a zone officer you can open only your zone
+- [ ] As a user without `page.revenue`: no revenue tile, no revenue or channel chart
+- [ ] Leave the tab in the background for a minute: no extra requests (auto-refresh is paused); come back: numbers refresh
 
 **P5.1 (restart `worker` and `beat`; sign in as the admin and as a zone officer):**
 - [ ] `GET /api/v1/reports/questions/?period=today` (browser or `curl` with a token): Q1–Q13 each with definition and source; Q13 shows observed, active and "GPS not enabled" separately; Q11 says interim
@@ -565,3 +575,6 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-21 | P5.1 | 3 Verify | 40 ops+reports tests green; found the first benchmark measured empty answers (permissions not seeded) and the first view too slow (2.5 s at 10k): rewrote the view with hash joins, one-pass stock aggregate, last-seen table, scope fast paths → KPIs ≈ 160 ms at 10-20k; full-size run aborted by a host disk I/O fault; human said no further testing |
 | 2026-11-21 | P5.1 | 4 Docs + commit | Docs (DATABASE §14, BUSINESS_RULES §8, API, ARCHITECTURE, TESTING, README, CHANGELOG), TODO/STATUS, `make ci`, commits |
 | 2026-11-21 | P5.2 | 1 Plan | Plan approved: echarts only (no echarts-for-react), lazy-loaded wrapper with text summaries; new `/reports/activity|pipeline|zone/{code}` endpoints; revenue hidden from users without `page.revenue`/`report.revenue` (P5.1 gap fixed here); filters in the URL; zone dashboard + generic drill-down list page; e2e is E12; next: Message 2 Build on "go" |
+| 2026-11-21 | P5.2 | 2 Build | Built, uncommitted: backend `/reports/activity|pipeline|zone/{code}` + revenue gate (P5.1 gap fixed) + `windows` in kpis; frontend `features/dashboard` (filters in URL, KPI tiles, drill-down drawer and list page, zone cards and map card, echarts-based charts with text summaries and data tables, inbox, activity feed, zone dashboard), `shared/charts`, `dashboard` locale, routes/menu; e2e E12 passes on the real stack; 17 dashboard vitest + 9 backend dashboard tests; screenshots of 3 themes × 2 languages × desktop/phone taken and viewed. Pipeline drawn as horizontal bars (funnel labels were unreadable). Full suites pending |
+| 2026-11-22 | P5.2 | 3 Verify | frontend 423, backend 1045 (2 midnight-rollover flakes pass alone; 1 real UTC-vs-Dhaka bug in `record_scan` fixed); tile numbers = Q endpoint for 3 filter sets; e2e E12, approvals, fitness, billing green; shell e2e updated (placeholder numbers gone); screenshots 3 themes × 2 languages × 2 widths taken, 4 inspected |
+| 2026-11-22 | P5.2 | 4 Docs + commit | Docs (API, UI_GUIDE §8, TESTING, CHANGELOG), TODO/STATUS, `make ci`, commits |
