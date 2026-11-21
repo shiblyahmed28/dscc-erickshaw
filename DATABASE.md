@@ -422,6 +422,8 @@ Snapshot of the policy steps copied at submission (`application_id`, `step_no`, 
 ### workflow_approval_task
 `application_id`, `step_id` (→ application_step), `assignee_user_id NULL`, `assignee_role_id NULL`, `status` (PENDING/APPROVED/REJECTED/RETURNED/SKIPPED/ESCALATED/CANCELLED), `due_on`, `claimed_by_id`, `claimed_until`, `paused_at`, `paused_days`, `sla_state` (GREEN/AMBER/RED), `decided_by_id`, `decided_at`, `comment`, `limit_warning_acknowledged bool`.
 
+**As built (P3.2, migrations `workflow/0002_approval_engine`, `core/0008_event_log`):** `workflow_application_step` (snapshot with `is_final`, `status`, `activated_on`), `workflow_approval_task` gains the claim/pause/SLA fields exactly as above (tasks of an ALL step are one per snapshotted person), `workflow_approval_step.gates` is a varchar[] and `allow_reject` exists, `workflow_application.policy_id` and `restart_step_no`. One active policy per (type, zone): two partial unique constraints (zone NULL and zone set). `core_event_log(id bigint, code, payload jsonb, actor_id, at)`.
+
 ### workflow_escalation
 `application_id`, `task_id`, `from_user_id`, `to_user_id`, `reason`, `at`.
 

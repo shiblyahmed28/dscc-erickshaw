@@ -152,9 +152,24 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/workflow/wizard/zones/` `/garages/` `/models/` `/wards/` `/vehicles/?chassis_no=` | GET | lookups for the counter wizard, gated by `application.create_counter` only (zone colour/quota/usage, usable garages, approved models, ward outlines, vehicles by chassis with masked owner) | P2.3 |
 | `/workflow/applications/{id}/ (online)` | C U | superseded by `/citizen/applications/` (same services, channel ONLINE) | P3.1 |
 | `/workflow/applications/{id}/timeline/` | GET | events (`CREATED`, `SUBMITTED`, …) | P2.3 |
-| `/workflow/approval-tasks/` | R | `?mine=true&status=PENDING` | P3.2 |
-| `/workflow/approval-tasks/{id}/claim/` `/approve/` `/reject/` `/return/` `/clarify/` `/escalate/` `/reassign/` | A | | P3.2 |
-| `/workflow/policies/` | R C U | with steps | P3.2 |
+| `/workflow/approval-tasks/` | GET | `page.approvals`. `?view=mine\|unclaimed\|all` (`all` needs `approval.view_all`), `state`, `sla=GREEN\|AMBER\|RED`, `zone` (code), `type`, `q`. Paginated; zone-scoped (a task outside the zone is a 404). Row: `{id, application{…}, step{step_no,name,role_code,gates,is_final,allow_reject}, status, assignee_user, claimed_by, claimed_until, claimed_by_me, due_on, sla_state, paused, can_act}` | P3.2 |
+| `/workflow/approval-tasks/counts/` | GET | `{mine, unclaimed, overdue}` for the sidebar badge | P3.2 |
+| `/workflow/approval-tasks/{id}/` | GET | the row plus `gate_failures[{gate,message_bn,message_en}]` (shown before the click), `open_clarification`, `escalations[]`, `can_escalate`, `can_reassign` | P3.2 |
+| `/workflow/approval-tasks/{id}/claim/` `/release/` | POST | `approval.act`; claim locks for 2 h (409 `TASK_CLAIMED_BY_OTHER`) | P3.2 |
+| `/workflow/approval-tasks/{id}/approve/` | POST | `{comment?}` (`approval.act`); 422 `GATE_FAILED` with `data.gates`, 422 `STEP_ALREADY_APPROVED_BY_YOU` (MIN_N) | P3.2 |
+| `/workflow/approval-tasks/{id}/reject/` | POST | `{reason_bn, reason_en}` (each ≥ 20 characters); final step or a step with `allow_reject`, else 422 `REJECT_NOT_ALLOWED` | P3.2 |
+| `/workflow/approval-tasks/{id}/return/` | POST | `{reason}` → application RETURNED; work restarts at this step after resubmission | P3.2 |
+| `/workflow/approval-tasks/{id}/clarify/` | POST | `{question}`; pauses the task's SLA (422 `CLARIFICATION_OPEN` if one is waiting) | P3.2 |
+| `/workflow/approval-tasks/{id}/escalation-targets/` `/escalate/` | GET POST | `approval.escalate`; targets hold a strictly higher-ranked role covering the zone and `approval.act`; escalate `{to_user_id, reason}` closes the task (ESCALATED) and opens one for the target | P3.2 |
+| `/workflow/approval-tasks/{id}/reassign-targets/` `/reassign/` | GET POST | `approval.reassign`; `{to_user_id}` must hold the step's role in the zone | P3.2 |
+| `/workflow/applications/{id}/workflow/` | GET | steps with their tasks, clarifications, restart step (also for `page.approvals` holders; detail, timeline and documents open to them zone-scoped) | P3.2 |
+| `/workflow/applications/{id}/documents/{doc}/verify/` | POST | `{status: VERIFIED\|REJECTED, remarks?}`; needs an open task you may act on | P3.2 |
+| `/workflow/applications/{id}/verify-nid/` `/verify-link/` | POST | `person.verify_nid` / `approval.act` with an open task; `verify-link` sets `iam_user.person_link_verified` | P3.2 |
+| `/workflow/applications/{id}/clarifications/{cid}/answer/` `/resubmit/` `/documents/` | POST | counter side (`application.create_counter`): answer `{answer, file_ids}`, resubmit `{note}`, add a document to a RETURNED application | P3.2 |
+| `/citizen/applications/{id}/clarifications/{cid}/answer/` `/resubmit/` `/documents/` | POST | citizen side; files must be the citizen's own; the detail shows `open_clarifications`, `return_reason`, `can_resubmit` | P3.2 |
+| `/workflow/policies/` | GET POST | `page.settings` / `settings.policies_manage`; POST `{application_type, op_zone?, name_bn/en, is_active, steps[{step_no,name_bn/en,role,mode,min_approvals,sla_working_days,gates,allow_reject}]}`; creating an active policy deactivates the old one (version +1); 422 `POLICY_INVALID` with `data.issues` | P3.2 |
+| `/workflow/policies/{id}/` `/activate/` `/deactivate/` | GET PUT POST | edit in place (running applications keep their snapshot); policies are never deleted | P3.2 |
+| `/workflow/policies/validate/` `/roles/` | POST GET | problems in a proposed chain without saving; roles and gate names for the editor | P3.2 |
 | `/workflow/appeals/` | R C | | P3.5 |
 | `/workflow/appeals/{id}/decide/` | A | | P3.5 |
 

@@ -86,6 +86,8 @@ Other defaults: `TRANSFER` (reviewer → approver), `DUPLICATE_*` (officer), `CA
 
 Task actions: **Approve** · **Reject** (reason bn/en required; final step only, or any step if policy allows) · **Return for correction** (to applicant) · **Request clarification** (applicant answers; SLA paused) · **Escalate** (pick a user holding a role ranked higher — `admin`-configured order: operator < officer < reviewer < inspector < approver < admin; the task moves, is logged and notifies both) · **Reassign** (`approval.reassign`).
 
+**As built (P3.2):** eligible = holders of the step's role whose scope covers the application's zone (ALL; OP_ZONE by id; WARD when a ward lies in the zone; OFFICE never) and who hold `approval.act`. Inbox tabs: *mine* (given to me or claimed by me), *unclaimed* (role tasks I could take), *all* (`approval.view_all`, zone-scoped). `page.approvals` holders may open the application of a task (detail, progress, timeline, documents) zone-scoped; the full application list still needs `page.applications`. Escalating needs `approval.escalate` and a target holding `approval.act` with a strictly higher-ranked role (reviewer and inspector are both rank 30). **Grants as seeded:** only `approver` holds `approval.escalate` and `approval.view_all`; no role holds `approval.reassign` except `super_admin`; `admin` lacks `approval.act`. These are left unchanged pending a DSCC decision.
+
 Assignment: a task is assigned to a role (anyone in that role whose scope covers the application's zone may claim it) or to a named user. Claiming locks it for 2 hours.
 
 ## 6. Enforcement in code

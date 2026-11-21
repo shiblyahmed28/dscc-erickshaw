@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P3.2 — Approval engine (Message 1 plan approved; next: Message 2 Build). P3.1 done on `master`. Phase 2 done, tag `phase-2` pushed
+**Current sub-phase:** P3.3 — Fitness & inspection (P3.2 done on `master`). Phase 2 done, tag `phase-2` pushed
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -125,12 +125,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Schedule I form (NEW, REGULARISE) reusing P2.3 services, document upload, declaration, form fee (mock pay until P4.2)
 - [x] Application tracking timeline (citizen-safe); withdraw
 
-### [ ] P3.2 Approval engine
-- [ ] `core.events` dispatcher + event log
-- [ ] Policies & steps (ANY_ONE/ALL/MIN_N, parallel steps, gates), policy snapshot per application
-- [ ] Tasks inbox, claim, approve/reject/return/clarify, escalate to higher authority (rank), reassign; citizen clarification reply + resubmission
-- [ ] SLA timers (working days), amber/red, breach list
-- [ ] Policy editor UI; seed default chains (`docs/RBAC.md` §5)
+### [x] P3.2 Approval engine
+- [x] `core.events` dispatcher + event log
+- [x] Policies & steps (ANY_ONE/ALL/MIN_N, parallel steps, gates), policy snapshot per application
+- [x] Tasks inbox, claim, approve/reject/return/clarify, escalate to higher authority (rank), reassign; citizen clarification reply + resubmission
+- [x] SLA timers (working days), amber/red, breach list
+- [x] Policy editor UI; seed default chains (`docs/RBAC.md` §5)
 
 ### [ ] P3.3 Fitness & inspection
 - [ ] Checklist versions + items; inspection form (tablet friendly), photo evidence
@@ -312,6 +312,8 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 
 ## B. Gaps (open, not fixed yet)
 
+- P3.2: **reviewer session mandatory and pending**; no role holds `approval.reassign` except `super_admin`, only `approver` holds `approval.escalate`/`view_all`, `admin` lacks `approval.act` (DSCC decision); resubmission = documents and note only; E5 uses temporary grants; `FITNESS_COUNTERSIGNED` gate in P3.3
+
 - P3.1: reviewer session pending; NID existence can be probed by trial (limited 5/hour); detail page lacks a documents list; officers cannot mark `person_link_verified` until P3.2; `applications.spec`/`person.spec`/`shell.spec` flake under load
 
 - P2.4: reviewer session pending; NID meter counts declared-elsewhere + open applications only (direct vehicles count from P3.4); no `files.can_access` rule for card PDFs; Bangla PDF text cannot be asserted by extraction (screenshot checked); `person.spec` flakes under full-suite load
@@ -345,6 +347,15 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 - P1.4 (during build): versioning overlap bug found by the randomized test (edit ordering); calendar year heading printed "২,০২৬" (thousands separator) found by a UI test; fee names aligned in the dev DB ("(দুই যাত্রী)"); React set-state-in-effect lint fixed with keyed remounts.
 
 ## D. "You check" — manual tests for the human (tick when done, note the date)
+
+**P3.2 (after `make seed-dev-users`; sign in as reviewer / inspector / traffic / approver / approver.senior):**
+- [ ] `/approvals`: Mine / Unclaimed tabs, deadline chips in words, sidebar count badge.
+- [ ] Task review: Approve before verifying documents shows the gate message; verify the documents; approve.
+- [ ] Reject at a non-final step (explained) and at the final step (both reasons 20+ characters).
+- [ ] Ask a clarification; answer it as the citizen; the task's deadline moves.
+- [ ] Return an application; as the citizen add a document and resubmit; it restarts at the same step.
+- [ ] Escalate as `approver` to `approver.senior`; it shows in their inbox and in the history.
+- [ ] Settings → Approval policies: enter a bad gate or role, see the live problems, save a valid edit.
 
 **P3.1 (http://localhost:8080/citizen/, phone-sized window or a phone on the LAN):**
 - [ ] Sign up a new citizen, complete the profile with a `999…` NID; the four tabs fit without scrolling.
@@ -404,6 +415,9 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-20 | P1.4 | 1 Plan → 2 Build → 3 Verify → 4 Commit | All green, committed, pushed, `phase-1` tagged; next: start P2.1 (plan only) |
 | 2026-11-20 | P2.1 | 1 Plan | Plan approved (6 decisions listed in the plan) |
 | 2026-11-20 | P2.1 | 5 Final report | Reported; P2.2 plan started (plan only, no files until approval) |
+| 2026-11-21 | P3.2 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
+| 2026-11-21 | P3.2 | 3 Verify | backend 780 passed, lint clean, migrations reversible; Done-when 1–6 shown on a scratch DB; E5 green; full e2e 27/29 (`person`, `rbac` flake under load, both pass alone). Uncommitted; next: Message 4 |
+| 2026-11-21 | P3.2 | 2 Build | Built blocks A–F: core.events, approval models/migration, engine+gates+SLA, task/policy/clarification API, inbox/review/policy-editor/citizen UI, seeds + dev users; backend engine/API/citizen tests, frontend 338, e2e E5 passes alone. Uncommitted; next: Message 3 Verify |
 | 2026-11-21 | P3.2 | 1 Plan | Plan approved (resubmission = documents and notes only; IN_REVIEW on first officer action; 6 decisions listed); next: Message 2 Build on "go" |
 | 2026-11-21 | P3.1 | 4 Docs + commit | Docs, tracking, `make ci`, commit and push; next: Message 5 final report |
 | 2026-11-21 | P3.1 | 3 Verify | lint clean; Done-when 1–6 shown on a scratch DB; E4 green; full e2e 26/28 (`applications` and `person` flaked under load, both pass alone). Uncommitted; next: Message 4 |

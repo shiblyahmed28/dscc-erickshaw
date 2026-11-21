@@ -94,6 +94,8 @@ Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; 
 
 ## 5b. Domain events (P3.2+)
 
+**As built:** `apps/core/events.py` — `emit(code, payload=…, actor=…)` writes `core_event_log` in the caller's transaction and dispatches with `transaction.on_commit` (a rolled-back change emits nothing); `@subscriber(code)` registers a handler (`asynchronous=True` runs it through the Celery task `core.run_event_subscriber` with the logged event id); a failing synchronous subscriber is logged and never reaches the request. Emitted so far: `application.submitted|in_review|returned|clarification_requested|clarified|approved|rejected|withdrawn`, `task.assigned|claimed|approved|escalated|reassigned|sla_amber|sla_breached`.
+
 `core.events.emit(code, payload)` → logged in `core_event_log` → subscribers. Catalogue (extended by later phases): `application.submitted|in_review|returned|clarification_requested|clarified|approved|rejected|appealed|withdrawn`, `appeal.decided`, `task.assigned|claimed|approved|escalated|reassigned|sla_amber|sla_breached`, `fitness.inspected|passed|failed|countersigned|revoked`, `registration.issued|transferred|cancelled`, `issuance.failed`, `nid_limit.flagged`, `nid_limit.owner_flagged`; P4: `invoice.created`, `payment.received|failed`, `renewal.due|overdue`; P6: `case.opened`, `registration.suspended|reinstated`. Subscribers: issuance (P3.4), type effects (P3.5), notifications (P3.6), refunds (P4.3).
 
 ## 6. Integrations (adapter pattern)

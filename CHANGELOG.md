@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [P3.2] — 2026-11-21 — Approval engine, inbox, clarifications, escalation, SLA
+### Added
+- `core.events` (`emit`, `@subscriber`, after-commit dispatch, Celery wrapper) and `core_event_log`.
+- Models: `ApprovalPolicy`, `ApprovalStep`, `ApplicationStep` (snapshot), `ApprovalTask`, `Escalation`, `Clarification`; `Application.policy`, `restart_step_no`.
+- `workflow/engine.py` (policy snapshot, parallel/ANY_ONE/ALL/MIN_N, eligibility, completion, SLA refresh, policy validation), `gates.py` (`DOCS_VERIFIED`, `FEE_PAID`), `sla.py`, `approvals.py` (claim, release, approve, reject, return, clarify, escalate, reassign, resubmit, document/NID/link verification), `approval_policies.py`; Celery beat `workflow.refresh_sla` hourly; `seed_policies` (default chains) and five dev users (`reviewer`, `inspector`, `traffic`, `approver`, `approver.senior`).
+- API: approval tasks (+ counts, targets), policies (+ validate, roles), workflow progress, citizen/counter clarification answers, add document, resubmit.
+- Frontend: Officer inbox, task review screen with decision panel, policy editor (Settings), sidebar count badge; citizen question and returned-application cards; `approvals` namespace (bn/en); e2e E5.
+### Changed
+- Submit starts the workflow; withdrawing cancels open tasks. `page.approvals` holders can open the application of their task and its documents (zone-scoped). The dev-user test expects 11 users.
+### Database (migrations: core/0008_event_log, workflow/0002_approval_engine)
+### Docs
+- API, DATABASE §9, RBAC §5, ARCHITECTURE §5b, BUSINESS_RULES §4.1.
+### Known gaps
+- No seeded role holds `approval.reassign` (only `super_admin`); only `approver` holds `approval.escalate`/`approval.view_all`; `admin` lacks `approval.act` (grants unchanged, DSCC decision).
+- Resubmission after a return covers documents and a note only; re-editing vehicle/owner data is a future sub-phase.
+- E5 grants one e2e user all four roles instead of four separate sign-ins; `person.spec`/`rbac.spec`/`shell.spec` flake under load (pass alone).
+- `FITNESS_COUNTERSIGNED` gate arrives with P3.3; NID-limit BLOCK and quota checks at approval with P3.5.
+
 ## [P3.1] — 2026-11-21 — Citizen Portal: profile, apply online, track
 ### Added
 - `apps/citizen`: `link_or_create_person` (neutral refusal), contact/identity profile updates with identity lock, online draft/step/confirm/mock-pay/withdraw services, own-record selectors and citizen-safe timeline, `/api/v1/citizen/*` (object-level 404s, staff 403), throttles (5 drafts/day, 30 uploads/hour, 5 NID-link attempts/hour).
