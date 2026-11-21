@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}</style></head>
+<body>
+<div class="head">
+  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন · Dhaka South City Corporation</div>
+  <h1>ফিটনেস সনদ · Fitness Certificate</h1>
+  <div class="muted">তফসিল-৪ / Schedule IV [বিধি ৪(২)(ঘ) ও ৪(১১) / Rule 4(2)(d) and 4(11)]</div>
+</div>
+{% if pending %}<div class="banner">প্রতিস্বাক্ষরের অপেক্ষায়: ট্রাফিক বিভাগ প্রতিস্বাক্ষর না করা পর্যন্ত এই সনদ বৈধ নয়। / Waiting for countersignature: this certificate is not valid until the Traffic Division countersigns it.</div>{% endif %}
+<table class="kv">
+  <tr><td class="k">সনদ নম্বর / Certificate No.</td><td>{{ cert_no }}</td><td class="k">তারিখ / Date</td><td>{% if issued_on_en %}{{ issued_on_bn }} · {{ issued_on_en }}{% else %}—{% endif %}</td></tr>
+  <tr><td class="k">নিবন্ধন নম্বর / Registration No.</td><td>{{ registration_no|default:"—" }}</td><td class="k">চেসিস নম্বর / Chassis No.</td><td>{{ chassis_no }}</td></tr>
+  <tr><td class="k">পরিদর্শন / Inspection</td><td>{{ inspection_no }}</td><td class="k">পরিদর্শনের তারিখ / Inspected on</td><td>{{ inspected_on_en }}</td></tr>
+</table>
+<h2>পরিদর্শনে নিম্নলিখিত বিষয়গুলো সন্তোষজনক পাওয়া গেছে / Upon inspection, the following items have been found satisfactory:</h2>
+<ul class="items">
+{% for it in items %}  <li>{{ it.name_bn }} · {{ it.name_en }}{% if it.measured %} — {{ it.measured }} {{ it.unit }} (≤ {{ it.limit }}){% endif %}</li>
+{% endfor %}</ul>
+<table class="kv">
+  <tr><td class="k">এই ই-রিকশা / This e-rickshaw</td><td>{{ vehicle_desc }}</td></tr>
+  <tr><td class="k">ব্যবহারের উপযোগী থাকবে / Fit for operation until</td><td>{% if valid_until_en %}{{ valid_until_bn }} · {{ valid_until_en }}{% else %}—{% endif %}</td></tr>
+</table>
+<div class="sig">
+  <div class="box">পরিদর্শনকারী কর্মকর্তা / Inspecting officer<br><b>{{ inspector_name_bn }}</b>{% if inspector_name_en %} · {{ inspector_name_en }}{% endif %}<br>{{ inspector_designation }}<br><span class="muted">{{ inspected_on_en }}</span></div>
+  <div class="box">প্রতিস্বাক্ষরকারী কর্মকর্তা (ট্রাফিক বিভাগ) / Countersigning officer (Traffic Division)<br>{% if countersigner_name_bn %}<b>{{ countersigner_name_bn }}</b>{% if countersigner_name_en %} · {{ countersigner_name_en }}{% endif %}<br>{{ countersigner_designation }}<br><span class="muted">{{ countersigned_at_en }} (ডিজিটাল / digital)</span>{% else %}<span class="muted">— অপেক্ষায় / pending —</span>{% endif %}</div>
+</div>
+<div class="foot">রাষ্ট্রপতির আদেশক্রমে / By order of the President</div>
+</body>
+</html>

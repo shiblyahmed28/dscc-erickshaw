@@ -1,0 +1,19 @@
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
+@page { size: A4; margin: 16mm }
+* { box-sizing: border-box }
+body { margin: 0; font-family: "Noto Sans Bengali", sans-serif; color: #12211b; font-size: 10.5pt; line-height: 1.45 }
+h1 { font-size: 15pt; margin: 0 }
+h2 { font-size: 11pt; margin: 0 0 2mm }
+.head { text-align: center; border-bottom: 0.5mm solid #0b6b4f; padding-bottom: 3mm; margin-bottom: 5mm }
+.head .org { font-weight: 700; font-size: 13pt }
+.muted { color: #567 }
+table.kv { width: 100%; border-collapse: collapse; margin-bottom: 4mm }
+table.kv td { padding: 1.2mm 2mm; border: 0.2mm solid #9bb; vertical-align: top }
+table.kv td.k { width: 32%; background: #eef3f0; font-weight: 700 }
+ul.items { margin: 0 0 4mm; padding-left: 6mm }
+.banner { border: 0.6mm solid #b45309; background: #fff7ed; color: #7c2d12; padding: 2.5mm; margin-bottom: 4mm; font-weight: 700 }
+.fail { color: #b91c1c; font-weight: 700 }
+.sig { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 10mm }
+.sig .box { border-top: 0.3mm solid #12211b; padding-top: 1.5mm; font-size: 9.5pt }
+.foot { margin-top: 8mm; font-size: 8.5pt; color: #567; text-align: center }

@@ -12,7 +12,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core import files
+from apps.compliance import selectors as compliance
+from apps.core import files, storage
 from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
 from apps.iam.models import User
@@ -267,6 +268,63 @@ class TimelineView(_CitizenView):
         app = _app(request, pk)
         items = selectors.citizen_timeline(app, _user(request))
         return Response(serializers.TimelineEntrySerializer(items, many=True).data)
+
+
+class InspectionView(_CitizenView):
+    """The owner's view of the fitness inspection of their application: the outcome, the defects to
+    repair and the defect notice (object-level check through ``_app``; no staff permission)."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        app = _app(request, pk)
+        insp = compliance.latest_application_inspection(app.vehicle_id, app.pk)
+        if insp is None or insp.completed_at is None:
+            return Response({"inspection": None})
+        cert = getattr(insp, "certificate", None)
+        failed = insp.results.select_related("item").filter(passed=False)
+        return Response(
+            {
+                "inspection": {
+                    "inspection_no": insp.inspection_no,
+                    "kind": insp.kind,
+                    "result": insp.result,
+                    "inspected_at": insp.inspected_at,
+                    "has_defect_notice": insp.defect_file_id is not None,
+                    "failed": [
+                        {
+                            "name_bn": r.item.name_bn,
+                            "name_en": r.item.name_en,
+                            "measured_value": r.measured_value,
+                            "limit_value": r.limit_value,
+                            "unit": r.item.measure_unit,
+                        }
+                        for r in failed
+                    ],
+                    "certificate": (
+                        {
+                            "cert_no": cert.cert_no,
+                            "status": cert.status,
+                            "valid_until": cert.valid_until,
+                        }
+                        if cert
+                        else None
+                    ),
+                }
+            }
+        )
+
+
+class DefectNoticeView(_CitizenView):
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        app = _app(request, pk)
+        insp = compliance.latest_application_inspection(app.vehicle_id, app.pk)
+        if insp is None or insp.defect_file is None:
+            raise NotFound()
+        url, expires = storage.presign_get(
+            insp.defect_file.object_key, insp.defect_file.original_name
+        )
+        return Response({"url": url, "expires_at": expires.isoformat()})
 
 
 class VehicleListView(_CitizenView):

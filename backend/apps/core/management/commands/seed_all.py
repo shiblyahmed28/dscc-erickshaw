@@ -21,4 +21,6 @@ class Command(BaseCommand):
         call_command("seed_roles", stdout=self.stdout)
         call_command("seed_offices", stdout=self.stdout)
         call_command("seed_policies", stdout=self.stdout)
+        call_command("seed_checklist", stdout=self.stdout)
+        call_command("seed_inspection_centres", stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS("seed_all: done"))

@@ -1,1 +1,410 @@
-"""Compliance: checklists, inspections, fitness certificates, annual cycles."""
+"""Compliance write paths (AGENTS.md hard rules 4-6): checklists, inspections, certificates.
+
+An inspection is opened, its results recorded, then completed. The outcome is computed here and
+never taken from the client: a measured item fails above its limit (read from the regulatory rules
+when the inspection is completed and stored on the result), and an inspection passes only when every
+mandatory item passes. A PASS creates a certificate waiting for the Traffic Division; it becomes
+valid only on countersignature.
+"""
+
+import calendar
+from collections.abc import Mapping, Sequence
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import audit, events, numbering, rules
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError, ConflictError
+from apps.core.models import File
+from apps.fleet.models import Vehicle
+from apps.iam.selectors import has_permission
+
+from . import documents, selectors
+from .enums import CertStatus, InspectionKind, InspectionResultCode
+from .models import (
+    Checklist,
+    ChecklistItem,
+    FitnessCertificate,
+    Inspection,
+    InspectionCentre,
+    InspectionResult,
+)
+
+
+def add_months(day: date, months: int) -> date:
+    index = day.month - 1 + months
+    year, month = day.year + index // 12, index % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def validity_end(issued_on: date) -> date:
+    """``issued_on`` + FITNESS_VALIDITY_MONTHS minus 1 day (rule read for the issue date)."""
+    months = rules.int_("FITNESS_VALIDITY_MONTHS", issued_on)
+    return add_months(issued_on, months) - timedelta(days=1)
+
+
+def _snapshot(insp: Inspection) -> dict[str, Any]:
+    return {
+        "inspection_no": insp.inspection_no,
+        "kind": insp.kind,
+        "result": insp.result,
+        "vehicle": str(insp.vehicle_id),
+        "application": str(insp.application_id) if insp.application_id else None,
+    }
+
+
+# ---------------------------------------------------------------- inspections
+
+
+def start_inspection(
+    *,
+    actor: Any,
+    vehicle: Vehicle,
+    kind: str = InspectionKind.INITIAL,
+    application_id: Any = None,
+    centre: InspectionCentre | None = None,
+) -> Inspection:
+    """Open an inspection with the checklist version in effect today."""
+    if kind not in InspectionKind.values:
+        raise BusinessRuleError.from_code("INSPECTION_ITEM_UNKNOWN")
+    checklist = selectors.current_checklist()
+    if checklist is None:
+        raise BusinessRuleError.from_code("INSPECTION_NO_CHECKLIST")
+    centre = centre or InspectionCentre.objects.filter(is_active=True).order_by("name_en").first()
+    if centre is None:
+        raise BusinessRuleError.from_code("INSPECTION_NO_CENTRE")
+    with transaction.atomic():
+        Vehicle.objects.select_for_update().get(pk=vehicle.pk)
+        if Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=True).exists():
+            raise ConflictError.from_code("INSPECTION_ALREADY_OPEN")
+        if kind == InspectionKind.REINSPECTION and not _reinspection_needed(
+            vehicle, application_id
+        ):
+            raise BusinessRuleError.from_code("REINSPECTION_NOT_NEEDED")
+        insp = Inspection(
+            inspection_no=numbering.inspection_no(timezone.localdate().year),
+            vehicle=vehicle,
+            centre=centre,
+            inspector=actor,
+            checklist=checklist,
+            kind=kind,
+            application_id=application_id,
+        )
+        insp.stamp(actor)
+        insp.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="compliance.inspection",
+            entity_id=insp.pk,
+            after=_snapshot(insp),
+        )
+    return insp
+
+
+def _reinspection_needed(vehicle: Vehicle, application_id: Any) -> bool:
+    """An earlier inspection of this vehicle failed or was flagged (refused countersignature)."""
+    last = (
+        Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=False)
+        .order_by("-completed_at")
+        .first()
+    )
+    return bool(last and (last.result == InspectionResultCode.FAIL or last.needs_reinspection))
+
+
+def request_reinspection(
+    *, actor: Any, previous: Inspection, centre: InspectionCentre | None = None
+) -> Inspection:
+    """Open a re-inspection of the vehicle of a failed or refused inspection (same application)."""
+    return start_inspection(
+        actor=actor,
+        vehicle=previous.vehicle,
+        kind=InspectionKind.REINSPECTION,
+        application_id=previous.application_id,
+        centre=centre,
+    )
+
+
+def _is_open(insp: Inspection) -> None:
+    if insp.completed_at is not None:
+        raise BusinessRuleError.from_code("INSPECTION_NOT_OPEN")
+
+
+def record_results(
+    *, actor: Any, inspection: Inspection, results: Sequence[Mapping[str, Any]]
+) -> Inspection:
+    """Store the inspector's entries (``item`` code, ``passed``, ``measured_value``, ``remarks``,
+    ``photo_file``). May be called again to correct entries until the inspection is completed."""
+    with transaction.atomic():
+        insp = Inspection.objects.select_for_update().get(pk=inspection.pk)
+        _is_open(insp)
+        items = {i.code: i for i in insp.checklist.items.all()}
+        for entry in results:
+            item = items.get(str(entry.get("item", "")))
+            if item is None:
+                raise BusinessRuleError.from_code("INSPECTION_ITEM_UNKNOWN")
+            measured = entry.get("measured_value")
+            if item.measure_unit and measured in (None, ""):
+                raise BusinessRuleError.from_code("INSPECTION_VALUE_REQUIRED", item=item.name_en)
+            photo = entry.get("photo_file")
+            if isinstance(photo, str):
+                photo = File.objects.filter(pk=photo, uploaded_by=actor).first()
+            InspectionResult.objects.update_or_create(
+                inspection=insp,
+                item=item,
+                defaults={
+                    "passed": bool(entry.get("passed"))
+                    if entry.get("passed") is not None
+                    else None,
+                    "measured_value": Decimal(str(measured))
+                    if measured not in (None, "")
+                    else None,
+                    "remarks": str(entry.get("remarks", ""))[:300],
+                    "photo_file": photo,
+                    "created_by": actor,
+                    "updated_by": actor,
+                },
+            )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="compliance.inspection",
+            entity_id=insp.pk,
+            after={"results_recorded": len(results)},
+        )
+    return insp
+
+
+def evaluate(item: ChecklistItem, result: InspectionResult | None, on: date) -> tuple[bool, Any]:
+    """(passed, limit) for one item. A measured item fails above its limit whatever the inspector
+    ticked; an optional item without a result is not failed."""
+    limit = Decimal(str(rules.get(item.limit_rule, on))) if item.limit_rule else None
+    if result is None or result.passed is None:
+        return (not item.is_mandatory, limit)
+    passed = bool(result.passed)
+    if item.measure_unit and result.measured_value is not None and limit is not None:
+        passed = passed and result.measured_value <= limit
+    return passed, limit
+
+
+def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
+    """Compute the result. PASS → certificate waiting for countersignature; FAIL → defect notice."""
+    with transaction.atomic():
+        insp = (
+            Inspection.objects.select_for_update().select_related("vehicle").get(pk=inspection.pk)
+        )
+        _is_open(insp)
+        today = timezone.localdate()
+        by_item = {r.item_id: r for r in insp.results.all()}
+        missing = [
+            i.name_en
+            for i in insp.checklist.items.all()
+            if i.is_mandatory and (by_item.get(i.pk) is None or by_item[i.pk].passed is None)
+        ]
+        if missing:
+            raise BusinessRuleError.from_code("INSPECTION_INCOMPLETE", items=", ".join(missing))
+        failed: list[str] = []
+        for item in insp.checklist.items.all():
+            res = by_item.get(item.pk)
+            passed, limit = evaluate(item, res, today)
+            if res is not None:
+                res.passed = passed
+                res.limit_value = limit
+                res.updated_by = actor
+                res.save(update_fields=["passed", "limit_value", "updated_by", "updated_at"])
+            if (res is not None and not passed) or (not passed and item.is_mandatory):
+                failed.append(item.name_en)
+        insp.result = InspectionResultCode.FAIL if failed else InspectionResultCode.PASS
+        insp.completed_at = timezone.now()
+        insp.defects_summary = ", ".join(failed)
+        insp.needs_reinspection = bool(failed)
+        insp.stamp(actor)
+        insp.save()
+        events.emit("fitness.inspected", payload=_snapshot(insp), actor=actor)
+        if failed:
+            insp.defect_file = documents.render_defect_notice(insp, actor=actor)
+            insp.save(update_fields=["defect_file", "updated_at"])
+            events.emit("fitness.failed", payload=_snapshot(insp), actor=actor)
+        else:
+            cert = FitnessCertificate(
+                cert_no=numbering.fitness_cert_no(today.year), vehicle=insp.vehicle, inspection=insp
+            )
+            cert.stamp(actor)
+            cert.save()
+            cert.file = documents.render_certificate(cert, actor=actor)
+            cert.save(update_fields=["file", "updated_at"])
+            events.emit("fitness.passed", payload=_snapshot(insp), actor=actor)
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="compliance.inspection",
+            entity_id=insp.pk,
+            after=_snapshot(insp),
+        )
+    return insp
+
+
+# ---------------------------------------------------------------- certificates
+
+
+def _lock_cert(cert: FitnessCertificate) -> FitnessCertificate:
+    return (
+        FitnessCertificate.objects.select_for_update().select_related("inspection").get(pk=cert.pk)
+    )
+
+
+def countersign_certificate(*, actor: Any, certificate: FitnessCertificate) -> FitnessCertificate:
+    """Traffic Division countersignature: the certificate becomes valid from today."""
+    if not has_permission(actor, "fitness.countersign"):
+        raise BusinessRuleError.from_code("COUNTERSIGN_NOT_ALLOWED")
+    with transaction.atomic():
+        cert = _lock_cert(certificate)
+        if cert.status != CertStatus.PENDING_COUNTERSIGN:
+            raise BusinessRuleError.from_code("CERT_NOT_PENDING")
+        today = timezone.localdate()
+        cert.status = CertStatus.VALID
+        cert.issued_on = today
+        cert.valid_until = validity_end(today)
+        cert.countersigned_by = actor
+        cert.countersigned_at = timezone.now()
+        cert.stamp(actor)
+        cert.save()
+        cert.file = documents.render_certificate(cert, actor=actor)
+        cert.save(update_fields=["file", "updated_at"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="compliance.fitness_certificate",
+            entity_id=cert.pk,
+            before={"status": CertStatus.PENDING_COUNTERSIGN},
+            after={"status": cert.status, "valid_until": cert.valid_until.isoformat()},
+        )
+        events.emit(
+            "fitness.countersigned",
+            payload={
+                "certificate": str(cert.pk),
+                "cert_no": cert.cert_no,
+                **_snapshot(cert.inspection),
+            },
+            actor=actor,
+        )
+    return cert
+
+
+def refuse_countersign(
+    *, actor: Any, certificate: FitnessCertificate, reason: str
+) -> FitnessCertificate:
+    """Refusal: the certificate is revoked and the inspection flagged for re-inspection."""
+    if not has_permission(actor, "fitness.countersign"):
+        raise BusinessRuleError.from_code("COUNTERSIGN_NOT_ALLOWED")
+    if not reason.strip():
+        raise BusinessRuleError.from_code("CERT_REASON_REQUIRED")
+    with transaction.atomic():
+        cert = _lock_cert(certificate)
+        if cert.status != CertStatus.PENDING_COUNTERSIGN:
+            raise BusinessRuleError.from_code("CERT_NOT_PENDING")
+        cert.refusal_reason = reason.strip()
+        _revoke(cert, actor, reason.strip(), "fitness.refused")
+    return cert
+
+
+def revoke_certificate(
+    *, actor: Any, certificate: FitnessCertificate, reason: str
+) -> FitnessCertificate:
+    """Revoke a pending or valid certificate (also called by enforcement, P6.2)."""
+    if not has_permission(actor, "fitness.countersign"):
+        raise BusinessRuleError.from_code("COUNTERSIGN_NOT_ALLOWED")
+    if not reason.strip():
+        raise BusinessRuleError.from_code("CERT_REASON_REQUIRED")
+    with transaction.atomic():
+        cert = _lock_cert(certificate)
+        if cert.status not in (CertStatus.PENDING_COUNTERSIGN, CertStatus.VALID):
+            raise BusinessRuleError.from_code("CERT_NOT_REVOCABLE")
+        _revoke(cert, actor, reason.strip(), "fitness.revoked")
+    return cert
+
+
+def _revoke(cert: FitnessCertificate, actor: Any, reason: str, event: str) -> None:
+    before = cert.status
+    cert.status = CertStatus.REVOKED
+    cert.revoked_at = timezone.now()
+    cert.revoked_by = actor
+    cert.revoke_reason = reason
+    cert.stamp(actor)
+    cert.save()
+    insp = cert.inspection
+    insp.needs_reinspection = True
+    insp.save(update_fields=["needs_reinspection", "updated_at"])
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="compliance.fitness_certificate",
+        entity_id=cert.pk,
+        before={"status": before},
+        after={"status": cert.status, "reason": reason},
+    )
+    events.emit(
+        event,
+        payload={"certificate": str(cert.pk), "cert_no": cert.cert_no, **_snapshot(insp)},
+        actor=actor,
+    )
+    if event == "fitness.refused":  # a refusal is also a revocation for subscribers
+        events.emit("fitness.revoked", payload={"certificate": str(cert.pk)}, actor=actor)
+
+
+# ---------------------------------------------------------------- checklists
+
+
+def create_checklist_version(
+    *,
+    actor: Any,
+    version: str,
+    effective_from: date,
+    items: Sequence[Mapping[str, Any]],
+    approved_ref: str = "",
+) -> Checklist:
+    """Publish a new checklist version; the previous one ends the day before. Inspections already
+    started keep the version they were started with."""
+    if not items or any(
+        not i.get("code") or not i.get("name_bn") or not i.get("name_en") for i in items
+    ):
+        raise BusinessRuleError.from_code("CHECKLIST_ITEMS_INVALID")
+    with transaction.atomic():
+        if Checklist.objects.filter(version=version).exists():
+            raise ConflictError.from_code("CHECKLIST_VERSION_EXISTS")
+        for old in Checklist.objects.select_for_update().filter(effective_to__isnull=True):
+            old.effective_to = effective_from
+            old.stamp(actor)
+            old.save(update_fields=["effective_to", "updated_at", "updated_by"])
+        checklist = Checklist(
+            version=version, effective_from=effective_from, approved_ref=approved_ref
+        )
+        checklist.stamp(actor)
+        checklist.save()
+        for order, data in enumerate(items, 1):
+            item = ChecklistItem(
+                checklist=checklist,
+                code=str(data["code"]),
+                name_bn=str(data["name_bn"]),
+                name_en=str(data["name_en"]),
+                criteria_bn=str(data.get("criteria_bn", "")),
+                criteria_en=str(data.get("criteria_en", "")),
+                is_mandatory=bool(data.get("is_mandatory", True)),
+                sort_order=int(data.get("sort_order", order)),
+                measure_unit=str(data.get("measure_unit", "")),
+                limit_rule=str(data.get("limit_rule", "")),
+            )
+            item.stamp(actor)
+            item.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="compliance.checklist",
+            entity_id=checklist.pk,
+            after={"version": version, "items": len(items)},
+        )
+    return checklist

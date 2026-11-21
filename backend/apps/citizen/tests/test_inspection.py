@@ -1,0 +1,103 @@
+# ruff: noqa: F811
+"""The owner sees the fitness outcome and the defect notice of their own application only."""
+
+from datetime import timedelta
+
+import pytest
+from django.core.management import call_command
+from django.utils import timezone
+
+from apps.compliance import services
+from apps.core import storage
+from apps.iam import access
+from apps.iam.enums import ScopeType
+from apps.iam.models import Role, UserRole
+from apps.workflow.models import Application
+
+from .conftest import api
+from .test_application import C
+from .test_clarification import chain, online, reviewer  # noqa: F401  (fixtures)
+from .test_security import citizen_with_profile
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def object_store(monkeypatch):
+    objects: dict[str, bytes] = {}
+    monkeypatch.setattr(
+        storage, "put_object", lambda key, data, content_type: objects.__setitem__(key, data)
+    )
+    monkeypatch.setattr(
+        storage,
+        "presign_get",
+        lambda key, name, **kw: (
+            f"https://files.test/{key}",
+            timezone.now() + timedelta(minutes=5),
+        ),
+    )
+
+
+@pytest.fixture
+def inspector(django_user_model, world):
+    call_command("seed_checklist", verbosity=0)
+    call_command("seed_inspection_centres", verbosity=0)
+    user = django_user_model.objects.create_user(
+        "insp@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    UserRole.objects.create(
+        user=user,
+        role=Role.objects.get(code="inspector"),
+        scope_type=ScopeType.OP_ZONE,
+        scope_ids=[world.zone.pk],
+    )
+    access.bump_user_version(user.pk)
+    return user
+
+
+def inspect(inspector, app, horn):
+    insp = services.start_inspection(actor=inspector, vehicle=app.vehicle, application_id=app.pk)
+    values = {"HORN": horn, "SPEED_CONTROLLER": 24}
+    services.record_results(
+        actor=inspector,
+        inspection=insp,
+        results=[
+            {"item": i.code, "passed": True, "measured_value": values.get(i.code)}
+            for i in insp.checklist.items.all()
+        ],
+    )
+    return services.complete_inspection(actor=inspector, inspection=insp)
+
+
+def test_the_owner_sees_the_defects_and_downloads_the_defect_notice(online, inspector):
+    app = Application.objects.get(pk=online["id"])
+    c = api(online["citizen"])
+    assert c.get(f"{C}applications/{app.pk}/inspection/").json() == {"inspection": None}
+    inspect(inspector, app, horn=45)
+    out = c.get(f"{C}applications/{app.pk}/inspection/").json()["inspection"]
+    assert out["result"] == "FAIL" and out["has_defect_notice"] and out["certificate"] is None
+    assert [f["name_en"] for f in out["failed"]] == ["Horn"]
+    assert float(out["failed"][0]["limit_value"]) == 40
+    link = c.get(f"{C}applications/{app.pk}/inspection/defect-notice/")
+    assert link.status_code == 200 and link.json()["url"].startswith("https://files.test/")
+
+
+def test_a_passed_inspection_shows_the_certificate_state_and_no_notice(online, inspector):
+    app = Application.objects.get(pk=online["id"])
+    c = api(online["citizen"])
+    inspect(inspector, app, horn=38)
+    out = c.get(f"{C}applications/{app.pk}/inspection/").json()["inspection"]
+    assert out["result"] == "PASS" and out["failed"] == []
+    assert out["certificate"]["status"] == "PENDING_COUNTERSIGN"
+    assert c.get(f"{C}applications/{app.pk}/inspection/defect-notice/").status_code == 404
+
+
+def test_someone_elses_application_is_a_404_and_staff_have_no_citizen_access(
+    online, inspector, make_citizen
+):
+    app = Application.objects.get(pk=online["id"])
+    inspect(inspector, app, horn=45)
+    other = citizen_with_profile(make_citizen)
+    for path in ("inspection/", "inspection/defect-notice/"):
+        assert api(other).get(f"{C}applications/{app.pk}/{path}").status_code == 404
+        assert api(inspector).get(f"{C}applications/{app.pk}/{path}").status_code == 403

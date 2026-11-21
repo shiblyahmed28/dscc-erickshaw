@@ -22,7 +22,15 @@ REVIEW: Step = (
     5,
     ["DOCS_VERIFIED"],
 )
-INSPECT: Step = (2, "কারিগরি পরিদর্শন", "Technical inspection", "inspector", StepMode.ANY_ONE, 10, [])
+INSPECT: Step = (
+    2,
+    "কারিগরি পরিদর্শন",
+    "Technical inspection",
+    "inspector",
+    StepMode.ANY_ONE,
+    10,
+    ["INSPECTION_PASSED"],
+)
 TRAFFIC: Step = (
     3,
     "ট্রাফিক প্রতিস্বাক্ষর",
@@ -30,7 +38,7 @@ TRAFFIC: Step = (
     "traffic_countersigner",
     StepMode.ANY_ONE,
     7,
-    [],
+    ["FITNESS_COUNTERSIGNED"],
 )
 APPROVE: Step = (
     4,

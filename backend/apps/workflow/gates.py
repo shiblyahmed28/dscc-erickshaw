@@ -1,12 +1,15 @@
 """Gates: conditions that must hold before a step can be approved (P3.2).
 
 A policy step lists gate names; ``failed`` runs each registered function on the application. A
-later phase registers its own (P3.3 adds ``FITNESS_COUNTERSIGNED``); a name nobody registered is
-refused by the policy validator, so a chain never depends on a gate that does not exist.
+later phase registers its own (P3.3 adds ``INSPECTION_PASSED`` and ``FITNESS_COUNTERSIGNED``); a
+name nobody registered is refused by the policy validator, so a chain never depends on a gate
+that does not exist.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from apps.compliance import selectors as compliance
 
 from .enums import Channel, DocStatus, DocType
 from .models import Application
@@ -90,6 +93,18 @@ def nid_present(app: Application) -> bool:
     return bool(person is not None and person.has_nid)
 
 
+def inspection_passed(app: Application) -> bool:
+    """A completed PASS inspection of the vehicle is linked to this application."""
+    return compliance.passed_inspection(app.vehicle_id, app.pk) is not None
+
+
+def fitness_countersigned(app: Application) -> bool:
+    """The Traffic Division has countersigned a fitness certificate that is still in date."""
+    return compliance.application_certificate(app.vehicle_id, app.pk) is not None
+
+
 register("DOCS_VERIFIED", docs_verified, "GATE_DOCS_VERIFIED")
 register("NID_PRESENT", nid_present, "GATE_NID_PRESENT")
 register("FEE_PAID", fee_paid, "GATE_FEE_PAID")
+register("INSPECTION_PASSED", inspection_passed, "GATE_INSPECTION_PASSED")
+register("FITNESS_COUNTERSIGNED", fitness_countersigned, "GATE_FITNESS_COUNTERSIGNED")

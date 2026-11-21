@@ -89,6 +89,30 @@ def verify_docs(app):
     )
 
 
+def pass_fitness(app, inspector, traffic=None, *, horn=38, speed=24):
+    """The inspector records a passing inspection linked to ``app``; with ``traffic`` the Traffic
+    Division countersigns the certificate too. Returns the certificate."""
+    from apps.compliance import services as fitness
+
+    call_command("seed_checklist", verbosity=0)
+    call_command("seed_inspection_centres", verbosity=0)
+    insp = fitness.start_inspection(actor=inspector, vehicle=app.vehicle, application_id=app.pk)
+    values = {"HORN": horn, "SPEED_CONTROLLER": speed}
+    fitness.record_results(
+        actor=inspector,
+        inspection=insp,
+        results=[
+            {"item": i.code, "passed": True, "measured_value": values.get(i.code)}
+            for i in insp.checklist.items.all()
+        ],
+    )
+    insp = fitness.complete_inspection(actor=inspector, inspection=insp)
+    cert = insp.certificate
+    if traffic is not None:
+        cert = fitness.countersign_certificate(actor=traffic, certificate=cert)
+    return cert
+
+
 def open_task(app, role_code=None):
     qs = ApprovalTask.objects.filter(application=app, status="PENDING").select_related("step__role")
     if role_code:
@@ -158,7 +182,17 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
     assert app.state == "IN_REVIEW"  # the first officer action
     with django_capture_on_commit_callbacks(execute=True):
         approvals.approve(actor=r, task=open_task(app, "reviewer"), comment="ok")
+        with pytest.raises(BusinessRuleError) as no_inspection:  # the Inspector step needs a PASS
+            approvals.approve(actor=i, task=open_task(app, "inspector"))
+        assert no_inspection.value.data["gates"] == ["INSPECTION_PASSED"]
+        cert = pass_fitness(app, i)
         approvals.approve(actor=i, task=open_task(app, "inspector"))
+        with pytest.raises(BusinessRuleError) as no_countersign:  # Traffic needs the countersign
+            approvals.approve(actor=t, task=open_task(app, "traffic_countersigner"))
+        assert no_countersign.value.data["gates"] == ["FITNESS_COUNTERSIGNED"]
+        from apps.compliance import services as fitness
+
+        fitness.countersign_certificate(actor=t, certificate=cert)
         approvals.approve(actor=t, task=open_task(app, "traffic_countersigner"))
         approvals.approve(actor=a, task=open_task(app, "approver"))
     app.refresh_from_db()
@@ -590,7 +624,7 @@ def test_the_policy_validator_names_each_problem(person):
             "role": "nobody",
             "mode": "SOMETIMES",
             "sla_working_days": 0,
-            "gates": ["FITNESS_COUNTERSIGNED"],
+            "gates": ["NO_SUCH_GATE"],
         },
         {
             "step_no": 1,
@@ -643,8 +677,8 @@ def test_the_default_policies_are_seeded_once():
         (s.step_no, s.role.code, s.sla_working_days, list(s.gates)) for s in new.steps.all()
     ] == [
         (1, "reviewer", 5, ["DOCS_VERIFIED"]),
-        (2, "inspector", 10, []),
-        (3, "traffic_countersigner", 7, []),
+        (2, "inspector", 10, ["INSPECTION_PASSED"]),
+        (3, "traffic_countersigner", 7, ["FITNESS_COUNTERSIGNED"]),
         (4, "approver", 5, ["DOCS_VERIFIED", "FEE_PAID"]),
     ]
     assert timezone.now()  # keeps the import used

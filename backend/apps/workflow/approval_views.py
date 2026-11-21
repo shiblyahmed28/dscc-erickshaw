@@ -19,7 +19,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 
-from . import approval_policies, approval_selectors, approvals
+from . import approval_policies, approval_selectors, approvals, fitness
 from . import approval_serializers as ser
 from .models import ApprovalPolicy, ApprovalTask
 
@@ -49,6 +49,7 @@ class ApprovalTaskViewSet(
         "claim": "approval.act",
         "release": "approval.act",
         "approve": "approval.act",
+        "countersign": "fitness.countersign",
         "reject": "approval.act",
         "return_for_correction": "approval.act",
         "clarify": "approval.act",
@@ -136,6 +137,21 @@ class ApprovalTaskViewSet(
         body = ser.CommentSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         task = approvals.approve(
+            actor=_user(request),
+            task=obj,
+            comment=body.validated_data["comment"],
+            request=request,
+        )
+        return self._out(request, task)
+
+    @extend_schema(request=ser.CommentSerializer, responses={200: ser.ApprovalTaskDetailSerializer})
+    @action(detail=True, methods=["post"])
+    def countersign(self, request: Request, pk: str) -> Response:
+        """Traffic step: countersign the fitness certificate and approve the task together."""
+        obj = self.get_object()
+        body = ser.CommentSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        task = fitness.countersign_and_approve(
             actor=_user(request),
             task=obj,
             comment=body.validated_data["comment"],

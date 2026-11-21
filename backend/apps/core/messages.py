@@ -412,6 +412,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "আবেদনকারীর এনআইডি নথিভুক্ত করা হয়নি।",
         "The applicant's NID has not been recorded.",
     ),
+    "GATE_INSPECTION_PASSED": (
+        "কোনো উত্তীর্ণ ফিটনেস পরিদর্শন নথিভুক্ত হয়নি।",
+        "No passed fitness inspection has been recorded.",
+    ),
+    "GATE_FITNESS_COUNTERSIGNED": (
+        "ট্রাফিক বিভাগ এখনও ফিটনেস সনদ প্রতিস্বাক্ষর করেনি।",
+        "The Traffic Division has not countersigned the fitness certificate yet.",
+    ),
+    "FITNESS_NOT_PENDING": (
+        "এই আবেদনের জন্য প্রতিস্বাক্ষরের অপেক্ষায় কোনো ফিটনেস সনদ নেই।",
+        "No fitness certificate is waiting for countersignature for this application.",
+    ),
     "WARN_NID_UNVERIFIED": ("এনআইডি এখনও যাচাই হয়নি।", "The NID has not been verified yet."),
     "WARN_DUPLICATE_CHASSIS": (
         "এই চেসিস নম্বরে আগেই একটি যানবাহন আছে।",
@@ -553,6 +565,62 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "POLICY_MIN_N_INVALID": (
         "সর্বনিম্ন অনুমোদনকারীর সংখ্যা ১ থেকে ভূমিকাধারীর সংখ্যা ({holders}) এর মধ্যে হতে হবে।",
         "The minimum number of approvers must be from 1 to the number of role holders ({holders}).",
+    ),
+    "COUNTERSIGN_NOT_ALLOWED": (
+        "প্রতিস্বাক্ষর বা বাতিলের অনুমতি আপনার নেই।",
+        "You may not countersign, refuse or revoke fitness certificates.",
+    ),
+    "INSPECTION_ALREADY_OPEN": (
+        "এই যানবাহনের একটি পরিদর্শন ইতিমধ্যে চলমান।",
+        "An inspection of this vehicle is already open.",
+    ),
+    "INSPECTION_NOT_OPEN": (
+        "এই পরিদর্শন আর খোলা নেই।",
+        "This inspection is no longer open.",
+    ),
+    "INSPECTION_INCOMPLETE": (
+        "সব আইটেমের ফলাফল লিখুন: {items}।",
+        "Record a result for every item: {items}.",
+    ),
+    "INSPECTION_VALUE_REQUIRED": (
+        "পরিমাপকৃত মান লিখুন ({item})।",
+        "Enter the measured value ({item}).",
+    ),
+    "INSPECTION_ITEM_UNKNOWN": (
+        "এই চেকলিস্টে এমন কোনো আইটেম নেই।",
+        "This checklist has no such item.",
+    ),
+    "INSPECTION_NO_CHECKLIST": (
+        "আজকের জন্য কার্যকর কোনো চেকলিস্ট নেই।",
+        "No checklist is in effect today.",
+    ),
+    "INSPECTION_NO_CENTRE": (
+        "কোনো সক্রিয় পরিদর্শন কেন্দ্র নেই।",
+        "There is no active inspection centre.",
+    ),
+    "REINSPECTION_NOT_NEEDED": (
+        "পুনঃপরিদর্শনের আগে একটি ব্যর্থ পরিদর্শন বা প্রত্যাখ্যাত সনদ থাকতে হবে।",
+        "A re-inspection needs an earlier failed inspection or a refused certificate.",
+    ),
+    "CERT_NOT_PENDING": (
+        "সনদটি প্রতিস্বাক্ষরের অপেক্ষায় নেই।",
+        "The certificate is not waiting for countersignature.",
+    ),
+    "CERT_NOT_REVOCABLE": (
+        "এই সনদ বাতিল করা যায় না।",
+        "This certificate cannot be revoked.",
+    ),
+    "CERT_REASON_REQUIRED": (
+        "কারণ লিখুন।",
+        "Give a reason.",
+    ),
+    "CHECKLIST_VERSION_EXISTS": (
+        "এই সংস্করণের চেকলিস্ট আগেই আছে।",
+        "A checklist with this version already exists.",
+    ),
+    "CHECKLIST_ITEMS_INVALID": (
+        "চেকলিস্টে কমপক্ষে একটি আইটেম এবং প্রতিটির নাম থাকতে হবে।",
+        "A checklist needs at least one item, each with names.",
     ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
 }

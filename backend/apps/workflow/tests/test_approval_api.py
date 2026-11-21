@@ -8,6 +8,7 @@ from apps.workflow.models import ApplicationDocument, ApprovalPolicy, ApprovalTa
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     open_task,
+    pass_fitness,
     person,
     senior_role,
     submitted,
@@ -147,6 +148,10 @@ def test_escalation_targets_and_the_move(case, person, senior_role):
     for role in ("reviewer", "inspector", "traffic_countersigner"):
         if role == "reviewer":
             verify_docs(case["app"])
+        if role == "inspector":
+            pass_fitness(
+                case["app"], case["users"]["inspector"], case["users"]["traffic_countersigner"]
+            )
         api(case["users"][role]).post(
             f"{T}{open_task(case['app'], role).pk}/approve/", {}, format="json"
         )

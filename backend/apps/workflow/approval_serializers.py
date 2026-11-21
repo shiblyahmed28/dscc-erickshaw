@@ -6,7 +6,7 @@ from rest_framework import serializers as s
 
 from apps.core.permissions import user_has_permission
 
-from . import approvals, engine
+from . import approvals, engine, fitness
 from .enums import OPEN_TASK_STATUSES, ApplicationType, StepMode
 from .models import (
     ApprovalPolicy,
@@ -153,6 +153,7 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
     escalations = s.SerializerMethodField()
     can_escalate = s.SerializerMethodField()
     can_reassign = s.SerializerMethodField()
+    fitness = s.SerializerMethodField()
 
     class Meta(ApprovalTaskSerializer.Meta):
         fields = [
@@ -162,8 +163,13 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
             "escalations",
             "can_escalate",
             "can_reassign",
+            "fitness",
         ]
         read_only_fields = fields
+
+    def get_fitness(self, obj: ApprovalTask) -> Any:
+        """Inspection and certificate of this application (Inspector and Traffic steps)."""
+        return fitness.summary(obj.application, self._user())
 
     def get_gate_failures(self, obj: ApprovalTask) -> Any:
         return approvals.gate_failures(obj.application, obj.step)

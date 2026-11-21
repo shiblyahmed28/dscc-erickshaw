@@ -33,6 +33,16 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "applications/<str:pk>/documents/", views.AddDocumentView.as_view(), name="citizen-document"
     ),
     path("applications/<str:pk>/resubmit/", views.ResubmitView.as_view(), name="citizen-resubmit"),
+    path(
+        "applications/<str:pk>/inspection/",
+        views.InspectionView.as_view(),
+        name="citizen-inspection",
+    ),
+    path(
+        "applications/<str:pk>/inspection/defect-notice/",
+        views.DefectNoticeView.as_view(),
+        name="citizen-defect-notice",
+    ),
     path("vehicles/", views.VehicleListView.as_view(), name="citizen-vehicles"),
     path("garages/approved/", views.ApprovedGaragesView.as_view(), name="citizen-garages"),
     path("zones/", views.ZonesView.as_view(), name="citizen-zones"),
