@@ -535,3 +535,106 @@ def test_the_task_countersign_endpoint_countersigns_and_approves_for_the_traffic
     assert cert is not None and cert.countersigned_by == case["traffic"]
     # a decided task leaves the officer queryset, so a second attempt is a 404 (as for approve)
     assert api(case["traffic"]).post(url, {}, format="json").status_code == 404
+
+
+# ------------------------------------------------------------------ fitness fee (P4.1)
+
+
+@pytest.fixture
+def fees_on():
+    from django.core.management import call_command
+
+    call_command("seed_fees", verbosity=0)
+
+
+def _fill(case, insp):
+    measured = {"HORN": 38, "SPEED_CONTROLLER": 24}
+    services.record_results(
+        actor=case["inspector"],
+        inspection=insp,
+        results=[
+            {"item": i.code, "passed": True, "measured_value": measured.get(i.code)}
+            for i in insp.checklist.items.all()
+        ],
+    )
+
+
+def test_starting_an_inspection_raises_the_fitness_invoice_for_the_owner(case, fees_on):
+    insp = services.start_inspection(
+        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+    )
+    inv = insp.invoice
+    assert (
+        inv is not None and inv.kind == "FITNESS" and inv.total == 1000 and inv.status == "UNPAID"
+    )
+    assert inv.payer_person == case["app"].applicant_person
+    data = api(case["inspector"]).get(f"{URL}inspections/{insp.pk}/").json()
+    assert data["fee"]["status"] == "UNPAID" and data["fee"]["blocks_completion"] is True
+
+
+def test_the_inspection_cannot_be_completed_until_its_fee_is_paid(case, fees_on):
+    from apps.finance import invoices
+
+    insp = services.start_inspection(
+        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+    )
+    _fill(case, insp)
+    with pytest.raises(BusinessRuleError) as e:
+        services.complete_inspection(actor=case["inspector"], inspection=insp)
+    assert e.value.code == "FITNESS_FEE_UNPAID"
+    invoices.mock_pay(actor=case["inspector"], invoice_id=insp.invoice_id)
+    done = services.complete_inspection(actor=case["inspector"], inspection=insp)
+    assert done.result == "PASS" and done.certificate.fee_status == "PAID"
+
+
+def test_with_the_rule_off_the_invoice_exists_but_does_not_block(case, fees_on):
+    from apps.core.models import RegulatoryRule
+
+    rule = RegulatoryRule.objects.get(code="FITNESS_FEE_BEFORE_INSPECTION")
+    RegulatoryRule.objects.filter(pk=rule.pk).update(value=False)
+    from apps.core import rules
+
+    rules.bump_version()
+    insp = services.start_inspection(
+        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+    )
+    _fill(case, insp)
+    done = services.complete_inspection(actor=case["inspector"], inspection=insp)
+    assert done.invoice is not None
+    assert done.result == "PASS" and done.invoice.status == "UNPAID"
+    assert done.certificate.fee_status == "PENDING"
+
+
+def test_no_active_fee_means_no_invoice_and_no_block(case):
+    insp = services.start_inspection(
+        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+    )
+    assert insp.invoice is None
+    _fill(case, insp)
+    assert services.complete_inspection(actor=case["inspector"], inspection=insp).result == "PASS"
+
+
+def test_a_reinspection_of_the_same_application_is_not_billed_again(case, fees_on):
+    from apps.finance import invoices
+
+    first = services.start_inspection(
+        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+    )
+    invoices.mock_pay(actor=case["inspector"], invoice_id=first.invoice_id)
+    services.record_results(
+        actor=case["inspector"],
+        inspection=first,
+        results=[
+            {"item": i.code, "passed": True, "measured_value": 120 if i.code == "HORN" else 24}
+            for i in first.checklist.items.all()
+        ],
+    )
+    failed = services.complete_inspection(actor=case["inspector"], inspection=first)
+    assert failed.result == "FAIL"
+    again = services.start_inspection(
+        actor=case["inspector"],
+        vehicle=case["vehicle"],
+        kind="REINSPECTION",
+        application_id=case["app"].pk,
+    )
+    assert again.invoice is None

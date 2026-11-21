@@ -1,23 +1,29 @@
 """Compliance endpoints (docs/API.md). Inspections and certificates are scoped by the vehicle zone;
 a record outside the caller scope is a 404."""
 
+import csv
+import io
 from typing import Any, cast
 
 from django.db.models import QuerySet
+from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.generics import GenericAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from apps.core import storage
+from apps.core import audit, storage
+from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.fleet.selectors import scope_vehicles
 from apps.iam.models import User
 
-from . import selectors, serializers, services
-from .models import Checklist, FitnessCertificate, Inspection, InspectionCentre
+from . import cycles, dues, selectors, serializers, services
+from .models import AnnualCycle, Checklist, FitnessCertificate, Inspection, InspectionCentre
 
 PAGE = "page.fitness"
 RECORD = "inspection.record"
@@ -241,3 +247,112 @@ class CertificateViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def pdf(self, request: Request, pk: str) -> Response:
         cert = self.get_object()
         return _link(cert.file, {"cert_no": cert.cert_no, "status": cert.status})
+
+
+# ------------------------------------------------------------------ dues and annual cycles (P4.1)
+
+REVENUE = "page.revenue"
+WAIVE = "cycle.waive"
+
+
+class DuesView(GenericAPIView):
+    """``GET /compliance/dues/``: registrations that owe money. ``?tab=overdue|due_soon|all``,
+    ``zone``, ``ward``, ``capacity``, ``search``, ``due_in`` (days); ``summary/`` has the tiles;
+    ``?format=csv`` is the export (audited)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": REVENUE}
+    serializer_class = serializers.DuesRowSerializer
+
+    def get_queryset(self) -> Any:
+        p = self.request.query_params
+        return dues.dues_queryset(
+            _user(self.request),
+            tab=p.get("tab", "overdue") if p.get("tab") in dues.TABS else "overdue",
+            due_in=int(p.get("due_in", 30)) if str(p.get("due_in", "30")).isdigit() else 30,
+            zone=p.get("zone") or None,
+            ward=p.get("ward") or None,
+            capacity=int(p["capacity"]) if str(p.get("capacity", "")).isdigit() else None,
+            search=p.get("search") or None,
+        )
+
+    @extend_schema(responses={200: serializers.DuesRowSerializer(many=True)})
+    def get(self, request: Request) -> Response | HttpResponse:
+        qs = self.get_queryset()
+        if request.query_params.get("export") == "csv":
+            return self._csv(request, qs)
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response(serializers.DuesRowSerializer(page, many=True).data)
+
+    def _csv(self, request: Request, qs: Any) -> HttpResponse:
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(["registration_no", "plate", "zone", "owner", "capacity", "arrears_bdt"])
+        for row in qs:
+            writer.writerow(
+                [
+                    row.registration_no,
+                    row.plate_no_en,
+                    row.op_zone.code,
+                    row.owner_person.name_en or row.owner_person.name_bn,
+                    row.vehicle.passenger_capacity,
+                    f"{row.arrears:.2f}",
+                ]
+            )
+        audit.record(
+            actor=_user(request),
+            action=AuditAction.EXPORT,
+            entity="compliance.dues",
+            entity_id=None,
+            after={"rows": qs.count(), "tab": request.query_params.get("tab", "overdue")},
+            request=request,
+        )
+        response = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="dues.csv"'
+        return response
+
+
+class DuesSummaryView(APIView):
+    permission_classes = [HasPermission]
+    permission_map = {"get": REVENUE}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response(dues.summary(_user(request)))
+
+
+class AnnualCycleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Annual cycles of the registrations the user sees (``page.vehicles``); ``waive`` needs
+    ``cycle.waive``."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"list": "page.vehicles", "retrieve": "page.vehicles", "waive": WAIVE}
+    serializer_class = serializers.AnnualCycleSerializer
+
+    def get_queryset(self) -> QuerySet[AnnualCycle]:
+        permission = WAIVE if self.action == "waive" else "page.vehicles"
+        visible = scope_vehicles(_user(self.request), permission=permission).values("pk")
+        qs = AnnualCycle.objects.select_related("registration", "invoice").filter(
+            registration__vehicle__in=visible
+        )
+        p = self.request.query_params
+        if p.get("registration"):
+            qs = qs.filter(registration_id=p["registration"])
+        if p.get("status"):
+            qs = qs.filter(status=p["status"])
+        return qs
+
+    @extend_schema(
+        request=serializers.ReasonSerializer, responses={200: serializers.AnnualCycleSerializer}
+    )
+    @action(detail=True, methods=["post"])
+    def waive(self, request: Request, pk: str) -> Response:
+        body = serializers.ReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        cycle = cycles.waive_cycle(
+            actor=_user(request),
+            cycle=self.get_object(),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(serializers.AnnualCycleSerializer(cycle).data)

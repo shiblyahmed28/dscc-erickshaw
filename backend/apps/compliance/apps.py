@@ -13,3 +13,10 @@ class ComplianceConfig(AppConfig):
         from . import eligibility
 
         profiles.register_vehicle_blocks_provider(eligibility.vehicle_blocks)
+
+        from apps.finance import invoices
+
+        from . import hooks
+
+        invoices.register_paid_hook(hooks.invoice_paid)
+        profiles.register_vehicle_blocks_provider(hooks.vehicle_dues)

@@ -20,7 +20,11 @@ from apps.core import audit, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
-from apps.fleet.models import Vehicle
+from apps.finance import invoices
+from apps.finance.enums import InvoiceKind, InvoiceStatus
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+from apps.fleet.models import Registration, Vehicle
 from apps.iam.selectors import has_permission
 
 from . import documents, selectors
@@ -95,6 +99,7 @@ def start_inspection(
             kind=kind,
             application_id=application_id,
         )
+        insp.invoice = _fitness_invoice(actor, vehicle, kind)
         insp.stamp(actor)
         insp.save()
         audit.record(
@@ -105,6 +110,25 @@ def start_inspection(
             after=_snapshot(insp),
         )
     return insp
+
+
+def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str) -> Any:
+    """The FITNESS invoice of a new inspection, payable by the vehicle's current owner. None when
+    the fee is not active; a re-inspection of the same application is not billed again."""
+    if kind == InspectionKind.REINSPECTION or not invoices.billable("FITNESS"):
+        return None
+    owner = fleet_selectors.current_owner(vehicle)
+    registration = Registration.objects.filter(
+        vehicle=vehicle, status__in=LIVE_REGISTRATION_STATUSES
+    ).first()
+    return invoices.create_invoice(
+        actor=actor,
+        kind=InvoiceKind.FITNESS,
+        lines=[("FITNESS", 1)],
+        payer_person=owner.person if owner else None,
+        registration=registration,
+        due_date=timezone.localdate(),
+    )
 
 
 def _reinspection_needed(vehicle: Vehicle, application_id: Any) -> bool:
@@ -200,6 +224,12 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
         )
         _is_open(insp)
         today = timezone.localdate()
+        if (
+            rules.bool_("FITNESS_FEE_BEFORE_INSPECTION", today)
+            and insp.invoice is not None
+            and insp.invoice.status != InvoiceStatus.PAID
+        ):
+            raise BusinessRuleError.from_code("FITNESS_FEE_UNPAID")
         by_item = {r.item_id: r for r in insp.results.all()}
         missing = [
             i.name_en
@@ -232,7 +262,12 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
             events.emit("fitness.failed", payload=_snapshot(insp), actor=actor)
         else:
             cert = FitnessCertificate(
-                cert_no=numbering.fitness_cert_no(today.year), vehicle=insp.vehicle, inspection=insp
+                cert_no=numbering.fitness_cert_no(today.year),
+                vehicle=insp.vehicle,
+                inspection=insp,
+                fee_status="PAID"
+                if insp.invoice is None or insp.invoice.status == InvoiceStatus.PAID
+                else "PENDING",
             )
             cert.stamp(actor)
             cert.save()
@@ -250,6 +285,16 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
 
 
 # ---------------------------------------------------------------- certificates
+
+
+def _refresh_cycles(vehicle_id: Any) -> None:
+    """A certificate changed: the vehicle's renewal cycles may become COMPLIANT or OVERDUE."""
+    from . import cycles  # cycles imports this module
+
+    for reg in Registration.objects.filter(
+        vehicle_id=vehicle_id, status__in=LIVE_REGISTRATION_STATUSES
+    ):
+        cycles.recompute_registration(registration=reg)
 
 
 def _lock_cert(cert: FitnessCertificate) -> FitnessCertificate:
@@ -293,6 +338,7 @@ def countersign_certificate(*, actor: Any, certificate: FitnessCertificate) -> F
             },
             actor=actor,
         )
+        _refresh_cycles(cert.vehicle_id)
     return cert
 
 
@@ -355,6 +401,7 @@ def _revoke(cert: FitnessCertificate, actor: Any, reason: str, event: str) -> No
     )
     if event == "fitness.refused":  # a refusal is also a revocation for subscribers
         events.emit("fitness.revoked", payload={"certificate": str(cert.pk)}, actor=actor)
+    _refresh_cycles(cert.vehicle_id)
 
 
 # ---------------------------------------------------------------- checklists

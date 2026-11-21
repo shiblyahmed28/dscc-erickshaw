@@ -111,6 +111,23 @@ CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
     "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
+    # P4.1 nightly compliance jobs (Asia/Dhaka)
+    "compliance-generate-cycles": {
+        "task": "compliance.generate_cycles",
+        "schedule": crontab(hour=1, minute=0),
+    },
+    "compliance-update-cycle-status": {
+        "task": "compliance.update_cycle_status",
+        "schedule": crontab(hour=1, minute=30),
+    },
+    "compliance-expire-certificates": {
+        "task": "compliance.expire_certificates",
+        "schedule": crontab(hour=2, minute=30),
+    },
+    "compliance-end-of-life": {
+        "task": "compliance.end_of_life",
+        "schedule": crontab(hour=2, minute=45),
+    },
     # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
     "workflow-nid-limit-scan": {
         "task": "workflow.nid_limit_scan",

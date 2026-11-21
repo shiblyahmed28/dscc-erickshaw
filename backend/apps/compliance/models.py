@@ -81,6 +81,15 @@ class Inspection(BaseModel):
     # a plain id: compliance sits below workflow and never imports it
     application_id = models.UUIDField(null=True, blank=True, db_index=True)
     needs_reinspection = models.BooleanField(default=False)
+    # the FITNESS invoice of this inspection (P4.1); empty when no fee was active or for a
+    # re-inspection of the same application
+    invoice = models.ForeignKey(
+        "finance.Invoice",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="inspections",
+    )
     defect_file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
@@ -141,7 +150,7 @@ class FitnessCertificate(BaseModel):
     file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
-    fee_status = models.CharField(max_length=10, default="PENDING")  # placeholder until P4
+    fee_status = models.CharField(max_length=10, default="PENDING")  # mirrors the invoice (P4.1)
 
     class Meta:
         ordering = ["-created_at"]
@@ -172,7 +181,12 @@ class AnnualCycle(BaseModel):
     fitness_certificate = models.ForeignKey(
         FitnessCertificate, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
-    invoice_id = models.UUIDField(null=True, blank=True)  # finance_invoice arrives in P4
+    invoice = models.ForeignKey(
+        "finance.Invoice", null=True, blank=True, on_delete=models.PROTECT, related_name="cycles"
+    )
+    reminders_sent = models.JSONField(default=list, blank=True)  # day thresholds already sent
+    overdue_notified = models.BooleanField(default=False)
+    waive_reason = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=CycleStatus.choices, default=CycleStatus.OPEN)
 
     class Meta:

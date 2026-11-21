@@ -7,7 +7,14 @@ from rest_framework import serializers
 from apps.core import rules
 
 from .enums import InspectionKind
-from .models import Checklist, ChecklistItem, FitnessCertificate, Inspection, InspectionCentre
+from .models import (
+    AnnualCycle,
+    Checklist,
+    ChecklistItem,
+    FitnessCertificate,
+    Inspection,
+    InspectionCentre,
+)
 
 
 class CentreSerializer(serializers.ModelSerializer[InspectionCentre]):
@@ -110,6 +117,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     certificate = serializers.SerializerMethodField()
     has_defect_notice = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
+    fee = serializers.SerializerMethodField()
 
     class Meta:
         model = Inspection
@@ -132,10 +140,25 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
             "has_defect_notice",
             "certificate",
             "items",
+            "fee",
         ]
 
     def get_inspector_name(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.full_name_bn, "en": obj.inspector.full_name_en}
+
+    def get_fee(self, obj: Inspection) -> dict[str, Any] | None:
+        """The fitness invoice: the screen shows what is owed and whether it blocks completion."""
+        inv = obj.invoice
+        if inv is None:
+            return None
+        return {
+            "invoice_id": str(inv.pk),
+            "invoice_no": inv.invoice_no,
+            "status": inv.status,
+            "total": f"{inv.total:.2f}",
+            "blocks_completion": rules.bool_("FITNESS_FEE_BEFORE_INSPECTION")
+            and inv.status != "PAID",
+        }
 
     def get_has_defect_notice(self, obj: Inspection) -> bool:
         return obj.defect_file_id is not None
@@ -187,3 +210,58 @@ class ResultsSerializer(serializers.Serializer[Any]):
 
 class ReasonSerializer(serializers.Serializer[Any]):
     reason = serializers.CharField(max_length=500)
+
+
+# ------------------------------------------------------------------ dues and cycles (P4.1)
+
+
+class DuesRowSerializer(serializers.Serializer[Any]):
+    """One registration in the Dues list (annotated by ``dues.dues_queryset``)."""
+
+    registration_id = serializers.UUIDField(source="pk")
+    registration_no = serializers.CharField()
+    vehicle_id = serializers.UUIDField()
+    plate_no_bn = serializers.CharField()
+    plate_no_en = serializers.CharField()
+    zone_code = serializers.CharField(source="op_zone.code")
+    owner_name_bn = serializers.CharField(source="owner_person.name_bn")
+    owner_name_en = serializers.CharField(source="owner_person.name_en")
+    capacity = serializers.IntegerField(source="vehicle.passenger_capacity")
+    arrears = serializers.SerializerMethodField()
+    overdue = serializers.BooleanField(source="has_overdue")
+    due_soon = serializers.BooleanField(source="has_due_soon")
+    next_due_on = serializers.SerializerMethodField()
+
+    def get_arrears(self, obj: Any) -> str:
+        return f"{obj.arrears:.2f}"
+
+    def get_next_due_on(self, obj: Any) -> str | None:
+        from . import dues
+
+        d = dues.next_due(obj)
+        return d.isoformat() if d else None
+
+
+class AnnualCycleSerializer(serializers.ModelSerializer[AnnualCycle]):
+    registration_no = serializers.CharField(source="registration.registration_no")
+    invoice_no = serializers.CharField(source="invoice.invoice_no", default=None)
+    invoice_status = serializers.CharField(source="invoice.status", default=None)
+    invoice_id = serializers.UUIDField(allow_null=True, read_only=True)
+
+    class Meta:
+        model = AnnualCycle
+        fields = [
+            "id",
+            "registration_id",
+            "registration_no",
+            "cycle_no",
+            "period_start",
+            "period_end",
+            "renewal_due_on",
+            "status",
+            "invoice_id",
+            "invoice_no",
+            "invoice_status",
+            "waive_reason",
+        ]
+        read_only_fields = fields

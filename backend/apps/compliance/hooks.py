@@ -1,0 +1,62 @@
+"""Reactions of compliance to other apps' events, wired in ``ComplianceConfig.ready``."""
+
+from typing import Any
+
+from apps.finance import selectors
+from apps.finance.enums import OPEN_INVOICE_STATUSES
+from apps.finance.models import Invoice
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+from apps.fleet.models import Registration
+
+from . import cycles
+from .models import AnnualCycle
+
+
+def invoice_paid(invoice: Invoice) -> None:
+    """A renewal invoice was paid: the cycle may now be COMPLIANT."""
+    for cycle in AnnualCycle.objects.filter(invoice=invoice).select_related("registration"):
+        cycles.recompute_registration(registration=cycle.registration)
+
+
+def vehicle_dues(vehicle: Any) -> dict[str, Any]:
+    """The ``dues`` block of the vehicle profile: arrears, open invoices, the 12 annual cycles."""
+    reg = (
+        Registration.objects.filter(vehicle=vehicle, status__in=LIVE_REGISTRATION_STATUSES).first()
+        or Registration.objects.filter(vehicle=vehicle).order_by("-created_at").first()
+    )
+    if reg is None:
+        return {"dues": None}
+    open_invoices = Invoice.objects.filter(
+        registration=reg, status__in=OPEN_INVOICE_STATUSES
+    ).order_by("due_date")
+    return {
+        "dues": {
+            "registration_id": str(reg.pk),
+            "arrears": f"{selectors.arrears(reg):.2f}",
+            "invoices": [
+                {
+                    "id": str(i.pk),
+                    "invoice_no": i.invoice_no,
+                    "kind": i.kind,
+                    "total": f"{i.total:.2f}",
+                    "balance": f"{i.balance:.2f}",
+                    "due_date": i.due_date.isoformat(),
+                    "status": i.status,
+                }
+                for i in open_invoices
+            ],
+            "cycles": [
+                {
+                    "id": str(c.pk),
+                    "cycle_no": c.cycle_no,
+                    "status": c.status,
+                    "period_start": c.period_start.isoformat(),
+                    "period_end": c.period_end.isoformat(),
+                    "due_on": c.renewal_due_on.isoformat() if c.renewal_due_on else None,
+                    "invoice_no": c.invoice.invoice_no if c.invoice else None,
+                    "invoice_status": c.invoice.status if c.invoice else None,
+                }
+                for c in reg.cycles.select_related("invoice").order_by("cycle_no")
+            ],
+        }
+    }
