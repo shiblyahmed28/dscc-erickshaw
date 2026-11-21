@@ -15,6 +15,7 @@ from apps.geo.models import OpZone
 from apps.iam.models import User
 
 from . import cache, dashboard, filters, selectors
+from . import map as map_reads
 from .scope import DASHBOARD, zone_scope
 from .serializers import FilterParams, TrendParams
 
@@ -164,3 +165,68 @@ class ZonePageView(APIView):
                 lambda: dashboard.zone_page(_user(request), zone, f),
             )
         )
+
+
+class _MapView(APIView):
+    permission_classes = [HasPermission]
+    permission_map = {"get": "page.map"}
+
+
+def _window(request: Request) -> str:
+    window = request.query_params.get("window", "observed")
+    if window not in map_reads.WINDOWS:
+        raise ValidationError({"window": ", ".join(map_reads.WINDOWS)})
+    return window
+
+
+class MapHeatView(_MapView):
+    """``GET /reports/map/heat/``: where e-rickshaws were observed, as grid cells."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        try:
+            zoom = int(request.query_params.get("zoom", 12))
+        except ValueError as exc:
+            raise ValidationError({"zoom": "integer"}) from exc
+        user = _user(request)
+        key = f"{_window(request)}|{request.query_params.get('bbox', '')}|{zoom}"
+        return Response(
+            cache.cached(
+                user,
+                "map-heat",
+                key,
+                lambda: {
+                    "cells": map_reads.heat(
+                        user, _window(request), request.query_params.get("bbox"), zoom
+                    )
+                },
+            )
+        )
+
+
+class MapScansView(_MapView):
+    """``GET /reports/map/scans/``: the newest scan points (plate, result, age; no person data)."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        user = _user(request)
+        window = request.query_params.get("window", "24h")
+        if window not in map_reads.WINDOWS:
+            raise ValidationError({"window": ", ".join(map_reads.WINDOWS)})
+        return Response(
+            {"results": map_reads.scan_points(user, window, request.query_params.get("bbox"))}
+        )
+
+
+class MapLocateView(_MapView):
+    """``GET /reports/map/locate/?plate=``: the garage and zone of a plate, bn or en."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        plate = request.query_params.get("plate", "").strip()
+        if len(plate) < 2:
+            raise ValidationError({"plate": "at least two characters"})
+        found = map_reads.locate(_user(request), plate)
+        if found is None:
+            raise NotFound()
+        return Response(found)

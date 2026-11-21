@@ -424,14 +424,36 @@ def map_summary(user: Any, f: Filters) -> dict[str, Any]:
                 "observed": observed.get(str(z.pk), 0),
                 "active": active.get(str(z.pk), 0),
                 "quota": z.quota,
+                "label_point": (
+                    {
+                        "lat": round(z.boundary.point_on_surface.y, 6),
+                        "lon": round(z.boundary.point_on_surface.x, 6),
+                    }
+                    if z.boundary
+                    else None
+                ),
             }
         )
+    observed_by_ward = {
+        str(r["ward_id"]): r["n"]
+        for r in status_qs(user, f)
+        .filter(registration_id__in=observed_registrations(user, f))
+        .exclude(ward_id__isnull=True)
+        .values("ward_id")
+        .annotate(n=Count("registration_id"))
+    }
     ward_rows = [
-        {"ward_id": w, **_ward_names().get(w, {}), **v} for w, v in wards.items() if w != "NONE"
+        {"ward_id": w, **_ward_names().get(w, {}), **v, "observed": observed_by_ward.get(w, 0)}
+        for w, v in wards.items()
+        if w != "NONE"
     ]
     return {
         "asof": timezone.now().isoformat(),
         "filters": f.as_dict(),
+        "windows": {
+            "observed_hours": rules.int_("OBSERVED_WINDOW_HOURS"),
+            "active_days": rules.int_("ACTIVE_WINDOW_DAYS"),
+        },
         "zones": zone_rows,
         "wards": ward_rows,
     }
