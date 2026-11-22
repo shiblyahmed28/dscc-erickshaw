@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # Python
 __pycache__/
@@ -41,3 +42,10 @@ Thumbs.db
 
 # Keycloak realm exports for diffing
 infra/keycloak/*.export.json
+
+# Deployment archives
+dist-release/
+
+# local secrets, never commit or package
+admin_credentials.md
+dscc-erickshaw-*.zip

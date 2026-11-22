@@ -14,7 +14,9 @@ dscc-erickshaw/
 ├── .editorconfig  .gitignore  .gitattributes  .pre-commit-config.yaml            [P0.1]
 ├── Makefile                        # up, down, migrate, test, lint, fmt, seed…      [P0.1]
 ├── docker-compose.yml              # dev stack                                     [P0.1]
-├── docker-compose.prod.yml         # production overrides                          [P7.3]
+├── docker-compose.prod.yml         # production-style stack, compose only (DEPLOY.md)  [pulled forward from P7.3]
+├── .env.prod.example               # production settings template
+├── DEPLOY.md · MANUALS.md          # deployment guide (zip, scp, SSH tunnel) · feature manuals
 ├── .github/
 │   └── workflows/ci.yml            # lint, type-check, tests, build — calls the Makefile targets of `make ci`   [P10.1, later; P0.5 delivers the local gate]
 │
@@ -30,6 +32,7 @@ dscc-erickshaw/
 │
 ├── infra/
 │   ├── nginx/
+│   │   ├── nginx.prod.conf.template # production entry point: built apps, /api, /auth (Keycloak), /<bucket>/ (files)
 │   │   ├── nginx.conf              # routes /officer /citizen /field /verify /api /auth (P0.1: /healthz + placeholder only)
 │   │   ├── placeholder/index.html  # bilingual "setting up" page until the apps exist [P0.1]
 │   │   └── security-headers.conf   # CSP, HSTS…                                    [P7.1]

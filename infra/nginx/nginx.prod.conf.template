@@ -1,0 +1,118 @@
+# Production nginx: the single public entry point. Rendered by the nginx image's envsubst
+# (only WEB_* variables). Everything is one origin: app, API, Keycloak (/auth/) and files (/<bucket>/).
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+
+# Use the caller's X-Request-ID when present, otherwise nginx's own per-request id.
+map $http_x_request_id $req_id {
+  default $http_x_request_id;
+  ""      $request_id;
+}
+
+# Plain HTTP is only kept for the health check; everything else is redirected to HTTPS (the browser
+# needs a secure context for the sign-in, which uses PKCE / crypto.subtle).
+map "$scheme$uri" $force_https {
+  default 0;
+  "http/healthz" 0;
+  ~^http/ 1;
+}
+
+server {
+  listen 80;
+  listen 443 ssl;
+  # Self-signed certificate made at container start (docker-entrypoint.d/25-selfsigned-cert.sh) unless
+  # tls.crt / tls.key are already in /etc/nginx/certs (mount your own to replace it).
+  ssl_certificate /etc/nginx/certs/tls.crt;
+  ssl_certificate_key /etc/nginx/certs/tls.key;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  if ($force_https) { return 301 https://$host$request_uri; }
+  server_name _;
+  server_tokens off;
+  client_max_body_size 10m;
+  absolute_redirect off;
+  resolver 127.0.0.11 valid=10s ipv6=off;
+
+  # Security headers for every response (no HSTS: the certificate is self-signed unless you replace it).
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header X-Frame-Options SAMEORIGIN always;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok";
+  }
+
+  location = / {
+    return 302 /officer/;
+  }
+
+  # Test mail catcher (compose profile "mailtest"): Mailpit UI behind its own basic-auth login.
+  location /mailpit/ {
+    set $mp http://mailpit:8025;
+    proxy_pass $mp;
+    include /etc/nginx/proxy_params.conf;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+  }
+
+  location /api/ {
+    set $be http://backend:8000;
+    proxy_pass $be;
+    include /etc/nginx/proxy_params.conf;
+  }
+
+  location /admin/ {
+    set $be http://backend:8000;
+    proxy_pass $be;
+    include /etc/nginx/proxy_params.conf;
+  }
+
+  location /static/ {
+    set $be http://backend:8000;
+    proxy_pass $be;
+    include /etc/nginx/proxy_params.conf;
+  }
+
+  # Keycloak (KC_HTTP_RELATIVE_PATH=/auth); the browser talks to it through this origin.
+  location /auth/ {
+    set $kc http://keycloak:8080;
+    proxy_pass $kc;
+    include /etc/nginx/proxy_params.conf;
+    proxy_buffer_size 16k;
+    proxy_buffers 8 16k;
+  }
+
+  # File downloads and uploads: presigned URLs are signed for this host and this exact path, so the
+  # request is passed to MinIO unchanged (no prefix, Host kept).
+  location /${WEB_S3_BUCKET}/ {
+    set $s3 http://minio:9000;
+    proxy_pass $s3;
+    include /etc/nginx/proxy_params.conf;
+    client_max_body_size 20m;
+    proxy_request_buffering off;
+  }
+
+  # Built frontend: hashed assets cache for a year, each app falls back to its own index.html.
+  location /assets/ {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    try_files $uri =404;
+  }
+
+  location ~ ^/(officer|citizen|field|verify)(/|$) {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri $uri/ /$1/index.html;
+  }
+
+  location / {
+    root /usr/share/nginx/html;
+    try_files $uri =404;
+  }
+}

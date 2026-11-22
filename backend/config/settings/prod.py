@@ -4,10 +4,13 @@ from .base import env
 DEBUG = False
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = 31536000
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+# An install reached over plain HTTP (demo, or TLS ended by a proxy that does not forward the
+# scheme) sets DJANGO_SECURE_SSL_REDIRECT=false and DJANGO_SECURE_COOKIES=false; HTTPS installs keep
+# the defaults. The compose file derives both from the scheme of PUBLIC_BASE_URL.
+SESSION_COOKIE_SECURE = env.bool("DJANGO_SECURE_COOKIES", default=True)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+SECURE_HSTS_SECONDS = 31536000 if SESSION_COOKIE_SECURE else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = SESSION_COOKIE_SECURE
 SECURE_CONTENT_TYPE_NOSNIFF = True
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 CORS_ALLOWED_ORIGINS = env.list("DJANGO_CORS_ALLOWED_ORIGINS", default=[])
@@ -17,3 +20,8 @@ from django.core.exceptions import ImproperlyConfigured  # noqa: E402
 
 if not PII_ENCRYPTION_KEY or not PII_HASH_PEPPER:
     raise ImproperlyConfigured("PII_ENCRYPTION_KEY and PII_HASH_PEPPER must be set in production.")
+
+if env.str("EMAIL_MODE", default="mailpit") == "mailpit":
+    raise ImproperlyConfigured(
+        "EMAIL_MODE=mailpit is a development tool: use EMAIL_MODE=gmail in production."
+    )

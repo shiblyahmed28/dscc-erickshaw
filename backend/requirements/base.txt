@@ -6,6 +6,8 @@ django-filter==26.2
 django-cors-headers==4.9.0
 psycopg[binary]==3.3.9
 celery==5.7.0
+# kombu's redis transport imports it but does not declare it (found in the first prod-image run)
+packaging==26.3
 redis==8.1.0
 django-environ==0.14.0
 django-storages[s3]==1.14.6

@@ -18,8 +18,16 @@ trap 'rm -rf "$TMP"' EXIT
 : "${KC_BOOTSTRAP_ADMIN_USERNAME:?}" "${KC_BOOTSTRAP_ADMIN_PASSWORD:?}"
 
 # --- admin login ---
-$KCADM config credentials --server "$SERVER" --realm master \
-  --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null
+# Keycloak reports "ready" while it is still importing the realm and answers 503 ("Bootstrap in
+# progress"); retry the login for up to 5 minutes instead of failing the install.
+for attempt in $(seq 1 60); do
+  if $KCADM config credentials --server "$SERVER" --realm master \
+      --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1; then
+    break
+  fi
+  [ "$attempt" = 60 ] && { echo "keycloak-config: Keycloak did not accept the admin login after 5 minutes" >&2; exit 1; }
+  sleep 5
+done
 
 # --- the realm is created by --import-realm at Keycloak start; wait briefly for it ---
 for _ in $(seq 1 30); do
@@ -68,6 +76,17 @@ for CID in officer-portal citizen-portal field-app; do
 JSON
   $KCADM update "clients/$ID" -r "$REALM" -f "$TMP/client.json"
 done
+
+# --- plain-HTTP installs: Keycloak refuses logins over http from non-private addresses ("HTTPS
+# required"). When PUBLIC_BASE_URL is http:// (demo, or TLS ended by a proxy that is not reflected
+# in the URL) relax the SSL requirement; an https:// address keeps the realm default (external).
+case "$PUBLIC_BASE_URL" in
+  http://localhost*|http://127.*) ;;
+  http://*)
+    $KCADM update realms/master -s sslRequired=NONE
+    $KCADM update "realms/$REALM" -s sslRequired=NONE
+    echo "  ssl required:   NONE (PUBLIC_BASE_URL is plain http; put TLS in front for production)";;
+esac
 
 echo "keycloak-config: realm '$REALM' configured"
 echo "  smtp:           $SMTP_DESC"

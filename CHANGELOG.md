@@ -13,6 +13,19 @@ Entry template:
 ### Known gaps
 ```
 
+## [deploy] — 2026-11-22 — Compose-only production deployment
+### Added
+- `docker-compose.prod.yml`, `.env.prod.example`, `frontend/Dockerfile.prod` (built apps in nginx), `infra/nginx/nginx.prod.conf.template` (single origin: apps, `/api`, `/auth`, `/<bucket>/`), `bootstrap_admin` command (+ tests), `infra/scripts/smoke-prod.sh`, `infra/scripts/package.sh` and `make package` / `make prod-config`.
+- `DEPLOY.md` (zip, `scp`, SSH tunnel, unzip, configure, deploy, operate, back up, troubleshoot) and `MANUALS.md` (how each feature works).
+- Self-signed HTTPS in the `web` image (`infra/nginx/25-selfsigned-cert.sh`, port 443, HTTP redirects to HTTPS) because the browser sign-in (PKCE) needs a secure context; optional `mailpit` service (profile `mailtest`, behind `/mailpit/`); `DEPLOY.md` covers the VM 36.255.69.107 (SSH port 2222) and how to give an admin the approval-chain roles.
+### Changed
+- `beat` uses the backend environment (it needs the PII keys); smoke script checks HTTPS and the new service-state format; package script skips caches, old zips and `admin_credentials.md`; `.env.prod.example` has `PUBLIC_HTTPS_PORT`.
+- Backend image runs `collectstatic`; `prod.py` has `DJANGO_SECURE_COOKIES` and refuses `EMAIL_MODE=mailpit`; `keycloak-config` retries the admin login while Keycloak imports the realm and relaxes SSL for plain-HTTP public addresses; `packaging` added to the base requirements (kombu needs it); `.gitignore` keeps `.env.prod.example` and ignores `dist-release/`; `compose-check` also validates the prod file.
+### Docs
+- ADR-032, README (Deploy section, documentation map), PROJECT_STRUCTURE, TODO (P7.3 part done), STATUS.
+### Known gaps
+- No TLS, encrypted backups, monitoring or restore drill yet (P7.3); MinIO is still the archived upstream.
+
 ## [P5.3] — 2026-11-22 — Map view
 ### Added
 - `/map`: zones with live badges (registered · eligible · operating now), wards shaded by a metric, garage clusters with a scoped vehicles drawer, charging/parking points, routes, restricted roads, slow areas, heat and recent-scan layers, plate search (bn/en), legend, layer choices kept in the browser, GPS toggle disabled until P9.

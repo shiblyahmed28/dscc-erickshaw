@@ -16,6 +16,7 @@
 
 ## Next to-do (top 3, from TODO.md)
 
+0. Deployment: `DEPLOY.md` (compose-only prod stack) is built; run `infra/scripts/smoke-prod.sh` on the target server
 1. Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
 2. Human: generate and back up `QR_SIGNING_PRIVATE_KEY` (and the PII keys); rebuild/restart `backend`, `worker`, `beat` on the new image; reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3
 3. Human: **check the host disk (96% full; Postgres hit an I/O error)**; set `EMAIL_MODE=mailpit` for dev/e2e (your `.env` has gmail, so events send real mail); DSCC decisions (four pending fees, refund/grace rules, moveable holidays, real BUET-approved models and garage registry)
@@ -126,6 +127,7 @@
 | --- | --- | --- |
 | 2026-11-22 | P5.2 | Planned (echarts only, revenue gate), built activity/pipeline/zone API and the dashboard UI, screenshot QA in 3 themes × 2 languages; found a UTC-vs-Dhaka bug in scans around midnight; docs, `make ci`, commits |
 | 2026-11-22 | P5.3 | Planned, built map endpoints and the `/map` page, screenshot fixes (popup width, badge overflow), docs, `make ci`, commits |
+| 2026-11-22 | (deploy) | Compose-only production stack (`docker-compose.prod.yml`, single origin, one-shot migrate/seed/keycloak-config/bootstrap-admin), `DEPLOY.md` (zip, scp, SSH tunnel), `MANUALS.md`, `make package`, smoke script; found and fixed missing `packaging` dep and Keycloak 503 during import; deployed to the VM with self-signed HTTPS, admin role script in DEPLOY.md §6 |
 | 2026-11-21 | P5.1 | Planned (skipping P4.2/P4.3 by decision), built scans/views/selectors/API/cache/benchmark; caught an invalid benchmark and a slow view and fixed both; a host disk I/O fault stopped the full-size run; docs, `make ci`, commits |
 | 2026-11-21 | P4.1 | Planned (asked about the counter receipt and the fitness-fee rule), built invoices/cycles/jobs/API/UI/E10; found E5 broken by inbox pagination from leftover e2e tasks; verified with a rolled-back 400-day simulation; docs, `make ci`, commits |
 | 2026-11-21 | P3.6 | Planned, built notify (models, rendering, audiences, retry, caps, API, bell, settings UI, E9); found `.env` is on gmail (real mail sent from dev runs); verified on dev DB; docs, `make ci`, commits, tag `phase-3` |

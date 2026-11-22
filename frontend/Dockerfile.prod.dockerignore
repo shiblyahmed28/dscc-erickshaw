@@ -1,0 +1,11 @@
+*
+!frontend
+!infra/nginx
+frontend/node_modules
+frontend/dist
+frontend/coverage
+frontend/pw-shots
+frontend/pw-out
+frontend/playwright-report
+frontend/test-results
+frontend/.vite

@@ -28,6 +28,10 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 
 Exact versions are pinned in `backend/requirements/*.txt` and `frontend/package-lock.json` during Phase 0.1.
 
+## Deploy (production-style, Docker Compose only)
+
+The whole system runs from `docker-compose.prod.yml` with one command, on a server that has only Docker: `cp .env.prod.example .env.prod`, fill it, then `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`. It migrates, seeds the masters, creates the first administrator, configures Keycloak and publishes one port. **How to zip, `scp`, use an SSH tunnel, unzip and deploy: [`DEPLOY.md`](DEPLOY.md).** How each feature works for users: [`MANUALS.md`](MANUALS.md).
+
 ## Quick start (development)
 
 ```bash
@@ -169,6 +173,8 @@ Never commit `.env`. Secrets in production come from the server's secret store.
 | File | Read it when |
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | You are an AI coding agent (any vendor): rules, workflow, definition of done |
+| [`DEPLOY.md`](DEPLOY.md) | You deploy the system on a server (zip, scp, SSH tunnel, Docker Compose) |
+| [`MANUALS.md`](MANUALS.md) | You want to know how each feature works for its users |
 | [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md) |
 | [`docs/prompts/CLAUDE_CODE_PLAYBOOK.md`](docs/prompts/CLAUDE_CODE_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step |
 | [`TODO.md`](TODO.md) | Picking the next task; tracking progress |

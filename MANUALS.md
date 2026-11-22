@@ -1,0 +1,285 @@
+# MANUALS.md — how each feature works
+
+A plain-language guide to the DSCC E-Rickshaw system: who uses each feature, the steps, and the rules the system applies for you. Features are marked **Available** (built and committed through P5.3) or **Planned** (phase in brackets; see `docs/WORKPLAN.md`). Rules, fees and limits quoted here are *values stored in the database* (Settings → Regulatory rules / Fees), not fixed in code; the numbers shown are today's defaults from S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
+
+Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applications · 6 Approvals · 7 Registration documents · 8 Profiles · 9 Garages · 10 Fitness inspection · 11 Fees, invoices and payments · 12 Appeals · 13 Notifications · 14 Settings and administration · 15 Citizen portal · 16 Public QR verification · 17 Planned features · 18 Running the system · 19 Troubleshooting
+
+---
+
+## 1. Getting started
+
+**Two portals, one system.** Officers use `/officer/`, citizens use `/citizen/`. A field app (`/field/`) and the public verify page (`/verify/`) come with P6.1.
+
+**Signing in.** Everyone signs in through Keycloak (the login page that opens).
+- *Officers:* email + password, then a TOTP code from an authenticator app. At the very first sign-in you are asked to set a new password and enrol TOTP.
+- *Citizens:* email address, then a 6-digit one-time code that is emailed to you. No password.
+
+**Language and theme.** Top bar: **বাং / EN** switches the language; the theme (DSCC green, dark, light) is in your profile menu. Both choices are remembered on the server. Numbers and dates follow the language (Bangla digits in Bangla).
+
+**Search.** The top-bar search (`Ctrl/⌘ + K`) finds applications, vehicles, owners and drivers by plate, registration number, name, mobile or NID. A full NID is sent privately, never put in a URL, and results show it masked.
+
+**What you see depends on your role and your area.** Every list, number and map layer is limited to your *scope*: all of DSCC, one office, or one operating zone. A page you have no permission for is not in your menu.
+
+**NID is private.** NIDs are stored encrypted and shown masked (`••••4417`). Only roles with the "view full NID" permission can reveal one, and each reveal is written to the audit log.
+
+---
+
+## 2. Roles (who can do what)
+
+| Role | Typical person | Main things they can do |
+| --- | --- | --- |
+| Super admin | Vendor/IT | Everything |
+| Admin | DSCC system administrator | Users, roles, settings, audit; sees all pages; no finance or approval actions |
+| Operator | Counter staff (office scope) | Enter counter applications, create persons, record counter payments |
+| Reviewer | Document checker (zone) | Verify documents, return an application, request clarification, check NID |
+| Inspector | Fitness inspector (zone) | Record inspections, field scans, violations |
+| Traffic countersigner | Traffic Division | Countersign fitness certificates |
+| Officer | Processing officer (zone) | Profiles, garages, applications, issue documents |
+| Approver | Final decision maker (zone) | Final approval or rejection, escalation, suspension, appeals |
+| Tax officer | Revenue staff | Invoices, cancellations, waivers, revenue reports, refunds (P4.3) |
+| Enforcement officer | Field enforcement (zone) | Cases and actions (P6.2) |
+| Auditor | Oversight | Read-only everywhere, audit log |
+
+A person can hold several roles, each with its own scope and optional start/end dates (Users → Roles). Changes take effect immediately.
+
+---
+
+## 3. Dashboard (Available, P5.2)
+
+**Who:** anyone with the dashboard permission. **Where:** `/officer/` (all DSCC), `/officer/zone-dashboard` or `/officer/zones/<code>` (one zone).
+
+**What you see.** A headline stating the finding ("N% of registered e-rickshaws are legally eligible") with an "as of" time; seven tiles; the zone map and zone cards; charts for daily revenue, collection by channel, the application pipeline and new registrations; the approvals waiting for you; alerts and recent activity.
+
+**The tiles.** Registered · Legally eligible · Operating now (seen by field scans in the last 2 hours) · Revenue (period) · Applications in review (and how many are past their deadline) · Owners above the 5-vehicle limit · Suspended or penalised.
+
+**Drill-down.** Click any tile or card: a side panel shows the first ten rows; **View all** opens the full list with the same filters, which you can page through.
+
+**Filters.** Zone, ward, capacity (2- or 4-seat) and period (today, 7 days, month, financial year July–June, or custom dates). Filters live in the page address, so you can copy the link to share a view, and they survive a reload. The page refreshes every 60 seconds (paused while the tab is hidden) and has a Refresh button. Clicking a zone badge on the small map filters the dashboard to that zone.
+
+**Revenue.** Shown only to roles with revenue permission; others do not see revenue tiles or charts at all. Until online payments exist (P4.2) revenue is the **interim** figure from paid invoices and is labelled so.
+
+**"Legally eligible"** means all of: registration active and in its validity (and within the 12-year economic life), a valid countersigned fitness certificate, no overdue annual cycle, no active suspension. The same definition is used on the dashboard, the vehicle profile and the public verify page.
+
+---
+
+## 4. Map view (Available, P5.3)
+
+**Where:** `/officer/map`. Needs the map permission.
+
+**Layers** (panel on the left; on a phone it collapses behind the *Layers* button). Your choices are remembered in your browser.
+- *Areas:* zones (their colours), zone badges, wards (shaded by Registered / Eligible / Observed — pick the metric).
+- *Places:* garages (clustered; the marker shows capacity, ⚡ if it has charging), charging points, parking areas.
+- *Roads:* approved routes (zone colour), restricted roads (red dashed), slow areas (amber dotted).
+- *Field data:* heat (where e-rickshaws were observed) and recent scan points. Pick the window: last 2 hours, last 24 hours, or last 7 days. Scan points fade with age and are red when out of zone or on a restricted road.
+- *GPS:* shown switched off with a hint; it arrives with the optional GPS phase (P9).
+
+**Badges.** Each zone shows `registered · eligible · operating now`, the same numbers as the dashboard for your scope. Click one for more numbers and **Open zone dashboard**.
+
+**Garages.** Click a garage marker (or zoom into a cluster) to open its vehicles: plate, status, owner name — only vehicles you are allowed to see.
+
+**Find a plate.** Type a plate (Bangla `গ-০০০১` or English `GA-0001`, or the registration number) in the search box. The map flies to the vehicle's garage and opens it. If the vehicle has no garage you are told its zone instead.
+
+**Good to know.** Heat and scan points come from field scans, so they stay sparse until the field app (P6.1) is in use. The base map is OpenStreetMap; production needs its own tile server. The map loads only what is in view, simplified by zoom.
+
+---
+
+## 5. Applications (Available, P2.3, P3.1, P3.5)
+
+An application is the request to register an e-rickshaw. Types: NEW (the others follow the same engine).
+
+### 5.1 Counter application (operator)
+1. **Applications → New counter application.** The wizard keeps a draft; you can leave and return. Steps:
+   1. *Owner* — search by NID/mobile or add a new person (name bn/en, date of birth, gender, NID, mobile). A person may be added **without a NID**; the application is then flagged "NID missing" and the per-owner limit cannot be checked automatically.
+   2. *E-rickshaw* — chassis, motor, controller numbers and the manufacturer model (from the approved list); seats and colour come from the model.
+   3. *Zone and garage* — the operating zone (and ward by map position) and the garage: pick one, or add a new one by clicking its position on the map. Say whether the owner is also the garage owner.
+   4. *Drivers* — one per shift (day/night), or "the owner drives". A driver must be at least 18.
+   5. *Documents* — upload NID copy, two photos of the vehicle, the signed form, and the payment receipt (a scan, or the receipt number).
+   6. *Declaration* — the owner's signed declaration.
+2. **Submit.** Everything is created in one go; if anything fails nothing is saved. The application number is shown, the deadline is set (30 working days, holidays excluded), and the approval steps are copied onto the application.
+3. Each step shows errors in place; **Next** is available once the step is valid.
+
+### 5.2 Online application (citizen)
+Same steps, but the applicant is always the signed-in citizen. After **Confirm**, if the application-form fee is active the application waits for payment (**Awaiting payment**); after payment it is submitted. Nothing is created until then.
+
+### 5.3 Statuses
+Draft → Submitted → In review → Approved → Issued. Other paths: Returned (needs fixing, then resubmitted), Rejected (with reasons; can be appealed), Withdrawn (before review starts). The application page shows the status, a timeline of everything that happened, documents, fees and the approval steps.
+
+### 5.4 Checks the system makes for you
+- **Per-owner limit (5 vehicles by default).** Counts active registrations + applications in progress + approved-not-issued + registrations declared elsewhere. In *warn* mode the application goes through with a red flag and the final approver must tick an acknowledgement and write a reason; in *block* mode it is refused. The mode and the number are rules you can change in Settings.
+- **Zone quota.** If a zone has a quota and is full, final approval and issuing are refused.
+- **Duplicate vehicle** (chassis/motor) and **age** rules are enforced when you submit.
+
+---
+
+## 6. Approvals (Available, P3.2)
+
+**Who:** reviewers, inspectors, traffic countersigners, approvers (each for their own step). **Where:** *My approvals*.
+
+**How steps work.** On submit, the active approval policy for the application's type and zone is copied onto it. The default chain is **Reviewer → Inspector → Traffic countersigner → Approver**. The next step opens when the previous one is done. Later changes to the policy never alter applications already in flight.
+
+**The inbox.** Tabs: *Unclaimed* (for your role), *Mine* (claimed by you), *All* (if you may see all), *Done*. Search by application number. Open a task to see the application, documents, flags, limit breakdown and history.
+
+**Acting on a task.**
+- **Claim** it (so colleagues don't duplicate work), or just act.
+- **Approve** (optional comment) — moves to the next step.
+- **Return** — sends it back with a reason; the applicant/operator fixes and resubmits, and it restarts at the step that returned it.
+- **Reject** — final step; needs a reason in **both** Bangla and English (20+ characters each).
+- **Escalate / reassign** — for users with those permissions.
+
+**Gates (the system blocks approval until true):**
+- *Reviewer:* every document marked **Verified** (use *Verify* / *Reject document* on each).
+- *Inspector:* a **passing** fitness inspection exists (start it from the task; see §10).
+- *Traffic:* the certificate is **countersigned** — the *Countersign and approve* button does both.
+- *Approver:* documents verified, fee paid, per-owner limit acknowledged if flagged, zone quota available.
+A red message under **Approve** explains exactly what is missing.
+
+**Deadlines.** 30 working days from submission (holidays and weekends excluded). Overdue applications are counted on the dashboard.
+
+---
+
+## 7. Registration documents (Available, P3.4)
+
+When the final approval is given, issuing runs automatically in the background (about a minute at most):
+- **Registration** with a number like `DSCC-ER-2026-000123`, valid for **12 years** from issue (5 years for registrations issued before 1 Nov 2026), and the economic-life end date.
+- **Number plate** `ঢাকা দক্ষিণ-<area>-<serial>` in the zone colour with a QR code; the serial is per area code and never reused. Download the plate PDF (size configurable).
+- **Blue Book** PDF with owner, vehicle, garage, drivers, validity.
+- **Signed QR** — a digitally signed link; tampering makes it fail verification.
+The registration then appears under *Registrations* and on the vehicle profile. If issuing fails (for example the per-owner limit blocks it) the application stays *Approved* and the reason is shown; fix the cause and it can be retried.
+
+Status words on a registration: **Valid**, **Expiring**, **Expired**, **Suspended**, **Cancelled**; every change is kept in its history.
+
+---
+
+## 8. Profiles (Available, P2.1, P2.2, P2.4)
+
+**E-rickshaw profile (`/vehicles/<id>`).** Photos, registration and plate, QR, status, zone/ward, chassis/motor/controller, model and capacity, validity and economic-life end, this year's fitness (certificate number, valid until, countersigned by), renewal due, arrears, the owner (NID masked), the garage with a mini-map, drivers per shift, and a timeline of everything that happened. Vehicles outside your scope appear only as "+N in other zones".
+
+**Owner profile (`/owners/<id>`).** Identity, all vehicles with status and dues, the **5-vehicle meter** (neutral below the limit, amber at it, red above it — always with text), garages owned, drivers employed, totals paid and outstanding, applications.
+
+**Driver profile (`/drivers/<id>`).** Driver number, ID card status, identity, age, addresses, education, BRTA licence (optional), current vehicles and shifts, history.
+
+**Print.** Each profile prints on A4 without the menu, with a "printed by … on …" line. **Add person / Add e-rickshaw** buttons create records outside the wizard (permission required). Data is never deleted: ownerships, driver assignments and registrations are closed with an end date, so history stays.
+
+---
+
+## 9. Garages and charging (Available, P1.3, P2.2)
+
+**Garages & charging** lists garages with ward, capacity, charging availability and approval status. A garage is placed by clicking on the map (the ward and zone are found from the position). Charging points and parking areas are also maps layers. Editing a garage keeps the previous version in history; a garage that has vehicles cannot be removed, only deactivated.
+
+---
+
+## 10. Fitness inspection (Available, P3.3)
+
+**Who:** inspectors; Traffic Division countersigns. **Where:** *Fitness inspection*, or from the approval task.
+
+1. **Start inspection** for a vehicle (kind: initial, annual, re-inspection). The checklist (version 1) loads: brakes, lights, chassis/body, speedometer/odometer, battery mounting, passenger capacity, no illegal modification, **horn** (dB), **speed controller** (km/h), and tyres (optional).
+2. If *fee before inspection* is on (default), the **fitness fee** invoice appears; pay it (counter or test payment) before you can complete.
+3. Mark each item **Pass** or **Fail**; enter measured values. The form tells you the outcome as you go: it fails automatically if the horn is above the limit (40 dB) or the speed controller above the maximum (25 km/h).
+4. **Complete.**
+   - *Pass:* a certificate is created, **waiting for countersign**.
+   - *Fail:* a **defect notice** PDF is produced and a re-inspection path is offered (**Start re-inspection**) after repair.
+5. **Countersign** (Traffic Division): from *Fitness → Waiting for countersignature*. The certificate becomes **Valid** for a year minus a day from that day. Refusing to countersign revokes it and requires a re-inspection.
+Certificate PDF and defect notice download from the inspection page.
+
+---
+
+## 11. Fees, invoices and payments (Available in part, P4.1; the rest Planned, P4.2/P4.3)
+
+**Fees** (Schedule II, editable by date in Settings → Fees): application form 100 Tk · registration 8,000 Tk (2-seat) / 10,000 Tk (4-seat), once, paid with the application · annual renewal 4,000 / 5,000 Tk · fitness inspection 1,000 Tk. Plate and Blue Book are free. Other fees (duplicates, transfer, late renewal) are inactive until DSCC decides.
+
+**Application fees.** One invoice (form + registration fee) for the application stage. Counter: record the receipt number or upload the receipt scan at submission. Online: pay when the application awaits payment.
+
+**Annual cycles.** Each year from the first anniversary a renewal is due. 60 days before the anniversary the renewal invoice is created and reminders go out (60, 30 and 7 days). When the renewal is paid **and** the fitness certificate covers the period the cycle is *Compliant*; if the due date passes unpaid it becomes *Overdue* (and the vehicle stops being "legally eligible"). An authorised officer can **waive** a cycle with a written reason.
+
+**Invoices (`Fees & revenue`).** Statuses: Unpaid → Partial → Paid; Cancelled; Refunded (P4.3). Tax officers can create and cancel invoices. **Record counter payment** (operator / tax officer) takes a receipt number and optionally a scan. **Test payment** exists only in test mode.
+
+**Planned (P4.2):** online payment through bKash, Nagad, Rocket and SSLCommerz, bank slips, automatic receipts (PDF + SMS). **Planned (P4.3):** bank-statement upload and matching, unmatched queue, refund decisions with two-person approval. Until then revenue figures are interim.
+
+---
+
+## 12. Appeals (Available, P3.5)
+
+A rejected application gets a **rejection notice** (due within 7 working days) and the applicant has **10 working days** to appeal. The citizen opens the application and chooses **Appeal** with a statement. The appeals officer decides: **Uphold** (rejection stays, final) or **Overturn** (the application goes back into review). Both decisions need a written reason and are in the timeline. The notice and the deadline use the rule values of the day of the decision.
+
+---
+
+## 13. Notifications and messages (Available, P3.6)
+
+The system sends email (SMS is available as an adapter and is not used for login) when something important happens: application submitted, returned, approved, rejected, registration issued, fee due and reminders, fitness result, appeal outcome, over-limit alerts to approvers.
+- **Bell icon** (top bar): your in-app notices; click to open the item; mark as read.
+- **Message templates and rules** (Settings → Notifications, admin): each event has a Bangla and an English template with `{placeholders}`, and a rule saying who gets it and by which channel. Editing a template takes effect at once; the log shows what was sent and whether it was delivered.
+- Emails are sent in the background; a failure is retried and recorded, and never blocks the action that caused it.
+
+---
+
+## 14. Settings and administration (Available, P1.x)
+
+**Users.** Create a staff user (Keycloak account + DSCC record), reset a password (sends a temporary one), disable or enable, force log-out. Assign **roles** with a scope (all / office / zone) and optional dates. *Login history* shows sign-ins and failures.
+
+**Roles & permissions.** Roles are bundles of permissions; the matrix shows each. System roles cannot be deleted. Permission changes apply on the user's next request.
+
+**Settings hub (`/settings`):**
+- *Regulatory rules* — values like the 5-vehicle limit and its mode, validity years, deadlines, speed and horn limits, reminder days. A change from a date never edits history: it closes the old version and starts a new one.
+- *Fees* — amounts by date, with the active/inactive flag.
+- *Working calendar* — weekends and holidays used for working-day deadlines.
+- *Geography* — zones (colour, name, quota — a quota change needs the approval reference), wards, garages, routes, restricted roads, slow areas, charging and parking.
+- *Offices*, *approval policies* (the step chain per type/zone) and *notification templates*.
+
+**Audit log.** Every write (create, change, approval, payment, NID reveal) records who, when, what and the before/after values (personal data is redacted). Auditors and admins can filter and export it. Entries cannot be edited or deleted.
+
+---
+
+## 15. Citizen portal (Available in part, P3.1, P3.5)
+
+`/citizen/` pages: **Home** (my e-rickshaws, dues, alerts) · **New application** · **My applications** (track the timeline, answer a clarification request, appeal a rejection) · **My e-rickshaw** (plate, QR, Blue Book download, drivers, garage). **Pay dues**, **Receipts**, **Complaints** and **Profile** are completed with P4.2 / P6.3.
+
+**Signing up.** Enter your email and verify the emailed code; then link your NID so existing records are found. Owners without an email apply at a counter.
+
+---
+
+## 16. Public QR verification (Available as API, P3.4; page and field app Planned, P6.1)
+
+Scanning the plate's QR opens a verify link. It shows, without logging in: plate, zone colour, status (Valid / Expired / Suspended / Cancelled / Not found), whether the signature is genuine, and a masked owner. A tampered or unknown QR answers "not valid". The link is rate-limited and exposes no personal data beyond the mask.
+
+---
+
+## 17. Planned features (not built yet)
+
+| Phase | Feature | What it will do |
+| --- | --- | --- |
+| P4.2 | Payment channels | Pay online (bKash, Nagad, Rocket, SSLCommerz) or record bank slips; one receipt per payment even if the gateway calls twice |
+| P4.3 | Finance operations | Upload bank statements, auto-match payments, handle unmatched rows, decide refunds with two people |
+| P5.4 | Reports | Report catalogue; export to Bangla PDF and Excel/CSV with expiry; save, share to roles and schedule reports (emailed link) |
+| P5.5 | Demo data and demo mode | About 1,500 owners and 2,000 vehicles of synthetic data, live "operating now" simulation, presenter accounts, a bilingual demo script |
+| P6.1 | Field app and verify page | Camera QR scan and manual plate entry, result card, sightings with GPS, checkpoint mode, offline queue, out-of-zone alerts |
+| P6.2 | Enforcement | Violations with evidence, cases, warning/fine/suspend/seize/release/cancel, auto-reinstatement, fines as invoices |
+| P6.3 | Complaints and accidents | Public complaint form with emailed code, routing to the right zone, SLA, accident register |
+| P7.x | Hardening, performance, deployment, UAT | Security checklist, load tests, production deployment (TLS, encrypted backups, monitoring), training material and the legacy data importer |
+| P8.x | AI assistant | Ask questions in Bangla or English; answers come from the same reports, respect your permissions and cite their source |
+| P9.x | Optional GPS, geofencing, inter-CC sharing | Live positions and track replay; leave-zone alerts (no automatic penalty); a combined ownership count with other city corporations |
+
+---
+
+## 18. Running the system
+
+**Development** (`docker compose up`, then `make migrate`, `make seed`, `make seed-dev-users`; see `README.md`): stack on `http://localhost:8080`, test users with the password in `.env`.
+
+**Production** (`docker-compose.prod.yml`, one command; the full guide is `DEPLOY.md`: zip, scp, SSH tunnel, unzip, deploy): copy `.env.prod.example` to `.env.prod`, fill the secrets (`infra/scripts/gen-secrets.sh` prints them), set the public address and the first administrator, then
+`docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`.
+It migrates, seeds the masters (rules, fees, roles, zones), creates the first administrator, configures Keycloak and starts everything behind one port. The first administrator signs in at `/officer/` with the temporary password and is asked for a new one and TOTP.
+**Back up and keep safe:** the database volumes, and the three secrets `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `QR_SIGNING_PRIVATE_KEY` (losing them makes NIDs unreadable and printed QR codes invalid).
+
+---
+
+## 19. Troubleshooting
+
+| You see | Meaning and what to do |
+| --- | --- |
+| "This invoice cannot be paid now." | The invoice is already paid or cancelled, or the receipt number is missing: enter the counter receipt number or upload the scan |
+| Approve is blocked with a red message | A gate is not met (documents unverified, no passing inspection, not countersigned, limit not acknowledged, quota full). The message names it |
+| An application stays *Approved* | Issuing failed (for example the per-owner limit is blocked or the zone is full); the reason shows on the application |
+| Map shows no tiles | The OpenStreetMap server is unreachable; layers still draw. Production needs its own tile server |
+| Heat or scans look empty | No field scans in the chosen window yet |
+| Revenue tiles are missing | Your role has no revenue permission |
+| "NID not recorded" / NID-missing flag | The owner was added without a NID; add it later from the owner profile to enable limit checks |
+| A page is missing from the menu | Your role has no permission for it; ask an administrator |

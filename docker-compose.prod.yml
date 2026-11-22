@@ -1,0 +1,338 @@
+# DSCC E-Rickshaw — production-style stack, deployed with docker compose alone:
+#   cp .env.prod.example .env.prod   (fill the REQUIRED values)
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# One public port (web, nginx). Everything else stays on the internal network. No source bind
+# mounts, no dev servers. One-shot services (migrate, seed, bootstrap-admin, minio-init,
+# keycloak-config) run in order on every `up` and are safe to repeat. Details: docs/DEPLOYMENT.md.
+name: dscc-prod
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-beat-env: &beat-env
+  DJANGO_SETTINGS_MODULE: config.settings.prod
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+  DJANGO_DEBUG: "false"
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?set DJANGO_ALLOWED_HOSTS}
+  DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-true}
+  DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-true}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+  DJANGO_CORS_ALLOWED_ORIGINS: ${DJANGO_CORS_ALLOWED_ORIGINS:-}
+  POSTGRES_DB: ${POSTGRES_DB:-dscc_erickshaw}
+  POSTGRES_USER: ${POSTGRES_USER:-dscc}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  REDIS_URL: redis://redis:6379/0
+
+x-backend-env: &backend-env
+  <<: *beat-env
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET: ${S3_BUCKET:-dscc-er}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-dscc-app}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+  S3_PUBLIC_ENDPOINT: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}
+  FILE_MAX_MB: ${FILE_MAX_MB:-5}
+  KEYCLOAK_URL: http://keycloak:8080/auth
+  KEYCLOAK_PUBLIC_URL: ${PUBLIC_BASE_URL}/auth
+  KEYCLOAK_REALM: ${KEYCLOAK_REALM:-dscc}
+  KEYCLOAK_OFFICER_CLIENT_ID: ${KEYCLOAK_OFFICER_CLIENT_ID:-officer-portal}
+  KEYCLOAK_CITIZEN_CLIENT_ID: ${KEYCLOAK_CITIZEN_CLIENT_ID:-citizen-portal}
+  KEYCLOAK_FIELD_CLIENT_ID: ${KEYCLOAK_FIELD_CLIENT_ID:-field-app}
+  KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-backend-admin}
+  KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET}
+  KEYCLOAK_API_AUDIENCE: dscc-api
+  KEYCLOAK_AUTOPROVISION_STAFF: "false"
+  # mailpit is a development tool and is not part of this stack
+  EMAIL_MODE: ${EMAIL_MODE:?set EMAIL_MODE to gmail}
+  EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+  EMAIL_PORT: ${EMAIL_PORT:-587}
+  EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+  EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+  EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-DSCC E-Rickshaw <no-reply@example.com>}
+  PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?set PII_ENCRYPTION_KEY}
+  PII_HASH_PEPPER: ${PII_HASH_PEPPER:?set PII_HASH_PEPPER}
+  QR_SIGNING_PRIVATE_KEY: ${QR_SIGNING_PRIVATE_KEY:?set QR_SIGNING_PRIVATE_KEY}
+  QR_VERIFY_BASE_URL: ${PUBLIC_BASE_URL}/verify/
+  PAYMENT_MODE: ${PAYMENT_MODE:-mock}
+  SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+  NID_VERIFY_MODE: ${NID_VERIFY_MODE:-manual}
+  GEO_DSCC_BBOX: ${GEO_DSCC_BBOX:-90.33,23.66,90.50,23.78}
+
+x-backend: &backend
+  build:
+    context: ./backend
+    args:
+      REQS: prod
+  image: dscc/backend:prod
+
+services:
+  db:
+    <<: *restart
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dscc_erickshaw}
+      POSTGRES_USER: ${POSTGRES_USER:-dscc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  keycloak-db:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${KC_DB_NAME:-keycloak}
+      POSTGRES_USER: ${KC_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?set KC_DB_PASSWORD}
+    volumes:
+      - kcdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    <<: *restart
+    # Built from source: MinIO stopped publishing images (infra/minio/Dockerfile, ADR-001). First build ~17 min.
+    build: ./infra/minio
+    image: dscc/minio:RELEASE.2025-10-15T17-29-55Z
+    command: ["minio", "server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-dscc-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  minio-init:
+    image: dscc/minio:RELEASE.2025-10-15T17-29-55Z
+    restart: "no"
+    depends_on:
+      minio: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "/init-buckets.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-dscc-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      S3_BUCKET: ${S3_BUCKET:-dscc-er}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-dscc-app}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+      MC_CONFIG_DIR: /tmp/.mc
+    volumes:
+      - ./infra/minio/init-buckets.sh:/init-buckets.sh:ro
+
+  keycloak:
+    <<: *restart
+    # Keycloak + email-OTP provider + DSCC theme (infra/keycloak/Dockerfile, ADR-013), production mode.
+    build:
+      context: ./infra/keycloak
+      args:
+        KEYCLOAK_VERSION: ${KEYCLOAK_VERSION:-26.8.2}
+        EMAIL_OTP_PROVIDER_VERSION: ${EMAIL_OTP_PROVIDER_VERSION:-26.7.2-KC26.8.2}
+    image: dscc/keycloak:${KEYCLOAK_VERSION:-26.8.2}
+    command: ["start", "--import-realm"]
+    depends_on:
+      keycloak-db: {condition: service_healthy}
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KC_DB_NAME:-keycloak}
+      KC_DB_USERNAME: ${KC_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?set KC_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_ENABLED: "true"
+      # Served under /auth on the public origin, behind nginx (X-Forwarded-* headers).
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_MANAGEMENT_RELATIVE_PATH: /
+      KC_HOSTNAME: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}/auth
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ./infra/keycloak/realm:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no curl: raw HTTP over bash /dev/tcp against the management port.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  keycloak-config:
+    image: dscc/keycloak:${KEYCLOAK_VERSION:-26.8.2}
+    restart: "no"
+    depends_on:
+      keycloak: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "/configure.sh"]
+    environment:
+      KC_SERVER_URL: http://keycloak:8080/auth
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-dscc}
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-backend-admin}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}
+      EMAIL_MODE: ${EMAIL_MODE:?set EMAIL_MODE to gmail}
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    volumes:
+      - ./infra/keycloak/configure.sh:/configure.sh:ro
+
+  # ---- application ----
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db: {condition: service_healthy}
+    environment: *backend-env
+
+  seed:
+    <<: *backend
+    restart: "no"
+    command: ["python", "manage.py", "seed_all"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment: *backend-env
+
+  bootstrap-admin:
+    <<: *backend
+    restart: "no"
+    command: ["python", "manage.py", "bootstrap_admin"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      keycloak-config: {condition: service_completed_successfully}
+    environment:
+      <<: *backend-env
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?set BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrator}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+
+  backend:
+    <<: [*restart, *backend]
+    command:
+      - sh
+      - -c
+      - exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers $${WEB_CONCURRENCY:-3} --timeout 60 --access-logfile - --forwarded-allow-ips='*'
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    environment:
+      <<: *backend-env
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/v1/health/live/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    <<: [*restart, *backend]
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+    environment: *backend-env
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5 >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 40s
+
+  beat:
+    <<: [*restart, *backend]
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    environment: *backend-env
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qa '[b]eat' /proc/[0-9]*/cmdline || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Optional test mail catcher: enable with COMPOSE_PROFILES=mailtest and EMAIL_HOST=mailpit, EMAIL_PORT=1025,
+  # EMAIL_USE_TLS=false (any EMAIL_HOST_USER/PASSWORD). Nothing is delivered to real inboxes while it is used.
+  # UI: PUBLIC_BASE_URL/mailpit/ , login MAILPIT_UI_USER:MAILPIT_UI_PASSWORD.
+  mailpit:
+    <<: *restart
+    profiles: ["mailtest"]
+    image: axllent/mailpit:v1.34.0
+    environment:
+      MP_WEBROOT: /mailpit
+      MP_UI_AUTH: ${MAILPIT_UI_USER:-dscc}:${MAILPIT_UI_PASSWORD:-change-me}
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "500"
+
+  # The only published port: nginx serving the built apps and proxying API, Keycloak and files.
+  web:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+      args:
+        VITE_API_BASE: /api/v1
+        VITE_KEYCLOAK_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}/auth
+        VITE_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-dscc}
+        VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL:?set VITE_MAP_TILE_URL}
+        VITE_APP_VERSION: ${APP_VERSION:-1.0.0}
+        VITE_FILE_MAX_MB: ${FILE_MAX_MB:-5}
+    image: dscc/web:prod
+    environment:
+      WEB_S3_BUCKET: ${S3_BUCKET:-dscc-er}
+      WEB_PUBLIC_URL: ${PUBLIC_BASE_URL}
+    depends_on:
+      backend: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+      minio: {condition: service_healthy}
+    ports:
+      - "${BIND_HOST:-0.0.0.0}:${PUBLIC_PORT:-80}:80"
+      - "${BIND_HOST:-0.0.0.0}:${PUBLIC_HTTPS_PORT:-443}:443"
+    volumes:
+      - webcerts:/etc/nginx/certs
+
+volumes:
+  pgdata:
+  kcdata:
+  redisdata:
+  miniodata:
+  webcerts:

@@ -3,6 +3,7 @@
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
 **Current sub-phase:** P5.4 — Reports (next; plan mode first). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
 
@@ -227,7 +228,8 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [ ] Perf dataset (50k vehicles, 5M scans); monthly partitions (audit, events, scans); index work; N+1 assertions
 - [ ] Gunicorn/Celery queues/PgBouncer; bundle budgets + Lighthouse CI; k6 baseline vs final results
 ### [ ] P7.3 Deployment & operations
-- [ ] Prod/staging compose, prod images, secrets files, TLS (provided/Let's Encrypt), Keycloak prod mode
+- [x] Prod compose (`docker-compose.prod.yml`), prod images, Keycloak prod mode, `bootstrap_admin`, `DEPLOY.md`, `make package`, `infra/scripts/smoke-prod.sh` (pulled forward 2026-11-22, ADR-032)
+- [ ] Staging variant, secrets files, TLS (provided/Let's Encrypt)
 - [ ] Encrypted backups + WAL archiving + restore drill; monitoring/alerts; GlitchTip; release pipeline, deploy/rollback; runbooks; sizing guide
 ### [ ] P7.4 UAT, data migration, training & go-live
 - [ ] Import framework (templates, validation, preview, commit, rollback, provenance, plate reservation)

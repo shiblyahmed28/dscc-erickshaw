@@ -22,7 +22,7 @@ FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; 
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
 	migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types \
-	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci
+	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -121,13 +121,18 @@ test-fe-ci: ## Frontend tests with the coverage thresholds (vitest.config.ts)
 	$(FEX) npm run coverage
 build-fe: ## Production build of the four frontend apps
 	$(FEX) npm run build
-compose-check: ## Validate docker-compose.yml for every profile
+compose-check: ## Validate docker-compose.yml (every profile) and docker-compose.prod.yml
 	$(DC) config -q
 	$(DC) --profile app config -q
 	$(DC) --profile e2e config -q
+	@$(MAKE) --no-print-directory prod-config
 	@echo "compose config OK"
 hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint)
 	pre-commit run --all-files
+package: ## Zip the deployment archive (dist-release/dscc-erickshaw-<version>.zip); VERSION=1.0.0 optional
+	infra/scripts/package.sh $(VERSION)
+prod-config: ## Validate docker-compose.prod.yml with the example env (no secrets needed)
+	@PUBLIC_BASE_URL=http://localhost DJANGO_SECRET_KEY=x DJANGO_ALLOWED_HOSTS=localhost POSTGRES_PASSWORD=x S3_SECRET_KEY=x KEYCLOAK_ADMIN_CLIENT_SECRET=x PII_ENCRYPTION_KEY=x PII_HASH_PEPPER=x QR_SIGNING_PRIVATE_KEY=x KC_DB_PASSWORD=x KC_BOOTSTRAP_ADMIN_PASSWORD=x MINIO_ROOT_PASSWORD=x EMAIL_MODE=gmail BOOTSTRAP_ADMIN_EMAIL=a@b.c VITE_MAP_TILE_URL=x docker compose -f docker-compose.prod.yml config -q && echo 'prod compose config OK'
 build-images: ## Build the backend, frontend and Keycloak images (MinIO's ~17 min source build is excluded)
 	$(DCA) build backend frontend keycloak
 audit: ## Dependency audit, report only (never fails; blocking scanners arrive in P7.1)
