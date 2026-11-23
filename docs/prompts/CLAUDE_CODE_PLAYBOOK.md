@@ -44,6 +44,25 @@ Confirm the git rules you will follow (AGENTS.md §8) in 3 lines.
 
 ---
 
+## Autopilot (recommended) — one command per sub-phase
+
+The repo contains Claude Code commands in `.claude/commands/`:
+
+| Command | What it does |
+| --- | --- |
+| `/subphase P0.2` (also `0.2`, `02`, `next`) | Reads STATUS/TODO/prompt → pre-flight checks → plan (shown, not waiting) → build → Verify → review (independent `phase-reviewer` subagent for ★) → fixes → TODO.md + STATUS.md → commit on master → report with Completed / Next |
+| `/phase-done 0` | Phase exit check → STATUS.md → commit → tag `phase-0` |
+| `/where` | Read-only: where we are and the exact next command |
+| `/audit-phase 0` | After a phase is closed: audits every sub-phase prompt of that phase against the code (read-only `subphase-auditor` per sub-phase), builds missing items, fixes bugs with regression tests, runs the full suite, writes `docs/reports/audit-phase-0.md`, commits, tags `phase-0-audited` |
+
+It stops only for: a decision the docs don't settle, a secret or real account, anything destructive, a failed pre-flight check, checks still red after 3 attempts, or a new dependency. `.claude/settings.json` pre-approves safe commands (make, docker compose, git add/commit, npm, pytest…) and blocks branches, force-push, `reset --hard` and volume deletion.
+
+Routine: `/clear` → (`/model` if the playbook suggests Opus) → `/subphase next` → answer any question → do the "Needs you" checks → at the end of a phase `/phase-done <n>` → `/clear` → `/audit-phase <n>`. If your own check finds a problem: `Fix: <what you saw>. Re-run Verify, update STATUS.md, commit on master with Refs: <ID>.`
+
+The 5 manual messages below are the fallback when you want to approve each step yourself.
+
+---
+
 ## Part B — The 5 messages for every sub-phase
 
 Replace `P0.1` with the sub-phase ID from Part C. Nothing else changes.
@@ -153,14 +172,16 @@ Decision: <your answer>. Record it in docs/DECISIONS.md as a new ADR and continu
 
 ---
 
-## Part C — Sub-phases in order
+## Part C — Sub-phases
 
-Run them strictly top to bottom. "Needs done" = committed on `master` with Verify green.
+"Needs done" = committed on `master` with Verify green.
+
+**Execution order (Revision R, Nov 2026):** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2 (future). The sections below are grouped by phase, not by this order. Prompts P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1 have an "Amendments from Revision R" section 0.
 
 
 ### Phase 0 — Foundation
 
-Goal: running stack, login (staff TOTP, citizen email code), bilingual themed shells, local quality gate `make ci` (GitHub Actions is Phase 10). **Exit:** `HOW_TO_USE.md` §6.6, then tag `phase-0`.
+Goal: running stack, login (staff TOTP, citizen email code), bilingual themed shells, CI. **Exit:** `HOW_TO_USE.md` §6.6, then tag `phase-0`.
 
 #### 1. P0.1 — Repository & Docker stack
 
@@ -246,24 +267,24 @@ make test && make e2e && make smoke
 
 In Messages 1–5 use `P0.4`. Commit footer `Refs: P0.4`.
 
-#### 5. P0.5 — Quality gates (local CI)
+#### 5. P0.5 — CI & quality gates
 
 | | |
 | --- | --- |
 | Prompt file | `docs/prompts/P0.5-ci-quality-gates.md` |
 | Model | Sonnet |
 | Needs done | P0.2–P0.4 |
-| Extra instruction | `make ci` is the single local gate, built from Makefile targets that a future GitHub workflow (Phase 10) will call unchanged. Never lower a coverage gate. GitHub Actions is **not** part of P0.5 (ADR-029). |
-| Say no to | Gates that pass when a container is down; lowering a threshold to get green; adding workflows now. |
-| You check | `make ci` is green; a temporary failing test makes it red; README "Repository settings" steps for protecting `master`. |
+| Extra instruction | Local `make ci` must run the same checks as GitHub Actions. Never lower a coverage gate. |
+| Say no to | Workflows that call different commands than the Makefile; unpinned third-party actions. |
+| You check | Push `master` to GitHub and see all checks green; block force pushes on `master` (README instructions). |
 
 ```bash
 # commands you can run yourself after Message 3
 make ci
-make audit
+docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest
 ```
 
-In Messages 1–5 use `P0.5`. Commit footer `Refs: P0.5`. After the commit and the phase exit check: `git tag -a phase-0 -m "Phase 0 complete"`.
+In Messages 1–5 use `P0.5`. Commit footer `Refs: P0.5`.
 
 
 ### Phase 1 — Core framework & masters
@@ -685,9 +706,9 @@ In Messages 1–5 use `P5.4`. Commit footer `Refs: P5.4`.
 | Prompt file | `docs/prompts/P6.1-scan-verify.md` |
 | Model | Sonnet (Opus for offline sync) |
 | Needs done | P3.4, P5.1 |
-| Extra instruction | Public verify shows no personal data beyond initials. Field app works offline with signature check; server recomputes results. Add `make dev-https` for phone testing. |
+| Extra instruction | Apply section 0 (Revision R): public verify retired; field PWA for logged-in staff reads /q/{token} links. Add `make dev-https` for phone testing. |
 | Say no to | Trusting client-side scan results; camera tested only on localhost. |
-| You check | Scan a plate with your phone camera (verify page) and with the field app; airplane-mode test. |
+| You check | Scan a plate with your phone camera (login → vehicle profile) and with the field app; airplane-mode test for sightings. |
 
 ```bash
 # commands you can run yourself after Message 3
@@ -968,28 +989,331 @@ docker compose exec backend python manage.py gps_simulate --scenario leave_zone 
 In Messages 1–5 use `P9.2`. Commit footer `Refs: P9.2`.
 
 
-### Phase 10 — CI/CD with GitHub Actions (planned; start when you decide)
+### Phase R — Revision R — DSCC change request (Nov 2026)
 
-Goal: run the same Makefile gates automatically on GitHub. **Exit:** all workflow checks green on `master`, e2e workflow run once.
+New features requested by DSCC. Source of truth: `docs/REVISION_R.md`. Close each R phase with `/phase-done R1` etc. and audit with `/audit-phase R1`.
 
-#### 41. P10.1 — GitHub Actions CI/CD
+**Execution order from now:** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → Phase 7 → Phase 8 → Phase 9 → F1/F2 (future).
+
+#### 41. R0.1 — Adopt the revision plan, align the docs, remove demo data
 
 | | |
 | --- | --- |
-| Prompt file | `docs/prompts/P10.1-github-actions-ci.md` |
+| Prompt file | `docs/prompts/R0.1-adopt-revision-reset-data.md` |
 | Model | Sonnet |
-| Needs done | P0.5 (the local `make ci` gate); ideally after M1 |
-| Extra instruction | Workflows call Makefile targets only; pin every third-party action to a commit SHA; never lower a coverage gate. |
-| Say no to | Workflow steps that run commands the Makefile does not; unpinned actions; creating pull requests from the agent (work stays on `master`). |
-| You check | Push `master` and see `hygiene`, `backend`, `frontend`, `audit`, `images` green; trigger `e2e.yml` once; confirm branch protection settings. |
+| Needs done | P5.3 committed |
+| Extra instruction | Purge demo data only with the new command; do not touch code beyond the purge command. |
+| Say no to | Editing models; skipping ABOUT.md. |
+| You check | Read ABOUT.md and ADRs; dashboards empty without errors. |
 
 ```bash
 # commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
 make ci
-docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest
 ```
 
-In Messages 1–5 use `P10.1`. Commit footer `Refs: P10.1`.
+In Messages 1–5 use `R0.1`. Commit footer `Refs: R0.1`.
+
+#### 42. R1.1 — Colour zones, administrative zones, 75 wards and boundaries ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R1.1-zones-wards-boundaries.md` |
+| Model | Opus if available |
+| Needs done | R0.1 |
+| Extra instruction | If geodash cannot be downloaded from the shell, stop and ask me to download it. |
+| Say no to | Inventing boundaries; dropping wards that fail import. |
+| You check | Open docs/geo/derived/preview.html and compare with the PDF map; confirm wards 7, 63, 73. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R1.1`. Commit footer `Refs: R1.1`.
+
+#### 43. R1.2 — Areas (মহল্লা/এলাকা) inside wards: master, per-ward text entry, import from the map
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R1.2-areas-master.md` |
+| Model | Sonnet |
+| Needs done | R1.1 |
+| Extra instruction | Produce docs/geo/derived/areas_draft.xlsx but never import it automatically. |
+| Say no to | Auto-importing extracted labels. |
+| You check | Correct and import the draft Excel; use the per-ward text box. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R1.2`. Commit footer `Refs: R1.2`.
+
+#### 44. R1.3 — Structured addresses with area dropdown, ward auto-fill, and map update
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R1.3-addresses-and-map.md` |
+| Model | Sonnet |
+| Needs done | R1.2 |
+| Extra instruction | Owner present address area is the registration area (snapshot on application). |
+| Say no to | Leaving free-text address forms anywhere. |
+| You check | Citizen form on phone: area → ward auto-fill; map admin-zone toggle. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R1.3`. Commit footer `Refs: R1.3`.
+
+#### 45. R2.1 — Staff profiles, signatory setting, inspector/countersigner names
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R2.1-staff-profile-signatory.md` |
+| Model | Sonnet |
+| Needs done | R1.3 |
+| Extra instruction | Self-service edits limited to basic fields. |
+| Say no to | Letting staff edit their own designation or signature. |
+| You check | Edit own profile; set card signatory; fitness PDF names. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R2.1`. Commit footer `Refs: R2.1`.
+
+#### 46. R2.2 — Police role, 30-day sessions, login-only QR links ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R2.2-police-role-login-qr.md` |
+| Model | Opus if available |
+| Needs done | R2.1 |
+| Extra instruction | QR URLs carry only an opaque token; verify Keycloak remember-me settings in official docs. |
+| Say no to | Any public data on QR; logging NID. |
+| You check | Phone camera scan → login → profile; police cannot edit; citizen sees only own portal. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R2.2`. Commit footer `Refs: R2.2`.
+
+#### 47. R2.3 — Document and photo viewer; photos on owner and vehicle profiles
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R2.3-documents-photos-viewer.md` |
+| Model | Sonnet |
+| Needs done | R2.2 |
+| Extra instruction | Inline viewing via short-lived signed URLs. |
+| Say no to | Public file URLs. |
+| You check | Approve using inline documents; police opens photos in another zone. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R2.3`. Commit footer `Refs: R2.3`.
+
+#### 48. R3.1 — Manufacturer and chassis master with Excel import
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R3.1-manufacturer-chassis-master.md` |
+| Model | Sonnet |
+| Needs done | R2.3 |
+| Extra instruction | Chassis numbers normalised before uniqueness. |
+| Say no to | Allowing edits of USED chassis. |
+| You check | Import two manufacturers' Excel; block one; replace a battery. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R3.1`. Commit footer `Refs: R3.1`.
+
+#### 49. R3.2 — Select chassis in applications; manual entry flag for approvers ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R3.2-chassis-selection-in-applications.md` |
+| Model | Opus if available |
+| Needs done | R3.1 |
+| Extra instruction | Reserve with a row lock on submit; USED inside the issuance transaction. |
+| Say no to | Race conditions; silent edits of master data. |
+| You check | Citizen selects chassis; manual entry approved and added to master. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R3.2`. Commit footer `Refs: R3.2`.
+
+#### 50. R3.3 — Mock NID portal and "Verify NID" check
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R3.3-mock-nid-portal.md` |
+| Model | Sonnet |
+| Needs done | R3.2 |
+| Extra instruction | Synthetic NIDs only (999…); mock service has its own DB and admin login. |
+| Say no to | Real personal data; blocking applications on NOT_FOUND. |
+| You check | Add a record in the mock portal; verify exact/partial/unknown. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R3.3`. Commit footer `Refs: R3.3`.
+
+#### 51. R4.1 — VAT and Tax engine on every fee ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R4.1-vat-tax-engine.md` |
+| Model | Opus if available |
+| Needs done | R3.3 |
+| Extra instruction | Tax default 0%; rates snapshotted on every invoice line. |
+| Say no to | Float money; recalculating issued invoices. |
+| You check | Change VAT from tomorrow; set Tax 15% then 0%. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R4.1`. Commit footer `Refs: R4.1`.
+
+#### 52. R4.2 — Mushak-6.3 tax invoice PDF and VAT reports ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R4.2-mushak-6-3-vat-reports.md` |
+| Model | Sonnet |
+| Needs done | R4.1 |
+| Extra instruction | Mushak serial allocated in the paid transaction; never deleted. |
+| Say no to | Gaps in the serial; BIN hard-coded. |
+| You check | Read a Mushak-6.3 PDF; set a dummy BIN. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R4.2`. Commit footer `Refs: R4.2`.
+
+#### 53. R5.1 — Configurable registration/plate number and Bangla calendar dates
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R5.1-number-format-bangla-calendar.md` |
+| Model | Opus if available |
+| Needs done | P4.3 |
+| Extra instruction | Global 5-digit serial; run the Bangla calendar test vectors. |
+| Say no to | Per-ward serials; calendar off by one. |
+| You check | Preview formats; issue two registrations. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R5.1`. Commit footer `Refs: R5.1`.
+
+#### 54. R5.2 — DSCC licence plate PDF (yellow layout, login-only QR)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R5.2-licence-plate-pdf.md` |
+| Model | Sonnet |
+| Needs done | R5.1 |
+| Extra instruction | Create an original e-rickshaw icon; no brand images. |
+| Say no to | Printing before fees are paid. |
+| You check | Print A5 plate; scan QR with phone; change colour/dates. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R5.2`. Commit footer `Refs: R5.2`.
+
+#### 55. R5.3 — Registration card PDF (two-sided, A6 and card printer)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R5.3-registration-card-pdf.md` |
+| Model | Sonnet |
+| Needs done | R5.2 |
+| Extra instruction | Draft rules from the Gazette with rule numbers; mark DRAFT. |
+| Say no to | Text overflow on CR80; missing photo printing blank. |
+| You check | Print A6 double-sided; CR80 proof; edit rules. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R5.3`. Commit footer `Refs: R5.3`.
+
+#### 56. R6.1 — Owner information change application ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R6.1-owner-information-change.md` |
+| Model | Opus if available |
+| Needs done | R5.3 |
+| Extra instruction | No task before payment; NID never changeable. |
+| Say no to | Partial updates outside a transaction. |
+| You check | Citizen changes address ward + photo; officer approves; new card. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make ci
+```
+
+In Messages 1–5 use `R6.1`. Commit footer `Refs: R6.1`.
 
 
 ---

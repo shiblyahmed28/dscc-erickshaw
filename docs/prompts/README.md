@@ -63,3 +63,29 @@ Every prompt has the same sections:
 10. **Report** — format from CLAUDE.md
 
 Use with Claude Code: open the repo, then paste or reference the prompt (`Follow docs/prompts/P0.1-repo-docker.md`). With other agents, give them `AGENTS.md` plus the prompt file.
+
+
+## Revision R (Nov 2026 change request)
+
+Read [`../REVISION_R.md`](../REVISION_R.md) first. Order: P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → …
+
+| ID | Prompt |
+| --- | --- |
+| R0.1 | [Adopt the revision plan, align the docs, remove demo data](R0.1-adopt-revision-reset-data.md) |
+| R1.1 | [Colour zones, administrative zones, 75 wards and boundaries](R1.1-zones-wards-boundaries.md) |
+| R1.2 | [Areas (মহল্লা/এলাকা) inside wards: master, per-ward text entry, import from the map](R1.2-areas-master.md) |
+| R1.3 | [Structured addresses with area dropdown, ward auto-fill, and map update](R1.3-addresses-and-map.md) |
+| R2.1 | [Staff profiles, signatory setting, inspector/countersigner names](R2.1-staff-profile-signatory.md) |
+| R2.2 | [Police role, 30-day sessions, login-only QR links](R2.2-police-role-login-qr.md) |
+| R2.3 | [Document and photo viewer; photos on owner and vehicle profiles](R2.3-documents-photos-viewer.md) |
+| R3.1 | [Manufacturer and chassis master with Excel import](R3.1-manufacturer-chassis-master.md) |
+| R3.2 | [Select chassis in applications; manual entry flag for approvers](R3.2-chassis-selection-in-applications.md) |
+| R3.3 | [Mock NID portal and "Verify NID" check](R3.3-mock-nid-portal.md) |
+| R4.1 | [VAT and Tax engine on every fee](R4.1-vat-tax-engine.md) |
+| R4.2 | [Mushak-6.3 tax invoice PDF and VAT reports](R4.2-mushak-6-3-vat-reports.md) |
+| R5.1 | [Configurable registration/plate number and Bangla calendar dates](R5.1-number-format-bangla-calendar.md) |
+| R5.2 | [DSCC licence plate PDF (yellow layout, login-only QR)](R5.2-licence-plate-pdf.md) |
+| R5.3 | [Registration card PDF (two-sided, A6 and card printer)](R5.3-registration-card-pdf.md) |
+| R6.1 | [Owner information change application](R6.1-owner-information-change.md) |
+
+Amended originals (see their section 0): P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1.

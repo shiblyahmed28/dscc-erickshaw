@@ -1,0 +1,82 @@
+---
+description: Build one DSCC sub-phase end to end on master (plan, build, verify, review, track, commit)
+argument-hint: <sub-phase, e.g. P0.2 | 0.2 | 02 | R1.1 | next>
+---
+
+# Run sub-phase: $ARGUMENTS
+
+You are running one whole sub-phase of the DSCC E-Rickshaw project **without step-by-step approval from the human**. Do every step below yourself, in order. The human only wants to be asked about real decisions.
+
+## 0. Work out which sub-phase
+
+- Turn the argument into an ID: `P0.2`, `0.2`, `02` → **P0.2**; `13` → **P1.3**; `R1.1`, `r11` → **R1.1** (Revision R); `next` or empty → the "Next sub-phase" in `STATUS.md` (follow the execution order in `docs/REVISION_R.md`).
+- Prompt file: `docs/prompts/<ID>-*.md`. For original prompts, apply their section 0 "Amendments from Revision R" first; for R prompts, `docs/REVISION_R.md` is the source of truth.
+- If the result does not exist in `docs/prompts/CLAUDE_CODE_PLAYBOOK.md` Part C, or the argument is ambiguous, ask the human (one question) and stop.
+
+## 1. Load context (no output to the human yet)
+
+Read in full: `STATUS.md`, `TODO.md`, `CLAUDE.md`, `AGENTS.md`, the sub-phase's section in `docs/prompts/CLAUDE_CODE_PLAYBOOK.md` Part C (prompt file, needs-done, extra instruction, say-no-to, you-check, review flag), the prompt file itself, and every file in its "Read first" section.
+
+## 2. Pre-flight checks — stop and ask only if one fails
+
+- On branch `master` (`git branch --show-current`). Never create or switch branches.
+- `git status` clean. If not: show the changes and ask whether they belong to an unfinished sub-phase (`STATUS.md` "In progress") — continue it — or should be discarded.
+- Every "Needs done" sub-phase is ticked in `TODO.md` and listed as completed in `STATUS.md`. If not, say which is missing and stop.
+- If this sub-phase is already marked done, say so and stop.
+- Revision order: dependencies follow `docs/REVISION_R.md` (e.g. P4.2 needs R4.2; R5.1 needs P4.3).
+- If the playbook suggests Opus and you are not Opus, say so in one line and continue (do not stop).
+
+## 3. Plan (internal — do not wait for approval)
+
+Write a short plan: files to create/change in order, migrations, tests. Check it yourself against the prompt's **scope / out of scope**, `AGENTS.md` §4–5 hard rules, and the playbook's **Extra instruction** and **Say no to**. Remove anything out of scope. Show the plan to the human in ≤15 lines as information, then **continue immediately**.
+
+Before starting, mark the sub-phase `[~]` in `TODO.md` and fill the "In progress" section of `STATUS.md`.
+
+## 4. Build
+
+Implement the plan step by step. Run the relevant tests after each step. Follow the prompt exactly; never weaken or delete a test or check to make it pass (hard rule 14); never hard-code regulated values; never touch another sub-phase's scope (note unrelated issues under "Follow-ups" in `TODO.md`).
+
+## 5. Verify
+
+Run every command in the prompt's **Verify** section and the automatable **Done when** checks. Fix failures and re-run until green. Keep the real outputs for the report. If something stays red after 3 honest attempts, stop and ask (explain root cause and two options).
+
+## 6. Review (always; independent for ★ sub-phases)
+
+- If the playbook marks the sub-phase **★ review required**: launch the `phase-reviewer` subagent with the sub-phase ID and let it review the uncommitted diff (`git diff`, `git status`).
+- Otherwise: review your own diff against the prompt, `AGENTS.md` §4–5 and `docs/TESTING.md` §6.
+- Fix every finding of severity high/medium inside scope; list low findings as follow-ups. Re-run step 5 after fixes.
+
+## 7. Track and commit
+
+- Docs listed in the prompt's docs section (CHANGELOG.md, DATABASE.md, API.md, RBAC.md, BUSINESS_RULES.md, DECISIONS.md… only where facts changed).
+- `TODO.md`: tick items, sub-phase `[x]`, "Current sub-phase" → next one.
+- `STATUS.md` per `AGENTS.md` §10b: Now table, Next to-do (top 3), Completed row (date, commit, review: self / reviewer), Phases table, blockers, decisions, gaps, clear "In progress", one session-log line.
+- `make ci` (once it exists) must be green.
+- One commit on `master` (a few if very large), conventional message, footer `Refs: <ID>`. Push if a remote exists. Never force-push, never tag here (tags happen in `/phase-done`).
+
+## 8. Report
+
+Start with:
+```
+✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · overall <x>/40)
+➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>) · suggested model: <model>
+📋 Next to-do: 1) … 2) … 3) …
+⚠️ Needs you: the "You check" items from the playbook + anything pending from DSCC
+```
+Then the CLAUDE.md report (built, files, migrations, commands run with real results, review findings and what was fixed, deviations, gaps). If this was the last sub-phase of its phase, add: "Run `/phase-done <n>`" (for Revision phases: `/phase-done R1` …).
+
+In `TODO.md` and the `CHANGELOG.md` entry always list **Gaps**, **Bugs** (found/fixed/open) and **Manual tests** (from the prompt's Manual test section, with result once the human reports it).
+
+## When to stop and ask the human (only these)
+
+1. A decision the docs don't settle, or a conflict between the prompt and other docs — ask one question with options and your recommendation; record the answer as an ADR in `docs/DECISIONS.md`.
+2. A secret, password, API key, or real account is needed (the human types secrets into `.env` themselves).
+3. Something destructive: deleting volumes or databases, removing data, rewriting git history, changing files outside the repo.
+4. A pre-flight check fails, or checks stay red after 3 attempts.
+5. A dependency/package or service not mentioned in the docs would be added.
+
+For anything else, decide yourself following the docs and continue.
+
+## If the context gets long
+
+Before the conversation is compacted or if you must stop: update the "In progress" section of `STATUS.md` (done so far, remaining, tests red?) so `/subphase <ID>` can resume in a fresh session. Do not commit red work.
