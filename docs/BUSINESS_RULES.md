@@ -61,6 +61,7 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `REFUND_REQUIRES_TWO_PEOPLE` | true | internal control (P4.3) |
 | `REFUNDABLE_FEE_CODES` | `["REG_2P","REG_4P","RENEW_2P","RENEW_4P"]` | DSCC decision pending (P4.3) |
 | `NID_VERIFY_MODE` | `"manual"` | DSCC decision (optional EC check) |
+| `SEAT_CAPACITY_DEFAULT` | 3 | DSCC decision (Revision R, R-D25c): passenger seats on a chassis record when none is given |
 
 ## 3. Fee seed (`finance_fee_type`, Schedule II)
 

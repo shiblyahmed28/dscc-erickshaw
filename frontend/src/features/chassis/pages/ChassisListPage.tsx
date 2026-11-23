@@ -1,0 +1,194 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
+import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { useManufacturers } from '@/features/vehicles/api/vehicleApi'
+import { useApiError } from '@/shared/api/useApiError'
+import { Can } from '@/shared/auth/Can'
+import { DataTable } from '@/shared/components/DataTable'
+import { createColumns } from '@/shared/components/dataTableColumns'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
+import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import {
+  CHASSIS_PAGE_SIZE,
+  EMPTY_CHASSIS_FILTERS,
+  useChassisList,
+  type ChassisFilters,
+} from '../api/chassisApi'
+import { ChassisFormDialog } from '../components/ChassisFormDialog'
+import { ChassisImportDialog } from '../components/ChassisImportDialog'
+import { ChassisStatusChip } from '../components/ChassisStatusChip'
+import { CHASSIS_STATUSES, type Chassis } from '../types'
+
+const col = createColumns<Chassis>()
+
+/** Settings → Chassis information: what the manufacturers built, searchable by number. */
+export default function ChassisListPage() {
+  const { t } = useTranslation('fleet')
+  const lang = useLang()
+  const navigate = useNavigate()
+  const apiError = useApiError()
+  const makers = useManufacturers()
+  const [filters, setFilters] = useState<ChassisFilters>(EMPTY_CHASSIS_FILTERS)
+  const [draft, setDraft] = useState<ChassisFilters>(EMPTY_CHASSIS_FILTERS)
+  const [page, setPage] = useState(1)
+  const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const q = useChassisList(filters, page)
+
+  const apply = (e: FormEvent) => {
+    e.preventDefault()
+    setFilters(draft)
+    setPage(1)
+  }
+
+  const columns = col.columns([
+    col.display({
+      id: 'chassis',
+      header: t('chassis.chassisNo'),
+      cell: ({ row }) => (
+        <Link
+          to={`/settings/chassis/${row.original.id}`}
+          dir="ltr"
+          className="font-mono font-semibold"
+        >
+          {row.original.chassis_no}
+        </Link>
+      ),
+    }),
+    col.display({
+      id: 'motor',
+      header: t('chassis.motorNo'),
+      cell: ({ row }) => (
+        <span dir="ltr" className="font-mono">
+          {row.original.motor_no}
+        </span>
+      ),
+    }),
+    col.display({
+      id: 'maker',
+      header: t('chassis.manufacturer'),
+      cell: ({ row }) =>
+        pickLang(row.original as unknown as Record<string, unknown>, 'manufacturer_name', lang),
+    }),
+    col.display({
+      id: 'model',
+      header: t('chassis.model'),
+      cell: ({ row }) => row.original.model || '—',
+    }),
+    col.display({
+      id: 'year',
+      header: t('chassis.year'),
+      cell: ({ row }) =>
+        row.original.manufacture_year
+          ? formatNumber(row.original.manufacture_year, lang).replace(/,/g, '')
+          : '—',
+    }),
+    col.display({
+      id: 'seats',
+      header: t('chassis.seats'),
+      cell: ({ row }) => formatNumber(row.original.seat_capacity, lang),
+    }),
+    col.display({
+      id: 'status',
+      header: t('chassis.statusLabel'),
+      cell: ({ row }) => <ChassisStatusChip status={row.original.status} />,
+    }),
+  ])
+
+  return (
+    <div className="grid gap-4">
+      <PageHeader
+        title={t('chassis.title')}
+        subtitle={t('chassis.subtitle')}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Can perm="chassis.import">
+              <Button variant="outline" onClick={() => setImporting(true)}>
+                {t('chassis.import.open')}
+              </Button>
+            </Can>
+            <Can perm="chassis.manage">
+              <Button onClick={() => setAdding(true)}>{t('chassis.add')}</Button>
+            </Can>
+          </div>
+        }
+      />
+      <form
+        onSubmit={apply}
+        className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_1fr_auto]"
+      >
+        <TextField
+          label={t('chassis.search')}
+          value={draft.q}
+          autoComplete="off"
+          onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+        />
+        <Field label={t('chassis.manufacturer')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={draft.manufacturer}
+              onChange={(e) => setDraft({ ...draft, manufacturer: e.target.value })}
+            >
+              <option value="">{t('chassis.allMakers')}</option>
+              {(makers.data ?? []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {pickLang(m as unknown as Record<string, unknown>, 'name', lang)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label={t('chassis.statusLabel')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={draft.status}
+              onChange={(e) => setDraft({ ...draft, status: e.target.value })}
+            >
+              <option value="">{t('chassis.anyStatus')}</option>
+              {CHASSIS_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`chassis.status.${s}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Button type="submit">{t('vehicles.searchButton')}</Button>
+      </form>
+      {q.isError ? (
+        <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
+      ) : (
+        <DataTable
+          caption={t('chassis.title')}
+          columns={columns}
+          data={q.data?.results ?? []}
+          getRowId={(r) => r.id}
+          isLoading={q.isLoading}
+          onRowClick={(r) => void navigate(`/settings/chassis/${r.id}`)}
+          page={page}
+          pageSize={CHASSIS_PAGE_SIZE}
+          total={q.data?.count ?? 0}
+          onPageChange={setPage}
+          emptyTitle={t('chassis.none')}
+        />
+      )}
+      {adding ? (
+        <ChassisFormDialog
+          onClose={(saved) => {
+            setAdding(false)
+            if (saved) void navigate(`/settings/chassis/${saved.id}`)
+          }}
+        />
+      ) : null}
+      {importing ? <ChassisImportDialog onClose={() => setImporting(false)} /> : null}
+    </div>
+  )
+}

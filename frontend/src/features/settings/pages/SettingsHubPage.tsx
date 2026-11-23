@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Bell,
   Bike,
+  Boxes,
   Building2,
   CalendarDays,
   MapPinned,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { Can } from '@/shared/auth/Can'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -118,6 +120,14 @@ export default function SettingsHubPage() {
             models: formatNumber(models.data?.length ?? 0, lang),
           })}
         />
+        <Can perm="chassis.view">
+          <HubCard
+            to="/settings/chassis"
+            icon={Boxes}
+            title={tf('chassis.hubTitle')}
+            summary={tf('chassis.hubSummary')}
+          />
+        </Can>
         <HubCard
           to="/settings/offices"
           icon={Building2}

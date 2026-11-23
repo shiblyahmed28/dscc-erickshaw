@@ -11,6 +11,7 @@ from typing import Any
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Upper
 from django.utils import timezone
 from psycopg.types.range import Range
 
@@ -19,6 +20,10 @@ from apps.core.models import BaseModel, MasterModel
 from .enums import (
     LIVE_REGISTRATION_STATUSES,
     AcquiredBy,
+    BatteryType,
+    ChassisBatchStatus,
+    ChassisPhotoView,
+    ChassisStatus,
     ManufacturerStatus,
     ModelStatus,
     PhotoView,
@@ -35,8 +40,15 @@ def open_period(start: date | None = None) -> Range[date]:
 
 
 class Manufacturer(MasterModel):
+    """R3.1: manufacturers have no licence in this system (R-D26c); the licence columns stay
+    optional and hidden in the UI, kept for later. ``code`` is what their Excel files use."""
+
+    code = models.CharField(max_length=30, blank=True)
     name_bn = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150)
+    phone = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    contact_person = models.CharField(max_length=150, blank=True)
     licence_no = models.CharField(max_length=60, blank=True)
     licence_valid_to = models.DateField(null=True, blank=True)
     address = models.TextField(blank=True)
@@ -47,6 +59,13 @@ class Manufacturer(MasterModel):
 
     class Meta:
         ordering = ["name_en"]
+        constraints = [
+            models.UniqueConstraint(
+                Upper("code"),
+                condition=~Q(code=""),
+                name="fleet_manufacturer_code_uniq",
+            )
+        ]
 
     def __str__(self) -> str:
         return self.name_en
@@ -308,3 +327,144 @@ class BlueBook(BaseModel):
 
     class Meta:
         ordering = ["-issued_on", "-created_at"]
+
+
+# ------------------------------------------------------------------ chassis master (R3.1)
+
+
+class ChassisImportBatch(BaseModel):
+    """One applied Excel import of chassis records; rolled back as a whole while every row is
+    still AVAILABLE."""
+
+    file_name = models.CharField(max_length=200)
+    rows = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(
+        max_length=12, choices=ChassisBatchStatus.choices, default=ChassisBatchStatus.APPLIED
+    )
+    rolled_back_at = models.DateTimeField(null=True, blank=True)
+    created_makers = models.JSONField(default=list)  # manufacturers the import created
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ChassisMaster(BaseModel):
+    """A chassis the manufacturer built, kept by DSCC staff. Numbers are stored normalised and
+    never reused (R-D27): a USED record stays for ever."""
+
+    manufacturer = models.ForeignKey(Manufacturer, on_delete=models.PROTECT, related_name="chassis")
+    chassis_no = models.CharField(max_length=50, unique=True)
+    motor_no = models.CharField(max_length=50, unique=True)
+    chassis_no_raw = models.CharField(max_length=60, blank=True)
+    motor_no_raw = models.CharField(max_length=60, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    manufacture_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    colour = models.CharField(max_length=50, blank=True)
+    seat_capacity = models.PositiveSmallIntegerField()
+    body_type = models.CharField(max_length=60, blank=True)
+    length_mm = models.PositiveIntegerField(null=True, blank=True)
+    width_mm = models.PositiveIntegerField(null=True, blank=True)
+    height_mm = models.PositiveIntegerField(null=True, blank=True)
+    status = models.CharField(
+        max_length=10, choices=ChassisStatus.choices, default=ChassisStatus.AVAILABLE
+    )
+    blocked_reason = models.TextField(blank=True)
+    # a plain id: fleet sits below workflow (R3.2 fills it)
+    reserved_by_application_id = models.UUIDField(null=True, blank=True)
+    used_by_vehicle = models.ForeignKey(
+        Vehicle, null=True, blank=True, on_delete=models.PROTECT, related_name="chassis_records"
+    )
+    import_batch = models.ForeignKey(
+        ChassisImportBatch,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="chassis",
+    )
+    remarks = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["manufacturer__name_en", "chassis_no"]
+        indexes = [
+            models.Index(fields=["manufacturer", "status"], name="fleet_chassis_maker_status")
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(seat_capacity__gte=1, seat_capacity__lte=12),
+                name="fleet_chassis_seats_1_to_12",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status="BLOCKED") | ~Q(blocked_reason=""),
+                name="fleet_chassis_blocked_has_reason",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="USED", used_by_vehicle__isnull=False)
+                | (~Q(status="USED") & Q(used_by_vehicle__isnull=True)),
+                name="fleet_chassis_used_has_vehicle",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="RESERVED", reserved_by_application_id__isnull=False)
+                | (~Q(status="RESERVED") & Q(reserved_by_application_id__isnull=True))
+                | Q(status="USED"),
+                name="fleet_chassis_reserved_has_application",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.chassis_no
+
+
+class ChassisPhoto(BaseModel):
+    chassis = models.ForeignKey(ChassisMaster, on_delete=models.PROTECT, related_name="photos")
+    view = models.CharField(max_length=14, choices=ChassisPhotoView.choices)
+    file = models.ForeignKey("core.File", on_delete=models.PROTECT, related_name="+")
+    is_current = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["view", "-created_at"]
+
+
+class Battery(BaseModel):
+    """A battery set. The one linked to a chassis record is its *initial* battery; replacements
+    are plain rows installed on a vehicle through ``VehicleBattery``."""
+
+    chassis = models.OneToOneField(
+        ChassisMaster, null=True, blank=True, on_delete=models.PROTECT, related_name="battery"
+    )
+    type = models.CharField(max_length=12, choices=BatteryType.choices, default=BatteryType.OTHER)
+    capacity_ah = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    voltage_v = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    brand = models.CharField(max_length=80, blank=True)
+    serial_no = models.CharField(max_length=80, blank=True)
+    purchase_date = models.DateField(null=True, blank=True)
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    count = models.PositiveSmallIntegerField(default=1)  # batteries in the set
+    remarks = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name_plural = "batteries"
+
+
+class VehicleBattery(BaseModel):
+    """Which battery set a vehicle carries and since when; the old rows stay as history."""
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="battery_history")
+    battery = models.ForeignKey(Battery, on_delete=models.PROTECT, related_name="installations")
+    installed_on = models.DateField()
+    removed_on = models.DateField(null=True, blank=True)
+    reason = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-installed_on", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vehicle"],
+                condition=Q(removed_on__isnull=True),
+                name="fleet_vehicle_one_current_battery",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_on__isnull=True) | Q(removed_on__gte=models.F("installed_on")),
+                name="fleet_vehicle_battery_period_ok",
+            ),
+        ]

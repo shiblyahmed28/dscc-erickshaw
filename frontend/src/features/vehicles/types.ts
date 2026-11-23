@@ -91,8 +91,12 @@ export interface Duplicate {
 
 export interface Manufacturer {
   id: string
+  code: string
   name_bn: string
   name_en: string
+  phone: string
+  email: string
+  contact_person: string
   licence_no: string
   licence_valid_to: string | null
   address: string

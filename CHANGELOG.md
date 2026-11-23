@@ -13,6 +13,23 @@ Entry template:
 ### Known gaps
 ```
 
+## [R3.1] — 2026-11-24 — Manufacturer and chassis master
+### Added
+- Chassis master: `fleet_chassismaster` (chassis and motor numbers stored **normalised and unique**: case, spaces, dashes and Bangla digits ignored; the typed text is kept), statuses AVAILABLE / RESERVED / USED / BLOCKED with database CHECKs, edit lock (RESERVED and USED take remarks only), block with a reason, delete only while AVAILABLE, never reused (a number that is already a vehicle cannot enter the master). Seat capacity defaults from the new rule `SEAT_CAPACITY_DEFAULT` (3).
+- Batteries: `fleet_battery` (initial battery of a chassis, or a replacement), `fleet_vehiclebattery` (history, one current set per vehicle), `fleet_chassisphoto`, `fleet_chassisimportbatch`. Services `reserve_chassis`, `release_chassis`, `mark_chassis_used` (also fits the initial battery on the vehicle) are ready for R3.2.
+- API `/fleet/chassis/` (list/search/filter, create, edit, delete, block, unblock, photos, template, import dry run/apply, batches, rollback) and `/fleet/vehicles/{id}/batteries/`, `/replace-battery/`; permissions `chassis.view`, `chassis.manage`, `chassis.import` (catalogue 91).
+- Excel/CSV import: template with an instructions sheet, every error listed by row (duplicates in the file or database, unknown manufacturer with an option to create it, bad year/seats/battery values), applied as one batch, rolled back while every row is still AVAILABLE. `manage.py make_chassis_sample` writes a two-manufacturer, 200-row sample file for the manual test.
+- UI: Settings → Chassis information (list with status chips and filters, detail with battery and photos, add/edit, block/unblock, import dialog) with its own sidebar entry for `chassis.view`; manufacturers form with code, phone, email and contact person (no licence); battery history and "Replace battery" on the vehicle profile.
+### Changed
+- `fleet_manufacturer`: `code`, `phone`, `email`, `contact_person` added; licence columns stay optional and are hidden in the UI.
+- Rule seed now has 24 rules; the police role also holds `chassis.view` (read only).
+### Database (migrations: fleet/0007_r31_chassis_master)
+### Docs
+- DATABASE.md, API.md, RBAC.md, BUSINESS_RULES.md, DECISIONS.md (ADR-R-015).
+- **Gaps:** e2e not written/run (Playwright image offline); manufacturer chassis photos are not yet on the vehicle profile (R3.2 links chassis and vehicle); chassis seats allow 1-12 while the vehicle table still allows 2 or 4 (R3.2 reconciles); no Django-admin pages for the new tables; Bangla wording needs native review.
+- **Bugs:** one found and fixed during tests (seat capacity 0 silently became the default); none open.
+- **Manual tests (pending, human):** generate and import the sample file (dry run, apply, roll back, apply again); block and unblock a chassis; replace a vehicle's battery and read the history; check the list as reviewer and police (no add/edit buttons).
+
 ## [R2.3] — 2026-11-24 — Document and photo viewer
 ### Added
 - `DocumentViewer` (shared): images zoom/rotate/fit, PDFs in the browser viewer, next/previous with buttons and arrow keys, "open in new tab"; `DocumentGallery` thumbnails. File link `GET /core/files/{id}/url/?inline=1` returns the type and name and asks for `Content-Disposition: inline` (5-minute signed link). Permission `document.view` (all staff roles, any zone; catalogue 88).

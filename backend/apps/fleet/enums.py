@@ -58,3 +58,31 @@ LIVE_REGISTRATION_STATUSES = (RegistrationStatus.ACTIVE, RegistrationStatus.SUSP
 class QrTargetType(models.TextChoices):
     VEHICLE = "VEHICLE", _("Vehicle (plate)")
     OWNER = "OWNER", _("Owner (card)")
+
+
+class ChassisStatus(models.TextChoices):
+    AVAILABLE = "AVAILABLE", _("Available")
+    RESERVED = "RESERVED", _("Reserved by an application")
+    USED = "USED", _("Used by a vehicle")
+    BLOCKED = "BLOCKED", _("Blocked")
+
+
+class BatteryType(models.TextChoices):
+    LEAD_ACID = "LEAD_ACID", _("Lead-acid")
+    LITHIUM_ION = "LITHIUM_ION", _("Lithium-ion")
+    LIFEPO4 = "LIFEPO4", _("LiFePO4")
+    OTHER = "OTHER", _("Other")
+
+
+class ChassisPhotoView(models.TextChoices):
+    FRONT = "FRONT", _("Front")
+    BACK = "BACK", _("Back")
+    LEFT = "LEFT", _("Left")
+    RIGHT = "RIGHT", _("Right")
+    CHASSIS_PLATE = "CHASSIS_PLATE", _("Chassis plate")
+    OTHER = "OTHER", _("Other")
+
+
+class ChassisBatchStatus(models.TextChoices):
+    APPLIED = "APPLIED", _("Applied")
+    ROLLED_BACK = "ROLLED_BACK", _("Rolled back")

@@ -43,11 +43,15 @@ _STRIP = re.compile(r"[\s\-" + chr(0x200C) + chr(0x200D) + chr(0xA0) + "]+")
 CLOSED_STATUSES = (VehicleStatus.CANCELLED, VehicleStatus.END_OF_LIFE)
 
 MANUFACTURER_FIELDS = (
+    "code",
     "name_bn",
     "name_en",
     "licence_no",
     "licence_valid_to",
     "address",
+    "phone",
+    "email",
+    "contact_person",
     "is_sample",
 )
 MODEL_FIELDS = ("model_name", "buet_ref", "approved_on", "is_sample")
@@ -132,10 +136,22 @@ def _duplicate_error(field: str, vehicle: Vehicle) -> ConflictError:
 # ------------------------------------------------------------------ manufacturers and models
 
 
+def _check_code_free(code: str, *, exclude: Any = None) -> None:
+    code = (code or "").strip()
+    if not code:
+        return
+    taken = Manufacturer.objects.filter(code__iexact=code)
+    if exclude is not None:
+        taken = taken.exclude(pk=exclude)
+    if taken.exists():
+        raise _err("MANUFACTURER_CODE_TAKEN")
+
+
 def create_manufacturer(*, actor: Any, request: Any = None, **fields: Any) -> Manufacturer:
     unknown = set(fields) - set(MANUFACTURER_FIELDS)
     if unknown:
         raise TypeError(f"unknown manufacturer fields: {sorted(unknown)}")
+    _check_code_free(fields.get("code", ""))
     with transaction.atomic():
         obj = Manufacturer(**fields)
         obj.stamp(actor)
@@ -160,6 +176,7 @@ def update_manufacturer(
         raise TypeError(f"unknown manufacturer fields: {sorted(unknown)}")
     if "status" in fields:
         fields["status"] = ManufacturerStatus(fields["status"])
+    _check_code_free(fields.get("code", ""), exclude=manufacturer.pk)
     with transaction.atomic():
         locked = Manufacturer.objects.select_for_update().get(pk=manufacturer.pk)
         wanted = list(allowed)

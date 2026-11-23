@@ -248,7 +248,14 @@ History of issued driver ID cards (P2.4). `driver_profile_id`, `card_no` (= the 
 ## 7. `fleet` — vehicles and registration
 
 ### fleet_manufacturer
-`name_bn/en`, `licence_no` (Gazette manufacturing licence), `licence_valid_to`, `address`, `status`.
+`code` (optional, unique ignoring case, used in the manufacturers' Excel files), `name_bn/en`, `phone`, `email`, `contact_person`, `address`, `status`. **As built (R3.1, `fleet/0007`):** manufacturers have no licence in this system (R-D26c); `licence_no` / `licence_valid_to` stay as optional columns, hidden in the UI, kept for later.
+
+### fleet_chassis_master, fleet_battery, fleet_chassis_photo, fleet_vehicle_battery, fleet_chassis_import_batch (R3.1)
+- `fleet_chassismaster`: `manufacturer_id`, `chassis_no` / `motor_no` (**normalised, each UNIQUE**: upper case, Bangla digits to ASCII, spaces and dashes removed; the typed text is kept in `*_raw`), `model`, `manufacture_year`, `colour`, `seat_capacity` (CHECK 1-12; empty on input = rule `SEAT_CAPACITY_DEFAULT`, 3), `body_type`, `length_mm/width_mm/height_mm`, `status` AVAILABLE / RESERVED / USED / BLOCKED, `blocked_reason`, `reserved_by_application_id` (plain UUID: fleet sits below workflow), `used_by_vehicle_id`, `import_batch_id`, `remarks`. CHECKs: BLOCKED needs a reason; USED needs a vehicle; RESERVED needs an application. A USED record stays for ever (a chassis is never reused, R-D27).
+- `fleet_battery`: `chassis_id` (one-to-one, the *initial* battery) or NULL for a replacement, `type` (LEAD_ACID / LITHIUM_ION / LIFEPO4 / OTHER), `capacity_ah`, `voltage_v`, `brand`, `serial_no`, `purchase_date`, `weight_kg`, `count` (batteries in the set), `remarks`.
+- `fleet_vehiclebattery`: `vehicle_id`, `battery_id`, `installed_on`, `removed_on NULL`, `reason`; partial UNIQUE (one current set per vehicle: `removed_on IS NULL`), CHECK `removed_on >= installed_on`. History is kept.
+- `fleet_chassisphoto`: `chassis_id`, `view` (FRONT/BACK/LEFT/RIGHT/CHASSIS_PLATE/OTHER), `file_id` (a `VEHICLE_PHOTO` file), `is_current`; a new photo of a view keeps the old row with `is_current=false`.
+- `fleet_chassisimportbatch`: `file_name`, `rows`, `created_count`, `status` (APPLIED/ROLLED_BACK), `rolled_back_at`, `created_makers` (manufacturers the import created). Migration `fleet/0007_r31_chassis_master`.
 
 ### fleet_approved_model
 `manufacturer_id`, `model_name`, `passenger_capacity smallint CHECK (passenger_capacity IN (2,4))`, `buet_ref`, `approved_on`, `status` (APPROVED/WITHDRAWN). UNIQUE(manufacturer_id, model_name).
@@ -619,9 +626,9 @@ Seed commands: `seed_rules`, `seed_calendar --year 2026`, `seed_geo`, `seed_fees
 | `iam_user` (changed) | staff profile: `employee_id`, `signature_file_id NULL`, `is_signatory bool`, self-editable fields (address, mobile, email) vs admin-only fields; `police` role; session lifetime per role (30 days for police) | `[R2.1]` `[R2.2]` |
 | `compliance_inspection` / `fitness_certificate` (changed) | `inspected_by_id` and `countersigned_by_id` names shown on screens and PDFs | `[R2.1]` |
 | `core_file` (changed) | inline-viewable document/photo access rule for all logged-in staff incl. police (R-D40), profile photo purpose | `[R2.3]` |
-| `fleet_chassis` (new) | `id`, `manufacturer_id`, `chassis_no_raw`, `chassis_no_norm UNIQUE` (never reused), `model_id NULL`, `motor_no`, `seat_capacity default 3`, `status` (AVAILABLE/RESERVED/USED), `reserved_by_application_id NULL`, `used_by_vehicle_id NULL`, specification fields, photos | `[R3.1]` |
-| `fleet_chassis_battery` (new) | `chassis_id`/`vehicle_id`, `type`, `capacity_kwh`, `brand`, `purchase_date`, `weight_kg`, `valid_from`, `valid_to` (history: replaced batteries keep their row) | `[R3.1]` |
-| `fleet_manufacturer` (changed) | no licence fields (R-D26c); chassis grouped by manufacturer | `[R3.1]` |
+| `fleet_chassis` (superseded: built as `fleet_chassis_master`, see §7) | `id`, `manufacturer_id`, `chassis_no_raw`, `chassis_no_norm UNIQUE` (never reused), `model_id NULL`, `motor_no`, `seat_capacity default 3`, `status` (AVAILABLE/RESERVED/USED), `reserved_by_application_id NULL`, `used_by_vehicle_id NULL`, specification fields, photos | `[R3.1]` |
+| `fleet_chassis_battery` (superseded: built as `fleet_battery` + `fleet_vehicle_battery`, see §7) | `chassis_id`/`vehicle_id`, `type`, `capacity_kwh`, `brand`, `purchase_date`, `weight_kg`, `valid_from`, `valid_to` (history: replaced batteries keep their row) | `[R3.1]` |
+| `fleet_manufacturer` (changed) | no licence fields (R-D26c); chassis grouped by manufacturer; **built in R3.1** (licence kept optional, contact fields and `code` added) | `[R3.1]` |
 | `fleet_vehicle` (changed) | `chassis_id NULL`, `chassis_manual_entry bool`, `manual_chassis_decision` (ADD_TO_MASTER/KEEP_MANUAL/NULL), `fields_edited_from_master jsonb` (edits audited) | `[R3.2]` |
 | `nid_mock_record` (new, **separate service / schema of the mock portal**) | `nid`, `name_bn/en`, `father`, `mother`, `date_of_birth`, `address`, no photo; all NIDs start with 999; own admin login | `[R3.3]` |
 | `person_nid_check` (new) | `person_id`, `application_id NULL`, `result` (VERIFIED/PARTIAL/NOT_VERIFIED), `differences jsonb` (field names only), `checked_by_id`, `checked_at` | `[R3.3]` |

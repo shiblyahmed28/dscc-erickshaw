@@ -39,6 +39,7 @@ TRANSACTIONAL_MODELS = (
     person.DriverCard,
     fleet.Vehicle,
     fleet.VehiclePhoto,
+    fleet.VehicleBattery,
     fleet.VehicleOwnership,
     fleet.VehicleGarage,
     fleet.DriverAssignment,
@@ -107,10 +108,15 @@ class Command(BaseCommand):
             person=None, person_link_verified=False
         )
         geo.Garage.objects.filter(owner_person__isnull=False).update(owner_person=None)
+        # The chassis master is kept, but its USED/RESERVED links point at purged vehicles and
+        # applications: those records go back to AVAILABLE (R3.1).
+        fleet.ChassisMaster.objects.filter(status__in=["USED", "RESERVED"]).update(
+            status="AVAILABLE", used_by_vehicle=None, reserved_by_application_id=None
+        )
         # Postgres refuses TRUNCATE on a table that a master points at (people: users, garages),
         # even with null links, so people and files go with DELETE, after everything that points
         # at them has been truncated. A master still pointing at them makes the DELETE fail loudly.
-        by_delete = (person.Person, core.File)
+        by_delete = (person.Person, fleet.Vehicle, core.File)
         tables = ", ".join(
             f'"{m._meta.db_table}"' for m in TRANSACTIONAL_MODELS if m not in by_delete
         )
@@ -121,6 +127,7 @@ class Command(BaseCommand):
             cur.execute(f"TRUNCATE TABLE {tables} RESTART IDENTITY")
             for model in by_delete:
                 cur.execute(f'DELETE FROM "{model._meta.db_table}"')  # noqa: S608
+        fleet.Battery.objects.filter(chassis__isnull=True).delete()  # replacement batteries
         # Nothing references users or garages any more (audit, files, links are gone).
         for place in (geo.ChargingPoint, geo.ParkingArea):
             place.objects.filter(is_sample=False).delete()

@@ -54,6 +54,7 @@ EXAMPLES = {
     "REFUND_REQUIRES_TWO_PEOPLE": (False, "no"),
     "REFUNDABLE_FEE_CODES": (["REG_2P"], [1]),
     "NID_VERIFY_MODE": ("api", "maybe"),
+    "SEAT_CAPACITY_DEFAULT": (4, 0),
 }
 
 

@@ -21,7 +21,14 @@ from apps.core.permissions import HasPermission, permission_codes_for
 from apps.iam.models import User
 from apps.iam.selectors import effective_access
 
-from . import selectors, serializers, services
+from . import (
+    chassis_selectors,
+    chassis_serializers,
+    chassis_services,
+    selectors,
+    serializers,
+    services,
+)
 from .models import ApprovedModel, DriverAssignment, Manufacturer, Vehicle
 
 READ_VEHICLES = "page.vehicles"
@@ -142,6 +149,8 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         "partial_update": WRITE_VEHICLES,
         "check_duplicates": (READ_VEHICLES, WRITE_VEHICLES),
         "photos": READ_VEHICLES,
+        "batteries": READ_VEHICLES,
+        "replace_battery": WRITE_VEHICLES,
         "add_photo": WRITE_VEHICLES,
         "assign_driver": WRITE_VEHICLES,
         "end_assignment": WRITE_VEHICLES,
@@ -254,6 +263,36 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
                 }
             )
         return Response({"duplicates": out})
+
+    @extend_schema(responses=chassis_serializers.VehicleBatterySerializer(many=True))
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def batteries(self, request: Request, pk: str) -> Response:
+        """The battery history of a vehicle, newest first; the open row is the current set."""
+        vehicle = self.get_object()
+        rows = chassis_selectors.battery_history(vehicle.pk)
+        return Response(chassis_serializers.VehicleBatterySerializer(rows, many=True).data)
+
+    @extend_schema(
+        request=chassis_serializers.ReplaceBatterySerializer,
+        responses={201: chassis_serializers.VehicleBatterySerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="replace-battery")
+    def replace_battery(self, request: Request, pk: str) -> Response:
+        ser = chassis_serializers.ReplaceBatterySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = dict(ser.validated_data)
+        row = chassis_services.replace_battery(
+            actor=_user(request),
+            vehicle=self.get_object(),
+            reason=data.pop("reason"),
+            on=data.pop("installed_on", None),
+            battery=data,
+            request=request,
+        )
+        return Response(
+            chassis_serializers.VehicleBatterySerializer(row).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     @extend_schema(responses=serializers.PhotoSerializer(many=True))
     @action(detail=True, methods=["get"], url_path="photos", pagination_class=None)

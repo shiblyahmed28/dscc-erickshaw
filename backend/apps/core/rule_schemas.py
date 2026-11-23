@@ -46,6 +46,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "uniqueItems": True,
     },
     "NID_VERIFY_MODE": {"enum": ["off", "manual", "api"]},
+    "SEAT_CAPACITY_DEFAULT": _POSITIVE_INT,
 }
 
 

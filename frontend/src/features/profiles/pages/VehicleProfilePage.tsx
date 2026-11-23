@@ -20,6 +20,7 @@ import { useVehicleActions } from '@/features/vehicles/api/vehicleApi'
 import { AssignDriverDialog } from '@/features/vehicles/components/AssignDriverDialog'
 import { AssignGarageDialog } from '@/features/vehicles/components/AssignGarageDialog'
 import { ProfileDocuments } from '@/features/profiles/components/ProfileDocuments'
+import { BatteryHistory } from '@/features/chassis/components/BatteryHistory'
 import { PhotoGrid } from '@/features/vehicles/components/PhotoGrid'
 import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
@@ -139,6 +140,10 @@ function Profile({ profile }: { profile: VehicleProfile }) {
                 .join(' × ')}
             />
           </dl>
+        </Section>
+
+        <Section title={tf('battery.title')}>
+          <BatteryHistory vehicleId={v.id} />
         </Section>
 
         <VehicleRegistration vehicleId={v.id} />

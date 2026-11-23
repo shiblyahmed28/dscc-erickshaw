@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   Gavel,
   Bike,
+  Boxes,
   Building2,
   CalendarCheck,
   ClipboardList,
@@ -211,6 +212,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Building2,
         permission: 'page.settings',
         phase: 'P1.2',
+        ready: true,
+      },
+      {
+        key: 'chassis',
+        path: '/settings/chassis',
+        icon: Boxes,
+        permission: 'chassis.view',
+        phase: 'R3.1',
         ready: true,
       },
       {

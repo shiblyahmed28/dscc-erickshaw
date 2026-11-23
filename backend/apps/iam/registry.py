@@ -554,6 +554,30 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Manage fleet masters",
         "Edit makes, models and other vehicle lists",
     ),
+    _p(
+        "chassis.view",
+        "fleet",
+        ACTION,
+        "চেসিস তথ্য দেখা",
+        "View chassis information",
+        "Open the chassis master (manufacturers' chassis, motors and batteries)",
+    ),
+    _p(
+        "chassis.manage",
+        "fleet",
+        ACTION,
+        "চেসিস তথ্য ব্যবস্থাপনা",
+        "Manage chassis information",
+        "Add, edit, block and unblock chassis records and their photos",
+    ),
+    _p(
+        "chassis.import",
+        "fleet",
+        ACTION,
+        "চেসিস তালিকা আমদানি",
+        "Import chassis lists",
+        "Import a manufacturer's Excel list and roll an import back",
+    ),
     # Accidents
     _p(
         "accident.record",
@@ -643,6 +667,9 @@ _ADMIN = (
         "settings.signatory_manage",
         "settings.policies_manage",
         "settings.fleet_masters_manage",
+        "chassis.view",
+        "chassis.manage",
+        "chassis.import",
         "audit.view",
         "data.import",
         "intercc.manage",
@@ -706,6 +733,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         _BASE
         | _ASSISTANT
         | {
+            "chassis.view",
             "page.zone_dashboard",
             "page.map",
             "page.applications",
@@ -753,6 +781,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         _BASE
         | _ASSISTANT
         | {
+            "chassis.view",
             "page.map",
             "page.applications",
             "application.view",
@@ -852,6 +881,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         _BASE
         | _ASSISTANT
         | {
+            "chassis.view",
             "page.zone_dashboard",
             "page.map",
             "page.applications",
@@ -888,6 +918,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Counter data entry",
         _BASE
         | {
+            "chassis.view",
             "page.applications",
             "application.create_counter",
             "application.edit_draft",
@@ -909,6 +940,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Roadside view of vehicle and owner profiles (read only, all zones)",
         _BASE
         | {
+            "chassis.view",
             "page.owners",
             "page.vehicles",
             "profile.view_via_qr",
@@ -925,7 +957,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         set(_ALL_PAGES)
         | codes_of_kind(REPORT)
         | _ASSISTANT
-        | {"audit.view", "gps.view_live", "document.view"},
+        | {"audit.view", "gps.view_live", "document.view", "chassis.view"},
     ),
 )
 

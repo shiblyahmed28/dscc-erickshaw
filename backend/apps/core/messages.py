@@ -346,6 +346,64 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই {field_bn} নম্বরে আগেই একটি যানবাহন নথিভুক্ত আছে।",
         "A vehicle with this {field_en} number is already recorded.",
     ),
+    "MANUFACTURER_CODE_TAKEN": (
+        "এই কোডে আরেকটি প্রস্তুতকারক আছে।",
+        "Another manufacturer already uses this code.",
+    ),
+    "CHASSIS_NOT_FOUND": ("চেসিস রেকর্ড খুঁজে পাওয়া যায়নি।", "Chassis record not found."),
+    "CHASSIS_DUPLICATE": (
+        "এই {field_bn} নম্বরটি চেসিস তালিকায় আগেই আছে।",
+        "This {field_en} number is already in the chassis master.",
+    ),
+    "CHASSIS_VEHICLE_EXISTS": (
+        "এই {field_bn} নম্বরে আগেই একটি যানবাহন নথিভুক্ত আছে; নম্বর পুনরায় ব্যবহার করা যায় না।",
+        "A vehicle with this {field_en} number is already recorded; a number is never reused.",
+    ),
+    "CHASSIS_LOCKED": (
+        "সংরক্ষিত বা ব্যবহৃত চেসিসে শুধু মন্তব্য বদলানো যায়।",
+        "A reserved or used chassis can only have its remarks changed.",
+    ),
+    "CHASSIS_BLOCK_REASON_REQUIRED": (
+        "ব্লক করার কারণ লিখুন।",
+        "Give a reason for blocking.",
+    ),
+    "CHASSIS_BAD_TRANSITION": (
+        "এই অবস্থা থেকে এই পরিবর্তন করা যায় না।",
+        "That change is not allowed from the current status.",
+    ),
+    "CHASSIS_SEATS_INVALID": (
+        "আসন সংখ্যা ১ থেকে ১২ এর মধ্যে হতে হবে।",
+        "Seat capacity must be between 1 and 12.",
+    ),
+    "CHASSIS_FILE_INVALID": (
+        "ফাইলটি পড়া যায়নি; Excel (.xlsx) বা CSV ব্যবহার করুন।",
+        "The file could not be read; use Excel (.xlsx) or CSV.",
+    ),
+    "CHASSIS_IMPORT_ERRORS": (
+        "ফাইলে ভুল আছে; ঠিক করে আবার চেষ্টা করুন।",
+        "The file has errors; fix them and try again.",
+    ),
+    "CHASSIS_BATCH_NOT_FOUND": ("ব্যাচটি খুঁজে পাওয়া যায়নি।", "Import batch not found."),
+    "CHASSIS_ROLLBACK_BLOCKED": (
+        "এই ব্যাচের কিছু চেসিস আর খালি নেই; ফেরত নেওয়া যাবে না।",
+        "Some chassis of this batch are no longer available, so it cannot be rolled back.",
+    ),
+    "CHASSIS_BATCH_DONE": (
+        "ব্যাচটি আগেই ফেরত নেওয়া হয়েছে।",
+        "This batch was already rolled back.",
+    ),
+    "CHASSIS_DELETE_BLOCKED": (
+        "শুধু খালি চেসিস মুছে ফেলা যায়; অন্যটি ব্লক করুন।",
+        "Only an available chassis can be deleted; block any other.",
+    ),
+    "BATTERY_REASON_REQUIRED": (
+        "ব্যাটারি বদলের কারণ লিখুন।",
+        "Give the reason for the battery replacement.",
+    ),
+    "BATTERY_DATE_INVALID": (
+        "বদলের তারিখ আগের ব্যাটারি বসানোর তারিখের আগে বা ভবিষ্যতে হতে পারে না।",
+        "The replacement date cannot be before the current battery was fitted, or in the future.",
+    ),
     "VEHICLE_NOT_FOUND": ("যানবাহন খুঁজে পাওয়া যায়নি।", "Vehicle not found."),
     "VEHICLE_EDIT_LOCKED": (
         "খসড়া অবস্থার পরে চেসিস ও মোটর নম্বর বদলানো যায় না।",

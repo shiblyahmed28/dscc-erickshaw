@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { formatDate, pickLang, toBnDigits } from '@/shared/i18n/format'
+import { pickLang, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useManufacturers, useMasterActions, useModels } from '@/features/vehicles/api/vehicleApi'
@@ -36,15 +36,20 @@ function MakerDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
   const { t } = useTranslation('fleet')
   const apiError = useApiError()
   const actions = useMasterActions()
-  const [f, setF] = useState({ name_bn: '', name_en: '', licence_no: '', licence_valid_to: '' })
+  const [f, setF] = useState({
+    code: '',
+    name_bn: '',
+    name_en: '',
+    phone: '',
+    email: '',
+    contact_person: '',
+    address: '',
+  })
   const [message, setMessage] = useState<string | null>(null)
   const save = async () => {
     setMessage(null)
     try {
-      await actions.createManufacturer.mutateAsync({
-        ...f,
-        licence_valid_to: f.licence_valid_to || null,
-      })
+      await actions.createManufacturer.mutateAsync({ ...f })
       toast.success(t('masters.saved'))
       onClose()
     } catch (e) {
@@ -73,15 +78,32 @@ function MakerDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               onChange={(e) => setF({ ...f, name_en: e.target.value })}
             />
             <TextField
-              label={t('masters.licence')}
-              value={f.licence_no}
-              onChange={(e) => setF({ ...f, licence_no: e.target.value })}
+              label={t('masters.code')}
+              hint={t('masters.codeHint')}
+              value={f.code}
+              onChange={(e) => setF({ ...f, code: e.target.value })}
             />
             <TextField
-              label={t('masters.licenceTo')}
-              type="date"
-              value={f.licence_valid_to}
-              onChange={(e) => setF({ ...f, licence_valid_to: e.target.value })}
+              label={t('masters.contactPerson')}
+              value={f.contact_person}
+              onChange={(e) => setF({ ...f, contact_person: e.target.value })}
+            />
+            <TextField
+              label={t('masters.phone')}
+              type="tel"
+              value={f.phone}
+              onChange={(e) => setF({ ...f, phone: e.target.value })}
+            />
+            <TextField
+              label={t('masters.email')}
+              type="email"
+              value={f.email}
+              onChange={(e) => setF({ ...f, email: e.target.value })}
+            />
+            <TextField
+              label={t('masters.address')}
+              value={f.address}
+              onChange={(e) => setF({ ...f, address: e.target.value })}
             />
             {message ? (
               <p role="alert" className="m-0 text-sm text-bad">
@@ -238,15 +260,15 @@ export default function FleetMastersPage() {
       ),
     }),
     makerCol.display({
-      id: 'licence',
-      header: t('masters.licence'),
-      cell: ({ row }) => row.original.licence_no || '—',
+      id: 'code',
+      header: t('masters.code'),
+      cell: ({ row }) => row.original.code || '—',
     }),
     makerCol.display({
-      id: 'valid',
-      header: t('masters.licenceTo'),
+      id: 'contact',
+      header: t('masters.contactPerson'),
       cell: ({ row }) =>
-        row.original.licence_valid_to ? formatDate(row.original.licence_valid_to, lang) : '—',
+        [row.original.contact_person, row.original.phone].filter(Boolean).join(' · ') || '—',
     }),
     makerCol.display({
       id: 'status',

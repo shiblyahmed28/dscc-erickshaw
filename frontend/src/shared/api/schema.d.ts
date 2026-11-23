@@ -1269,6 +1269,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/chassis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_chassis_list"];
+        put?: never;
+        post: operations["fleet_chassis_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_chassis_retrieve"];
+        put: operations["fleet_chassis_update"];
+        post?: never;
+        delete: operations["fleet_chassis_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["fleet_chassis_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/{id}/block/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_chassis_block_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/{id}/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_chassis_photos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/{id}/unblock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_chassis_unblock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_chassis_batches_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/batches/{batch_id}/rollback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_chassis_batches_rollback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Dry run (default) or apply an Excel/CSV file as one batch. */
+        post: operations["fleet_chassis_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/template/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_chassis_template_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/manufacturers/": {
         parameters: {
             query?: never;
@@ -1529,6 +1674,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/vehicles/{id}/batteries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The battery history of a vehicle, newest first; the open row is the current set. */
+        get: operations["fleet_vehicles_batteries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/vehicles/{id}/end-assignment/": {
         parameters: {
             query?: never;
@@ -1572,6 +1734,22 @@ export interface paths {
         get: operations["fleet_vehicles_profile_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/vehicles/{id}/replace-battery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_vehicles_replace_battery_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4958,18 +5136,12 @@ export interface components {
             readonly rows: number;
             readonly created_count: number;
             readonly updated_count: number;
-            readonly status: components["schemas"]["AreaBatchStatusEnum"];
+            readonly status: components["schemas"]["Status296Enum"];
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
             readonly rolled_back_at: string | null;
         };
-        /**
-         * @description * `APPLIED` - Applied
-         *     * `ROLLED_BACK` - Rolled back
-         * @enum {string}
-         */
-        AreaBatchStatusEnum: "APPLIED" | "ROLLED_BACK";
         AreaImport: {
             /** Format: uri */
             file: string;
@@ -5074,6 +5246,38 @@ export interface components {
             readonly before: unknown;
             readonly after: unknown;
             readonly user_agent: string;
+        };
+        Battery: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly type: components["schemas"]["TypeAa1Enum"];
+            /** Format: decimal */
+            readonly capacity_ah: string | null;
+            /** Format: decimal */
+            readonly voltage_v: string | null;
+            readonly brand: string;
+            readonly serial_no: string;
+            /** Format: date */
+            readonly purchase_date: string | null;
+            /** Format: decimal */
+            readonly weight_kg: string | null;
+            readonly count: number;
+            readonly remarks: string;
+        };
+        BatteryWrite: {
+            type?: components["schemas"]["TypeAa1Enum"];
+            /** Format: decimal */
+            capacity_ah?: string | null;
+            /** Format: decimal */
+            voltage_v?: string | null;
+            brand?: string;
+            serial_no?: string;
+            /** Format: date */
+            purchase_date?: string | null;
+            /** Format: decimal */
+            weight_kg?: string | null;
+            count?: number;
+            remarks?: string;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -5242,6 +5446,104 @@ export interface components {
             /** Format: date */
             readonly licence_valid_to: string | null;
             readonly operator_name: string;
+        };
+        Chassis: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly manufacturer: string;
+            readonly manufacturer_name_bn: string;
+            readonly manufacturer_name_en: string;
+            readonly manufacturer_code: string;
+            readonly chassis_no: string;
+            readonly motor_no: string;
+            readonly chassis_no_raw: string;
+            readonly motor_no_raw: string;
+            readonly model: string;
+            readonly manufacture_year: number | null;
+            readonly colour: string;
+            readonly seat_capacity: number;
+            readonly body_type: string;
+            readonly length_mm: number | null;
+            readonly width_mm: number | null;
+            readonly height_mm: number | null;
+            readonly status: components["schemas"]["ChassisStatusEnum"];
+            readonly blocked_reason: string;
+            /** Format: uuid */
+            readonly reserved_by_application_id: string | null;
+            /** Format: uuid */
+            readonly used_by_vehicle: string | null;
+            /** Format: uuid */
+            readonly import_batch: string | null;
+            readonly remarks: string;
+            readonly locked: boolean;
+            readonly battery: components["schemas"]["Battery"] | null;
+            readonly photos: components["schemas"]["ChassisPhoto"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ChassisBatch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly file_name: string;
+            readonly rows: number;
+            readonly created_count: number;
+            readonly status: components["schemas"]["Status296Enum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly rolled_back_at: string | null;
+        };
+        ChassisBlock: {
+            reason: string;
+        };
+        ChassisImport: {
+            /** Format: uri */
+            file: string;
+            /** @default true */
+            dry_run: boolean;
+            /** @default false */
+            create_missing: boolean;
+        };
+        ChassisPhoto: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly view: components["schemas"]["View7a6Enum"];
+            /** Format: uuid */
+            readonly file: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ChassisPhotoWrite: {
+            view: components["schemas"]["View7a6Enum"];
+            /** Format: uuid */
+            file: string;
+        };
+        /**
+         * @description * `AVAILABLE` - Available
+         *     * `RESERVED` - Reserved by an application
+         *     * `USED` - Used by a vehicle
+         *     * `BLOCKED` - Blocked
+         * @enum {string}
+         */
+        ChassisStatusEnum: "AVAILABLE" | "RESERVED" | "USED" | "BLOCKED";
+        ChassisWrite: {
+            /** Format: uuid */
+            manufacturer: string;
+            chassis_no: string;
+            motor_no: string;
+            model?: string;
+            manufacture_year?: number | null;
+            colour?: string;
+            seat_capacity?: number;
+            body_type?: string;
+            length_mm?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            remarks?: string;
+            battery?: components["schemas"]["BatteryWrite"] | null;
         };
         Checklist: {
             /** Format: uuid */
@@ -6082,8 +6384,12 @@ export interface components {
         Manufacturer: {
             /** Format: uuid */
             readonly id: string;
+            code?: string;
             name_bn: string;
             name_en: string;
+            phone?: string;
+            email?: string;
+            contact_person?: string;
             licence_no?: string;
             /** Format: date */
             licence_valid_to?: string | null;
@@ -6093,8 +6399,12 @@ export interface components {
             is_sample?: boolean;
         };
         ManufacturerWrite: {
+            code?: string;
             name_bn: string;
             name_en: string;
+            phone?: string;
+            email?: string;
+            contact_person?: string;
             licence_no?: string;
             /** Format: date */
             licence_valid_to?: string | null;
@@ -6394,6 +6704,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Certificate"][];
         };
+        PaginatedChassisList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Chassis"][];
+        };
         PaginatedDriverListList: {
             /** @example 123 */
             count: number;
@@ -6610,6 +6935,22 @@ export interface components {
             /** Format: date */
             valid_to?: string | null;
         };
+        PatchedChassisWrite: {
+            /** Format: uuid */
+            manufacturer?: string;
+            chassis_no?: string;
+            motor_no?: string;
+            model?: string;
+            manufacture_year?: number | null;
+            colour?: string;
+            seat_capacity?: number;
+            body_type?: string;
+            length_mm?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            remarks?: string;
+            battery?: components["schemas"]["BatteryWrite"] | null;
+        };
         /** @description PATCH: every field optional; identity fields are refused once locked. */
         PatchedContact: {
             name_bn?: string;
@@ -6669,8 +7010,12 @@ export interface components {
             reason?: string;
         };
         PatchedManufacturerWrite: {
+            code?: string;
             name_bn?: string;
             name_en?: string;
+            phone?: string;
+            email?: string;
+            contact_person?: string;
             licence_no?: string;
             /** Format: date */
             licence_valid_to?: string | null;
@@ -7026,7 +7371,7 @@ export interface components {
         Photo: {
             /** Format: uuid */
             readonly id: string;
-            readonly view: components["schemas"]["ViewEnum"];
+            readonly view: components["schemas"]["ViewF41Enum"];
             /** Format: uuid */
             readonly file: string;
             /** Format: date-time */
@@ -7034,7 +7379,7 @@ export interface components {
             readonly is_current: boolean;
         };
         PhotoWrite: {
-            view: components["schemas"]["ViewEnum"];
+            view: components["schemas"]["ViewF41Enum"];
             /** Format: uuid */
             file_id: string;
         };
@@ -7457,6 +7802,24 @@ export interface components {
             reason_bn: string;
             reason_en: string;
         };
+        ReplaceBattery: {
+            type?: components["schemas"]["TypeAa1Enum"];
+            /** Format: decimal */
+            capacity_ah?: string | null;
+            /** Format: decimal */
+            voltage_v?: string | null;
+            brand?: string;
+            serial_no?: string;
+            /** Format: date */
+            purchase_date?: string | null;
+            /** Format: decimal */
+            weight_kg?: string | null;
+            count?: number;
+            remarks?: string;
+            reason: string;
+            /** Format: date */
+            installed_on?: string;
+        };
         /** @description A TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL request from a registration. */
         Request: {
             type: components["schemas"]["RequestTypeEnum"];
@@ -7759,6 +8122,12 @@ export interface components {
          */
         StateEnum: "DRAFT" | "AWAITING_PAYMENT" | "SUBMITTED" | "IN_REVIEW" | "RETURNED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "WITHDRAWN";
         /**
+         * @description * `APPLIED` - Applied
+         *     * `ROLLED_BACK` - Rolled back
+         * @enum {string}
+         */
+        Status296Enum: "APPLIED" | "ROLLED_BACK";
+        /**
          * @description * `ACTIVE` - Active
          *     * `SUSPENDED` - Suspended
          * @enum {string}
@@ -7918,6 +8287,14 @@ export interface components {
          * @enum {string}
          */
         Type7d0Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
+        /**
+         * @description * `LEAD_ACID` - Lead-acid
+         *     * `LITHIUM_ION` - Lithium-ion
+         *     * `LIFEPO4` - LiFePO4
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        TypeAa1Enum: "LEAD_ACID" | "LITHIUM_ION" | "LIFEPO4" | "OTHER";
         UnlistedAdd: {
             /** Format: uuid */
             ward: string;
@@ -8008,6 +8385,17 @@ export interface components {
             designation_en?: string;
             /** Format: uuid */
             posting_office_id?: string | null;
+        };
+        VehicleBattery: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly battery: components["schemas"]["Battery"];
+            /** Format: date */
+            readonly installed_on: string;
+            /** Format: date */
+            readonly removed_on: string | null;
+            readonly reason: string;
+            readonly is_current: boolean;
         };
         VehicleCreate: {
             chassis_no: string;
@@ -8179,11 +8567,21 @@ export interface components {
          *     * `BACK` - Back
          *     * `LEFT` - Left
          *     * `RIGHT` - Right
+         *     * `CHASSIS_PLATE` - Chassis plate
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        View7a6Enum: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "CHASSIS_PLATE" | "OTHER";
+        /**
+         * @description * `FRONT` - Front
+         *     * `BACK` - Back
+         *     * `LEFT` - Left
+         *     * `RIGHT` - Right
          *     * `CHASSIS_NO` - Chassis number
          *     * `MOTOR_NO` - Motor number
          * @enum {string}
          */
-        ViewEnum: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "CHASSIS_NO" | "MOTOR_NO";
+        ViewF41Enum: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "CHASSIS_NO" | "MOTOR_NO";
         Ward: {
             /** Format: uuid */
             readonly id: string;
@@ -10358,6 +10756,330 @@ export interface operations {
             };
         };
     };
+    fleet_chassis_list: {
+        parameters: {
+            query?: {
+                manufacturer?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description chassis, motor, model, maker */
+                q?: string;
+                /** @description A search term. */
+                search?: string;
+                status?: string;
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedChassisList"];
+                };
+            };
+        };
+    };
+    fleet_chassis_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisWrite"];
+                "multipart/form-data": components["schemas"]["ChassisWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisWrite"];
+                "multipart/form-data": components["schemas"]["ChassisWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleet_chassis_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChassisWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChassisWrite"];
+                "multipart/form-data": components["schemas"]["PatchedChassisWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_block_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisBlock"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisBlock"];
+                "multipart/form-data": components["schemas"]["ChassisBlock"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_photos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisPhotoWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisPhotoWrite"];
+                "multipart/form-data": components["schemas"]["ChassisPhotoWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_unblock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_batches_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChassisBatch"][];
+                };
+            };
+        };
+    };
+    fleet_chassis_batches_rollback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChassisBatch"];
+                };
+            };
+        };
+    };
+    fleet_chassis_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ChassisImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_chassis_template_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
     fleet_manufacturers_list: {
         parameters: {
             query?: {
@@ -10901,6 +11623,33 @@ export interface operations {
             };
         };
     };
+    fleet_vehicles_batteries_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleBattery"][];
+                };
+            };
+        };
+    };
     fleet_vehicles_end_assignment_create: {
         parameters: {
             query?: never;
@@ -11001,6 +11750,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleProfile"];
+                };
+            };
+        };
+    };
+    fleet_vehicles_replace_battery_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this vehicle. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceBattery"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReplaceBattery"];
+                "multipart/form-data": components["schemas"]["ReplaceBattery"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleBattery"];
                 };
             };
         };

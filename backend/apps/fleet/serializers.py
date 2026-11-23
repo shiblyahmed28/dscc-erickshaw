@@ -23,8 +23,12 @@ class ManufacturerSerializer(s.ModelSerializer[Manufacturer]):
         model = Manufacturer
         fields = [
             "id",
+            "code",
             "name_bn",
             "name_en",
+            "phone",
+            "email",
+            "contact_person",
             "licence_no",
             "licence_valid_to",
             "address",
@@ -36,8 +40,12 @@ class ManufacturerSerializer(s.ModelSerializer[Manufacturer]):
 
 
 class ManufacturerWriteSerializer(s.Serializer[None]):
+    code = s.CharField(max_length=30, required=False, allow_blank=True)
     name_bn = s.CharField(max_length=150)
     name_en = s.CharField(max_length=150)
+    phone = s.CharField(max_length=30, required=False, allow_blank=True)
+    email = s.EmailField(required=False, allow_blank=True)
+    contact_person = s.CharField(max_length=150, required=False, allow_blank=True)
     licence_no = s.CharField(max_length=60, required=False, allow_blank=True)
     licence_valid_to = s.DateField(required=False, allow_null=True)
     address = s.CharField(required=False, allow_blank=True)

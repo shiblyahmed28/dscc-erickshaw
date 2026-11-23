@@ -217,5 +217,14 @@
     "gazette_ref": "DSCC decision (optional EC check)",
     "effective_from": "2026-10-29",
     "effective_to": null
+  },
+  {
+    "code": "SEAT_CAPACITY_DEFAULT",
+    "value": 3,
+    "description_bn": "চেসিস তথ্যে যাত্রী আসনের ডিফল্ট সংখ্যা",
+    "description_en": "Default passenger seats on a chassis record",
+    "gazette_ref": "DSCC decision (Revision R, R-D25c)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
   }
 ]

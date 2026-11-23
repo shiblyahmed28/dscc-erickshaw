@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R3.1 — Manufacturer & chassis master (next); run `/phase-done R2` first. R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R3.2 — Chassis selection in applications (next); run `/phase-done R2` first if not done yet. R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -222,8 +222,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** approve an application by looking at its documents inline (desktop + phone); police from another zone opens owner and vehicle profile photos.
 - Prompt: `docs/prompts/R2.3-documents-photos-viewer.md` · depends on R2.2
 
-### [ ] R3.1 Manufacturer & chassis master
-- [ ] Manufacturer fields update, `fleet_chassis_master`, `fleet_battery` (history), photos, statuses, settings pages, Excel import/rollback, permissions, search API
+### [x] R3.1 Manufacturer & chassis master
+- [x] Manufacturer fields (code, phone, email, contact person; licence optional and hidden), `fleet_chassis_master`, `fleet_battery`, `fleet_vehicle_battery` (history), `fleet_chassis_photo`, statuses with edit locks, permissions `chassis.view/manage/import`, rule `SEAT_CAPACITY_DEFAULT`
+- [x] API: CRUD, search/filters, block/unblock, photos, template, import (dry run/apply), batch rollback, vehicle battery history + replace battery
+- [x] UI: Settings → Chassis information (list, detail with battery and photos, add/edit, block, import dialog), sidebar entry for `chassis.view`, manufacturers form without licence, battery history + "Replace battery" on the vehicle profile
+- **Gaps:** e2e not written/run (Playwright image offline); the vehicle profile does not show the manufacturer's chassis photos yet (the chassis-to-vehicle link is made by R3.2 through `mark_chassis_used`); `chassis.decide_manual` and the application-side selection are R3.2; a chassis may have 1-12 seats but `fleet_vehicle.passenger_capacity` still allows only 2 or 4 (R3.2 must reconcile); no Django-admin registration for the new tables; Bangla wording needs native review.
+- **Bugs:** found and fixed while testing: seat capacity 0 fell back to the default (`or` instead of a None check); none open.
+- **Manual tests (pending, human):** `docker compose exec backend python manage.py make_chassis_sample --out /tmp/chassis_sample.xlsx` (two manufacturers, 100 rows each), import it in Settings → Chassis information (dry run, apply, roll back, apply again); block one chassis with a reason and unblock it; open a vehicle profile → Battery → Replace battery and check the history; sign in as a reviewer and as police: the list opens, no add/edit buttons.
 - Prompt: `docs/prompts/R3.1-manufacturer-chassis-master.md` · depends on R2.3
 
 ### [ ] R3.2 Chassis selection in applications
@@ -362,6 +367,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ---
 
 ## Follow-ups (found during work, not yet scheduled)
+
+- **R3.2:** reconcile `ChassisMaster.seat_capacity` (1-12, default 3) with `fleet_vehicle.passenger_capacity` (CHECK 2 or 4) and `fleet_approvedmodel.passenger_capacity` (2 or 4) before copying a chassis into a vehicle; call `chassis_services.reserve_chassis / release_chassis / mark_chassis_used` from the application flow (`mark_chassis_used` already fits the initial battery on the vehicle); show the manufacturer's chassis photos on the vehicle profile via the existing documents provider.
+- **R3.1:** register `ChassisMaster`, `Battery` and `ChassisImportBatch` in the Django admin (read-only) if the team wants it.
 
 - ~~P1.1 BaseModel for `iam.User`, extensions migration~~ done/decided in P1.1 (see above).
 - **P7.1:** GDAL 3.6.2 in `python:3.14-slim-bookworm` triggers `gis.W001` (silenced in `base.py`); move to a newer base image or accept. Run `check --deploy` and gunicorn/`prod.txt` image (not exercised in P0.2).

@@ -69,6 +69,8 @@ const ParkingAreaFormPage = lazy(() =>
   })),
 )
 const FleetMastersPage = lazy(() => import('@/features/settings/pages/FleetMastersPage'))
+const ChassisListPage = lazy(() => import('@/features/chassis/pages/ChassisListPage'))
+const ChassisDetailPage = lazy(() => import('@/features/chassis/pages/ChassisDetailPage'))
 const ApplicationsPage = lazy(() => import('@/features/applications/pages/ApplicationsPage'))
 const WizardPage = lazy(() => import('@/features/applications/pages/WizardPage'))
 const ApplicationDetailPage = lazy(
@@ -222,6 +224,8 @@ export const routes: RouteObject[] = [
         'fleet:place.editTitle',
       ),
       guarded('settings/fleet', ['page.settings'], <FleetMastersPage />, 'fleet:masters.title'),
+      guarded('settings/chassis', 'chassis.view', <ChassisListPage />, 'fleet:chassis.title'),
+      guarded('settings/chassis/:id', 'chassis.view', <ChassisDetailPage />, 'fleet:chassis.title'),
       guarded('applications', 'page.applications', <ApplicationsPage />, 'nav:item.applications'),
       // drafts before :id so "drafts" is never read as an application id
       guarded(
