@@ -5,17 +5,22 @@ SAMPLE data (``boundary_source``) until DSCC provides the official shapes.
 """
 
 from django.contrib.gis.db import models as gis
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
-from apps.core.models import MasterModel
+from apps.core.models import BaseModel, MasterModel
 
 from .enums import (
+    AreaSource,
     BoundarySource,
     GarageStatus,
+    ImportBatchStatus,
     RestrictedReason,
     RouteStatus,
     SlowAreaKind,
+    UnlistedStatus,
     WardAssignmentSource,
 )
 
@@ -218,3 +223,85 @@ class ChargingPoint(_Place):
 
 class ParkingArea(_Place):
     pass
+
+
+class AreaImportBatch(BaseModel):
+    """One applied Excel/CSV import; a batch can be rolled back as a whole (R1.2)."""
+
+    file_name = models.CharField(max_length=200)
+    rows = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    updated_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(
+        max_length=12, choices=ImportBatchStatus.choices, default=ImportBatchStatus.APPLIED
+    )
+    rolled_back_at = models.DateTimeField(null=True, blank=True)
+    # what the batch changed, to restore on rollback: {"created": [ids], "updated": {id: before}}
+    changes = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class Area(MasterModel):
+    """A mahalla / locality inside a ward (R1.2). Its colour zone is the ward's default unless
+    ``op_zone_override`` is set (zone lines follow roads, not wards, R-D3)."""
+
+    ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="areas")
+    name_en = models.CharField(max_length=150, blank=True)
+    name_bn = models.CharField(max_length=150, blank=True)  # '' until someone fills it in
+    aliases = ArrayField(models.CharField(max_length=150), default=list, blank=True)
+    op_zone_override = models.ForeignKey(
+        OpZone, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    location = gis.PointField(srid=SRID, null=True, blank=True)  # label position on the map
+    source = models.CharField(max_length=15, choices=AreaSource.choices, default=AreaSource.MANUAL)
+    import_batch = models.ForeignKey(
+        AreaImportBatch, null=True, blank=True, on_delete=models.PROTECT, related_name="areas"
+    )
+    search_text = models.TextField(blank=True, editable=False)  # normalised names + aliases
+
+    class Meta:
+        ordering = ["ward__number", "name_en", "name_bn"]
+        constraints = [
+            models.UniqueConstraint(
+                "ward",
+                Lower("name_en"),
+                condition=~Q(name_en=""),
+                name="geo_area_ward_name_en_uniq",
+            ),
+            models.UniqueConstraint(
+                "ward",
+                "name_bn",
+                condition=Q(name_en="") & ~Q(name_bn=""),
+                name="geo_area_ward_name_bn_only_uniq",
+            ),
+            models.CheckConstraint(
+                condition=~Q(name_en="") | ~Q(name_bn=""), name="geo_area_has_a_name"
+            ),
+        ]
+        indexes = [models.Index(fields=["ward", "is_active"], name="geo_area_ward_active")]
+
+    def __str__(self) -> str:
+        return self.name_en or self.name_bn
+
+
+class UnlistedArea(BaseModel):
+    """An area text an applicant typed under "Other" (filled from R1.3 address forms); an officer
+    adds it to the ward list or dismisses it."""
+
+    ward = models.ForeignKey(
+        Ward, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    text = models.CharField(max_length=150)
+    source_ref = models.CharField(max_length=80, blank=True)  # e.g. the application number
+    status = models.CharField(
+        max_length=10, choices=UnlistedStatus.choices, default=UnlistedStatus.PENDING
+    )
+    area = models.ForeignKey(
+        Area, null=True, blank=True, on_delete=models.PROTECT, related_name="unlisted_reports"
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["status", "-created_at"]

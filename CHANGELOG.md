@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [R1.2] — 2026-11-24 — Areas (মহল্লা/এলাকা) master
+### Added
+- `geo_area` (names en/bn, aliases, colour-zone override, source, import batch), `geo_areaimportbatch`, `geo_unlistedarea`; services in `area_services.py` (single save, per-ward text box with preview diff and apply, Excel/CSV import with dry run and rollback by batch, unlisted-area queue, search ranking with Bangla-digit/space-insensitive matching); the effective colour zone is derived (override, else ward default).
+- API: `/geo/areas/` (search/list/create/patch), `/geo/wards/{id}/areas/text/` and `…/bulk-text/`, `/geo/areas/template/`, `/geo/areas/import/`, `/geo/areas/batches/` (+ rollback), `/geo/areas/unlisted/` (+ add, dismiss). Permissions `geo.area_manage`, `geo.area_add_unlisted` (catalogue now 83).
+- `extract_areas_from_map` (`apps/geo/map_labels.py`): reads the map's reversed, char-by-char text, merges, filters roads/rivers/wards/legend, scores confidence, assigns wards by the R1.1 georeference; produced `docs/geo/derived/areas_draft.xlsx` (651 rows, 632 with a ward, all 75 wards covered). Never imports automatically.
+- Settings → Geography: **Areas** tab (search, ward filter, zone override select, ward text-box editor with diff, import dialog with template, dry run, batches and rollback) and **Unlisted areas** tab, bn/en.
+### Changed
+- Runtime dependency `openpyxl 3.1.5` (+ `et-xmlfile 2.0.0`), ADR-R-014; `mypy` ignores its missing stubs. `test_permission_catalogue` expects 83 codes.
+### Database (migrations: geo/0004_areas)
+- Three tables, two unique constraints (ward + lower English name; ward + Bangla name for Bangla-only rows), a "has a name" check. Reverse tested.
+### Docs
+- API.md, DATABASE.md, RBAC.md, DECISIONS.md (ADR-R-014), `docs/geo/README.md`.
+- **Gaps:** the draft Excel is raw (fragments and landmarks remain; no Bangla names); unlisted areas receive data only after R1.3; an area is scoped by its ward's zone; Bangla UI wording needs native review.
+- **Bugs:** none open; fixed: name normalisation stripped Bangla vowel signs.
+- **Manual tests (pending, human):** correct ~20 rows of `areas_draft.xlsx`, add Bangla names for one ward and import (dry run first); type areas for one ward and check the diff; override one area's zone; roll an import back.
+
 ## [R1.1] — 2026-11-23 — Colour zones, administrative zones, 75 wards, boundaries
 ### Added
 - DSCC's real geography from the Nov 2026 zone map: 4 colour zones (Purple/Green/Blue/Orange, codes Z1–Z4, `zone_number` 1–4, plate letters ক/খ/গ/ঘ), 10 administrative zones (Zone 01–10) and 75 wards with their administrative zone and default colour zone (`assignment_source = MAP_JUDGEMENT`). Fixture `dscc_geography.json`; `seed_geo` upgrades old SAMPLE rows in place (ids kept) and never overwrites edited rows.

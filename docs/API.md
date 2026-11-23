@@ -304,7 +304,15 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | Path | Method | Notes | Built in |
 | --- | --- | --- | --- |
 | `/geo/admin-zones/`, `/geo/op-zones/`, `/geo/wards/` | GET | the 4 colour zones, 10 admin zones, 75 wards with geometry (`?include=geometry`) | R1.1 |
-| `/geo/areas/` | GET POST PATCH | per-ward areas, `ward`, `op_zone`, `q`; `POST /geo/areas/import/` (Excel preview then commit); `GET /geo/areas/export/` | R1.2 |
+| `/geo/areas/` | GET POST | `GET ?q=&ward=&zone=&include_inactive=&limit=` (needs `page.map`/`page.settings`): with `q` the best 20 matches over English, Bangla and aliases (case, spaces, punctuation and Bangla digits ignored; ranking exact → prefix → contains), without it the filtered list (≤ 1000). Rows carry `effective_op_zone` / `effective_op_zone_code` (the area's override, else its ward's default) and `zone_is_override`. `POST` (`geo.area_manage`): `{ward_id, name_en, name_bn, aliases, op_zone_override_id}`; 409 `AREA_EXISTS`, 422 `AREA_NAME_REQUIRED`, `ZONE_NOT_FOUND` | R1.2 |
+| `/geo/areas/{id}/` | GET PATCH | names, aliases, `op_zone_override_id` (null or the ward's own zone clears it), `is_active` (areas are never deleted); a ward cannot change | R1.2 |
+| `/geo/wards/{id}/areas/text/` | GET | `{text}`: the ward's active areas, one per line `English | বাংলা` | R1.2 |
+| `/geo/wards/{id}/areas/bulk-text/` | POST | `{text, apply=false}`: preview (default) or apply; returns `{applied, added[], renamed[], reactivated[], deactivated[], unchanged, duplicate_lines[], invalid_lines[]}` | R1.2 |
+| `/geo/areas/template/` | GET | the Excel import template (`ward_no, name_en, name_bn, colour_zone, aliases` + instructions sheet) | R1.2 |
+| `/geo/areas/import/` | POST multipart | `file` (.xlsx/.csv ≤ 5 MB), `dry_run=true`: report `{rows, create, update, errors[{row, problems[]}], batch_id}`; `dry_run=false` applies one batch (any error: 422 `AREA_IMPORT_ERRORS`, nothing applied); needs the permission for all of DSCC; 422 `AREA_FILE_INVALID` | R1.2 |
+| `/geo/areas/batches/`, `/geo/areas/batches/{id}/rollback/` | GET, POST | recent import batches; rollback deactivates what the batch created and restores what it changed (409 `AREA_BATCH_DONE`) | R1.2 |
+| `/geo/areas/unlisted/` | GET | the "Other" queue, filter `status` (`PENDING`/`ADDED`/`DISMISSED`), `ward`; needs `geo.area_add_unlisted` or `geo.area_manage` | R1.2 |
+| `/geo/areas/unlisted/{id}/add/`, `/dismiss/` | POST | `{ward, name_en, name_bn}` creates an area (source `OFFICER_ADDED`) and links the request (an existing name is reused); 409 `UNLISTED_RESOLVED`. Requests arrive from R1.3 address forms through `area_services.report_unlisted` | R1.2 |
 | `/public/areas/?ward=` | GET | area names for address dropdowns (no personal data) | R1.3 |
 | `/iam/me/profile/` | GET PATCH | own basic fields only | R2.1 |
 | `/iam/users/{id}/profile/` | GET PATCH | admin edits the rest; signatory settings under `/core/settings/signatory/` | R2.1 |

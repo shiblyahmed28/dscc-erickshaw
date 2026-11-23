@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R1.2 — Areas master (next). R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R1.3 — Addresses and map (next). R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -185,9 +185,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** open `docs/geo/derived/preview.html` vs the PDF; confirm wards 7, 63, 73 and the grey area near 63; change Purple and back in Settings → Geography; list any wrong ward shape here.
 - Prompt: `docs/prompts/R1.1-zones-wards-boundaries.md` · depends on R0.1
 
-### [ ] R1.2 Areas master
-- [ ] `geo_area` model, per-ward text-box editor, list/search, override zone
-- [ ] Excel/CSV import + template, map-label extraction to a draft Excel, "Other" area and add-to-list, area API
+### [x] R1.2 Areas master
+- [x] `geo_area` model, per-ward text-box editor (diff before apply), list/search, override zone
+- [x] Excel/CSV import + template (dry run, apply, batch rollback), map-label extraction to `docs/geo/derived/areas_draft.xlsx`, unlisted-area queue (add to ward list / dismiss), area API
+- **Gaps:** the draft Excel is raw (651 rows; fragments and landmarks included, 481 rows with confidence ≥ 0.5) and has no Bangla names: the human corrects it; unlisted areas get no data until R1.3 address forms call `report_unlisted`; an area's zone scope uses its ward's zone (a scoped officer cannot see an area whose override points to another zone from that other zone); permission names `geo.area_manage` / `geo.area_add_unlisted` are final but only admin/approver/reviewer hold them; Bangla UI wording needs native review.
+- **Bugs:** none open. Found and fixed: `normalise()` first stripped Bangla vowel signs/virama (matched bare consonants), caught by the search test.
+- **Manual tests (pending, human):** open `areas_draft.xlsx`, correct about 20 rows, add Bangla names for one ward, import it (dry run first); type areas for one ward in the text box and check the diff screen; override one area's colour zone; roll one import back.
 - Prompt: `docs/prompts/R1.2-areas-master.md` · depends on R1.1
 
 ### [ ] R1.3 Addresses and map

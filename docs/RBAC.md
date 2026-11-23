@@ -37,7 +37,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.action_suspend`, `case.action_fine`, `appeal.decide` |
 | Reports | `page.reports`, `report.operations`, `report.revenue`, `report.export`, `report.schedule` |
 | Notifications | `notification.templates_manage`, `notification.log_view` |
-| Admin | `page.users`, `user.manage`, `user.reset_password`, `page.roles`, `role.manage`, `page.settings`, `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`, `settings.policies_manage`, `page.audit`, `audit.view` |
+| Admin | `page.users`, `user.manage`, `user.reset_password`, `page.roles`, `role.manage`, `page.settings`, `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`, `geo.area_manage` (R1.2), `geo.area_add_unlisted` (R1.2), `settings.policies_manage`, `page.audit`, `audit.view` |
 | Assistant (P8) | `assistant.use` |
 | Files (P1.2) | `file.upload` |
 | Fleet masters & vehicles (P2.2) | `vehicle.manage`, `settings.fleet_masters_manage` |
@@ -138,3 +138,5 @@ New role **`police`** (rank below `inspector`): scope ALL zones; PAGE `page.owne
 New permission codes (names are proposals, final in the sub-phase): `staff.edit_own_profile`, `staff.manage_profiles`, `settings.signatory_manage` `[R2.1]`; `qr.view_profile`, `document.view_inline` `[R2.2/R2.3]`; `chassis.view`, `chassis.manage`, `chassis.import`, `chassis.decide_manual` `[R3.1/R3.2]`; `nid.verify_check` `[R3.3]`; `settings.vat_manage`, `settings.number_format_manage`, `report.vat`, `finance.mushak_view` `[R4.1/R4.2/R5.1]`; `registration.print_plate` and `registration.print_card` (already catalogued: plate print; card print is new) `[R5.2/R5.3]`; `application.create_owner_change`, `application.process_owner_change` `[R6.1]`; `settings.areas_manage` `[R1.2]`.
 
 Staff profile rule (R-D29): staff edit only basic changeable fields of their own profile; `admin` edits the rest. The same officer may claim, update and approve an owner-information change (R-D38), so that policy has one step with no separation-of-duties check.
+
+**As built (R1.2):** `geo.area_manage` (admin, super_admin) edits areas, the per-ward text box, imports and overrides an area's colour zone; `geo.area_add_unlisted` (admin, approver, reviewer, super_admin) works the "Unlisted areas" queue. Both are zone/ward-scoped like the other geography permissions; import and batch rollback need the permission for all of DSCC. The catalogue now has 83 codes.

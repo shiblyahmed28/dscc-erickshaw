@@ -148,6 +148,33 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই অঞ্চলের কোড নিবন্ধনে ব্যবহৃত হচ্ছে, তাই বদলানো যাবে না।",
         "The area code is used by registrations and cannot be changed.",
     ),
+    "AREA_NOT_FOUND": ("এলাকাটি পাওয়া যায়নি।", "The area was not found."),
+    "AREA_EXISTS": (
+        "এই ওয়ার্ডে একই নামের এলাকা আছে।",
+        "This ward already has an area with that name.",
+    ),
+    "AREA_NAME_REQUIRED": (
+        "এলাকার ইংরেজি বা বাংলা নাম দিতে হবে।",
+        "Give the area an English or a Bangla name.",
+    ),
+    "AREA_FILE_INVALID": (
+        "ফাইলটি পড়া যায়নি; Excel (.xlsx) বা CSV ব্যবহার করুন।",
+        "The file could not be read; use Excel (.xlsx) or CSV.",
+    ),
+    "AREA_IMPORT_ERRORS": (
+        "ফাইলে ভুল আছে; ঠিক করে আবার চেষ্টা করুন।",
+        "The file has errors; fix them and try again.",
+    ),
+    "AREA_BATCH_NOT_FOUND": ("ব্যাচটি পাওয়া যায়নি।", "The import batch was not found."),
+    "AREA_BATCH_DONE": (
+        "এই ব্যাচ আগেই ফেরত নেওয়া হয়েছে।",
+        "This batch has already been rolled back.",
+    ),
+    "UNLISTED_NOT_FOUND": ("অনুরোধটি পাওয়া যায়নি।", "The unlisted-area request was not found."),
+    "UNLISTED_RESOLVED": (
+        "এই অনুরোধ আগেই নিষ্পত্তি হয়েছে।",
+        "This request has already been handled.",
+    ),
     "ZONE_NOT_FOUND": ("অঞ্চলটি পাওয়া যায়নি।", "The operating zone was not found."),
     "WARD_UNKNOWN": ("এক বা একাধিক ওয়ার্ড পাওয়া যায়নি।", "One or more wards were not found."),
     "GEOMETRY_TYPE": (

@@ -21,3 +21,5 @@ python-json-logger==4.2.0
 whitenoise==6.12.0
 weasyprint==70.0  # PDF rendering (core/pdf.py: driver card now; plates, Blue Book, certificates later)
 segno==1.6.6  # QR images for plates, Blue Book, certificates (pure Python, no native libs; P3.4)
+openpyxl==3.1.5  # Excel read/write: area import template and the areas draft (R1.2); reports/imports later
+et-xmlfile==2.0.0  # openpyxl dependency, pinned like the rest

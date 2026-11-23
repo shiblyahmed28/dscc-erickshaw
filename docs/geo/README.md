@@ -7,6 +7,7 @@ What is here and how the ward geography was made (Revision R, R1.1).
 | `source/DSCC_E-Rickshaw_Zone_Map_2026.pdf` | The DSCC E-Rickshaw Zone Map (Urban Planning Dept, Nov 2026), 36×23 in, vector PDF. **The source of truth** for colour zones, the 10 administrative zones, the 75 wards and the ward → administrative-zone list. |
 | `source/bdg_admin_boundaries.geojson/` | **Not committed** (git-ignored, 130 MB). It is the national OCHA/COD-AB boundary set (admin0–3). Its finest level is the city corporation, so it has **no wards**; it is used only to validate the outer outline (below). |
 | `derived/wards_traced.geojson` | Symlink (Linux/macOS; on Windows or in a zip copy the target file) to `backend/apps/geo/fixtures/wards.dscc_map_traced.geojson`: the 75 traced ward polygons (EPSG:4326, simplified to ~4 m). `seed_geo` loads it. |
+| `derived/areas_draft.xlsx` | **Draft** area (mahalla) names extracted from the map text (R1.2): `ward_no, name_en, confidence, lat, lon`. Never imported automatically: correct it, add Bangla names, then import it in Settings → Geography → Areas. |
 | `derived/preview.html` | Wards over OpenStreetMap tiles for the manual check (`make`-free: `docker compose exec backend python manage.py export_geo_preview`, then copy out, see below). |
 
 ## Why the wards are traced from the PDF
@@ -57,3 +58,14 @@ PyMuPDF, numpy and scipy are **dev-only** dependencies (`backend/requirements/de
 1. Put the official file in `docs/geo/source/` (GeoJSON, EPSG:4326, one feature per ward with the ward number in a property).
 2. `manage.py import_ward_boundaries --source <file> --number-field <field> --boundary-source OFFICIAL --dry-run`, then without `--dry-run`. Ward ids, names (unless a name field is given) and colour-zone assignments are kept; colour-zone and administrative-zone boundaries are recomputed.
 3. Review `preview.html`.
+
+## Area labels from the map (R1.2)
+
+`manage.py extract_areas_from_map --pdf <map.pdf> --out areas_draft.xlsx` (`apps/geo/map_labels.py`):
+
+1. The map stores its text character by character, often as text on a path and **in reverse order**. A label is a run of consecutive characters that stay close together; the run is reversed when its characters move against the text direction.
+2. Stacked lines of one label are merged by proximity and font size.
+3. Labels that are obviously not areas are dropped: roads (Road, Lane, Sarani, Avenue…), rivers/canals, Upazila/District/DNCC, ward and zone labels, graticule and legend text, single letters and numbers.
+4. Each label gets a `confidence` (landmarks such as hospitals, colleges, blocks, labels cut off mid-word and slanted road-like labels score lower), is placed with the R1.1 georeference and assigned to a ward by point-in-polygon (empty `ward_no` = outside every ward).
+
+Result on the DSCC map: 696 candidate labels → 651 rows, 632 inside a ward (all 75 wards have rows), 481 with confidence ≥ 0.5. Expect fragments and some landmarks: that is what the human review is for.

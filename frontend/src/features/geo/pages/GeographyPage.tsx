@@ -9,7 +9,9 @@ import { boundsOf, EMPTY_COLLECTION } from '@/shared/map/geo'
 import { ZoneLayer } from '@/shared/map/ZoneLayer'
 import { useZones, useZonesGeoJson } from '../api/geoApi'
 import { AdminZonesSection } from '../components/AdminZonesSection'
+import { AreasSection } from '../components/AreasSection'
 import { LayerSection } from '../components/LayerSection'
+import { UnlistedAreasSection } from '../components/UnlistedAreasSection'
 import { WardsSection } from '../components/WardsSection'
 import { ZoneCard } from '../components/ZoneCard'
 
@@ -58,6 +60,8 @@ export default function GeographyPage() {
           <TabsTrigger value="roads">{t('tabs.roads')}</TabsTrigger>
           <TabsTrigger value="slow">{t('tabs.slow')}</TabsTrigger>
           <TabsTrigger value="admin">{t('tabs.admin')}</TabsTrigger>
+          <TabsTrigger value="areas">{t('tabs.areas')}</TabsTrigger>
+          <TabsTrigger value="unlisted">{t('tabs.unlisted')}</TabsTrigger>
         </TabsList>
         <TabsContent value="zones" className="pt-3">
           <ZonesTab />
@@ -73,6 +77,12 @@ export default function GeographyPage() {
         </TabsContent>
         <TabsContent value="admin" className="pt-3">
           <AdminZonesSection />
+        </TabsContent>
+        <TabsContent value="areas" className="pt-3">
+          <AreasSection />
+        </TabsContent>
+        <TabsContent value="unlisted" className="pt-3">
+          <UnlistedAreasSection />
         </TabsContent>
       </Tabs>
     </div>

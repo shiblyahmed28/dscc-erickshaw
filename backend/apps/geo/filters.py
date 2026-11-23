@@ -1,6 +1,6 @@
 import django_filters as df
 
-from .models import Route, Ward
+from .models import Route, UnlistedArea, Ward
 
 
 class WardFilter(df.FilterSet):
@@ -18,3 +18,11 @@ class RouteFilter(df.FilterSet):
     class Meta:
         model = Route
         fields = ["zone", "status", "is_active"]
+
+
+class UnlistedAreaFilter(df.FilterSet):
+    ward = df.UUIDFilter(field_name="ward_id")
+
+    class Meta:
+        model = UnlistedArea
+        fields = ["ward", "status"]

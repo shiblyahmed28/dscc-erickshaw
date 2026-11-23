@@ -6,6 +6,8 @@ from .enums import GarageStatus, RestrictedReason, RouteStatus, SlowAreaKind
 from .geometry import as_geojson
 from .models import (
     AdminZone,
+    Area,
+    AreaImportBatch,
     ChargingPoint,
     Garage,
     OpZone,
@@ -13,6 +15,7 @@ from .models import (
     RestrictedRoad,
     Route,
     SlowArea,
+    UnlistedArea,
     Ward,
 )
 
@@ -337,3 +340,91 @@ class PlaceWriteSerializer(_PlaceWrite):
 class PlaceStatusSerializer(s.Serializer[None]):
     status = s.ChoiceField(choices=GarageStatus.choices)
     reason = s.CharField(max_length=300, required=False, allow_blank=True)
+
+
+class AreaSerializer(s.ModelSerializer[Area]):
+    ward_number = s.IntegerField(source="ward.number", read_only=True)
+    effective_op_zone = s.UUIDField(source="effective_op_zone_id", read_only=True)
+    effective_op_zone_code = s.CharField(read_only=True)
+    zone_is_override = s.SerializerMethodField()
+
+    class Meta:
+        model = Area
+        fields = [
+            "id",
+            "ward",
+            "ward_number",
+            "name_en",
+            "name_bn",
+            "aliases",
+            "op_zone_override",
+            "effective_op_zone",
+            "effective_op_zone_code",
+            "zone_is_override",
+            "source",
+            "is_active",
+        ]
+        read_only_fields = fields
+
+    def get_zone_is_override(self, obj: Area) -> bool:
+        return obj.op_zone_override_id is not None
+
+
+class AreaWriteSerializer(s.Serializer[Area]):
+    ward_id = s.UUIDField(required=False)
+    name_en = s.CharField(max_length=150, required=False, allow_blank=True)
+    name_bn = s.CharField(max_length=150, required=False, allow_blank=True)
+    aliases = s.ListField(child=s.CharField(max_length=150), required=False, max_length=30)
+    op_zone_override_id = s.UUIDField(required=False, allow_null=True)
+    is_active = s.BooleanField(required=False)
+
+
+class AreaTextSerializer(s.Serializer[Area]):
+    text = s.CharField(allow_blank=True, max_length=60000)
+    apply = s.BooleanField(default=False)
+
+
+class AreaImportSerializer(s.Serializer[Area]):
+    file = s.FileField()
+    dry_run = s.BooleanField(default=True)
+
+
+class AreaBatchSerializer(s.ModelSerializer[AreaImportBatch]):
+    class Meta:
+        model = AreaImportBatch
+        fields = [
+            "id",
+            "file_name",
+            "rows",
+            "created_count",
+            "updated_count",
+            "status",
+            "created_at",
+            "rolled_back_at",
+        ]
+        read_only_fields = fields
+
+
+class UnlistedAreaSerializer(s.ModelSerializer[UnlistedArea]):
+    ward_number = s.IntegerField(source="ward.number", read_only=True, default=None)
+
+    class Meta:
+        model = UnlistedArea
+        fields = [
+            "id",
+            "ward",
+            "ward_number",
+            "text",
+            "source_ref",
+            "status",
+            "area",
+            "created_at",
+            "resolved_at",
+        ]
+        read_only_fields = fields
+
+
+class UnlistedAddSerializer(s.Serializer[UnlistedArea]):
+    ward = s.UUIDField()
+    name_en = s.CharField(max_length=150, allow_blank=True, required=False, default="")
+    name_bn = s.CharField(max_length=150, allow_blank=True, required=False, default="")

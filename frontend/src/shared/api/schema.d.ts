@@ -1643,6 +1643,186 @@ export interface paths {
         patch: operations["geo_admin_zones_partial_update"];
         trace?: never;
     };
+    "/api/v1/geo/areas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description With ``q`` the best 20 matches; without it the filtered list (up to 1000). */
+        get: operations["geo_areas_list"];
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_areas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_areas_retrieve"];
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        put: operations["geo_areas_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["geo_areas_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/areas/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_areas_batches_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/batches/{batch_id}/rollback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["geo_areas_batches_rollback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Dry run (default) or apply an Excel/CSV file; DSCC-wide, so it needs the permission
+         *     for all of DSCC.
+         */
+        post: operations["geo_areas_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/template/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["geo_areas_template_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/unlisted/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The "Unlisted areas" queue: texts typed under Other, waiting for an officer. */
+        get: operations["geo_areas_unlisted_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/unlisted/{id}/add/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The "Unlisted areas" queue: texts typed under Other, waiting for an officer. */
+        post: operations["geo_areas_unlisted_add_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/unlisted/{id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The "Unlisted areas" queue: texts typed under Other, waiting for an officer. */
+        post: operations["geo_areas_unlisted_dismiss_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geo/charging-points/": {
         parameters: {
             query?: never;
@@ -2209,6 +2389,43 @@ export interface paths {
          *     needs (``permission_map``). Put it before the DRF base class.
          */
         patch: operations["geo_wards_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/geo/wards/{id}/areas/bulk-text/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Preview (``apply=false``, the default) or apply the text box: shows what would be
+         *     added, renamed, re-activated and deactivated.
+         */
+        post: operations["geo_wards_areas_bulk_text_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/wards/{id}/areas/text/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ward's active areas as the text box content (one per line). */
+        get: operations["geo_wards_areas_text_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/geo/wards/assign/": {
@@ -4465,6 +4682,72 @@ export interface components {
          * @enum {string}
          */
         ApprovedModelStatusEnum: "APPROVED" | "WITHDRAWN";
+        Area: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly ward: string;
+            readonly ward_number: number;
+            readonly name_en: string;
+            readonly name_bn: string;
+            readonly aliases: string[];
+            /** Format: uuid */
+            readonly op_zone_override: string | null;
+            /** Format: uuid */
+            readonly effective_op_zone: string;
+            readonly effective_op_zone_code: string;
+            readonly zone_is_override: boolean;
+            readonly source: components["schemas"]["AreaSourceEnum"];
+            readonly is_active: boolean;
+        };
+        AreaBatch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly file_name: string;
+            readonly rows: number;
+            readonly created_count: number;
+            readonly updated_count: number;
+            readonly status: components["schemas"]["AreaBatchStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly rolled_back_at: string | null;
+        };
+        /**
+         * @description * `APPLIED` - Applied
+         *     * `ROLLED_BACK` - Rolled back
+         * @enum {string}
+         */
+        AreaBatchStatusEnum: "APPLIED" | "ROLLED_BACK";
+        AreaImport: {
+            /** Format: uri */
+            file: string;
+            /** @default true */
+            dry_run: boolean;
+        };
+        /**
+         * @description * `MAP_EXTRACT` - Extracted from the map
+         *     * `MANUAL` - Typed in master settings
+         *     * `IMPORT` - Imported from Excel/CSV
+         *     * `OFFICER_ADDED` - Added by an officer
+         * @enum {string}
+         */
+        AreaSourceEnum: "MAP_EXTRACT" | "MANUAL" | "IMPORT" | "OFFICER_ADDED";
+        AreaText: {
+            text: string;
+            /** @default false */
+            apply: boolean;
+        };
+        AreaWrite: {
+            /** Format: uuid */
+            ward_id?: string;
+            name_en?: string;
+            name_bn?: string;
+            aliases?: string[];
+            /** Format: uuid */
+            op_zone_override_id?: string | null;
+            is_active?: boolean;
+        };
         AssignDriver: {
             /** Format: uuid */
             driver_person: string;
@@ -5472,7 +5755,7 @@ export interface components {
             readonly at: string;
             readonly user: components["schemas"]["_UserBrief"];
             readonly result: components["schemas"]["LoginEventResultEnum"];
-            readonly source: components["schemas"]["SourceEnum"];
+            readonly source: components["schemas"]["LoginEventSourceEnum"];
             readonly ip: string | null;
             readonly user_agent: string;
         };
@@ -5484,6 +5767,12 @@ export interface components {
          * @enum {string}
          */
         LoginEventResultEnum: "SUCCESS" | "FAILURE" | "LOCKED" | "MFA_FAILED";
+        /**
+         * @description * `KEYCLOAK_EVENT` - Keycloak event
+         *     * `API` - API
+         * @enum {string}
+         */
+        LoginEventSourceEnum: "KEYCLOAK_EVENT" | "API";
         Manufacturer: {
             /** Format: uuid */
             readonly id: string;
@@ -5994,6 +6283,16 @@ export interface components {
             number?: number;
             name_bn?: string;
             name_en?: string;
+            is_active?: boolean;
+        };
+        PatchedAreaWrite: {
+            /** Format: uuid */
+            ward_id?: string;
+            name_en?: string;
+            name_bn?: string;
+            aliases?: string[];
+            /** Format: uuid */
+            op_zone_override_id?: string | null;
             is_active?: boolean;
         };
         PatchedAssignmentUpdate: {
@@ -6950,12 +7249,6 @@ export interface components {
             } | null;
         };
         /**
-         * @description * `KEYCLOAK_EVENT` - Keycloak event
-         *     * `API` - API
-         * @enum {string}
-         */
-        SourceEnum: "KEYCLOAK_EVENT" | "API";
-        /**
          * @description * `DRAFT` - Draft
          *     * `AWAITING_PAYMENT` - Awaiting payment
          *     * `SUBMITTED` - Submitted
@@ -7129,6 +7422,37 @@ export interface components {
          * @enum {string}
          */
         Type7d0Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
+        UnlistedAdd: {
+            /** Format: uuid */
+            ward: string;
+            /** @default  */
+            name_en: string;
+            /** @default  */
+            name_bn: string;
+        };
+        UnlistedArea: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly ward: string | null;
+            readonly ward_number: number;
+            readonly text: string;
+            readonly source_ref: string;
+            readonly status: components["schemas"]["UnlistedAreaStatusEnum"];
+            /** Format: uuid */
+            readonly area: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+        };
+        /**
+         * @description * `PENDING` - Waiting
+         *     * `ADDED` - Added to the ward list
+         *     * `DISMISSED` - Dismissed
+         * @enum {string}
+         */
+        UnlistedAreaStatusEnum: "PENDING" | "ADDED" | "DISMISSED";
         UserAdmin: {
             /** Format: uuid */
             readonly id: string;
@@ -10346,6 +10670,294 @@ export interface operations {
             };
         };
     };
+    geo_areas_list: {
+        parameters: {
+            query?: {
+                include_inactive?: boolean;
+                limit?: number;
+                /** @description English, Bangla or alias */
+                q?: string;
+                ward?: string;
+                /** @description effective colour zone id */
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Area"][];
+                };
+            };
+        };
+    };
+    geo_areas_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AreaWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AreaWrite"];
+                "multipart/form-data": components["schemas"]["AreaWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Area"];
+                };
+            };
+        };
+    };
+    geo_areas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Area"];
+                };
+            };
+        };
+    };
+    geo_areas_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AreaWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["AreaWrite"];
+                "multipart/form-data": components["schemas"]["AreaWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Area"];
+                };
+            };
+        };
+    };
+    geo_areas_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAreaWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAreaWrite"];
+                "multipart/form-data": components["schemas"]["PatchedAreaWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Area"];
+                };
+            };
+        };
+    };
+    geo_areas_batches_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaBatch"][];
+                };
+            };
+        };
+    };
+    geo_areas_batches_rollback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaBatch"];
+                };
+            };
+        };
+    };
+    geo_areas_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AreaImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_areas_template_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    geo_areas_unlisted_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlistedArea"][];
+                };
+            };
+        };
+    };
+    geo_areas_unlisted_add_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this unlisted area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlistedAdd"];
+                "application/x-www-form-urlencoded": components["schemas"]["UnlistedAdd"];
+                "multipart/form-data": components["schemas"]["UnlistedAdd"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Area"];
+                };
+            };
+        };
+    };
+    geo_areas_unlisted_dismiss_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this unlisted area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlistedArea"];
+                };
+            };
+        };
+    };
     geo_charging_points_list: {
         parameters: {
             query?: never;
@@ -11458,6 +12070,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ward"];
+                };
+            };
+        };
+    };
+    geo_wards_areas_bulk_text_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this ward. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaText"];
+                "application/x-www-form-urlencoded": components["schemas"]["AreaText"];
+                "multipart/form-data": components["schemas"]["AreaText"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_wards_areas_text_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this ward. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

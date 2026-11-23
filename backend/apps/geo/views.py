@@ -21,7 +21,7 @@ from apps.iam.models import User
 from apps.iam.scoping import ScopedQuerySetMixin
 from apps.iam.selectors import effective_access
 
-from . import filters, mapquery, selectors, serializers, services
+from . import area_services, filters, mapquery, selectors, serializers, services
 from .models import AdminZone, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 READ = ("page.map", "page.settings")
@@ -165,6 +165,8 @@ class WardViewSet(
         "update": WRITE,
         "partial_update": WRITE,
         "assign": WRITE,
+        "areas_text": "geo.area_manage",
+        "areas_bulk_text": "geo.area_manage",
     }
     scope_paths = {"OP_ZONE": "op_zone_id", "WARD": "id"}
     geo_field = "boundary"
@@ -192,6 +194,29 @@ class WardViewSet(
         return Response(serializers.WardSerializer(self.get_queryset().get(pk=ward.pk)).data)
 
     update = partial_update
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="areas/text")
+    def areas_text(self, request: Request, pk: str) -> Response:
+        """The ward's active areas as the text box content (one per line)."""
+        return Response({"text": area_services.ward_text(self.get_object())})
+
+    @extend_schema(request=serializers.AreaTextSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="areas/bulk-text")
+    def areas_bulk_text(self, request: Request, pk: str) -> Response:
+        """Preview (``apply=false``, the default) or apply the text box: shows what would be
+        added, renamed, re-activated and deactivated."""
+        ward = self.get_object()
+        ser = serializers.AreaTextSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        text = ser.validated_data["text"]
+        if ser.validated_data["apply"]:
+            plan = area_services.apply_ward_text(
+                actor=cast(User, request.user), ward=ward, text=text
+            )
+        else:
+            plan = area_services.preview_ward_text(ward=ward, text=text)
+        return Response({"applied": ser.validated_data["apply"], **plan.as_dict()})
 
     @extend_schema(request=serializers.WardAssignSerializer, responses={200: dict})
     @action(detail=False, methods=["post"])

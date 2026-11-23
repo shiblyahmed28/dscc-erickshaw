@@ -46,3 +46,23 @@ class WardAssignmentSource(models.TextChoices):
     MAP_JUDGEMENT = "MAP_JUDGEMENT", _("Judged from the DSCC zone map")
     CONFIRMED = "CONFIRMED", _("Confirmed by DSCC")
     MANUAL = "MANUAL", _("Set in master settings")
+
+
+class AreaSource(models.TextChoices):
+    """Where an area (mahalla) row came from (R1.2)."""
+
+    MAP_EXTRACT = "MAP_EXTRACT", _("Extracted from the map")
+    MANUAL = "MANUAL", _("Typed in master settings")
+    IMPORT = "IMPORT", _("Imported from Excel/CSV")
+    OFFICER_ADDED = "OFFICER_ADDED", _("Added by an officer")
+
+
+class ImportBatchStatus(models.TextChoices):
+    APPLIED = "APPLIED", _("Applied")
+    ROLLED_BACK = "ROLLED_BACK", _("Rolled back")
+
+
+class UnlistedStatus(models.TextChoices):
+    PENDING = "PENDING", _("Waiting")
+    ADDED = "ADDED", _("Added to the ward list")
+    DISMISSED = "DISMISSED", _("Dismissed")
