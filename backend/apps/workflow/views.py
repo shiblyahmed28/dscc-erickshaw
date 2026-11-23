@@ -148,6 +148,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "verify_document": "approval.act",
         "verify_nid": "person.verify_nid",
         "verify_link": "approval.act",
+        "registration_area": "approval.act",
         "answer": CREATE,
         "resubmit": CREATE,
         "add_document": CREATE,
@@ -305,6 +306,31 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             actor=_user(request), person=app.applicant_person, request=request
         )
         return Response({"nid_verify_status": person.nid_verify_status})
+
+    @extend_schema(request=serializers.RegistrationAreaSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="registration-area")
+    def registration_area(self, request: Request, pk: str) -> Response:
+        """The reviewing officer corrects the owner's registration area (audited, with a reason)."""
+        app = self.get_object()
+        self._acting(request, app)
+        body = serializers.RegistrationAreaSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        done = services.correct_registration_area(
+            actor=_user(request),
+            application=app,
+            area_id=body.validated_data["area"],
+            ward_id=body.validated_data.get("ward"),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(
+            {
+                "registration_area": str(done.registration_area_id),
+                "registration_ward": str(done.registration_ward_id),
+                "op_zone": str(done.op_zone_id),
+                "registration_ward_overridden": done.registration_ward_overridden,
+            }
+        )
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=True, methods=["post"], url_path="verify-link")

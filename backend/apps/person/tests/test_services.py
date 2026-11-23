@@ -297,3 +297,54 @@ def test_update_driver_and_missing_person_paths(actor):
     assert services.update_person(actor=actor, person=p, nid=same, name_en="NEW").name_en == "NEW"
     with pytest.raises(TypeError):
         services.update_person(actor=actor, person=p, nid_hash="x")
+
+
+# ---------------------------------------------------------------- R1.3 structured addresses
+
+
+def _area(actor, number=None):
+    from apps.geo import area_services
+    from apps.geo.models import Ward
+    from apps.geo.tests.conftest import seeded  # noqa: F401  (documented: needs the seeded wards)
+
+    ward = Ward.objects.order_by("number").first()
+    return ward, area_services.save_area(
+        actor=actor,
+        instance=None,
+        data={"ward_id": ward.pk, "name_en": "Addr Para", "name_bn": "অ্যাড পাড়া"},
+    )
+
+
+@pytest.fixture
+def seeded_geo(db):
+    from django.core.management import call_command
+
+    call_command("seed_rules", verbosity=0)
+    call_command("seed_geo", verbosity=0)
+
+
+def test_structured_present_address_fills_ward_zone_and_text(actor, seeded_geo):
+    ward, area = _area(actor)
+    p = make_person(actor, present_area=area.pk, present_address_line="House 9")
+    assert p.present_area_id == area.pk and p.present_ward == ward
+    assert p.present_op_zone == ward.op_zone and not p.present_ward_overridden
+    assert "House 9" in p.present_address and "অ্যাড পাড়া" in p.present_address
+
+
+def test_permanent_address_may_be_outside_but_present_may_not(actor, seeded_geo):
+    p = make_person(actor, permanent_is_outside_dscc=True, permanent_outside_text="Cumilla Sadar")
+    assert p.permanent_is_outside_dscc and p.permanent_area_id is None
+    assert p.permanent_address == "Cumilla Sadar"
+    with pytest.raises(BusinessRuleError):
+        make_person(actor, present_area=None, present_address_line="x", present_area_other_text="Z")
+
+
+def test_update_changing_the_ward_sets_the_override_flag(actor, seeded_geo):
+    from apps.geo.models import Ward
+
+    ward, area = _area(actor)
+    other = Ward.objects.exclude(pk=ward.pk).first()
+    p = make_person(actor, present_area=area.pk)
+    p = services.update_person(actor=actor, person=p, present_ward=other)
+    assert p.present_ward == other and p.present_ward_overridden
+    assert p.present_op_zone == ward.op_zone

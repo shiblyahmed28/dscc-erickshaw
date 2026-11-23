@@ -1,7 +1,8 @@
 import type { PathOptions } from 'leaflet'
 import type { GeoFeature } from './geo'
 
-export type LayerKind = 'zones' | 'wards' | 'routes' | 'restricted-roads' | 'slow-areas'
+export type LayerKind =
+  'zones' | 'wards' | 'admin-zones' | 'routes' | 'restricted-roads' | 'slow-areas'
 
 const RED = '#D62839' // restricted roads read as "forbidden" in every theme
 const AMBER = '#C98A00'
@@ -20,6 +21,8 @@ export function styleFor(
       return highlighted
         ? { color: '#000000', weight: 3, fillColor: colour, fillOpacity: 0.55 }
         : { color: colour, weight: 1, fillColor: colour, fillOpacity: 0.2 }
+    case 'admin-zones':
+      return { color: '#1f2937', weight: 2, fill: false, dashArray: '6 4' }
     case 'routes':
       return { color: colour, weight: 4, opacity: 0.9 }
     case 'restricted-roads':

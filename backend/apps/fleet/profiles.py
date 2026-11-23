@@ -115,6 +115,8 @@ def person_block(user: Any, person: Person, today: date) -> dict[str, Any]:
         "dependants_count": person.dependants_count,
         "present_address": person.present_address,
         "permanent_address": person.permanent_address,
+        "present_ward_overridden": person.present_ward_overridden,
+        "permanent_is_outside_dscc": person.permanent_is_outside_dscc,
         "owner_no": owner.owner_no if owner else None,
         "driver_no": driver.driver_no if driver else None,
     }

@@ -21,13 +21,15 @@ interface Props {
   value: PersonBlock | undefined
   onChange: (block: PersonBlock | null) => void
   saving?: boolean
+  /** The owner's present address (inside DSCC) decides the registration area. */
+  requireAddress?: boolean
 }
 
 /**
  * NID first: a known NID offers "use this person", an unknown one opens the person form. Nothing is
  * created here: the choice is saved in the draft and the person is created when it is submitted.
  */
-export function PersonEntry({ value, onChange, saving }: Props) {
+export function PersonEntry({ value, onChange, saving, requireAddress }: Props) {
   const { t } = useTranslation('applications')
   const { t: tp } = useTranslation('person')
   const lang = useLang()
@@ -167,6 +169,7 @@ export function PersonEntry({ value, onChange, saving }: Props) {
             onDraftChange={onDraft}
             mode="create"
             embedded
+            requireAddress={Boolean(requireAddress)}
             submitLabel={t('person.useDetails')}
             submitting={Boolean(saving)}
             error={null}

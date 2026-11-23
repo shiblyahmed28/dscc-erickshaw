@@ -174,6 +174,12 @@ class Garage(MasterModel):
     )
     address_bn = models.TextField(blank=True)
     address_en = models.TextField(blank=True)
+    # R1.3: the garage's area (optional; the ward still comes from the pin)
+    area = models.ForeignKey(
+        "geo.Area", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    area_other_text = models.CharField(max_length=150, blank=True)
+    address_line = models.CharField(max_length=200, blank=True)
     ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="garages")
     location = gis.PointField(srid=SRID)
     capacity = models.PositiveIntegerField(default=0)

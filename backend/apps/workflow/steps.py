@@ -27,6 +27,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import PhotoView
 from apps.fleet.serializers import VehicleWriteSerializer
+from apps.geo import address as geo_address
 from apps.geo import place_services
 from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
@@ -134,11 +135,12 @@ def _new_person(
     else:
         data = {}
         for key, value in ser.validated_data.items():
-            if hasattr(value, "pk"):
-                value = str(value.pk)
+            if hasattr(value, "pk") or isinstance(value, UUID):
+                value = str(getattr(value, "pk", value))
             elif isinstance(value, date):
                 value = value.isoformat()
             data[key] = value
+    errors += _address_errors(data, prefix)
     # the NID: plain once (new input), encrypted afterwards (saved data)
     if raw.get("nid"):
         try:
@@ -167,6 +169,52 @@ def _new_person(
             exists["data"] = {"person_id": str(known.pk), "name_bn": known.name_bn}
             errors.append(exists)
     return (data if data else None), errors
+
+
+def _address_errors(data: dict[str, Any], prefix: str) -> list[dict[str, Any]]:
+    """Validate the structured addresses of a new person (R1.3): area/ward/outside rules, and the
+    present address must be inside DSCC."""
+    out: list[dict[str, Any]] = []
+    for kind, outside_ok in (("present", False), ("permanent", True)):
+        if not any(k.startswith(f"{kind}_area") or k == f"{kind}_address_line" for k in data) and (
+            kind == "present" or "permanent_is_outside_dscc" not in data
+        ):
+            continue
+        try:
+            geo_address.resolve_address(
+                area_id=data.get(f"{kind}_area"),
+                area_other_text=data.get(f"{kind}_area_other_text", ""),
+                ward_id=data.get(f"{kind}_ward"),
+                address_line=data.get(f"{kind}_address_line", ""),
+                is_outside_dscc=bool(data.get(f"{kind}_is_outside_dscc")),
+                outside_text=data.get(f"{kind}_outside_text", ""),
+                allow_outside=outside_ok,
+                require_inside=kind == "present",
+            )
+        except BusinessRuleError as exc:
+            out.append(_from_exc(exc, f"{prefix}{kind}_area"))
+    return out
+
+
+def owner_registration(owner_block: dict[str, Any]) -> geo_address.ResolvedAddress | None:
+    """The owner's present address as the registration area (R-D9), or ``None`` when the owner has
+    no structured present address yet (legacy data)."""
+    area_id = None
+    if owner_block.get("mode") == "existing":
+        person = _lookup(person_selectors.get_person, owner_block.get("person_id"))
+        area_id = getattr(person, "present_area_id", None)
+        ward_id = getattr(person, "present_ward_id", None)
+    elif owner_block.get("mode") == "new":
+        data = owner_block.get("person") or {}
+        area_id, ward_id = data.get("present_area"), data.get("present_ward")
+    else:
+        return None
+    if not area_id:
+        return None
+    try:
+        return geo_address.resolve_address(area_id=area_id, ward_id=ward_id)
+    except BusinessRuleError:
+        return None
 
 
 def decrypt_nid(person_data: dict[str, Any]) -> str | None:
@@ -382,6 +430,11 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     block: dict[str, Any] = {"owner_is_garage_owner": bool(raw.get("owner_is_garage_owner"))}
+    derived = owner_registration((app.form_data or {}).get("owner") or {})
+    if derived is not None and derived.op_zone is not None:
+        # R1.3: the owner's present-address area decides the registration zone, not a free choice
+        raw = {**raw, "op_zone_id": str(derived.op_zone.pk)}
+        block["zone_from_address"] = True
     zone = _lookup(geo_selectors.get_op_zone, raw.get("op_zone_id"))
     if zone is None:
         errors.append(issue("ZONE_REQUIRED", "op_zone_id"))

@@ -22,6 +22,24 @@ export default async function globalSetup(config: FullConfig) {
   await page.locator('input[name=password]').fill(password)
   await page.locator('#kc-login').click()
   await page.waitForURL(/localhost:8080\/officer\//)
+  // R1.3: the address forms need one listed area; create it once through the API
+  await page.evaluate(async () => {
+    const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))
+    const token = key
+      ? (JSON.parse(sessionStorage.getItem(key) ?? '{}') as { access_token?: string }).access_token
+      : ''
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+    const found = (await (await fetch('/api/v1/geo/areas/?q=E2E', { headers })).json()) as unknown[]
+    if (found.length > 0) return
+    const wards = (await (await fetch('/api/v1/geo/lookup/wards/', { headers })).json()) as {
+      id: string
+    }[]
+    await fetch('/api/v1/geo/areas/', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ward_id: wards[0]?.id, name_en: 'E2E Para', name_bn: 'ই-টু-ই পাড়া' }),
+    })
+  })
   await page.context().storageState({ path: out })
   await browser.close()
 }

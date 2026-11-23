@@ -16,4 +16,8 @@ router.register("garages", place_views.GarageViewSet, basename="geo-garage")
 router.register("charging-points", place_views.ChargingPointViewSet, basename="geo-charging-point")
 router.register("parking-areas", place_views.ParkingAreaViewSet, basename="geo-parking-area")
 
-urlpatterns = [path("", include(router.urls))]
+urlpatterns = [
+    path("lookup/areas/", area_views.AreaLookupView.as_view(), name="geo-lookup-areas"),
+    path("lookup/wards/", area_views.WardLookupView.as_view(), name="geo-lookup-wards"),
+    path("", include(router.urls)),
+]

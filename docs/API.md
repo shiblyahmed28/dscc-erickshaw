@@ -311,6 +311,10 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/geo/areas/template/` | GET | the Excel import template (`ward_no, name_en, name_bn, colour_zone, aliases` + instructions sheet) | R1.2 |
 | `/geo/areas/import/` | POST multipart | `file` (.xlsx/.csv ≤ 5 MB), `dry_run=true`: report `{rows, create, update, errors[{row, problems[]}], batch_id}`; `dry_run=false` applies one batch (any error: 422 `AREA_IMPORT_ERRORS`, nothing applied); needs the permission for all of DSCC; 422 `AREA_FILE_INVALID` | R1.2 |
 | `/geo/areas/batches/`, `/geo/areas/batches/{id}/rollback/` | GET, POST | recent import batches; rollback deactivates what the batch created and restores what it changed (409 `AREA_BATCH_DONE`) | R1.2 |
+| `/geo/lookup/areas/`, `/geo/lookup/wards/` | GET | **Address lookups (R1.3), any signed-in user** (citizens, counter staff, person/garage screens): areas `?q=&ward=&id=&limit≤50` → `{id, name_bn, name_en, ward, ward_number, op_zone, op_zone_code, colour_hex}` (the effective zone); all 75 wards with their default zone | R1.3 |
+| `/geo/areas/geojson/` | GET | area label points in `?bbox=` for the map (zoom ≥ 15), scoped like the list; `/geo/areas/` rows now carry `lon` / `lat` | R1.3 |
+| `/geo/admin-zones/geojson/` | GET | the 10 administrative zones (outline, `code` 01–10, label `lat`/`lon`); `/geo/wards/geojson/` features carry label `lat`/`lon` | R1.3 |
+| `/workflow/applications/{id}/registration-area/` | POST | `{area, ward?, reason}`: an officer with `approval.act` corrects the owner's registration area while the application is SUBMITTED/IN_REVIEW/RETURNED; zone follows the area; audited with the reason; 422 `ADDRESS_*`, `APPLICATION_NOT_OPEN`, `REASON_REQUIRED` | R1.3 |
 | `/geo/areas/unlisted/` | GET | the "Other" queue, filter `status` (`PENDING`/`ADDED`/`DISMISSED`), `ward`; needs `geo.area_add_unlisted` or `geo.area_manage` | R1.2 |
 | `/geo/areas/unlisted/{id}/add/`, `/dismiss/` | POST | `{ward, name_en, name_bn}` creates an area (source `OFFICER_ADDED`) and links the request (an existing name is reused); 409 `UNLISTED_RESOLVED`. Requests arrive from R1.3 address forms through `area_services.report_unlisted` | R1.2 |
 | `/public/areas/?ward=` | GET | area names for address dropdowns (no personal data) | R1.3 |
@@ -327,3 +331,8 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/core/settings/number-format/` | GET PATCH | prefix, separator, zone part, preview | R5.1 |
 | `/fleet/registrations/{id}/print/plate/`, `…/print/card/` | POST | creates the print PDF after issue + fee paid; `?size=A6\|CR80` | R5.2 R5.3 |
 | `/workflow/applications/` (type `OWNER_INFO_CHANGE`) | POST | citizen and officer; fee BDT 1,000 + VAT before it reaches officers | R6.1 |
+
+
+## Structured addresses (R1.3)
+
+Person (`present_*`, `permanent_*`), garage and application carry: `*_area` (id), `*_area_other_text`, `*_ward`, `*_ward_overridden`, `*_op_zone` (derived), `*_address_line`; the permanent address also `permanent_is_outside_dscc` + `permanent_outside_text`. The old `present_address` / `permanent_address` text columns stay as the **computed display string**. Writes send the structured keys; legacy free-text keys still work for imports. Rules (`geo.address.resolve_address`): area → ward = the area's ward, zone = the area's effective zone; another ward sets `*_ward_overridden` and keeps the area's zone (R-D3); "Other" text needs a ward and is queued in the unlisted-areas list; outside DSCC is allowed for the permanent address only; the owner's present address must be inside DSCC. Errors: `ADDRESS_AREA_UNKNOWN`, `ADDRESS_WARD_REQUIRED`, `ADDRESS_AREA_REQUIRED`, `ADDRESS_MUST_BE_INSIDE`, `ADDRESS_OUTSIDE_NOT_ALLOWED`, `ADDRESS_OUTSIDE_TEXT_REQUIRED`. Applications expose `registration_area`, `registration_ward`, `registration_ward_overridden` (+ names).

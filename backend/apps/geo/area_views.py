@@ -14,8 +14,10 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
@@ -23,7 +25,7 @@ from apps.iam.models import User
 from apps.iam.scoping import ScopedQuerySetMixin, scope_queryset
 from apps.iam.selectors import effective_access
 
-from . import area_services, filters, serializers
+from . import area_services, filters, mapquery, selectors, serializers
 from .models import Area, AreaImportBatch, UnlistedArea, Ward
 
 READ = ("page.map", "page.settings")
@@ -67,6 +69,7 @@ class AreaViewSet(
         "partial_update": MANAGE,
         "import_file": MANAGE,
         "template": READ,
+        "geojson": READ,
         "batches": MANAGE,
         "rollback": MANAGE,
     }
@@ -101,6 +104,15 @@ class AreaViewSet(
             include_inactive=request.query_params.get("include_inactive") in ("1", "true"),
         )
         return Response(serializers.AreaSerializer(rows, many=True).data)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("bbox", str, required=False)], responses={200: dict}
+    )
+    @action(detail=False, methods=["get"])
+    def geojson(self, request: Request) -> Response:
+        """Area label points for the map (zoom 15+), limited to the viewport and scope."""
+        qs = mapquery.narrow(self.get_queryset().filter(is_active=True), "location", request)
+        return Response(selectors.areas_geojson(qs))
 
     @extend_schema(request=serializers.AreaWriteSerializer, responses=serializers.AreaSerializer)
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -221,3 +233,71 @@ class UnlistedAreaViewSet(
         item = self.get_object()
         done = area_services.dismiss_unlisted(actor=cast(User, request.user), unlisted_id=item.pk)
         return Response(serializers.UnlistedAreaSerializer(done).data)
+
+
+class _LookupView(APIView):
+    """Address lookups (R1.3): geography is not sensitive and every address form needs it (counter
+    staff, citizens, garage and person screens), so any signed-in user may read it."""
+
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+
+class AreaLookupView(_LookupView):
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("q", str, required=False),
+            OpenApiParameter("ward", str, required=False),
+            OpenApiParameter("id", str, required=False, description="one area by id"),
+            OpenApiParameter("limit", int, required=False),
+        ],
+        responses={200: dict},
+    )
+    def get(self, request: Request) -> Response:
+        limit = min(int(request.query_params.get("limit") or 20), 50)
+        base = area_services.areas_qs()
+        if request.query_params.get("id"):
+            base = base.filter(pk=request.query_params["id"])
+        rows = area_services.search_areas(
+            request.query_params.get("q", "").strip(),
+            base=base,
+            ward=request.query_params.get("ward") or None,
+            limit=limit,
+            include_inactive=bool(request.query_params.get("id")),
+        )
+        out = []
+        for a in rows:
+            zone = a.op_zone_override or a.ward.op_zone
+            out.append(
+                {
+                    "id": str(a.pk),
+                    "name_bn": a.name_bn,
+                    "name_en": a.name_en,
+                    "ward": str(a.ward_id),
+                    "ward_number": a.ward.number,
+                    "op_zone": str(zone.pk),
+                    "op_zone_code": zone.code,
+                    "colour_hex": zone.colour_hex,
+                }
+            )
+        return Response(out)
+
+
+class WardLookupView(_LookupView):
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        rows = Ward.objects.filter(is_active=True).select_related("op_zone").order_by("number")
+        return Response(
+            [
+                {
+                    "id": str(w.pk),
+                    "number": w.number,
+                    "name_bn": w.name_bn,
+                    "name_en": w.name_en,
+                    "op_zone": str(w.op_zone_id),
+                    "op_zone_code": w.op_zone.code,
+                    "colour_hex": w.op_zone.colour_hex,
+                }
+                for w in rows
+            ]
+        )

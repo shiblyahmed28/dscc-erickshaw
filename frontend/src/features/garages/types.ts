@@ -21,6 +21,9 @@ export interface Place {
   owner_name?: string
   address_bn?: string
   address_en?: string
+  area?: string | null
+  area_other_text?: string
+  address_line?: string
   has_charging?: boolean
   uses_solar?: boolean
   charging_licence_no?: string
@@ -42,6 +45,9 @@ export interface PlaceBody {
   owner_person?: string | null
   address_bn?: string
   address_en?: string
+  area?: string | null
+  area_other_text?: string
+  address_line?: string
   has_charging?: boolean
   uses_solar?: boolean
   charging_licence_no?: string

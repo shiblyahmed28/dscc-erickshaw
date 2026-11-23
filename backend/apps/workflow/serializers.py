@@ -46,6 +46,12 @@ class StepDataSerializer(s.Serializer[None]):
     """The body of ``PUT drafts/{id}/steps/{step}/`` is the step's data, taken as it comes."""
 
 
+class RegistrationAreaSerializer(s.Serializer[None]):
+    area = s.UUIDField()
+    ward = s.UUIDField(required=False, allow_null=True)
+    reason = s.CharField(max_length=300)
+
+
 class WithdrawSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=300, allow_blank=True)
 
@@ -88,6 +94,15 @@ class ApplicationListSerializer(s.ModelSerializer[Application]):
     chassis_no = s.CharField(source="vehicle.chassis_no", default="", read_only=True)
     op_zone_code = s.CharField(source="op_zone.code", default=None, read_only=True)
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None, read_only=True)
+    registration_area_name_en = s.CharField(
+        source="registration_area.name_en", default="", read_only=True
+    )
+    registration_area_name_bn = s.CharField(
+        source="registration_area.name_bn", default="", read_only=True
+    )
+    registration_ward_number = s.IntegerField(
+        source="registration_ward.number", default=None, read_only=True
+    )
 
     class Meta:
         model = Application
@@ -101,6 +116,12 @@ class ApplicationListSerializer(s.ModelSerializer[Application]):
             "op_zone",
             "op_zone_code",
             "colour_hex",
+            "registration_area",
+            "registration_area_name_en",
+            "registration_area_name_bn",
+            "registration_ward",
+            "registration_ward_number",
+            "registration_ward_overridden",
             "owner_name_bn",
             "owner_name_en",
             "chassis_no",

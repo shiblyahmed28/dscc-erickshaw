@@ -35,6 +35,16 @@ CONTACT_FIELDS = (
     "present_address",
     "permanent_address",
     "present_ward",
+    # R1.3 structured addresses
+    "present_area",
+    "present_area_other_text",
+    "present_address_line",
+    "permanent_area",
+    "permanent_area_other_text",
+    "permanent_ward",
+    "permanent_address_line",
+    "permanent_is_outside_dscc",
+    "permanent_outside_text",
 )
 CREATE_FIELDS = (*IDENTITY_FIELDS, "spouse_name", *CONTACT_FIELDS)
 

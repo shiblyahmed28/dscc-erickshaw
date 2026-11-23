@@ -54,6 +54,15 @@ class Application(BaseModel):
     op_zone = models.ForeignKey(
         "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="applications"
     )
+    # R1.3: the owner's present-address area snapshotted at submit; it decides ``op_zone`` (the
+    # officer queue scope) and, from R5.1, the ward digits and zone part of the number
+    registration_area = models.ForeignKey(
+        "geo.Area", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    registration_ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    registration_ward_overridden = models.BooleanField(default=False)
     form_data = models.JSONField(default=dict, blank=True)
     state = models.CharField(
         max_length=20, choices=ApplicationState.choices, default=ApplicationState.DRAFT

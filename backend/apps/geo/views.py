@@ -112,16 +112,20 @@ class AdminZoneViewSet(
     mixins.UpdateModelMixin,
     _Base,
 ):
-    geojson = None  # type: ignore[assignment]  # no admin-zone boundaries yet: no GeoJSON endpoint
+    geo_field = "boundary"
     permission_map = {
         "list": READ,
         "retrieve": READ,
+        "geojson": READ,
         "create": WRITE,
         "update": WRITE,
         "partial_update": WRITE,
     }
     serializer_class = serializers.AdminZoneSerializer
     queryset = AdminZone.objects.order_by("number")
+
+    def geojson_of(self, qs: QuerySet[Any]) -> dict[str, Any]:
+        return selectors.admin_zones_geojson(qs.filter(is_active=True))
 
     @extend_schema(
         request=serializers.AdminZoneWriteSerializer,

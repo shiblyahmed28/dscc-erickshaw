@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { apiJson } from './helpers'
+import { apiJson, pickE2eArea } from './helpers'
+import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-helpers'
 
 // E3: a counter operator enters a complete application in one guided flow and resumes a draft.
 // The e2e officer has role `admin`; it is temporarily given the `operator` role (the counter role)
@@ -17,13 +18,14 @@ const nid = () => `999${String(randomInt(1, 9_000_000)).padStart(7, '0')}`.repla
 
 type Id = { id: string }
 
-async function enterPerson(page: Page, nidValue: string, nameBn: string) {
+async function enterPerson(page: Page, nidValue: string, nameBn: string, withArea = false) {
   await page.getByLabel('এনআইডি নম্বর').fill(toBn(nidValue))
   await page.getByRole('button', { name: 'এনআইডি যাচাই করুন' }).click()
   await expect(page.getByText('এই এনআইডির কোনো রেকর্ড নেই: তথ্য লিখুন')).toBeVisible()
   await page.getByLabel('নাম (বাংলা)').fill(nameBn)
   await page.getByLabel('জন্ম তারিখ').fill('1988-03-12')
   await page.getByLabel('লিঙ্গ').selectOption('MALE')
+  if (withArea) await pickE2eArea(page)
   await page.getByRole('button', { name: 'এই তথ্য ব্যবহার করুন' }).click()
 }
 
@@ -61,7 +63,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('APP-')
 
     // 2) owner: a new person (nothing is created yet)
-    await enterPerson(page, nid(), ownerName)
+    await enterPerson(page, nid(), ownerName, true)
     await expect(page.getByText(ownerName)).toBeVisible()
     await expect(page.getByText(/••••••/)).toBeVisible()
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
@@ -198,5 +200,52 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await expect(page.getByRole('region', { name: 'ঘটনাক্রম' })).toContainText('জমা হয়েছে')
   } finally {
     await apiJson(page, 'DELETE', `/iam/users/${me.id}/roles/${assignmentId}/`)
+  }
+})
+
+test('R1.3: the owner area is the registration area; a changed ward shows a notice and the officer can correct it', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const tag = randomBytes(3).toString('hex')
+  await page.goto('/officer/')
+  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  const areas = (await apiJson(page, 'GET', '/geo/lookup/areas/?q=E2E')).data as Array<{
+    id: string
+    ward: string
+  }>
+  const wards = (await apiJson(page, 'GET', '/geo/lookup/wards/')).data as Array<{ id: string }>
+  const area = areas[0]
+  const other = wards.find((w) => w.id !== area?.ward)
+  expect(area && other).toBeTruthy()
+  const { id } = await submitCounterApplication(page, tag, undefined, {
+    present_area: area?.id,
+    present_ward: other?.id,
+  })
+  const detail = (await apiJson(page, 'GET', `/workflow/applications/${id}/`)).data as {
+    registration_area: string
+    registration_ward: string
+    registration_ward_overridden: boolean
+  }
+  expect(detail.registration_area).toBe(area?.id)
+  expect(detail.registration_ward).toBe(other?.id)
+  expect(detail.registration_ward_overridden).toBe(true)
+
+  await page.goto(`/officer/applications/${id}`)
+  const panel = page.getByRole('region', { name: 'নিবন্ধনের এলাকা' })
+  await expect(panel).toContainText('ই-টু-ই পাড়া')
+  await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toBeVisible()
+
+  // an officer with approval rights corrects the area (audited, with a reason)
+  const grant = await grantRoles(page, ['approver'])
+  try {
+    await page.reload()
+    await page.getByRole('button', { name: 'এলাকা সংশোধন' }).click()
+    await pickE2eArea(page)
+    await page.getByLabel('সংশোধনের কারণ').fill('e2e: ward restored')
+    await page.getByRole('button', { name: 'সংশোধন সংরক্ষণ' }).click()
+    await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toHaveCount(0)
+  } finally {
+    await revokeRoles(page, grant.me, grant.grants)
   }
 })

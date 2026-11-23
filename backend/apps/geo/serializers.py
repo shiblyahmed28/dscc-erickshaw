@@ -284,6 +284,9 @@ class GarageSerializer(PlaceSerializer):
             "owner_name",
             "address_bn",
             "address_en",
+            "area",
+            "area_other_text",
+            "address_line",
             "has_charging",
             "uses_solar",
             "charging_licence_no",
@@ -325,6 +328,9 @@ class GarageWriteSerializer(_PlaceWrite):
     owner_person = s.UUIDField(required=False, allow_null=True)
     address_bn = s.CharField(required=False, allow_blank=True)
     address_en = s.CharField(required=False, allow_blank=True)
+    area = s.UUIDField(required=False, allow_null=True)
+    area_other_text = s.CharField(max_length=150, required=False, allow_blank=True)
+    address_line = s.CharField(max_length=200, required=False, allow_blank=True)
     has_charging = s.BooleanField(required=False)
     uses_solar = s.BooleanField(required=False)
     charging_licence_no = s.CharField(max_length=50, required=False, allow_blank=True)
@@ -347,6 +353,8 @@ class AreaSerializer(s.ModelSerializer[Area]):
     effective_op_zone = s.UUIDField(source="effective_op_zone_id", read_only=True)
     effective_op_zone_code = s.CharField(read_only=True)
     zone_is_override = s.SerializerMethodField()
+    lon = s.SerializerMethodField()
+    lat = s.SerializerMethodField()
 
     class Meta:
         model = Area
@@ -361,6 +369,8 @@ class AreaSerializer(s.ModelSerializer[Area]):
             "effective_op_zone",
             "effective_op_zone_code",
             "zone_is_override",
+            "lon",
+            "lat",
             "source",
             "is_active",
         ]
@@ -368,6 +378,12 @@ class AreaSerializer(s.ModelSerializer[Area]):
 
     def get_zone_is_override(self, obj: Area) -> bool:
         return obj.op_zone_override_id is not None
+
+    def get_lon(self, obj: Area) -> float | None:
+        return None if obj.location is None else round(obj.location.x, 6)
+
+    def get_lat(self, obj: Area) -> float | None:
+        return None if obj.location is None else round(obj.location.y, 6)
 
 
 class AreaWriteSerializer(s.Serializer[Area]):

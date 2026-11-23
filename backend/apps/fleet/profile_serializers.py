@@ -48,6 +48,8 @@ class ProfilePersonBlock(s.Serializer[Any]):
     dependants_count = s.IntegerField(allow_null=True)
     present_address = s.CharField(allow_blank=True)
     permanent_address = s.CharField(allow_blank=True)
+    present_ward_overridden = s.BooleanField()
+    permanent_is_outside_dscc = s.BooleanField()
     owner_no = s.CharField(allow_null=True)
     driver_no = s.CharField(allow_null=True)
 

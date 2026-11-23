@@ -175,6 +175,31 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই অনুরোধ আগেই নিষ্পত্তি হয়েছে।",
         "This request has already been handled.",
     ),
+    "ADDRESS_AREA_UNKNOWN": (
+        "বাছাই করা এলাকাটি পাওয়া যায়নি বা সক্রিয় নয়।",
+        "The chosen area was not found or is not active.",
+    ),
+    "ADDRESS_WARD_REQUIRED": (
+        "তালিকায় না থাকা এলাকার জন্য ওয়ার্ড বাছাই করুন।",
+        "Choose the ward when the area is not in the list.",
+    ),
+    "ADDRESS_AREA_REQUIRED": (
+        "এলাকা বাছাই করুন বা এলাকার নাম লিখুন।",
+        "Choose an area or type the area name.",
+    ),
+    "ADDRESS_MUST_BE_INSIDE": (
+        "মালিকের বর্তমান ঠিকানা ঢাকা দক্ষিণ সিটি করপোরেশনের মধ্যে হতে হবে।",
+        "The owner's present address must be inside Dhaka South City Corporation.",
+    ),
+    "ADDRESS_OUTSIDE_NOT_ALLOWED": (
+        "শুধু স্থায়ী ঠিকানা সিটি করপোরেশনের বাইরে হতে পারে।",
+        "Only the permanent address may be outside the city corporation.",
+    ),
+    "ADDRESS_OUTSIDE_TEXT_REQUIRED": (
+        "সিটি করপোরেশনের বাইরের ঠিকানায় জেলা, উপজেলা ও গ্রাম লিখুন।",
+        "For an address outside the city corporation, write the district, upazila and village.",
+    ),
+    "ADDRESS_WARD_UNKNOWN": ("ওয়ার্ডটি পাওয়া যায়নি।", "The ward was not found."),
     "ZONE_NOT_FOUND": ("অঞ্চলটি পাওয়া যায়নি।", "The operating zone was not found."),
     "WARD_UNKNOWN": ("এক বা একাধিক ওয়ার্ড পাওয়া যায়নি।", "One or more wards were not found."),
     "GEOMETRY_TYPE": (
@@ -215,6 +240,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "REFERENCE_REQUIRED": (
         "গেজেট/অনুমোদনের সূত্র দিতে হবে।",
         "The Gazette or approval reference is required.",
+    ),
+    "APPLICATION_NOT_OPEN": (
+        "আবেদনটি আর খোলা নেই, তাই এটি বদলানো যায় না।",
+        "The application is no longer open, so this cannot be changed.",
     ),
     "REASON_REQUIRED": ("পরিবর্তনের কারণ লিখতে হবে।", "A reason is required."),
     "FEE_NOT_CONFIGURED": (

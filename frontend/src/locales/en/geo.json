@@ -230,5 +230,33 @@
       "ADDED": "Added",
       "DISMISSED": "Dismissed"
     }
+  },
+  "address": {
+    "area": "Area (mahalla)",
+    "areaPlaceholder": "Type the area name",
+    "other": "Other (type the area name)",
+    "otherName": "Area name",
+    "change": "Change",
+    "ward": "Ward",
+    "noWard": "Choose the ward",
+    "wardShort": "Ward {{n}}",
+    "zone": "Colour zone",
+    "line": "House / road / holding",
+    "lineHint": "For example: House 12, Road 3",
+    "outside": "This address is outside Dhaka South City Corporation",
+    "outsideText": "District, upazila, village",
+    "outsideHint": "Free text; no area or ward is needed.",
+    "wardChanged": "The ward was changed from the area's ward. The colour zone stays the area's zone and officers will see a notice.",
+    "problem": {
+      "area": "Choose an area or choose Other and type its name.",
+      "ward": "Choose the ward for the area you typed.",
+      "outside": "Write the district, upazila and village."
+    },
+    "badge": "Ward changed by applicant",
+    "registrationArea": "Registration area",
+    "correct": "Correct the area",
+    "correctReason": "Reason for the correction",
+    "correctSave": "Save correction",
+    "correctDone": "Area corrected"
   }
 }

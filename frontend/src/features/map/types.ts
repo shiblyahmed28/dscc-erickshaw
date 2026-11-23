@@ -2,6 +2,8 @@ export type LayerKey =
   | 'zones'
   | 'badges'
   | 'wards'
+  | 'adminZones'
+  | 'areas'
   | 'garages'
   | 'charging'
   | 'parking'
@@ -20,6 +22,8 @@ export const DEFAULT_LAYERS: Layers = {
   zones: true,
   badges: true,
   wards: false,
+  adminZones: false,
+  areas: true,
   garages: true,
   charging: false,
   parking: false,

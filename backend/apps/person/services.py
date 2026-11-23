@@ -19,6 +19,7 @@ from apps.core.messages import message_pair
 from apps.core.models import File
 from integrations.nid import get_verifier, verify_mode
 
+from . import addresses
 from .enums import CardStatus, DocumentStatus, DocumentType, NidVerifyStatus, TrainingStatus
 from .models import (
     DriverCard,
@@ -50,6 +51,20 @@ PERSON_FIELDS = (
     "permanent_address",
     "present_ward",
     "photo_file",
+    # R1.3 structured addresses (resolved by ``addresses.expand``)
+    "present_area",
+    "present_area_other_text",
+    "present_ward_overridden",
+    "present_op_zone",
+    "present_address_line",
+    "permanent_area",
+    "permanent_area_other_text",
+    "permanent_ward",
+    "permanent_ward_overridden",
+    "permanent_op_zone",
+    "permanent_address_line",
+    "permanent_is_outside_dscc",
+    "permanent_outside_text",
 )
 DRIVER_FIELDS = (
     "blood_group",
@@ -64,7 +79,15 @@ _SNAPSHOT = (
     "nid_verified_by",
     "nid_verified_at",
 )
-_SNAPSHOT_FKS = {"present_ward": "present_ward_id", "photo_file": "photo_file_id"}
+_SNAPSHOT_FKS = {
+    "present_ward": "present_ward_id",
+    "photo_file": "photo_file_id",
+    "present_area": "present_area_id",
+    "present_op_zone": "present_op_zone_id",
+    "permanent_area": "permanent_area_id",
+    "permanent_ward": "permanent_ward_id",
+    "permanent_op_zone": "permanent_op_zone_id",
+}
 
 
 def _snap(person: Person) -> dict[str, Any]:
@@ -129,7 +152,7 @@ def create_person(
     **fields: Any,
 ) -> Person:
     """Register a person. 409 ``PERSON_EXISTS`` (with the existing id) when the NID is known."""
-    clean = _clean(fields)
+    clean = addresses.expand(_clean(fields))
     normalised = pii.validate_nid(nid) if nid and nid.strip() else None
     digest = pii.nid_hash(normalised) if normalised else None
     with transaction.atomic():
@@ -160,11 +183,25 @@ def create_person(
             after=_snap(person),
             request=request,
         )
+        _report_unlisted(actor, clean, person)
         if as_owner:
             ensure_owner_profile(actor=actor, person=person, request=request)
         if as_driver:
             ensure_driver_profile(actor=actor, person=person, request=request)
     return person
+
+
+def _report_unlisted(actor: Any, resolved: dict[str, Any], person: Person) -> None:
+    """An area typed under "Other" goes to the officers' unlisted-areas queue (R1.2/R1.3)."""
+    from apps.geo import area_services
+
+    for prefix in ("present", "permanent"):
+        other = resolved.get(f"{prefix}_area_other_text")
+        ward = resolved.get(f"{prefix}_ward")
+        if other and ward is not None and not resolved.get(f"{prefix}_area"):
+            area_services.report_unlisted(
+                actor=actor, ward=ward, text=other, source_ref=f"person:{person.pk}"
+            )
 
 
 def update_person(
@@ -181,6 +218,7 @@ def update_person(
     with transaction.atomic():
         locked = Person.objects.select_for_update().get(pk=person.pk)
         before = _snap(locked)
+        clean = addresses.expand(clean, locked)
         for name, value in clean.items():
             setattr(locked, name, value)
         extra: dict[str, Any] = {}
@@ -212,6 +250,7 @@ def update_person(
             after={**_snap(locked), **extra},
             request=request,
         )
+        _report_unlisted(actor, clean, locked)
     return locked
 
 

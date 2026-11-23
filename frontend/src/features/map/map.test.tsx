@@ -84,6 +84,7 @@ function api(over: Record<string, unknown> = {}) {
         zones: [ZONE],
         wards: [],
       })
+    if (path === '/geo/areas/') return Promise.resolve([])
     if (path === '/geo/op-zones/geojson/')
       return Promise.resolve({ type: 'FeatureCollection', features: [] })
     if (path.startsWith('/geo/'))
@@ -205,6 +206,20 @@ describe('LayerControl and Legend', () => {
 })
 
 describe('MapSearch', () => {
+  it('finds an area by name and flies to it', async () => {
+    const user = userEvent.setup()
+    const onPlace = vi.fn()
+    mocks.apiFetch.mockResolvedValueOnce([
+      { name_en: 'Dhanmondi', name_bn: 'ধানমন্ডি', ward_number: 15, lat: 23.74, lon: 90.37 },
+    ])
+    renderWithProviders(<MapSearch onFound={vi.fn()} onPlace={onPlace} />)
+    await user.type(screen.getByLabelText('প্লেট, এলাকা বা ওয়ার্ড'), 'ধান')
+    await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
+    await waitFor(() => expect(onPlace).toHaveBeenCalledWith({ lat: 23.74, lon: 90.37 }))
+    expect(mocks.apiFetch).toHaveBeenCalledWith(expect.stringContaining('/geo/areas/?q='))
+    expect(screen.getByRole('status')).toHaveTextContent('ধানমন্ডি')
+  })
+
   const found = {
     registration_no: 'R1',
     vehicle_id: 'v1',
@@ -226,7 +241,7 @@ describe('MapSearch', () => {
     const onFound = vi.fn()
     const user = userEvent.setup()
     renderWithProviders(<MapSearch onFound={onFound} />)
-    await user.type(screen.getByLabelText('প্লেট নম্বর'), 'গ-০০০১')
+    await user.type(screen.getByLabelText('প্লেট, এলাকা বা ওয়ার্ড'), 'গ-০০০১')
     await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
     await waitFor(() => expect(onFound).toHaveBeenCalledWith(found))
     expect(mocks.apiFetch).toHaveBeenCalledWith(
@@ -236,6 +251,7 @@ describe('MapSearch', () => {
 
   it('says so when the plate is unknown, has no garage, or the search fails', async () => {
     const user = userEvent.setup()
+    mocks.apiFetch.mockResolvedValueOnce([]) // the area search finds nothing, then the plate search
     mocks.apiFetch.mockRejectedValueOnce(
       apiErrorFromBody(
         404,
@@ -244,14 +260,16 @@ describe('MapSearch', () => {
       ),
     )
     renderWithProviders(<MapSearch onFound={vi.fn()} />)
-    await user.type(screen.getByLabelText('প্লেট নম্বর'), 'ZZ-9')
+    await user.type(screen.getByLabelText('প্লেট, এলাকা বা ওয়ার্ড'), 'ZZ-9')
     await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
     expect(await screen.findByRole('status')).toHaveTextContent('আপনার আওতায় এই প্লেট নেই।')
+    mocks.apiFetch.mockResolvedValueOnce([])
     mocks.apiFetch.mockResolvedValueOnce({ ...found, garage: null })
     await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('এই গাড়ির কোনো গ্যারেজ নেই (অঞ্চল Z1)'),
     )
+    mocks.apiFetch.mockResolvedValueOnce([])
     mocks.apiFetch.mockRejectedValueOnce(new Error('boom'))
     await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('খোঁজা ব্যর্থ'))
@@ -260,7 +278,7 @@ describe('MapSearch', () => {
   it('ignores a one-character search', async () => {
     const user = userEvent.setup()
     renderWithProviders(<MapSearch onFound={vi.fn()} />)
-    await user.type(screen.getByLabelText('প্লেট নম্বর'), 'a')
+    await user.type(screen.getByLabelText('প্লেট, এলাকা বা ওয়ার্ড'), 'a')
     await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
     expect(mocks.apiFetch).not.toHaveBeenCalled()
   })
@@ -361,7 +379,9 @@ describe('MapPage', () => {
 
   it('has the search, the legend and the badges', async () => {
     renderWithProviders(<MapPage />)
-    expect(await screen.findByRole('search', { name: 'প্লেট খুঁজুন' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('search', { name: 'প্লেট, এলাকা বা ওয়ার্ড খুঁজুন' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'চিহ্নের ব্যাখ্যা' })).toBeInTheDocument()
     expect(await screen.findByTestId('marker')).toHaveAttribute('title', 'Z1 পশ্চিম <অঞ্চল>')
   })

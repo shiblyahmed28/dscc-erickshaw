@@ -33,6 +33,9 @@ FIELDS: dict[str, tuple[str, ...]] = {
         *_COMMON,
         "address_bn",
         "address_en",
+        "area",
+        "area_other_text",
+        "address_line",
         "has_charging",
         "uses_solar",
         "charging_licence_no",
@@ -50,9 +53,9 @@ ENTITY = {
 
 
 def _snap(obj: Any, kind: str) -> dict[str, Any]:
-    wanted = [*FIELDS[kind], "status", "ward_id", "is_active"]
+    wanted = [*(f for f in FIELDS[kind] if f != "area"), "status", "ward_id", "is_active"]
     if kind == "garage":
-        wanted += ["garage_no", "owner_person_id"]
+        wanted += ["garage_no", "owner_person_id", "area_id"]
     data = audit.snapshot(obj, wanted)
     data["location"] = [obj.location.x, obj.location.y]
     return data
@@ -104,6 +107,43 @@ def _clean(kind: str, fields: dict[str, Any]) -> dict[str, Any]:
     return dict(fields)
 
 
+def _garage_address(clean: dict[str, Any], ward: Ward, actor: Any, ref: str) -> dict[str, Any]:
+    """R1.3: a garage's chosen area (or "Other" text) and house/road line become the stored
+    columns and the display address; the ward stays the pin's ward (decision: the pin decides)."""
+    from . import address as geo_address
+
+    if not any(k in clean for k in ("area", "area_other_text", "address_line")):
+        return clean
+    area = clean.get("area")
+    resolved = geo_address.resolve_address(
+        area_id=getattr(area, "pk", area),
+        area_other_text=clean.get("area_other_text", ""),
+        ward_id=ward.pk,
+        address_line=clean.get("address_line", ""),
+    )
+    out = {k: v for k, v in clean.items() if k not in ("area", "area_other_text", "address_line")}
+    out.update(
+        area=resolved.area,
+        area_other_text=resolved.area_other_text,
+        address_line=resolved.address_line,
+    )
+    if resolved.area is not None or resolved.area_other_text or resolved.address_line:
+        out["address_bn"] = resolved.text
+        out["address_en"] = ", ".join(
+            p
+            for p in (
+                resolved.address_line,
+                (resolved.area.name_en or resolved.area.name_bn)
+                if resolved.area
+                else resolved.area_other_text,
+                f"Ward {ward.number}",
+            )
+            if p
+        )
+    geo_address.report_if_unlisted(actor=actor, address=resolved, source_ref=ref)
+    return out
+
+
 def create_place(
     *,
     actor: Any,
@@ -126,6 +166,8 @@ def create_place(
             if owner_person_id is not None:
                 _check_owner(owner_person_id)
             extras = {"garage_no": numbering.garage_no(), "owner_person_id": owner_person_id}
+        if kind == "garage":
+            clean = _garage_address(clean, ward, actor, "garage:new")
         obj = model(ward=ward, location=point, **clean, **extras)
         obj.stamp(actor)
         obj.save()
@@ -172,6 +214,8 @@ def update_place(
             if owner_person_id is not None:
                 _check_owner(owner_person_id)
             locked.owner_person_id = owner_person_id
+        if kind == "garage":
+            clean = _garage_address(clean, locked.ward, actor, f"garage:{locked.pk}")
         for name, value in clean.items():
             setattr(locked, name, value)
         locked.stamp(actor)

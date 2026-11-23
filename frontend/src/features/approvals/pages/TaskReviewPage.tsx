@@ -8,6 +8,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
+import { RegistrationAreaPanel } from '@/features/applications/components/RegistrationAreaPanel'
 import { useApplication } from '@/features/applications/api/applicationApi'
 import { ApplicationSections, Section } from '@/features/applications/pages/ApplicationDetailPage'
 import type { ApplicationDetail } from '@/features/applications/types'
@@ -166,6 +167,7 @@ export default function TaskReviewPage() {
           ) : (
             <>
               <ApplicantChecks app={app.data} task={d} />
+              <RegistrationAreaPanel app={app.data} />
               <ApplicationSections
                 app={app.data}
                 documents={

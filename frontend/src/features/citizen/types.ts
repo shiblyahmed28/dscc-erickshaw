@@ -16,6 +16,17 @@ export interface CitizenProfile {
   marital_status: string
   present_address: string
   permanent_address: string
+  present_area: string | null
+  present_area_other_text: string
+  present_ward: string | null
+  present_ward_overridden: boolean
+  present_address_line: string
+  permanent_area: string | null
+  permanent_area_other_text: string
+  permanent_ward: string | null
+  permanent_address_line: string
+  permanent_is_outside_dscc: boolean
+  permanent_outside_text: string
   nid_masked: string
   nid_verify_status: string
 }

@@ -70,6 +70,12 @@ export interface ApplicationRow {
   op_zone: string | null
   op_zone_code: string | null
   colour_hex: string | null
+  registration_area: string | null
+  registration_area_name_en: string
+  registration_area_name_bn: string
+  registration_ward: string | null
+  registration_ward_number: number | null
+  registration_ward_overridden: boolean
   owner_name_bn: string
   owner_name_en: string
   chassis_no: string

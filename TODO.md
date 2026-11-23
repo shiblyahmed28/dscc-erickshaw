@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R1.3 — Addresses and map (next). R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R2.1 — Staff profile & signatory (next). R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -193,9 +193,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** open `areas_draft.xlsx`, correct about 20 rows, add Bangla names for one ward, import it (dry run first); type areas for one ward in the text box and check the diff screen; override one area's colour zone; roll one import back.
 - Prompt: `docs/prompts/R1.2-areas-master.md` · depends on R1.1
 
-### [ ] R1.3 Addresses and map
-- [ ] Address fields on person/garage/application with shared `AddressFields`, ward-override warning, registration area snapshot
-- [ ] Map layers and controls (admin-zone tick box), unlisted-area submission
+### [x] R1.3 Addresses and map
+- [x] Address fields on person/garage/application with shared `AddressFields`, ward-override warning, registration area snapshot
+- [x] Map layers and controls (admin-zone tick box, ward/area labels, area/ward search), unlisted-area submission
+- **Gaps:** e2e written but not run (Playwright image cannot be pulled offline: run `make e2e`); the wizard zone step still offers a zone choice though the server derives it from the owner's area; an existing person without a structured present address gives no registration area; the backend does not force an area on a new owner (the screens do); garage ward still comes from the map pin; Bangla wording needs native review.
+- **Bugs:** none open. Fixed: ward-only person edit did not flag the override; undefined state tuple in `correct_registration_area`.
+- **Manual tests (pending, human):** citizen application on a phone (pick area, check ward/zone, change ward, submit); officer review shows the yellow badge and corrects the area; map: tick administrative zones, zoom for ward numbers and area names, search an area.
 - Prompt: `docs/prompts/R1.3-addresses-and-map.md` · depends on R1.2
 
 ### [ ] R2.1 Staff profile & signatory

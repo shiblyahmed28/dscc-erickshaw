@@ -7,6 +7,7 @@ export function OwnerStep({ value, info, saving, onChange }: StepProps) {
     <div className="grid gap-3">
       <PersonEntry
         value={value.mode ? value : undefined}
+        requireAddress
         saving={saving}
         onChange={(block) => onChange(block ?? {}, { save: block !== null })}
       />

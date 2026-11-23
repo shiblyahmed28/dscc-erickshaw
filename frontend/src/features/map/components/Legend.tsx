@@ -45,6 +45,10 @@ export function Legend({ zones }: { zones: Zone[] }) {
               {t('legend.routes')}
             </li>
             <li className="flex items-center gap-2">
+              <span aria-hidden className="inline-block w-8 border-t-2 border-dashed border-ink" />
+              {t('legend.adminZones')}
+            </li>
+            <li className="flex items-center gap-2">
               <span aria-hidden className="inline-block w-8 border-t-4 border-dashed border-bad" />
               {t('legend.restricted')}
             </li>

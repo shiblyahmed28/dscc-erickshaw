@@ -97,6 +97,31 @@ function routeApi(map: Record<string, unknown>) {
       const v = map[key]
       return v instanceof Error ? Promise.reject(v) : Promise.resolve(v)
     }
+    if (url.startsWith('/geo/lookup/wards'))
+      return Promise.resolve([
+        {
+          id: 'w15',
+          number: 15,
+          name_bn: 'ওয়ার্ড ১৫',
+          name_en: 'Ward 15',
+          op_zone: 'z1',
+          op_zone_code: 'Z1',
+          colour_hex: '#1F6FD1',
+        },
+      ])
+    if (url.startsWith('/geo/lookup/areas'))
+      return Promise.resolve([
+        {
+          id: 'a1',
+          name_bn: 'ধানমন্ডি',
+          name_en: 'Dhanmondi',
+          ward: 'w15',
+          ward_number: 15,
+          op_zone: 'z1',
+          op_zone_code: 'Z1',
+          colour_hex: '#1F6FD1',
+        },
+      ])
     if (url.startsWith('/citizen/zones')) return Promise.resolve([])
     if (url.startsWith('/citizen/garages')) return Promise.resolve([])
     if (url.startsWith('/citizen/models')) return Promise.resolve([])
@@ -172,13 +197,23 @@ describe('Profile', () => {
     await userEvent.type(await screen.findByLabelText('নাম (বাংলা)'), 'রহিম উদ্দিন')
     await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1988-03-12')
     await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
+    await userEvent.type(
+      screen.getAllByPlaceholderText('এলাকার নাম লিখুন')[0] as HTMLElement,
+      'dhan',
+    )
+    await userEvent.click(await screen.findByRole('option', { name: /ধানমন্ডি/ }))
     await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith(
         '/citizen/me/profile/',
         expect.objectContaining({
           method: 'PUT',
-          body: expect.objectContaining({ nid: '9991234567', name_bn: 'রহিম উদ্দিন' }),
+          body: expect.objectContaining({
+            nid: '9991234567',
+            name_bn: 'রহিম উদ্দিন',
+            present_area: 'a1',
+            present_ward: 'w15',
+          }),
         }),
       ),
     )
@@ -203,6 +238,11 @@ describe('Profile', () => {
     await userEvent.type(await screen.findByLabelText('নাম (বাংলা)'), 'রহিম')
     await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1988-03-12')
     await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
+    await userEvent.type(
+      screen.getAllByPlaceholderText('এলাকার নাম লিখুন')[0] as HTMLElement,
+      'dhan',
+    )
+    await userEvent.click(await screen.findByRole('option', { name: /ধানমন্ডি/ }))
     await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
     expect(await screen.findByText(/যাচাই করা যায়নি/)).toBeInTheDocument()
   })

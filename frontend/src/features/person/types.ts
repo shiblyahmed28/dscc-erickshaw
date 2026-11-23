@@ -61,6 +61,18 @@ export interface PersonDetail extends PersonRow {
   dependants_count: number | null
   present_address: string
   permanent_address: string
+  present_area: string | null
+  present_area_other_text: string
+  present_ward_overridden: boolean
+  present_op_zone: string | null
+  present_address_line: string
+  permanent_area: string | null
+  permanent_area_other_text: string
+  permanent_ward: string | null
+  permanent_ward_overridden: boolean
+  permanent_address_line: string
+  permanent_is_outside_dscc: boolean
+  permanent_outside_text: string
   photo_file: string | null
   nid_verified_at: string | null
   owner_profile: OwnerProfile | null
@@ -106,6 +118,16 @@ export interface PersonBody {
   present_address: string
   permanent_address: string
   present_ward: string | null
+  // R1.3 structured addresses (blocks are written with ``writeAddress``)
+  present_area?: string | null
+  present_area_other_text?: string
+  present_address_line?: string
+  permanent_area?: string | null
+  permanent_area_other_text?: string
+  permanent_ward?: string | null
+  permanent_address_line?: string
+  permanent_is_outside_dscc?: boolean
+  permanent_outside_text?: string
 }
 
 export type DocumentType = 'NID_COPY' | 'PHOTO' | 'TRAINING_CERT' | 'MEDICAL' | 'OTHER'

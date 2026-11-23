@@ -10,9 +10,12 @@ import { boundsOf, EMPTY_COLLECTION } from '@/shared/map/geo'
 import { GeoJsonLayer } from '@/shared/map/GeoJsonLayer'
 import { ZoneLayer } from '@/shared/map/ZoneLayer'
 import { useGeoLayer, useHeat, useMapSummary, useScanPoints } from '../api/mapApi'
+import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { GarageClusterLayer } from '../components/GarageClusterLayer'
 import { GarageDrawer } from '../components/GarageDrawer'
 import { HeatLayer } from '../components/HeatLayer'
+import { MapLabels } from '../components/MapLabels'
+import { labelsOf } from '../lib/labels'
 import { LayerControl } from '../components/LayerControl'
 import { Legend } from '../components/Legend'
 import { MapSearch } from '../components/MapSearch'
@@ -54,6 +57,9 @@ export default function MapPage() {
   const zonesShape = useZonesGeoJson()
   const summary = useMapSummary()
   const wards = useGeoLayer('wards', viewport, layers.wards)
+  const adminZones = useGeoLayer('admin-zones', viewport, layers.adminZones)
+  const zoom = viewport?.zoom ?? 0
+  const areas = useGeoLayer('areas', viewport, layers.areas && zoom >= 15)
   const routes = useGeoLayer('routes', viewport, layers.routes)
   const restricted = useGeoLayer('restricted-roads', viewport, layers.restricted)
   const slow = useGeoLayer('slow-areas', viewport, layers.slow)
@@ -90,6 +96,24 @@ export default function MapPage() {
             metric={wardMetric}
           />
         ) : null}
+        {layers.adminZones && adminZones.data ? (
+          <>
+            <GeoJsonLayer kind="admin-zones" data={adminZones.data} />
+            <MapLabels
+              tone="admin"
+              items={labelsOf(adminZones.data, (p) => pickLang(p, 'name', lang))}
+            />
+          </>
+        ) : null}
+        {layers.wards && zoom >= 13 && wards.data ? (
+          <MapLabels
+            tone="ward"
+            items={labelsOf(wards.data, (p) => String(formatNumber(Number(p.number), lang)))}
+          />
+        ) : null}
+        {layers.areas && zoom >= 15 && areas.data ? (
+          <MapLabels tone="area" items={labelsOf(areas.data, (p) => pickLang(p, 'name', lang))} />
+        ) : null}
         {layers.routes && routes.data ? <GeoJsonLayer kind="routes" data={routes.data} /> : null}
         {layers.restricted && restricted.data ? (
           <GeoJsonLayer kind="restricted-roads" data={restricted.data} />
@@ -125,7 +149,10 @@ export default function MapPage() {
             />
           </div>
           <div className="pointer-events-auto">
-            <MapSearch onFound={onFound} />
+            <MapSearch
+              onFound={onFound}
+              onPlace={(p) => setFly({ lat: p.lat, lon: p.lon, n: Date.now() })}
+            />
           </div>
         </div>
         <div className="pointer-events-auto self-start">

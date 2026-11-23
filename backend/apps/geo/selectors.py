@@ -7,7 +7,7 @@ from django.db.models import QuerySet
 
 from . import mapquery
 from .geometry import as_geojson
-from .models import SRID, Garage, OpZone, RestrictedRoad, Route, SlowArea, Ward
+from .models import SRID, AdminZone, Area, Garage, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 
 def feature(geom: Any, properties: dict[str, Any], feature_id: Any) -> dict[str, Any]:
@@ -64,8 +64,52 @@ def wards_geojson(
             "colour_hex": w.op_zone.colour_hex,
             "op_zone": w.op_zone.code,
             "boundary_source": w.boundary_source,
+            **_label(w.boundary),
         }
         out.append(feature(w.boundary, props, w.pk))
+    return collection(out)
+
+
+def _label(geom: Any) -> dict[str, Any]:
+    """A point inside the shape for its map label (``lat`` / ``lon``)."""
+    if geom is None or geom.empty:
+        return {}
+    point = geom.point_on_surface
+    return {"lon": round(point.x, 6), "lat": round(point.y, 6)}
+
+
+def admin_zones_geojson(qs: QuerySet[AdminZone] | None = None) -> dict[str, Any]:
+    """The 10 administrative zones (outline + label), R1.3."""
+    qs = AdminZone.objects.filter(is_active=True) if qs is None else qs
+    out = []
+    for z in qs.order_by("number"):
+        if z.boundary is None:
+            continue
+        props = {
+            "number": z.number,
+            "code": f"{z.number:02d}",
+            "name_bn": z.name_bn,
+            "name_en": z.name_en,
+            **_label(z.boundary),
+        }
+        out.append(feature(z.boundary, props, z.pk))
+    return collection(out)
+
+
+def areas_geojson(qs: QuerySet[Area]) -> dict[str, Any]:
+    """Area label points (R1.3): only areas that have a map position."""
+    out = []
+    for a in qs.filter(location__isnull=False).select_related("ward"):
+        if a.location is None:  # filtered above; keeps the type checker honest
+            continue
+        props = {
+            "name_bn": a.name_bn,
+            "name_en": a.name_en,
+            "ward": a.ward.number,
+            "lon": round(a.location.x, 6),
+            "lat": round(a.location.y, 6),
+        }
+        out.append(feature(a.location, props, a.pk))
     return collection(out)
 
 

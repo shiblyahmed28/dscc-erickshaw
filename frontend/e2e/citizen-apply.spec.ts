@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { apiJson, readEmailedCode } from './helpers'
+import { apiJson, pickE2eArea, readEmailedCode } from './helpers'
 
 // E4 (P3.1): a citizen signs up with an emailed code, sets up the profile from a NID, applies
 // online on a phone-sized screen, pays the (mock) form fee and sees SUBMITTED with the decision
@@ -39,6 +39,7 @@ async function setUpProfile(page: Page, nidValue: string, nameBn: string, dob: s
   await page.getByLabel('নাম (বাংলা)').fill(nameBn)
   await page.getByLabel('জন্ম তারিখ').fill(dob)
   await page.getByLabel('লিঙ্গ').selectOption('MALE')
+  await pickE2eArea(page)
   await page.getByRole('button', { name: 'সংরক্ষণ', exact: true }).click()
 }
 

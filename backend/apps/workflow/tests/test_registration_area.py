@@ -1,0 +1,91 @@
+"""R1.3: the owner's present-address area is snapshotted on the application and drives its zone."""
+
+import pytest
+
+from apps.core.exceptions import BusinessRuleError
+from apps.core.models import AuditLog
+from apps.fleet.tests.factories import make_ward
+from apps.geo import area_services
+from apps.workflow import services
+from apps.workflow.tests.factories import World, owner_new, zone_garage
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def world(actor):
+    return World(actor)
+
+
+@pytest.fixture
+def other(actor, world):
+    """A ward and area in another colour zone than the application's chosen zone."""
+    from apps.fleet.tests.factories import make_zone
+
+    zone = make_zone("Z8", "খ", "KHA")
+    ward = make_ward(2, zone, x=90.50, y=23.80)
+    area = area_services.save_area(
+        actor=actor,
+        instance=None,
+        data={"ward_id": ward.pk, "name_en": "Far Para", "name_bn": "দূর পাড়া"},
+    )
+    return zone, ward, area
+
+
+def test_owner_area_is_snapshotted_and_decides_the_zone(actor, world, other):
+    zone, ward, area = other
+    app = world.fill(world.draft(), owner=owner_new(present_area=str(area.pk)))
+    assert app.registration_area == area and app.registration_ward == ward
+    assert app.op_zone == zone  # not the zone the form chose (Z9)
+    done = services.submit_application(actor=actor, application=app)
+    assert done.registration_area == area and done.op_zone == zone
+
+
+def test_a_changed_ward_is_flagged_on_the_application(actor, world, other):
+    zone, _ward, area = other
+    app = world.fill(
+        world.draft(), owner=owner_new(present_area=str(area.pk), present_ward=str(world.ward.pk))
+    )
+    assert app.registration_ward == world.ward and app.registration_ward_overridden
+    assert app.op_zone == zone  # decision R-D3: the area's zone
+
+
+def test_present_address_outside_dscc_is_refused(actor, world):
+    app = world.draft()
+    _, result = services.save_step(
+        actor=actor,
+        application=app,
+        step="owner",
+        data=owner_new(present_is_outside_dscc=True, present_area_other_text="x"),
+    )
+    assert result.errors  # the present address must be inside DSCC
+
+
+def test_officer_corrects_the_area_with_a_reason_and_an_audit_row(actor, world, other):
+    zone, _ward, area = other
+    app = services.submit_application(actor=actor, application=world.fill(world.draft()))
+    assert app.registration_area is None
+    with pytest.raises(BusinessRuleError):
+        services.correct_registration_area(
+            actor=actor, application=app, area_id=area.pk, reason=" "
+        )
+    fixed = services.correct_registration_area(
+        actor=actor, application=app, area_id=area.pk, reason="wrong mahalla"
+    )
+    assert fixed.registration_area == area and fixed.op_zone == zone
+    row = AuditLog.objects.filter(entity="workflow.application", entity_id=str(app.pk)).latest("at")
+    assert row.after["reason"] == "wrong mahalla"
+
+
+def test_a_draft_cannot_be_corrected(actor, world, other):
+    app = world.fill(world.draft())
+    with pytest.raises(BusinessRuleError):
+        services.correct_registration_area(
+            actor=actor, application=app, area_id=other[2].pk, reason="x"
+        )
+
+
+def test_zone_is_unchanged_without_a_structured_address(actor, world):
+    app = world.fill(world.draft())
+    assert app.registration_area is None and app.op_zone == world.zone
+    assert zone_garage(world.zone)["op_zone_id"] == str(app.op_zone_id)

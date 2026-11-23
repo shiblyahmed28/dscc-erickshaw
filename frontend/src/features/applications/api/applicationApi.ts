@@ -179,3 +179,19 @@ export function useWizardVehicles(chassis: string) {
     enabled: term.length >= 3 && mode === 'counter', // citizens add a new vehicle only
   })
 }
+
+/** The reviewing officer corrects the owner's registration area (R1.3; audited, needs a reason). */
+export function useCorrectRegistrationArea(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { area: string; ward: string | null; reason: string }) =>
+      apiFetch(`${ROOT}/applications/${applicationId}/registration-area/`, {
+        method: 'POST',
+        body: b,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['applications'] })
+      void qc.invalidateQueries({ queryKey: ['approvals'] })
+    },
+  })
+}

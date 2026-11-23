@@ -17,7 +17,7 @@ export function useCitizenMe() {
   return useQuery({ queryKey: [...KEY, 'me'], queryFn: () => apiFetch<CitizenMe>(`${ROOT}/me/`) })
 }
 
-export type ProfileBody = Record<string, string | number | null>
+export type ProfileBody = Record<string, string | number | boolean | null>
 
 export function useLinkProfile() {
   const qc = useQueryClient()

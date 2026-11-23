@@ -51,6 +51,33 @@ class Person(BaseModel):
     present_ward = models.ForeignKey(
         "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="residents"
     )
+    # R1.3 structured addresses: ``present_address`` / ``permanent_address`` above stay as the
+    # computed display string (``geo.address.resolve_address`` builds it)
+    present_area = models.ForeignKey(
+        "geo.Area", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    present_area_other_text = models.CharField(max_length=150, blank=True)
+    present_ward_overridden = models.BooleanField(default=False)
+    present_op_zone = models.ForeignKey(
+        "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    present_address_line = models.CharField(max_length=200, blank=True)
+    permanent_area = models.ForeignKey(
+        "geo.Area", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    permanent_area_other_text = models.CharField(max_length=150, blank=True)
+    permanent_ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    permanent_ward_overridden = models.BooleanField(default=False)
+    permanent_op_zone = models.ForeignKey(
+        "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    permanent_address_line = models.CharField(max_length=200, blank=True)
+    permanent_is_outside_dscc = models.BooleanField(default=False)
+    permanent_outside_text = models.CharField(
+        max_length=250, blank=True
+    )  # district/upazila/village
     photo_file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

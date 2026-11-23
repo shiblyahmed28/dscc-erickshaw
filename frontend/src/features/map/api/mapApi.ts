@@ -11,6 +11,8 @@ export type GeoLayerKind =
   | 'parking-areas'
   | 'garages'
   | 'wards'
+  | 'admin-zones'
+  | 'areas'
 
 const view = (v: Viewport | null) => (v ? `bbox=${v.bbox}&zoom=${v.zoom}` : '')
 
@@ -73,5 +75,57 @@ export function useGarageVehicles(id: string | null) {
     queryKey: ['map', 'garage', id],
     queryFn: () => apiFetch<GarageVehicles>(`/geo/garages/${id}/vehicles/`),
     enabled: id !== null,
+  })
+}
+
+export interface Found {
+  kind: 'area' | 'ward'
+  name: string
+  ward: number
+  lat: number | null
+  lon: number | null
+}
+
+const asciiDigits = (v: string) => v.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+
+/** Area or ward by name or number (R1.3). Returns ``null`` when nothing matches in the scope. */
+export function useFindPlace() {
+  return useMutation({
+    mutationFn: async (term: string): Promise<Found | null> => {
+      const t = asciiDigits(term.trim())
+      if (/^\d{1,2}$/.test(t)) {
+        const wards = await apiFetch<GeoCollection>('/geo/wards/geojson/')
+        const f = wards.features.find((x) => Number(x.properties?.number) === Number(t))
+        if (f) {
+          const p = f.properties as Record<string, unknown>
+          return {
+            kind: 'ward',
+            name: String(p.name_en || p.name_bn || ''),
+            ward: Number(p.number),
+            lat: typeof p.lat === 'number' ? p.lat : null,
+            lon: typeof p.lon === 'number' ? p.lon : null,
+          }
+        }
+      }
+      const rows = await apiFetch<
+        {
+          name_en: string
+          name_bn: string
+          ward_number: number
+          lat: number | null
+          lon: number | null
+        }[]
+      >(`/geo/areas/?q=${encodeURIComponent(term.trim())}&limit=5`)
+      const a = rows.find((r) => r.lat !== null) ?? rows[0]
+      return a
+        ? {
+            kind: 'area',
+            name: a.name_bn || a.name_en,
+            ward: a.ward_number,
+            lat: a.lat,
+            lon: a.lon,
+          }
+        : null
+    },
   })
 }

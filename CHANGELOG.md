@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [R1.3] — 2026-11-24 — Structured addresses and the map
+### Added
+- `geo.address.resolve_address` (area → ward + colour zone; ward override flagged, zone stays the area's; "Other" with ward + unlisted queue; outside DSCC for the permanent address; owner present address inside DSCC) and `person.addresses` (person create/update). Address columns on `person_person` and `geo_garage`; `workflow_application.registration_area/ward/ward_overridden` snapshotted from the owner's present address, which decides the application zone and queue scope; `POST /workflow/applications/{id}/registration-area/` lets a reviewing officer correct it (audited, reason).
+- Lookups for every address form: `GET /geo/lookup/areas|wards/` (any signed-in user). Map: `/geo/admin-zones/geojson/`, `/geo/areas/geojson/`, label points on wards/areas, area `lon/lat`.
+- Frontend: shared `AddressFields` (searchable keyboard combobox, editable ward, zone swatch, ward-changed notice, Other, outside-DSCC toggle) used in the person form (counter wizard owner/driver, person pages, citizen setup), citizen profile, garage form; `RegistrationAreaPanel` (badge "ward changed by applicant" + correction) on the application and task review screens; map: tick box "Administrative zones (01–10)", ward number labels at zoom ≥ 13, area names at zoom ≥ 15, search by area / ward / plate; legend line.
+### Changed
+- The wizard's owner step and the citizen profile require the present address area (inside DSCC). Map search label now "plate, area or ward".
+### Database (migrations: geo/0005_r13_structured_addresses, person/0004_r13_structured_addresses, workflow/0006_r13_structured_addresses)
+- Nullable FKs and text columns only; reverse tested.
+### Docs
+- API.md, DATABASE.md.
+- **Gaps:** e2e written (applications spec incl. badge + correction, citizen profile area) but not run here (Playwright image cannot be pulled offline); the zone step of the wizard still shows a zone choice although the server now derives the zone from the owner's area; an existing person without a structured present address (legacy) gives no registration area; the backend does not force an area on a new owner (the screens do); person profile screens show the computed address text only; garage ward is still decided by the map pin, the area is informational; Bangla UI wording needs native review.
+- **Bugs:** none open. Found and fixed: a ward-only edit on a person with an area did not set the override flag; `correct_registration_area` referenced an undefined state tuple.
+- **Manual tests (pending, human):** citizen application on a phone: pick an area, check ward and zone, change the ward, submit; officer review shows the yellow badge, correct the area; map: tick administrative zones, zoom in for ward numbers and area names, search an area name.
+
 ## [R1.2] — 2026-11-24 — Areas (মহল্লা/এলাকা) master
 ### Added
 - `geo_area` (names en/bn, aliases, colour-zone override, source, import batch), `geo_areaimportbatch`, `geo_unlistedarea`; services in `area_services.py` (single save, per-ward text box with preview diff and apply, Excel/CSV import with dry run and rollback by batch, unlisted-area queue, search ranking with Bangla-digit/space-insensitive matching); the effective colour zone is derived (override, else ward default).

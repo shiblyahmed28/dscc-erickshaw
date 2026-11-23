@@ -166,3 +166,10 @@ export async function apiJson(
     { method, path, body },
   )
 }
+
+/** Picks the e2e area in the first address box on the page (R1.3): the ward fills by itself. */
+export async function pickE2eArea(page: Page): Promise<void> {
+  await page.getByPlaceholder('এলাকার নাম লিখুন').first().fill('E2E')
+  await page.getByRole('option', { name: /ই-টু-ই পাড়া/ }).click()
+  await expect(page.getByTestId('address-zone').first()).not.toHaveText('—')
+}

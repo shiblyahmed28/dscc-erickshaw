@@ -1,14 +1,21 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
-import { apiFetch } from '@/shared/api/client'
 import { Button } from '@/shared/components/ui/button'
 import { NidInput } from '@/shared/components/NidInput'
 import { ageOn } from '../lib/age'
 import { nidState } from '../lib/nid'
-import { formatDate, formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { AddressFields } from '@/features/geo/address/AddressFields'
+import {
+  addressProblems,
+  EMPTY_ADDRESS,
+  readAddress,
+  sameAddress,
+  writeAddress,
+  type AddressValue,
+} from '@/features/geo/address/address'
 import type { PersonBody, PersonDetail } from '../types'
 
 const GENDERS = ['MALE', 'FEMALE', 'THIRD_GENDER']
@@ -24,13 +31,6 @@ const EDUCATION = [
   'MASTERS',
   'OTHER',
 ]
-
-interface Ward {
-  id: string
-  number: number
-  name_bn: string
-  name_en: string
-}
 
 export interface FormResult {
   /** Create: every field. Edit: only what changed (a masked mobile is never sent back). */
@@ -49,6 +49,8 @@ interface Props {
   /** Called whenever the typed values change (used for the "similar people" hint). */
   onDraftChange?: (body: PersonBody) => void
   mode: 'create' | 'edit'
+  /** The present address must name an area inside DSCC (an owner's registration area, R-D9). */
+  requireAddress?: boolean
   initial?: PersonDetail
   submitting: boolean
   error: string | null
@@ -75,6 +77,11 @@ const EMPTY: PersonBody = {
   present_ward: null,
 }
 
+const addressesOf = (p: PersonDetail): { present: AddressValue; permanent: AddressValue } => ({
+  present: readAddress(p as unknown as Record<string, unknown>, 'present'),
+  permanent: readAddress(p as unknown as Record<string, unknown>, 'permanent'),
+})
+
 function fromDetail(p: PersonDetail): PersonBody {
   return {
     name_bn: p.name_bn,
@@ -91,9 +98,9 @@ function fromDetail(p: PersonDetail): PersonBody {
     education: p.education,
     marital_status: p.marital_status,
     dependants_count: p.dependants_count,
-    present_address: p.present_address,
-    permanent_address: p.permanent_address,
-    present_ward: p.present_ward,
+    present_address: '',
+    permanent_address: '',
+    present_ward: null,
   }
 }
 
@@ -109,6 +116,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** Schedule I fields for a person (docs/GLOSSARY.md). Used by "Add person" and "Edit". */
 export function PersonForm({
   mode,
+  requireAddress = false,
   initial,
   submitting,
   error,
@@ -127,13 +135,12 @@ export function PersonForm({
   const [newNid, setNewNid] = useState('')
   const [reason, setReason] = useState('')
   const [missing, setMissing] = useState<Set<string>>(new Set())
-
-  // wards are optional context: a user without map/settings access simply does not get the select
-  const wards = useQuery({
-    queryKey: ['geo', 'wards', 'select'],
-    queryFn: () => apiFetch<Ward[]>('/geo/wards/'),
-    retry: false,
-    staleTime: 5 * 60_000,
+  const start = initial ? addressesOf(initial) : null
+  const [present, setPresent] = useState<AddressValue>(start?.present ?? EMPTY_ADDRESS)
+  const [permanent, setPermanent] = useState<AddressValue>(start?.permanent ?? EMPTY_ADDRESS)
+  const [problems, setProblems] = useState<{ present: string[]; permanent: string[] }>({
+    present: [],
+    permanent: [],
   })
 
   const set = <K extends keyof PersonBody>(key: K, value: PersonBody[K]) =>
@@ -148,19 +155,36 @@ export function PersonForm({
     const required: Array<keyof PersonBody> = ['name_bn', 'date_of_birth', 'gender']
     const lacking = new Set(required.filter((k) => !body[k]))
     setMissing(lacking)
-    if (lacking.size > 0) return
+    const permanentValue: AddressValue = same ? { ...present, is_outside_dscc: false } : permanent
+    const found = {
+      present: addressProblems(present, { inside: requireAddress }),
+      permanent: addressProblems(permanentValue, { inside: false }),
+    }
+    setProblems(found)
+    if (lacking.size > 0 || found.present.length > 0 || found.permanent.length > 0) return
     const full: PersonBody = {
       ...body,
-      permanent_address: same ? body.present_address : body.permanent_address,
+      ...(writeAddress('present', present, false) as Partial<PersonBody>),
+      ...(writeAddress('permanent', permanentValue, true) as Partial<PersonBody>),
     }
     let out: Partial<PersonBody> = full
     if (mode === 'edit' && initial) {
       const before = fromDetail(initial)
-      out = Object.fromEntries(
-        (Object.keys(full) as Array<keyof PersonBody>)
-          .filter((k) => full[k] !== before[k])
-          .map((k) => [k, full[k]]),
+      const prior = addressesOf(initial)
+      const personal = Object.fromEntries(
+        (Object.keys(body) as Array<keyof PersonBody>)
+          .filter((k) => body[k] !== before[k])
+          .map((k) => [k, body[k]]),
       ) as Partial<PersonBody>
+      out = {
+        ...personal,
+        ...(sameAddress(present, prior.present)
+          ? {}
+          : (writeAddress('present', present, false) as Partial<PersonBody>)),
+        ...(sameAddress(permanentValue, prior.permanent)
+          ? {}
+          : (writeAddress('permanent', permanentValue, true) as Partial<PersonBody>)),
+      }
     }
     const result: FormResult = { body: out, asOwner, asDriver }
     const corrected = nidState(newNid)
@@ -274,54 +298,26 @@ export function PersonForm({
       </Section>
 
       <Section title={t('form.address')}>
-        <Field label={t('form.presentAddress')} className="sm:col-span-2">
-          {(id) => (
-            <textarea
-              id={id}
-              rows={2}
-              className="w-full rounded-md border border-line bg-surface p-2 text-ink"
-              value={body.present_address}
-              onChange={(e) => set('present_address', e.target.value)}
-            />
-          )}
-        </Field>
+        <AddressFields
+          legend={t('form.presentAddress')}
+          value={present}
+          onChange={setPresent}
+          required={requireAddress}
+          problems={problems.present}
+        />
         <label className="flex min-h-11 items-center gap-2 sm:col-span-2">
           <input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} />
           {t('form.sameAddress')}
         </label>
         {same ? null : (
-          <Field label={t('form.permanentAddress')} className="sm:col-span-2">
-            {(id) => (
-              <textarea
-                id={id}
-                rows={2}
-                className="w-full rounded-md border border-line bg-surface p-2 text-ink"
-                value={body.permanent_address}
-                onChange={(e) => set('permanent_address', e.target.value)}
-              />
-            )}
-          </Field>
+          <AddressFields
+            legend={t('form.permanentAddress')}
+            value={permanent}
+            onChange={setPermanent}
+            allowOutside
+            problems={problems.permanent}
+          />
         )}
-        {wards.data && wards.data.length > 0 ? (
-          <Field label={t('form.ward')}>
-            {(id) => (
-              <select
-                id={id}
-                className={selectClass}
-                value={body.present_ward ?? ''}
-                onChange={(e) => set('present_ward', e.target.value || null)}
-              >
-                <option value="">{t('form.noWard')}</option>
-                {wards.data.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {t('list.ward', { n: formatNumber(w.number, lang) })} ·{' '}
-                    {pickLang(w as unknown as Record<string, unknown>, 'name', lang)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        ) : null}
       </Section>
 
       {mode === 'create' && !embedded ? (

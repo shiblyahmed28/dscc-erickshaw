@@ -18,7 +18,7 @@ interface Props {
 }
 
 const GROUPS: { title: string; keys: LayerKey[] }[] = [
-  { title: 'group.areas', keys: ['zones', 'badges', 'wards'] },
+  { title: 'group.areas', keys: ['zones', 'badges', 'wards', 'adminZones', 'areas'] },
   { title: 'group.places', keys: ['garages', 'charging', 'parking'] },
   { title: 'group.roads', keys: ['routes', 'restricted', 'slow'] },
   { title: 'group.fieldData', keys: ['heat', 'scans'] },

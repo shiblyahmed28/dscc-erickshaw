@@ -1,3 +1,4 @@
+import { RegistrationAreaPanel } from '../components/RegistrationAreaPanel'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
@@ -173,6 +174,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
         </div>
       </section>
 
+      <RegistrationAreaPanel app={app} />
       <RegistrationPanel application={app} />
       <RejectionActions application={app} />
       <ApplicationSections app={app} />

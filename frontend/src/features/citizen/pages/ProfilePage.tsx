@@ -3,6 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router'
 import { PersonForm } from '@/features/person/components/PersonForm'
+import { AddressFields } from '@/features/geo/address/AddressFields'
+import {
+  addressProblems,
+  readAddress,
+  sameAddress,
+  writeAddress,
+  type AddressValue,
+} from '@/features/geo/address/address'
 import { nidState } from '@/features/person/lib/nid'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
@@ -50,6 +58,7 @@ function Setup() {
         <PersonForm
           mode="create"
           embedded
+          requireAddress
           submitLabel={t('profile.save')}
           submitting={link.isPending}
           error={error}
@@ -71,7 +80,7 @@ function Setup() {
 }
 
 const IDENTITY = ['name_bn', 'name_en', 'father_name', 'mother_name', 'date_of_birth'] as const
-const CONTACT = ['mobile', 'email', 'occupation', 'present_address', 'permanent_address'] as const
+const CONTACT = ['mobile', 'email', 'occupation'] as const
 
 function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
   const { t } = useTranslation('citizen')
@@ -87,6 +96,16 @@ function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
     ),
   )
   const [error, setError] = useState<string | null>(null)
+  const saved = {
+    present: readAddress(profile as unknown as Record<string, unknown>, 'present'),
+    permanent: readAddress(profile as unknown as Record<string, unknown>, 'permanent'),
+  }
+  const [present, setPresent] = useState<AddressValue>(saved.present)
+  const [permanent, setPermanent] = useState<AddressValue>(saved.permanent)
+  const [problems, setProblems] = useState<{ present: string[]; permanent: string[] }>({
+    present: [],
+    permanent: [],
+  })
   const locked = me.identity_locked
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -98,6 +117,19 @@ function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
         ([k, v]) => v !== String(profile[k as keyof CitizenProfile] ?? ''),
       ),
     ) as ProfileBody
+    const found = {
+      // an unchanged present address is not re-checked: only a change (or a first entry) is
+      present: sameAddress(present, saved.present)
+        ? []
+        : addressProblems(present, { inside: true }),
+      permanent: addressProblems(permanent, { inside: false }),
+    }
+    setProblems(found)
+    if (found.present.length > 0 || found.permanent.length > 0) return
+    if (!sameAddress(present, saved.present))
+      Object.assign(changed, writeAddress('present', present, false))
+    if (!sameAddress(permanent, saved.permanent))
+      Object.assign(changed, writeAddress('permanent', permanent, true))
     if (Object.keys(changed).length === 0) return
     update
       .mutateAsync(changed)
@@ -154,8 +186,23 @@ function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
         {text('mobile', tp('form.mobile'), { inputMode: 'tel' })}
         {text('email', tp('form.email'), { type: 'email' })}
         {text('occupation', tp('form.occupation'))}
-        {text('present_address', tp('form.presentAddress'))}
-        {text('permanent_address', tp('form.permanentAddress'))}
+      </fieldset>
+      <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+        <legend className="px-1 text-sm font-semibold">{tp('form.address')}</legend>
+        <AddressFields
+          legend={tp('form.presentAddress')}
+          value={present}
+          onChange={setPresent}
+          required
+          problems={problems.present}
+        />
+        <AddressFields
+          legend={tp('form.permanentAddress')}
+          value={permanent}
+          onChange={setPermanent}
+          allowOutside
+          problems={problems.permanent}
+        />
       </fieldset>
       {error ? (
         <p role="alert" className="m-0 text-sm text-bad">

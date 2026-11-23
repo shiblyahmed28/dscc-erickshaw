@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWards, useWardsGeoJson } from '@/features/geo/api/geoApi'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { AddressFields } from '@/features/geo/address/AddressFields'
+import { EMPTY_ADDRESS, type AddressValue } from '@/features/geo/address/address'
 import { PersonPicker } from '@/features/person/components/PersonPicker'
 import { Button } from '@/shared/components/ui/button'
 import type { GeoCollection } from '@/shared/map/geo'
@@ -65,9 +67,13 @@ export function PlaceForm({
     id: initial?.owner_person ?? null,
     name: initial?.owner_name ?? '',
   })
+  const [address, setAddress] = useState<AddressValue>({
+    ...EMPTY_ADDRESS,
+    area: initial?.area ?? null,
+    area_other_text: initial?.area_other_text ?? '',
+    address_line: initial?.address_line ?? '',
+  })
   const [extra, setExtra] = useState({
-    address_bn: initial?.address_bn ?? '',
-    address_en: initial?.address_en ?? '',
     has_charging: initial?.has_charging ?? false,
     uses_solar: initial?.uses_solar ?? false,
     charging_licence_no: initial?.charging_licence_no ?? '',
@@ -106,8 +112,9 @@ export function PlaceForm({
     }
     if (kind === 'garage') {
       body.owner_person = owner.id
-      body.address_bn = extra.address_bn
-      body.address_en = extra.address_en
+      body.area = address.area
+      body.area_other_text = address.area_other_text
+      body.address_line = address.address_line
       body.has_charging = extra.has_charging
       body.uses_solar = extra.uses_solar
       body.charging_licence_no = extra.charging_licence_no
@@ -220,15 +227,11 @@ export function PlaceForm({
 
       {kind === 'garage' ? (
         <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
-          <TextField
-            label={t('place.address_bn')}
-            value={extra.address_bn}
-            onChange={(e) => setExtra({ ...extra, address_bn: e.target.value })}
-          />
-          <TextField
-            label={t('place.address_en')}
-            value={extra.address_en}
-            onChange={(e) => setExtra({ ...extra, address_en: e.target.value })}
+          <AddressFields
+            legend={t('place.address')}
+            value={address}
+            onChange={setAddress}
+            hideWard
           />
           <label className="flex min-h-11 items-center gap-2">
             <input

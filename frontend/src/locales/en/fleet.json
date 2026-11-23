@@ -209,7 +209,8 @@
     "statusReason": "Reason (needed to suspend or close)",
     "setStatus": "Change status",
     "cancel": "Cancel",
-    "required": "This field is required."
+    "required": "This field is required.",
+    "address": "Address"
   },
   "masters": {
     "title": "Manufacturers & models",

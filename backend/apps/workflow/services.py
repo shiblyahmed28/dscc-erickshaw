@@ -127,6 +127,70 @@ def _restore_nids(saved: dict[str, Any] | None, data: dict[str, Any], step: str)
     return out
 
 
+def _snapshot_registration_area(app: Application, address: Any) -> None:
+    """R-D9: the owner's present-address area is the application's registration area; it decides
+    the zone (the officers' queue scope). Without a structured address nothing changes."""
+    if address is None:
+        return
+    app.registration_area = address.area
+    app.registration_ward = address.ward
+    app.registration_ward_overridden = address.ward_overridden
+    if address.op_zone is not None:
+        app.op_zone = address.op_zone
+
+
+def correct_registration_area(
+    *,
+    actor: Any,
+    application: Application,
+    area_id: Any,
+    ward_id: Any = None,
+    reason: str,
+    request: Any = None,
+) -> Application:
+    """An officer corrects the registration area during review (R1.3); the zone follows the area
+    and the change is audited with the reason. Not possible once the application is decided."""
+    from apps.geo import address as geo_address
+
+    reason = reason.strip()
+    if not reason:
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        if app.state not in (
+            ApplicationState.SUBMITTED,
+            ApplicationState.IN_REVIEW,
+            ApplicationState.RETURNED,
+        ):
+            raise BusinessRuleError.from_code("APPLICATION_NOT_OPEN")
+        resolved = geo_address.resolve_address(
+            area_id=area_id, ward_id=ward_id, require_inside=True
+        )
+        before = {
+            "area": str(app.registration_area_id or ""),
+            "ward": str(app.registration_ward_id or ""),
+            "zone": str(app.op_zone_id or ""),
+        }
+        _snapshot_registration_area(app, resolved)
+        app.stamp(actor)
+        app.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before=before,
+            after={
+                "registration_area": str(app.registration_area_id),
+                "registration_ward": str(app.registration_ward_id),
+                "zone": str(app.op_zone_id),
+                "reason": reason,
+            },
+            request=request,
+        )
+    return app
+
+
 def save_step(
     *, actor: Any, application: Application, step: str, data: dict[str, Any], request: Any = None
 ) -> tuple[Application, steps.StepResult]:
@@ -147,6 +211,8 @@ def save_step(
         app.form_data = form
         if step == "zone_garage" and result.data.get("op_zone_id"):
             app.op_zone = geo_selectors.get_op_zone(result.data["op_zone_id"])
+        if step == "owner":
+            _snapshot_registration_area(app, steps.owner_registration(result.data))
         app.flags = steps.flags_of(steps.evaluate(app))
         app.stamp(actor)
         app.save()
@@ -340,6 +406,10 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             flags = [*flags, Flag.OVER_NID_LIMIT]
 
         zone = geo_selectors.get_op_zone(form["zone_garage"]["op_zone_id"])
+        registration = steps.owner_registration({"mode": "existing", "person_id": str(owner.pk)})
+        if registration is not None:
+            _snapshot_registration_area(app, registration)
+            zone = registration.op_zone or zone
         vehicle = None
         vehicle_data = results["vehicle"].data
         with _in_step("vehicle"):

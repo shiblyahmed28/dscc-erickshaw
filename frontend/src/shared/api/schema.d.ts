@@ -1643,6 +1643,22 @@ export interface paths {
         patch: operations["geo_admin_zones_partial_update"];
         trace?: never;
     };
+    "/api/v1/geo/admin-zones/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["geo_admin_zones_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geo/areas/": {
         parameters: {
             query?: never;
@@ -1726,6 +1742,23 @@ export interface paths {
          *     needs (``permission_map``). Put it before the DRF base class.
          */
         post: operations["geo_areas_batches_rollback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/areas/geojson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Area label points for the map (zoom 15+), limited to the viewport and scope. */
+        get: operations["geo_areas_geojson_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2011,6 +2044,46 @@ export interface paths {
          *     needs (``permission_map``). Put it before the DRF base class.
          */
         get: operations["geo_garages_geojson_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/lookup/areas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Address lookups (R1.3): geography is not sensitive and every address form needs it (counter
+         *     staff, citizens, garage and person screens), so any signed-in user may read it.
+         */
+        get: operations["geo_lookup_areas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/lookup/wards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Address lookups (R1.3): geography is not sensitive and every address form needs it (counter
+         *     staff, citizens, garage and person screens), so any signed-in user may read it.
+         */
+        get: operations["geo_lookup_wards_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3762,6 +3835,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/applications/{id}/registration-area/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The reviewing officer corrects the owner's registration area (audited, with a reason). */
+        post: operations["workflow_applications_registration_area_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/applications/{id}/rejection-letter/": {
         parameters: {
             query?: never;
@@ -4532,6 +4622,16 @@ export interface components {
             readonly op_zone: string | null;
             readonly op_zone_code: string;
             readonly colour_hex: string;
+            /** Format: uuid */
+            readonly registration_area: string | null;
+            /** @default  */
+            readonly registration_area_name_en: string;
+            /** @default  */
+            readonly registration_area_name_bn: string;
+            /** Format: uuid */
+            readonly registration_ward: string | null;
+            readonly registration_ward_number: number;
+            readonly registration_ward_overridden: boolean;
             /** @default  */
             readonly owner_name_bn: string;
             /** @default  */
@@ -4580,6 +4680,16 @@ export interface components {
             readonly op_zone: string | null;
             readonly op_zone_code: string;
             readonly colour_hex: string;
+            /** Format: uuid */
+            readonly registration_area: string | null;
+            /** @default  */
+            readonly registration_area_name_en: string;
+            /** @default  */
+            readonly registration_area_name_bn: string;
+            /** Format: uuid */
+            readonly registration_ward: string | null;
+            readonly registration_ward_number: number;
+            readonly registration_ward_overridden: boolean;
             /** @default  */
             readonly owner_name_bn: string;
             /** @default  */
@@ -4697,6 +4807,10 @@ export interface components {
             readonly effective_op_zone: string;
             readonly effective_op_zone_code: string;
             readonly zone_is_override: boolean;
+            /** Format: double */
+            readonly lon: number | null;
+            /** Format: double */
+            readonly lat: number | null;
             readonly source: components["schemas"]["AreaSourceEnum"];
             readonly is_active: boolean;
         };
@@ -5040,6 +5154,16 @@ export interface components {
             readonly op_zone: string | null;
             readonly op_zone_code: string;
             readonly colour_hex: string;
+            /** Format: uuid */
+            readonly registration_area: string | null;
+            /** @default  */
+            readonly registration_area_name_en: string;
+            /** @default  */
+            readonly registration_area_name_bn: string;
+            /** Format: uuid */
+            readonly registration_ward: string | null;
+            readonly registration_ward_number: number;
+            readonly registration_ward_overridden: boolean;
             /** @default  */
             readonly owner_name_bn: string;
             /** @default  */
@@ -5248,6 +5372,16 @@ export interface components {
             readonly op_zone: string | null;
             readonly op_zone_code: string;
             readonly colour_hex: string;
+            /** Format: uuid */
+            readonly registration_area: string | null;
+            /** @default  */
+            readonly registration_area_name_en: string;
+            /** @default  */
+            readonly registration_area_name_bn: string;
+            /** Format: uuid */
+            readonly registration_ward: string | null;
+            readonly registration_ward_number: number;
+            readonly registration_ward_overridden: boolean;
             /** @default  */
             readonly owner_name_bn: string;
             /** @default  */
@@ -5536,6 +5670,10 @@ export interface components {
             readonly owner_name: string;
             readonly address_bn: string;
             readonly address_en: string;
+            /** Format: uuid */
+            readonly area: string | null;
+            readonly area_other_text: string;
+            readonly address_line: string;
             readonly has_charging: boolean;
             readonly uses_solar: boolean;
             readonly charging_licence_no: string;
@@ -5747,6 +5885,18 @@ export interface components {
             permanent_address?: string;
             /** Format: uuid */
             present_ward?: string | null;
+            /** Format: uuid */
+            present_area?: string | null;
+            present_area_other_text?: string;
+            present_address_line?: string;
+            /** Format: uuid */
+            permanent_area?: string | null;
+            permanent_area_other_text?: string;
+            /** Format: uuid */
+            permanent_ward?: string | null;
+            permanent_address_line?: string;
+            permanent_is_outside_dscc?: boolean;
+            permanent_outside_text?: string;
             nid: string;
         };
         LoginEvent: {
@@ -6323,6 +6473,18 @@ export interface components {
             permanent_address?: string;
             /** Format: uuid */
             present_ward?: string | null;
+            /** Format: uuid */
+            present_area?: string | null;
+            present_area_other_text?: string;
+            present_address_line?: string;
+            /** Format: uuid */
+            permanent_area?: string | null;
+            permanent_area_other_text?: string;
+            /** Format: uuid */
+            permanent_ward?: string | null;
+            permanent_address_line?: string;
+            permanent_is_outside_dscc?: boolean;
+            permanent_outside_text?: string;
         };
         PatchedDriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
@@ -6410,6 +6572,18 @@ export interface components {
             permanent_address?: string;
             /** Format: uuid */
             present_ward?: string | null;
+            /** Format: uuid */
+            present_area?: string | null;
+            present_area_other_text?: string;
+            present_address_line?: string;
+            /** Format: uuid */
+            permanent_area?: string | null;
+            permanent_area_other_text?: string;
+            /** Format: uuid */
+            permanent_ward?: string | null;
+            permanent_address_line?: string;
+            permanent_is_outside_dscc?: boolean;
+            permanent_outside_text?: string;
             nid?: string;
             reason?: string;
         };
@@ -6578,6 +6752,18 @@ export interface components {
             permanent_address?: string;
             /** Format: uuid */
             present_ward?: string | null;
+            /** Format: uuid */
+            present_area?: string | null;
+            present_area_other_text?: string;
+            present_address_line?: string;
+            /** Format: uuid */
+            permanent_area?: string | null;
+            permanent_area_other_text?: string;
+            /** Format: uuid */
+            permanent_ward?: string | null;
+            permanent_address_line?: string;
+            permanent_is_outside_dscc?: boolean;
+            permanent_outside_text?: string;
             nid?: string;
             /** @default false */
             as_owner: boolean;
@@ -6614,6 +6800,24 @@ export interface components {
             readonly dependants_count: number | null;
             readonly present_address: string;
             readonly permanent_address: string;
+            /** Format: uuid */
+            readonly present_area: string | null;
+            readonly present_area_other_text: string;
+            readonly present_ward_overridden: boolean;
+            /** Format: uuid */
+            readonly present_op_zone: string | null;
+            readonly present_address_line: string;
+            /** Format: uuid */
+            readonly permanent_area: string | null;
+            readonly permanent_area_other_text: string;
+            /** Format: uuid */
+            readonly permanent_ward: string | null;
+            readonly permanent_ward_overridden: boolean;
+            /** Format: uuid */
+            readonly permanent_op_zone: string | null;
+            readonly permanent_address_line: string;
+            readonly permanent_is_outside_dscc: boolean;
+            readonly permanent_outside_text: string;
             /** Format: uuid */
             readonly photo_file: string | null;
             /** Format: date-time */
@@ -6786,6 +6990,21 @@ export interface components {
             marital_status: string;
             present_address: string;
             permanent_address: string;
+            /** Format: uuid */
+            present_area: string | null;
+            present_area_other_text: string;
+            /** Format: uuid */
+            present_ward: string | null;
+            present_ward_overridden: boolean;
+            present_address_line: string;
+            /** Format: uuid */
+            permanent_area: string | null;
+            permanent_area_other_text: string;
+            /** Format: uuid */
+            permanent_ward: string | null;
+            permanent_address_line: string;
+            permanent_is_outside_dscc: boolean;
+            permanent_outside_text: string;
             readonly nid_masked: string;
             nid_verify_status: string;
         };
@@ -6841,6 +7060,8 @@ export interface components {
             dependants_count: number | null;
             present_address: string;
             permanent_address: string;
+            present_ward_overridden: boolean;
+            permanent_is_outside_dscc: boolean;
             owner_no: string | null;
             driver_no: string | null;
         };
@@ -6993,6 +7214,13 @@ export interface components {
             readonly qr_url: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        RegistrationArea: {
+            /** Format: uuid */
+            area: string;
+            /** Format: uuid */
+            ward?: string | null;
+            reason: string;
         };
         /**
          * @description * `ACTIVE` - Active
@@ -7579,6 +7807,8 @@ export interface components {
             dependants_count: number | null;
             present_address: string;
             permanent_address: string;
+            present_ward_overridden: boolean;
+            permanent_is_outside_dscc: boolean;
             owner_no: string | null;
             driver_no: string | null;
             /** Format: uuid */
@@ -7648,6 +7878,8 @@ export interface components {
             dependants_count: number | null;
             present_address: string;
             permanent_address: string;
+            present_ward_overridden: boolean;
+            permanent_is_outside_dscc: boolean;
             owner_no: string | null;
             driver_no: string | null;
             /** Format: date */
@@ -10670,6 +10902,32 @@ export interface operations {
             };
         };
     };
+    geo_admin_zones_geojson_retrieve: {
+        parameters: {
+            query?: {
+                /** @description minLon,minLat,maxLon,maxLat */
+                bbox?: string;
+                /** @description simplifies by zoom, cached 5 min */
+                zoom?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     geo_areas_list: {
         parameters: {
             query?: {
@@ -10836,6 +11094,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AreaBatch"];
+                };
+            };
+        };
+    };
+    geo_areas_geojson_retrieve: {
+        parameters: {
+            query?: {
+                bbox?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -11247,6 +11528,54 @@ export interface operations {
         };
     };
     geo_garages_geojson_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_lookup_areas_retrieve: {
+        parameters: {
+            query?: {
+                /** @description one area by id */
+                id?: string;
+                limit?: number;
+                q?: string;
+                ward?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    geo_lookup_wards_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -14884,6 +15213,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+        };
+    };
+    workflow_applications_registration_area_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationArea"];
+                "application/x-www-form-urlencoded": components["schemas"]["RegistrationArea"];
+                "multipart/form-data": components["schemas"]["RegistrationArea"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

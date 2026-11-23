@@ -145,6 +145,19 @@ class PersonDetailSerializer(_PersonBase):
             "dependants_count",
             "present_address",
             "permanent_address",
+            "present_area",
+            "present_area_other_text",
+            "present_ward_overridden",
+            "present_op_zone",
+            "present_address_line",
+            "permanent_area",
+            "permanent_area_other_text",
+            "permanent_ward",
+            "permanent_ward_overridden",
+            "permanent_op_zone",
+            "permanent_address_line",
+            "permanent_is_outside_dscc",
+            "permanent_outside_text",
             "photo_file",
             "nid_verified_at",
             "owner_profile",
@@ -177,6 +190,23 @@ class PersonWriteSerializer(serializers.Serializer[None]):
     present_address = serializers.CharField(required=False, allow_blank=True)
     permanent_address = serializers.CharField(required=False, allow_blank=True)
     present_ward = serializers.UUIDField(required=False, allow_null=True)
+    # R1.3 structured addresses (the screens use these; the free-text ones stay for imports)
+    present_area = serializers.UUIDField(required=False, allow_null=True)
+    present_area_other_text = serializers.CharField(
+        max_length=150, required=False, allow_blank=True
+    )
+    present_address_line = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    permanent_area = serializers.UUIDField(required=False, allow_null=True)
+    permanent_area_other_text = serializers.CharField(
+        max_length=150, required=False, allow_blank=True
+    )
+    permanent_ward = serializers.UUIDField(required=False, allow_null=True)
+    permanent_address_line = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    permanent_is_outside_dscc = serializers.BooleanField(required=False)
+    permanent_outside_text = serializers.CharField(max_length=250, required=False, allow_blank=True)
+
+    def validate_permanent_ward(self, value: Any) -> Any:
+        return self.validate_present_ward(value)
 
     def validate_present_ward(self, value: Any) -> Any:
         from apps.geo.models import Ward

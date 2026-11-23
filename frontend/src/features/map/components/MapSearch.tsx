@@ -3,19 +3,46 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isApiError } from '@/shared/api/errors'
 import { Button } from '@/shared/components/ui/button'
-import { useLocate } from '../api/mapApi'
+import { formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useFindPlace, useLocate } from '../api/mapApi'
 import type { Located } from '../types'
 
-/** Plate (Bangla or English) → fly to its garage and open it. */
-export function MapSearch({ onFound }: { onFound: (l: Located) => void }) {
+interface Props {
+  onFound: (l: Located) => void
+  /** An area or ward was found: fly there. */
+  onPlace?: (p: { lat: number; lon: number }) => void
+}
+
+/** Area, ward (name or number) or plate (Bangla or English): fly to the place or to the
+ * vehicle's garage and open it. */
+export function MapSearch({ onFound, onPlace }: Props) {
   const { t } = useTranslation('map')
+  const lang = useLang()
+  const place = useFindPlace()
   const [plate, setPlate] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const locate = useLocate()
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setMessage(null)
-    if (plate.trim().length < 2) return
+    const term = plate.trim()
+    if (term.length < 2 && !/^[0-9০-৯]$/.test(term)) return
+    place
+      .mutateAsync(plate.trim())
+      .then((p) => {
+        if (p === null) return findPlate()
+        if (p.lat !== null && p.lon !== null) {
+          onPlace?.({ lat: p.lat, lon: p.lon })
+          setMessage(t('search.areaFound', { name: p.name, ward: formatNumber(p.ward, lang) }))
+        } else {
+          setMessage(t('search.areaNoPosition', { name: p.name, ward: formatNumber(p.ward, lang) }))
+        }
+      })
+      .catch(() => setMessage(t('search.error')))
+  }
+  const findPlate = () => {
+    if (plate.trim().length < 2) return setMessage(t('search.notFound'))
     locate
       .mutateAsync(plate.trim())
       .then((found) => {
@@ -47,7 +74,7 @@ export function MapSearch({ onFound }: { onFound: (l: Located) => void }) {
         <Button
           type="submit"
           className="min-h-11"
-          disabled={locate.isPending}
+          disabled={locate.isPending || place.isPending}
           aria-label={t('search.go')}
         >
           <Search aria-hidden className="size-4" />

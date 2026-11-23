@@ -22,7 +22,9 @@
     "heat": "Observed heat",
     "scans": "Recent scans",
     "gps": "GPS",
-    "gpsHint": "Available when GPS is enabled"
+    "gpsHint": "Available when GPS is enabled",
+    "adminZones": "Administrative zones (01–10)",
+    "areas": "Area names"
   },
   "window": {
     "label": "Observed window",
@@ -50,13 +52,15 @@
     "age": "{{minutes}} min ago"
   },
   "search": {
-    "title": "Find a plate",
-    "label": "Plate number",
-    "placeholder": "Plate, e.g. GA-0001",
+    "title": "Find a plate, area or ward",
+    "label": "Plate, area or ward",
+    "placeholder": "Plate, area or ward",
     "go": "Search",
     "notFound": "No such plate in your scope.",
     "noGarage": "This vehicle has no garage (zone {{zone}}).",
-    "error": "The search failed. Try again."
+    "error": "The search failed. Try again.",
+    "areaFound": "{{name}} (ward {{ward}})",
+    "areaNoPosition": "{{name}} is in ward {{ward}} but has no position on the map yet."
   },
   "garage": {
     "title": "Garage",
@@ -78,6 +82,7 @@
     "slow": "Slow area",
     "heat": "Fewer to more observations",
     "observed": "Observed = seen by field scans in the selected window.",
-    "tiles": "Map data © OpenStreetMap contributors. Production needs its own tile server."
+    "tiles": "Map data © OpenStreetMap contributors. Production needs its own tile server.",
+    "adminZones": "Administrative zone outline"
   }
 }
