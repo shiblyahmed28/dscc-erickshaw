@@ -55,7 +55,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/health/live/` | GET | process liveness, no dependency checks (`{"status":"ok"}`) | P0.2 |
 | `/health/` | GET | db, redis, s3, keycloak, celery; `ok`/`degraded` → 200, `down` → 503 | P0.2 |
 | `/core/files/` | C | multipart `file` + `purpose` → file metadata (staff only); type by magic bytes, size ≤ `FILE_MAX_MB`; writes an audit row | P1.1 |
-| `/core/files/{id}/url/` | GET | `{url, expires_at}` presigned link (5 min); 404 unless uploader or staff | P1.1 |
+| `/core/files/{id}/url/` | GET | `{url, expires_at, mime_type, name}` presigned link (5 min, never a public URL); `?inline=1` makes the browser show the file instead of downloading (document viewer, R2.3). Person documents, vehicle photos and application documents: any staff member with `document.view` (every staff role, **any zone**, R-D40) or the uploader (a citizen sees only what they uploaded); 404 otherwise, the same answer as a missing file | P1.1, R2.3 |
+| profiles: `documents`, `photo_file` | GET | vehicle/owner/driver profiles now carry `documents[{id, file, name, kind, origin APPLICATION\|PERSON, application_no, status, created_at}]` (not zone-scoped, drafts left out) and every person block `photo_file` + `photo_source` (the PHOTO of the latest issued application, else the person's own photo) | R2.3 |
 | `/core/rules/` | GET | one row per rule code: `current` and `next` version, description, JSON `schema`, `version_count` (`page.settings`) | P1.4 |
 | `/core/rules/schemas/` | GET | JSON Schema of every rule value (drives the editor) | P1.4 |
 | `/core/rules/{code}/history/` | GET | all versions with `status` (PAST / CURRENT / FUTURE) and `editable` | P1.4 |

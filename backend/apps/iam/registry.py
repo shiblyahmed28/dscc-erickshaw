@@ -234,6 +234,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Scan a plate or card QR and land on the vehicle or owner profile",
     ),
     _p(
+        "document.view",
+        "person",
+        ACTION,
+        "নথি ও ছবি দেখা",
+        "View documents and photos",
+        "Open uploaded documents and photos inline (any zone, read only)",
+    ),
+    _p(
         "person.view_mobile",
         "person",
         FIELD,
@@ -616,7 +624,7 @@ class RoleDef:
 
 _ALL_PAGES = codes_of_kind(PAGE)
 _ASSISTANT = {"assistant.use"}
-_BASE = {"page.dashboard", "file.upload", "staff.edit_own_profile"}
+_BASE = {"page.dashboard", "file.upload", "staff.edit_own_profile", "document.view"}
 
 _ADMIN = (
     _ALL_PAGES
@@ -630,6 +638,7 @@ _ADMIN = (
         "geo.area_manage",
         "geo.area_add_unlisted",
         "staff.edit_own_profile",
+        "document.view",
         "staff.manage_profiles",
         "settings.signatory_manage",
         "settings.policies_manage",
@@ -913,7 +922,10 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         0,
         "শুধু পড়ার অধিকার নিয়ে তদারকি",
         "Read-only oversight",
-        set(_ALL_PAGES) | codes_of_kind(REPORT) | _ASSISTANT | {"audit.view", "gps.view_live"},
+        set(_ALL_PAGES)
+        | codes_of_kind(REPORT)
+        | _ASSISTANT
+        | {"audit.view", "gps.view_live", "document.view"},
     ),
 )
 

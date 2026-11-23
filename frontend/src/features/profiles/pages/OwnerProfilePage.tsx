@@ -13,6 +13,7 @@ import { formatDate, formatMoney, formatNumber, pickLang } from '@/shared/i18n/f
 import { useLang } from '@/shared/i18n/useLang'
 import { useOwnerSummary, useTimeline } from '../api/profileApi'
 import { NidMeter } from '../components/NidMeter'
+import { ProfileDocuments, ProfilePhoto } from '../components/ProfileDocuments'
 import { PrintStamp, Section } from '../components/parts'
 import { PersonFacts } from '../components/PersonFacts'
 import type { OwnerSummary } from '../types'
@@ -57,6 +58,7 @@ function Profile({ s }: { s: OwnerSummary }) {
         }
       />
       <PrintStamp />
+      <ProfilePhoto fileId={p.photo_file} label={t('person.photo')} />
       <div className="flex flex-wrap items-center gap-2">
         {s.is_driver ? (
           <Link to={`/drivers/${p.person_id}`}>
@@ -196,6 +198,9 @@ function Profile({ s }: { s: OwnerSummary }) {
         }
       />
       <Can perm={['page.owners', 'page.drivers']}>
+        <Section title={t('sections.documents')}>
+          <ProfileDocuments docs={s.documents} />
+        </Section>
         <History id={p.person_id} />
       </Can>
     </div>

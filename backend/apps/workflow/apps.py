@@ -21,6 +21,8 @@ class WorkflowConfig(AppConfig):
 
         from apps.fleet import profiles
 
-        from .selectors import applications_for_profile
+        from .selectors import applications_for_profile, documents_for_profile, photo_for_profile
 
         profiles.register_applications_provider(applications_for_profile)
+        profiles.register_documents_provider(documents_for_profile)
+        profiles.register_photo_provider(photo_for_profile)

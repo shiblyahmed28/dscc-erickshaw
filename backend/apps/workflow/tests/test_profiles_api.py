@@ -24,6 +24,7 @@ VEHICLE_KEYS = {
     "drivers",
     "photos",
     "applications",
+    "documents",
     "eligibility",
 }
 OWNER_KEYS = {
@@ -36,6 +37,7 @@ OWNER_KEYS = {
     "drivers",
     "is_driver",
     "applications",
+    "documents",
     "totals",
 }
 DRIVER_KEYS = {
@@ -50,6 +52,7 @@ DRIVER_KEYS = {
     "hidden_vehicle_count",
     "is_owner",
     "applications",
+    "documents",
 }
 
 

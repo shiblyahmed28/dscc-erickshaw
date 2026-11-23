@@ -35,8 +35,21 @@ class ProfileVehicleDetail(ProfileVehicleRow):
     created_at = s.DateTimeField()
 
 
+class ProfileDocument(s.Serializer[Any]):
+    id = s.CharField()
+    file = s.UUIDField()
+    name = s.CharField(allow_blank=True)
+    kind = s.CharField()  # PHOTO, NID_COPY, ... (document type)
+    origin = s.CharField()  # APPLICATION / PERSON
+    application_no = s.CharField(allow_blank=True)
+    status = s.CharField(allow_blank=True)
+    created_at = s.DateTimeField()
+
+
 class ProfilePersonBlock(s.Serializer[Any]):
     person_id = s.UUIDField()
+    photo_file = s.UUIDField(allow_null=True)
+    photo_source = s.CharField(allow_blank=True)
     name_bn = s.CharField()
     name_en = s.CharField(allow_blank=True)
     nid_masked = s.CharField()
@@ -122,6 +135,7 @@ class VehicleProfile(s.Serializer[Any]):
     garage = VehicleGarageBlock(allow_null=True)
     drivers = VehicleDriverBlock(many=True)
     photos = ProfilePhotoBlock(many=True)
+    documents = ProfileDocument(many=True)
     applications = ProfileApplicationRow(many=True)
     eligibility = ProfileEligibility()
 
@@ -159,6 +173,7 @@ class OwnerSummary(s.Serializer[Any]):
     garages = ProfileGarageRow(many=True)
     drivers = ProfileEmployedDriver(many=True)
     is_driver = s.BooleanField()
+    documents = ProfileDocument(many=True)
     applications = ProfileApplicationRow(many=True)
     totals = s.JSONField(allow_null=True)  # P4
 
@@ -210,6 +225,7 @@ class DriverSummary(s.Serializer[Any]):
     vehicles = DriverVehicleRow(many=True)
     hidden_vehicle_count = s.IntegerField()
     is_owner = s.BooleanField()
+    documents = ProfileDocument(many=True)
     applications = ProfileApplicationRow(many=True)
 
 

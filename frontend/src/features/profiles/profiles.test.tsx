@@ -37,6 +37,8 @@ const person = (over: Record<string, unknown> = {}) => ({
   name_bn: 'করিম মিয়া',
   name_en: 'KARIM MIA',
   nid_masked: '•••••• 4567',
+  photo_file: null,
+  photo_source: '',
   mobile: '017••••4521',
   age: 38,
   occupation: 'ব্যবসা',
@@ -120,6 +122,7 @@ const VEHICLE_PROFILE = {
     },
   ],
   photos: [],
+  documents: [],
   applications: [
     {
       id: 'ap1',
@@ -157,6 +160,7 @@ function owner(over: Record<string, unknown> = {}) {
     garages: [],
     drivers: [],
     is_driver: false,
+    documents: [],
     applications: [],
     totals: null,
     ...over,
@@ -177,6 +181,7 @@ function driver(over: Record<string, unknown> = {}) {
     ],
     hidden_vehicle_count: 0,
     is_owner: true,
+    documents: [],
     applications: [],
     ...over,
   }
@@ -308,6 +313,7 @@ describe('Vehicle profile', () => {
       owner: null as never,
       garage: null as never,
       drivers: [],
+      documents: [],
       applications: [],
     })
     expect(await screen.findByText('এখনও প্রাথমিক গ্যারেজ নেই।')).toBeInTheDocument()

@@ -35,7 +35,8 @@
     "card": "Driver ID card",
     "licence": "Licence and training",
     "trainings": "Training records",
-    "drives": "Vehicles driven"
+    "drives": "Vehicles driven",
+    "documents": "Documents"
   },
   "owner": {
     "vehicleCount": "{{count}} vehicle(s) owned",
@@ -69,7 +70,8 @@
     "education": "Education",
     "presentAddress": "Present address",
     "permanentAddress": "Permanent address",
-    "identityPage": "Identity and documents"
+    "identityPage": "Identity and documents",
+    "photo": "Photo"
   },
   "meter": {
     "title": "Registrations against the NID limit",
@@ -120,5 +122,8 @@
       "body": "QR codes on plates and cards open only for DSCC staff. Your own vehicles are in your citizen portal.",
       "link": "Open my citizen portal"
     }
+  },
+  "photo": {
+    "ownerProvided": "Owner provided"
   }
 }

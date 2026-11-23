@@ -19,6 +19,7 @@ import { BaseMap } from '@/shared/map/BaseMap'
 import { useVehicleActions } from '@/features/vehicles/api/vehicleApi'
 import { AssignDriverDialog } from '@/features/vehicles/components/AssignDriverDialog'
 import { AssignGarageDialog } from '@/features/vehicles/components/AssignGarageDialog'
+import { ProfileDocuments } from '@/features/profiles/components/ProfileDocuments'
 import { PhotoGrid } from '@/features/vehicles/components/PhotoGrid'
 import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
@@ -249,7 +250,10 @@ function Profile({ profile }: { profile: VehicleProfile }) {
       </Section>
 
       <Section title={t('sections.photos')}>
+        <h3 className="m-0 mb-2 text-sm font-semibold">{t('photo.ownerProvided')}</h3>
         <PhotoGrid vehicleId={v.id} photos={profile.photos as unknown as VehiclePhoto[]} />
+        <h3 className="m-0 mt-4 mb-2 text-sm font-semibold">{t('sections.documents')}</h3>
+        <ProfileDocuments docs={profile.documents} />
       </Section>
 
       <Section title={t('sections.applications')}>

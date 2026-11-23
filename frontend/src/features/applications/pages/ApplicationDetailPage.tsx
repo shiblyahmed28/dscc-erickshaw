@@ -1,3 +1,4 @@
+import { DocumentList } from '../components/DocumentList'
 import { RegistrationAreaPanel } from '../components/RegistrationAreaPanel'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -100,15 +101,7 @@ export function ApplicationSections({
           {app.documents.length === 0 ? (
             <span className="text-muted">{t('detail.noDocs')}</span>
           ) : (
-            <ul className="m-0 grid list-none gap-1 p-0">
-              {app.documents.map((d) => (
-                <li key={d.id}>
-                  {t(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)}
-                  {d.reference ? ` · ${d.reference}` : ''}
-                  {d.original_name ? ` · ${d.original_name}` : ''}
-                </li>
-              ))}
-            </ul>
+            <DocumentList documents={app.documents} />
           )}
         </Section>
       )}

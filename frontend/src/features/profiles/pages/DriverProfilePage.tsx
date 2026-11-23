@@ -15,6 +15,7 @@ import { formatDate, formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { fetchCardLink, useDriverSummary, useIssueCard, useTimeline } from '../api/profileApi'
 import { Field, PrintStamp, Section } from '../components/parts'
+import { ProfileDocuments, ProfilePhoto } from '../components/ProfileDocuments'
 import { PersonFacts } from '../components/PersonFacts'
 import { ReissueDialog } from '../components/ReissueDialog'
 import type { DriverSummary } from '../types'
@@ -154,6 +155,7 @@ function Profile({ s }: { s: DriverSummary }) {
         }
       />
       <PrintStamp />
+      <ProfilePhoto fileId={p.photo_file} label={t('person.photo')} />
       <div className="flex flex-wrap items-center gap-2">
         {s.is_owner ? (
           <Link to={`/owners/${p.person_id}`}>
@@ -242,6 +244,9 @@ function Profile({ s }: { s: DriverSummary }) {
         ) : null}
       </Section>
 
+      <Section title={t('sections.documents')}>
+        <ProfileDocuments docs={s.documents} />
+      </Section>
       <History id={p.person_id} />
     </div>
   )

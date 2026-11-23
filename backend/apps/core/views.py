@@ -81,7 +81,8 @@ class FileUploadView(APIView):
 
 
 class FileUrlView(APIView):
-    """``GET /api/v1/core/files/{id}/url/``: a presigned link valid for 5 minutes."""
+    """``GET /api/v1/core/files/{id}/url/[?inline=1]``: a presigned link valid for 5 minutes; with
+    ``inline`` the browser shows the file (document viewer) instead of downloading it."""
 
     permission_classes = [IsAuthenticated]  # the object check below decides (404 when not allowed)
 
@@ -90,8 +91,18 @@ class FileUrlView(APIView):
         record = get_object_or_404(File, pk=pk)
         if not files.can_access(request.user, record):
             raise exceptions.NotFound()  # same answer as a missing file: no existence leak
-        url, expires_at = storage.presign_get(record.object_key, record.original_name)
-        return Response({"url": url, "expires_at": expires_at.isoformat()})
+        inline = request.query_params.get("inline") in ("1", "true")
+        url, expires_at = storage.presign_get(
+            record.object_key, record.original_name, inline=inline
+        )
+        return Response(
+            {
+                "url": url,
+                "expires_at": expires_at.isoformat(),
+                "mime_type": record.mime_type,
+                "name": record.original_name,
+            }
+        )
 
 
 class AuditLogListView(generics.ListAPIView):

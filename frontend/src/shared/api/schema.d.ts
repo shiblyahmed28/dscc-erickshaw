@@ -1012,7 +1012,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description ``GET /api/v1/core/files/{id}/url/``: a presigned link valid for 5 minutes. */
+        /**
+         * @description ``GET /api/v1/core/files/{id}/url/[?inline=1]``: a presigned link valid for 5 minutes; with
+         *     ``inline`` the browser shows the file (document viewer) instead of downloading it.
+         */
         get: operations["core_files_url_retrieve"];
         put?: never;
         post?: never;
@@ -5653,6 +5656,7 @@ export interface components {
             vehicles: components["schemas"]["DriverVehicleRow"][];
             hidden_vehicle_count: number;
             is_owner: boolean;
+            documents: components["schemas"]["ProfileDocument"][];
             applications: components["schemas"]["ProfileApplicationRow"][];
         };
         DriverVehicleRow: {
@@ -6296,6 +6300,7 @@ export interface components {
             garages: components["schemas"]["ProfileGarageRow"][];
             drivers: components["schemas"]["ProfileEmployedDriver"][];
             is_driver: boolean;
+            documents: components["schemas"]["ProfileDocument"][];
             applications: components["schemas"]["ProfileApplicationRow"][];
             totals: unknown;
         };
@@ -7219,6 +7224,18 @@ export interface components {
             created_at: string;
             link: string;
         };
+        ProfileDocument: {
+            id: string;
+            /** Format: uuid */
+            file: string;
+            name: string;
+            kind: string;
+            origin: string;
+            application_no: string;
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         ProfileEligibility: {
             status: string;
             reasons: string[];
@@ -7250,6 +7267,9 @@ export interface components {
         ProfilePersonBlock: {
             /** Format: uuid */
             person_id: string;
+            /** Format: uuid */
+            photo_file: string | null;
+            photo_source: string;
             name_bn: string;
             name_en: string;
             nid_masked: string;
@@ -8045,6 +8065,9 @@ export interface components {
         VehicleDriverBlock: {
             /** Format: uuid */
             person_id: string;
+            /** Format: uuid */
+            photo_file: string | null;
+            photo_source: string;
             name_bn: string;
             name_en: string;
             nid_masked: string;
@@ -8116,6 +8139,9 @@ export interface components {
         VehicleOwnerBlock: {
             /** Format: uuid */
             person_id: string;
+            /** Format: uuid */
+            photo_file: string | null;
+            photo_source: string;
             name_bn: string;
             name_en: string;
             nid_masked: string;
@@ -8144,6 +8170,7 @@ export interface components {
             garage: components["schemas"]["VehicleGarageBlock"] | null;
             drivers: components["schemas"]["VehicleDriverBlock"][];
             photos: components["schemas"]["ProfilePhotoBlock"][];
+            documents: components["schemas"]["ProfileDocument"][];
             applications: components["schemas"]["ProfileApplicationRow"][];
             eligibility: components["schemas"]["ProfileEligibility"];
         };

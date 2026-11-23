@@ -190,6 +190,12 @@ def can_access(user: Any, file: File) -> bool:
             .filter(Q(photo_file_id=file.pk) | Q(signature_file_id=file.pk))
             .exists()
         )
+    if file.purpose in (
+        FilePurpose.PERSON_DOC,
+        FilePurpose.VEHICLE_PHOTO,
+        FilePurpose.APPLICATION_DOC,
+    ) and user_has_permission(user, "document.view"):
+        return True  # R2.3 (R-D40): every staff role, any zone; citizens only reach their own
     if file.purpose == FilePurpose.PERSON_DOC:
         return user_has_permission(user, "page.owners") or user_has_permission(user, "page.drivers")
     if file.purpose == FilePurpose.VEHICLE_PHOTO:

@@ -34,5 +34,22 @@
     "IMPORT": "Import file",
     "REPORT_EXPORT": "Report export",
     "OTHER": "Other"
+  },
+  "viewer": {
+    "title": "Document viewer",
+    "tools": "Viewer tools",
+    "position": "{{n}} of {{total}}",
+    "previous": "Previous file",
+    "next": "Next file",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to window",
+    "rotate": "Rotate",
+    "open": "Open in new tab",
+    "loading": "Loading…",
+    "failed": "This file could not be opened.",
+    "unsupported": "This file type cannot be shown here. Use Open in new tab.",
+    "view": "View",
+    "noDocuments": "No documents uploaded."
   }
 }

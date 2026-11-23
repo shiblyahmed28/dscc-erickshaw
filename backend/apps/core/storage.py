@@ -61,21 +61,26 @@ def delete_object(key: str) -> None:
     internal_client().delete_object(Bucket=settings.S3_BUCKET, Key=key)
 
 
-def content_disposition(filename: str) -> str:
-    """Attachment header that survives Bangla names (RFC 5987 ``filename*`` + ASCII fallback)."""
+def content_disposition(filename: str, *, inline: bool = False) -> str:
+    """Attachment (or, for the viewer, inline) header that survives Bangla names (RFC 5987
+    ``filename*`` + ASCII fallback)."""
     ascii_name = filename.encode("ascii", "ignore").decode().replace('"', "") or "download"
-    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"
+    kind = "inline" if inline else "attachment"
+    return f"{kind}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"
 
 
-def presign_get(key: str, filename: str, *, expires: int | None = None) -> tuple[str, datetime]:
-    """(url, expires_at) for a GET valid ``FILE_URL_EXPIRES_SECONDS`` (5 minutes)."""
+def presign_get(
+    key: str, filename: str, *, expires: int | None = None, inline: bool = False
+) -> tuple[str, datetime]:
+    """(url, expires_at) for a GET valid ``FILE_URL_EXPIRES_SECONDS`` (5 minutes). ``inline`` asks
+    the browser to show the file (the document viewer) instead of downloading it."""
     expires = expires or settings.FILE_URL_EXPIRES_SECONDS
     url = public_client().generate_presigned_url(
         "get_object",
         Params={
             "Bucket": settings.S3_BUCKET,
             "Key": key,
-            "ResponseContentDisposition": content_disposition(filename),
+            "ResponseContentDisposition": content_disposition(filename, inline=inline),
         },
         ExpiresIn=expires,
     )

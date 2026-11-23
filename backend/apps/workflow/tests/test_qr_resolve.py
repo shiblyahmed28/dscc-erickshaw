@@ -106,6 +106,7 @@ def test_police_see_every_zone_with_the_full_nid_and_cannot_edit(issued, person)
         "page.dashboard",  # the common base: home, own profile, photo upload
         "file.upload",
         "staff.edit_own_profile",
+        "document.view",
         "page.owners",
         "page.vehicles",
         "profile.view_via_qr",

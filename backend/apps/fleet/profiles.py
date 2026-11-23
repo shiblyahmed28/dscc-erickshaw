@@ -40,6 +40,42 @@ def register_applications_provider(provider: ApplicationsProvider) -> None:
         _applications_providers.append(provider)
 
 
+# R2.3: documents/photos and the header photo come from the workflow app (applications) and the
+# person app; fleet sits below them and only calls the registered providers
+DocumentsProvider = Callable[..., list[dict[str, Any]]]
+_documents_providers: list[DocumentsProvider] = []
+PhotoProvider = Callable[[Person], tuple[str, str] | None]
+_photo_providers: list[PhotoProvider] = []
+
+
+def register_documents_provider(provider: DocumentsProvider) -> None:
+    if provider not in _documents_providers:
+        _documents_providers.append(provider)
+
+
+def register_photo_provider(provider: PhotoProvider) -> None:
+    if provider not in _photo_providers:
+        _photo_providers.append(provider)
+
+
+def documents_for(**subject: Any) -> list[dict[str, Any]]:
+    """Uploaded documents/photos of a vehicle or person (any zone for staff, R-D40)."""
+    out: list[dict[str, Any]] = []
+    for provider in _documents_providers:
+        out.extend(provider(**subject))
+    return out
+
+
+def photo_of(person: Person) -> tuple[str, str] | None:
+    """(file id, source) of the person's photo: the application photo of the latest issued
+    registration (the one printed on the card), else the person's own photo."""
+    for provider in _photo_providers:
+        found = provider(person)
+        if found:
+            return found
+    return (str(person.photo_file_id), "PERSON") if person.photo_file_id else None
+
+
 # registered by the compliance app: vehicle -> {registration, fitness, eligibility} (fleet sits
 # below compliance and cannot import it)
 VehicleBlocks = Callable[[Vehicle], dict[str, Any]]
@@ -100,8 +136,11 @@ def mobile_for(user: Any, person: Person) -> str:
 def person_block(user: Any, person: Person, today: date) -> dict[str, Any]:
     owner = getattr(person, "owner_profile", None)
     driver = getattr(person, "driver_profile", None)
+    photo = photo_of(person)
     return {
         "person_id": str(person.pk),
+        "photo_file": photo[0] if photo else None,
+        "photo_source": photo[1] if photo else "",
         "name_bn": person.name_bn,
         "name_en": person.name_en,
         "nid_masked": pii.mask_optional_nid(
@@ -228,6 +267,7 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
         "garage": _garage_block(link, owner_person.pk if owner_person else None) if link else None,
         "drivers": drivers,
         "photos": photos,
+        "documents": documents_for(vehicle=vehicle),
         "applications": applications_for(user, vehicle=vehicle),
         "eligibility": blocks["eligibility"],
     }
@@ -295,6 +335,7 @@ def owner_summary(person: Person, user: Any) -> dict[str, Any]:
             for a in employed
         ],
         "is_driver": getattr(person, "driver_profile", None) is not None,
+        "documents": documents_for(person=person),
         "applications": applications_for(user, person=person),
         "totals": _person_totals(person),
     }
@@ -362,6 +403,7 @@ def driver_summary(person: Person, user: Any) -> dict[str, Any]:
         ],
         "hidden_vehicle_count": len(assignments) - len(shown),
         "is_owner": getattr(person, "owner_profile", None) is not None,
+        "documents": documents_for(person=person),
         "applications": applications_for(user, person=person),
     }
 

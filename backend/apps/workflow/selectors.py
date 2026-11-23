@@ -9,8 +9,8 @@ from django.db.models import Q, QuerySet
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
-from .enums import LIMIT_COUNTING_STATES, ApplicationState
-from .models import Application
+from .enums import LIMIT_COUNTING_STATES, ApplicationState, DocType
+from .models import Application, ApplicationDocument
 
 PAGE_PERMISSION = "page.applications"
 
@@ -110,3 +110,65 @@ def applications_for_profile(
         }
         for a in qs.exclude(state=ApplicationState.DRAFT).order_by("-created_at")[:20]
     ]
+
+
+def documents_for_profile(*, vehicle: Any = None, person: Any = None) -> list[dict[str, Any]]:
+    """Uploaded documents and photos for a profile (R2.3, R-D40): every staff member may see them
+    in any zone, so this is not zone-scoped; drafts are left out. Registered with the fleet
+    profiles."""
+    from apps.person.models import PersonDocument
+
+    docs = ApplicationDocument.objects.filter(file__isnull=False).select_related(
+        "application", "file"
+    )
+    out: list[dict[str, Any]] = []
+    if vehicle is not None:
+        docs = docs.filter(application__vehicle=vehicle)
+    elif person is not None:
+        docs = docs.filter(application__applicant_person=person)
+    else:
+        return []
+    for d in docs.exclude(application__state=ApplicationState.DRAFT).order_by("-created_at")[:60]:
+        out.append(
+            {
+                "id": f"app:{d.pk}",
+                "file": str(d.file_id),
+                "name": d.file.original_name if d.file else "",
+                "kind": d.doc_type,
+                "origin": "APPLICATION",
+                "application_no": d.application.application_no,
+                "status": d.status,
+                "created_at": d.created_at,
+            }
+        )
+    if person is not None:
+        for p in PersonDocument.objects.filter(person=person).select_related("file")[:60]:
+            out.append(
+                {
+                    "id": f"person:{p.pk}",
+                    "file": str(p.file_id),
+                    "name": p.file.original_name,
+                    "kind": p.doc_type,
+                    "origin": "PERSON",
+                    "application_no": "",
+                    "status": p.status,
+                    "created_at": p.created_at,
+                }
+            )
+    return out
+
+
+def photo_for_profile(person: Any) -> tuple[str, str] | None:
+    """The photo printed on the card: the PHOTO document of the latest issued application of this
+    owner (changes only through a later owner-information change, R6.1)."""
+    doc = (
+        ApplicationDocument.objects.filter(
+            application__applicant_person=person,
+            application__state=ApplicationState.ISSUED,
+            doc_type=DocType.PHOTO,
+            file__isnull=False,
+        )
+        .order_by("-application__created_at", "-created_at")
+        .first()
+    )
+    return (str(doc.file_id), "APPLICATION") if doc else None

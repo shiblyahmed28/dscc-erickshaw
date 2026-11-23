@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R2.3 — Document/photo viewer (next). R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R3.1 — Manufacturer & chassis master (next); run `/phase-done R2` first. R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -215,8 +215,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** phone camera on a plate QR → login → vehicle profile; `police@dscc.local` (first `/officer/?long=1`) cannot edit; citizen scans a card QR; confirm the 30-day session in Keycloak.
 - Prompt: `docs/prompts/R2.2-police-role-login-qr.md` · depends on R2.1
 
-### [ ] R2.3 Document/photo viewer
-- [ ] `DocumentViewer` (zoom/rotate/PDF/next-previous), documents section on application/task/profiles, photo galleries with source labels, access rule
+### [x] R2.3 Document/photo viewer
+- [x] `DocumentViewer` (zoom/rotate/PDF/next-previous), documents section on application/task/profiles, photo galleries with source labels, access rule
+- **Gaps:** manufacturer photo group waits for R3.1/R3.2; no viewer in the citizen portal yet; task screen shows documents first instead of a tab; e2e not written/run.
+- **Bugs:** none open.
+- **Manual tests (pending, human):** approve an application by looking at its documents inline (desktop + phone); police from another zone opens owner and vehicle profile photos.
 - Prompt: `docs/prompts/R2.3-documents-photos-viewer.md` · depends on R2.2
 
 ### [ ] R3.1 Manufacturer & chassis master

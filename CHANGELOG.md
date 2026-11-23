@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [R2.3] — 2026-11-24 — Document and photo viewer
+### Added
+- `DocumentViewer` (shared): images zoom/rotate/fit, PDFs in the browser viewer, next/previous with buttons and arrow keys, "open in new tab"; `DocumentGallery` thumbnails. File link `GET /core/files/{id}/url/?inline=1` returns the type and name and asks for `Content-Disposition: inline` (5-minute signed link). Permission `document.view` (all staff roles, any zone; catalogue 88).
+- Wired into the application detail page, the approval task screen (documents first, with verify buttons beside View), and the owner, driver and vehicle profiles (Documents sections; vehicle photos grouped "Owner provided"); owner/driver header photo = the PHOTO of the latest issued application, else the person's photo (profile payloads `documents`, `photo_file`, `photo_source`).
+### Changed
+- File access for person documents, vehicle photos and application documents no longer depends on the page permission or the zone.
+### Database
+- none.
+### Docs
+- API.md, RBAC.md, SECURITY.md.
+- **Gaps:** the "Manufacturer" photo group waits for R3.1/R3.2; the citizen portal has no viewer yet (citizens still open files through their own download links); the task screen puts documents first rather than in a tab; e2e not run/written (Playwright image offline); thumbnails fetch one signed link per file (fine for tens of files).
+- **Bugs:** none open.
+- **Manual tests (pending, human):** approve an application by looking only at its documents inline (desktop and phone); open an owner profile and a vehicle profile as `police@dscc.local` from another zone and see photos.
+
 ## [R2.2] — 2026-11-24 — Police role, login-only QR links, 30-day sessions
 ### Added
 - QR = `{PUBLIC_BASE_URL}/q/{token}` (opaque, no data, no signature). `fleet_qr_token` has `target_type` (VEHICLE plate / OWNER card) and `target_id`; owner tokens on demand (`fleet.qr_services.owner_token`, card printing is R5.3). Resolver `GET /api/v1/qr/{token}/resolve/` (sign-in required; staff with the new `profile.view_via_qr` get the profile path, citizens a neutral note, unknown and revoked tokens an identical 404; 60/min/user) and `ops_qr_resolution` log. Officer-app page `/q/:token`; Nginx redirects `/q/<token>` to `/officer/q/<token>`.

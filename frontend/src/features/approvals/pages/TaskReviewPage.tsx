@@ -17,6 +17,7 @@ import { useLang } from '@/shared/i18n/useLang'
 import { useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
 import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
 import { DecisionPanel } from '../components/DecisionPanel'
+import { DocumentList } from '@/features/applications/components/DocumentList'
 import { SlaChip } from '../components/SlaChip'
 import { WorkflowProgress } from '../components/WorkflowProgress'
 import type { ApprovalTaskDetail } from '../types'
@@ -33,13 +34,10 @@ function Documents({ app, canVerify }: { app: ApplicationDetail; canVerify: bool
       {app.documents.length === 0 ? (
         <span className="text-muted">{ta('detail.noDocs')}</span>
       ) : (
-        <ul className="m-0 grid list-none gap-2 p-0">
-          {app.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-2">
-              <span>
-                {ta(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)}
-                {d.reference ? ` · ${d.reference}` : ''}
-              </span>
+        <DocumentList
+          documents={app.documents}
+          extra={(d) => (
+            <>
               <StatusChip
                 variant={
                   d.status === 'VERIFIED'
@@ -71,9 +69,9 @@ function Documents({ app, canVerify }: { app: ApplicationDetail; canVerify: bool
                   </Button>
                 </span>
               ) : null}
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+        />
       )}
     </Section>
   )
@@ -166,14 +164,10 @@ export default function TaskReviewPage() {
             <LoadingState />
           ) : (
             <>
+              <Documents app={app.data} canVerify={d.can_act && d.status === 'PENDING'} />
               <ApplicantChecks app={app.data} task={d} />
               <RegistrationAreaPanel app={app.data} />
-              <ApplicationSections
-                app={app.data}
-                documents={
-                  <Documents app={app.data} canVerify={d.can_act && d.status === 'PENDING'} />
-                }
-              />
+              <ApplicationSections app={app.data} documents={<></>} />
             </>
           )}
         </div>

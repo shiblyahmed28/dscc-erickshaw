@@ -57,7 +57,7 @@ def test_default_roles_only_use_registered_codes():
 def test_super_admin_has_everything_and_auditor_is_read_only():
     by_code = {r.code: r for r in DEFAULT_ROLES}
     assert by_code["super_admin"].permissions == PERMISSION_CODES
-    allowed_actions = {"audit.view", "gps.view_live", "assistant.use"}
+    allowed_actions = {"audit.view", "gps.view_live", "assistant.use", "document.view"}
     actions = {
         c
         for c in by_code["auditor"].permissions
