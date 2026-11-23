@@ -315,9 +315,9 @@ def test_geometry_outside_the_dscc_bbox_is_refused():
         geometry.to_multi(far, geometry.LINES)
     assert e.value.code == "GEOMETRY_OUTSIDE_BBOX" and e.value.data["bbox"] == [
         90.33,
-        23.66,
-        90.5,
-        23.78,
+        23.65,
+        90.53,
+        23.8,
     ]
     partly = {"type": "LineString", "coordinates": [[90.40, 23.70], [90.60, 23.70]]}
     with pytest.raises(BusinessRuleError):
@@ -490,11 +490,11 @@ def test_geojson_collections_have_the_documented_properties(actor, seeded):
     )
     assert zones["features"][0]["geometry"]["type"] == "MultiPolygon"
     wards = selectors.wards_geojson(zone=OpZone.objects.get(code="Z3"))
-    assert len(wards["features"]) == 13
+    assert len(wards["features"]) == 26
     assert {"code", "name_bn", "name_en", "colour_hex", "number", "boundary_source"} <= set(
         wards["features"][0]["properties"]
     )
-    assert {f["properties"]["colour_hex"] for f in wards["features"]} == {"#7B4BC4"}
+    assert {f["properties"]["colour_hex"] for f in wards["features"]} == {"#4B4FB8"}
     for kind, n in (("routes", 2), ("restricted-roads", 2), ("slow-areas", 2)):
         layer = selectors.layers_geojson(kind)
         assert len(layer["features"]) == n and all(

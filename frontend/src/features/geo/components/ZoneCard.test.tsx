@@ -30,6 +30,7 @@ const ZONE = {
   effective_to: null,
   is_active: true,
   is_sample: true,
+  zone_number: 3,
   ward_count: 13,
 } as unknown as OpZone
 
@@ -100,6 +101,21 @@ describe('ZoneCard', () => {
     expect(mocks.apiFetch).toHaveBeenCalledWith('/geo/op-zones/z3/', {
       method: 'PATCH',
       body: { colour_hex: '#4B2A8C', quota: 500, quota_approval_ref: 'Letter 5' },
+    })
+  })
+
+  it('edits the zone number and the plate letters, sending only what changed', async () => {
+    renderWithProviders(<ZoneCard zone={ZONE} />)
+    expect(screen.getByLabelText('অঞ্চল নম্বর (১-৪)')).toHaveValue(3)
+    await userEvent.clear(screen.getByLabelText('অঞ্চল নম্বর (১-৪)'))
+    await userEvent.type(screen.getByLabelText('অঞ্চল নম্বর (১-৪)'), '4')
+    await userEvent.clear(screen.getByLabelText('প্লেটের অক্ষর (ইংরেজি)'))
+    await userEvent.type(screen.getByLabelText('প্লেটের অক্ষর (ইংরেজি)'), 'GHA')
+    await userEvent.click(screen.getByRole('button', { name: 'অঞ্চল সংরক্ষণ' }))
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(1))
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/geo/op-zones/z3/', {
+      method: 'PATCH',
+      body: { area_code_en: 'GHA', zone_number: 4 },
     })
   })
 

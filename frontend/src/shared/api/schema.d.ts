@@ -4503,6 +4503,13 @@ export interface components {
             /** Format: date */
             valid_to?: string | null;
         };
+        /**
+         * @description * `MAP_JUDGEMENT` - Judged from the DSCC zone map
+         *     * `CONFIRMED` - Confirmed by DSCC
+         *     * `MANUAL` - Set in master settings
+         * @enum {string}
+         */
+        AssignmentSourceEnum: "MAP_JUDGEMENT" | "CONFIRMED" | "MANUAL";
         AuditLog: {
             readonly id: number;
             /** Format: date-time */
@@ -4551,10 +4558,11 @@ export interface components {
         /**
          * @description * `OFFICIAL` - Official
          *     * `OSM` - OpenStreetMap
+         *     * `DSCC_MAP_TRACED` - Traced from the DSCC zone map
          *     * `SAMPLE` - Sample
          * @enum {string}
          */
-        BoundarySourceEnum: "OFFICIAL" | "OSM" | "SAMPLE";
+        BoundarySourceEnum: "OFFICIAL" | "OSM" | "DSCC_MAP_TRACED" | "SAMPLE";
         /**
          * @description * `you` - you
          *     * `office` - office
@@ -5645,6 +5653,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly code: string;
+            readonly zone_number: number | null;
             readonly area_code_bn: string;
             readonly area_code_en: string;
             readonly name_bn: string;
@@ -5665,6 +5674,7 @@ export interface components {
             readonly ward_count: number;
         };
         OpZoneUpdate: {
+            zone_number?: number | null;
             area_code_bn?: string;
             area_code_en?: string;
             name_bn?: string;
@@ -6064,6 +6074,7 @@ export interface components {
             is_active?: boolean;
         };
         PatchedOpZoneUpdate: {
+            zone_number?: number | null;
             area_code_bn?: string;
             area_code_en?: string;
             name_bn?: string;
@@ -7352,6 +7363,7 @@ export interface components {
             /** Format: uuid */
             readonly op_zone: string;
             readonly op_zone_code: string;
+            readonly assignment_source: components["schemas"]["AssignmentSourceEnum"];
             readonly boundary_source: components["schemas"]["BoundarySourceEnum"];
             readonly is_active: boolean;
         };

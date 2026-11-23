@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R1.1 — Colour zones, administrative zones, 75 wards, boundaries (next; ★ review required). R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R1.2 — Areas master (next). R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -178,8 +178,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** dashboards empty without errors; read `ABOUT.md` and ADR-R001…R012.
 - Prompt: `docs/prompts/R0.1-adopt-revision-reset-data.md` · depends on P5.3
 
-### [ ] R1.1 Colour zones, administrative zones, 75 wards, boundaries ★
-- [ ] Seed 4 colour zones + 10 admin zones; 75 wards with admin zone and default colour zone; boundaries from geodash.gov.bd with PDF-trace fallback; zone polygons as union of wards; settings pages updated
+### [x] R1.1 Colour zones, administrative zones, 75 wards, boundaries ★
+- [x] Seed 4 colour zones + 10 admin zones; 75 wards with admin zone and default colour zone; boundaries traced from the PDF (geodash unreachable; RMS 0.52 m); zone polygons as union of wards; settings pages updated
+- **Gaps:** no official boundaries (geodash.gov.bd DNS failure; traced shapes ≈10–25 m); wards 7, 63, 73 colour zone = map judgement; sample garages keep sample positions; admin-zone tick box → R1.3, area overrides → R1.2; preview not viewed in a browser.
+- **Bugs:** none open (fixed: PyMuPDF error type, bottom latitude label offset).
+- **Manual tests (pending, human):** open `docs/geo/derived/preview.html` vs the PDF; confirm wards 7, 63, 73 and the grey area near 63; change Purple and back in Settings → Geography; list any wrong ward shape here.
 - Prompt: `docs/prompts/R1.1-zones-wards-boundaries.md` · depends on R0.1
 
 ### [ ] R1.2 Areas master

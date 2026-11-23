@@ -58,7 +58,7 @@ x-backend-env: &backend-env
   PAYMENT_MODE: ${PAYMENT_MODE:-mock}
   SMS_PROVIDER: ${SMS_PROVIDER:-mock}
   NID_VERIFY_MODE: ${NID_VERIFY_MODE:-manual}
-  GEO_DSCC_BBOX: ${GEO_DSCC_BBOX:-90.33,23.66,90.50,23.78}
+  GEO_DSCC_BBOX: ${GEO_DSCC_BBOX:-90.33,23.65,90.53,23.80}
 
 x-backend: &backend
   build:

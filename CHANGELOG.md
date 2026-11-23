@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [R1.1] — 2026-11-23 — Colour zones, administrative zones, 75 wards, boundaries
+### Added
+- DSCC's real geography from the Nov 2026 zone map: 4 colour zones (Purple/Green/Blue/Orange, codes Z1–Z4, `zone_number` 1–4, plate letters ক/খ/গ/ঘ), 10 administrative zones (Zone 01–10) and 75 wards with their administrative zone and default colour zone (`assignment_source = MAP_JUDGEMENT`). Fixture `dscc_geography.json`; `seed_geo` upgrades old SAMPLE rows in place (ids kept) and never overwrites edited rows.
+- Ward boundaries traced from the PDF (`apps/geo/tracing.py`, `trace_wards_from_pdf`): 14 graticule ticks, georeferencing RMS 0.52 m (max 0.82 m); all 75 wards `DSCC_MAP_TRACED`; committed as `fixtures/wards.dscc_map_traced.geojson` (symlinked at `docs/geo/derived/wards_traced.geojson`).
+- Commands `import_ward_boundaries` (replaces `import_wards`; `--dry-run`, `--boundary-source`), `rebuild_zone_geometry`, `export_geo_preview` (→ `docs/geo/derived/preview.html`); `docs/geo/README.md`; ADR-R-013.
+- Master settings: zone number and plate letters editable on the zone card; wards table shows who set the colour zone and the boundary source (bn/en).
+### Changed
+- Removed `generate_sample_wards`, the sample outline and admin-zone fixtures and their tests (replaced by `test_dscc_geography.py`, `test_tracing.py`); old geo tests now assert the real counts (19/18/26/12 wards per colour zone).
+- `GEO_DSCC_BBOX` default `90.33,23.65,90.53,23.80` (the real outline reaches 90.512 °E). `assign_wards` marks a moved ward `MANUAL`; changing a ward's admin zone or shape recomputes admin-zone boundaries.
+- Dev-only dependencies (not in the production image): PyMuPDF 2.1, numpy 2.5.5, scipy 1.18.1.
+### Database (migrations: geo/0003_colour_zones_ward_sources)
+- `geo_op_zone.zone_number` (unique, NULL), `geo_ward.assignment_source`, `boundary_source` widened to varchar(20) on all geo tables (+ `DSCC_MAP_TRACED`). Reverse tested.
+### Docs
+- DATABASE.md, docs/API.md, docs/DECISIONS.md (ADR-R-013), README (bbox), `docs/geo/README.md`.
+- **Gaps:** geodash.gov.bd unreachable (DNS), so no official boundaries: all wards are traced (≈10–25 m accuracy, thin overlap slivers, ≈0.02 km² total); wards 7, 63, 73 colour zones are map judgement until confirmed; the 3 sample garages keep their sample positions (their ward link is not recomputed); sample routes/roads/slow areas stay SAMPLE; the admin-zone tick box and area overrides come in R1.3/R1.2; the preview was generated but not viewed in a browser (extension offline).
+- **Bugs:** none open. Found and fixed: PyMuPDF raises its own error type for a missing PDF (now a clean `Tracing failed` error); bottom latitude label sits 36 pt off its tick.
+- **Manual tests (pending, human):** open `docs/geo/derived/preview.html` and compare with the PDF; confirm wards 7, 63, 73 and the grey area near 63; change the Purple colour in Settings → Geography and back; note any ward whose shape looks wrong in TODO.md.
+
 ## [R0.1] — 2026-11-23 — Adopt revision, align docs, remove demo data
 ### Added
 - `purge_demo_data --yes` (dev only: refuses unless `DEBUG` and `ALLOW_PURGE=true`) and `make purge-demo`: deletes people, vehicles, applications, registrations, invoices, files (rows and MinIO objects), audit/event rows, notifications, scans, number sequences, citizen accounts and non-SAMPLE garages/places; keeps masters, seeds and staff users; refreshes the KPI view and report cache. Tests: `core/tests/test_purge_demo_data.py` (4 tests + refusals, idempotence).

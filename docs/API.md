@@ -86,10 +86,10 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### geo
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/geo/op-zones/` | GET PATCH | list (with `ward_count`) / update (`settings.geo_manage`): names, colour (white text ≥ 4.5:1, not a status colour: 422 `COLOUR_LOW_CONTRAST` shows the ratio), quota (needs `quota_approval_ref`), area codes (immutable once used). Boundary is derived, never edited | P1.3 |
+| `/geo/op-zones/` | GET PATCH | list (with `ward_count`) / update (`settings.geo_manage`): names, colour (white text ≥ 4.5:1, not a status colour: 422 `COLOUR_LOW_CONTRAST` shows the ratio), quota (needs `quota_approval_ref`), area codes (immutable once used), `zone_number` (1–99, unique; 422 `ZONE_NUMBER_INVALID`). Boundary is derived, never edited. Read adds `zone_number` | P1.3, R1.1 |
 | `/geo/op-zones/geojson/` | GET | FeatureCollection; properties `code`, `area_code_bn/en`, `name_bn/en`, `colour_hex`, `is_sample` | P1.3 |
 | `/geo/admin-zones/` | GET POST PATCH | list / create / update number, names, `is_active` (`settings.geo_manage`; 409 `CODE_EXISTS` on a duplicate number; audited as `geo.admin_zone`); no boundaries and no GeoJSON yet; sample until DSCC supplies the official list | P1.3 |
-| `/geo/wards/` | GET PATCH | filter `zone` (code), `admin_zone`; PATCH names, `admin_zone_id`, `is_active`, `boundary` (GeoJSON). The operating zone moves only through `assign` | P1.3 |
+| `/geo/wards/` | GET PATCH | filter `zone` (code), `admin_zone`; read adds `assignment_source` (`MAP_JUDGEMENT`, `CONFIRMED`, `MANUAL`) and `boundary_source` may be `DSCC_MAP_TRACED`; PATCH names, `admin_zone_id`, `is_active`, `boundary` (GeoJSON). The operating zone moves only through `assign` | P1.3 |
 | `/geo/wards/geojson/` | GET | FeatureCollection; properties `code`, `number`, `name_bn/en`, `colour_hex` (zone colour), `op_zone`, `boundary_source` | P1.3 |
 | `/geo/wards/assign/` | POST | `{zone, wards: [ids]}` moves wards in one transaction, recomputes both zone boundaries, audits each ward; needs `settings.geo_manage` for all of DSCC | P1.3 |
 | `/geo/routes/`, `/geo/restricted-roads/`, `/geo/slow-areas/` | GET POST PATCH (+ `/geojson/`) | write body takes a GeoJSON geometry or Feature (`geometry`) and optional `make_valid`; errors 422 `GEOMETRY_TYPE`, `GEOMETRY_INVALID`, `GEOMETRY_OUTSIDE_BBOX` (bbox in `data`); slow-area `speed_limit_kmh` defaults to rule `SLOW_AREA_SPEED_KMH`; routes are zone-scoped | P1.3 |

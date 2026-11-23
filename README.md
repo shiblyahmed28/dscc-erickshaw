@@ -226,7 +226,7 @@ docker compose exec backend python manage.py import_wards --file /app/wards.geoj
 # administrative zones from JSON {"zones": [{"number", "name_bn", "name_en"}]}
 docker compose exec backend python manage.py import_admin_zones --file /app/admin_zones.json --source OFFICIAL
 ```
-Zone colours, names and quotas are edited in **Settings → Geography** (a colour must keep white text at 4.5:1; a quota change needs the approval reference). Zone boundaries are derived from their wards. The DSCC bounding box is `GEO_DSCC_BBOX` (`min_lon,min_lat,max_lon,max_lat`, default `90.33,23.66,90.50,23.78`); geometries outside it are refused. The map uses the public OpenStreetMap tile server in development; set `VITE_MAP_TILE_URL` for production (the public server is for development only, ADR-012). The Map view (`/map`) uses `leaflet.markercluster` and `leaflet.heat`.
+Zone colours, names and quotas are edited in **Settings → Geography** (a colour must keep white text at 4.5:1; a quota change needs the approval reference). Zone boundaries are derived from their wards. The DSCC bounding box is `GEO_DSCC_BBOX` (`min_lon,min_lat,max_lon,max_lat`, default `90.33,23.65,90.53,23.80`); geometries outside it are refused. The map uses the public OpenStreetMap tile server in development; set `VITE_MAP_TILE_URL` for production (the public server is for development only, ADR-012). The Map view (`/map`) uses `leaflet.markercluster` and `leaflet.heat`.
 
 ### Managing rules, fees and the calendar (P1.4)
 

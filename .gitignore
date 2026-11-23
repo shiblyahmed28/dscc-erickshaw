@@ -49,3 +49,6 @@ dist-release/
 # local secrets, never commit or package
 admin_credentials.md
 dscc-erickshaw-*.zip
+
+# Large national boundary downloads kept locally for validation only (docs/geo/README.md)
+docs/geo/source/bdg_admin_boundaries.geojson/

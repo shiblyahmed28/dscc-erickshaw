@@ -13,6 +13,7 @@
   "source": {
     "OFFICIAL": "Official",
     "OSM": "OpenStreetMap",
+    "DSCC_MAP_TRACED": "Traced from the DSCC map",
     "SAMPLE": "Sample"
   },
   "zones": {
@@ -35,9 +36,18 @@
     "quotaRef": "Government approval reference",
     "quotaRefHint": "Required when the quota changes (Rule 3).",
     "areaCode": "Area code",
+    "zoneNumber": "Zone number (1-4)",
+    "areaCodeBn": "Plate letter (Bangla)",
+    "areaCodeEn": "Plate letter (English)",
     "empty": "No zones"
   },
   "wards": {
+    "assignment": "Colour zone set by",
+    "assignmentValue": {
+      "MAP_JUDGEMENT": "Judged from the map: to confirm",
+      "CONFIRMED": "Confirmed by DSCC",
+      "MANUAL": "Set in master settings"
+    },
     "title": "Wards",
     "number": "No.",
     "name": "Name",

@@ -84,10 +84,11 @@ def test_anonymous_and_citizens_cannot_read_geography(api_client, django_user_mo
 def test_zone_list_has_colours_and_ward_counts(reader):
     rows = api(reader).get(G + "op-zones/").json()
     assert [r["code"] for r in rows] == ["Z1", "Z2", "Z3", "Z4"]
-    assert {r["code"]: r["ward_count"] for r in rows} == {"Z1": 25, "Z2": 25, "Z3": 13, "Z4": 12}
+    assert {r["code"]: r["ward_count"] for r in rows} == {"Z1": 19, "Z2": 18, "Z3": 26, "Z4": 12}
     assert (
-        rows[0]["colour_hex"] == "#1F6FD1"
-        and rows[0]["is_sample"] is True
+        rows[0]["colour_hex"] == "#8E3C97"
+        and rows[0]["zone_number"] == 1
+        and rows[0]["is_sample"] is False
         and "boundary" not in rows[0]
     )
 
@@ -98,7 +99,7 @@ def test_geojson_endpoints_return_feature_collections(reader):
     assert {"code", "name_bn", "name_en", "colour_hex"} <= set(zones["features"][0]["properties"])
     wards = api(reader).get(G + "wards/geojson/?zone=Z3").json()
     assert (
-        len(wards["features"]) == 13 and wards["features"][0]["geometry"]["type"] == "MultiPolygon"
+        len(wards["features"]) == 26 and wards["features"][0]["geometry"]["type"] == "MultiPolygon"
     )
     for path, n in (("routes", 2), ("restricted-roads", 2), ("slow-areas", 2)):
         layer = api(reader).get(f"{G}{path}/geojson/").json()
@@ -126,8 +127,8 @@ def test_a_zone_scoped_officer_sees_only_that_zone_and_its_wards(actor, grant, s
     grant(actor, "page.map", scope_type=ScopeType.OP_ZONE, scope_ids=[z3.pk])
     assert [z["code"] for z in api(actor).get(G + "op-zones/").json()] == ["Z3"]
     wards = api(actor).get(G + "wards/").json()
-    assert len(wards) == 13 and {w["op_zone_code"] for w in wards} == {"Z3"}
-    assert len(api(actor).get(G + "wards/geojson/").json()["features"]) == 13
+    assert len(wards) == 26 and {w["op_zone_code"] for w in wards} == {"Z3"}
+    assert len(api(actor).get(G + "wards/geojson/").json()["features"]) == 26
     other = Ward.objects.filter(op_zone__code="Z1").first()
     assert api(actor).get(f"{G}wards/{other.pk}/").status_code == 404
     assert [r["code"] for r in api(actor).get(G + "routes/").json()] == ["R-SAMPLE-2"]
@@ -183,14 +184,16 @@ def test_zone_colour_update_is_refused_when_light_and_saved_when_dark(manager):
 def test_moving_wards_updates_both_zone_boundaries_and_the_audit_log(manager):
     z3, z4 = OpZone.objects.get(code="Z3"), OpZone.objects.get(code="Z4")
     before = (z3.boundary.area, z4.boundary.area)
+    audited = AuditLog.objects.filter(entity="geo.ward", action="CONFIG_CHANGE").count()  # the seed
     ids = [str(w.pk) for w in Ward.objects.filter(op_zone=z4).order_by("number")[:3]]
     resp = api(manager).post(G + "wards/assign/", {"zone": str(z3.pk), "wards": ids}, format="json")
     assert resp.status_code == 200 and len(resp.json()["moved"]) == 3
     z3.refresh_from_db()
     z4.refresh_from_db()
     assert z3.boundary.area > before[0] and z4.boundary.area < before[1]
-    assert z3.boundary.area + z4.boundary.area == pytest.approx(sum(before))
-    assert AuditLog.objects.filter(entity="geo.ward", action="CONFIG_CHANGE").count() == 3
+    # the traced wards overlap by thin slivers (simplification), so area is conserved to 0.1 %
+    assert z3.boundary.area + z4.boundary.area == pytest.approx(sum(before), rel=1e-3)
+    assert AuditLog.objects.filter(entity="geo.ward", action="CONFIG_CHANGE").count() == audited + 3
     bad = api(manager).post(G + "wards/assign/", {"zone": str(z3.pk), "wards": []}, format="json")
     assert bad.status_code == 400
 
@@ -306,7 +309,7 @@ def test_public_zones_are_anonymous_cached_and_have_no_geometry(api_client, seed
         "colour_name_en",
         "colour_hex",
     }
-    assert body[2]["area_code_bn"] == "গ" and body[2]["colour_hex"] == "#7B4BC4"
+    assert body[2]["area_code_bn"] == "গ" and body[2]["colour_hex"] == "#4B4FB8"
 
 
 def test_inactive_zones_are_not_public(api_client, seeded):
@@ -343,7 +346,7 @@ def test_admin_zones_can_be_created_renamed_and_switched_off(manager):
     c = api(manager)
     made = c.post(
         G + "admin-zones/",
-        {"number": 9, "name_bn": "নবম অঞ্চল", "name_en": "Ninth zone"},
+        {"number": 11, "name_bn": "একাদশ অঞ্চল", "name_en": "Eleventh zone"},
         format="json",
     )
     assert (
@@ -352,11 +355,11 @@ def test_admin_zones_can_be_created_renamed_and_switched_off(manager):
         and made.json()["is_active"] is True
     )
     pk = made.json()["id"]
-    renamed = c.patch(f"{G}admin-zones/{pk}/", {"name_en": "Ninth"}, format="json")
-    assert renamed.status_code == 200 and renamed.json()["name_en"] == "Ninth"
+    renamed = c.patch(f"{G}admin-zones/{pk}/", {"name_en": "Eleventh"}, format="json")
+    assert renamed.status_code == 200 and renamed.json()["name_en"] == "Eleventh"
     off = c.patch(f"{G}admin-zones/{pk}/", {"is_active": False}, format="json")
     assert off.json()["is_active"] is False
-    dup = c.post(G + "admin-zones/", {"number": 9, "name_bn": "ক", "name_en": "x"}, format="json")
+    dup = c.post(G + "admin-zones/", {"number": 11, "name_bn": "ক", "name_en": "x"}, format="json")
     assert dup.status_code == 409 and dup.json()["code"] == "CODE_EXISTS"
     assert (
         c.post(
@@ -371,6 +374,6 @@ def test_admin_zones_can_be_created_renamed_and_switched_off(manager):
 
 def test_admin_zone_writes_need_geo_manage(reader):
     resp = api(reader).post(
-        G + "admin-zones/", {"number": 9, "name_bn": "ক", "name_en": "x"}, format="json"
+        G + "admin-zones/", {"number": 11, "name_bn": "ক", "name_en": "x"}, format="json"
     )
     assert resp.status_code == 403

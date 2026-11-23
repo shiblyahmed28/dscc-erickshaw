@@ -11,3 +11,6 @@ djangorestframework-stubs==3.18.2
 django-extensions==4.1
 ipython==9.18.1
 pypdf==7.1.1  # tests only: read the text back from generated PDFs
+pymupdf==2.1  # dev only: geo tracing from the zone-map PDF (apps/geo/tracing.py, R1.1)
+numpy==2.5.5  # dev only: geo tracing
+scipy==1.18.1  # dev only: geo tracing (least squares, shortest paths)

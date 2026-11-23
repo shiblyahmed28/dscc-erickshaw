@@ -163,7 +163,7 @@ FILE_URL_EXPIRES_SECONDS = 300
 # X-Forwarded-For (the part before it can be forged by the client).
 # Geometries must lie inside this box: min_lon, min_lat, max_lon, max_lat (DATABASE.md §1)
 GEO_DSCC_BBOX = tuple(
-    float(v) for v in env.str("GEO_DSCC_BBOX", default="90.33,23.66,90.50,23.78").split(",")
+    float(v) for v in env.str("GEO_DSCC_BBOX", default="90.33,23.65,90.53,23.80").split(",")
 )
 TRUSTED_PROXY_COUNT = 1
 AUDIT_REDACT_FIELDS = (

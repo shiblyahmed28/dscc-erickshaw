@@ -23,6 +23,9 @@ export function ZoneCard({ zone }: { zone: OpZone }) {
     name_bn: zone.name_bn,
     name_en: zone.name_en,
     colour_hex: zone.colour_hex,
+    zone_number: zone.zone_number == null ? '' : String(zone.zone_number),
+    area_code_bn: zone.area_code_bn,
+    area_code_en: zone.area_code_en,
     quota: zone.quota === null ? '' : String(zone.quota),
     quota_approval_ref: zone.quota_approval_ref,
   })
@@ -34,6 +37,10 @@ export function ZoneCard({ zone }: { zone: OpZone }) {
     if (form.name_bn !== zone.name_bn) body.name_bn = form.name_bn
     if (form.name_en !== zone.name_en) body.name_en = form.name_en
     if (form.colour_hex !== zone.colour_hex) body.colour_hex = form.colour_hex
+    if (form.area_code_bn !== zone.area_code_bn) body.area_code_bn = form.area_code_bn
+    if (form.area_code_en !== zone.area_code_en) body.area_code_en = form.area_code_en
+    const number = form.zone_number.trim() === '' ? null : Number(form.zone_number)
+    if (number !== (zone.zone_number ?? null)) body.zone_number = number
     const quota = form.quota.trim() === '' ? null : Number(form.quota)
     if (quota !== zone.quota) {
       body.quota = quota
@@ -75,6 +82,27 @@ export function ZoneCard({ zone }: { zone: OpZone }) {
           label={t('zones.nameEn')}
           value={form.name_en}
           onChange={(e) => set('name_en')(e.target.value)}
+        />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <TextField
+          label={t('zones.zoneNumber')}
+          type="number"
+          min={1}
+          value={form.zone_number}
+          onChange={(e) => set('zone_number')(e.target.value)}
+        />
+        <TextField
+          label={t('zones.areaCodeBn')}
+          maxLength={4}
+          value={form.area_code_bn}
+          onChange={(e) => set('area_code_bn')(e.target.value)}
+        />
+        <TextField
+          label={t('zones.areaCodeEn')}
+          maxLength={4}
+          value={form.area_code_en}
+          onChange={(e) => set('area_code_en')(e.target.value)}
         />
       </div>
       <ColourField

@@ -55,6 +55,9 @@ function useInvalidateGeo() {
 }
 
 export interface ZoneBody {
+  zone_number?: number | null
+  area_code_bn?: string
+  area_code_en?: string
   name_bn?: string
   name_en?: string
   colour_hex?: string

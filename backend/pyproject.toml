@@ -25,7 +25,7 @@ check_untyped_defs = true
 exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["jsonschema.*", "django_filters.*", "filetype.*", "celery.*", "environ.*", "storages.*", "boto3.*", "botocore.*", "pythonjsonlogger.*", "drf_spectacular.*"]
+module = ["jsonschema.*", "django_filters.*", "filetype.*", "celery.*", "environ.*", "storages.*", "boto3.*", "botocore.*", "pythonjsonlogger.*", "drf_spectacular.*", "scipy.*", "pymupdf.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

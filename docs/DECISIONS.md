@@ -43,6 +43,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-R-010 | Configurable registration number: 2-digit ward + 5-digit global serial | Accepted (R0.1; built in R5.1) |
 | ADR-R-011 | DSCC licence plate and registration card layouts, Bangla only | Accepted (R0.1; built in R5.2–R5.3) |
 | ADR-R-012 | Owner information change application | Accepted (R0.1; built in R6.1) |
+| ADR-R-013 | Ward boundaries traced from the zone-map PDF; geo tracing libraries are dev-only | Accepted (R1.1) |
 
 ---
 
@@ -190,3 +191,7 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 ### ADR-R-012 Owner information change application
 **Context:** Owners need to change their details after registration without a transfer (R-D22o, R-D38, R-D39). **Decision:** New application type: the citizen (or an officer) applies with documents; fee BDT 1,000 + VAT; after payment it reaches the officer portal; one officer may claim, update and approve, no inspection (R-D38). The NID cannot change (that is an ownership transfer). A ward change changes the ward digits of the number (R-D10). A new card after the change costs the print fee.
 **Consequences:** Uses the approval engine with a one-step policy; the audit row stores before/after of the changed fields (PII redacted).
+
+### ADR-R-013 Ward boundaries traced from the zone-map PDF; geo tracing libraries are dev-only
+**Context:** R1.1 asks for the 75 DSCC wards as polygons. The preferred source, the geodash.gov.bd layer, did not resolve from the development machine (DNS failure, also via Google public DNS) on 2026-11-23; the national boundary set the human downloaded instead (OCHA/COD-AB) stops at the city-corporation level and has no wards. **Decision:** All 75 wards are traced from the DSCC zone-map PDF (vector paths read with PyMuPDF, similarity transform to UTM 46N fitted to the 14 graticule ticks, RMS 0.52 m; barriers rasterised and wards assigned by shortest walking distance from their number markers), stored as `boundary_source = DSCC_MAP_TRACED`. The traced GeoJSON is committed as a fixture and loaded by `seed_geo`; the tracing code (`apps/geo/tracing.py`) and its libraries (PyMuPDF 2.1, numpy 2.5.5, scipy 1.18.1) are **dev-only** (`requirements/dev.txt`) and imported lazily, so the production image does not change. `import_ward_boundaries` replaces any ward shape later from official GIS data (`OFFICIAL`). The 4 colour zones and 10 administrative zones are unions of wards; the ward's colour zone is a default that areas may override (R1.2).
+**Consequences:** Shapes are accurate to the map's own drawing (about 10-25 m) and ward overlaps are thin slivers; DSCC should replace them with official data when available. `GEO_DSCC_BBOX` default widened to `90.33,23.65,90.53,23.80` because the real outline reaches 90.512 °E.

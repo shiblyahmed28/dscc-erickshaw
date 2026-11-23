@@ -17,12 +17,13 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
 from . import geometry
-from .enums import BoundarySource
+from .enums import BoundarySource, WardAssignmentSource
 from .geometry import LINES, POLYGONS
 from .models import SRID, AdminZone, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 ZONE_FIELDS = (
     "code",
+    "zone_number",
     "area_code_bn",
     "area_code_en",
     "name_bn",
@@ -44,6 +45,7 @@ WARD_FIELDS = (
     "name_en",
     "admin_zone_id",
     "op_zone_id",
+    "assignment_source",
     "boundary_source",
     "is_active",
 )
@@ -101,6 +103,7 @@ def validate_colour(value: str) -> str:
 
 def update_op_zone(*, actor: Any, zone: OpZone, changes: dict[str, Any]) -> OpZone:
     allowed = {
+        "zone_number",
         "area_code_bn",
         "area_code_en",
         "name_bn",
@@ -130,6 +133,12 @@ def update_op_zone(*, actor: Any, zone: OpZone, changes: dict[str, Any]) -> OpZo
                 raise BusinessRuleError.from_code("QUOTA_INVALID")
             if quota != zone.quota and not str(changes.get("quota_approval_ref", "")).strip():
                 raise BusinessRuleError.from_code("QUOTA_NEEDS_APPROVAL")
+        if "zone_number" in changes:
+            number = changes["zone_number"]
+            if number is not None and (
+                not isinstance(number, int) or isinstance(number, bool) or not 1 <= number <= 99
+            ):
+                raise BusinessRuleError.from_code("ZONE_NUMBER_INVALID")
         _validate_area_codes(zone, changes)
         if {"effective_from", "effective_to"} <= set(changes) or "effective_to" in changes:
             start = changes.get("effective_from", zone.effective_from)
@@ -171,6 +180,27 @@ def recompute_zone_boundary(zone: OpZone) -> OpZone:
     return zone
 
 
+def recompute_admin_zone_boundary(zone: AdminZone) -> AdminZone:
+    """``boundary = union of the zone's active ward boundaries`` (informational map layer)."""
+    union = Ward.objects.filter(admin_zone=zone, is_active=True, boundary__isnull=False).aggregate(
+        u=Union("boundary")
+    )["u"]
+    AdminZone.objects.filter(pk=zone.pk).update(boundary=_union_to_multi(union))
+    zone.refresh_from_db(fields=["boundary"])
+    return zone
+
+
+def rebuild_zone_geometry() -> dict[str, int]:
+    """Recompute every colour-zone and administrative-zone boundary from the wards."""
+    ops = list(OpZone.objects.all())
+    admins = list(AdminZone.objects.all())
+    for op in ops:
+        recompute_zone_boundary(op)
+    for admin in admins:
+        recompute_admin_zone_boundary(admin)
+    return {"colour_zones": len(ops), "admin_zones": len(admins)}
+
+
 def _union_to_multi(union: Any) -> Any:
     if union is None or union.empty:
         return None
@@ -208,8 +238,9 @@ def assign_wards(*, actor: Any, zone_id: Any, ward_ids: list[Any]) -> list[Ward]
             affected.setdefault(ward.op_zone_id, ward.op_zone)
             before = {"number": ward.number, "op_zone": ward.op_zone.code}
             ward.op_zone = zone
+            ward.assignment_source = WardAssignmentSource.MANUAL
             ward.stamp(actor)
-            ward.save(update_fields=["op_zone", "updated_at", "updated_by"])
+            ward.save(update_fields=["op_zone", "assignment_source", "updated_at", "updated_by"])
             _audit(actor, "geo.ward", ward, before, {"number": ward.number, "op_zone": zone.code})
             moved.append(ward)
         if moved:
@@ -243,12 +274,18 @@ def update_ward(*, actor: Any, ward: Ward, changes: dict[str, Any]) -> Ward:
         recompute = geometry_changed or (
             "is_active" in changes and changes["is_active"] != ward.is_active
         )
+        old_admin_id = ward.admin_zone_id
         for field, value in changes.items():
             setattr(ward, field, value)
         ward.stamp(actor)
         ward.save()
         if recompute:
             recompute_zone_boundary(ward.op_zone)
+        if recompute or ward.admin_zone_id != old_admin_id:
+            for az in AdminZone.objects.filter(
+                pk__in=[a for a in {old_admin_id, ward.admin_zone_id} if a is not None]
+            ):
+                recompute_admin_zone_boundary(az)
         after = {**_snap(ward, WARD_FIELDS), "boundary_changed": geometry_changed}
         _audit(actor, "geo.ward", ward, before, after)
     return ward
@@ -308,6 +345,8 @@ def import_ward_features(
             )
         for zone in zones.values():
             recompute_zone_boundary(zone)
+        for admin in AdminZone.objects.filter(wards__number__in=updated).distinct():
+            recompute_admin_zone_boundary(admin)
     return {"updated": updated, "skipped": skipped}
 
 

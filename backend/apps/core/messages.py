@@ -132,6 +132,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "কোটা শূন্য বা তার বেশি পূর্ণসংখ্যা হতে হবে।",
         "The quota must be a whole number of 0 or more.",
     ),
+    "ZONE_NUMBER_INVALID": (
+        "অঞ্চল নম্বর ১ থেকে ৯৯ এর মধ্যে পূর্ণসংখ্যা হতে হবে।",
+        "The zone number must be a whole number from 1 to 99.",
+    ),
     "QUOTA_NEEDS_APPROVAL": (
         "কোটা বদলাতে সরকারি অনুমোদনের সূত্র দিতে হবে।",
         "Changing the quota needs the approval reference.",

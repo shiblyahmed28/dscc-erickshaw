@@ -10,7 +10,14 @@ from django.db.models import Q
 
 from apps.core.models import MasterModel
 
-from .enums import BoundarySource, GarageStatus, RestrictedReason, RouteStatus, SlowAreaKind
+from .enums import (
+    BoundarySource,
+    GarageStatus,
+    RestrictedReason,
+    RouteStatus,
+    SlowAreaKind,
+    WardAssignmentSource,
+)
 
 SRID = 4326
 WARD_COUNT = 75  # DSCC has 75 wards (docs/BUSINESS_RULES.md); a structural fact, not a rule value
@@ -20,6 +27,9 @@ class OpZone(MasterModel):
     """One of the e-rickshaw operating zones: area code on the plate, colour, quota."""
 
     code = models.CharField(max_length=10, unique=True)
+    # 1-4 in map order (Purple, Green, Blue, Orange): used when the registration-number format
+    # uses zone numbers instead of the Bangla letter (R5.1). NULL until set.
+    zone_number = models.PositiveSmallIntegerField(null=True, blank=True, unique=True)
     area_code_bn = models.CharField(max_length=4, unique=True)
     area_code_en = models.CharField(max_length=4, unique=True)
     name_bn = models.CharField(max_length=100)
@@ -48,7 +58,7 @@ class AdminZone(MasterModel):
     name_en = models.CharField(max_length=100)
     boundary = gis.MultiPolygonField(srid=SRID, null=True, blank=True)
     boundary_source = models.CharField(
-        max_length=10, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
+        max_length=20, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
     )
 
     class Meta:
@@ -65,10 +75,16 @@ class Ward(MasterModel):
     admin_zone = models.ForeignKey(
         AdminZone, null=True, blank=True, on_delete=models.PROTECT, related_name="wards"
     )
+    # the ward's DEFAULT colour zone; an area may override it (R1.2) because zone lines follow roads
     op_zone = models.ForeignKey(OpZone, on_delete=models.PROTECT, related_name="wards")
+    assignment_source = models.CharField(
+        max_length=20,
+        choices=WardAssignmentSource.choices,
+        default=WardAssignmentSource.MANUAL,
+    )
     boundary = gis.MultiPolygonField(srid=SRID, null=True, blank=True)
     boundary_source = models.CharField(
-        max_length=10, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
+        max_length=20, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
     )
 
     class Meta:
@@ -95,7 +111,7 @@ class Route(MasterModel):
     valid_from = models.DateField(null=True, blank=True)
     valid_to = models.DateField(null=True, blank=True)
     boundary_source = models.CharField(
-        max_length=10, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
+        max_length=20, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
     )
 
     class Meta:
@@ -114,7 +130,7 @@ class RestrictedRoad(MasterModel):
     valid_from = models.DateField(null=True, blank=True)
     valid_to = models.DateField(null=True, blank=True)
     boundary_source = models.CharField(
-        max_length=10, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
+        max_length=20, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
     )
 
     class Meta:
@@ -131,7 +147,7 @@ class SlowArea(MasterModel):
     geom = gis.MultiPolygonField(srid=SRID)
     speed_limit_kmh = models.PositiveSmallIntegerField()  # default from rule SLOW_AREA_SPEED_KMH
     boundary_source = models.CharField(
-        max_length=10, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
+        max_length=20, choices=BoundarySource.choices, default=BoundarySource.SAMPLE
     )
 
     class Meta:

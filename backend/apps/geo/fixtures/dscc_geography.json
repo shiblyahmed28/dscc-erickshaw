@@ -1,0 +1,21 @@
+{
+  "source": "DSCC E-Rickshaw Zone Map (Urban Planning Dept, Nov 2026): legend and 'DSCC Zone Wise Ward List'. Ward -> colour zone is MAP_JUDGEMENT (REVISION_R R-D2) until DSCC confirms wards 7, 63 and 73.",
+  "colour_zones": [
+    {"code": "Z1", "zone_number": 1, "area_code_bn": "ক", "area_code_en": "KA", "name_bn": "বেগুনি অঞ্চল", "name_en": "Purple zone", "colour_name_bn": "বেগুনি", "colour_name_en": "Purple", "colour_hex": "#8E3C97", "admin_zones": [1, 3]},
+    {"code": "Z2", "zone_number": 2, "area_code_bn": "খ", "area_code_en": "KHA", "name_bn": "সবুজ অঞ্চল", "name_en": "Green zone", "colour_name_bn": "সবুজ", "colour_name_en": "Green", "colour_hex": "#2F7D32", "admin_zones": [2, 6, 7]},
+    {"code": "Z3", "zone_number": 3, "area_code_bn": "গ", "area_code_en": "GA", "name_bn": "নীল অঞ্চল", "name_en": "Blue zone", "colour_name_bn": "নীল", "colour_name_en": "Blue", "colour_hex": "#4B4FB8", "admin_zones": [4, 5]},
+    {"code": "Z4", "zone_number": 4, "area_code_bn": "ঘ", "area_code_en": "GHA", "name_bn": "কমলা অঞ্চল", "name_en": "Orange zone", "colour_name_bn": "কমলা", "colour_name_en": "Orange", "colour_hex": "#B85C00", "admin_zones": [8, 9, 10]}
+  ],
+  "admin_zones": [
+    {"number": 1, "wards": "15-21"},
+    {"number": 2, "wards": "1-6,8-13"},
+    {"number": 3, "wards": "14,22-29,55-57"},
+    {"number": 4, "wards": "30-38,42,43"},
+    {"number": 5, "wards": "7,39-41,44-54"},
+    {"number": 6, "wards": "70,74,75"},
+    {"number": 7, "wards": "71-73"},
+    {"number": 8, "wards": "66-69"},
+    {"number": 9, "wards": "62-65"},
+    {"number": 10, "wards": "58-61"}
+  ]
+}

@@ -25,6 +25,7 @@ class OpZoneSerializer(s.ModelSerializer[OpZone]):
         fields = [
             "id",
             "code",
+            "zone_number",
             "area_code_bn",
             "area_code_en",
             "name_bn",
@@ -45,6 +46,7 @@ class OpZoneSerializer(s.ModelSerializer[OpZone]):
 
 
 class OpZoneUpdateSerializer(s.Serializer[OpZone]):
+    zone_number = s.IntegerField(required=False, allow_null=True)
     area_code_bn = s.CharField(max_length=4, required=False)
     area_code_en = s.CharField(max_length=4, required=False)
     name_bn = s.CharField(max_length=100, required=False)
@@ -87,6 +89,7 @@ class WardSerializer(s.ModelSerializer[Ward]):
             "admin_zone",
             "op_zone",
             "op_zone_code",
+            "assignment_source",
             "boundary_source",
             "is_active",
         ]

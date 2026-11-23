@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 class BoundarySource(models.TextChoices):
     OFFICIAL = "OFFICIAL", _("Official")
     OSM = "OSM", _("OpenStreetMap")
+    DSCC_MAP_TRACED = "DSCC_MAP_TRACED", _("Traced from the DSCC zone map")
     SAMPLE = "SAMPLE", _("Sample")
 
 
@@ -37,3 +38,11 @@ class GarageStatus(models.TextChoices):
     APPROVED = "APPROVED", _("Approved")
     SUSPENDED = "SUSPENDED", _("Suspended")
     CLOSED = "CLOSED", _("Closed")
+
+
+class WardAssignmentSource(models.TextChoices):
+    """How a ward got its default colour zone (R-D2)."""
+
+    MAP_JUDGEMENT = "MAP_JUDGEMENT", _("Judged from the DSCC zone map")
+    CONFIRMED = "CONFIRMED", _("Confirmed by DSCC")
+    MANUAL = "MANUAL", _("Set in master settings")

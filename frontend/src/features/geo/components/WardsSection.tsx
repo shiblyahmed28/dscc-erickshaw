@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { DataTable } from '@/shared/components/DataTable'
+import { StatusChip } from '@/shared/components/StatusChip'
 import { createColumns } from '@/shared/components/dataTableColumns'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -117,6 +118,19 @@ export function WardsSection() {
           row.original.op_zone_code
         )
       },
+    }),
+    col.display({
+      id: 'assignment',
+      header: t('wards.assignment'),
+      cell: ({ row }) => (
+        <StatusChip
+          variant={row.original.assignment_source === 'MAP_JUDGEMENT' ? 'warning' : 'good'}
+        >
+          {t(`wards.assignmentValue.${row.original.assignment_source}`, {
+            defaultValue: row.original.assignment_source,
+          })}
+        </StatusChip>
+      ),
     }),
     col.display({
       id: 'source',

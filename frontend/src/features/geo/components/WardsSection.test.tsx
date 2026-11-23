@@ -47,7 +47,8 @@ const ward = (n: number, zone: string) => ({
   admin_zone: null,
   op_zone: zone === 'Z3' ? 'z3' : 'z4',
   op_zone_code: zone,
-  boundary_source: 'SAMPLE',
+  boundary_source: 'DSCC_MAP_TRACED',
+  assignment_source: n === 50 ? 'MANUAL' : 'MAP_JUDGEMENT',
   is_active: true,
 })
 const WARDS = [ward(40, 'Z4'), ward(41, 'Z4'), ward(42, 'Z4'), ward(50, 'Z3')]
@@ -75,6 +76,14 @@ beforeEach(() => {
 })
 
 describe('WardsSection', () => {
+  it('shows how each ward got its colour zone and where its shape comes from', async () => {
+    renderWithProviders(<WardsSection />)
+    expect(await screen.findByText('ওয়ার্ড 40')).toBeInTheDocument()
+    expect(screen.getAllByText('মানচিত্র দেখে অনুমান: নিশ্চিত করুন')).toHaveLength(3)
+    expect(screen.getByText('মাস্টার সেটিংসে নির্ধারিত')).toBeInTheDocument()
+    expect(screen.getAllByText('ডিএসসিসি মানচিত্র থেকে অঙ্কিত')).toHaveLength(4)
+  })
+
   it('lists the wards and filters by zone', async () => {
     renderWithProviders(<WardsSection />)
     expect(await screen.findByText('ওয়ার্ড 40')).toBeInTheDocument()
