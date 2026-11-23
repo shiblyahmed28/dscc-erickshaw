@@ -128,3 +128,13 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 - `appeal.decide` is held by `approver`, `admin` and `super_admin` (the `admin` grant was added in P3.5, migration `iam/0006`). It is necessary but not sufficient: the decider's **highest role rank must be strictly greater** than the rank of the user who rejected the application (`approver` 50 cannot overrule another `approver`; `admin` 80 and `super_admin` 90 can). Nobody can decide their own rejection. The appeals list is scoped by the application's zone.
 - `officer` holds `registration.transfer` and `registration.cancel` (P3.5) next to `registration.issue_documents` / `registration.print_plate`: the counter may start a transfer, a cancellation or a duplicate; the approval chains decide them.
 - A citizen may start a duplicate, a cancellation or a transfer only for a vehicle they currently own (object-level 404) and file an appeal only for their own rejected application.
+
+---
+
+## 8. Revision R additions (design; seeded by the sub-phase in brackets)
+
+New role **`police`** (rank below `inspector`): scope ALL zones; PAGE `page.owners`, `page.vehicles`; ACTION none; may view owner and vehicle profiles, photos and documents (R-D40), the **full NID without a reason prompt** (`person.view_full_nid` is granted to this role; ADR-R005), and the QR landing page; staff login with MFA, session 30 days `[R2.2]`.
+
+New permission codes (names are proposals, final in the sub-phase): `staff.edit_own_profile`, `staff.manage_profiles`, `settings.signatory_manage` `[R2.1]`; `qr.view_profile`, `document.view_inline` `[R2.2/R2.3]`; `chassis.view`, `chassis.manage`, `chassis.import`, `chassis.decide_manual` `[R3.1/R3.2]`; `nid.verify_check` `[R3.3]`; `settings.vat_manage`, `settings.number_format_manage`, `report.vat`, `finance.mushak_view` `[R4.1/R4.2/R5.1]`; `registration.print_plate` and `registration.print_card` (already catalogued: plate print; card print is new) `[R5.2/R5.3]`; `application.create_owner_change`, `application.process_owner_change` `[R6.1]`; `settings.areas_manage` `[R1.2]`.
+
+Staff profile rule (R-D29): staff edit only basic changeable fields of their own profile; `admin` edits the rest. The same officer may claim, update and approve an owner-information change (R-D38), so that policy has one step with no separation-of-duties check.

@@ -132,6 +132,7 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make seed` / `make seed-demo` | Load masters / demo data |
 | `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
 | `make seed-dev-users` | Dev users in Keycloak and Django (`DJANGO_DEBUG=true` only) |
+| `make purge-demo` | Dev only: delete all demo data (people, vehicles, applications, invoices, files, audit), keep masters; asks first (R0.1) |
 | `make backup` | `pg_dump` to `./backups/` |
 
 ## Repository settings (GitHub, one-time, by the repository owner)
@@ -152,6 +153,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | Prefix | Examples |
 | --- | --- |
 | `DJANGO_` | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SETTINGS_MODULE` |
+| `ALLOW_PURGE` | dev only, default off; `make purge-demo` sets it for one run so `purge_demo_data` may delete demo data (also needs `DJANGO_DEBUG=true`) |
 | `POSTGRES_` | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` |
 | `COMPOSE_` / `BIND_HOST` | `COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES` (`backend,frontend`), `BIND_HOST` (published-port interface; default `127.0.0.1`, set `0.0.0.0` only for LAN/phone testing) |
 | `KEYCLOAK_VERSION` / `EMAIL_OTP_PROVIDER_VERSION` / `PUBLIC_BASE_URL` / `KEYCLOAK_AUTOPROVISION_STAFF` / `DEV_SEED_PASSWORD` | Keycloak image pins (provider suffix `-KC<version>` must equal the Keycloak version), public base URL, **dev-only** staff auto-provisioning (must be `false` in production), dev seed password |

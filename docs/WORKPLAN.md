@@ -170,3 +170,33 @@ Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 re
 ## 7. Prompt pack (to be written after approval)
 
 One prompt file per sub-phase in `docs/prompts/P<n.m>-<slug>.md`, each with: Goal · Context to read · Scope (in/out) · Steps · Files to create/change · Acceptance (done when) · Tests to write · Verification commands · Docs to update · Report format.
+
+
+---
+
+## Revision R (November 2026 change request)
+
+DSCC requested new features after P0–P4.1 and P5.1–P5.2 were built. Details and decisions: [`docs/REVISION_R.md`](REVISION_R.md). Prompts: `docs/prompts/R*.md`.
+
+| Phase | Sub-phase | Deps | Done when (short) |
+| --- | --- | --- | --- |
+| R0 | R0.1 Adopt revision, align docs, remove demo data | P5.3 | docs consistent; TODO/STATUS show new order; demo data purged |
+| R1 | R1.1 Colour zones, admin zones, 75 wards, boundaries | R0.1 | 4 + 10 zones, 75 wards with geometry |
+| R1 | R1.2 Areas master, per-ward text, map extraction | R1.1 | areas editable/importable; draft Excel |
+| R1 | R1.3 Structured addresses, area dropdown, map update | R1.2 | ward auto-fill everywhere; admin-zone toggle |
+| R2 | R2.1 Staff profile, signatory, fitness names | R1.3 | profiles + signatory settings |
+| R2 | R2.2 Police role, 30-day sessions, login-only QR | R2.1 | QR → login → profile; public verify retired |
+| R2 | R2.3 Document/photo viewer | R2.2 | inline viewing; profile photos |
+| R3 | R3.1 Manufacturer & chassis master | R2.3 | chassis records + Excel import |
+| R3 | R3.2 Chassis selection & manual flag | R3.1 | auto-fill; reserved/used; approver dialog |
+| R3 | R3.3 Mock NID portal & Verify NID | R3.2 | three outcomes with details |
+| R4 | R4.1 VAT/Tax engine | R3.3 | VAT on all fees; settings versioned |
+| R4 | R4.2 Mushak-6.3 & VAT reports | R4.1 | separate PDF, unbroken serial |
+| — | P4.2 Payments (amended) → P4.3 Finance ops (amended) | R4.2 | as original + VAT |
+| R5 | R5.1 Number format & Bangla calendar | P4.3 | configurable number; global 5-digit serial |
+| R5 | R5.2 Licence plate PDF | R5.1 | DSCC layout, gating, yearly print |
+| R5 | R5.3 Registration card PDF | R5.2 | two-sided A6/CR80, rules page |
+| R6 | R6.1 Owner information change | R5.3 | paid change application, single officer |
+| — | P5.4 → P6.1 (rescoped) → P5.5 → P6.2 → P6.3 → Phase 7 → Phase 8 → Phase 9 | | as original + amendments |
+| F1 | Flutter officer/police app (future) | Phase 7 | prompts written later |
+| F2 | Mobile OTP option (future) | Phase 7 | prompts written later |

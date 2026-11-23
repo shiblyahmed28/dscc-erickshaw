@@ -196,3 +196,18 @@ if count + 1 > limit:
 - Refund on rejection: never automatic; a `finance_refund_decision` task goes to a user with `finance.refund_decide`.
 - Working days: Sunday–Thursday minus holidays in `core_working_day`.
 - Fiscal year: 1 July – 30 June.
+
+---
+
+## 10. Revision R rules (design; each applies from the sub-phase that builds it)
+
+> Source: `docs/REVISION_R.md`. Where these conflict with §1–9 (for example §7 "Number plate"), these win.
+
+- **Zones and wards (R1.1–R1.3):** 4 colour zones; 10 administrative zones for display. Ward → default colour zone; **area** → optional override. The zone of an application, vehicle and garage comes from the owner's/garage's area; a manual ward change is allowed and shown to officers. Wards 7, 63, 73 await the human's confirmation.
+- **Registration number (R5.1, ADR-R010):** `[prefix][sep][zone part][sep][ward 2 digits][sep][serial 5 digits]`; the serial runs 00001–99999 across all of DSCC in order of registration and is never reused (a renewal does not change it). Separator, prefix on/off and the zone part (ক/খ/গ/ঘ, 1–4 or fixed) are settings. Ward digits = area of the owner's present address on the application. An owner-information change that moves the ward changes the ward digits only. The label for battery-run vehicles is a setting (default "ই-রিকশা নিবন্ধন নম্বর").
+- **Plate and card (R5.2–R5.3, ADR-R011):** Bangla only; printed only after issue and fee payment; one card per vehicle; new plate and card each renewal year; print fee default BDT 100 + VAT each; dates shown (registration expiry 12 years, renewal expiry, fitness expiry) in English and Bangla calendars as chosen in settings.
+- **VAT and Tax (R4.1–R4.2, ADR-R008/009):** Gazette fees exclude VAT. VAT 15% added to every fee, fine and late fee; rounding to whole taka (1,000 → 150 → 1,150). Tax is separate, % or fixed, default 0 and hidden at 0. Refunds include VAT. A Mushak-6.3 PDF with an unbroken serial is issued per VAT-bearing payment.
+- **Chassis (R3.1–R3.2, ADR-R006):** a chassis number is never reused; selecting a master chassis fills the vehicle; fields are editable only when the setting allows and edits are audited; a manual chassis is flagged and the approver decides, and is asked whether to add it to the master. Battery can be replaced later (history). Default passenger seat capacity 3, configurable.
+- **NID check (R3.3, ADR-R007):** results VERIFIED, PARTIAL (with differing fields) and NOT_VERIFIED, against the mock portal (synthetic NIDs starting 999 only).
+- **Owner information change (R6.1, ADR-R012):** fee BDT 1,000 + VAT paid first; no inspection; one officer may do all steps; the NID cannot be changed (use ownership transfer); a new card costs the print fee.
+- **Police (R2.2, ADR-R005):** all zones, owner and vehicle profiles only, full NID visible; QR scans need a login (ADR-R004).

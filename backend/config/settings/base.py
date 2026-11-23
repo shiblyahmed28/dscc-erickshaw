@@ -181,6 +181,8 @@ AUDIT_REDACT_FIELDS = (
 )
 # True: a failed audit write raises (dev, tests). False (production default): log at ERROR, go on.
 AUDIT_RAISE_ON_FAILURE = env.bool("AUDIT_RAISE_ON_FAILURE", default=DEBUG)
+# Dev only: lets `purge_demo_data` delete demo data (also needs DEBUG). Never in production.
+ALLOW_PURGE = env.bool("ALLOW_PURGE", default=False)
 STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",

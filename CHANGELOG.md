@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [R0.1] — 2026-11-23 — Adopt revision, align docs, remove demo data
+### Added
+- `purge_demo_data --yes` (dev only: refuses unless `DEBUG` and `ALLOW_PURGE=true`) and `make purge-demo`: deletes people, vehicles, applications, registrations, invoices, files (rows and MinIO objects), audit/event rows, notifications, scans, number sequences, citizen accounts and non-SAMPLE garages/places; keeps masters, seeds and staff users; refreshes the KPI view and report cache. Tests: `core/tests/test_purge_demo_data.py` (4 tests + refusals, idempotence).
+- `ABOUT.md` (purpose, portals, roles, configurable items list), ADR-R001…R012 in `docs/DECISIONS.md`, `ALLOW_PURGE` setting (`.env.example`, README).
+### Changed
+- `_merge/AGENTS.md` and `_merge/WORKPLAN.md` merged (gaps/bugs/manual-tests rule, Revision R pointer, Revision R section in the work plan); `_merge/` removed.
+- Design contract for Revision R: `DATABASE.md` §18, `docs/BUSINESS_RULES.md` §10, `docs/RBAC.md` §8, `docs/API.md` §13, `docs/SECURITY.md` §10. No models, migrations, endpoints or UI changed.
+- `TODO.md`: R sub-phases inserted in execution order, P4.2/P4.3/P5.4/P5.5/P6.1/P6.2/P7.1/P8.1 marked amended, F1/F2 added; `STATUS.md`: next = R1.1.
+### Gaps
+- The totals ("overall x/41") do not yet include the 16 R sub-phases; the human decides the new total. Permission code names in `docs/RBAC.md` §8 are proposals. Keycloak accounts of purged citizens are not deleted (they relink at next sign-in).
+### Bugs
+- Found and fixed while building: Postgres refuses `TRUNCATE` on tables referenced by masters even when the links are null (`person_person`, `core_file` now deleted with `DELETE`), and deferred FK events blocked `TRUNCATE` in the same transaction (`SET CONSTRAINTS ALL IMMEDIATE`). Open: none.
+### Manual tests
+- [ ] Log in to the officer portal; dashboards show zero data without errors.
+- [ ] Read `ABOUT.md` and the ADR list; confirm they match your decisions.
+
 ## [deploy] — 2026-11-22 — Compose-only production deployment
 ### Added
 - `docker-compose.prod.yml`, `.env.prod.example`, `frontend/Dockerfile.prod` (built apps in nginx), `infra/nginx/nginx.prod.conf.template` (single origin: apps, `/api`, `/auth`, `/<bucket>/`), `bootstrap_admin` command (+ tests), `infra/scripts/smoke-prod.sh`, `infra/scripts/package.sh` and `make package` / `make prod-config`.

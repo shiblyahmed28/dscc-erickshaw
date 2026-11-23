@@ -1,0 +1,151 @@
+"""Remove all demo (transactional) data and keep the masters (Revision R, R0.1).
+
+Deleted: persons, vehicles, applications, registrations, invoices, payments' records, inspections,
+uploaded files (rows and MinIO objects), audit rows, events, notifications, scans, number
+sequences, citizen accounts, non-sample garages/charging points/parking areas.
+Kept: roles, permissions, staff users and their assignments, offices, geography (zones, wards,
+routes, roads, slow areas, SAMPLE places), fees, rules, calendar, checklists, policies, templates,
+manufacturers and approved models, inspection centres.
+
+Dev/demo only: refuses unless ``DEBUG`` is on and ``ALLOW_PURGE=true``; ``--yes`` is required.
+"""
+
+from typing import Any
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
+
+from apps.compliance import models as compliance
+from apps.core import models as core
+from apps.core import storage
+from apps.finance import models as finance
+from apps.fleet import models as fleet
+from apps.geo import models as geo
+from apps.iam import models as iam
+from apps.notify import models as notify
+from apps.ops import models as ops
+from apps.person import models as person
+from apps.workflow import models as workflow
+
+# Emptied in one statement without CASCADE (people and files by DELETE): if a master ever
+# points at one of these, the command fails loudly instead of silently emptying the master.
+TRANSACTIONAL_MODELS = (
+    person.Person,
+    person.OwnerProfile,
+    person.DriverProfile,
+    person.PersonDocument,
+    person.TrainingRecord,
+    person.DriverCard,
+    fleet.Vehicle,
+    fleet.VehiclePhoto,
+    fleet.VehicleOwnership,
+    fleet.VehicleGarage,
+    fleet.DriverAssignment,
+    fleet.Registration,
+    fleet.RegistrationStatusHistory,
+    fleet.QrToken,
+    fleet.BlueBook,
+    compliance.Inspection,
+    compliance.InspectionResult,
+    compliance.FitnessCertificate,
+    compliance.AnnualCycle,
+    finance.Invoice,
+    finance.InvoiceLine,
+    workflow.Application,
+    workflow.ApplicationDocument,
+    workflow.ApplicationEvent,
+    workflow.ApplicationStep,
+    workflow.ApprovalTask,
+    workflow.Escalation,
+    workflow.Clarification,
+    workflow.Appeal,
+    notify.Message,
+    ops.RegistrationLastSeen,
+    ops.FieldScan,
+    core.File,
+    core.AuditLog,
+    core.EventLog,
+    core.NumberSequence,
+)
+
+
+class Command(BaseCommand):
+    help = "Delete all demo data, keep masters and seeds (dev only: needs DEBUG and ALLOW_PURGE)."
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument("--yes", action="store_true", help="Confirm the deletion.")
+
+    def handle(self, *args: Any, **options: Any) -> None:
+        if not settings.DEBUG or not getattr(settings, "ALLOW_PURGE", False):
+            raise CommandError(
+                "purge_demo_data is for development only: it needs DEBUG=true and ALLOW_PURGE=true."
+            )
+        if not options["yes"]:
+            raise CommandError("This deletes all demo data. Run again with --yes to confirm.")
+
+        object_keys = list(core.File.objects.values_list("object_key", flat=True))
+        with transaction.atomic():
+            counts = self._purge()
+        removed, failed = self._remove_objects(object_keys)
+        self._refresh_reports()
+        counts["storage objects removed"] = removed
+        for name, n in counts.items():
+            self.stdout.write(f"  {name}: {n}")
+        if failed:
+            self.stdout.write(
+                self.style.WARNING(f"  {failed} storage objects could not be removed (left over)")
+            )
+        self.stdout.write(self.style.SUCCESS("purge_demo_data: done (masters and seeds kept)"))
+
+    def _purge(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for model in TRANSACTIONAL_MODELS:
+            counts[model._meta.db_table] = model._base_manager.count()
+        # Detach masters from people so the truncate has no foreign keys pointing in from outside.
+        iam.User.objects.filter(person__isnull=False).update(
+            person=None, person_link_verified=False
+        )
+        geo.Garage.objects.filter(owner_person__isnull=False).update(owner_person=None)
+        # Postgres refuses TRUNCATE on a table that a master points at (people: users, garages),
+        # even with null links, so people and files go with DELETE, after everything that points
+        # at them has been truncated. A master still pointing at them makes the DELETE fail loudly.
+        by_delete = (person.Person, core.File)
+        tables = ", ".join(
+            f'"{m._meta.db_table}"' for m in TRANSACTIONAL_MODELS if m not in by_delete
+        )
+        with connection.cursor() as cur:
+            # deferred FK checks of rows written in this transaction must run before a truncate
+            cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
+            # RESTART IDENTITY: the bigint ids of the logs start again at 1.
+            cur.execute(f"TRUNCATE TABLE {tables} RESTART IDENTITY")
+            for model in by_delete:
+                cur.execute(f'DELETE FROM "{model._meta.db_table}"')  # noqa: S608
+        # Nothing references users or garages any more (audit, files, links are gone).
+        for place in (geo.ChargingPoint, geo.ParkingArea):
+            place.objects.filter(is_sample=False).delete()
+        counts["demo garages"] = geo.Garage.objects.filter(is_sample=False).delete()[0]
+        citizens = iam.User.objects.filter(user_type=iam.UserType.CITIZEN)
+        counts["citizen login events"] = iam.LoginEvent.objects.filter(user__in=citizens).delete()[
+            0
+        ]
+        iam.UserRole.objects.filter(user__in=citizens).delete()
+        counts["citizen accounts"] = citizens.delete()[0]
+        return {k: v for k, v in counts.items() if v}
+
+    def _remove_objects(self, keys: list[str]) -> tuple[int, int]:
+        removed = failed = 0
+        for key in keys:
+            try:
+                storage.delete_object(key)
+                removed += 1
+            except Exception:
+                failed += 1
+        return removed, failed
+
+    def _refresh_reports(self) -> None:
+        from apps.reports import cache as reports_cache
+        from apps.reports import services as reports_services
+
+        reports_services.refresh_kpi_daily()
+        reports_cache.invalidate()

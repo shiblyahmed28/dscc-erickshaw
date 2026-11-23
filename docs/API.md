@@ -296,3 +296,26 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/public/verify/{token}/?s=` | GET | **P3.4 (API; the page is P6.1).** `{status: VALID\|NOT_ELIGIBLE\|SUSPENDED\|CANCELLED\|REVOKED\|UNKNOWN, signature_valid, plate_no_bn/en, zone{code,name,colour_hex}, valid_until, owner_initials, checked_at}`; a bad signature or unknown token returns only `{status: UNKNOWN, signature_valid: false}`; throttle 60/min per IP | P3.4 |
 | `/public/qr-public-key/` | GET | `{algorithm: Ed25519, public_key}` (base64url, for the offline field app) | P3.4 |
 | `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |
+
+---
+
+## 13. Revision R endpoints (design; built by the sub-phase in brackets)
+
+| Path | Method | Notes | Built in |
+| --- | --- | --- | --- |
+| `/geo/admin-zones/`, `/geo/op-zones/`, `/geo/wards/` | GET | the 4 colour zones, 10 admin zones, 75 wards with geometry (`?include=geometry`) | R1.1 |
+| `/geo/areas/` | GET POST PATCH | per-ward areas, `ward`, `op_zone`, `q`; `POST /geo/areas/import/` (Excel preview then commit); `GET /geo/areas/export/` | R1.2 |
+| `/public/areas/?ward=` | GET | area names for address dropdowns (no personal data) | R1.3 |
+| `/iam/me/profile/` | GET PATCH | own basic fields only | R2.1 |
+| `/iam/users/{id}/profile/` | GET PATCH | admin edits the rest; signatory settings under `/core/settings/signatory/` | R2.1 |
+| `/qr/{token}/` | GET | **login required**; returns the owner + vehicle profile links for the signed token; replaces the public verify | R2.2 |
+| `/public/verify/{token}/`, `/public/qr-public-key/` | GET | **retired** in R2.2 (answer a neutral 401 "sign in"); offline checks use the logged-in route | R2.2 |
+| `/core/files/{id}/view/` | GET | inline view for logged-in staff incl. police | R2.3 |
+| `/fleet/chassis/` | GET POST PATCH | master; `POST /fleet/chassis/import/` (manufacturer Excel); `POST /fleet/chassis/{id}/battery/` (replace) | R3.1 |
+| `/workflow/applications/{id}/chassis/` | PUT | select a master chassis (reserves it) or enter manually (flag); approver `POST …/chassis/decision/` | R3.2 |
+| `/person/persons/{id}/nid-check/`, `/workflow/applications/{id}/nid-check/` | POST | result VERIFIED / PARTIAL / NOT_VERIFIED; mock NID portal has its own API and admin login | R3.3 |
+| `/finance/vat-settings/`, `/finance/fees/quote/` (changed) | GET PATCH | VAT/Tax, `base`, `vat`, `tax`, `total` in every quote and invoice | R4.1 |
+| `/finance/mushak/` and `/finance/mushak/{id}/pdf/` | GET | Mushak-6.3; VAT report endpoints under `/reports/vat/` | R4.2 |
+| `/core/settings/number-format/` | GET PATCH | prefix, separator, zone part, preview | R5.1 |
+| `/fleet/registrations/{id}/print/plate/`, `…/print/card/` | POST | creates the print PDF after issue + fee paid; `?size=A6\|CR80` | R5.2 R5.3 |
+| `/workflow/applications/` (type `OWNER_INFO_CHANGE`) | POST | citizen and officer; fee BDT 1,000 + VAT before it reaches officers | R6.1 |

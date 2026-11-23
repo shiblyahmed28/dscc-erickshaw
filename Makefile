@@ -154,6 +154,8 @@ simulate-days: ## Dev only: run the nightly compliance jobs for the next DAYS da
 	$(BEX) python manage.py simulate_days --days $(DAYS)
 refresh-kpis: ## Refresh the KPI materialised view now
 	$(BEX) python manage.py shell -c "from apps.reports import services, cache; services.refresh_kpi_daily(); cache.invalidate(); print('refreshed')"
+purge-demo: ## Dev only: delete ALL demo data, keep masters (asks first; needs DEBUG)
+	@read -p 'Delete all demo data (persons, vehicles, applications, invoices, files, audit)? [y/N] ' a && [ "$$a" = y ] && $(DCA) exec -T -e ALLOW_PURGE=true backend python manage.py purge_demo_data --yes
 seed-demo: ## Load demo data (P5.5)
 	$(call BE,P5.5,python manage.py seed_demo)
 api-types: ## Regenerate frontend API types (needs backend + frontend running)

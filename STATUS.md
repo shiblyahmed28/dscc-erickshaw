@@ -6,18 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | Phase 5 — Insight (3 / 5 done); Phase 4 — Revenue paused at 1 / 3 (P4.2 and P4.3 skipped on purpose, to be done later) |
-| Last completed sub-phase | P5.3 — Map view (2026-11-22) |
+| Current phase | Revision R — R0 done (1 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
+| Last completed sub-phase | R0.1 — Adopt revision, align docs, remove demo data (2026-11-23) |
 | In progress | — |
-| **Next sub-phase** | P5.4 — Reports (`docs/prompts/P5.4-reports.md`), plan mode first; **P4.2 and P4.3 are deferred by the human** |
+| **Next sub-phase** | R1.1 — Colour zones, administrative zones, 75 wards, boundaries (`docs/prompts/R1.1-zones-wards-boundaries.md`), ★ review required, plan mode first. Order: R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 |
 | Progress | 23 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 673 tests at 97.4% (≥ 80% gate), frontend 272 tests with `src/shared` ≥ 60%, build; e2e 25/26, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
+0. R1.1 (plan mode): 4 colour zones + 10 admin zones + 75 wards with boundaries; the human confirms wards 7, 63, 73 and provides DSCC's BIN later (R4.2)
 0. Deployment: `DEPLOY.md` (compose-only prod stack) is built; run `infra/scripts/smoke-prod.sh` on the target server
-1. Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
+1. Then R1.2 (areas master), R1.3 (addresses and map). Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
 2. Human: generate and back up `QR_SIGNING_PRIVATE_KEY` (and the PII keys); rebuild/restart `backend`, `worker`, `beat` on the new image; reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3
 3. Human: **check the host disk (96% full; Postgres hit an I/O error)**; set `EMAIL_MODE=mailpit` for dev/e2e (your `.env` has gmail, so events send real mail); DSCC decisions (four pending fees, refund/grace rules, moveable holidays, real BUET-approved models and garage registry)
 
@@ -32,6 +33,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| R0.1 | Adopt revision, align docs, remove demo data | 2026-11-23 | see `git log` (Refs: R0.1) | self-checked: `make ci`, purge tests; docs only otherwise | `purge_demo_data` + `make purge-demo`, ABOUT.md, ADR-R001…R012, Revision R design in DATABASE/BUSINESS_RULES/RBAC/API/SECURITY, TODO order |
 | P5.2 | Admin dashboard & zone dashboards | 2026-11-22 | see `git log` (Refs: P5.2) | self-checked: lint clean, frontend 423, backend suite, tile numbers = questions endpoint, e2e E12 + approvals/fitness/billing; **reviewer session recommended** | Activity/pipeline/zone API, revenue gate, dashboard + zone dashboard + drill-down list, echarts wrapper, filters in the URL, scan timezone fix |
 | P5.3 | Map view | 2026-11-22 | see `git log` (Refs: P5.3) | self-checked: lint clean, backend suite, vitest 439, e2e map spec; benchmark skipped by the human; **reviewer session recommended** | Map page with 8 layers, badges, heat/scans, plate search, garage drawer, bbox/zoom simplification + cache, dashboard card click-to-filter |
 | P5.1 | Status view & KPI layer | 2026-11-21 | see `git log` (Refs: P5.1) | self-checked: lint clean, 40 ops+reports tests, SQL/Python eligibility parity, scope and cache tests; **full-size benchmark not completed (host disk I/O fault); reviewer session mandatory** | Scan table + `record_scan`, status view and KPI matview, Q1–Q13 selectors, `/reports/` API with cache, interim invoice-based revenue, benchmark command |
@@ -64,7 +66,9 @@
 | 1 Core & masters | done (4/4) | `phase-1` |
 | 2 Registry | done (4/4) | `phase-2` |
 | 3 Applications & approval | done (6/6) | `phase-3` |
-| 4 Revenue | in progress (1/3) | — |
+| R0 Alignment (Revision R) | done (1/1) | — |
+| R1–R6 Revision R | not started (R1.1 next) | — |
+| 4 Revenue | in progress (1/3; P4.2/P4.3 after R4.2) | — |
 | 5 Insight (M1 demo) | in progress (2/5) | — |
 | 6 Field & enforcement | not started | — |
 | 7 Production readiness (M2) | not started | — |
@@ -74,6 +78,7 @@
 
 ## Blockers / waiting on DSCC or the human
 
+- **Revision R (2026-11-23):** waiting on the human: confirm wards 7, 63, 73 (R1.1); DSCC's BIN (R4.2, placeholder until then); official text of the e-rickshaw rules for the card back (R5.3, drafted from S.R.O. 384); DSCC finance to confirm Tax = 0 (R-D34v); new total number of sub-phases.
 - **Deferred by the human (2026-11-21):** P4.2 Payment channels and P4.3 Finance operations. Until then the system has no real payments: money is recorded only by the mock and by counter receipt numbers, and P5.x revenue is read from paid invoices (interim, labelled as such). Do P4.2 then P4.3 before the demo milestone M1 and before any production use; `phase-4` is not tagged until both are done.
 
 - Human: set GitHub default branch to `master`.
@@ -89,6 +94,7 @@
 - P2.1 / ADR-007: persons are a city-wide master; NID lookup is POST; reveal needs a reason (10+ chars) and is audited; production refuses to start without `PII_ENCRYPTION_KEY`/`PII_HASH_PEPPER`; the e2e officer temporarily gets the `officer` role.
 - P2.2: no new permission codes (they existed); garage logic in `geo` with a string FK to person; vehicle ward scope = current primary garage's ward, zone-less vehicles only for ALL scope and creator; exclusion constraints as raw SQL; FULL-vs-DAY/NIGHT in the service under row locks.
 - P2.3: a draft is an Application in DRAFT and nothing is created before submit; new persons' NIDs stay encrypted in `form_data` until submit; duplicate chassis/motor is flagged and no second vehicle is created (user decision); NID count via a registered-counter list; creator always sees their own applications; wizard lookups need only `application.create_counter`; acknowledgement = browser print view.
+- R0.1 / ADR-R001…R012: Revision R design adopted (4 colour zones + 10 admin zones, areas, login-only QR, police role, chassis master, mock NID, VAT/Tax + Mushak, 2-digit ward + 5-digit global serial, DSCC plate/card, owner info change); `purge_demo_data` is dev-only (needs DEBUG + `ALLOW_PURGE`).
 - ADR-018: Python 3.14 as the runtime: verified in P0.2 (all pins install and tests pass on 3.14.10).
 - P0.5 / ADR-029: no GitHub Actions in Phase 0; `make ci` is the single local gate (strict targets, coverage gates 80% backend / 60% frontend `src/shared`); workflows, Dependabot, PR template and badge are Phase 10 (P10.1). Total is now 41 sub-phases.
 - P0.4: provider `26.7.2-KC26.8.2` for Keycloak 26.8.2 (no re-pin); citizen flow = Username Form + `email-authenticator-no-enrollment`; `mfa-exempt-e2e` role (dev/test only); user-profile names optional; e2e uses host networking; backend tests force `--ds=config.settings.test`. See ADR-013 (amended).
@@ -98,6 +104,8 @@
 - Single branch `master`; published ports bind to `BIND_HOST` (default 127.0.0.1); realm import dir is `infra/keycloak/realm/`.
 
 ## Known gaps / follow-ups
+
+- R0.1: totals ("x/41") exclude the 16 R sub-phases until the human sets the new total; RBAC permission names for Revision R are proposals; purged citizens' Keycloak accounts remain.
 
 - P2.3: reviewer session pending; duplicate-vehicle applications need a Phase 3 resolution (link, return, reject); acknowledgement is a print view, not a PDF; no sidebar quick action; abandoned drafts stay in the dev DB.
 
@@ -125,6 +133,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-23 | R0.1 | Pre-flight, merged `_merge/`, wrote design sections/ADRs/ABOUT.md, built `purge_demo_data` (fixed TRUNCATE FK limits), ran it after the human's yes, tracking, `make ci`, commit |
 | 2026-11-22 | P5.2 | Planned (echarts only, revenue gate), built activity/pipeline/zone API and the dashboard UI, screenshot QA in 3 themes × 2 languages; found a UTC-vs-Dhaka bug in scans around midnight; docs, `make ci`, commits |
 | 2026-11-22 | P5.3 | Planned, built map endpoints and the `/map` page, screenshot fixes (popup width, badge overflow), docs, `make ci`, commits |
 | 2026-11-22 | (deploy) | Compose-only production stack (`docker-compose.prod.yml`, single origin, one-shot migrate/seed/keycloak-config/bootstrap-admin), `DEPLOY.md` (zip, scp, SSH tunnel), `MANUALS.md`, `make package`, smoke script; found and fixed missing `packaging` dep and Keycloak 503 during import; deployed to the VM with self-signed HTTPS, admin role script in DEPLOY.md §6 |

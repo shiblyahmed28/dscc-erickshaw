@@ -78,3 +78,15 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - [ ] Secrets rotated from demo values
 - [ ] Django `check --deploy` clean
 - [ ] Error pages leak no stack traces; DEBUG off
+
+---
+
+## 10. Revision R changes (design; applies from the sub-phase in brackets)
+
+- **NID display (R2.2, ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). The `police` role sees the full NID without the reason prompt; the registration card prints the full NID (no audit for printing, R-D19). Everyone else keeps the masked form and the audited reveal. Never log or cache a NID.
+- **QR (R2.2, ADR-R004):** a QR/link never shows personal data to a person who is not logged in; the public verify page and API are retired (neutral "sign in" answer). Citizens only see their own records. Tokens stay signed (Ed25519) so a forged QR is rejected before any lookup.
+- **Police sessions (R2.2):** staff login + MFA, 30-day sessions for the `police` role; revocation by disabling the user.
+- **Mock NID portal (R3.3, ADR-R007):** a separate service with its own admin login, synthetic data only (NIDs starting 999), never reachable from the public internet, no production data.
+- **Documents/photos (R2.3):** visible to all logged-in staff incl. police in any zone (R-D40); presigned links stay short-lived and are created after the access check.
+- **Demo data purge (R0.1):** `purge_demo_data --yes` deletes data and MinIO objects; it refuses unless `DEBUG` and `ALLOW_PURGE=true` are set, so it cannot run in production (`DEBUG=False`).
+- **VAT / Mushak (R4.x):** BIN and rates are settings changed with a reason and audited; the Mushak serial is gap-free.

@@ -1,0 +1,66 @@
+# ABOUT — what this system is
+
+> For DSCC staff and the project owner. Plain language. **Kept up to date by every Revision R sub-phase** (marked *planned [Rn.m]* until built). Technical detail: `README.md`, `docs/`. The change request behind the new items: `docs/REVISION_R.md`.
+
+## Purpose
+
+A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** to register battery-run e-rickshaws, link every registration to its owner (by NID), drivers, zone, ward and garage, collect fees (with VAT), and watch the fleet zone by zone. Legal basis: S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026. **This build is a demonstration**: all data is synthetic and can be wiped (`make purge-demo`).
+
+## Portals
+
+| Portal | Who | What |
+| --- | --- | --- |
+| Officer portal `/officer/` | DSCC staff, police | applications, approvals, profiles, fitness, fees, dashboards, map, reports, settings |
+| Citizen portal `/citizen/` | owners | apply, track, pay, see own vehicles and dues (email one-time code login) |
+| Field app `/field/` | inspectors, police | scan a QR or type a plate, see the result (QR needs login: *planned [R2.2]*) |
+| Verify page | — | the public verify page is being **retired**: a QR now asks staff to sign in *planned [R2.2]* |
+| Mock NID portal | demo only | a separate service with its own admin login and synthetic NIDs *planned [R3.3]* |
+| Flutter officer/police app | police | future (F1), same API |
+
+## Roles (default)
+
+`super_admin`, `admin`, `approver`, `reviewer`, `officer`, `operator`, `tax_officer`, `inspector`, `traffic_countersigner`, `enforcement_officer`, `auditor`, `citizen`, and **`police`** (all zones, owner and vehicle profiles only, full NID) *planned [R2.2]*. Permissions are editable in Settings → Roles.
+
+## Main features
+
+Registration applications (counter and citizen) → approval chain with SLA timers → fitness inspection and Traffic countersign → registration issue (number, plate, QR, Blue Book) → invoices and annual renewal cycles → dashboards, map, KPIs → notifications by email. Per-NID limit of 5 and zone quota are checked under locks. Planned by Revision R: 4 colour zones + 10 admin zones, areas inside wards, chassis master, NID check, VAT/Tax and Mushak-6.3, DSCC plate and card PDFs, owner information change.
+
+## Configurable items (master settings)
+
+Everything below changes behaviour without a code change. "Where" is the Settings page; items marked *planned* do not exist until their sub-phase.
+
+| Item | Default | Where | Status |
+| --- | --- | --- | --- |
+| Regulated rules (NID limit, validity years, deadlines, speed limits, time windows) | per Gazette | Settings → Rules | built |
+| NID limit mode WARN / BLOCK | WARN | Settings → Rules | built |
+| Fees (all fee types, effective dates) | per Schedule II | Settings → Fees | built |
+| Working days and holidays | Fri/Sat weekend | Settings → Calendar | built |
+| Approval chains | seeded | Settings → Policies | built |
+| Notification templates and rules | seeded | Settings → Notifications | built |
+| Inspection checklist, inspection centres | seeded | Settings → Fitness | built |
+| Colour zones (colour, Bangla letter, code), quota | 4 zones | Settings → Geography | built (SAMPLE until R1.1) |
+| Ward → colour zone; area → colour zone override | map-based | Settings → Geography | planned [R1.1, R1.2] |
+| Area list per ward (Bangla + English, "Other") | from the map | Settings → Geography → Areas | planned [R1.2] |
+| Show administrative zones on the map | on/off tick box | map controls | planned [R1.3] |
+| Signatory (name, designation, signature image) | empty | Settings → Signatory | planned [R2.1] |
+| Police session length | 30 days | Settings → Access | planned [R2.2] |
+| Manufacturers and chassis records, battery data, default seat capacity 3 | empty | Settings → Chassis information | planned [R3.1] |
+| Allow editing fields filled from the chassis master | off | Settings → Chassis information | planned [R3.2] |
+| Mock NID records | synthetic | mock portal admin | planned [R3.3] |
+| VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT & Tax | planned [R4.1] |
+| Tax (% or fixed; hidden at 0) | 0 | Settings → VAT & Tax | planned [R4.1] |
+| DSCC BIN, supplier name/address for Mushak-6.3 | placeholder | Settings → VAT & Tax | planned [R4.2] |
+| Registration number format: city prefix on/off, separator, zone part (Bangla letter / zone number / fixed code) | prefix on, `-`, Bangla letter | Settings → Registration number | planned [R5.1] |
+| Number label on the card | "ই-রিকশা নিবন্ধন নম্বর" | Settings → Registration number | planned [R5.1] |
+| Plate background colour, plate size, which dates to show, calendars (English/Bangla) | yellow, per DSCC layout | Settings → Plate & card | planned [R5.2] |
+| Card size (A6 / CR80), back-side rules text (Bangla, editable) | A6, drafted from S.R.O. 384 | Settings → Plate & card | planned [R5.3] |
+| Plate print fee, card print fee | BDT 100 + VAT each | Settings → Fees | planned [R5.2, R5.3] |
+| Owner information change fee | BDT 1,000 + VAT | Settings → Fees | planned [R6.1] |
+
+## Demo data
+
+`make purge-demo` (dev only; needs `DJANGO_DEBUG=true`) deletes all people, vehicles, applications, registrations, invoices, files and audit rows and **keeps** roles, permissions, staff users, geography, fees, rules, calendar, checklists, policies, templates, manufacturers/models and inspection centres. Citizen accounts are removed from the database; their Keycloak logins can stay and re-link on the next sign-in. Demo data is rebuilt by P5.5.
+
+## Where to read more
+
+`README.md` (run it), `MANUALS.md` (how each feature works), `DEPLOY.md` (put it on a server), `docs/REVISION_R.md` (the change request), `docs/DECISIONS.md` (ADR-R001…R012), `TODO.md` / `STATUS.md` (progress).

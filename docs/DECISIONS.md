@@ -31,6 +31,18 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-030 | Registration issuance is atomic; PDFs and the QR images are made after commit | Accepted |
 | ADR-031 | Limits and quota are checked under row locks in a fixed order; appeals need a strictly higher rank | Accepted |
 | ADR-032 | Production stack is one Compose file on a single origin; first admin by `bootstrap_admin` | Accepted |
+| ADR-R-001 | Revision R plan: execution order and source of truth | Accepted (R0.1) |
+| ADR-R-002 | 4 colour zones as operating zones, 10 administrative zones shown with a tick box | Accepted (R0.1; built in R1.1) |
+| ADR-R-003 | Areas master and structured addresses | Accepted (R0.1; built in R1.2–R1.3) |
+| ADR-R-004 | QR codes show information only to logged-in staff; the public verify page is retired | Accepted (R0.1; built in R2.2) |
+| ADR-R-005 | Police role with all-zone view and full NID shown without a reason prompt | Accepted (R0.1; built in R2.2) |
+| ADR-R-006 | Chassis master and manual-entry flag | Accepted (R0.1; built in R3.1–R3.2) |
+| ADR-R-007 | Mock NID portal as a separate service with synthetic data | Accepted (R0.1; built in R3.3) |
+| ADR-R-008 | VAT and Tax engine | Accepted (R0.1; built in R4.1) |
+| ADR-R-009 | Mushak-6.3 as a separate PDF with an unbroken serial | Accepted (R0.1; built in R4.2) |
+| ADR-R-010 | Configurable registration number: 2-digit ward + 5-digit global serial | Accepted (R0.1; built in R5.1) |
+| ADR-R-011 | DSCC licence plate and registration card layouts, Bangla only | Accepted (R0.1; built in R5.2–R5.3) |
+| ADR-R-012 | Owner information change application | Accepted (R0.1; built in R6.1) |
 
 ---
 
@@ -130,3 +142,51 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 ### ADR-032 Production deployment: one Compose file, one origin, one published port
 **Context:** the dev stack needs source mounts, dev servers and manual `make` steps; the human wants the whole system deployable by `docker compose` alone (pulled forward from P7.3). **Decision:** `docker-compose.prod.yml` (project `dscc-prod`) runs gunicorn, Celery, the built frontend in an nginx image (`frontend/Dockerfile.prod`, build context = repo root) and Keycloak in production mode. Everything is one origin behind nginx: `/api`, `/admin`, `/static` → backend; `/officer|citizen|field|verify` → built apps; `/auth` → Keycloak (`KC_HTTP_RELATIVE_PATH=/auth`, `KC_PROXY_HEADERS=xforwarded`); `/<bucket>/` → MinIO **unchanged, Host kept**, so presigned URLs signed for `PUBLIC_BASE_URL` stay valid (a path prefix would break the signature). Only `web` publishes a port. One-shot services (`migrate`, `seed`, `minio-init`, `keycloak-config`, `bootstrap-admin`) run in order on every `up` and are idempotent; `bootstrap_admin` creates the first super admin from `BOOTSTRAP_ADMIN_*` (temporary password, TOTP enrolment forced) because `seed_dev_users` is DEBUG-only. `VITE_*` values are compiled into the bundle, so changing `PUBLIC_BASE_URL` needs `--build`. Plain-HTTP installs set `DJANGO_SECURE_SSL_REDIRECT=false`/`DJANGO_SECURE_COOKIES=false`, and `keycloak-config` relaxes Keycloak's SSL requirement for non-local `http://` addresses (documented as demo/tunnel only); TLS: the `web` image makes a self-signed certificate at start (volume `webcerts`, port 443, HTTP redirects) so the IP-only pilot has a secure context for Keycloak PKCE; a real domain and trusted certificate go in front (DEPLOY.md §8). `super_admin` is not an approval-step holder; admins are given the chain roles explicitly (DEPLOY.md §6). `EMAIL_MODE=mailpit` is refused in production. **Found while building it:** `packaging` was missing from the prod requirements (kombu's redis transport needs it) and Keycloak answers 503 during realm import although "ready", so `keycloak-config` retries the login. **Consequences:** TLS, encrypted backups with a restore drill, monitoring and the MinIO replacement decision remain in P7.3.
+
+### ADR-R-001 Revision R plan: execution order and source of truth
+**Context:** DSCC asked for new features after P0–P4.1 and P5.1–P5.3 were built. **Decision:** `docs/REVISION_R.md` is the source of truth; R sub-phases are inserted before P5.4 in the order P5.3 → R0.1 → R1.1 … R6.1 → P5.4 → P6.1 → P5.5 …; P4.2 and P4.3 (deferred by the human) come back after R4.2 and carry VAT; original prompts have a section 0 "Amendments from Revision R". Work stays on single-branch `master`. All existing data is demo data and is purged (`purge_demo_data`).
+**Consequences:** Older docs that conflict are updated in R0.1 (design) and by each R sub-phase (code); no backward compatibility is kept.
+
+### ADR-R-002 4 colour zones as operating zones, 10 administrative zones shown with a tick box
+**Context:** The DSCC E-Rickshaw Zone Map has four colour zones (Purple, Green, Blue, Orange) made of the 10 administrative zones (R-D1, R-D2). **Decision:** Operating zones (`geo_op_zone`) = the 4 colour zones (officer scope, plate zone part, dashboards). `geo_admin_zone` (Zone 01–10) stays for display, with a map tick box. Ward → default colour zone by the map; a colour zone can be set per area (R-D3). Ward boundaries start from the public geodash.gov.bd layer and are corrected by tracing the DSCC map (R-D4). The human confirms wards 7, 63, 73.
+**Consequences:** Supersedes the SAMPLE zones of ADR-016; the "derived zone boundary" rule is kept (a zone boundary is the union of its areas/wards).
+
+### ADR-R-003 Areas master and structured addresses
+**Context:** Zone boundaries follow roads, not wards, so a ward can hold areas of two colours (R-D3, R-D30/31/34/37). **Decision:** New master `geo_area` (ward, name bn/en, colour zone override, active), typed per ward in a text box (bn + en) and importable from Excel; an "Other" area is allowed. Addresses become structured (division/district/…, ward, area); the zone of an address comes from its area; the ward may be changed manually and officers see that it was. The permanent address may be outside DSCC.
+**Consequences:** Application, person and garage address fields change in R1.3; the registration number takes its ward digits from the owner's present-address area (R-D9).
+
+### ADR-R-004 QR codes show information only to logged-in staff; the public verify page is retired
+**Context:** Citizens must never see another person's data and QR scans by anyone must not reveal personal data (R-D22). **Decision:** The QR opens a login-protected route; phone cameras open the link, then staff/police log in and see the owner and vehicle profile. The public verify API/page (`/public/verify/…`, P6.1 public page) is removed or reduced to a neutral "sign in" answer. Citizens only ever see their own portal. A Flutter officer app (F1) comes later on the same API.
+**Consequences:** P6.1 is rescoped (field PWA and scan log stay; no public result page). `docs/API.md` marks the public verify endpoints as retired in R2.2.
+
+### ADR-R-005 Police role with all-zone view and full NID shown without a reason prompt
+**Context:** Traffic police need the full NID on the roadside (R-D19, R-D20, R-D21b, R-D23, R-D40). **Decision:** New role `police`: all zones, view owner and vehicle profiles (including photos/documents) only, full NID visible without the reveal-reason dialog, staff login + MFA, session 30 days. The full NID is also printed on the registration card. Storage stays encrypted (ADR-007); only the display rule changes.
+**Consequences:** ADR-007 is amended for display only: the reveal dialog stays for other roles. Reads of the full NID by police are still counted in the access log where one exists; printing the card needs no audit (R-D19).
+
+### ADR-R-006 Chassis master and manual-entry flag
+**Context:** The vehicle data should come from the manufacturer's chassis record, not typed freely (R-D23c…R-D28). **Decision:** Master `fleet_chassis` grouped by manufacturer (no manufacturer licence), with battery details (replaceable, history), seat capacity default 3, photos, bulk import from the manufacturer's Excel. A chassis number can never be reused; it is reserved by an application and used on registration. Selecting a chassis fills the vehicle; filled fields are editable only if a setting allows (edits audited). Manual chassis entry is flagged and the approver is asked whether to add it to the master.
+**Consequences:** Replaces the free duplicate-chassis flag of P2.3 for records that exist in the master; photos uploaded by the owner are still compared with the manufacturer's photos.
+
+### ADR-R-007 Mock NID portal as a separate service with synthetic data
+**Context:** DSCC wants a "Verify NID" check now, but no real Election Commission link exists (R-D30n…R-D32n). **Decision:** A separate mock portal service with its own admin login stores synthetic NID records (all NIDs start with 999; no photo). The `NidVerifier` adapter calls it and returns Verified / Partially matched (with the differing fields) / Not verified. The "Verify NID" button is in the application review checklist, counter entry, person profile and change applications.
+**Consequences:** A new compose service is added in R3.3. The real NID adapter stays P9.3 (no EC link).
+
+### ADR-R-008 VAT and Tax engine
+**Context:** Fees in the Gazette exclude VAT; DSCC wants VAT added on top, with Tax configurable (R-D1v…R-D4v, R-D34v, R-D12f). **Decision:** VAT (default 15%) and Tax are separate versioned rules in master settings; VAT is added on top of every fee including fines and late fees, rounded to whole taka (1,000 → VAT 150 → 1,150). Tax is a % or a fixed amount, default 0 and hidden when 0 (no legal basis found for 15%; DSCC finance to confirm). All fees, print fees and the change fee are master settings. Refunds include VAT.
+**Consequences:** Invoice lines gain VAT/Tax columns (DATABASE.md `[R4.1]`); every fee display shows base, VAT, total. Money stays `Decimal`, NUMERIC(12,2).
+
+### ADR-R-009 Mushak-6.3 as a separate PDF with an unbroken serial
+**Context:** NBR requires a Mushak-6.3 challan for VAT (R-D5v, R-D6v). **Decision:** A Mushak-6.3 PDF is produced per VAT-bearing payment, separate from the receipt, with DSCC's BIN (a setting until provided) and a gap-free serial from `apps.core.numbering`. No separate credit note for refunds in the demo. VAT reports (period totals) read the same lines.
+**Consequences:** The BIN is a blocker for any real use; the demo uses a placeholder flagged on the PDF.
+
+### ADR-R-010 Configurable registration number: 2-digit ward + 5-digit global serial
+**Context:** DSCC wants the plate number built from the area's ward and a serial unique across DSCC (R-D8…R-D11). **Decision:** Number = [city prefix] + zone part + 2-digit ward + 5-digit serial (00001–99999, in order of registration, unique across all of DSCC). The separator (default `-`), prefix on/off and the zone part (Bangla letter ক/খ/গ/ঘ, zone number 1–4 or a fixed code) are master settings. Ward digits come from the owner's present-address area snapshotted on the application. The number stays when the owner changes except for a ward change (same serial, new ward digits). All demo data is rebuilt to the new standard.
+**Consequences:** Replaces the per-zone plate serial of P3.4; the serial is still taken under `select_for_update` through `apps.core.numbering`.
+
+### ADR-R-011 DSCC licence plate and registration card layouts, Bangla only
+**Context:** DSCC wants a plate and a card in its own style (R-D12…R-D18, R-D21…R-D27b). **Decision:** Plate PDF and card PDF (two-sided A6 and CR80, back side = e-rickshaw rules text drafted from S.R.O. 384-Law/2026 as amended, editable) in Bangla only; the top number on the plate and the card's serial are the application number; dates (registration expiry 12 years, renewal expiry, fitness expiry) in English and Bangla calendars chosen in settings; plate colour configurable (default yellow); a circle is left for the physical hologram; an original generic e-rickshaw icon; the full NID on the card; one card per vehicle; printing only after issue and fees are paid, with a new plate and card each renewal year; print fee default BDT 100 + VAT.
+**Consequences:** Replaces the SAMPLE plate artwork of P3.4 (`PLATE_SIZE_MM` placeholder).
+
+### ADR-R-012 Owner information change application
+**Context:** Owners need to change their details after registration without a transfer (R-D22o, R-D38, R-D39). **Decision:** New application type: the citizen (or an officer) applies with documents; fee BDT 1,000 + VAT; after payment it reaches the officer portal; one officer may claim, update and approve, no inspection (R-D38). The NID cannot change (that is an ownership transfer). A ward change changes the ward digits of the number (R-D10). A new card after the change costs the print fee.
+**Consequences:** Uses the approval engine with a one-step policy; the audit row stores before/after of the changed fields (PII redacted).

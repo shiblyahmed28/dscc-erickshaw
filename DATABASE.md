@@ -601,3 +601,35 @@ Seed commands: `seed_rules`, `seed_calendar --year 2026`, `seed_geo`, `seed_fees
 - Backups are encrypted at rest (P7.3).
 - Runtime DB role `dscc_app` has INSERT/SELECT only on append-only tables (`core_audit_log`, `core_event_log`, `ops_evidence`, `ops_evidence_log`, `fleet_registration_status_history`, `workflow_application_event`); migrations run as `dscc_owner` (P7.1).
 - High-volume tables (`core_audit_log`, `core_event_log`, `ops_field_scan`) are range-partitioned by month (P7.2); retention detaches and archives old partitions.
+
+---
+
+## 18. Revision R — new and changed tables (design; built by the sub-phase in brackets)
+
+> Source: `docs/REVISION_R.md`, ADR-R001…R012. **Where this section conflicts with §1–17, this section wins** from the sub-phase that builds it. Nothing here exists until that sub-phase is done. All tables inherit `BaseModel`; masters add `is_active`.
+
+| Table / change | Fields and constraints | Built in |
+| --- | --- | --- |
+| `geo_op_zone` (changed) | the 4 colour zones (Purple, Green, Blue, Orange): `code`, `name_bn/en`, `colour_hex`, `colour_name_bn/en`, `area_code_bn/en` (ক/খ/গ/ঘ), `zone_no smallint 1–4`; SAMPLE flag cleared when real | `[R1.1]` |
+| `geo_admin_zone` (changed) | Zone 01–10 with `default_op_zone_id` (Purple = 01+03, Green = 02+06+07, Blue = 04+05, Orange = 08+09+10); boundary geometry; shown with a map tick box | `[R1.1]` |
+| `geo_ward` (changed) | 75 wards with real `boundary` (geodash layer + traced fixes), `admin_zone_id`, `default_op_zone_id`; `ward_no` 2 digits for the number | `[R1.1]` |
+| `geo_area` (new) | `id`, `ward_id`, `name_bn`, `name_en`, `op_zone_id NULL` (override of the ward default), `is_other bool`, `sort`, `is_active`; UNIQUE(ward_id, name_en); an "Other" row per ward; `boundary` optional; import/export Excel | `[R1.2]` |
+| `person_person` / `person_address` (changed) | structured present and permanent address: `division`, `district`, `upazila_or_thana`, `ward_id NULL`, `area_id NULL`, `ward_changed_manually bool`, `address_line_bn/en`, `outside_dscc bool` (permanent only); the zone of an address comes from its area | `[R1.3]` |
+| `workflow_application` (changed) | `present_area_id`, `present_ward_id`, `op_zone_id` snapshotted at submit (R-D9); `application_no` also printed on plate/card (R-D13); new type `OWNER_INFO_CHANGE` with `changes jsonb` (before/after, PII redacted in audit) | `[R1.3]` `[R6.1]` |
+| `iam_user` (changed) | staff profile: `employee_id`, `signature_file_id NULL`, `is_signatory bool`, self-editable fields (address, mobile, email) vs admin-only fields; `police` role; session lifetime per role (30 days for police) | `[R2.1]` `[R2.2]` |
+| `compliance_inspection` / `fitness_certificate` (changed) | `inspected_by_id` and `countersigned_by_id` names shown on screens and PDFs | `[R2.1]` |
+| `core_file` (changed) | inline-viewable document/photo access rule for all logged-in staff incl. police (R-D40), profile photo purpose | `[R2.3]` |
+| `fleet_chassis` (new) | `id`, `manufacturer_id`, `chassis_no_raw`, `chassis_no_norm UNIQUE` (never reused), `model_id NULL`, `motor_no`, `seat_capacity default 3`, `status` (AVAILABLE/RESERVED/USED), `reserved_by_application_id NULL`, `used_by_vehicle_id NULL`, specification fields, photos | `[R3.1]` |
+| `fleet_chassis_battery` (new) | `chassis_id`/`vehicle_id`, `type`, `capacity_kwh`, `brand`, `purchase_date`, `weight_kg`, `valid_from`, `valid_to` (history: replaced batteries keep their row) | `[R3.1]` |
+| `fleet_manufacturer` (changed) | no licence fields (R-D26c); chassis grouped by manufacturer | `[R3.1]` |
+| `fleet_vehicle` (changed) | `chassis_id NULL`, `chassis_manual_entry bool`, `manual_chassis_decision` (ADD_TO_MASTER/KEEP_MANUAL/NULL), `fields_edited_from_master jsonb` (edits audited) | `[R3.2]` |
+| `nid_mock_record` (new, **separate service / schema of the mock portal**) | `nid`, `name_bn/en`, `father`, `mother`, `date_of_birth`, `address`, no photo; all NIDs start with 999; own admin login | `[R3.3]` |
+| `person_nid_check` (new) | `person_id`, `application_id NULL`, `result` (VERIFIED/PARTIAL/NOT_VERIFIED), `differences jsonb` (field names only), `checked_by_id`, `checked_at` | `[R3.3]` |
+| `finance_invoice` / `_line` (changed) | per line: `base_amount`, `vat_rate`, `vat_amount`, `tax_rate`, `tax_amount NULL`, `line_total` (whole taka); invoice totals; rules `VAT_RATE`, `TAX_RATE`/`TAX_FIXED` versioned in `core_regulatory_rule` | `[R4.1]` |
+| `finance_mushak_challan` (new) | `payment_id`, `serial` (gap-free via `numbering`), `bin`, `issued_at`, `file_id`; UNIQUE(serial) | `[R4.2]` |
+| `fleet_registration` (changed) | `registration_no` built from the number-format setting; `serial_no integer` unique across DSCC (1–99999), `ward_no_part`, `zone_part`; `plate_no_bn/en`; ward digits can change, serial never | `[R5.1]` |
+| `core_number_sequence` (use) | key `REG_SERIAL` (global, 5-digit); the per-zone `plate_serial` keys of P3.4 are no longer used | `[R5.1]` |
+| `fleet_print_job` (new) | `registration_id`, `kind` (PLATE/CARD), `cycle_no`, `fee_invoice_id`, `file_id`, `printed_by_id`, `printed_at`; one per vehicle per kind per cycle | `[R5.2]` `[R5.3]` |
+| settings (rules/config rows) | number format (prefix on/off, separator, zone part style), plate colour, calendar dates shown, print sizes (A6, CR80), card back-side rules text (bn), card number label, chassis-field edit switch, print fee, change fee, VAT, Tax, BIN, signatory | see `ABOUT.md` |
+
+Seed/purge: `purge_demo_data` (R0.1) truncates the transactional tables and keeps masters; after R1.1 the seeded SAMPLE geography is replaced.

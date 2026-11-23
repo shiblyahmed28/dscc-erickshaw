@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P5.4 — Reports (next; plan mode first). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R1.1 — Colour zones, administrative zones, 75 wards, boundaries (next; ★ review required). R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -165,12 +165,71 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Invoice generation from fee table (application stage FORM+REG, fitness, renewal, transfer/duplicate); invoice PDF with amount in words; arrears; due dates
 - [x] Annual cycle generator (beat), renewal invoices, OVERDUE marking, reminders (60/30/7 days); fitness expiry + economic-life jobs; `make simulate-days`
 
-### [ ] P4.2 Payment channels
+## Revision R — DSCC change request (new work; order is in `docs/REVISION_R.md`)
+
+**Order:** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → … The R sub-phases are listed where they run (R0–R4 before P4.2, R5–R6 before P5.4). They count in the totals once the human confirms the new total.
+
+### [x] R0.1 Adopt revision, align docs, remove demo data
+- [x] Docs aligned (DATABASE §18, BUSINESS_RULES §10, RBAC §8, API §13, SECURITY §10), ADR-R001…R012, `ABOUT.md`, WORKPLAN Revision R section, `_merge/` merged and deleted
+- [x] `purge_demo_data --yes` + `make purge-demo` (dev only) with tests; run on the dev DB; masters and seeds intact
+- [x] TODO/STATUS show the new order; asset folders in place
+- **Gaps:** totals (x/41) do not include the R sub-phases yet; permission names in `docs/RBAC.md` §8 are proposals; purged citizens' Keycloak accounts remain.
+- **Bugs:** found and fixed: TRUNCATE blocked by master FKs / deferred triggers (see CHANGELOG). Open: none.
+- **Manual tests (pending, human):** dashboards empty without errors; read `ABOUT.md` and ADR-R001…R012.
+- Prompt: `docs/prompts/R0.1-adopt-revision-reset-data.md` · depends on P5.3
+
+### [ ] R1.1 Colour zones, administrative zones, 75 wards, boundaries ★
+- [ ] Seed 4 colour zones + 10 admin zones; 75 wards with admin zone and default colour zone; boundaries from geodash.gov.bd with PDF-trace fallback; zone polygons as union of wards; settings pages updated
+- Prompt: `docs/prompts/R1.1-zones-wards-boundaries.md` · depends on R0.1
+
+### [ ] R1.2 Areas master
+- [ ] `geo_area` model, per-ward text-box editor, list/search, override zone
+- [ ] Excel/CSV import + template, map-label extraction to a draft Excel, "Other" area and add-to-list, area API
+- Prompt: `docs/prompts/R1.2-areas-master.md` · depends on R1.1
+
+### [ ] R1.3 Addresses and map
+- [ ] Address fields on person/garage/application with shared `AddressFields`, ward-override warning, registration area snapshot
+- [ ] Map layers and controls (admin-zone tick box), unlisted-area submission
+- Prompt: `docs/prompts/R1.3-addresses-and-map.md` · depends on R1.2
+
+### [ ] R2.1 Staff profile & signatory
+- [ ] `iam_staff_profile`, posting history, self-service page, admin edit, signature upload, signatory settings, fitness display of inspector/countersigner
+- Prompt: `docs/prompts/R2.1-staff-profile-signatory.md` · depends on R1.3
+
+### [ ] R2.2 Police role & login-only QR
+- [ ] QR link scheme and resolver; public verify retired; `police` role; 30-day sessions; full-NID display change; mobile-ready OIDC client
+- Prompt: `docs/prompts/R2.2-police-role-login-qr.md` · depends on R2.1
+
+### [ ] R2.3 Document/photo viewer
+- [ ] `DocumentViewer` (zoom/rotate/PDF/next-previous), documents section on application/task/profiles, photo galleries with source labels, access rule
+- Prompt: `docs/prompts/R2.3-documents-photos-viewer.md` · depends on R2.2
+
+### [ ] R3.1 Manufacturer & chassis master
+- [ ] Manufacturer fields update, `fleet_chassis_master`, `fleet_battery` (history), photos, statuses, settings pages, Excel import/rollback, permissions, search API
+- Prompt: `docs/prompts/R3.1-manufacturer-chassis-master.md` · depends on R2.3
+
+### [ ] R3.2 Chassis selection in applications
+- [ ] Chassis search/auto-fill, optional edit switch with audit, RESERVED/USED lifecycle, manual-entry flag + approver dialog, add-to-master prompt, photos from both sources
+- Prompt: `docs/prompts/R3.2-chassis-selection-in-applications.md` · depends on R3.1
+
+### [ ] R3.3 Mock NID portal
+- [ ] Separate `nidmock/` service (own DB, admin login, API key), record admin + Excel import, verify API; `person_nid_check`, Verify NID button and results
+- Prompt: `docs/prompts/R3.3-mock-nid-portal.md` · depends on R3.2
+
+### [ ] R4.1 VAT & Tax engine
+- [ ] `finance_tax_setting` (versioned), VAT/Tax on invoice lines and totals, calculation service, quotes, PDFs and screens, settings page, refund hook
+- Prompt: `docs/prompts/R4.1-vat-tax-engine.md` · depends on R3.3
+
+### [ ] R4.2 Mushak-6.3 & VAT reports
+- [ ] `finance_mushak63`, gap-free numbering, PDF on `invoice.paid`, cancellation, register list, VAT summary, BIN/supplier settings
+- Prompt: `docs/prompts/R4.2-mushak-6-3-vat-reports.md` · depends on R4.1
+
+### [ ] P4.2 Payment channels — **amended by Revision R** (section 0 of its prompt)
 - [ ] `PaymentGateway` interface; Mock gateway (success/fail/timeout)
 - [ ] Adapters: bKash, Nagad, Rocket, SSLCommerz (sandbox config), Bank/Counter manual entry with slip
 - [ ] Idempotent callback/IPN handling, query-before-paid, poller, reversal; receipts PDF; replace all mock-pay paths
 
-### [ ] P4.3 Finance operations
+### [ ] P4.3 Finance operations — **amended by Revision R** (section 0 of its prompt)
 - [ ] Reconciliation upload & matching with channel presets; exception queue with maker/checker
 - [ ] Refund decisions (two-person); counter day closing; collections (day/month/FY, channel, fee type, zone) + exports
 
@@ -191,10 +250,26 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Leaflet + OSM; layers: zones, wards, garages, charging, parking, routes, restricted roads, slow areas
 - [x] Per-zone badges (registered / eligible / operating now); heat + recent scans layers; garage clusters; plate search; click-through
 
-### [ ] P5.4 Reports
+### [ ] R5.1 Number format & Bangla calendar
+- [ ] Versioned `fleet_number_format`, formatter + preview, issuance change (2-digit ward + 5-digit global serial), search normalisation, Bangla calendar utility, card label setting
+- Prompt: `docs/prompts/R5.1-number-format-bangla-calendar.md` · depends on P4.3
+
+### [ ] R5.2 Licence plate PDF
+- [ ] Plate template and generator, settings, original e-rickshaw icon, print gating + print-fee invoice, reprint per year, audit of prints
+- Prompt: `docs/prompts/R5.2-licence-plate-pdf.md` · depends on R5.1
+
+### [ ] R5.3 Registration card PDF
+- [ ] Card templates (A6, CR80), settings, editable Bangla rules text, gating/fee/print record, new card per renewal
+- Prompt: `docs/prompts/R5.3-registration-card-pdf.md` · depends on R5.2
+
+### [ ] R6.1 Owner information change
+- [ ] Application type `OWNER_INFO_CHANGE`, citizen + officer forms, fee gate, single-step policy, before/after update screen, notifications, card reprint link
+- Prompt: `docs/prompts/R6.1-owner-information-change.md` · depends on R5.3
+
+### [ ] P5.4 Reports — **amended by Revision R** (section 0 of its prompt)
 - [ ] Report registry + catalogue; async PDF (Bangla) / XLSX / CSV exports with expiry; saved (shared to roles) & scheduled reports (email link)
 
-### [ ] P5.5 Demo data
+### [ ] P5.5 Demo data — **amended by Revision R** (section 0 of its prompt)
 - [ ] `seed_demo`: ~1,500 owners (some at 5, a few above), ~2,000 vehicles, drivers, garages, applications in all states, payments, scans
 - [ ] Demo mode (`demo_tick` keeps operating-now live), presenter accounts, `demo-reset` / `demo-check`
 - [ ] `docs/demo/DEMO_SCRIPT.md` (bn/en) passes end to end
@@ -203,12 +278,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 6 — Field operations & enforcement
 
-### [ ] P6.1 Scan & verify (part of M1)
+### [ ] P6.1 Scan & verify (part of M1) — **amended by Revision R** (section 0 of its prompt)
 - [ ] Public verify page (`/verify/<token>`): plate, zone colour, status, masked owner
 - [ ] Field PWA: camera QR scan + manual plate entry, result card, sighting with GPS, checkpoint mode, offline queue + offline signature check + zone snapshot
 - [ ] Hardened public verify API; scan log page; out-of-zone alerts; `make dev-https` (mkcert) for phone testing
 
-### [ ] P6.2 Enforcement
+### [ ] P6.2 Enforcement — **amended by Revision R** (section 0 of its prompt)
 - [ ] Violations (Rule 19 list + road/zone rules; penalties configurable, none in Gazette), evidence with hash + view log, confirmation, cases, actions (warning/fine/suspend/seize/release/revoke fitness/cancel)
 - [ ] Suspension with auto-reinstatement job; FINE invoices payable online; appeals with effect reversal; repeat offenders; citizen cases
 
@@ -220,7 +295,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Phase 7 — Production readiness
 
-### [ ] P7.1 Security hardening
+### [ ] P7.1 Security hardening — **amended by Revision R** (section 0 of its prompt)
 - [ ] Endpoint permission/scope coverage test; blocking audits, Trivy, ZAP; CSP + headers; prod settings; `check_prod_safety`
 - [ ] DB roles + append-only grants; PII key rotation; log PII scan; optional ClamAV; retention jobs; privacy/terms + consent
 - [ ] Threat model + pentest guide; `docs/SECURITY.md` §9 ticked with evidence
@@ -236,7 +311,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [ ] UAT plan + role scripts + sign-off; Bangla manuals + quick cards; in-app help; go-live + hypercare runbooks
 
 ## Phase 8 — AI assistant (later)
-### [ ] P8.1 Tool catalogue & query understanding
+### [ ] P8.1 Tool catalogue & query understanding — **amended by Revision R** (section 0 of its prompt)
 - [ ] 27 read-only tools over report selectors (scope + PII guards); bilingual normaliser + lexicon; router hints; answer templates; coverage against `docs/ai/eval/questions_v1.yaml`
 ### [ ] P8.2 Local LLM runtime + Ask panel
 - [ ] Ollama (profile `ai`), OpenAI-compatible client, Qwen 2.5 small first; orchestrator with template/llm/hybrid modes and guardrails; Ask drawer with sources, streaming, feedback
@@ -256,6 +331,15 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [ ] `ci.yml`: `hygiene`, `backend`, `frontend`, `audit`, `images` jobs, each calling the Makefile targets of `make ci` (never different commands); third-party actions pinned to commit SHAs
 - [ ] `e2e.yml`: nightly/on demand (Keycloak on Mailpit, `make seed-dev-users`, `make e2e`, artefacts); caching for the MinIO source build, Keycloak and Playwright images
 - [ ] Dependabot, pull-request template (AGENTS.md §4 checklist), CI badge, `actionlint`
+
+---
+
+## Future (after Phase 9)
+
+### [ ] F1 Flutter officer/police app (prompts written later)
+- [ ] F1.1 mobile auth & API · F1.2 app shell · F1.3 QR scan → profiles · F1.4 traffic cases · F1.5 offline & release (R2.2 prepares the API and Keycloak client)
+
+### [ ] F2 Mobile (SMS) OTP as an option (prompts written later)
 
 ---
 
