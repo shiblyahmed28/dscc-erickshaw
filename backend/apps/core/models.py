@@ -97,6 +97,22 @@ class RegulatoryRule(BaseModel):
         super().save(*args, **kwargs)
 
 
+class Setting(BaseModel):
+    """A non-regulated configuration value (R2.1: the signatory group). Regulated values (fees,
+    limits, deadlines) stay in ``core_regulatory_rule``; these have no effective dates."""
+
+    group = models.CharField(max_length=40)
+    code = models.CharField(max_length=64, unique=True)
+    value = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "core_setting"
+        ordering = ["group", "code"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
 class WorkingDay(models.Model):
     """An exception to the default weekly rule: a holiday or a special working day.
 

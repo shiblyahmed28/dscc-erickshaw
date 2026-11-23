@@ -17,6 +17,10 @@ const UserCreatePage = lazy(() => import('@/features/users/pages/UserCreatePage'
 const UserDetailPage = lazy(() => import('@/features/users/pages/UserDetailPage'))
 const RolesPage = lazy(() => import('@/features/roles/pages/RolesPage'))
 const RoleEditorPage = lazy(() => import('@/features/roles/pages/RoleEditorPage'))
+const MyProfilePage = lazy(() => import('@/features/staffProfile/pages/MyProfilePage'))
+const SignatorySettingsPage = lazy(
+  () => import('@/features/staffProfile/pages/SignatorySettingsPage'),
+)
 const SettingsHubPage = lazy(() => import('@/features/settings/pages/SettingsHubPage'))
 const RulesPage = lazy(() => import('@/features/settings/pages/RulesPage'))
 const FeesPage = lazy(() => import('@/features/settings/pages/FeesPage'))
@@ -109,6 +113,13 @@ export const routes: RouteObject[] = [
       guarded('users', 'page.users', <UsersPage />, 'nav:item.users'),
       guarded('users/new', 'user.manage', <UserCreatePage />, 'iam:users.new'),
       guarded('users/:id', 'page.users', <UserDetailPage />, 'nav:item.users'),
+      guarded('profile', 'staff.edit_own_profile', <MyProfilePage />, 'iam:staff.myTitle'),
+      guarded(
+        'settings/signatory',
+        'settings.signatory_manage',
+        <SignatorySettingsPage />,
+        'iam:signatory.title',
+      ),
       guarded('roles', 'page.roles', <RolesPage />, 'nav:item.roles'),
       guarded('roles/new', 'role.manage', <RoleEditorPage />, 'iam:roles.new'),
       guarded('roles/:id', 'page.roles', <RoleEditorPage />, 'nav:item.roles'),

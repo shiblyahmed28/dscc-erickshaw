@@ -21,6 +21,7 @@ import {
   useSaveResults,
 } from '../api/fitnessApi'
 import { CertificateChip, ResultChip } from '../components/CertificateChip'
+import { SignOff } from '../components/SignOff'
 import { itemState, previewResult, type Entry } from '../lib/evaluate'
 import type { Inspection, InspectionItem, ResultInput } from '../types'
 
@@ -264,6 +265,14 @@ function Completed({ data, onReinspect }: { data: Inspection; onReinspect: () =>
   return (
     <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
       <h3 className="m-0 text-sm font-semibold">{t('inspection.outcome')}</h3>
+      <SignOff
+        inspector={data.inspector_name}
+        inspectorDesignation={data.inspector_designation}
+        inspectedAt={data.inspected_at}
+        countersigner={cert?.countersigned_by_name ?? null}
+        countersignerDesignation={cert?.countersigned_by_designation ?? null}
+        countersignedAt={cert?.countersigned_at ?? null}
+      />
       {cert ? (
         <div className="flex flex-wrap items-center gap-2">
           <span>{cert.cert_no}</span>

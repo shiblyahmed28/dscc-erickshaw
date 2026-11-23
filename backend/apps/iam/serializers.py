@@ -159,6 +159,7 @@ class AssignmentUpdateSerializer(s.Serializer[UserRole]):
 class UserAdminSerializer(s.ModelSerializer[User]):
     posting_office = OfficeBriefSerializer(read_only=True)
     roles = AssignmentSerializer(source="role_assignments", many=True, read_only=True)
+    has_signature = s.SerializerMethodField()
 
     class Meta:
         model = User
@@ -176,8 +177,13 @@ class UserAdminSerializer(s.ModelSerializer[User]):
             "is_active",
             "last_login",
             "roles",
+            "has_signature",
         ]
         read_only_fields = fields
+
+    def get_has_signature(self, obj: User) -> bool:
+        profile = getattr(obj, "staff_profile", None)
+        return bool(profile and profile.signature_file_id)
 
 
 class UserCreateSerializer(s.Serializer[User]):

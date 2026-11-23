@@ -91,7 +91,7 @@ export function OfficerLayout() {
           <GlobalSearch />
           <NotificationBell portal="officer" />
           <LanguageSwitch />
-          <UserMenu />
+          <UserMenu profileHref="/profile" />
         </header>
         <main className="mx-auto grid w-full max-w-[1440px] flex-1 content-start gap-[18px] px-6 pt-[22px] pb-2">
           <Outlet />

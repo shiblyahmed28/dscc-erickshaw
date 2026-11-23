@@ -7,6 +7,7 @@ from typing import Any
 
 import filetype
 from django.conf import settings
+from django.db.models import Q
 
 from . import audit, storage
 from .enums import AuditAction, FilePurpose
@@ -174,6 +175,21 @@ def can_access(user: Any, file: File) -> bool:
         return False
     if file.uploaded_by_id == user.pk or user_has_permission(user, "page.audit"):
         return True
+    if file.purpose in (FilePurpose.STAFF_PHOTO, FilePurpose.STAFF_SIGNATURE):
+        # private bucket: the uploader (above), the staff member it belongs to, and the people who
+        # manage staff profiles or the signatories (their previews show the signature)
+        if user_has_permission(user, "staff.manage_profiles") or user_has_permission(
+            user, "settings.signatory_manage"
+        ):
+            return True
+        from django.apps import apps  # core never imports iam at module level
+
+        profile = apps.get_model("iam", "StaffProfile")
+        return bool(
+            profile.objects.filter(user_id=user.pk)
+            .filter(Q(photo_file_id=file.pk) | Q(signature_file_id=file.pk))
+            .exists()
+        )
     if file.purpose == FilePurpose.PERSON_DOC:
         return user_has_permission(user, "page.owners") or user_has_permission(user, "page.drivers")
     if file.purpose == FilePurpose.VEHICLE_PHOTO:

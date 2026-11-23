@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R2.1 — Staff profile & signatory (next). R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R2.2 — Police role & login-only QR (next). R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -201,8 +201,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** citizen application on a phone (pick area, check ward/zone, change ward, submit); officer review shows the yellow badge and corrects the area; map: tick administrative zones, zoom for ward numbers and area names, search an area.
 - Prompt: `docs/prompts/R1.3-addresses-and-map.md` · depends on R1.2
 
-### [ ] R2.1 Staff profile & signatory
-- [ ] `iam_staff_profile`, posting history, self-service page, admin edit, signature upload, signatory settings, fitness display of inspector/countersigner
+### [x] R2.1 Staff profile & signatory
+- [x] `iam_staffprofile`, posting history, self-service page, admin edit, signature upload, signatory settings, fitness display of inspector/countersigner
+- **Gaps:** e2e not written/run (Playwright image offline); no printed document reads the signatory yet (R4.2/R5.2/R5.3 use `iam.signatory.resolve`); no signature crop tool; the task-review fitness panel lacks the sign-off block; Bangla wording needs native review.
+- **Bugs:** none open.
+- **Manual tests (pending, human):** edit own profile (designation refused); upload a signature and set the card signatory; check the fitness certificate PDF and inspection screen names.
 - Prompt: `docs/prompts/R2.1-staff-profile-signatory.md` · depends on R1.3
 
 ### [ ] R2.2 Police role & login-only QR

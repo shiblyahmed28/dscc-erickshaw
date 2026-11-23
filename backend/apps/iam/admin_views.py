@@ -70,7 +70,7 @@ class UserViewSet(
     def get_queryset(self) -> QuerySet[User]:
         return (
             User.objects.filter(user_type="STAFF")
-            .select_related("posting_office")
+            .select_related("posting_office", "staff_profile")
             .prefetch_related("role_assignments__role")
             .order_by("email")
         )

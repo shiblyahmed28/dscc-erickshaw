@@ -489,6 +489,25 @@ def test_the_certificate_pdf_has_the_schedule_iv_content_and_embeds_the_bangla_f
     assert len(PdfReader(io.BytesIO(raw)).pages) == 1
 
 
+def test_the_certificate_pdf_names_the_inspector_and_the_countersigner_with_designations(
+    case, object_store
+):
+    """R2.1: who inspected and who countersigned, with their designations, on the PDF."""
+    insp_user, traffic = case["inspector"], case["traffic"]
+    insp_user.full_name_en, insp_user.designation_en = "Ismail Inspector", "Senior Inspector"
+    traffic.full_name_en, traffic.designation_en = "Tariq Traffic", "Traffic Officer"
+    insp_user.save()
+    traffic.save()
+    cert = run(case).certificate
+    signed = services.countersign_certificate(actor=traffic, certificate=cert)
+    text = _text(object_store, signed.file)
+    for expected in ("Ismail Inspector", "Senior Inspector", "Tariq Traffic", "Traffic Officer"):
+        assert expected in text
+    api_row = api(case["inspector"]).get(f"{URL}certificates/{signed.pk}/").json()
+    assert api_row["inspector_designation"]["en"] == "Senior Inspector"
+    assert api_row["countersigned_by_designation"]["en"] == "Traffic Officer"
+
+
 def test_the_defect_notice_lists_the_failed_items_in_both_languages(case, object_store):
     insp = run(case, {"HORN": 45})
     text = _text(object_store, insp.defect_file)

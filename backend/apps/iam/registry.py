@@ -477,6 +477,30 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Add an area an applicant typed under Other to the ward's list",
     ),
     _p(
+        "staff.edit_own_profile",
+        "admin",
+        ACTION,
+        "নিজের প্রোফাইল সম্পাদনা",
+        "Edit own profile",
+        "Change your own mobile, email, address, emergency contact and photo",
+    ),
+    _p(
+        "staff.manage_profiles",
+        "admin",
+        ACTION,
+        "কর্মকর্তার প্রোফাইল ব্যবস্থাপনা",
+        "Manage staff profiles",
+        "Edit every staff profile, postings and signatures",
+    ),
+    _p(
+        "settings.signatory_manage",
+        "admin",
+        ACTION,
+        "স্বাক্ষরকারী নির্ধারণ",
+        "Manage signatories",
+        "Choose whose signature prints on plates, cards and Mushak-6.3",
+    ),
+    _p(
         "settings.policies_manage",
         "admin",
         ACTION,
@@ -584,7 +608,7 @@ class RoleDef:
 
 _ALL_PAGES = codes_of_kind(PAGE)
 _ASSISTANT = {"assistant.use"}
-_BASE = {"page.dashboard", "file.upload"}
+_BASE = {"page.dashboard", "file.upload", "staff.edit_own_profile"}
 
 _ADMIN = (
     _ALL_PAGES
@@ -597,6 +621,9 @@ _ADMIN = (
         "settings.geo_manage",
         "geo.area_manage",
         "geo.area_add_unlisted",
+        "staff.edit_own_profile",
+        "staff.manage_profiles",
+        "settings.signatory_manage",
         "settings.policies_manage",
         "settings.fleet_masters_manage",
         "audit.view",

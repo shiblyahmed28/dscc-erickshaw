@@ -124,6 +124,7 @@ def kc(monkeypatch):
 
     for name in (
         "update_user",
+        "change_email",
         "set_enabled",
         "logout_user",
         "reset_password",

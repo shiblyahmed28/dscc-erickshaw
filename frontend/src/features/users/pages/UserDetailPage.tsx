@@ -33,6 +33,11 @@ import {
   useUpdateUser,
   useUser,
 } from '@/features/iam/api/iamApi'
+import { useStaffProfile, useUpdateProfile } from '@/features/staffProfile/api/staffProfileApi'
+import { PhotoSection } from '@/features/staffProfile/components/PhotoSection'
+import { PostingsTab } from '@/features/staffProfile/components/PostingsTab'
+import { SignatureTab } from '@/features/staffProfile/components/SignatureTab'
+import { StaffProfileForm } from '@/features/staffProfile/components/StaffProfileForm'
 import { AssignmentEditor } from '@/features/iam/components/AssignmentEditor'
 import { LoginEventsTable } from '@/features/iam/components/LoginEventsTable'
 import { TemporaryPasswordDialog } from '@/features/iam/components/TemporaryPasswordDialog'
@@ -46,6 +51,40 @@ import {
 } from '@/features/iam/types'
 
 const STATUS_VARIANT = { ACTIVE: 'good', ENDED: 'neutral', FUTURE: 'warning' } as const
+
+/** The staff-profile tabs (R2.1): profile, postings, signature. Editing needs
+ * ``staff.manage_profiles``; the server enforces it. */
+function StaffTabs({
+  userId,
+  part,
+}: {
+  userId: string
+  part: 'profile' | 'postings' | 'signature'
+}) {
+  const { t } = useTranslation('iam')
+  const apiError = useApiError()
+  const q = useStaffProfile(userId)
+  const update = useUpdateProfile(userId)
+  if (q.isLoading) return <LoadingState />
+  if (q.isError || !q.data) return <ErrorState message={apiError(q.error)} />
+  if (part === 'postings') return <PostingsTab profile={q.data} userId={userId} />
+  if (part === 'signature') return <SignatureTab profile={q.data} userId={userId} />
+  return (
+    <div className="grid gap-4">
+      <PhotoSection profile={q.data} userId={userId} />
+      <StaffProfileForm
+        key={q.dataUpdatedAt}
+        profile={q.data}
+        admin
+        busy={update.isPending}
+        error={update.error ? apiError(update.error) : null}
+        onSubmit={(changes) =>
+          update.mutate(changes, { onSuccess: () => toast.success(t('staff.saved')) })
+        }
+      />
+    </div>
+  )
+}
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -137,6 +176,13 @@ export default function UserDetailPage() {
       <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">{t('detail.profile')}</TabsTrigger>
+          <Can perm="staff.manage_profiles">
+            <TabsTrigger value="staff">{t('staff.tabProfile')}</TabsTrigger>
+            <TabsTrigger value="postings">{t('staff.tabPostings')}</TabsTrigger>
+          </Can>
+          <Can perm="staff.manage_profiles">
+            <TabsTrigger value="signature">{t('staff.tabSignature')}</TabsTrigger>
+          </Can>
           <TabsTrigger value="logins">{t('detail.logins')}</TabsTrigger>
         </TabsList>
         <TabsContent value="profile" className="grid gap-4 pt-3">
@@ -218,6 +264,15 @@ export default function UserDetailPage() {
               </ul>
             )}
           </section>
+        </TabsContent>
+        <TabsContent value="staff" className="pt-3">
+          <StaffTabs userId={user.id} part="profile" />
+        </TabsContent>
+        <TabsContent value="postings" className="pt-3">
+          <StaffTabs userId={user.id} part="postings" />
+        </TabsContent>
+        <TabsContent value="signature" className="pt-3">
+          <StaffTabs userId={user.id} part="signature" />
         </TabsContent>
         <TabsContent value="logins" className="pt-3">
           <LoginEventsTable userId={user.id} />

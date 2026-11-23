@@ -231,3 +231,79 @@ class UserRole(BaseModel):
                 name="iam_user_role_valid_period",
             ),
         ]
+
+
+class StaffProfile(BaseModel):
+    """The staff member's profile (R2.1, 1:1 with a STAFF user). Name, mobile, email, designation
+    and office stay on ``iam_user``; this holds the rest. Self-service may change only the
+    contact, address, emergency contact and photo; everything else needs ``staff.manage_profiles``
+    (the signature is admin-only: it prints on legal documents)."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="staff_profile")
+    employee_id = models.CharField(max_length=30, blank=True)
+    joining_date = models.DateField(null=True, blank=True)
+    blood_group = models.CharField(max_length=3, blank=True)
+    emergency_contact_name = models.CharField(max_length=150, blank=True)
+    emergency_contact_phone = models.CharField(max_length=20, blank=True)
+    photo_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    signature_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # optional NID, protected exactly like a person's (hard rule 2)
+    nid_encrypted = models.BinaryField(null=True, blank=True)
+    nid_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
+    nid_last4 = models.CharField(max_length=4, blank=True, default="")
+    # structured present address (R1.3); strings/FKs only, resolved by geo.address
+    present_area = models.ForeignKey(
+        "geo.Area", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    present_area_other_text = models.CharField(max_length=150, blank=True)
+    present_ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    present_ward_overridden = models.BooleanField(default=False)
+    present_op_zone = models.ForeignKey(
+        "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    present_address_line = models.CharField(max_length=200, blank=True)
+    present_address = models.TextField(blank=True)  # the computed display string
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee_id"],
+                condition=~Q(employee_id=""),
+                name="iam_staffprofile_employee_id_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["nid_hash"],
+                condition=Q(nid_hash__isnull=False),
+                name="iam_staffprofile_nid_hash_unique",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"profile of {self.user_id}"
+
+
+class Posting(BaseModel):
+    """One posting of a staff member (history is append/close-period only, hard rule 6)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="postings")
+    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="+")
+    designation_bn = models.CharField(max_length=150, blank=True)
+    designation_en = models.CharField(max_length=150, blank=True)
+    from_date = models.DateField()
+    to_date = models.DateField(null=True, blank=True)
+    order_no = models.CharField(max_length=60, blank=True)
+
+    class Meta:
+        ordering = ["-from_date", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(to_date__isnull=True) | Q(to_date__gte=F("from_date")),
+                name="iam_posting_period_valid",
+            )
+        ]

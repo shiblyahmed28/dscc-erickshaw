@@ -175,6 +175,43 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই অনুরোধ আগেই নিষ্পত্তি হয়েছে।",
         "This request has already been handled.",
     ),
+    "STAFF_FIELD_FORBIDDEN": (
+        "এই তথ্য শুধু অ্যাডমিন বদলাতে পারেন।",
+        "Only an administrator can change this.",
+    ),
+    "SIGNATURE_INVALID": (
+        "স্বাক্ষরের ছবি PNG হতে হবে (সর্বোচ্চ ৫০০ KB, ২০০ থেকে ১৬০০ পিক্সেল চওড়া)।",
+        "The signature must be a PNG image (at most 500 KB, 200 to 1600 pixels wide).",
+    ),
+    "PHOTO_INVALID": (
+        "ছবি JPG বা PNG হতে হবে (সর্বোচ্চ ২ MB)।",
+        "The photo must be a JPG or PNG image (at most 2 MB).",
+    ),
+    "SIGNATORY_NO_SIGNATURE": (
+        "এই ব্যবহারকারীর কোনো স্বাক্ষর আপলোড করা নেই।",
+        "This user has no signature uploaded.",
+    ),
+    "FILE_NOT_FOUND": ("ফাইলটি পাওয়া যায়নি।", "The file was not found."),
+    "STAFF_NID_EXISTS": (
+        "এই এনআইডি অন্য একজন কর্মকর্তার প্রোফাইলে আছে।",
+        "This NID is on another staff profile.",
+    ),
+    "SIGNATORY_IN_USE": (
+        "এই ব্যবহারকারী স্বাক্ষরকারী হিসেবে নির্ধারিত; আগে স্বাক্ষরকারী বদলান।",
+        "This user is set as a signatory; change the signatory first.",
+    ),
+    "EMPLOYEE_ID_EXISTS": (
+        "এই কর্মচারী আইডি আগেই ব্যবহৃত হয়েছে।",
+        "This employee ID is already in use.",
+    ),
+    "POSTING_DATES_INVALID": (
+        "পদায়নের শুরুর তারিখ শেষ তারিখের আগে হতে হবে।",
+        "The posting must start before it ends.",
+    ),
+    "EMAIL_EXISTS": (
+        "এই ইমেইল ঠিকানা অন্য একটি অ্যাকাউন্টে আছে।",
+        "This email address belongs to another account.",
+    ),
     "ADDRESS_AREA_UNKNOWN": (
         "বাছাই করা এলাকাটি পাওয়া যায়নি বা সক্রিয় নয়।",
         "The chosen area was not found or is not active.",

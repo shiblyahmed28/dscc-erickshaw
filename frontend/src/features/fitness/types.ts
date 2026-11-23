@@ -20,6 +20,10 @@ export interface Certificate {
   valid_until: string | null
   countersigned_at: string | null
   countersigned_by_name: BilingualName | null
+  countersigned_by_designation: BilingualName | null
+  inspector_name: BilingualName
+  inspector_designation: BilingualName
+  inspected_at: string
   refusal_reason: string
   revoke_reason: string
   fee_status: string
@@ -58,6 +62,7 @@ export interface Inspection {
   application_id: string | null
   checklist_version: string
   inspector_name: BilingualName
+  inspector_designation: BilingualName
   inspected_at: string
   completed_at: string | null
   result: InspectionResultCode

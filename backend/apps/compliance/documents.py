@@ -37,7 +37,8 @@ def _name(user: Any, lang: str) -> str:
 def _designation(user: Any) -> str:
     if user is None:
         return ""
-    return str(user.designation_en or user.designation_bn or user.job_role or "")
+    parts = [user.designation_bn, user.designation_en]
+    return " / ".join(p for p in parts if p) or str(user.job_role or "")
 
 
 def _measure(r: InspectionResult) -> dict[str, Any]:

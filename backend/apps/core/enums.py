@@ -9,6 +9,8 @@ class FilePurpose(models.TextChoices):
     APPLICATION_DOC = "APPLICATION_DOC", _("Application document")
     VEHICLE_PHOTO = "VEHICLE_PHOTO", _("Vehicle photo")
     EVIDENCE = "EVIDENCE", _("Evidence")
+    STAFF_PHOTO = "STAFF_PHOTO", _("Staff photo")
+    STAFF_SIGNATURE = "STAFF_SIGNATURE", _("Staff signature")
     GENERATED_PDF = "GENERATED_PDF", _("Generated PDF")
     IMPORT = "IMPORT", _("Import file")
     REPORT_EXPORT = "REPORT_EXPORT", _("Report export")

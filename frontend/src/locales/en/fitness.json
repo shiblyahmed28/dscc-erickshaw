@@ -101,5 +101,11 @@
     "none": "No fitness certificate yet.",
     "open": "Open the inspection",
     "noAccess": "You do not have access to fitness certificates."
+  },
+  "signoff": {
+    "title": "Sign-off",
+    "inspector": "Inspected by",
+    "countersigner": "Countersigned by",
+    "pending": "Waiting for countersignature"
   }
 }

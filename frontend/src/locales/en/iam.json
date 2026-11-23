@@ -251,5 +251,61 @@
       "MFA_FAILED": "Code failed"
     },
     "unknown": "Unknown user"
+  },
+  "staff": {
+    "myTitle": "My profile",
+    "contact": "Contact",
+    "emailHint": "A new email address must be confirmed with the link we send to it.",
+    "emergencyName": "Emergency contact name",
+    "emergencyPhone": "Emergency contact phone",
+    "address": "Present address",
+    "official": "Official details",
+    "adminOnly": "Only an administrator can change these.",
+    "employeeId": "Employee ID",
+    "joiningDate": "Joining date",
+    "bloodGroup": "Blood group",
+    "nid": "NID",
+    "nidSet": "Set or change NID (optional)",
+    "saved": "Saved",
+    "photo": "Photo",
+    "noPhoto": "No photo",
+    "signature": "Signature",
+    "noSignature": "No signature",
+    "signatureHint": "A PNG image, transparent background if possible, 200 to 1600 pixels wide, at most 500 KB. It prints on plates, cards and Mushak-6.3.",
+    "removeSignature": "Remove signature",
+    "postings": "Postings",
+    "noPostings": "No postings recorded.",
+    "addPosting": "Add posting",
+    "orderNo": "Order no.",
+    "from": "From",
+    "to": "To (leave empty if current)",
+    "present": "present",
+    "postingRequired": "Choose the office and the start date.",
+    "tabProfile": "Profile",
+    "tabPostings": "Postings",
+    "tabSignature": "Signature",
+    "myProfile": "My profile"
+  },
+  "signatory": {
+    "title": "Signatories",
+    "subtitle": "Whose signature and title print on plates, cards and Mushak-6.3.",
+    "none": "Not set",
+    "kind": {
+      "plate": "Number plate",
+      "card": "Registration card",
+      "mushak": "Mushak-6.3"
+    },
+    "preview": {
+      "plate": "Plate signature preview",
+      "card": "Card signature preview",
+      "mushak": "Mushak-6.3 signature preview"
+    },
+    "printed": "Printed title and office",
+    "titleBn": "Title (Bangla)",
+    "titleEn": "Title (English)",
+    "officeBn": "Office line (Bangla)",
+    "officeEn": "Office line (English)",
+    "hub": "Signatories",
+    "hubSummary": "Who signs plates, cards and Mushak-6.3"
   }
 }

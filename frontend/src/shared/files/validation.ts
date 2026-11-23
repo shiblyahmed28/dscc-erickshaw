@@ -5,6 +5,8 @@ export type FilePurpose =
   | 'APPLICATION_DOC'
   | 'VEHICLE_PHOTO'
   | 'EVIDENCE'
+  | 'STAFF_PHOTO'
+  | 'STAFF_SIGNATURE'
   | 'GENERATED_PDF'
   | 'IMPORT'
   | 'REPORT_EXPORT'

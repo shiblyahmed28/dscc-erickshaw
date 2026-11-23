@@ -78,6 +78,10 @@ class CertificateSerializer(serializers.ModelSerializer[FitnessCertificate]):
     inspection_no = serializers.CharField(source="inspection.inspection_no", read_only=True)
     application_id = serializers.UUIDField(source="inspection.application_id", read_only=True)
     countersigned_by_name = serializers.SerializerMethodField()
+    countersigned_by_designation = serializers.SerializerMethodField()
+    inspector_name = serializers.SerializerMethodField()
+    inspector_designation = serializers.SerializerMethodField()
+    inspected_at = serializers.DateTimeField(source="inspection.inspected_at", read_only=True)
 
     class Meta:
         model = FitnessCertificate
@@ -94,6 +98,10 @@ class CertificateSerializer(serializers.ModelSerializer[FitnessCertificate]):
             "valid_until",
             "countersigned_at",
             "countersigned_by_name",
+            "countersigned_by_designation",
+            "inspector_name",
+            "inspector_designation",
+            "inspected_at",
             "refusal_reason",
             "revoke_reason",
             "fee_status",
@@ -106,6 +114,20 @@ class CertificateSerializer(serializers.ModelSerializer[FitnessCertificate]):
             return None
         return {"bn": user.full_name_bn, "en": user.full_name_en}
 
+    def get_countersigned_by_designation(self, obj: FitnessCertificate) -> dict[str, str] | None:
+        user = obj.countersigned_by
+        if user is None:
+            return None
+        return {"bn": user.designation_bn, "en": user.designation_en}
+
+    def get_inspector_name(self, obj: FitnessCertificate) -> dict[str, str]:
+        user = obj.inspection.inspector
+        return {"bn": user.full_name_bn, "en": user.full_name_en}
+
+    def get_inspector_designation(self, obj: FitnessCertificate) -> dict[str, str]:
+        user = obj.inspection.inspector
+        return {"bn": user.designation_bn, "en": user.designation_en}
+
 
 class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     vehicle_id = serializers.UUIDField(read_only=True)
@@ -114,6 +136,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     checklist_version = serializers.CharField(source="checklist.version", read_only=True)
     centre = CentreSerializer(read_only=True)
     inspector_name = serializers.SerializerMethodField()
+    inspector_designation = serializers.SerializerMethodField()
     certificate = serializers.SerializerMethodField()
     has_defect_notice = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
@@ -132,6 +155,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
             "checklist_version",
             "centre",
             "inspector_name",
+            "inspector_designation",
             "inspected_at",
             "completed_at",
             "result",
@@ -145,6 +169,9 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
 
     def get_inspector_name(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.full_name_bn, "en": obj.inspector.full_name_en}
+
+    def get_inspector_designation(self, obj: Inspection) -> dict[str, str]:
+        return {"bn": obj.inspector.designation_bn, "en": obj.inspector.designation_en}
 
     def get_fee(self, obj: Inspection) -> dict[str, Any] | None:
         """The fitness invoice: the screen shows what is owed and whether it blocks completion."""

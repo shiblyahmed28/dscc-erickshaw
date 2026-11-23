@@ -636,3 +636,6 @@ Seed/purge: `purge_demo_data` (R0.1) truncates the transactional tables and keep
 
 
 **As built (R1.3):** `person_person` gains `present_area_id`, `present_area_other_text`, `present_ward_overridden`, `present_op_zone_id`, `present_address_line` and the same `permanent_*` block (+ `permanent_ward_id`, `permanent_is_outside_dscc`, `permanent_outside_text`) in `person/0004`; `geo_garage` gains `area_id`, `area_other_text`, `address_line` in `geo/0005`; `workflow/0006` above. `present_address` / `permanent_address` / `address_bn|en` stay as computed display text. No back-fill (data was purged).
+
+
+**As built (R2.1, migrations `core/0009_r21_staff_profile`, `iam/0007_r21_staff_profile`):** `iam_staffprofile` (1:1 `user`, `employee_id` unique when not empty, `joining_date`, `blood_group`, emergency contact, `photo_file_id`, `signature_file_id`, optional protected NID `nid_encrypted`/`nid_hash`/`nid_last4`, structured present address `present_area/ward/op_zone/…` + computed `present_address`) instead of columns on `iam_user` (name, mobile `phone`, email, `designation_*`, `posting_office` stay on the user); `iam_posting` (user, office, designation bn/en, `from_date`, `to_date NULL`, `order_no`; period check); `core_setting` (`group`, unique `code`, JSON `value`) holds the signatory group; `core_file.purpose` gains `STAFF_PHOTO`, `STAFF_SIGNATURE`.

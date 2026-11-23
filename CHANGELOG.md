@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [R2.1] — 2026-11-24 — Staff profile, signatory setting, fitness sign-off names
+### Added
+- `iam_staffprofile` and `iam_posting`, `core_setting`; services `iam.services.profiles` (two tiers: staff change only phone, email, emergency contact, address and own photo; `staff.manage_profiles` changes the rest; the signature is admin-only: PNG ≤ 500 KB, 200–1600 px) and `iam.signatory` (plate/card/mushak signatory + printed title and office; default প্রধান রাজস্ব কর্মকর্তা / ঢাকা দক্ষিণ সিটি কর্পোরেশন; a signatory must have a signature and cannot lose it while chosen). Email change updates Keycloak and sends the verify-email link. Permissions `staff.edit_own_profile`, `staff.manage_profiles`, `settings.signatory_manage` (catalogue 86). File purposes `STAFF_PHOTO`, `STAFF_SIGNATURE` (private; owner and managers read).
+- API: `/iam/me/profile/` (+ `photo/`), `/iam/users/{id}/profile/` (+ `signature/`, `photo/`), `/iam/users/{id}/postings/`, `/iam/signatory/`; users carry `has_signature`.
+- Frontend: My profile page (user-menu link), user detail tabs Profile / Postings / Signature, Settings → Signatories with a signature-block preview, fitness inspection screen shows **who inspected and who countersigned** with designations and dates; certificate API/PDF carry both names and designations (bn / en).
+### Changed
+- Certificate PDF designation prints Bangla and English.
+### Database (migrations: core/0009_r21_staff_profile, iam/0007_r21_staff_profile)
+### Docs
+- API.md, DATABASE.md, RBAC.md.
+- **Gaps:** e2e not run/written for this sub-phase (Playwright image cannot be pulled offline); the signatory is not read by any printed document yet (R4.2/R5.2/R5.3 call `iam.signatory.resolve`); signature must be re-uploaded by an admin, no crop tool; the task-review fitness panel does not show the sign-off block (inspection screen does); the staff address uses `geo.address` through a lazy import (iam sits below geo); Bangla wording needs native review; the staff NID is stored but not shown in full anywhere.
+- **Bugs:** none open.
+- **Manual tests (pending, human):** edit your own profile as an officer and try to change the designation (the form shows it read-only; the API refuses); as admin upload a signature and set it as card signatory (Settings → Signatories); open a fitness certificate PDF and an inspection and check inspector and countersigner names.
+
 ## [R1.3] — 2026-11-24 — Structured addresses and the map
 ### Added
 - `geo.address.resolve_address` (area → ward + colour zone; ward override flagged, zone stays the area's; "Other" with ward + unlisted queue; outside DSCC for the permanent address; owner present address inside DSCC) and `person.addresses` (person create/update). Address columns on `person_person` and `geo_garage`; `workflow_application.registration_area/ward/ward_overridden` snapshotted from the owner's present address, which decides the application zone and queue scope; `POST /workflow/applications/{id}/registration-area/` lets a reviewing officer correct it (audited, reason).

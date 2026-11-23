@@ -140,6 +140,15 @@ def update_user(
     _request("PUT", f"/users/{user_id}", json=body)
 
 
+def change_email(user_id: str, email: str) -> None:
+    """New email address, not yet verified (the caller then sends the VERIFY_EMAIL link)."""
+    _request(
+        "PUT",
+        f"/users/{user_id}",
+        json={"email": email, "username": email, "emailVerified": False},
+    )
+
+
 def set_enabled(user_id: str, enabled: bool) -> None:
     update_user(user_id, enabled=enabled)
 

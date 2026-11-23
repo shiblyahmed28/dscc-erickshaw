@@ -6,6 +6,7 @@ import {
   CalendarDays,
   MapPinned,
   Scale,
+  PenLine,
   ShieldAlert,
   Wallet,
   Workflow,
@@ -52,6 +53,7 @@ export default function SettingsHubPage() {
   const calendar = useCalendar(year)
   const { t: tf } = useTranslation('fleet')
   const { t: tn } = useTranslation('notify')
+  const { t: ti } = useTranslation('iam')
   const makers = useManufacturers()
   const models = useModels()
   const nid = rules.data?.find((r) => r.code === 'MAX_REG_PER_NID')?.current?.value as
@@ -127,6 +129,12 @@ export default function SettingsHubPage() {
           icon={Bell}
           title={tn('hub.title')}
           summary={tn('hub.summary')}
+        />
+        <HubCard
+          to="/settings/signatory"
+          icon={PenLine}
+          title={ti('signatory.hub')}
+          summary={ti('signatory.hubSummary')}
         />
         <HubCard
           to="/settings/policies"

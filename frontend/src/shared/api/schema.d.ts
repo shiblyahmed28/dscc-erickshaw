@@ -2621,6 +2621,40 @@ export interface paths {
         patch: operations["iam_me_preferences_partial_update"];
         trace?: never;
     };
+    "/api/v1/iam/me/profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PATCH /iam/me/profile/``: a staff member's own profile (self-service fields only). */
+        get: operations["iam_me_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description ``GET/PATCH /iam/me/profile/``: a staff member's own profile (self-service fields only). */
+        patch: operations["iam_me_profile_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/iam/me/profile/photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["iam_me_profile_photo_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/offices/": {
         parameters: {
             query?: never;
@@ -2720,6 +2754,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/signatory/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PUT /iam/signatory/``: whose signature prints on plates, cards and Mushak-6.3. */
+        get: operations["iam_signatory_retrieve"];
+        /** @description ``GET/PUT /iam/signatory/``: whose signature prints on plates, cards and Mushak-6.3. */
+        put: operations["iam_signatory_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/users/": {
         parameters: {
             query?: never;
@@ -2779,6 +2831,76 @@ export interface paths {
         put?: never;
         post: operations["iam_users_enable_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/users/{id}/postings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/POST /iam/users/{id}/postings/``. */
+        get: operations["iam_users_postings_list"];
+        put?: never;
+        /** @description ``GET/POST /iam/users/{id}/postings/``. */
+        post: operations["iam_users_postings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/users/{id}/profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PATCH /iam/users/{id}/profile/``. */
+        get: operations["iam_users_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description ``GET/PATCH /iam/users/{id}/profile/``. */
+        patch: operations["iam_users_profile_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/iam/users/{id}/profile/photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["iam_users_profile_photo_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/users/{id}/profile/signature/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``PUT/DELETE /iam/users/{id}/profile/signature/`` (admin only). */
+        put: operations["iam_users_profile_signature_update"];
+        post?: never;
+        /** @description ``PUT/DELETE /iam/users/{id}/profile/signature/`` (admin only). */
+        delete: operations["iam_users_profile_signature_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5044,6 +5166,17 @@ export interface components {
             readonly countersigned_by_name: {
                 [key: string]: string;
             } | null;
+            readonly countersigned_by_designation: {
+                [key: string]: string;
+            } | null;
+            readonly inspector_name: {
+                [key: string]: string;
+            };
+            readonly inspector_designation: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            readonly inspected_at: string;
             refusal_reason?: string;
             revoke_reason?: string;
             fee_status?: string;
@@ -5634,16 +5767,20 @@ export interface components {
             readonly mime_type: string;
             readonly size_bytes: number;
             readonly sha256: string;
-            readonly purpose: components["schemas"]["Purpose0c2Enum"];
+            readonly purpose: components["schemas"]["PurposeF2aEnum"];
         };
         FileAppeal: {
             grounds: string;
             file_ids?: string[];
         };
+        FileRef: {
+            /** Format: uuid */
+            file_id: string;
+        };
         FileUpload: {
             /** Format: uri */
             file: string;
-            purpose: components["schemas"]["Purpose0c2Enum"];
+            purpose: components["schemas"]["PurposeF2aEnum"];
         };
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         Garage: {
@@ -5702,6 +5839,9 @@ export interface components {
             readonly checklist_version: string;
             readonly centre: components["schemas"]["Centre"];
             readonly inspector_name: {
+                [key: string]: string;
+            };
+            readonly inspector_designation: {
                 [key: string]: string;
             };
             /** Format: date-time */
@@ -6608,6 +6748,29 @@ export interface components {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
             preferred_theme?: components["schemas"]["PreferredThemeEnum"];
         };
+        /** @description Every field optional. Which ones a caller may send is decided by the service. */
+        PatchedProfileUpdate: {
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            emergency_contact_name?: string;
+            emergency_contact_phone?: string;
+            /** Format: uuid */
+            present_area?: string | null;
+            present_area_other_text?: string;
+            /** Format: uuid */
+            present_ward?: string | null;
+            present_address_line?: string;
+            employee_id?: string;
+            /** Format: date */
+            joining_date?: string | null;
+            blood_group?: string;
+            designation_bn?: string;
+            designation_en?: string;
+            /** Format: uuid */
+            posting_office_id?: string | null;
+            nid?: string | null;
+        };
         PatchedRestrictedRoad: {
             /** Format: uuid */
             readonly id?: string;
@@ -6940,6 +7103,32 @@ export interface components {
         PolicyValidateInput: {
             steps: components["schemas"]["PolicyStepInput"][];
         };
+        Posting: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly office: components["schemas"]["OfficeBrief"];
+            readonly designation_bn: string;
+            readonly designation_en: string;
+            /** Format: date */
+            readonly from_date: string;
+            /** Format: date */
+            readonly to_date: string | null;
+            readonly order_no: string;
+        };
+        PostingInput: {
+            /** Format: uuid */
+            office_id: string;
+            /** Format: date */
+            from_date: string;
+            /** Format: date */
+            to_date?: string | null;
+            /** @default  */
+            designation_bn: string;
+            /** @default  */
+            designation_en: string;
+            /** @default  */
+            order_no: string;
+        };
         /**
          * @description * `BN` - Bangla
          *     * `EN` - ইংলিশ
@@ -7149,13 +7338,15 @@ export interface components {
          *     * `APPLICATION_DOC` - Application document
          *     * `VEHICLE_PHOTO` - Vehicle photo
          *     * `EVIDENCE` - Evidence
+         *     * `STAFF_PHOTO` - Staff photo
+         *     * `STAFF_SIGNATURE` - Staff signature
          *     * `GENERATED_PDF` - Generated PDF
          *     * `IMPORT` - Import file
          *     * `REPORT_EXPORT` - Report export
          *     * `OTHER` - Other
          * @enum {string}
          */
-        Purpose0c2Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        PurposeF2aEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
         Question: {
             question: string;
         };
@@ -7438,6 +7629,18 @@ export interface components {
          * @enum {string}
          */
         ShiftEnum: "DAY" | "NIGHT" | "FULL";
+        Signatory: {
+            /** Format: uuid */
+            plate?: string | null;
+            /** Format: uuid */
+            card?: string | null;
+            /** Format: uuid */
+            mushak?: string | null;
+            title_bn?: string;
+            title_en?: string;
+            office_bn?: string;
+            office_en?: string;
+        };
         Similar: {
             /** @default  */
             name_bn: string;
@@ -7475,6 +7678,38 @@ export interface components {
             readonly geometry: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** @description The user plus their profile (built from the ``User`` row). */
+        StaffProfile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            phone: string;
+            full_name_bn: string;
+            full_name_en: string;
+            designation_bn: string;
+            designation_en: string;
+            posting_office: components["schemas"]["OfficeBrief"] | null;
+            readonly employee_id: string;
+            readonly joining_date: unknown;
+            readonly blood_group: string;
+            readonly emergency_contact_name: string;
+            readonly emergency_contact_phone: string;
+            readonly photo_file: string | null;
+            readonly signature_file: string | null;
+            readonly nid_masked: string;
+            readonly present_area: string | null;
+            readonly present_area_name_bn: string;
+            readonly present_area_name_en: string;
+            readonly present_area_other_text: string;
+            readonly present_ward: string | null;
+            readonly present_ward_overridden: boolean;
+            readonly present_address_line: string;
+            readonly present_address: string;
+            readonly postings: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * @description * `DRAFT` - Draft
@@ -7701,6 +7936,7 @@ export interface components {
              */
             readonly last_login: string | null;
             readonly roles: components["schemas"]["Assignment"][];
+            readonly has_signature: boolean;
         };
         UserCreate: {
             /** Format: email */
@@ -12629,6 +12865,75 @@ export interface operations {
             };
         };
     };
+    iam_me_profile_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    iam_me_profile_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProfileUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProfileUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedProfileUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    iam_me_profile_photo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileRef"];
+                "application/x-www-form-urlencoded": components["schemas"]["FileRef"];
+                "multipart/form-data": components["schemas"]["FileRef"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
     iam_offices_list: {
         parameters: {
             query?: {
@@ -12973,6 +13278,54 @@ export interface operations {
             };
         };
     };
+    iam_signatory_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_signatory_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Signatory"];
+                "application/x-www-form-urlencoded": components["schemas"]["Signatory"];
+                "multipart/form-data": components["schemas"]["Signatory"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     iam_users_list: {
         parameters: {
             query?: {
@@ -13160,6 +13513,176 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserAdmin"];
                 };
+            };
+        };
+    };
+    iam_users_postings_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Posting"][];
+                };
+            };
+        };
+    };
+    iam_users_postings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostingInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PostingInput"];
+                "multipart/form-data": components["schemas"]["PostingInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Posting"];
+                };
+            };
+        };
+    };
+    iam_users_profile_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    iam_users_profile_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProfileUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProfileUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedProfileUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    iam_users_profile_photo_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileRef"];
+                "application/x-www-form-urlencoded": components["schemas"]["FileRef"];
+                "multipart/form-data": components["schemas"]["FileRef"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    iam_users_profile_signature_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileRef"];
+                "application/x-www-form-urlencoded": components["schemas"]["FileRef"];
+                "multipart/form-data": components["schemas"]["FileRef"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    iam_users_profile_signature_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
