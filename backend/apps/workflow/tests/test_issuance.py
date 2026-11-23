@@ -15,7 +15,7 @@ from apps.compliance.models import AnnualCycle
 from apps.core import events, storage
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog, RegulatoryRule
-from apps.fleet import documents, qr
+from apps.fleet import documents
 from apps.fleet.models import BlueBook, QrToken, Registration
 from apps.workflow import approvals, fitness, issuance, services
 from apps.workflow.models import Application
@@ -108,7 +108,8 @@ def test_approval_issues_the_registration_with_every_part(
     assert cycle.period_start == today and cycle.period_end.year == today.year + 1
     token = QrToken.objects.get(registration=reg)
     assert token.revoked_at is None and len(token.token) == 22
-    assert qr.verify(token.signature, token.token, reg.registration_no, token.issued_at)
+    assert token.target_type == "VEHICLE" and token.target_id == reg.vehicle_id
+    assert token.signature == ""  # R2.2: no signature in the link
     book = BlueBook.objects.get(registration=reg)
     assert (
         book.blue_book_no.startswith("BB-")

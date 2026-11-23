@@ -22,6 +22,7 @@ from .enums import (
     ManufacturerStatus,
     ModelStatus,
     PhotoView,
+    QrTargetType,
     RegistrationStatus,
     Shift,
     VehicleStatus,
@@ -246,14 +247,19 @@ class RegistrationStatusHistory(BaseModel):
 
 
 class QrToken(BaseModel):
-    """The token printed as a QR code. The signature is Ed25519 over
-    ``token|registration_no|issued_at``; one non-revoked token per registration."""
+    """The opaque token printed as a QR code (R2.2). ``target_type`` VEHICLE (the plate: a
+    registration) or OWNER (the card: a person); ``target_id`` is that vehicle's or person's id.
+    One live token per target; re-issuing revokes the old one."""
 
     registration = models.ForeignKey(
-        Registration, on_delete=models.PROTECT, related_name="qr_tokens"
+        Registration, null=True, blank=True, on_delete=models.PROTECT, related_name="qr_tokens"
     )
+    target_type = models.CharField(
+        max_length=8, choices=QrTargetType.choices, default=QrTargetType.VEHICLE
+    )
+    target_id = models.UUIDField(null=True, db_index=True)
     token = models.CharField(max_length=32, unique=True)
-    signature = models.TextField()  # base64url
+    signature = models.TextField(blank=True, default="")  # retired in R2.2, kept for old rows
     issued_at = models.DateTimeField(default=timezone.now)
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoke_reason = models.CharField(max_length=300, blank=True)
@@ -265,7 +271,12 @@ class QrToken(BaseModel):
                 fields=["registration"],
                 condition=Q(revoked_at__isnull=True),
                 name="fleet_qr_one_live_per_registration",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["target_type", "target_id"],
+                condition=Q(revoked_at__isnull=True),
+                name="fleet_qr_one_live_per_target",
+            ),
         ]
 
 

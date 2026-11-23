@@ -465,14 +465,17 @@ def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
     return locked
 
 
-def reveal_nid(*, actor: Any, person: Person, reason: str, request: Any = None) -> str:
-    """The full NID, after a reason of at least 10 characters. Every call writes an audit row
-    (action ``VIEW_SENSITIVE``) that records who and why, never the number."""
+def reveal_nid(*, actor: Any, person: Person, reason: str = "", request: Any = None) -> str:
+    """The full NID for a holder of ``person.view_full_nid`` (the view checks it). R2.2 (ADR-R-004,
+    R-D19/R-D20): no reason prompt any more, so ``reason`` may be empty (recorded as a profile
+    view); a reason that is given must still be 10 or more characters. Every call writes an audit
+    row (action ``VIEW_SENSITIVE``) that records who and why, never the number."""
     reason = reason.strip()
     if not person.has_nid or person.nid_encrypted is None:
         raise BusinessRuleError.from_code("NID_NOT_SET")
-    if len(reason) < REVEAL_REASON_MIN:
+    if reason and len(reason) < REVEAL_REASON_MIN:
         raise BusinessRuleError.from_code("REVEAL_REASON_REQUIRED")
+    reason = reason or "profile view"
     nid = pii.decrypt(bytes(person.nid_encrypted))
     audit.record(
         actor=actor,

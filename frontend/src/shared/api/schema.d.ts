@@ -3548,10 +3548,6 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description ``GET /public/verify/{token}/?s=<signature>``. A bad signature or an unknown token gets the
-         *     same empty ``UNKNOWN`` answer, so the response never confirms that a token exists.
-         */
         get: operations["public_verify_retrieve"];
         put?: never;
         post?: never;
@@ -3573,6 +3569,22 @@ export interface paths {
          *     citizen portal. No geometry, no login.
          */
         get: operations["public_zones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr/{token}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["qr_resolve_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7401,7 +7413,7 @@ export interface components {
             };
             /** @description The QR image, only for staff who may print the plate (it is what the plate carries). */
             readonly qr_svg: string;
-            /** @description What the QR encodes (the verify link), for staff who may print the plate. */
+            /** @description What the QR encodes (the login-only link), for staff who may print the plate. */
             readonly qr_url: string;
             /** Format: date-time */
             readonly created_at: string;
@@ -7501,6 +7513,7 @@ export interface components {
             results: components["schemas"]["ResultInput"][];
         };
         Reveal: {
+            /** @default  */
             reason: string;
         };
         Role: {
@@ -14726,7 +14739,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["Reveal"];
                 "application/x-www-form-urlencoded": components["schemas"]["Reveal"];
@@ -14937,7 +14950,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14960,7 +14973,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14987,6 +15000,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicZone"][];
+                };
+            };
+        };
+    };
+    qr_resolve_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

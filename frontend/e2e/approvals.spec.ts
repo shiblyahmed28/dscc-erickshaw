@@ -181,22 +181,17 @@ test('a counter application goes through the four approval steps in the inbox to
         { timeout: 60_000, intervals: [1000] },
       )
       .toBe(true)
-    const verifyPath = new URL(reg?.qr_url ?? '').pathname.replace(
-      /^.*\/verify\//,
-      '/public/verify/',
-    )
-    const query = new URL(reg?.qr_url ?? '').search
-    const good = (await apiJson(page, 'GET', `${verifyPath}/${query}`)).data as {
-      status: string
-      signature_valid: boolean
+    // R2.2: the QR is an opaque login-only link; the old public verify page is gone (410)
+    const qrPath = new URL(reg?.qr_url ?? '').pathname
+    expect(qrPath).toMatch(/^\/q\/[A-Za-z0-9_-]{22}$/)
+    const gone = await apiJson(page, 'GET', `/public/verify/${qrPath.slice(3)}/`)
+    expect(gone.status).toBe(410)
+    const resolved = (await apiJson(page, 'GET', `/qr/${qrPath.slice(3)}/resolve/`)).data as {
+      result: string
+      path: string
     }
-    expect(good).toMatchObject({ status: 'VALID', signature_valid: true })
-    const sig = query.slice(query.indexOf('=') + 1)
-    const flipped = `?s=${sig.slice(0, -2)}${sig.at(-2) === 'A' ? 'B' : 'A'}${sig.slice(-1)}`
-    const bad = (await apiJson(page, 'GET', `${verifyPath}/${flipped}`)).data as {
-      signature_valid: boolean
-    }
-    expect(bad.signature_valid).toBe(false)
+    expect(resolved.result).toBe('OK')
+    expect(resolved.path).toMatch(/^\/vehicles\//)
     await page.goto(`/officer/applications/${app.id}`)
     await expect(page.getByTestId('plate')).toContainText(reg?.plate_no_bn ?? '', {
       timeout: 20_000,

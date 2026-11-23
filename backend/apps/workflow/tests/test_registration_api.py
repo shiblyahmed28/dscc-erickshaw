@@ -81,7 +81,7 @@ def test_filters_by_zone_status_eligibility_and_plate_search(issued, person):
 
 
 def test_downloads_need_their_permission_are_audited_and_show_the_qr_only_to_printers(
-    issued, person
+    issued, person, settings
 ):
     reg = issued["reg"]
     reader = api(person("approver"))
@@ -92,7 +92,7 @@ def test_downloads_need_their_permission_are_audited_and_show_the_qr_only_to_pri
     detail = officer.get(f"{R}{reg.pk}/").json()
     assert detail["qr_svg"].startswith("data:image/svg+xml")
     token = QrToken.objects.get(registration=reg)
-    assert detail["qr_url"] == f"https://verify.test/verify/{token.token}?s={token.signature}"
+    assert detail["qr_url"] == f"{settings.PUBLIC_BASE_URL}/q/{token.token}"
     assert reader.get(f"{R}{reg.pk}/").json()["qr_url"] == ""
     for path, kind in (
         ("plate-pdf", "plate"),
@@ -130,77 +130,29 @@ def test_retry_issuance_issues_an_approved_application_and_is_idempotent(
     )  # needs registration.issue_documents
 
 
-def test_public_verify_answers_valid_for_a_good_signature_and_unknown_for_anything_else(issued):
-    reg = issued["reg"]
-    token = QrToken.objects.get(registration=reg)
-    client = api()
-    url = f"/api/v1/public/verify/{token.token}/"
-    ok = client.get(url, {"s": token.signature}).json()
-    assert ok["status"] == "VALID" and ok["signature_valid"] is True
-    assert ok["plate_no_en"] == reg.plate_no_en and ok["zone"]["code"] == "Z9"
-    assert set(ok) == {
-        "status", "signature_valid", "plate_no_bn", "plate_no_en", "zone", "valid_until",
-        "owner_initials", "checked_at",
-    }  # fmt: skip
-    assert "nid" not in str(ok).lower() and ok["owner_initials"].endswith(".")
-    tampered = (
-        token.signature[:-2] + ("A" if token.signature[-2] != "A" else "B") + token.signature[-1]
-    )
-    assert client.get(url, {"s": tampered}).json() == {
-        "status": "UNKNOWN",
-        "signature_valid": False,
-    }
-    assert client.get(url).json() == {"status": "UNKNOWN", "signature_valid": False}
-    assert client.get("/api/v1/public/verify/nosuchtoken123/", {"s": token.signature}).json() == {
-        "status": "UNKNOWN",
-        "signature_valid": False,
-    }
+def test_the_public_verify_page_and_key_are_retired_with_a_410(issued):
+    """R2.2 (ADR-R-004): nothing about a vehicle is public any more."""
+    token = QrToken.objects.get(registration=issued["reg"])
+    for url in (
+        f"/api/v1/public/verify/{token.token}/",
+        "/api/v1/public/verify/nosuchtoken123/",
+        "/api/v1/public/qr-public-key/",
+    ):
+        out = api().get(url)
+        assert out.status_code == 410 and out.json()["code"] == "PUBLIC_VERIFY_RETIRED"
+        assert out.json()["message_bn"] and out.json()["message_en"]
+        assert issued["reg"].plate_no_en not in out.content.decode()
 
 
-def test_public_verify_reports_the_registration_state(issued):
-    reg = issued["reg"]
-    token = QrToken.objects.get(registration=reg)
-    url = f"/api/v1/public/verify/{token.token}/"
-    q = {"s": token.signature}
-    client = api()
-    Registration.objects.filter(pk=reg.pk).update(status="SUSPENDED")
-    assert client.get(url, q).json()["status"] == "SUSPENDED"
-    Registration.objects.filter(pk=reg.pk).update(status="CANCELLED")
-    assert client.get(url, q).json()["status"] == "CANCELLED"
-    Registration.objects.filter(pk=reg.pk).update(status="ACTIVE")
-    AnnualCycle.objects.filter(registration=reg).update(status="OVERDUE")
-    assert client.get(url, q).json()["status"] == "NOT_ELIGIBLE"
-    AnnualCycle.objects.filter(registration=reg).update(status="COMPLIANT")
-    QrToken.objects.filter(pk=token.pk).update(revoked_at=reg.created_at)
-    assert client.get(url, q).json()["status"] == "REVOKED"
-
-
-def test_the_public_key_endpoint_and_a_reissued_qr(issued, world):
-    from apps.fleet import qr
-
-    key = api().get("/api/v1/public/qr-public-key/").json()
-    assert key["algorithm"] == "Ed25519" and key["public_key"] == qr.public_key_b64()
+def test_a_reissued_qr_revokes_the_old_token_and_the_new_one_resolves(issued, world, person):
     reg = issued["reg"]
     old = QrToken.objects.get(registration=reg)
     new = issuance.reissue_qr(registration=reg, reason="copied", actor=world.actor)
-    assert (
-        api().get(f"/api/v1/public/verify/{old.token}/", {"s": old.signature}).json()["status"]
-        == "REVOKED"
-    )
-    assert (
-        api().get(f"/api/v1/public/verify/{new.token}/", {"s": new.signature}).json()["status"]
-        == "VALID"
-    )
-
-
-def test_verify_is_throttled_per_ip(issued, settings):
-    from django.core.cache import cache
-
-    cache.clear()
-    client = api()
-    codes = [client.get("/api/v1/public/verify/x/").status_code for _ in range(62)]
-    assert codes[:60] == [200] * 60 and codes[60] == 429
-    cache.clear()
+    officer = api(person("officer"))
+    assert officer.get(f"/api/v1/qr/{old.token}/resolve/").status_code == 404
+    out = officer.get(f"/api/v1/qr/{new.token}/resolve/")
+    assert out.status_code == 200 and out.json()["path"] == f"/vehicles/{reg.vehicle_id}"
+    assert new.target_type == "VEHICLE" and new.target_id == reg.vehicle_id
 
 
 def test_the_vehicle_profile_and_search_know_the_registration(issued, person):

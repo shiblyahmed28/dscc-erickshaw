@@ -20,6 +20,8 @@ ALGORITHMS = ["RS256"]
 def known_clients() -> set[str]:
     return {
         settings.KEYCLOAK_OFFICER_CLIENT_ID,
+        settings.KEYCLOAK_OFFICER_LONG_CLIENT_ID,
+        settings.KEYCLOAK_MOBILE_CLIENT_ID,
         settings.KEYCLOAK_CITIZEN_CLIENT_ID,
         settings.KEYCLOAK_FIELD_CLIENT_ID,
     }

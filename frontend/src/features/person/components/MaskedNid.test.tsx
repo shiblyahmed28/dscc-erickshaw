@@ -1,6 +1,6 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
 import { MaskedNid } from './MaskedNid'
 
@@ -21,62 +21,42 @@ function as(perms: string[]) {
 beforeEach(() => {
   mocks.apiFetch.mockReset()
 })
-afterEach(() => {
-  vi.useRealTimers()
-})
 
 describe('MaskedNid', () => {
-  it('shows only the masked NID and no button without person.view_full_nid', () => {
+  it('shows only the masked NID and asks for nothing without person.view_full_nid', () => {
     as(['page.owners'])
     renderWithProviders(<MaskedNid personId="p1" masked="•••••• 4567" />)
     expect(screen.getByTestId('nid-value')).toHaveTextContent('•••••• ৪৫৬৭')
-    expect(screen.queryByRole('button', { name: /দেখুন/ })).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
     expect(mocks.apiFetch).not.toHaveBeenCalled()
   })
 
-  it('asks for a reason of at least 10 characters before any request', async () => {
-    as(['person.view_full_nid'])
-    renderWithProviders(<MaskedNid personId="p1" masked="•••••• 4567" />)
-    await userEvent.click(screen.getByRole('button', { name: /দেখুন/ }))
-    const dialog = await screen.findByRole('dialog')
-    await userEvent.type(within(dialog).getByLabelText(/কারণ/), 'short')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'এনআইডি দেখান' }))
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('কমপক্ষে ১০ অক্ষরের কারণ লিখুন')
-    expect(mocks.apiFetch).not.toHaveBeenCalled()
-  })
-
-  it('reveals for 30 seconds with the reason sent in the body, then masks again', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+  it('shows the full NID at once for a holder, with no reason prompt', async () => {
     as(['person.view_full_nid'])
     mocks.apiFetch.mockResolvedValue({ nid: '9991234567', expires_in: 30 })
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     renderWithProviders(<MaskedNid personId="p1" masked="•••••• 4567" />)
-    await user.click(screen.getByRole('button', { name: /দেখুন/ }))
-    const dialog = await screen.findByRole('dialog')
-    await user.type(within(dialog).getByLabelText(/কারণ/), 'Checking against the NID copy')
-    await user.click(within(dialog).getByRole('button', { name: 'এনআইডি দেখান' }))
     await waitFor(() => expect(screen.getByTestId('nid-value')).toHaveTextContent('৯৯৯১২৩৪৫৬৭'))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(mocks.apiFetch).toHaveBeenCalledWith('/person/persons/p1/reveal-nid/', {
       method: 'POST',
-      body: { reason: 'Checking against the NID copy' },
+      body: { reason: '' },
     })
-    expect(screen.getByRole('status')).toHaveTextContent('সেকেন্ড')
-    act(() => {
-      vi.advanceTimersByTime(31_000)
-    })
-    await waitFor(() => expect(screen.getByTestId('nid-value')).toHaveTextContent('•••••• ৪৫৬৭'))
-    expect(screen.queryByText('৯৯৯১২৩৪৫৬৭')).toBeNull()
   })
 
-  it('can be hidden at once', async () => {
+  it('can be hidden and shown again', async () => {
     as(['person.view_full_nid'])
     mocks.apiFetch.mockResolvedValue({ nid: '9991234567', expires_in: 30 })
     renderWithProviders(<MaskedNid personId="p1" masked="•••••• 4567" />)
-    await userEvent.click(screen.getByRole('button', { name: /দেখুন/ }))
-    const dialog = await screen.findByRole('dialog')
-    await userEvent.type(within(dialog).getByLabelText(/কারণ/), 'Checking against the NID copy')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'এনআইডি দেখান' }))
     await userEvent.click(await screen.findByRole('button', { name: /লুকান/ }))
     expect(screen.getByTestId('nid-value')).toHaveTextContent('•••••• ৪৫৬৭')
+    await userEvent.click(screen.getByRole('button', { name: /দেখুন/ }))
+    expect(screen.getByTestId('nid-value')).toHaveTextContent('৯৯৯১২৩৪৫৬৭')
+  })
+
+  it('says so when no NID is recorded', () => {
+    as(['person.view_full_nid'])
+    renderWithProviders(<MaskedNid personId="p1" masked="" />)
+    expect(screen.getByText('এনআইডি নথিভুক্ত নেই')).toBeInTheDocument()
+    expect(mocks.apiFetch).not.toHaveBeenCalled()
   })
 })

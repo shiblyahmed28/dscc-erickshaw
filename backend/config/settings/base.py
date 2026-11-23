@@ -207,6 +207,9 @@ KEYCLOAK_PUBLIC_URL = env.str("KEYCLOAK_PUBLIC_URL", default="http://localhost:8
 KEYCLOAK_REALM = env.str("KEYCLOAK_REALM", default="dscc")
 KEYCLOAK_API_AUDIENCE = env.str("KEYCLOAK_API_AUDIENCE", default="dscc-api")
 KEYCLOAK_OFFICER_CLIENT_ID = env.str("KEYCLOAK_OFFICER_CLIENT_ID", default="officer-portal")
+# R2.2: same portal, long (police) sessions; and the future Flutter app (disabled in Keycloak)
+KEYCLOAK_OFFICER_LONG_CLIENT_ID = env.str("KEYCLOAK_OFFICER_LONG_CLIENT_ID", default="officer-long")
+KEYCLOAK_MOBILE_CLIENT_ID = env.str("KEYCLOAK_MOBILE_CLIENT_ID", default="officer-mobile")
 KEYCLOAK_CITIZEN_CLIENT_ID = env.str("KEYCLOAK_CITIZEN_CLIENT_ID", default="citizen-portal")
 KEYCLOAK_FIELD_CLIENT_ID = env.str("KEYCLOAK_FIELD_CLIENT_ID", default="field-app")
 KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-admin")
@@ -235,7 +238,6 @@ NID_MOCK_DELAY_SECONDS = env.float("NID_MOCK_DELAY_SECONDS", default=0.3)
 # forever: changing it invalidates every printed QR code. Empty is allowed only while DEBUG (a fixed
 # development key is then used and a warning is logged); production refuses to start without it.
 QR_SIGNING_PRIVATE_KEY = env.str("QR_SIGNING_PRIVATE_KEY", default="")
-QR_VERIFY_BASE_URL = env.str("QR_VERIFY_BASE_URL", default="http://localhost:8080/verify/")
 # Plate size in mm "WIDTHxHEIGHT". Flagged for DSCC confirmation (Schedule III gives no size).
 PLATE_SIZE_MM = env.str("PLATE_SIZE_MM", default="300x150")
 

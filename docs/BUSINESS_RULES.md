@@ -158,7 +158,7 @@ if count + 1 > limit:
 - English rendering (`plate_no_en`) is for search/export only; the physical plate is Bangla as in the Gazette sample.
 - Serial is per area code, never reused.
 
-**As built (P3.4):** serial from `numbering.plate_serial(area_code_en)` inside the issuance transaction (a rolled-back issue gives the number back); `ঢাকা দক্ষিণ-<area_bn>-<serial Bangla digits>` padded to 4 places and growing beyond; plate PDF size from the setting `PLATE_SIZE_MM` (default `300x150`, **to be confirmed by DSCC**, the A4 sheet scales it down to fit two copies); QR = `{QR_VERIFY_BASE_URL}{token}?s=<signature>`. Plate numbers are searched by normalised area + serial (`গ-০০০১`, `GA-0001`, `ga 1`).
+**As built (P3.4):** serial from `numbering.plate_serial(area_code_en)` inside the issuance transaction (a rolled-back issue gives the number back); `ঢাকা দক্ষিণ-<area_bn>-<serial Bangla digits>` padded to 4 places and growing beyond; plate PDF size from the setting `PLATE_SIZE_MM` (default `300x150`, **to be confirmed by DSCC**, the A4 sheet scales it down to fit two copies); QR = `{PUBLIC_BASE_URL}/q/{token}` (R2.2: opaque token, login required, no signature). Plate numbers are searched by normalised area + serial (`গ-০০০১`, `GA-0001`, `ga 1`).
 
 ## 8. Questions the system must answer (KPI definitions)
 

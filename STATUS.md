@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | Revision R — R0 done, R1 done, R2 1 / 3 (5 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
-| Last completed sub-phase | R2.1 — Staff profile & signatory (2026-11-24) |
+| Current phase | Revision R — R0 done, R1 done, R2 2 / 3 (6 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
+| Last completed sub-phase | R2.2 — Police role & login-only QR (2026-11-24) |
 | In progress | — |
-| **Next sub-phase** | R2.2 — Police role & login-only QR (`docs/prompts/R2.2-police-role-login-qr.md`, ★ reviewer). Order: R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 |
+| **Next sub-phase** | R2.3 — Document/photo viewer (`docs/prompts/R2.3-documents-photos-viewer.md`). Order: R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 |
 | Progress | 23 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 673 tests at 97.4% (≥ 80% gate), frontend 272 tests with `src/shared` ≥ 60%, build; e2e 25/26, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-0. R2.2 Police role & login-only QR (★ review); human: run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
+0. R2.3 Document/photo viewer; human: confirm the 30-day police session on the server, run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
 0. Deployment: `DEPLOY.md` (compose-only prod stack) is built; run `infra/scripts/smoke-prod.sh` on the target server
 1. Then R1.2 (areas master), R1.3 (addresses and map). Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
 2. Human: generate and back up `QR_SIGNING_PRIVATE_KEY` (and the PII keys); rebuild/restart `backend`, `worker`, `beat` on the new image; reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3
@@ -30,6 +30,7 @@ _(nothing in progress)_
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| R2.2 | Police role & login-only QR | 2026-11-24 | see `git log` (Refs: R2.2) | **reviewer (phase-reviewer, ★)**: high findings fixed (e2e, api-types, session risk documented), medium fixed; backend/frontend suites | opaque `/q/{token}` + resolver + log, public verify 410, police role, full NID without prompt, Keycloak `officer-long`/`officer-mobile`/Remember Me 30 d, `/verify` app removed |
 | R2.1 | Staff profile & signatory | 2026-11-24 | see `git log` (Refs: R2.1) | self-checked (not ★): backend/frontend suites, lint; e2e not run | `iam_staffprofile`/`iam_posting`/`core_setting`, two-tier profile edit, signature validation, signatory setting + preview, fitness sign-off names, Keycloak email sync |
 | R1.3 | Addresses and map | 2026-11-24 | see `git log` (Refs: R1.3) | self-checked (not ★): backend/frontend suites, lint; e2e written, not run | `resolve_address`, structured person/garage/application addresses, `AddressFields`, registration area snapshot + officer correction + badge, lookups, map admin-zone toggle/labels/area search |
 | R1.2 | Areas master | 2026-11-24 | see `git log` (Refs: R1.2) | self-checked (not ★): `make ci` gates, 62 new backend + 7 frontend tests | `geo_area` + text-box editor with diff, Excel/CSV import with rollback, unlisted queue, map-label draft Excel, ADR-R-014, openpyxl |
@@ -69,7 +70,7 @@ _(nothing in progress)_
 | 3 Applications & approval | done (6/6) | `phase-3` |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
-| R2 Users, access, documents | in progress (1/3: R2.1 done) | — |
+| R2 Users, access, documents | in progress (2/3: R2.1, R2.2 done) | — |
 | R3–R6 Revision R | not started | — |
 | 4 Revenue | in progress (1/3; P4.2/P4.3 after R4.2) | — |
 | 5 Insight (M1 demo) | in progress (2/5) | — |
@@ -136,6 +137,7 @@ _(nothing in progress)_
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-24 | R2.2 | built token targets/resolver/log, retired verify, police role, NID display, Keycloak clients + configure.sh, `/q` page, nginx redirect; reviewer found stale e2e, types, session risk; fixed; docs |
 | 2026-11-24 | R2.1 | built profile/posting/setting models, services, API, signatory, fitness sign-off, My profile + admin tabs + signatory page, tests, docs |
 | 2026-11-24 | R1.3 | resumed an uncommitted backend start; built lookups, garage/citizen/profile fields, map endpoints, `AddressFields`, review panel, map layers/search, tests, docs |
 | 2026-11-24 | R1.2 | built areas model/services/API, map-label extraction + draft Excel, Areas and Unlisted tabs, tests, docs; committed |

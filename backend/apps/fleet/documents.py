@@ -37,7 +37,7 @@ def qr_data_uri(registration: Registration) -> str:
     token = live_token(registration)
     if token is None:
         return ""
-    code = segno.make(qr.qr_url(token.token, token.signature), error="m")
+    code = segno.make(qr.qr_url(token.token), error="m")
     uri: str = code.svg_data_uri(scale=4, border=2, dark="#000000", light="#ffffff", xmldecl=False)
     return uri
 

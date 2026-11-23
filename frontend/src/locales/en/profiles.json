@@ -101,5 +101,24 @@
       "LOST": "Lost",
       "REVOKED": "Revoked"
     }
+  },
+  "qr": {
+    "notFound": {
+      "title": "Code not found",
+      "body": "This QR code is not valid or has been replaced."
+    },
+    "notAllowed": {
+      "title": "Not allowed",
+      "body": "Your account may not open profiles from a QR code."
+    },
+    "tooMany": {
+      "title": "Too many scans",
+      "body": "Wait a minute and scan again."
+    },
+    "citizen": {
+      "title": "Use the officer app to scan",
+      "body": "QR codes on plates and cards open only for DSCC staff. Your own vehicles are in your citizen portal.",
+      "link": "Open my citizen portal"
+    }
   }
 }

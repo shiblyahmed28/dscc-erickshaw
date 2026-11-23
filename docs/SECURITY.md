@@ -37,9 +37,10 @@ Fail closed: every view declares its permission map; zone scope enforced in quer
 | File upload | allow-list MIME (pdf, jpg, png), magic-byte check, max 5 MB, SHA-256, random object keys, presigned GET ≤ 5 min, optional ClamAV in P7.1 |
 | Enumeration | UUIDs; public verify uses random 22-char token; throttling |
 | Payment fraud | gateway signature/IPN validation; amount & invoice match; idempotency; status re-query before marking paid |
-| QR forgery | Ed25519 over `token\|registration_no\|issued_at` with `QR_SIGNING_PRIVATE_KEY` (never in git; production refuses to start without it; changing it invalidates printed plates, so back it up). The verify API re-checks the live status → a copied plate of a cancelled vehicle shows CANCELLED/REVOKED; a bad signature and an unknown token give the same empty answer; the public answer holds no NID, phone or address (owner initials only); 60 requests/min per IP. The QR image and link are shown only to staff who may print the plate and to the owner of that vehicle. |
+| QR links (R2.2, ADR-R-004) | The QR holds `{PUBLIC_BASE_URL}/q/{token}`: 22 random characters (128 bits), **no data and no signature in the link**. Nothing is shown without a sign-in (staff login + TOTP): `/api/v1/qr/{token}/resolve/` needs a bearer token, returns ids and a path only, treats unknown and revoked tokens identically (404) for everyone who may scan; a signed-in citizen or a staff member without `profile.view_via_qr` can tell a live token from a dead one (neutral 200/403) but gets no data, which at 128 bits and 60 requests/min is not exploitable; gives citizens no data, is limited to 60 requests/min/user and logs every attempt in `ops_qr_resolution`. A re-issue revokes the old token, so a copied plate stops resolving. The old public verify page/API and the key endpoint answer 410. `QR_SIGNING_PRIVATE_KEY` is no longer used by the QR. The QR image and link are shown only to staff who may print the plate. |
 | Replay/duplicates | `Idempotency-Key`, `client_uuid` on scans |
-| Brute force | throttles: OTP send 3/10 min per email address, verify 60/min per IP, login via Keycloak lockout |
+| 30-day sessions (R2.2) | Keycloak cannot restrict a longer session to one role (ADR-R-004): Remember Me (30 days) is realm-wide and the `officer-long` client follows it, so any staff member who switches a device to it (`/officer/?long=1`) or ticks Remember Me gets a 30-day SSO session. MFA (TOTP) is still required at every login; `make kc-config` refuses to run unless `officer-long` is bound to the MFA login flow. Treat police devices accordingly. |
+| Brute force | throttles: OTP send 3/10 min per email address, QR resolve 60/min per user, login via Keycloak lockout |
 | Secrets | env/secret store only; `.env` git-ignored; rotate on staff exit |
 
 ### Citizen API (P3.1)
@@ -84,7 +85,7 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 
 - **NID display (R2.2, ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). The `police` role sees the full NID without the reason prompt; the registration card prints the full NID (no audit for printing, R-D19). Everyone else keeps the masked form and the audited reveal. Never log or cache a NID.
-- **QR (R2.2, ADR-R004):** a QR/link never shows personal data to a person who is not logged in; the public verify page and API are retired (neutral "sign in" answer). Citizens only see their own records. Tokens stay signed (Ed25519) so a forged QR is rejected before any lookup.
+- **QR (R2.2, ADR-R004):** a QR/link never shows personal data to a person who is not logged in; the public verify page and API are retired (neutral "sign in" answer). Citizens only see their own records. The token is random and resolved only on the server after login, so a forged QR finds nothing.
 - **Police sessions (R2.2):** staff login + MFA, 30-day sessions for the `police` role; revocation by disabling the user.
 - **Mock NID portal (R3.3, ADR-R007):** a separate service with its own admin login, synthetic data only (NIDs starting 999), never reachable from the public internet, no production data.
 - **Documents/photos (R2.3):** visible to all logged-in staff incl. police in any zone (R-D40); presigned links stay short-lived and are created after the access check.

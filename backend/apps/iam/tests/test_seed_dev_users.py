@@ -48,7 +48,7 @@ def test_requires_a_strong_seed_password(kc):
 def test_creates_users_once_and_is_idempotent(kc):
     call_command("seed_dev_users")
     call_command("seed_dev_users")
-    assert len(kc["created"]) == 11  # second run creates nothing new in Keycloak
+    assert len(kc["created"]) == 12  # second run creates nothing new in Keycloak
     admin = User.objects.get(email="admin@dscc.local")
     assert admin.is_superuser and admin.is_staff and admin.keycloak_sub
     assert User.objects.get(email="citizen@example.com").user_type == "CITIZEN"
@@ -86,6 +86,7 @@ def test_dev_users_get_their_roles_once(kc):
         "traffic@dscc.local": [("traffic_countersigner", "OP_ZONE")],
         "approver@dscc.local": [("approver", "OP_ZONE")],
         "approver.senior@dscc.local": [("senior_approver", "OP_ZONE")],
+        "police@dscc.local": [("police", "ALL")],
     }
     from apps.geo.models import OpZone
 

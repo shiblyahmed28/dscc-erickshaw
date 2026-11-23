@@ -115,7 +115,7 @@ dscc-erickshaw/
     ├── package.json  package-lock.json  tsconfig.json  vite.config.ts
     ├── vitest.config.ts  playwright.config.ts  components.json (shadcn)  eslint.config.js  .prettierrc
     │   # Tailwind v4 is CSS-first: no tailwind.config.ts / postcss.config.js; tokens live in src/shared/theme/tokens.css
-    ├── officer/index.html  citizen/index.html  field/index.html  verify/index.html   # Vite multi-page entries
+    ├── officer/index.html  citizen/index.html  field/index.html  # Vite multi-page entries
     ├── public/        logo placeholders, manifest.webmanifest (field PWA)
     ├── e2e/           playwright specs (run in Docker: make e2e)
     └── src/
@@ -123,7 +123,6 @@ dscc-erickshaw/
         │   ├── officer/   main.tsx  App.tsx  routes.tsx  menu.ts
         │   ├── citizen/   main.tsx  App.tsx  routes.tsx
         │   ├── field/     main.tsx  App.tsx  sw.ts (offline queue)              [P6.1]
-        │   └── verify/    main.tsx  VerifyPage.tsx                              [P6.1]
         ├── features/                      # one folder per module
         │   ├── dashboard/  map/  applications/  approvals/  vehicles/  owners/  drivers/
         │   ├── garages/  fitness/  payments/  revenue/  enforcement/  reports/

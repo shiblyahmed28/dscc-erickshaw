@@ -226,6 +226,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "See the NID unmasked (every view is audited)",
     ),
     _p(
+        "profile.view_via_qr",
+        "person",
+        ACTION,
+        "কিউআর থেকে প্রোফাইল দেখা",
+        "Open profiles from a QR code",
+        "Scan a plate or card QR and land on the vehicle or owner profile",
+    ),
+    _p(
         "person.view_mobile",
         "person",
         FIELD,
@@ -653,6 +661,10 @@ def _role(
     unknown = permissions - PERMISSION_CODES
     if unknown:  # a typo in a default role must fail at import, not silently grant nothing
         raise ValueError(f"Role {code}: unknown permission codes {sorted(unknown)}")
+    if permissions & {"page.owners", "page.vehicles"} and code != "auditor":
+        # R2.2: whoever opens owner/vehicle profiles may also scan a QR to them (a test pins the
+        # list of roles that hold it)
+        permissions = permissions | {"profile.view_via_qr"}
     return RoleDef(code, bn, en, rank, desc_bn, desc_en, frozenset(permissions))
 
 
@@ -877,6 +889,21 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "vehicle.manage",
             "page.revenue",
             "payment.record_counter",
+        },
+    ),
+    _role(
+        "police",
+        "পুলিশ",
+        "Police",
+        5,
+        "রাস্তায় যানবাহন ও মালিকের প্রোফাইল দেখা (শুধু পড়া, সব অঞ্চল)",
+        "Roadside view of vehicle and owner profiles (read only, all zones)",
+        _BASE
+        | {
+            "page.owners",
+            "page.vehicles",
+            "profile.view_via_qr",
+            "person.view_full_nid",
         },
     ),
     _role(

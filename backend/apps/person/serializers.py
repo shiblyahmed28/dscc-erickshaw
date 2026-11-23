@@ -247,7 +247,7 @@ class SimilarSerializer(serializers.Serializer[None]):
 
 
 class RevealSerializer(serializers.Serializer[None]):
-    reason = serializers.CharField(max_length=300, allow_blank=True)
+    reason = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
 
 
 class ProfilesSerializer(serializers.Serializer[None]):

@@ -86,6 +86,16 @@ DEV_USERS: list[dict[str, Any]] = [
         )
     ],
     {
+        "email": "police@dscc.local",
+        "type": UserType.STAFF,
+        "super": False,
+        "name": "DSCC Police",
+        "actions": ["CONFIGURE_TOTP"],
+        "role": None,
+        "password": True,
+        "rbac": ("police", "ALL", None),
+    },
+    {
         "email": "citizen@example.com",
         "type": UserType.CITIZEN,
         "super": False,

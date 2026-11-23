@@ -293,7 +293,7 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
 | `/public/citizen-signup/` | POST | `{email, full_name_bn, full_name_en?}` → always `202 {login_hint}` (no account-exists leak); throttled 3 / 10 min per email, 20 / h per IP; Keycloak down → 503 envelope | P0.4 |
-| `/public/verify/{token}/?s=` | GET | **P3.4 (API; the page is P6.1).** `{status: VALID\|NOT_ELIGIBLE\|SUSPENDED\|CANCELLED\|REVOKED\|UNKNOWN, signature_valid, plate_no_bn/en, zone{code,name,colour_hex}, valid_until, owner_initials, checked_at}`; a bad signature or unknown token returns only `{status: UNKNOWN, signature_valid: false}`; throttle 60/min per IP | P3.4 |
+| `/public/verify/{token}/?s=` | GET | **RETIRED in R2.2: now 410 (see below).** Was: **P3.4 (API; the page is P6.1).** `{status: VALID\|NOT_ELIGIBLE\|SUSPENDED\|CANCELLED\|REVOKED\|UNKNOWN, signature_valid, plate_no_bn/en, zone{code,name,colour_hex}, valid_until, owner_initials, checked_at}`; a bad signature or unknown token returns only `{status: UNKNOWN, signature_valid: false}`; throttle 60/min per IP | P3.4 |
 | `/public/qr-public-key/` | GET | `{algorithm: Ed25519, public_key}` (base64url, for the offline field app) | P3.4 |
 | `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |
 
@@ -325,8 +325,13 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/iam/users/{id}/postings/` | GET POST | posting history (append only; an open posting is closed the day before the next starts and the user's office/designation follow it); 422 `POSTING_DATES_INVALID` | R2.1 |
 | `/iam/signatory/` | GET PUT | `settings.signatory_manage` (GET also `page.settings`): `plate` / `card` / `mushak` user ids (must have a signature, else 422 `SIGNATORY_NO_SIGNATURE`), `title_bn/en` (default প্রধান রাজস্ব কর্মকর্তা), `office_bn/en`; stored in `core_setting` group `signatory`; R4.2/R5.2/R5.3 call `iam.signatory.resolve(kind)`. (Path is `/iam/signatory/`, not `/core/settings/signatory/`: `core` never imports `iam`.) | R2.1 |
 | `/compliance/certificates/{id}/`, `/inspections/{id}/` | GET | now also `inspector_name`, `inspector_designation`, `inspected_at`, `countersigned_by_designation` ({bn, en}) | R2.1 |
-| `/qr/{token}/` | GET | **login required**; returns the owner + vehicle profile links for the signed token; replaces the public verify | R2.2 |
-| `/public/verify/{token}/`, `/public/qr-public-key/` | GET | **retired** in R2.2 (answer a neutral 401 "sign in"); offline checks use the logged-in route | R2.2 |
+| `/qr/{token}/resolve/` | GET | **As built (R2.2): sign-in required** (anonymous → 401). Staff with `profile.view_via_qr` → `{result: "OK", target_type: VEHICLE\|OWNER, target_id, path: "/vehicles/{id}" \| "/owners/{id}"}` (ids only, no name, plate or NID); citizen → 200 `{result: "CITIZEN"}`; staff without the permission → 403 `{result: "NOT_ALLOWED"}`; unknown **or** revoked token → 404 `{result: "NOT_FOUND"}` (identical for both); 60 requests/min/user (429). Every attempt is stored in `ops_qr_resolution` (user, token, result, ip, user agent). The QR itself encodes `{PUBLIC_BASE_URL}/q/{token}`; Nginx redirects it to `/officer/q/{token}`, the app signs the user in and calls this endpoint | R2.2 |
+| `/public/verify/{token}/`, `/public/qr-public-key/` | GET | **retired** in R2.2: `410` `{code: PUBLIC_VERIFY_RETIRED, message_bn, message_en}`, no data | R2.2 |
+| `/person/persons/{id}/reveal-nid/` | POST | **changed in R2.2:** `reason` is optional (empty = "profile view"; a given reason must still be 10+ characters); still `person.view_full_nid` only and still audited without the number | R2.2 |
+
+### Mobile app (R2.2)
+
+The API is token-based (Keycloak bearer JWT), so a mobile app needs no change: Keycloak has a **disabled** public client `officer-mobile` (Authorization Code + PKCE S256, redirect `bd.gov.dscc.erickshaw://callback`); enable it in Keycloak when the Flutter app (F1) exists. The backend already accepts its `azp`. Police use the `officer-long` client (same portal, 30-day sessions): open `/officer/?long=1` once on the device.
 | `/core/files/{id}/view/` | GET | inline view for logged-in staff incl. police | R2.3 |
 | `/fleet/chassis/` | GET POST PATCH | master; `POST /fleet/chassis/import/` (manufacturer Excel); `POST /fleet/chassis/{id}/battery/` (replace) | R3.1 |
 | `/workflow/applications/{id}/chassis/` | PUT | select a master chassis (reserves it) or enter manually (flag); approver `POST …/chassis/decision/` | R3.2 |

@@ -9,8 +9,8 @@
   "accessTokenLifespanForImplicitFlow": 900,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
-  "ssoSessionIdleTimeoutRememberMe": 0,
-  "ssoSessionMaxLifespanRememberMe": 0,
+  "ssoSessionIdleTimeoutRememberMe": 2592000,
+  "ssoSessionMaxLifespanRememberMe": 2592000,
   "offlineSessionIdleTimeout": 2592000,
   "offlineSessionMaxLifespanEnabled": false,
   "offlineSessionMaxLifespan": 5184000,
@@ -29,7 +29,7 @@
   "sslRequired": "external",
   "registrationAllowed": false,
   "registrationEmailAsUsername": true,
-  "rememberMe": false,
+  "rememberMe": true,
   "verifyEmail": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -1995,7 +1995,9 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8080/officer/*",
-        "client.use.lightweight.access.token.enabled": "false"
+        "client.use.lightweight.access.token.enabled": "false",
+        "client.session.idle.timeout": "1800",
+        "client.session.max.lifespan": "36000"
       },
       "authenticationFlowBindingOverrides": {
         "browser": "7d6e0f0e-5b0a-4c1e-9a53-5c4a1b9a0001"
@@ -2038,7 +2040,9 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8080/field/*",
-        "client.use.lightweight.access.token.enabled": "false"
+        "client.use.lightweight.access.token.enabled": "false",
+        "client.session.idle.timeout": "1800",
+        "client.session.max.lifespan": "36000"
       },
       "authenticationFlowBindingOverrides": {
         "browser": "7d6e0f0e-5b0a-4c1e-9a53-5c4a1b9a0001"
@@ -2121,6 +2125,90 @@
         "basic",
         "roles",
         "kc-admin-api"
+      ]
+    },
+    {
+      "clientId": "officer-long",
+      "name": "Officer Portal (long session, police)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "rootUrl": "http://localhost:8080",
+      "baseUrl": "/officer/",
+      "redirectUris": [
+        "http://localhost:8080/officer/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/officer/*",
+        "client.use.lightweight.access.token.enabled": "false"
+      },
+      "authenticationFlowBindingOverrides": {
+        "browser": "7d6e0f0e-5b0a-4c1e-9a53-5c4a1b9a0001"
+      },
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "dscc-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "dscc-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "officer-mobile",
+      "name": "Officer mobile app (future Flutter app)",
+      "enabled": false,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "rootUrl": "",
+      "baseUrl": "",
+      "redirectUris": [
+        "bd.gov.dscc.erickshaw://callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "bd.gov.dscc.erickshaw://callback",
+        "client.use.lightweight.access.token.enabled": "false"
+      },
+      "authenticationFlowBindingOverrides": {
+        "browser": "7d6e0f0e-5b0a-4c1e-9a53-5c4a1b9a0001"
+      },
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "dscc-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "dscc-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
       ]
     }
   ],

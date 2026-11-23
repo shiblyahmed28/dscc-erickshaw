@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-const APPS = ['officer', 'citizen', 'field', 'verify'] as const
+const APPS = ['officer', 'citizen', 'field'] as const
 
 /**
  * Dev-only SPA fallback: `/officer/applications` (no file extension) is served by

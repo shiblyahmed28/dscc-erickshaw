@@ -30,6 +30,30 @@ class RegistrationLastSeen(models.Model):
         return f"{self.registration_id} {self.scanned_at}"
 
 
+class QrResolution(models.Model):
+    """Every attempt to open a QR link (R2.2): who, which token, what came back, from where. It
+    feeds the scan statistics of P6.1. Append-only; the token is opaque and holds no personal
+    data, and nothing about the person or vehicle is stored here."""
+
+    id = models.BigAutoField(primary_key=True)
+    at = models.DateTimeField(auto_now_add=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    token = models.CharField(max_length=32)
+    target_type = models.CharField(max_length=8, blank=True)
+    result = models.CharField(max_length=12)  # OK / NOT_FOUND / NOT_ALLOWED / CITIZEN
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = "ops_qr_resolution"
+        indexes = [models.Index(fields=["token", "-at"], name="ops_qr_res_token_at")]
+
+    def __str__(self) -> str:
+        return f"{self.result} {self.token}"
+
+
 class FieldScan(models.Model):
     """One QR scan in the field (or at a checkpoint). High volume, so a BIGINT key and no
     ``BaseModel`` columns; append-only. "Operating now (observed)" is computed from this table

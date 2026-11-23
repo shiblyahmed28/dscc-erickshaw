@@ -27,6 +27,7 @@ urlpatterns = [
     path("public/", include("apps.compliance.public_urls")),
     path("fleet/", include("apps.workflow.registration_urls")),
     path("search/", SearchView.as_view(), name="search"),
+    path("qr/", include("apps.fleet.qr_urls")),
     path("fleet/", include(profile_urls.fleet_patterns)),
     path("geo/", include(profile_urls.geo_patterns)),
     path("person/", include(profile_urls.person_patterns)),

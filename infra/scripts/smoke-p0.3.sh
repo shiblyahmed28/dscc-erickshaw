@@ -15,7 +15,7 @@ while [ "$($DC ps --format '{{.Service}} {{.Health}}' | awk '$1=="frontend"{prin
 st=$($DC ps --format '{{.Service}} {{.Health}}' | awk '$1=="frontend"{print $2}')
 [ "$st" = healthy ] && pass "service frontend healthy" || fail "service frontend healthy (got '${st:-not running}')"
 
-for path in /officer/ /officer/applications /officer/xyz /citizen/ /field/ /verify/abc; do
+for path in /officer/ /officer/applications /officer/xyz /citizen/ /field/ /officer/q/abc; do
   code=$(curl -s -o /tmp/smoke-p03.html -w '%{http_code}' "$BASE$path")
   if [ "$code" = 200 ] && grep -q 'id="root"' /tmp/smoke-p03.html; then pass "$path -> 200 app shell"
   else fail "$path -> 200 app shell (got $code)"; fi

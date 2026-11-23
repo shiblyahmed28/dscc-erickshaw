@@ -99,12 +99,12 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
         return documents.qr_data_uri(obj)
 
     def get_qr_url(self, obj: Registration) -> str:
-        """What the QR encodes (the verify link), for staff who may print the plate."""
+        """What the QR encodes (the login-only link), for staff who may print the plate."""
         user = self._user()
         if user is None or not user_has_permission(user, "registration.print_plate"):
             return ""
         token = documents.live_token(obj)
-        return qr.qr_url(token.token, token.signature) if token else ""
+        return qr.qr_url(token.token) if token else ""
 
 
 class ReasonSerializer(s.Serializer[None]):

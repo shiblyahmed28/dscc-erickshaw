@@ -48,6 +48,11 @@ server {
     return 200 "ok";
   }
 
+  # R2.2: a scanned QR code opens /q/<token>; the officer app asks for the login and resolves it
+  location ~ ^/q/(?<qtoken>[A-Za-z0-9_-]+)/?$ {
+    return 302 /officer/q/$qtoken;
+  }
+
   location = / {
     return 302 /officer/;
   }
@@ -105,7 +110,7 @@ server {
     try_files $uri =404;
   }
 
-  location ~ ^/(officer|citizen|field|verify)(/|$) {
+  location ~ ^/(officer|citizen|field)(/|$) {
     root /usr/share/nginx/html;
     add_header Cache-Control "no-cache" always;
     try_files $uri $uri/ /$1/index.html;

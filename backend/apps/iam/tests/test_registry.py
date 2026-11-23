@@ -30,7 +30,7 @@ def test_field_and_report_kinds():
     assert all(c.startswith("report.") for c in codes_of_kind(PermissionKind.REPORT))
 
 
-def test_eleven_default_staff_roles_with_the_documented_ranks():
+def test_twelve_default_staff_roles_with_the_documented_ranks():
     ranks = {r.code: r.rank for r in DEFAULT_ROLES}
     assert ranks == {
         "operator": 10,
@@ -40,12 +40,13 @@ def test_eleven_default_staff_roles_with_the_documented_ranks():
         "enforcement_officer": 30,
         "tax_officer": 30,
         "traffic_countersigner": 40,
+        "police": 5,
         "approver": 50,
         "auditor": 0,
         "admin": 80,
         "super_admin": 90,
     }
-    assert len(ROLE_CODES) == 11 and "citizen" not in ROLE_CODES
+    assert len(ROLE_CODES) == 12 and "citizen" not in ROLE_CODES
 
 
 def test_default_roles_only_use_registered_codes():

@@ -24,7 +24,7 @@ from apps.compliance.models import FitnessCertificate
 from apps.core import audit, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.fleet import bluebook, documents, plates, qr
+from apps.fleet import bluebook, documents, plates, qr_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
 from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatusHistory
@@ -135,13 +135,7 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
         vehicle.stamp(actor)
         vehicle.save()
 
-        token = qr.new_token()
-        QrToken.objects.create(
-            registration=reg,
-            token=token,
-            signature=qr.sign(token, reg.registration_no, now),
-            issued_at=now,
-        )
+        qr_services.issue_vehicle_token(reg)
         link = fleet_selectors.current_garage(vehicle, today)
         BlueBook.objects.create(
             registration=reg,
@@ -213,13 +207,7 @@ def reissue_qr(*, registration: Registration, reason: str, actor: Any) -> QrToke
         reg.qr_tokens.filter(revoked_at__isnull=True).update(
             revoked_at=now, revoke_reason=reason.strip()[:300]
         )
-        token = qr.new_token()
-        fresh = QrToken.objects.create(
-            registration=reg,
-            token=token,
-            signature=qr.sign(token, reg.registration_no, now),
-            issued_at=now,
-        )
+        fresh = qr_services.issue_vehicle_token(reg)
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,

@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [R2.2] — 2026-11-24 — Police role, login-only QR links, 30-day sessions
+### Added
+- QR = `{PUBLIC_BASE_URL}/q/{token}` (opaque, no data, no signature). `fleet_qr_token` has `target_type` (VEHICLE plate / OWNER card) and `target_id`; owner tokens on demand (`fleet.qr_services.owner_token`, card printing is R5.3). Resolver `GET /api/v1/qr/{token}/resolve/` (sign-in required; staff with the new `profile.view_via_qr` get the profile path, citizens a neutral note, unknown and revoked tokens an identical 404; 60/min/user) and `ops_qr_resolution` log. Officer-app page `/q/:token`; Nginx redirects `/q/<token>` to `/officer/q/<token>`.
+- Role `police` (view owner and vehicle profiles in all zones, full NID, no writes), dev user `police@dscc.local`; permission `profile.view_via_qr` (catalogue 87) for every role that opens profiles (not the auditor).
+- Keycloak: Remember Me with 30-day lifespans, client `officer-long` (police, same MFA flow), disabled PKCE client `officer-mobile`; `make kc-config` now creates/repairs them on an existing realm; backend accepts both `azp` values.
+### Changed
+- Holders of `person.view_full_nid` see the full NID at once (no reason dialog); `reveal-nid` takes an optional reason (still audited).
+- **Retired:** `/public/verify/*` and `/public/qr-public-key/` answer 410; the `/verify` placeholder app, `VerifyLayout`, `QR_VERIFY_BASE_URL`, Ed25519 signing of QR codes (`QR_SIGNING_PRIVATE_KEY` stays configured but unused).
+### Database (migrations: fleet/0005_r22_qr_targets, fleet/0006_r22_qr_targets_backfill, ops/0003_r22_qr_resolution)
+### Docs
+- API.md, SECURITY.md, DECISIONS.md (ADR-R-004/005 as built), RBAC.md, README, BUSINESS_RULES.
+- **Gaps:** the 30-day session is configured but not proven on a real server (needs the human); any staff member can tick Remember Me (Keycloak cannot limit it by role); owner/card QR is created on demand only: nothing prints it until R5.3; the field scan app still reads vehicle tokens only; `QR_SIGNING_PRIVATE_KEY` can be dropped from production config later; e2e not run (Playwright image offline); the full-NID reveal is still audited (see ADR-R-005 note).
+- **Bugs:** none open. Review (phase-reviewer) findings fixed: stale e2e verify test, API types regenerated, citizen client session cap restored, police role pinned to an exact set (no mobile), unused `VerifyThrottle` removed, docs that still called the Ed25519 key critical, 30-day-session risk and token-liveness note written into SECURITY.md.
+- **Manual tests (pending, human):** `make dev-https`; open a plate QR with a phone camera, sign in, land on the vehicle profile; sign in as `police@dscc.local` (first visit `/officer/?long=1`) and try to edit; scan a card QR as a citizen; confirm the 30-day session in Keycloak.
+
 ## [R2.1] — 2026-11-24 — Staff profile, signatory setting, fitness sign-off names
 ### Added
 - `iam_staffprofile` and `iam_posting`, `core_setting`; services `iam.services.profiles` (two tiers: staff change only phone, email, emergency contact, address and own photo; `staff.manage_profiles` changes the rest; the signature is admin-only: PNG ≤ 500 KB, 200–1600 px) and `iam.signatory` (plate/card/mushak signatory + printed title and office; default প্রধান রাজস্ব কর্মকর্তা / ঢাকা দক্ষিণ সিটি কর্পোরেশন; a signatory must have a signature and cannot lose it while chosen). Email change updates Keycloak and sends the verify-email link. Permissions `staff.edit_own_profile`, `staff.manage_profiles`, `settings.signatory_manage` (catalogue 86). File purposes `STAFF_PHOTO`, `STAFF_SIGNATURE` (private; owner and managers read).

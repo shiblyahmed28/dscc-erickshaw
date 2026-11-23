@@ -17,6 +17,7 @@ const UserCreatePage = lazy(() => import('@/features/users/pages/UserCreatePage'
 const UserDetailPage = lazy(() => import('@/features/users/pages/UserDetailPage'))
 const RolesPage = lazy(() => import('@/features/roles/pages/RolesPage'))
 const RoleEditorPage = lazy(() => import('@/features/roles/pages/RoleEditorPage'))
+const QrLandingPage = lazy(() => import('@/features/qr/pages/QrLandingPage'))
 const MyProfilePage = lazy(() => import('@/features/staffProfile/pages/MyProfilePage'))
 const SignatorySettingsPage = lazy(
   () => import('@/features/staffProfile/pages/SignatorySettingsPage'),
@@ -113,6 +114,11 @@ export const routes: RouteObject[] = [
       guarded('users', 'page.users', <UsersPage />, 'nav:item.users'),
       guarded('users/new', 'user.manage', <UserCreatePage />, 'iam:users.new'),
       guarded('users/:id', 'page.users', <UserDetailPage />, 'nav:item.users'),
+      {
+        path: 'q/:token',
+        element: <QrLandingPage />,
+        handle: { titleKey: 'profiles:qr.notFound.title' },
+      },
       guarded('profile', 'staff.edit_own_profile', <MyProfilePage />, 'iam:staff.myTitle'),
       guarded(
         'settings/signatory',

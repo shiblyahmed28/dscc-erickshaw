@@ -1,4 +1,4 @@
-# Production web image: builds the four apps (officer, citizen, field, verify) and serves them with
+# Production web image: builds the three apps (officer, citizen, field) and serves them with
 # nginx, which is also the single public entry point of the stack (see infra/nginx/nginx.prod.conf.template).
 # Build context is the repository root (it needs infra/nginx): see docker-compose.prod.yml.
 # VITE_* values are compiled into the bundle, so a change of PUBLIC_BASE_URL needs a rebuild.

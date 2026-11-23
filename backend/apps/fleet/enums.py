@@ -53,3 +53,8 @@ class RegistrationStatus(models.TextChoices):
 
 # a vehicle has at most one registration in these states (partial unique index)
 LIVE_REGISTRATION_STATUSES = (RegistrationStatus.ACTIVE, RegistrationStatus.SUSPENDED)
+
+
+class QrTargetType(models.TextChoices):
+    VEHICLE = "VEHICLE", _("Vehicle (plate)")
+    OWNER = "OWNER", _("Owner (card)")

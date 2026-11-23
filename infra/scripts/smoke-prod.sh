@@ -17,7 +17,7 @@ get() { curl -fsS -o /dev/null -w '%{http_code}' "$@"; }
 
 [ "$(get "$HTTP_BASE/healthz")" = 200 ] && ok "healthz" || bad "healthz"
 [ "$(get "$BASE/api/v1/health/live/")" = 200 ] && ok "api live" || bad "api live"
-for app in officer citizen field verify; do
+for app in officer citizen field; do
   curl -fsS "$BASE/$app/" | grep -q '<div id="root"' && ok "/$app/ serves the app" || bad "/$app/"
   curl -fsS "$BASE/$app/some/deep/link" | grep -q '<div id="root"' && ok "/$app/ deep link falls back to index" || bad "/$app/ deep link"
 done

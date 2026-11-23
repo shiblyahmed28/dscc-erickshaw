@@ -48,8 +48,8 @@ def test_a_code_that_returns_to_the_registry_is_reactivated(seeded):
 
 
 def test_seed_roles_creates_eleven_system_roles(seeded):
-    assert Role.objects.count() == 11
-    assert Role.objects.filter(is_system=True).count() == 11
+    assert Role.objects.count() == 12
+    assert Role.objects.filter(is_system=True).count() == 12
     for definition in DEFAULT_ROLES:
         role = Role.objects.get(code=definition.code)
         assert role.rank == definition.rank
@@ -77,7 +77,7 @@ def test_reset_defaults_restores_system_roles(seeded):
     RolePermission.objects.create(role=operator, permission=perm)
     operator.rank = 15
     operator.save()
-    assert "11 reset" in run("seed_roles", reset_defaults=True)
+    assert "12 reset" in run("seed_roles", reset_defaults=True)
     operator.refresh_from_db()
     assert operator.rank == 10
     codes = set(operator.role_permissions.values_list("permission__code", flat=True))

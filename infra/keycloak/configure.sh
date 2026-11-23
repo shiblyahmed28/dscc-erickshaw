@@ -65,9 +65,48 @@ if [ -n "${KEYCLOAK_ADMIN_CLIENT_SECRET:-}" ]; then
   $KCADM update "clients/$ID" -r "$REALM" -f "$TMP/secret.json"
 fi
 
+# --- R2.2 long sessions (ADR-R-004): Remember Me lasts 30 days; the long-session client for police
+# (officer-long) follows the SSO session, the other portals cap their client session at the normal
+# 30 min idle / 10 h max. The future Flutter app gets a disabled PKCE client. Idempotent. ---
+$KCADM update "realms/$REALM" -s rememberMe=true -s ssoSessionIdleTimeoutRememberMe=2592000 \
+  -s ssoSessionMaxLifespanRememberMe=2592000
+OFFICER_ID="$($KCADM get clients -r "$REALM" -q clientId=officer-portal --fields id --format csv --noquotes)"
+BROWSER_FLOW="$($KCADM get "clients/$OFFICER_ID" -r "$REALM" \
+  | sed -n 's/.*"browser" *: *"\([^"]*\)".*/\1/p' | head -1)"
+# the long-session client must use the same staff login flow (password + TOTP): refuse to go on without it
+[ -n "$BROWSER_FLOW" ] || { echo "keycloak-config: cannot read the officer login flow (MFA) binding" >&2; exit 1; }
+ensure_client() { # clientId, name, enabled, redirect, extra-attributes-json
+  if [ -z "$($KCADM get clients -r "$REALM" -q "clientId=$1" --fields id --format csv --noquotes)" ]; then
+    cat > "$TMP/new-client.json" <<JSON
+{"clientId": "$1", "name": "$2", "enabled": $3, "protocol": "openid-connect", "publicClient": true,
+ "standardFlowEnabled": true, "implicitFlowEnabled": false, "directAccessGrantsEnabled": false,
+ "serviceAccountsEnabled": false, "fullScopeAllowed": false, "redirectUris": ["$4"],
+ "attributes": {"pkce.code.challenge.method": "S256", "client.use.lightweight.access.token.enabled": "false"},
+ "authenticationFlowBindingOverrides": {"browser": "$BROWSER_FLOW"},
+ "protocolMappers": [{"name": "dscc-api-audience", "protocol": "openid-connect",
+   "protocolMapper": "oidc-audience-mapper", "consentRequired": false,
+   "config": {"included.custom.audience": "dscc-api", "id.token.claim": "false",
+              "access.token.claim": "true", "introspection.token.claim": "true"}}]}
+JSON
+    $KCADM create clients -r "$REALM" -f "$TMP/new-client.json"
+  fi
+}
+ensure_client officer-long "Officer Portal (long session, police)" true "$PUBLIC_BASE_URL/officer/*"
+ensure_client officer-mobile "Officer mobile app (future)" false "bd.gov.dscc.erickshaw://callback"
+for CID in officer-long officer-mobile; do # also repairs a client created without the flow binding
+  ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
+  $KCADM update "clients/$ID" -r "$REALM" -s "authenticationFlowBindingOverrides.browser=$BROWSER_FLOW"
+done
+for CAP in officer-portal:36000 citizen-portal:7200 field-app:36000; do # client:max seconds (idle 30 min)
+  CID="${CAP%%:*}"
+  ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
+  $KCADM update "clients/$ID" -r "$REALM" -s 'attributes."client.session.idle.timeout"=1800' \
+    -s "attributes.\"client.session.max.lifespan\"=${CAP##*:}"
+done
+
 # --- redirect URIs / web origins / post-logout URIs from PUBLIC_BASE_URL ---
-for CID in officer-portal citizen-portal field-app; do
-  APP="${CID%-portal}"; APP="${APP%-app}"
+for CID in officer-portal officer-long citizen-portal field-app; do
+  APP="${CID%-portal}"; APP="${APP%-app}"; APP="${APP%-long}"
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
   cat > "$TMP/client.json" <<JSON
 {"rootUrl": "$PUBLIC_BASE_URL", "baseUrl": "/$APP/",

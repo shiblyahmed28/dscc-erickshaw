@@ -8,6 +8,21 @@ export const CLIENT_IDS: Record<AuthApp, string> = {
   field: 'field-app',
 }
 
+const LONG_KEY = 'dscc.longSession'
+
+/** Police sign in through the long-session client (30-day SSO, ADR-R-004). Open `/officer/?long=1`
+ * once on the device to switch it on (`?long=0` switches it off); a scanned QR then uses it. */
+function wantsLongClient(): boolean {
+  try {
+    const flag = new URLSearchParams(window.location.search).get('long')
+    if (flag === '1') window.localStorage.setItem(LONG_KEY, '1')
+    if (flag === '0') window.localStorage.removeItem(LONG_KEY)
+    return window.localStorage.getItem(LONG_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 /** Base path of each app (must match the Nginx location, the router basename and the Keycloak client). */
 export const APP_BASE: Record<AuthApp, string> = {
   officer: '/officer',
@@ -23,7 +38,7 @@ export function makeOidcConfig(app: AuthApp): UserManagerSettings {
   const base = `${origin}${APP_BASE[app]}`
   return {
     authority: `${keycloak}/realms/${realm}`,
-    client_id: CLIENT_IDS[app],
+    client_id: app === 'officer' && wantsLongClient() ? 'officer-long' : CLIENT_IDS[app],
     redirect_uri: `${base}/auth/callback`,
     post_logout_redirect_uri: `${base}/signed-out`,
     response_type: 'code',

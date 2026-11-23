@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R2.2 — Police role & login-only QR (next). R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R2.3 — Document/photo viewer (next). R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -208,8 +208,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** edit own profile (designation refused); upload a signature and set the card signatory; check the fitness certificate PDF and inspection screen names.
 - Prompt: `docs/prompts/R2.1-staff-profile-signatory.md` · depends on R1.3
 
-### [ ] R2.2 Police role & login-only QR
-- [ ] QR link scheme and resolver; public verify retired; `police` role; 30-day sessions; full-NID display change; mobile-ready OIDC client
+### [x] R2.2 Police role & login-only QR
+- [x] QR link scheme and resolver; public verify retired; `police` role; 30-day sessions; full-NID display change; mobile-ready OIDC client
+- **Gaps:** the 30-day session is configured (Remember Me 30 d, client `officer-long`) but not proven on a real server; Keycloak cannot limit it to police (any staff can use `/officer/?long=1` or tick Remember Me; see SECURITY.md); owner/card QR tokens exist on demand but nothing prints them until R5.3; field scans read vehicle tokens only; `QR_SIGNING_PRIVATE_KEY` is unused and can be dropped later; e2e not run (Playwright image offline); the full-NID reveal still writes one audit row (ADR-R-005 note).
+- **Bugs:** none open (reviewer findings fixed, see CHANGELOG).
+- **Manual tests (pending, human):** phone camera on a plate QR → login → vehicle profile; `police@dscc.local` (first `/officer/?long=1`) cannot edit; citizen scans a card QR; confirm the 30-day session in Keycloak.
 - Prompt: `docs/prompts/R2.2-police-role-login-qr.md` · depends on R2.1
 
 ### [ ] R2.3 Document/photo viewer

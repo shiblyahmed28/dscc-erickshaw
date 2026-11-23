@@ -95,7 +95,11 @@ def record_scan(
     when = scanned_at or timezone.now()
     qr = None
     if token:
-        qr = QrToken.objects.select_related("registration").filter(token=token).first()
+        qr = (
+            QrToken.objects.select_related("registration")
+            .filter(token=token, registration__isnull=False)
+            .first()
+        )
         registration = qr.registration if qr else registration
     elif registration is not None:
         qr = registration.qr_tokens.order_by("-issued_at").first()

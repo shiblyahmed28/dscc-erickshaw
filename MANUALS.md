@@ -8,7 +8,7 @@ Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applica
 
 ## 1. Getting started
 
-**Two portals, one system.** Officers use `/officer/`, citizens use `/citizen/`. A field app (`/field/`) and the public verify page (`/verify/`) come with P6.1.
+**Two portals, one system.** Officers use `/officer/`, citizens use `/citizen/`. A field app (`/field/`) comes with P6.1. QR codes open only after login (there is no public verify page).
 
 **Signing in.** Everyone signs in through Keycloak (the login page that opens).
 - *Officers:* email + password, then a TOTP code from an authenticator app. At the very first sign-in you are asked to set a new password and enrol TOTP.
@@ -58,7 +58,7 @@ A person can hold several roles, each with its own scope and optional start/end 
 
 **Revenue.** Shown only to roles with revenue permission; others do not see revenue tiles or charts at all. Until online payments exist (P4.2) revenue is the **interim** figure from paid invoices and is labelled so.
 
-**"Legally eligible"** means all of: registration active and in its validity (and within the 12-year economic life), a valid countersigned fitness certificate, no overdue annual cycle, no active suspension. The same definition is used on the dashboard, the vehicle profile and the public verify page.
+**"Legally eligible"** means all of: registration active and in its validity (and within the 12-year economic life), a valid countersigned fitness certificate, no overdue annual cycle, no active suspension. The same definition is used on the dashboard and the vehicle profile.
 
 ---
 
@@ -239,7 +239,7 @@ The system sends email (SMS is available as an adapter and is not used for login
 
 ## 16. Public QR verification (Available as API, P3.4; page and field app Planned, P6.1)
 
-Scanning the plate's QR opens a verify link. It shows, without logging in: plate, zone colour, status (Valid / Expired / Suspended / Cancelled / Not found), whether the signature is genuine, and a masked owner. A tampered or unknown QR answers "not valid". The link is rate-limited and exposes no personal data beyond the mask.
+Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are then taken to the vehicle or owner profile; a citizen sees only a note to use the officer app. An unknown or replaced code says "not found". Nothing about the vehicle is public.
 
 ---
 

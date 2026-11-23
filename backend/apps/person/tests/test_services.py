@@ -52,7 +52,13 @@ def test_create_stores_only_ciphertext_hash_and_last4(actor):
     p.refresh_from_db()
     assert not hasattr(p, "nid")  # no plain-NID property exists
     row = AuditLog.objects.get(entity="person.person", action=AuditAction.CREATE)
-    assert "9991234567" not in str(row.after) and row.after["nid_last4"] == "4567"
+    assert "9991234567" not in str(row.after)
+    assert services.reveal_nid(actor=actor, person=p) == "9991234567"  # no reason: a profile view
+    last = AuditLog.objects.filter(action=AuditAction.VIEW_SENSITIVE).latest("at")
+    assert (
+        last.after == {"field": "nid", "reason": "profile view"}
+        and row.after["nid_last4"] == "4567"
+    )
 
 
 def test_the_same_nid_again_is_a_409_with_the_existing_person(actor):
@@ -227,9 +233,10 @@ def test_off_mode_refuses_and_api_mode_uses_the_mock(actor):
 # ---------------------------------------------------------------- reveal
 
 
-def test_reveal_needs_a_reason_and_is_audited_without_the_number(actor):
+def test_reveal_needs_no_reason_but_a_given_one_must_be_long_enough_and_is_audited(actor):
+    """R2.2: holders of ``person.view_full_nid`` see the NID without a reason prompt."""
     p = make_person(actor, nid="9991234567")
-    for bad in ("", "short", "         x"):
+    for bad in ("short", "         x"):
         with pytest.raises(BusinessRuleError) as e:
             services.reveal_nid(actor=actor, person=p, reason=bad)
         assert e.value.code == "REVEAL_REASON_REQUIRED"
