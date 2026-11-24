@@ -567,3 +567,38 @@ def test_a_citizen_never_sees_the_chassis_review_and_foreign_application_ids_are
         "/api/v1/workflow/wizard/chassis/", {"q": "OWN-1", "application": "not-a-uuid"}
     )
     assert garbage.status_code == 200
+
+
+def test_a_chassis_added_by_hand_in_settings_can_be_used_in_an_application(world, person):
+    """What the "Add chassis" dialog posts, then the wizard lookup, then a submitted application."""
+    admin = person("admin")  # holds chassis.manage
+    body = {
+        "manufacturer": str(world.maker.pk),
+        "chassis_no": "HAND-CH-7",
+        "motor_no": "HAND-MO-7",
+        "model": "H1",
+        "manufacture_year": 2026,
+        "colour": "Blue",
+        "seat_capacity": 5,
+        "body_type": "",
+        "length_mm": None,
+        "width_mm": None,
+        "height_mm": None,
+        "remarks": "",
+        "battery": None,
+    }
+    made = api(admin).post("/api/v1/fleet/chassis/", body, format="json")
+    assert made.status_code == 201, made.json()
+    found = (
+        api(person("operator"))
+        .get("/api/v1/workflow/wizard/chassis/", {"q": "HANDCH7"})
+        .json()["results"]
+    )
+    assert (
+        len(found) == 1 and found[0]["selectable"] is True and found[0]["passenger_capacity"] == 4
+    )
+    chassis = ChassisMaster.objects.get(pk=made.json()["id"])
+    app = submit(world, pick(chassis))
+    chassis.refresh_from_db()
+    assert chassis.status == "RESERVED" and app.vehicle.chassis_master == chassis
+    assert app.vehicle.chassis_no == "HANDCH7" and app.vehicle.passenger_capacity == 4

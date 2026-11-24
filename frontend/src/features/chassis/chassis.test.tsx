@@ -253,10 +253,11 @@ describe('ChassisFormDialog', () => {
     renderWithProviders(<ChassisFormDialog onClose={() => {}} />)
     const save = screen.getByRole('button', { name: bn.masters.save })
     expect(save).toBeDisabled() // manufacturer and both numbers are needed
+    expect(screen.getByRole('status')).toHaveTextContent(bn.chassis.requiredHint)
     await screen.findByRole('option', { name: 'একমি' })
-    await userEvent.selectOptions(screen.getByLabelText(bn.chassis.manufacturer), 'm1')
-    await userEvent.type(screen.getByLabelText(bn.chassis.chassisNo), 'ch-1')
-    await userEvent.type(screen.getByLabelText(bn.chassis.motorNo), 'mt-1')
+    await userEvent.selectOptions(screen.getByLabelText(new RegExp(bn.chassis.manufacturer)), 'm1')
+    await userEvent.type(screen.getByLabelText(new RegExp(bn.chassis.chassisNo)), 'ch-1')
+    await userEvent.type(screen.getByLabelText(new RegExp(bn.chassis.motorNo)), 'mt-1')
     await userEvent.click(save)
     await waitFor(() => {
       const post = mocks.apiFetch.mock.calls.find(([, i]) => i?.method === 'POST')
@@ -277,7 +278,7 @@ describe('ChassisFormDialog', () => {
     renderWithProviders(
       <ChassisFormDialog chassis={chassis({ status: 'USED', locked: true })} onClose={() => {}} />,
     )
-    expect(screen.getByLabelText(bn.chassis.motorNo)).toBeDisabled()
+    expect(screen.getByLabelText(new RegExp(bn.chassis.motorNo))).toBeDisabled()
     expect(screen.getByLabelText(bn.chassis.remarks)).toBeEnabled()
     await userEvent.type(screen.getByLabelText(bn.chassis.remarks), 'sold')
     await userEvent.click(screen.getByRole('button', { name: bn.masters.save }))

@@ -366,6 +366,7 @@
       "title": "Allow editing details filled from the chassis list",
       "hint": "Off (default): colour, year, capacity and battery are locked after a chassis is picked. On: they can be changed and every change is audited and shown to reviewers."
     },
-    "open": "Chassis information (manufacturers' chassis lists)"
+    "open": "Chassis information (manufacturers' chassis lists)",
+    "requiredHint": "Fields marked * are required: choose the manufacturer and type the chassis and motor numbers to enable Save."
   }
 }

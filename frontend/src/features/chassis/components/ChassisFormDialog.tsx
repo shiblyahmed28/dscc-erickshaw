@@ -78,6 +78,8 @@ export function ChassisFormDialog({
     }
   }
 
+  const missing = !locked && (!f.manufacturer || !f.chassis_no.trim() || !f.motor_no.trim())
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
@@ -88,7 +90,7 @@ export function ChassisFormDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t('chassis.manufacturer')}>
+          <Field label={`${t('chassis.manufacturer')} *`}>
             {(id) => (
               <select
                 id={id}
@@ -115,14 +117,14 @@ export function ChassisFormDialog({
             onChange={(e) => set({ model: e.target.value })}
           />
           <TextField
-            label={t('chassis.chassisNo')}
+            label={`${t('chassis.chassisNo')} *`}
             dir="ltr"
             disabled={locked}
             value={f.chassis_no}
             onChange={(e) => set({ chassis_no: e.target.value })}
           />
           <TextField
-            label={t('chassis.motorNo')}
+            label={`${t('chassis.motorNo')} *`}
             dir="ltr"
             disabled={locked}
             value={f.motor_no}
@@ -188,6 +190,11 @@ export function ChassisFormDialog({
           <h3 className="m-0 text-sm font-semibold">{t('chassis.initialBattery')}</h3>
           <BatteryFields value={battery} onChange={setBattery} disabled={locked} />
         </section>
+        {missing ? (
+          <p role="status" className="m-0 text-sm text-muted">
+            {t('chassis.requiredHint')}
+          </p>
+        ) : null}
         {message ? (
           <p role="alert" className="m-0 text-sm text-bad">
             {message}
@@ -197,13 +204,7 @@ export function ChassisFormDialog({
           <Button variant="outline" onClick={() => onClose()}>
             {t('masters.cancel')}
           </Button>
-          <Button
-            disabled={
-              save.isPending ||
-              (!locked && (!f.manufacturer || !f.chassis_no.trim() || !f.motor_no.trim()))
-            }
-            onClick={() => void submit()}
-          >
+          <Button disabled={save.isPending || missing} onClick={() => void submit()}>
             {t('masters.save')}
           </Button>
         </DialogFooter>
