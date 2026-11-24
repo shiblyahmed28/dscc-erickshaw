@@ -67,7 +67,7 @@ Use with Claude Code: open the repo, then paste or reference the prompt (`Follow
 
 ## Revision R (Nov 2026 change request)
 
-Read [`../REVISION_R.md`](../REVISION_R.md) first. Order: P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → …
+Read [`../REVISION_R.md`](../REVISION_R.md) first. Order: P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → R7.1 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → …
 
 | ID | Prompt |
 | --- | --- |
@@ -87,5 +87,6 @@ Read [`../REVISION_R.md`](../REVISION_R.md) first. Order: P5.3 → R0.1 → R1.1
 | R5.2 | [DSCC licence plate PDF (yellow layout, login-only QR)](R5.2-licence-plate-pdf.md) |
 | R5.3 | [Registration card PDF (two-sided, A6 and card printer)](R5.3-registration-card-pdf.md) |
 | R6.1 | [Owner information change application](R6.1-owner-information-change.md) |
+| R7.1 | [Seat capacity 2/4 and the "Registration fee due" stage before final approval](R7.1-seat-capacity-registration-fee-stage.md) |
 
-Amended originals (see their section 0): P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1.
+Amended originals (see their section 0): P3.2, P4.1, P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1.

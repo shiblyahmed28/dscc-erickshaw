@@ -26,7 +26,7 @@ The whole system is a **demonstration**. All existing data is demo data and is r
 - **R-D12** The card's number label for battery-operated vehicles is a setting (default "ই-রিকশা নিবন্ধন নম্বর"); noted in CHANGELOG.md and ABOUT.md.
 - **R-D13** The top number on the plate and the card's serial number are both the **application number**.
 - **R-D14** Plate and card show registration expiry (12-year), current renewal expiry and fitness expiry, each in English and Bangla calendars; master settings choose which dates to show.
-- **R-D15** Plate and card printing each cost a fee (default BDT 100 + VAT), configurable.
+- **R-D15** ~~Plate and card printing each cost a fee~~ **Corrected by R7.1:** plate and card are free at first issue and at every yearly renewal (Schedule II); `PLATE_PRINT` / `CARD_PRINT` (100 each + VAT, configurable) apply only after an owner information change and for lost/damaged duplicates.
 - **R-D16** Use an original generic e-rickshaw icon (not a brand photo).
 - **R-D17** Card back side: e-rickshaw rules (not pedal rickshaw), drafted from S.R.O. 384-Law/2026 (as amended), editable in settings.
 - **R-D18** Hologram is applied physically after printing; the PDF leaves a circle.
@@ -50,7 +50,7 @@ The whole system is a **demonstration**. All existing data is demo data and is r
 ### Chassis master
 - **R-D23c** "Chassis information" in master settings, only for authorised roles; DSCC staff add records; bulk import from a manufacturer's Excel.
 - **R-D24c** Battery = type, capacity, brand, purchase date, weight, etc.; batteries can be **replaced later** (history).
-- **R-D25c** Seat (passenger) capacity default 3, configurable.
+- **R-D25c** ~~Seat capacity default 3~~ **Corrected by R7.1:** seat capacity is **2 or 4** only (Gazette Rule 2(d), 8(1)), fixed when the chassis is added; it selects the fee (2 → 8,000 / 4,000; 4 → 10,000 / 5,000).
 - **R-D26c** Manufacturers have **no licence**; chassis records are grouped by manufacturer. Selecting a chassis in an application fills all vehicle data.
 - **R-D27** A chassis number can never be reused.
 - **R-D28** Manual chassis entry is flagged; the approver decides and is **asked** whether to add it to the master.
@@ -76,8 +76,15 @@ The whole system is a **demonstration**. All existing data is demo data and is r
 ### Owner information change
 - **R-D22o** New application type: citizen applies with documents; fee BDT 1,000 + VAT; after payment it reaches the officer portal. Officers can also start one. The officer claims, updates and approves; no inspection.
 - **R-D38** The same officer may do all steps.
-- **R-D39** A new card after the change costs the card print fee (BDT 100 + VAT).
+- **R-D39** After an owner information change, new plate and card cost `PLATE_PRINT` + `CARD_PRINT` (+ VAT).
 - NID cannot be changed (that is a different person → ownership transfer).
+
+### Registration fee timing (R7.1, Nov 24)
+- **R-D41** Registration fee is invoiced when step 3 (Traffic countersign) is approved; status **Registration fee due**; after payment **Registration fee paid**; only then does step 4 (Final approval) open. Fee-paid date = formal receipt date of the Rule 4(2) application (receipt + countersigned fitness certificate both exist); Rule 4(3) 30 working days and Rule 4(6) 7 working days count from it. ADR R-013.
+- **R-D42** Submission charges only the form fee (BDT 100, **no VAT**); fitness fee (1,000 + VAT) at inspection; registration fee covers year 1 (no renewal fee in year 1); renewal from year 2.
+- **R-D43** Payment deadline 15 days, reminders every 3 days, then overdue flag + officer notified + officer cancels; deadline, interval and auto-cancel are master settings.
+- **R-D44** Payment slip PDF and payment status check for counter and citizens. Rejection after payment → refund request for admin decision.
+- **R-D45** SMS is not built now (future F2); email + in-app only, with an SMS hook.
 
 ### Platform
 - Email OTP now; **mobile OTP optional in future** (F2).
@@ -95,9 +102,12 @@ The whole system is a **demonstration**. All existing data is demo data and is r
 | R4 VAT & Tax | R4.1 VAT/Tax engine · R4.2 Mushak-6.3 & VAT reports |
 | R5 Numbers & documents | R5.1 Number format & Bangla calendar · R5.2 Licence plate PDF · R5.3 Registration card PDF |
 | R6 Owner info change | R6.1 Owner information change application |
+| R7 Fee correction | R7.1 Seat capacity 2/4 and registration-fee stage before final approval |
 | F1 (future) | Flutter officer/police app: F1.1 mobile auth & API · F1.2 app shell · F1.3 QR scan → profiles · F1.4 traffic cases · F1.5 offline & release |
 | F2 (future) | Mobile (SMS) OTP as an option |
 
-**Execution order:** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2.
+**Execution order:** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → **R7.1** → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2.
 
-Original prompts changed by this revision carry a section **"Amendments from Revision R"** at the top: P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1.
+Original prompts changed by this revision carry a section **"Amendments from Revision R"** at the top: P3.2, P4.1, P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1.
+
+> Note: R5.1–R5.3 were built before P4.2 in practice; R7.1 re-tests their print gating with real payments.

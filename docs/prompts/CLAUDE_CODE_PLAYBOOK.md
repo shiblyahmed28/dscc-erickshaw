@@ -176,7 +176,7 @@ Decision: <your answer>. Record it in docs/DECISIONS.md as a new ADR and continu
 
 "Needs done" = committed on `master` with Verify green.
 
-**Execution order (Revision R, Nov 2026):** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2 (future). The sections below are grouped by phase, not by this order. Prompts P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1 have an "Amendments from Revision R" section 0.
+**Execution order (Revision R, Nov 2026):** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → R7.1 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2 (future). The sections below are grouped by phase, not by this order. Prompts P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1 have an "Amendments from Revision R" section 0.
 
 
 ### Phase 0 — Foundation
@@ -993,7 +993,7 @@ In Messages 1–5 use `P9.2`. Commit footer `Refs: P9.2`.
 
 New features requested by DSCC. Source of truth: `docs/REVISION_R.md`. Close each R phase with `/phase-done R1` etc. and audit with `/audit-phase R1`.
 
-**Execution order from now:** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → Phase 7 → Phase 8 → Phase 9 → F1/F2 (future).
+**Execution order from now:** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → R7.1 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → Phase 7 → Phase 8 → Phase 9 → F1/F2 (future).
 
 #### 41. R0.1 — Adopt the revision plan, align the docs, remove demo data
 
@@ -1314,6 +1314,27 @@ make ci
 ```
 
 In Messages 1–5 use `R6.1`. Commit footer `Refs: R6.1`.
+
+#### 57. R7.1 — Seat capacity 2/4 and the "Registration fee due" stage before final approval ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/R7.1-seat-capacity-registration-fee-stage.md` |
+| Model | Opus if available |
+| Needs done | P4.2 |
+| Extra instruction | Registration fee invoiced after Traffic countersign; Final approval opens only after payment; seat capacity 2 or 4 only. |
+| Say no to | Charging print fees at first issue/renewal; VAT on the form fee; opening step 4 before payment. |
+| You check | Full citizen flow to "Registration fee due" → pay → final approval; counter payment slip; overdue after simulate-days 16. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `R7.1`. Commit footer `Refs: R7.1`.
 
 
 ---
