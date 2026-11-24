@@ -6,8 +6,8 @@
 
 | | |
 | --- | --- |
-| Current phase | Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
-| Last completed sub-phase | R5.3 — Registration card PDF (2026-11-24); phases R2, R3, R4 closed; R5 complete, run `/phase-done R5` |
+| Current phase | Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
+| Last completed sub-phase | R5.3 — Registration card PDF (2026-11-24); phases R2, R3, R4, R5 closed (tags `phase-R2`…`phase-R5`) |
 | In progress | — |
 | **Next sub-phase** | P4.2 — Payment channels (`docs/prompts/P4.2-payment-channels.md`; keep the paid hook path `invoices._settle`; plate/card print rely on it). **Order changed by the human (2026-11-24) so the plate and card PDFs can be demonstrated first:** R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4. R5.x gating uses the existing invoice paid status (mock pay works); P4.2/P4.3 must keep the paid hook path (`invoices._settle`). |
 | Progress | 27 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
@@ -16,7 +16,7 @@
 
 ## Next to-do (top 3, from TODO.md)
 
-0. `/phase-done R5`, then P4.2 payment channels; human: check the R5.3 manual tests (A6 double-sided, CR80 proof, correct the DRAFT rules in Settings → Registration card); check the R5.2 manual tests (print plate A5 and scan QR; Settings → Licence plate; as admin approve a task not yours; save Review and Submit with a 5-seat chassis) and upload a signature for one staff user (Users → profile → Signature) so Settings → Signatory has someone to choose; install `pre-commit` on the host for `make ci`; human: check the R4.2 manual tests (`test_pay_invoice --last`, `/officer/mushak`, enter a BIN, regenerate) and check the R4.1 manual tests (VAT from tomorrow, Tax 15 % then 0, an invoice PDF); `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed` and check the R3.1–R3.3 manual tests; confirm the 30-day police session on the server, run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
+0. P4.2 payment channels; human: check the R5.3 manual tests (A6 double-sided, CR80 proof, correct the DRAFT rules in Settings → Registration card); check the R5.2 manual tests (print plate A5 and scan QR; Settings → Licence plate; as admin approve a task not yours; save Review and Submit with a 5-seat chassis) and upload a signature for one staff user (Users → profile → Signature) so Settings → Signatory has someone to choose; install `pre-commit` on the host for `make ci`; human: check the R4.2 manual tests (`test_pay_invoice --last`, `/officer/mushak`, enter a BIN, regenerate) and check the R4.1 manual tests (VAT from tomorrow, Tax 15 % then 0, an invoice PDF); `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed` and check the R3.1–R3.3 manual tests; confirm the 30-day police session on the server, run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
 0. Deployment: `DEPLOY.md` (compose-only prod stack) is built; run `infra/scripts/smoke-prod.sh` on the target server
 1. Then R1.2 (areas master), R1.3 (addresses and map). Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
 2. Human: generate and back up `QR_SIGNING_PRIVATE_KEY` (and the PII keys); rebuild/restart `backend`, `worker`, `beat` on the new image; reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3
@@ -82,7 +82,7 @@ _(nothing in progress)_
 | R2 Users, access, documents | done (3/3) | `phase-R2` |
 | R3 Vehicle master & identity | done (3/3) | `phase-R3` |
 | R4 VAT & Tax | done (2/2) | `phase-R4` |
-| R5 Registration numbers & documents | done (3/3), run `/phase-done R5` | — |
+| R5 Registration numbers & documents | done (3/3) | `phase-R5` |
 | R6 Owner information change | not started | — |
 | 4 Revenue | in progress (1/3; P4.2/P4.3 after R4.2) | — |
 | 5 Insight (M1 demo) | in progress (2/5) | — |
@@ -149,6 +149,7 @@ _(nothing in progress)_
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-24 | Phase R5 | Closed and tagged `phase-R5`. |
 | 2026-11-24 | R5.3 | Card built (settings, rules sanitiser + Gazette draft, gate refactor, template A6/CR80, UI, tests); added dev sample signatures for the seeded admins. |
 | 2026-11-24 | R5.2 | Plate print built (model, settings, gate, template, UI, tests); fixed capacity 2-or-4 and admin-acts-on-every-task at the human's request; baseline backend run was stopped. |
 | 2026-11-24 | R5.1 | Built and reviewed; also chassis details shown in the vehicle tab, capacity from chassis seats, seeded admins. Session closed by the human. |
