@@ -12,17 +12,19 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def kc(monkeypatch):
-    calls = {"created": [], "emails": []}
+    calls: dict[str, list[str]] = {"created": [], "emails": []}
     ids = iter(range(1, 100))
+
+    def create(**kw):
+        calls["created"].append(kw["email"])
+        return f"kc-{next(ids)}"
+
+    def send(*a, **k):
+        calls["emails"].append(a[0])
+
     monkeypatch.setattr(keycloak_admin, "find_user_by_email", lambda e: None)
-    monkeypatch.setattr(
-        keycloak_admin,
-        "create_user",
-        lambda **kw: calls["created"].append(kw["email"]) or f"kc-{next(ids)}",
-    )
-    monkeypatch.setattr(
-        keycloak_admin, "execute_actions_email", lambda *a, **k: calls["emails"].append(a[0])
-    )
+    monkeypatch.setattr(keycloak_admin, "create_user", create)
+    monkeypatch.setattr(keycloak_admin, "execute_actions_email", send)
     return calls
 
 
@@ -31,7 +33,7 @@ def test_the_default_list_is_created_with_the_admin_role_and_every_permission(kc
     call_command("seed_admins")
     for email in ("shiblyahmed28@gmail.com", "sis.sumon@gmail.com"):
         user = User.objects.get(email=email)
-        assert user.user_type == "STAFF" and user.keycloak_sub.startswith("kc-")
+        assert user.user_type == "STAFF" and (user.keycloak_sub or "").startswith("kc-")
         held = set(UserRole.objects.filter(user=user).values_list("role__code", flat=True))
         assert {"admin", "approver", "reviewer", "inspector", "traffic_countersigner"} <= held
         assert set(UserRole.objects.filter(user=user).values_list("scope_type", flat=True)) == {
