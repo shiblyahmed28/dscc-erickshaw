@@ -19,7 +19,15 @@ from .enums import (
     Gender,
     MaritalStatus,
 )
-from .models import DriverCard, DriverProfile, OwnerProfile, Person, PersonDocument, TrainingRecord
+from .models import (
+    DriverCard,
+    DriverProfile,
+    NidCheck,
+    OwnerProfile,
+    Person,
+    PersonDocument,
+    TrainingRecord,
+)
 
 
 class OwnerProfileSerializer(serializers.ModelSerializer[OwnerProfile]):
@@ -322,3 +330,27 @@ class IssueCardSerializer(serializers.Serializer[None]):
     previous_status = serializers.ChoiceField(
         choices=[CardStatus.LOST, CardStatus.REVOKED], required=False, default=CardStatus.LOST
     )
+
+
+class NidCheckSerializer(serializers.ModelSerializer[NidCheck]):
+    """A recorded "Verify NID" check: the result and which fields differed, never the values."""
+
+    checked_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = NidCheck
+        fields = [
+            "id",
+            "application_id",
+            "result",
+            "matched",
+            "mismatched",
+            "provider",
+            "checked_by_name",
+            "checked_at",
+        ]
+        read_only_fields = fields
+
+    def get_checked_by_name(self, obj: NidCheck) -> str:
+        user = obj.checked_by
+        return (user.full_name_en or user.full_name_bn or user.email) if user else ""

@@ -218,6 +218,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Confirm a person's NID against the document",
     ),
     _p(
+        "person.nid_verify",
+        "person",
+        ACTION,
+        "এনআইডি সেবায় যাচাই",
+        "Check NID with the NID service",
+        "Press Verify NID: compare a person's NID, names and date of birth with the NID service "
+        "(advisory, never blocks)",
+    ),
+    _p(
         "person.view_full_nid",
         "person",
         FIELD,
@@ -677,6 +686,7 @@ _ADMIN = (
         "notification.templates_manage",
         "notification.log_view",
         "person.view_full_nid",
+        "person.nid_verify",
         "person.view_mobile",
         "report.operations",
     }
@@ -734,6 +744,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "chassis.view",
+            "person.nid_verify",
             "page.zone_dashboard",
             "page.map",
             "page.applications",
@@ -782,6 +793,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "chassis.view",
+            "person.nid_verify",
             "page.map",
             "page.applications",
             "application.view",
@@ -882,6 +894,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "chassis.view",
+            "person.nid_verify",
             "page.zone_dashboard",
             "page.map",
             "page.applications",
@@ -919,6 +932,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         _BASE
         | {
             "chassis.view",
+            "person.nid_verify",
             "page.applications",
             "application.create_counter",
             "application.edit_draft",

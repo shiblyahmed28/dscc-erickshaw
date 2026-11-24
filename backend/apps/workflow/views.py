@@ -43,7 +43,7 @@ from . import (
 )
 from .enums import OPEN_STATES, ApplicationState
 from .models import Application
-from .throttles import ChassisLookupThrottle
+from .throttles import ChassisLookupThrottle, NidCheckThrottle
 
 CREATE = "application.create_counter"
 EDIT = "application.edit_draft"
@@ -150,6 +150,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "workflow": DETAIL,
         "verify_document": "approval.act",
         "verify_nid": "person.verify_nid",
+        "nid_check": "person.nid_verify",
         "verify_link": "approval.act",
         "registration_area": "approval.act",
         "answer": CREATE,
@@ -309,6 +310,22 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             actor=_user(request), person=app.applicant_person, request=request
         )
         return Response({"nid_verify_status": person.nid_verify_status})
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="nid-check")
+    def nid_check(self, request: Request, pk: str) -> Response:
+        """ "Verify NID" for the applicant of this application (advisory, R3.3)."""
+        app = self.get_object()
+        if app.applicant_person is None:
+            raise NotFound()
+        return Response(
+            person_services.check_nid(
+                actor=_user(request),
+                person=app.applicant_person,
+                application_id=app.pk,
+                request=request,
+            )
+        )
 
     @extend_schema(request=serializers.RegistrationAreaSerializer, responses={200: dict})
     @action(detail=True, methods=["post"], url_path="registration-area")
@@ -532,6 +549,21 @@ class WizardChassisView(_WizardView):
                 "fields_editable": chassis_services.fields_editable(),
             }
         )
+
+
+class WizardNidCheckView(_WizardView):
+    """ "Verify NID" on the counter's person step, before the person exists (R3.3): what was typed
+    is compared with the NID service and nothing is stored."""
+
+    throttle_classes = [NidCheckThrottle]
+    permission_map = {"post": "person.nid_verify"}
+
+    @extend_schema(request=serializers.NidCheckValuesSerializer, responses={200: dict})
+    def post(self, request: Request) -> Response:
+        body = serializers.NidCheckValuesSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data)
+        return Response(person_services.check_values(nid=data.pop("nid"), fields=data))
 
 
 class WizardVehiclesView(_WizardView):

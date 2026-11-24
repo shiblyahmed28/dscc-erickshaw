@@ -22,6 +22,7 @@ from .enums import (
     Education,
     Gender,
     MaritalStatus,
+    NidCheckResult,
     NidVerifyStatus,
     TrainingStatus,
 )
@@ -211,3 +212,24 @@ class DriverCard(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.card_no} #{self.version}"
+
+
+class NidCheck(BaseModel):
+    """One "Verify NID" check against the NID service (R3.3), kept as history. Advisory: it never
+    blocks anything by itself. Only field names of the mismatches are stored, not the values."""
+
+    person = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="nid_checks")
+    # a plain id: person sits below workflow
+    application_id = models.UUIDField(null=True, blank=True, db_index=True)
+    result = models.CharField(max_length=10, choices=NidCheckResult.choices)
+    matched = models.JSONField(default=list)  # field names that matched
+    mismatched = models.JSONField(default=list)  # [{"field": name}]
+    provider = models.CharField(max_length=20, default="mock")
+    checked_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    checked_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "person_nid_check"
+        ordering = ["-checked_at"]

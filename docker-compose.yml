@@ -59,6 +59,10 @@ x-backend-env: &backend-env
   SMS_PROVIDER: ${SMS_PROVIDER}
   NID_VERIFY_MODE: ${NID_VERIFY_MODE}
   NID_MOCK_DELAY_SECONDS: ${NID_MOCK_DELAY_SECONDS:-0.3}
+  # R3.3: the mock NID portal the "Verify NID" check calls (dev/demo only; synthetic data)
+  NID_VERIFY_PROVIDER: ${NID_VERIFY_PROVIDER:-mock}
+  NIDMOCK_URL: ${NIDMOCK_URL:-http://nidmock:8000}
+  NIDMOCK_API_KEY: ${NIDMOCK_API_KEY:-dev-key}
 
 services:
   db:
@@ -68,6 +72,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      NIDMOCK_DB_PASSWORD: ${NIDMOCK_DB_PASSWORD:-nidmock-dev}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -251,6 +256,30 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+
+  # R3.3: mock NID portal (a stand-in for the Election Commission service; dev/demo only, never in
+  # the production stack). Own database `nidmock` on the db server, own admin login. Run
+  # `make nidmock-up` once: it creates the database and user, then starts this service.
+  nidmock:
+    <<: *restart
+    profiles: ["nidmock", "app", "backend"]
+    build: ./nidmock
+    environment:
+      NIDMOCK_DB_HOST: db
+      NIDMOCK_DB_PASSWORD: ${NIDMOCK_DB_PASSWORD:-nidmock-dev}
+      NIDMOCK_API_KEY: ${NIDMOCK_API_KEY:-dev-key}
+      NIDMOCK_CSRF_TRUSTED_ORIGINS: ${PUBLIC_BASE_URL}
+    volumes:
+      - ./nidmock:/app
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [dscc_net]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/verify/')\" 2>&1 | grep -q 405 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
 
   # ---- App services: declared now, started from P0.2 / P0.3 ----
   backend:

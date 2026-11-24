@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [R3.3] — 2026-11-24 — Mock NID portal and "Verify NID"
+### Added
+- `nidmock/`: a separate Django project that stands in for the Election Commission service (dev/demo only, not in the production stack): own database `nidmock`, own admin login, `X-API-Key`, records with Bangla/English names, parents, date of birth, addresses and ACTIVE/BLOCKED status (no photo), Excel/CSV import (all or nothing), 200 synthetic seed records, rate limit. **Synthetic only:** every NID must start with 999 (refused everywhere unless `NIDMOCK_ALLOW_ANY=true`). `POST /nidmock/api/v1/verify/` answers VERIFIED, PARTIAL (with the differing fields), NOT_FOUND or BLOCKED; names are compared without case, punctuation, honorifics (Md., Mst., মোঃ, মোছাঃ, Mohammad variants) and extra spaces, the date of birth exactly, NID digits in Bangla or English.
+- Compose service `nidmock` (profile `nidmock`, also in `app`/`backend`), Nginx `/nidmock/`, `infra/postgres/init/02-nidmock.sh`, `make nidmock-up`, `nidmock-seed`, `nidmock-admin`, `nidmock-test`.
+- Main system: `integrations/nid` `MockNidPortalChecker` (settings `NID_VERIFY_PROVIDER`, `NIDMOCK_URL`, `NIDMOCK_API_KEY`, timeout), `person_nid_check` (history; result and differing field **names** only), permission `person.nid_verify` (catalogue 92), endpoints on persons, applications and the counter wizard, and the **Verify NID** button with its result (NID verified / Partially matched with a table / NID not verified / blocked) on the application review, the counter person step and owner, driver and vehicle-owner profiles. VERIFIED fills the existing "NID checked" mark. Advisory: it never blocks.
+### Changed
+- The `db` service in `docker-compose.yml` gets `NIDMOCK_DB_PASSWORD` (its container is recreated once; the volume is kept); `.env.example` and the README config table list the new variables.
+### Database (migrations: person/0005_r33_nid_check; the mock portal has its own `records/0001_initial` in its own database)
+### Docs
+- `nidmock/README.md`, API.md, DATABASE.md, RBAC.md, SECURITY.md, DECISIONS.md (ADR-R-017), README.
+- **Gaps:** the owner-information-change application (R6.1) is not built, so its button waits for R6.1 (the service function is ready); e2e not written/run (Playwright image offline); no mock portal in the production stack by design; the entered-versus-on-record table shows only right after the check; no real EC adapter (P9.2); Bangla wording needs native review.
+- **Bugs:** none open.
+- **Manual tests (pending, human):** `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed`; add a record at `http://localhost:8080/nidmock/` and check it from an application with exact data, one wrong name and an unknown NID; stop the portal and check the "service unavailable" message.
+
 ## [R3.2] — 2026-11-24 — Chassis selection in applications
 ### Added
 - Vehicle step: search the DSCC chassis list (4+ characters of a chassis or motor number, counter and citizen wizards) and pick an available chassis; the vehicle data is filled **on the server** from the record (numbers never taken from the client). Used, reserved and blocked chassis are listed with a clear reason; chassis whose seats − 1 is not 2 or 4 cannot be picked. "Chassis not found: enter it manually" keeps the old form.

@@ -21,3 +21,23 @@ class NidVerification:
 
 class NidVerifier(Protocol):
     def verify(self, nid: str, dob: str, name: str) -> NidVerification: ...
+
+
+class NidServiceUnavailable(Exception):
+    """The NID service did not answer in time or answered nonsense. Nothing is recorded."""
+
+
+@dataclass(frozen=True)
+class NidCheck:
+    """What the portal said (R3.3). ``result`` is VERIFIED, PARTIAL, NOT_FOUND or BLOCKED;
+    ``mismatched`` is ``[{field, submitted, on_record}]`` (shown once, never stored)."""
+
+    result: str
+    matched: tuple[str, ...] = ()
+    mismatched: tuple[dict[str, str], ...] = ()
+    checked_at: str = ""
+    provider: str = "mock"
+
+
+class NidChecker(Protocol):
+    def check(self, nid: str, fields: dict[str, str]) -> NidCheck: ...

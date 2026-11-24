@@ -7,6 +7,7 @@ import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useLookupNid } from '@/features/person/api/personApi'
 import { PersonForm } from '@/features/person/components/PersonForm'
+import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { SimilarPeople } from '@/features/person/components/SimilarPeople'
 import type { PersonBody } from '@/features/person/types'
 import { nidState } from '@/features/person/lib/nid'
@@ -162,6 +163,19 @@ export function PersonEntry({ value, onChange, saving, requireAddress }: Props) 
                 name_bn: draft.name_bn,
                 date_of_birth: draft.date_of_birth || null,
                 mobile: draft.mobile,
+              }}
+            />
+          ) : null}
+          {nid ? (
+            <NidCheckPanel
+              path="/workflow/wizard/nid-check/"
+              body={{
+                nid,
+                ...(draft?.name_bn ? { name_bn: draft.name_bn } : {}),
+                ...(draft?.name_en ? { name_en: draft.name_en } : {}),
+                ...(draft?.father_name ? { father_name: draft.father_name } : {}),
+                ...(draft?.mother_name ? { mother_name: draft.mother_name } : {}),
+                ...(draft?.date_of_birth ? { date_of_birth: draft.date_of_birth } : {}),
               }}
             />
           ) : null}

@@ -3606,6 +3606,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/person/persons/{id}/nid-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Verify NID": compare with the NID service (advisory; R3.3). */
+        post: operations["person_persons_nid_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/persons/{id}/nid-checks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The last checks of this person, newest first (result and differing field names only). */
+        get: operations["person_persons_nid_checks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/person/persons/{id}/profiles/": {
         parameters: {
             query?: never;
@@ -4167,6 +4201,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["workflow_applications_documents_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/nid-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description "Verify NID" for the applicant of this application (advisory, R3.3). */
+        post: operations["workflow_applications_nid_check_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4782,6 +4833,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/wizard/nid-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description "Verify NID" on the counter's person step, before the person exists (R3.3): what was typed
+         *     is compared with the NID service and nothing is stored.
+         */
+        post: operations["workflow_wizard_nid_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/wizard/vehicles/": {
         parameters: {
             query?: never;
@@ -5023,6 +5094,10 @@ export interface components {
             readonly updated_at: string;
             /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
             readonly chassis_review: {
+                [key: string]: unknown;
+            };
+            /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
+            readonly nid_check: {
                 [key: string]: unknown;
             };
             readonly form_data: {
@@ -5709,6 +5784,10 @@ export interface components {
             readonly chassis_review: {
                 [key: string]: unknown;
             };
+            /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
+            readonly nid_check: {
+                [key: string]: unknown;
+            };
             readonly form_data: {
                 [key: string]: unknown;
             };
@@ -5930,6 +6009,10 @@ export interface components {
             readonly updated_at: string;
             /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
             readonly chassis_review: {
+                [key: string]: unknown;
+            };
+            /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
+            readonly nid_check: {
                 [key: string]: unknown;
             };
             readonly form_data: {
@@ -6572,6 +6655,16 @@ export interface components {
             buet_ref?: string;
             /** Format: date */
             approved_on?: string | null;
+        };
+        /** @description What the counter typed for the person step ("Verify NID" before the person exists). */
+        NidCheckValues: {
+            nid: string;
+            name_bn?: string;
+            name_en?: string;
+            father_name?: string;
+            mother_name?: string;
+            /** Format: date */
+            date_of_birth?: string;
         };
         NidLookup: {
             nid: string;
@@ -15681,6 +15774,54 @@ export interface operations {
             };
         };
     };
+    person_persons_nid_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    person_persons_nid_checks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     person_persons_profiles_create: {
         parameters: {
             query?: never;
@@ -16745,6 +16886,29 @@ export interface operations {
             };
         };
     };
+    workflow_applications_nid_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     workflow_applications_regenerate_rejection_letter_create: {
         parameters: {
             query?: never;
@@ -17730,6 +17894,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_wizard_nid_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NidCheckValues"];
+                "application/x-www-form-urlencoded": components["schemas"]["NidCheckValues"];
+                "multipart/form-data": components["schemas"]["NidCheckValues"];
+            };
+        };
         responses: {
             200: {
                 headers: {

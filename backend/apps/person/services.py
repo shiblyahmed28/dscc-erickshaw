@@ -17,13 +17,27 @@ from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
-from integrations.nid import get_verifier, verify_mode
+from integrations.nid import (
+    NidServiceUnavailable,
+    check_provider,
+    get_checker,
+    get_verifier,
+    verify_mode,
+)
 
 from . import addresses
-from .enums import CardStatus, DocumentStatus, DocumentType, NidVerifyStatus, TrainingStatus
+from .enums import (
+    CardStatus,
+    DocumentStatus,
+    DocumentType,
+    NidCheckResult,
+    NidVerifyStatus,
+    TrainingStatus,
+)
 from .models import (
     DriverCard,
     DriverProfile,
+    NidCheck,
     OwnerProfile,
     Person,
     PersonDocument,
@@ -463,6 +477,91 @@ def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
             request=request,
         )
     return locked
+
+
+def _run_check(nid: str, fields: dict[str, str]) -> Any:
+    """Ask the NID service; a service that is off or does not answer is a clear refusal."""
+    if check_provider() == "off":
+        raise BusinessRuleError.from_code("NID_CHECK_DISABLED")
+    try:
+        return get_checker().check(nid, fields)
+    except NidServiceUnavailable:  # the reason stays out of the message (it could carry details)
+        raise BusinessRuleError.from_code("NID_SERVICE_UNAVAILABLE") from None
+
+
+def check_values(*, nid: str, fields: dict[str, str]) -> dict[str, Any]:
+    """The counter wizard checks what was typed before anyone exists: nothing is stored."""
+    if not str(nid or "").strip():
+        raise BusinessRuleError.from_code("NID_CHECK_NEEDS_NID")
+    clean = pii.validate_nid(nid)
+    return _check_payload(_run_check(clean, fields))
+
+
+def _check_payload(result: Any) -> dict[str, Any]:
+    return {
+        "result": result.result,
+        "matched": list(result.matched),
+        "mismatched": list(result.mismatched),
+        "checked_at": result.checked_at,
+        "provider": result.provider,
+    }
+
+
+def check_nid(
+    *, actor: Any, person: Person, application_id: Any = None, request: Any = None
+) -> dict[str, Any]:
+    """ "Verify NID" (R3.3): compare the person's NID, names and date of birth with the NID service.
+    Advisory: the check is recorded with the field names that differ (never their values), and a
+    VERIFIED result fills the "NID checked" mark (``API_VERIFIED``) unless a person already holds a
+    manual one. The values of a mismatch are returned once, for the officer's table."""
+    if not person.has_nid:
+        raise BusinessRuleError.from_code("NID_NOT_SET")
+    nid = pii.decrypt(bytes(person.nid_encrypted or b""))
+    fields = {
+        "name_bn": person.name_bn,
+        "name_en": person.name_en,
+        "father_name": person.father_name,
+        "mother_name": person.mother_name,
+        "date_of_birth": person.date_of_birth.isoformat(),
+    }
+    result = _run_check(nid, fields)  # outside the transaction: a slow call holds no lock
+    with transaction.atomic():
+        locked = Person.objects.select_for_update().get(pk=person.pk)
+        row = NidCheck(
+            person=locked,
+            application_id=application_id,
+            result=NidCheckResult(result.result),
+            matched=list(result.matched),
+            mismatched=[{"field": m.get("field", "")} for m in result.mismatched],
+            provider=result.provider,
+            checked_by=actor if getattr(actor, "pk", None) else None,
+            checked_at=timezone.now(),
+        )
+        row.stamp(actor)
+        row.save()
+        if (
+            result.result == NidCheckResult.VERIFIED
+            and locked.nid_verify_status == NidVerifyStatus.UNVERIFIED
+        ):
+            locked.nid_verify_status = NidVerifyStatus.API_VERIFIED
+            locked.nid_verified_by = actor
+            locked.nid_verified_at = timezone.now()
+            locked.stamp(actor)
+            locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="person.nid_check",
+            entity_id=row.pk,
+            after={
+                "person_id": str(locked.pk),
+                "application_id": str(application_id) if application_id else None,
+                "result": row.result,
+                "mismatched_fields": [m["field"] for m in row.mismatched],
+            },
+            request=request,
+        )
+    return {**_check_payload(result), "id": str(row.pk), "person_id": str(person.pk)}
 
 
 def reveal_nid(*, actor: Any, person: Person, reason: str = "", request: Any = None) -> str:

@@ -167,6 +167,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `MAILPIT_SMTP_HOST`, `MAILPIT_SMTP_PORT`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
 | `SMS_` | `SMS_PROVIDER=mock` (optional notification channel; not used for login) |
 | `NID_VERIFY_MODE` | `off` \| `manual` (default: needs a verified NID copy) \| `api` (mock service until P9.2); `NID_MOCK_DELAY_SECONDS` (default 0.3) |
+| `NID_VERIFY_PROVIDER`, `NIDMOCK_URL`, `NIDMOCK_API_KEY`, `NIDMOCK_DB_PASSWORD` | R3.3 "Verify NID": `mock` (default) calls the mock NID portal in `nidmock/` (synthetic data only, dev/demo, `make nidmock-up`), `off` switches the check off. The API key and DB password have development defaults; change them for anything shared |
 
 Never commit `.env`. Secrets in production come from the server's secret store.
 

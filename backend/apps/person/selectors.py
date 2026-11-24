@@ -9,7 +9,7 @@ from django.db.models import Q, QuerySet
 
 from apps.core import pii
 
-from .models import Person
+from .models import NidCheck, Person
 
 
 def person_queryset() -> QuerySet[Person]:
@@ -114,3 +114,7 @@ def intercc_count(person: Person) -> int:
 
 def get_by_nid_hash(digest: str) -> Person | None:
     return Person.objects.filter(nid_hash=digest).first()
+
+
+def recent_nid_checks(person: Person, limit: int = 5) -> list[NidCheck]:
+    return list(NidCheck.objects.filter(person=person).select_related("checked_by")[:limit])

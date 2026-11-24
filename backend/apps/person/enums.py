@@ -37,6 +37,13 @@ class NidVerifyStatus(models.TextChoices):
     FAILED = "FAILED", _("Verification failed")
 
 
+class NidCheckResult(models.TextChoices):
+    VERIFIED = "VERIFIED", _("NID verified")
+    PARTIAL = "PARTIAL", _("Partially matched")
+    NOT_FOUND = "NOT_FOUND", _("NID not verified")
+    BLOCKED = "BLOCKED", _("NID blocked at the source")
+
+
 class BloodGroup(models.TextChoices):
     A_POS = "A+", "A+"
     A_NEG = "A-", "A-"

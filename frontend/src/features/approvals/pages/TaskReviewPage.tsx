@@ -17,6 +17,7 @@ import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
 import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
+import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { DecisionPanel } from '../components/DecisionPanel'
 import { DocumentList } from '@/features/applications/components/DocumentList'
 import { SlaChip } from '../components/SlaChip'
@@ -113,6 +114,12 @@ function ApplicantChecks({ app, task }: { app: ApplicationDetail; task: Approval
           </Button>
         ) : null}
       </div>
+      {app.applicant_person_id ? (
+        <NidCheckPanel
+          path={`/workflow/applications/${app.id}/nid-check/`}
+          last={app.nid_check ?? null}
+        />
+      ) : null}
     </Section>
   )
 }

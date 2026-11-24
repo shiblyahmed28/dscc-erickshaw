@@ -73,6 +73,8 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         "similar": (*READ, "person.create"),
         "reveal_nid": "person.view_full_nid",
         "verify_nid": "person.verify_nid",
+        "nid_check": "person.nid_verify",
+        "nid_checks": READ,
         "profiles": "person.edit",
         "documents": READ,
         "add_document": ("person.edit", "person.create"),
@@ -170,6 +172,21 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
             actor=_user(request), person=self.get_object(), request=request
         )
         return Response(_person_data(request, person))
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="nid-check")
+    def nid_check(self, request: Request, pk: str) -> Response:
+        """ "Verify NID": compare with the NID service (advisory; R3.3)."""
+        return Response(
+            services.check_nid(actor=_user(request), person=self.get_object(), request=request)
+        )
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="nid-checks", pagination_class=None)
+    def nid_checks(self, request: Request, pk: str) -> Response:
+        """The last checks of this person, newest first (result and differing field names only)."""
+        rows = selectors.recent_nid_checks(self.get_object())
+        return Response(serializers.NidCheckSerializer(rows, many=True).data)
 
     @extend_schema(
         request=serializers.ProfilesSerializer, responses=serializers.PersonDetailSerializer

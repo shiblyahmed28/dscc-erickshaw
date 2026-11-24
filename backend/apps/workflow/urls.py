@@ -17,6 +17,7 @@ urlpatterns = [
     path("wizard/garages/", views.WizardGaragesView.as_view(), name="wizard-garages"),
     path("wizard/models/", views.WizardModelsView.as_view(), name="wizard-models"),
     path("wizard/wards/", views.WizardWardsView.as_view(), name="wizard-wards"),
+    path("wizard/nid-check/", views.WizardNidCheckView.as_view(), name="wizard-nid-check"),
     path("wizard/chassis/", views.WizardChassisView.as_view(), name="wizard-chassis"),
     path("wizard/vehicles/", views.WizardVehiclesView.as_view(), name="wizard-vehicles"),
     path("", include(router.urls)),

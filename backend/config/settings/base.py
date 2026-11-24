@@ -232,6 +232,12 @@ PII_HASH_PEPPER = env.str("PII_HASH_PEPPER", default="")
 # off | manual | api (api uses the mock adapter until the real EC integration, P9.2)
 NID_VERIFY_MODE = env.str("NID_VERIFY_MODE", default="manual")
 NID_MOCK_DELAY_SECONDS = env.float("NID_MOCK_DELAY_SECONDS", default=0.3)
+# R3.3: the "Verify NID" check. ``mock`` calls the separate mock NID portal (nidmock/, synthetic
+# data only); ``off`` switches the check off. A real Election Commission adapter comes with P9.2.
+NID_VERIFY_PROVIDER = env.str("NID_VERIFY_PROVIDER", default="mock")
+NIDMOCK_URL = env.str("NIDMOCK_URL", default="http://nidmock:8000")
+NIDMOCK_API_KEY = env.str("NIDMOCK_API_KEY", default="")  # a secret in any shared setup
+NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
 
 # --- Registration QR and plate (P3.4) ---
 # QR_SIGNING_PRIVATE_KEY: base64 of the 32-byte Ed25519 seed (infra/scripts/gen-secrets.sh). Keep it

@@ -28,3 +28,7 @@ PII_HASH_PEPPER = "test-pepper-not-secret"
 QR_SIGNING_PRIVATE_KEY = "dGVzdC1xci1zZWVkLTMyLWJ5dGVzLXRlc3QtcXItc2U="  # gitleaks:allow
 NID_VERIFY_MODE = "manual"
 NID_MOCK_DELAY_SECONDS = 0
+NID_VERIFY_PROVIDER = "mock"
+NIDMOCK_URL = "http://nidmock.test"
+NIDMOCK_API_KEY = "test-key"
+NIDMOCK_TIMEOUT_SECONDS = 1

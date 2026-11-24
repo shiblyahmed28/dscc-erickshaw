@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R3.3 — Mock NID portal (next); run `/phase-done R2` first if not done yet. R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R4.1 — VAT & tax engine (next); run `/phase-done R2` first if not done yet. R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -239,8 +239,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - Decision: seats include the driver (passengers = seats − 1), ADR-R-016.
 - Prompt: `docs/prompts/R3.2-chassis-selection-in-applications.md` · depends on R3.1
 
-### [ ] R3.3 Mock NID portal
-- [ ] Separate `nidmock/` service (own DB, admin login, API key), record admin + Excel import, verify API; `person_nid_check`, Verify NID button and results
+### [x] R3.3 Mock NID portal
+- [x] `nidmock/` service (own DB `nidmock`, admin login, API key, Excel/CSV import, 200 synthetic records, verify API), Compose service + Nginx `/nidmock/` + `make nidmock-up/-seed/-test/-admin`
+- [x] Main system: `MockNidPortalChecker`, `person_nid_check`, permission `person.nid_verify`, endpoints (person, application, counter wizard), "Verify NID" button and result on the application review, the counter person step and person profiles
+- **Gaps:** the owner-information-change application (R6.1) does not exist yet, so its button waits for R6.1 (`person.services.check_nid` is ready); e2e not written/run (Playwright image offline); the production stack has no mock portal on purpose; the details table (entered vs on record) is shown only right after the check, later views list the field names; no real EC adapter (P9.2); Bangla wording needs native review.
+- **Bugs:** none open (a test literal with a wrong digit count was my own mistake).
+- **Manual tests (pending, human):** `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed`; log in at `http://localhost:8080/nidmock/`, add a record (NID starting 999); in the officer portal create a person with that NID and press "Verify NID" with the exact data, with one wrong name, and with an unknown NID; stop the portal (`docker compose stop nidmock`) and check the "service unavailable" message.
 - Prompt: `docs/prompts/R3.3-mock-nid-portal.md` · depends on R3.2
 
 ### [ ] R4.1 VAT & Tax engine

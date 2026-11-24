@@ -122,6 +122,12 @@ export interface ChassisReview {
 
 export interface ApplicationDetail extends ApplicationRow {
   chassis_review?: ChassisReview | null
+  nid_check?: {
+    result: 'VERIFIED' | 'PARTIAL' | 'NOT_FOUND' | 'BLOCKED'
+    mismatched: { field: string }[]
+    checked_at: string
+    checked_by_name?: string
+  } | null
   form_data: FormData
   documents: ApplicationDocument[]
   vehicle_id: string | null

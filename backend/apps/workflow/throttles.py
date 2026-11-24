@@ -14,3 +14,10 @@ class ChassisLookupThrottle(_RateInSeconds):
         if not getattr(request.user, "is_authenticated", False):
             return None
         return self.cache_format % {"scope": self.scope, "ident": str(request.user.pk)}
+
+
+class NidCheckThrottle(ChassisLookupThrottle):
+    """The "Verify NID" button calls an outside service: 30 a minute per user."""
+
+    scope = "nid_check"
+    rate = "30/60"

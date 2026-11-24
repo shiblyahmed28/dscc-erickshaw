@@ -21,7 +21,7 @@ BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; t
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
-	migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types \
+	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
 help: ## List targets
@@ -148,6 +148,16 @@ ci: ## The single local gate: stack healthy, hygiene, lint, migrations, tests wi
 	@$(MAKE) --no-print-directory build-fe
 	@echo "make ci: all gates passed"
 
+nidmock-up: ## Mock NID portal (dev/demo): create its database, start it, reload nginx. Safe to repeat
+	$(DC) exec -T db sh /docker-entrypoint-initdb.d/02-nidmock.sh
+	$(DC) --profile nidmock up -d --build nidmock
+	-$(DC) exec -T nginx nginx -s reload
+nidmock-seed: ## Load 200 synthetic NID records (all start with 999) into the mock portal
+	$(DC) --profile nidmock exec -T nidmock python manage.py seed_records
+nidmock-test: ## Tests of the mock NID portal
+	$(DC) --profile nidmock exec -T nidmock python manage.py test records -v 1
+nidmock-admin: ## Create the mock portal's own admin login (asks for a password)
+	$(DC) --profile nidmock exec nidmock python manage.py createsuperuser
 seed: ## Load masters (rules, calendar; safe to run again)
 	$(BEX) python manage.py seed_all
 simulate-days: ## Dev only: run the nightly compliance jobs for the next DAYS days (writes to the DB!)

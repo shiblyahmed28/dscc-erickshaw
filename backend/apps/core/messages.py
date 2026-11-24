@@ -350,6 +350,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই কোডে আরেকটি প্রস্তুতকারক আছে।",
         "Another manufacturer already uses this code.",
     ),
+    "NID_SERVICE_UNAVAILABLE": (
+        "এনআইডি সেবা এখন পাওয়া যাচ্ছে না; আবার চেষ্টা করুন।",
+        "The NID service is not available right now. Try again.",
+    ),
+    "NID_CHECK_DISABLED": (
+        "এনআইডি যাচাই বন্ধ আছে।",
+        "The NID check is switched off.",
+    ),
+    "NID_CHECK_NEEDS_NID": (
+        "যাচাইয়ের জন্য এনআইডি লিখুন।",
+        "Enter the NID to check it.",
+    ),
     "CHASSIS_NOT_AVAILABLE": (
         "এই চেসিসটি এখন পাওয়া যাচ্ছে না; অন্য আবেদনে সংরক্ষিত, ব্যবহৃত বা ব্লক করা।",
         "This chassis is not available: it is reserved by another application, used or blocked.",

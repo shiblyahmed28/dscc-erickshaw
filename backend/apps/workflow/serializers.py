@@ -10,6 +10,8 @@ from rest_framework import serializers as s
 
 from apps.core import pii
 from apps.core.permissions import user_has_permission
+from apps.person.models import NidCheck
+from apps.person.serializers import NidCheckSerializer
 
 from . import chassis_review, letters
 from .enums import ApplicationType
@@ -144,11 +146,13 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     assisted_by_name = s.SerializerMethodField()
     can_edit = s.SerializerMethodField()
     chassis_review = s.SerializerMethodField()
+    nid_check = s.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = [
             *ApplicationListSerializer.Meta.fields,
             "chassis_review",
+            "nid_check",
             "form_data",
             "documents",
             "vehicle_id",
@@ -169,6 +173,23 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         if user is None or getattr(user, "user_type", "") == "CITIZEN":
             return None
         return chassis_review.build(obj)
+
+    @extend_schema_field(dict)
+    def get_nid_check(self, obj: Application) -> dict[str, Any] | None:
+        """Staff only: the latest "Verify NID" check of the applicant for this application."""
+        user = self._user()
+        if (
+            user is None
+            or getattr(user, "user_type", "") == "CITIZEN"
+            or not obj.applicant_person_id
+        ):
+            return None
+        row = (
+            NidCheck.objects.filter(person_id=obj.applicant_person_id, application_id=obj.pk)
+            .select_related("checked_by")
+            .first()
+        )
+        return dict(NidCheckSerializer(row).data) if row else None
 
     def get_appeal_deadline(self, obj: Application) -> date | None:
         """Last day to appeal a rejection (None when the application was not rejected)."""
@@ -226,3 +247,20 @@ class DraftSerializer(ApplicationDetailSerializer):
     def get_valid(self, obj: Application) -> bool:
         saved = (obj.form_data or {}).get("valid") or {}
         return all(self._results(obj)[n].valid and n in saved for n in STEPS)
+
+
+class NidCheckValuesSerializer(s.Serializer[None]):
+    """What the counter typed for the person step ("Verify NID" before the person exists)."""
+
+    nid = s.CharField(max_length=40)
+    name_bn = s.CharField(max_length=150, required=False, allow_blank=True)
+    name_en = s.CharField(max_length=150, required=False, allow_blank=True)
+    father_name = s.CharField(max_length=150, required=False, allow_blank=True)
+    mother_name = s.CharField(max_length=150, required=False, allow_blank=True)
+    date_of_birth = s.DateField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        dob = attrs.get("date_of_birth")
+        if dob is not None:
+            attrs["date_of_birth"] = dob.isoformat()
+        return attrs

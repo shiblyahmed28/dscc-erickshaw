@@ -205,5 +205,28 @@
   "similar": {
     "title": "These people may be the same person",
     "note": "Check before saving: a person without a NID cannot be matched automatically."
+  },
+  "nidCheck": {
+    "title": "NID check",
+    "button": "Verify NID",
+    "checking": "Checking…",
+    "differences": "Fields that differ",
+    "field": "Field",
+    "submitted": "Entered",
+    "onRecord": "On the NID record",
+    "advisory": "Advisory: the result never blocks an application by itself.",
+    "result": {
+      "VERIFIED": "NID verified",
+      "PARTIAL": "Partially matched",
+      "NOT_FOUND": "NID not verified",
+      "BLOCKED": "NID blocked at the source"
+    },
+    "fields": {
+      "name_bn": "Name (Bangla)",
+      "name_en": "Name (English)",
+      "father_name": "Father's name",
+      "mother_name": "Mother's name",
+      "date_of_birth": "Date of birth"
+    }
   }
 }
