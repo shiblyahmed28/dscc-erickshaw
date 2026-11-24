@@ -69,3 +69,18 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 ## DRAFT items waiting for DSCC (R5.3)
 
 - **Registration card rules (`CARD_RULES_BN`)**: the Bangla text on the back of the card is a first draft written from S.R.O. 384-Law/2026 (rule numbers cited in brackets). It is **not confirmed by DSCC**. Edit it in Settings → Registration card; the page shows a "draft" notice until DSCC saves its own text. The old pedal-rickshaw card's time limits (30 days for a sale, 7 days for an address change) are not in the e-rickshaw Gazette and were left out.
+
+
+## Payments as they work today (P4.2, snapshot 2026-11-24) — to be revised by Phase R07
+
+DSCC is about to change the payment rules in a new phase, **R07**. This section records what the system does **now**, so the change can be compared against it.
+
+- **How an invoice is paid:** online through bKash, Nagad, Rocket or SSLCommerz (cards and other wallets), by cash at the counter, or by a bank deposit slip. The full invoice balance is paid in one go; there are no part-payments online.
+- **When it counts as paid:** only after the payment provider itself confirms the payment (status, amount, currency and our reference). A browser return or a notification alone never marks an invoice paid.
+- **Bank deposits:** the payer or an operator enters the slip; a **different** person (a tax officer) verifies it before the invoice is paid.
+- **Receipts:** every successful payment gets a receipt `RCP-YYYY-NNNNNN` (Bangla and English PDF, QR that opens a masked verify page). The e-mail carries a link to download it, not the PDF itself.
+- **Reversal:** an authorised user can reverse a payment with a reason; the invoice becomes unpaid again and its Mushak-6.3 is cancelled. Reversal does not return money through the provider (refunds are P4.3).
+- **Print fees:** the plate and card fees are on the registration and renewal invoices; a reprint needs a new paid print-fee invoice.
+- **Test mode:** the built-in test payment page is used while `PAYMENT_MODE=mock`. Production refuses test mode unless a demo install says so explicitly.
+- **Not yet available:** real merchant accounts (no real channel is connected: DSCC must supply accounts and the providers' documentation), reconciliation with provider statements, refunds, counter day closing (P4.3). The Rocket route is undecided.
+- **Open for R07:** any change to who may pay, how much, in what instalments, which channels are offered, deadlines and refunds. Nothing in this list is fixed by law in the Gazette; the amounts come from the fee table.

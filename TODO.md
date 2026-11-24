@@ -2,6 +2,8 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
+**Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
+
 **Current sub-phase:** P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
@@ -734,3 +736,10 @@ Test totals at the last green `make ci`: see STATUS.md (P2.4: backend 700+, fron
 | 2026-11-22 | P5.3 | 1 Plan | Plan approved: `leaflet.markercluster` + `leaflet.heat` only (small hooks, no wrappers); server-side bbox/zoom simplification and caching; new `/reports/map/{heat,scans,locate}/`, `/geo/garages/{id}/vehicles/`, `label_point` in the map summary; badges equal dashboard numbers; dashboard map card gets click-to-filter; e2e is part of E12; benchmark small (2,000 vehicles / 300 garages / 20,000 scans) in a scratch DB after a disk check; next: Message 2 Build on "go" |
 | 2026-11-22 | P5.3 | 3-4 Verify, docs | Full backend + vitest green, e2e map spec; screenshots fixed popup width and badge overflow; benchmark skipped by the human; docs, `make ci`, commits |
 | 2026-11-22 | P5.3 | 2 Build | Backend: bbox/zoom/simplify/cache on layer GeoJSON, `reports/map.py` (heat, scans, locate), garage vehicles, `label_point`, `windows` and ward `observed` in map summary, `map_benchmark` command (not yet run), 12 backend tests. Frontend: `features/map` (page, 8 layers, control, legend, search, garage drawer), `map` locale, route/menu, dashboard card click-to-filter, vitest (32 pass), e2e `map.spec.ts` passes. Next: Message 3 Verify |
+
+
+## Planned: R07 — payment rules revision (human-initiated, not yet defined)
+
+- [ ] Prompt and scope to be written by the human; it changes the payment rules described in `ABOUT.md` ("Payments as they work today"). Start from tag `snapshot-2026-11-24-pre-R07` (commit `a4919ea`).
+- **Likely touch points:** `apps/finance/payments.py` (gate and flows), `finance_payment` constraints, fee table / invoice rules, citizen Pay page, `docs/integrations/PAYMENTS.md`, ADR-024.
+- **Gaps carried in:** no real merchant adapter; receipt e-mail has no PDF attachment; reversal does not call the provider; e2e E11 not run; `make ci` stops at the missing `pre-commit`.

@@ -8,7 +8,7 @@
 | --- | --- |
 | Current phase | Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 next) |
 | Last completed sub-phase | P4.2 — Payment channels (2026-11-24); phases R2, R3, R4, R5 closed |
-| In progress | — |
+| In progress | — (snapshot taken: tag `snapshot-2026-11-24-pre-R07`; the human is about to define Phase R07, a revision of the payment rules) |
 | **Next sub-phase** | P4.3 — Finance operations (`docs/prompts/P4.3-finance-operations.md`; reconciliation, refunds, counter day closing, collections; reuses `finance_payment` and the late-success / mismatch alerts). **Order changed by the human (2026-11-24) so the plate and card PDFs can be demonstrated first:** R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4. R5.x gating uses the existing invoice paid status (mock pay works); P4.2/P4.3 must keep the paid hook path (`invoices._settle`). |
 | Progress | 28 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
@@ -150,6 +150,7 @@ _(nothing in progress)_
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-24 | Snapshot | Committed and tagged `snapshot-2026-11-24-pre-R07` before the human's Phase R07 (payment rules); ABOUT.md, TODO.md, CHANGELOG.md updated. |
 | 2026-11-24 | P4.2 | Payments built (models, gateways, mock checkout, services, receipts, API, UI, tests); reviewer found 3 high issues, all fixed; production now refuses the mock gateway. |
 | 2026-11-24 | Phase R5 | Closed and tagged `phase-R5`. |
 | 2026-11-24 | R5.3 | Card built (settings, rules sanitiser + Gazette draft, gate refactor, template A6/CR80, UI, tests); added dev sample signatures for the seeded admins. |
