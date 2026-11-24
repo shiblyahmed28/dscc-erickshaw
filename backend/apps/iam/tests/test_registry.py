@@ -74,17 +74,10 @@ def test_super_admin_has_everything_and_auditor_is_read_only():
     assert codes_of_kind(PermissionKind.PAGE) <= by_code["auditor"].permissions
 
 
-def test_admin_has_no_finance_or_approval_actions():
+def test_admin_holds_every_permission_like_the_super_admin():
+    """Human decision (2026-11-24): admin does all work, finance and approvals included."""
     admin = next(r for r in DEFAULT_ROLES if r.code == "admin")
-    forbidden = {
-        "payment.record_counter",
-        "payment.reverse",
-        "invoice.create",
-        "finance.refund_decide",
-        "registration.approve_final",
-        "approval.act",
-    }
-    assert not (admin.permissions & forbidden)
+    assert admin.permissions == frozenset(PERMISSION_CODES)
 
 
 def test_documented_default_grants():

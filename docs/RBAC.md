@@ -117,6 +117,7 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 - Reset password: temporary password + `UPDATE_PASSWORD` required action; audit.
 - Disable instead of delete. Disabling in Django disables in Keycloak and revokes sessions.
 - An admin cannot remove their own `admin` role or disable themselves.
+- **`admin` and `super_admin` hold every permission (decision of 2026-11-24, ADR-R-020).** `seed_roles` re-adds any permission either lost, and new permissions go to both after each release. The only difference left is rank (80 vs 90) in the appeals and escalation rank rules. The approval engine still needs the step's role code to act on a task, so the seeded administrators also hold the chain roles (`seed_admins`).
 - Role changes take effect within 60 s (permission cache) and are audited.
 
 ## Notifications (P3.6)

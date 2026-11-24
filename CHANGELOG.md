@@ -13,6 +13,12 @@ Entry template:
 ### Known gaps
 ```
 
+## [R4.2+] — 2026-11-24 — Admin gets every permission; seeded administrators
+
+**Built:** role `admin` holds all 95 permissions and `seed_roles` keeps `admin` and `super_admin` complete; command `seed_admins` and compose service `seed-admins` (dev and prod) create `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) as `admin` + approval-chain roles, all zones, setup email from Keycloak; `make seed-admins`; Add-chassis dialog marks required fields (`1e56df3`); two settings tests made independent of `.env`. Docs: DEPLOY.md §4/§6/§11.7, README, RBAC.md, ADR-R-020.
+**Tests:** `test_seed_admins.py` (3), admin/super_admin completeness, replaced "admin has no finance or approval actions".
+**Gaps:** the approval engine still needs the step's role code (so the chain roles are granted to the seeded admins); segregation of duties for admin is gone by decision. **Manual tests:** run `docker compose up -d`, check `docker compose logs seed-admins`, open the setup mail in Mailpit, sign in at `/officer/`.
+
 ## [R4.2] — 2026-11-24 — Mushak-6.3 and VAT reports
 
 **Built:** `finance_mushak63` (migration `0008_r42_mushak63`); `finance/mushak.py` issues the document from a paid hook inside the paid transaction, gap-free serial per fiscal year (`MUSHAK63-<fy>`), cancel with reason, PDF (Bangla, BIN-pending watermark, signatory block, amount in words) made after commit and regenerable, register queryset scoped by zone, VAT summary, CSV/Excel export (formula-guarded); BIN and supplier settings (`finance.tax_manage`); permissions `finance.mushak_view`, `finance.mushak_cancel`; endpoints `/finance/mushak/…`, `/finance/vat-summary/`, `/finance/mushak-settings/`, `/citizen/invoices/{id}/mushak/`; `test_pay_invoice --last` dev command; officer page `/mushak` (register + VAT summary), BIN card in Settings → VAT and Tax, citizen download button; bn/en strings.

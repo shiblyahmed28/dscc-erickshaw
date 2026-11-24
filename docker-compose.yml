@@ -307,6 +307,27 @@ services:
       retries: 10
       start_period: 30s
 
+  # One-shot: applies migrations, loads the masters and makes sure the seeded administrators exist
+  # (role admin, every permission; SEED_ADMIN_EMAILS or the default list). Safe to run every time.
+  seed-admins:
+    <<: *restart
+    restart: "no"
+    profiles: ["app", "backend"]
+    image: dscc/backend:dev
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && python manage.py seed_all && python manage.py seed_admins
+    depends_on:
+      db: {condition: service_healthy}
+      keycloak-config: {condition: service_completed_successfully}
+    environment:
+      <<: *backend-env
+      SEED_ADMIN_EMAILS: ${SEED_ADMIN_EMAILS-shiblyahmed28@gmail.com,sis.sumon@gmail.com}
+    volumes:
+      - ./backend:/app
+    networks: [dscc_net]
+
   worker:
     <<: *restart
     profiles: ["app", "backend"]

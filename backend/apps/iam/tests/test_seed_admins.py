@@ -1,0 +1,69 @@
+"""The seeded administrators: created once, role admin with every permission, safe to repeat."""
+
+import pytest
+from django.core.management import call_command
+
+from apps.iam import keycloak_admin
+from apps.iam.keycloak_admin import KeycloakAdminError
+from apps.iam.models import Permission, Role, User, UserRole
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def kc(monkeypatch):
+    calls = {"created": [], "emails": []}
+    ids = iter(range(1, 100))
+    monkeypatch.setattr(keycloak_admin, "find_user_by_email", lambda e: None)
+    monkeypatch.setattr(
+        keycloak_admin,
+        "create_user",
+        lambda **kw: calls["created"].append(kw["email"]) or f"kc-{next(ids)}",
+    )
+    monkeypatch.setattr(
+        keycloak_admin, "execute_actions_email", lambda *a, **k: calls["emails"].append(a[0])
+    )
+    return calls
+
+
+def test_the_default_list_is_created_with_the_admin_role_and_every_permission(kc, monkeypatch):
+    monkeypatch.delenv("SEED_ADMIN_EMAILS", raising=False)
+    call_command("seed_admins")
+    for email in ("shiblyahmed28@gmail.com", "sis.sumon@gmail.com"):
+        user = User.objects.get(email=email)
+        assert user.user_type == "STAFF" and user.keycloak_sub.startswith("kc-")
+        held = set(UserRole.objects.filter(user=user).values_list("role__code", flat=True))
+        assert {"admin", "approver", "reviewer", "inspector", "traffic_countersigner"} <= held
+        assert set(UserRole.objects.filter(user=user).values_list("scope_type", flat=True)) == {
+            "ALL"
+        }
+    assert (
+        Role.objects.get(code="admin").permissions.count()
+        == Permission.objects.filter(is_active=True).count()
+    )
+    assert sorted(kc["created"]) == ["shiblyahmed28@gmail.com", "sis.sumon@gmail.com"]
+
+
+def test_running_again_changes_nothing_and_an_existing_user_gains_the_role(kc, monkeypatch):
+    monkeypatch.setenv("SEED_ADMIN_EMAILS", "Someone@Example.com")
+    User.objects.create_user("someone@example.com", None, user_type="STAFF")
+    call_command("seed_admins")
+    call_command("seed_admins")
+    assert (
+        UserRole.objects.filter(user__email="someone@example.com", role__code="admin").count() == 1
+    )
+    assert User.objects.filter(email="someone@example.com").count() == 1
+
+
+def test_an_empty_list_creates_nobody_and_keycloak_down_is_not_fatal(kc, monkeypatch):
+    monkeypatch.setenv("SEED_ADMIN_EMAILS", "")
+    call_command("seed_admins")
+    assert not User.objects.filter(email__icontains="gmail").exists()
+
+    def down(email):
+        raise KeycloakAdminError("down")
+
+    monkeypatch.setattr(keycloak_admin, "find_user_by_email", down)
+    monkeypatch.setenv("SEED_ADMIN_EMAILS", "late@example.com")
+    call_command("seed_admins")  # the Django side is still made; run again when Keycloak is up
+    assert UserRole.objects.filter(user__email="late@example.com", role__code="admin").exists()

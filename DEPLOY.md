@@ -114,6 +114,7 @@ DJANGO_SECURE_COOKIES=true
 | Variable | What to put |
 | --- | --- |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator and a temporary password of 12+ characters |
+| `SEED_ADMIN_EMAILS` | Optional. Comma-separated emails that are created as administrators on every `docker compose up` (role `admin`, every permission, all zones, plus the approval-chain roles). Leave it unset to get `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`; set it empty (`SEED_ADMIN_EMAILS=`) for none. No password is needed here (see §6) |
 | `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_KEY`, `DJANGO_SECRET_KEY` | From `gen-secrets.sh` |
 | `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `QR_SIGNING_PRIVATE_KEY` | From `gen-secrets.sh`. **Back them up now** (§7): losing the first two makes stored NIDs unreadable (since R2.2 `QR_SIGNING_PRIVATE_KEY` no longer affects printed QR codes: they hold only a random token) |
 | `EMAIL_MODE=gmail`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | The sending Gmail/Workspace account and its **app password** (login codes for citizens are emailed). `mailpit` is refused in production |
@@ -170,11 +171,13 @@ Then sign in:
 
 After the first sign-in you can clear `BOOTSTRAP_ADMIN_PASSWORD` from `.env.prod`.
 
+**The seeded administrators (every start).** The one-time service `seed-admins` runs after `seed` and `keycloak-config` on every `docker compose up` and creates the people in `SEED_ADMIN_EMAILS` (default: `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`) in Keycloak and in the application, with the role **`admin`** (it holds **every** permission and, like `super_admin`, gets new permissions automatically after each release), scope **ALL zones**, and also the approval-chain and field roles (`reviewer`, `inspector`, `traffic_countersigner`, `approver`, `officer`, `operator`, `tax_officer`, `enforcement_officer`) so they can act on every step. Nothing is overwritten when it runs again. They have **no password in any file**: Keycloak emails each of them a link (valid 72 hours) to choose a password and enrol TOTP; if the mail was missed use *Forgot password* on the sign-in page, or on the VM run `docker compose run --rm seed-admins` again. Check it with `docker compose logs seed-admins` (lines `created`/`exists`/`emailed`). Needs the Gmail settings above, otherwise the mail is not sent and the log shows a `warning`.
+
 ### Give an admin full access and let them act on approvals
 
 The first admin is created as `super_admin`. That role sees and manages everything (users, roles, masters, the **All** tab of Approvals) but is **not** an approver: a task is actionable only by a user who holds the role of its step (`reviewer` → `inspector` → `traffic_countersigner` → `approver`, in the default chain) and covers the zone. Without those roles the Approvals inbox shows nothing under **Mine** / **Unclaimed**, and requests only appear under **All**.
 
-Give each admin the approval-chain roles (scope ALL = every zone). Run on the VM, once per admin, in `/opt/dscc`:
+**The seeded administrators above already hold all of these roles**, so this script is only for *other* people. Give each of them the approval-chain roles (scope ALL = every zone). Run on the VM, once per person, in `/opt/dscc`:
 ```bash
 export COMPOSE_FILE=docker-compose.prod.yml COMPOSE_ENV_FILES=.env.prod
 docker compose exec -T backend python manage.py shell <<'PY'
@@ -360,6 +363,8 @@ DJANGO_SECURE_COOKIES=true
 `PUBLIC_BASE_URL` must now include **`:9443`** and match the address typed in the browser exactly (Keycloak's redirect addresses, the file links and the certificate are built from it). Back up the new `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER` and `QR_SIGNING_PRIVATE_KEY` as in §7.
 
 ### 11.7 Deploy
+
+(The `seed-admins` step of §6 runs here too, so `SEED_ADMIN_EMAILS` applies to the second copy as well; the emailed link uses this copy's `PUBLIC_BASE_URL`.)
 
 ```bash
 cd /opt/dscc-b

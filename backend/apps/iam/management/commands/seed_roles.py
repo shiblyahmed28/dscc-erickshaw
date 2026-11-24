@@ -9,6 +9,8 @@ from apps.iam import access
 from apps.iam.models import Permission, Role, RolePermission
 from apps.iam.registry import DEFAULT_ROLES
 
+ALWAYS_ALL = {"super_admin", "admin"}
+
 
 class Command(BaseCommand):
     help = "Create the default staff roles if missing (--add-missing / --reset-defaults)."
@@ -55,17 +57,18 @@ class Command(BaseCommand):
                 reset_count += 1
             if is_new or reset:
                 self._set_permissions(role, definition.permissions, by_code)
-            elif add_missing and role.code != "super_admin":
+            elif add_missing and role.code not in ALWAYS_ALL:
                 synced += self._set_permissions(
                     role, definition.permissions, by_code, only_add=True
                 )
-            elif role.code == "super_admin":
-                # super_admin always holds every active permission, new ones included
+            elif role.code in ALWAYS_ALL:
+                # super_admin and admin always hold every active permission, new ones included
                 synced += self._set_permissions(role, set(by_code), by_code, only_add=True)
         if created or reset_count or synced:
             access.bump_global_version()
         self.stdout.write(
-            f"seed_roles: {created} created, {reset_count} reset, {synced} super_admin grants added"
+            f"seed_roles: {created} created, {reset_count} reset, "
+            f"{synced} grants added to super_admin and admin"
         )
 
     @staticmethod

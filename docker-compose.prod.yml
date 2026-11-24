@@ -241,6 +241,18 @@ services:
       BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrator}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
 
+  # Seeded administrators (role admin, every permission): SEED_ADMIN_EMAILS or the default list.
+  seed-admins:
+    <<: *backend
+    restart: "no"
+    command: ["python", "manage.py", "seed_admins"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      keycloak-config: {condition: service_completed_successfully}
+    environment:
+      <<: *backend-env
+      SEED_ADMIN_EMAILS: ${SEED_ADMIN_EMAILS-shiblyahmed28@gmail.com,sis.sumon@gmail.com}
+
   backend:
     <<: [*restart, *backend]
     command:

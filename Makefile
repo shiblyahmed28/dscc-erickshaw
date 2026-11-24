@@ -21,7 +21,7 @@ BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; t
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
-	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users test test-be test-fe e2e lint fmt seed seed-demo api-types \
+	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt seed seed-demo api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
 help: ## List targets
@@ -89,6 +89,9 @@ kc-config: ## Re-apply env-dependent Keycloak settings (SMTP, secrets, redirect 
 kc-export: ## Export the dscc realm to infra/keycloak/realm-dscc.export.json (for diffing; never overwrites the source)
 	$(DC) exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null && /opt/keycloak/bin/kcadm.sh create partial-export -r dscc -s exportClients=true -s exportGroupsAndRoles=true -o' > infra/keycloak/realm-dscc.export.json
 	@echo "wrote infra/keycloak/realm-dscc.export.json (secrets are masked)"
+seed-admins: ## Create the seeded administrators (SEED_ADMIN_EMAILS or the default list), safe to repeat
+	$(BEX) python manage.py seed_admins
+
 seed-dev-users: ## Create the dev users in Keycloak and Django (DJANGO_DEBUG=true only)
 	$(call BE,P0.4,python manage.py seed_dev_users)
 celery-ping: ## Ping the Celery worker

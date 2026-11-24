@@ -757,7 +757,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         80,
         "ডিএসসিসির সিস্টেম প্রশাসক",
         "DSCC system administrator",
-        set(_ADMIN) | {"appeal.decide"},  # may decide appeals (rank rule still applies, P3.5)
+        set(PERMISSION_CODES),  # the administrator can do all work too (and seed_roles keeps it so)
     ),
     _role(
         "approver",

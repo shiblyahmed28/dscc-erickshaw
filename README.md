@@ -68,6 +68,8 @@ Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). Aft
 
 **Reports (P5.1):** `make migrate` creates the views; `make refresh-kpis` refreshes the daily KPI view now (it also refreshes every 15 minutes through beat). `docker compose exec backend python manage.py kpi_benchmark --vehicles 10000 --scans 100000` times the report queries on synthetic data in a scratch database.
 
+**Seeded administrators:** `docker compose up` runs the one-shot `seed-admins` (migrations, masters, then `seed_admins`): the emails in `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) become `admin` users (all permissions, all zones, plus the approval-chain roles). Keycloak emails them a link to set a password and TOTP (Mailpit in dev). `make seed-admins` repeats it.
+
 **Dues and renewals (P4.1):** `make seed` is enough; the beat jobs run at 01:00, 01:30, 02:30 and 02:45 (Asia/Dhaka). `make simulate-days DAYS=400` runs them for the next 400 days on the dev DB (writes future-dated invoices and sends reminder mail: use `EMAIL_MODE=mailpit`).
 
 **Notifications (P3.6):** `make seed` loads default templates and rules (`seed_templates`, `--reset` restores them); edit them in Settings → Notifications. Restart `worker` and `beat` after a code change. Gmail is capped by `EMAIL_MAX_PER_MINUTE` / `EMAIL_MAX_PER_DAY` in `.env`. Dev and e2e must run with `EMAIL_MODE=mailpit`: with gmail, every event email is really sent.

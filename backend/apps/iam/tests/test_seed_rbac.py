@@ -89,21 +89,23 @@ def test_add_missing_gives_system_roles_new_default_permissions_and_removes_noth
     RolePermission.objects.filter(role=reviewer, permission__code="chassis.view").delete()
     extra = Permission.objects.get(code="page.users")
     RolePermission.objects.create(role=reviewer, permission=extra)  # an admin's own addition
-    assert "0 super_admin grants added" in run("seed_roles")  # plain re-seed leaves it alone
+    assert "0 grants added to super_admin and admin" in run(
+        "seed_roles"
+    )  # plain re-seed leaves it alone
     assert not reviewer.role_permissions.filter(permission__code="chassis.view").exists()
     run("seed_roles", add_missing=True)
     codes = set(reviewer.role_permissions.values_list("permission__code", flat=True))
     assert "chassis.view" in codes and "page.users" in codes  # added back; nothing was removed
 
 
-def test_super_admin_always_receives_new_permissions(seeded):
+def test_super_admin_and_admin_always_receive_new_permissions(seeded):
     extra = Permission.objects.create(
         code="future.thing", module="x", kind="ACTION", name_bn="ক", name_en="x"
     )
-    assert "1 super_admin grants added" in run("seed_roles")
+    assert "2 grants added to super_admin and admin" in run("seed_roles")  # one each
     sa = Role.objects.get(code="super_admin")
     assert sa.role_permissions.filter(permission=extra).exists()
-    assert not Role.objects.get(code="admin").role_permissions.filter(permission=extra).exists()
+    assert Role.objects.get(code="admin").role_permissions.filter(permission=extra).exists()
 
 
 def test_seed_offices_is_idempotent():
@@ -117,7 +119,7 @@ def test_seed_all_runs_everything_twice_without_changes():
     run("seed_all")
     second = run("seed_all")
     assert "seed_permissions: 0 created, 0 updated, 0 deactivated" in second
-    assert "seed_roles: 0 created, 0 reset, 0 super_admin grants added" in second
+    assert "seed_roles: 0 created, 0 reset, 0 grants added to super_admin and admin" in second
     assert "seed_offices: 0 created, 0 zone links set" in second
 
 
@@ -140,3 +142,17 @@ def test_user_role_scope_constraints(django_user_model):
         make(scope_type=ScopeType.OP_ZONE, scope_ids=[])
     with pytest.raises(IntegrityError):  # period must not end before it starts
         make(scope_type=ScopeType.ALL, valid_from="2026-12-01", valid_to="2026-11-01")
+
+
+def test_admin_and_super_admin_always_hold_every_permission():
+    from apps.iam.models import Permission, Role
+
+    run("seed_permissions")
+    run("seed_roles")
+    total = Permission.objects.filter(is_active=True).count()
+    for code in ("super_admin", "admin"):
+        assert Role.objects.get(code=code).permissions.count() == total
+    admin = Role.objects.get(code="admin")
+    admin.permissions.remove(*admin.permissions.all()[:3])
+    run("seed_roles")  # a plain re-seed restores what admin lost
+    assert admin.permissions.count() == total
