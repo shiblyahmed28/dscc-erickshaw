@@ -84,6 +84,18 @@ def test_reset_defaults_restores_system_roles(seeded):
     assert "payment.record_counter" in codes and "page.users" not in codes
 
 
+def test_add_missing_gives_system_roles_new_default_permissions_and_removes_nothing(seeded):
+    reviewer = Role.objects.get(code="reviewer")
+    RolePermission.objects.filter(role=reviewer, permission__code="chassis.view").delete()
+    extra = Permission.objects.get(code="page.users")
+    RolePermission.objects.create(role=reviewer, permission=extra)  # an admin's own addition
+    assert "0 super_admin grants added" in run("seed_roles")  # plain re-seed leaves it alone
+    assert not reviewer.role_permissions.filter(permission__code="chassis.view").exists()
+    run("seed_roles", add_missing=True)
+    codes = set(reviewer.role_permissions.values_list("permission__code", flat=True))
+    assert "chassis.view" in codes and "page.users" in codes  # added back; nothing was removed
+
+
 def test_super_admin_always_receives_new_permissions(seeded):
     extra = Permission.objects.create(
         code="future.thing", module="x", kind="ACTION", name_bn="ক", name_en="x"

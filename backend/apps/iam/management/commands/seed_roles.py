@@ -11,9 +11,15 @@ from apps.iam.registry import DEFAULT_ROLES
 
 
 class Command(BaseCommand):
-    help = "Create the 11 default staff roles if missing (--reset-defaults re-applies them)."
+    help = "Create the default staff roles if missing (--add-missing / --reset-defaults)."
 
     def add_arguments(self, parser: Any) -> None:
+        parser.add_argument(
+            "--add-missing",
+            action="store_true",
+            help="Add permissions the defaults now give a system role but the role lacks (after a "
+            "release adds permissions). Never removes anything.",
+        )
         parser.add_argument(
             "--reset-defaults",
             action="store_true",
@@ -23,6 +29,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args: Any, **options: Any) -> None:
         reset = options["reset_defaults"]
+        add_missing = options["add_missing"]
         by_code = {p.code: p for p in Permission.objects.filter(is_active=True)}
         created = reset_count = synced = 0
         for definition in DEFAULT_ROLES:
@@ -48,6 +55,10 @@ class Command(BaseCommand):
                 reset_count += 1
             if is_new or reset:
                 self._set_permissions(role, definition.permissions, by_code)
+            elif add_missing and role.code != "super_admin":
+                synced += self._set_permissions(
+                    role, definition.permissions, by_code, only_add=True
+                )
             elif role.code == "super_admin":
                 # super_admin always holds every active permission, new ones included
                 synced += self._set_permissions(role, set(by_code), by_code, only_add=True)
