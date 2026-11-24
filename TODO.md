@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R4.2 — Mushak-6.3 & VAT reports (next); run `/phase-done R2` first if not done yet. R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P4.2 — Payment channels (next; order R4.2 → P4.2 → P4.3 → R5.1 …); run `/phase-done R2` and `/phase-done R3` if not done yet. R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -258,8 +258,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** Settings → VAT and Tax: change VAT to 10 % from tomorrow and check today's quote (citizen payment screen, `/finance/quote/`) is still 15 %; set Tax to 15 % and then back to 0 %; read one invoice PDF in Bangla (a sample was checked: base ৳ ১০,৩০০, VAT ১৫ % ৳ ১,৫৪৫, no Tax row, total ৳ ১১,৮৪৫).
 - Prompt: `docs/prompts/R4.1-vat-tax-engine.md` · depends on R3.3
 
-### [~] R4.2 Mushak-6.3 & VAT reports
-- [ ] `finance_mushak63`, gap-free numbering, PDF on `invoice.paid`, cancellation, register list, VAT summary, BIN/supplier settings
+### [x] R4.2 Mushak-6.3 & VAT reports
+- [x] `finance_mushak63`, gap-free numbering, PDF on `invoice.paid`, cancellation, register list, VAT summary, BIN/supplier settings
+- **Gaps:** `refund_vat` is 0 until P4.3; no NBR e-filing export. Reviewer accepted gaps: invoices with no VAT (exempt fee types) get no Mushak-6.3 by design (confirm with DSCC); invoices paid before R4.2 have none (no backfill); the summary's `refund_vat` is wired in P4.3; export has no row cap. **Bugs:** none open. **Manual tests:** `test_pay_invoice --last`, then `/officer/mushak`, set BIN, regenerate (pending the human).
 - Prompt: `docs/prompts/R4.2-mushak-6-3-vat-reports.md` · depends on R4.1
 
 ### [ ] P4.2 Payment channels — **amended by Revision R** (section 0 of its prompt)
@@ -382,6 +383,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ---
 
 ## Follow-ups (found during work, not yet scheduled)
+
+- `apps/core/tests/test_settings.py::test_settings_module_imports[prod]` and `test_email_mailpit_and_gmail_modes` fail on a machine whose `.env` has `EMAIL_MODE=mailpit` (they read the real environment; fails without the R4.2 changes too). Make them set `EMAIL_MODE` explicitly. (found in R4.2)
+- The dev stack must run from this checkout: a second clone `dscc-erickshaw-kilo` once owned the containers and the dev database (its stale `finance 0008_mushak63` was dropped). (R4.2)
 
 - **R4.2:** revenue by fee, by channel, arrears and the KPI revenue (`reports/`) now include VAT; split fee revenue from VAT collected. **P4.3:** `finance.tax.refund_breakdown` does not know earlier partial refunds: bound the cumulative refund per invoice.
 

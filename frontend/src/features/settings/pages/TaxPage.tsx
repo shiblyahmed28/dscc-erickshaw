@@ -14,6 +14,7 @@ import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { previewTax, useTax, useTaxActions } from '../api/settingsApi'
+import { MushakSettingsCard } from '../components/MushakSettingsCard'
 import { ChangeVersionDialog } from '../components/ChangeVersionDialog'
 import { VersionList } from '../components/VersionList'
 import type { TaxPreview, TaxVersion } from '../types'
@@ -112,6 +113,7 @@ export default function TaxPage() {
         />
       </section>
       <Calculator rates={current} />
+      <MushakSettingsCard />
       <ChangeVersionDialog
         open={changing}
         title={t('tax.changeTitle')}

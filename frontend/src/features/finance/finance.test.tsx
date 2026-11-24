@@ -49,6 +49,7 @@ const invoice = (over: Partial<Invoice> = {}): Invoice => ({
   cancel_reason: '',
   note: '',
   is_overdue: false,
+  mushak_serial: null,
   can_mock_pay: true,
   lines: [
     {

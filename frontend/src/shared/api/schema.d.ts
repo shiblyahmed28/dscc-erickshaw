@@ -373,6 +373,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/invoices/{id}/mushak/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/invoices/{id}/mushak/``: the Mushak-6.3 of one of the citizen's own paid
+         *     invoices (404 when the invoice is not theirs or has no valid Mushak-6.3).
+         */
+        get: operations["citizen_invoices_mushak_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/invoices/{id}/pdf/": {
         parameters: {
             query?: never;
@@ -1290,6 +1310,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/mushak/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The Mushak-6.3 register of the zones the user may see (``finance.mushak_view``). */
+        get: operations["finance_mushak_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mushak-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PUT /finance/mushak-settings/``: the DSCC BIN and the supplier name and address. */
+        get: operations["finance_mushak_settings_retrieve"];
+        /** @description ``GET/PUT /finance/mushak-settings/``: the DSCC BIN and the supplier name and address. */
+        put: operations["finance_mushak_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mushak/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The Mushak-6.3 register of the zones the user may see (``finance.mushak_view``). */
+        get: operations["finance_mushak_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mushak/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The Mushak-6.3 register of the zones the user may see (``finance.mushak_view``). */
+        post: operations["finance_mushak_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mushak/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The Mushak-6.3 register of the zones the user may see (``finance.mushak_view``). */
+        get: operations["finance_mushak_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mushak/{id}/regenerate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Make the PDF again with the settings now in force (same serial, same amounts). */
+        post: operations["finance_mushak_regenerate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mushak/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``?as=csv`` (default) or ``?as=xlsx``, with the same filters as the list. */
+        get: operations["finance_mushak_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/quote/": {
         parameters: {
             query?: never;
@@ -1357,6 +1497,26 @@ export interface paths {
         post?: never;
         /** @description ``DELETE /finance/tax/versions/{id}/``: a version that has not started yet. */
         delete: operations["finance_tax_versions_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/vat-summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /finance/vat-summary/?date_from=&date_to=&group=month|fy``: base, VAT, Tax, refunds and
+         *     net VAT over the register, with a row per month (or fiscal year) and the VAT by fee type.
+         */
+        get: operations["finance_vat_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6489,6 +6649,7 @@ export interface components {
             readonly note: string;
             readonly is_overdue: boolean;
             readonly can_mock_pay: boolean;
+            readonly mushak_serial: string | null;
             readonly lines: components["schemas"]["InvoiceLine"][];
             /** Format: date-time */
             readonly created_at: string;
@@ -6759,6 +6920,54 @@ export interface components {
             /** Format: date */
             approved_on?: string | null;
         };
+        Mushak: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly serial: string;
+            readonly fiscal_year: string;
+            /** Format: date-time */
+            readonly issued_at: string;
+            readonly status: components["schemas"]["MushakStatusEnum"];
+            readonly cancel_reason: string;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly cancelled_by_name: string;
+            /** Format: uuid */
+            readonly invoice_id: string;
+            readonly invoice_no: string;
+            /** @default  */
+            readonly payer_name_bn: string;
+            /** @default  */
+            readonly payer_name_en: string;
+            readonly zone_code: string;
+            readonly fees: string[];
+            /** Format: decimal */
+            readonly base_amount: string;
+            /** Format: decimal */
+            readonly vat_amount: string;
+            /** Format: decimal */
+            readonly tax_amount: string;
+            /** Format: decimal */
+            readonly total_amount: string;
+            readonly supplier_bin: string;
+            readonly has_pdf: boolean;
+        };
+        MushakReason: {
+            reason: string;
+        };
+        MushakSettings: {
+            bin?: string;
+            supplier_name_bn?: string;
+            supplier_name_en?: string;
+            supplier_address_bn?: string;
+            supplier_address_en?: string;
+        };
+        /**
+         * @description * `ISSUED` - Issued
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        MushakStatusEnum: "ISSUED" | "CANCELLED";
         /** @description What the counter typed for the person step ("Verify NID" before the person exists). */
         NidCheckValues: {
             nid: string;
@@ -7090,6 +7299,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Message"][];
+        };
+        PaginatedMushakList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Mushak"][];
         };
         PaginatedPersonListList: {
             /** @example 123 */
@@ -9598,6 +9822,29 @@ export interface operations {
             };
         };
     };
+    citizen_invoices_mushak_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     citizen_invoices_pdf_retrieve: {
         parameters: {
             query?: never;
@@ -11124,6 +11371,197 @@ export interface operations {
             };
         };
     };
+    finance_mushak_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMushakList"];
+                };
+            };
+        };
+    };
+    finance_mushak_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_mushak_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MushakSettings"];
+                "application/x-www-form-urlencoded": components["schemas"]["MushakSettings"];
+                "multipart/form-data": components["schemas"]["MushakSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_mushak_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this mushak63. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mushak"];
+                };
+            };
+        };
+    };
+    finance_mushak_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this mushak63. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MushakReason"];
+                "application/x-www-form-urlencoded": components["schemas"]["MushakReason"];
+                "multipart/form-data": components["schemas"]["MushakReason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mushak"];
+                };
+            };
+        };
+    };
+    finance_mushak_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this mushak63. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_mushak_regenerate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this mushak63. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mushak"];
+                };
+            };
+        };
+    };
+    finance_mushak_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
     finance_quote_create: {
         parameters: {
             query?: never;
@@ -11243,6 +11681,27 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_vat_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

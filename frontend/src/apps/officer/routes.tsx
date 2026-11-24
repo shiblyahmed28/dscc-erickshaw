@@ -42,6 +42,7 @@ const RegistrationsPage = lazy(() => import('@/features/registration/pages/Regis
 const AppealsPage = lazy(() => import('@/features/appeals/pages/AppealsPage'))
 const AppealDecisionPage = lazy(() => import('@/features/appeals/pages/AppealDecisionPage'))
 const RevenuePage = lazy(() => import('@/features/finance/pages/RevenuePage'))
+const MushakPage = lazy(() => import('@/features/finance/pages/MushakPage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
 const NotificationSettingsPage = lazy(
   () => import('@/features/notify/pages/NotificationSettingsPage'),
@@ -137,6 +138,7 @@ export const routes: RouteObject[] = [
       guarded('zones/:code', 'page.zone_dashboard', <ZoneDashboardPage />, 'dashboard:zone.index'),
       guarded('dashboard/list/:kpi', 'page.dashboard', <DrilldownListPage />, 'dashboard:title'),
       guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
+      guarded('mushak', 'finance.mushak_view', <MushakPage />, 'finance:mushak.title'),
       guarded('settings', 'page.settings', <SettingsHubPage />, 'nav:item.settings'),
       {
         path: 'notifications',

@@ -22,7 +22,7 @@ _ZERO = Value(Decimal("0"), output_field=DecimalField(max_digits=14, decimal_pla
 
 def invoice_queryset() -> QuerySet[Invoice]:
     return Invoice.objects.select_related(
-        "payer_person", "registration", "registration__vehicle", "application"
+        "payer_person", "registration", "registration__vehicle", "application", "mushak"
     ).prefetch_related("lines")
 
 

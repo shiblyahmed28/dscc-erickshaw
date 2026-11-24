@@ -260,6 +260,14 @@ All need `page.dashboard` and are scoped to the caller (zone officer: their zone
 | `/finance/tax/` | GET POST | VAT and Tax versions: `{current, versions[]}` (`page.settings`); change `{vat_rate, tax_mode PERCENT\|FIXED, tax_value, vat_label_bn/en, tax_label_bn/en, show_tax_when_zero, effective_from, gazette_ref, reason}` (`finance.tax_manage`), `?dry_run=true`; 422 `TAX_VALUE_INVALID`; back-dating only for super admins | R4.1 |
 | `/finance/tax/versions/{id}/` | DELETE | a version that has not started yet `{reason}` (`finance.tax_manage`) | R4.1 |
 | `/finance/tax/preview/` | POST | the settings calculator `{amount, quantity, vat_rate, tax_mode, tax_value, vat_applicable, tax_applicable}` → `{base, vat, tax, total}`, nothing saved (`page.settings`) | R4.1 |
+| `/finance/mushak/` | GET | the Mushak-6.3 register, zone-scoped (`finance.mushak_view`); filters `date_from`, `date_to`, `fee`, `zone`, `status`, `search`; the invoice payload gains `mushak_serial` | R4.2 |
+| `/finance/mushak/export/` | GET | `?as=csv` (default) or `xlsx`, same filters, audited (`finance.mushak_view`) | R4.2 |
+| `/finance/mushak/{id}/pdf/` | GET | short-lived link to the PDF, remade first when the BIN changed (`finance.mushak_view`) | R4.2 |
+| `/finance/mushak/{id}/regenerate/` | POST | remake the PDF, same serial and amounts (`finance.mushak_cancel`, scoped by that permission's zones) | R4.2 |
+| `/finance/mushak/{id}/cancel/` | POST | `{reason}` (`finance.mushak_cancel`); 422 `MUSHAK_ALREADY_CANCELLED`, `REASON_REQUIRED` | R4.2 |
+| `/finance/vat-summary/` | GET | `?date_from&date_to&group=month\|fy` → documents, base, vat, tax, total, refund_vat (0 until P4.3), net_vat, cancelled, periods[], by_fee[] (`finance.mushak_view`) | R4.2 |
+| `/finance/mushak-settings/` | GET PUT | BIN and supplier name/address (GET `finance.mushak_view` or `finance.tax_manage`; PUT `finance.tax_manage`); 422 `BIN_INVALID` | R4.2 |
+| `/citizen/invoices/{id}/mushak/` | GET | link to the Mushak-6.3 of the citizen's own paid invoice (404 when none or cancelled) | R4.2 |
 | invoices (R4.1) | | the invoice payload gains `vat_total`, `tax_total`, `show_tax`, and each line `vat_rate`, `vat_amount`, `tax_mode`, `tax_rate`, `tax_amount`, labels; `subtotal` is the fees before VAT and Tax; citizen `form_fee` gains `breakdown{base, vat, tax, total, show_tax, vat_rate, labels}` | R4.1 |
 | `/finance/invoices/` | R C | | P4.1 |
 | `/finance/invoices/{id}/pay/` | A | `{channel}` → redirect URL or counter form | P4.2 |

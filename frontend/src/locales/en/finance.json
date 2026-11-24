@@ -55,7 +55,8 @@
       "PAID": "Paid",
       "CANCELLED": "Cancelled",
       "REFUNDED": "Refunded"
-    }
+    },
+    "mushak": "Tax invoice (Mushak-6.3)"
   },
   "cycle": {
     "title": "Annual cycles",
@@ -92,5 +93,46 @@
     "vat": "VAT",
     "tax": "Tax",
     "total": "Total payable (VAT incl.)"
+  },
+  "mushak": {
+    "title": "Mushak-6.3 register",
+    "subtitle": "Tax invoices issued for paid fees, and the VAT summary",
+    "summary": "VAT summary",
+    "documents": "Documents",
+    "base": "Value excl. VAT",
+    "vat": "VAT",
+    "tax": "Tax",
+    "refundVat": "VAT refunded",
+    "netVat": "Net VAT",
+    "cancelledDocs": "Cancelled documents",
+    "cancelledVat": "VAT on cancelled",
+    "group": "Group by",
+    "byMonth": "Month",
+    "byFy": "Fiscal year",
+    "period": "Period",
+    "status": {
+      "ISSUED": "Issued",
+      "CANCELLED": "Cancelled"
+    },
+    "statusLabel": "Status",
+    "all": "All",
+    "search": "Serial or invoice no.",
+    "from": "From",
+    "to": "To",
+    "pdf": "PDF",
+    "regenerate": "Regenerate PDF",
+    "regenerated": "PDF regenerated",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel {{serial}}?",
+    "empty": "No Mushak-6.3 yet",
+    "binPending": "The DSCC BIN is not set yet: every document carries a \"BIN pending\" mark until it is entered in Settings → VAT and Tax, then regenerate the PDFs.",
+    "tab": {
+      "register": "Register",
+      "summary": "VAT summary"
+    },
+    "export": {
+      "csv": "Download CSV",
+      "xlsx": "Download Excel"
+    }
   }
 }

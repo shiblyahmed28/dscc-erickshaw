@@ -305,5 +305,17 @@
       "title": "VAT and Tax",
       "summary": "Rates added on every fee; fee types they apply to"
     }
+  },
+  "mushak": {
+    "title": "Mushak-6.3 supplier details",
+    "hint": "Printed on every Mushak-6.3 tax invoice. The BIN is given by NBR.",
+    "pending": "BIN not set: documents carry a \"BIN pending\" mark.",
+    "bin": "DSCC BIN (9 to 13 digits)",
+    "nameBn": "Supplier name (Bangla)",
+    "nameEn": "Supplier name (English)",
+    "addressBn": "Address (Bangla)",
+    "addressEn": "Address (English)",
+    "save": "Save",
+    "saved": "Saved"
   }
 }

@@ -184,6 +184,8 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Consequences:** Invoice lines gain VAT/Tax columns (DATABASE.md `[R4.1]`); every fee display shows base, VAT, total. Money stays `Decimal`, NUMERIC(12,2).
 
 ### ADR-R-009 Mushak-6.3 as a separate PDF with an unbroken serial
+
+> **Built in R4.2:** the serial is allocated by `core.numbering.next_value("MUSHAK63-<fiscal year>")` inside the transaction that marks the invoice paid (a paid hook), the PDF is made on commit and can be regenerated; the BIN is a `core_setting`, empty until DSCC provides it (watermark). Only invoices with VAT > 0 get one.
 **Context:** NBR requires a Mushak-6.3 challan for VAT (R-D5v, R-D6v). **Decision:** A Mushak-6.3 PDF is produced per VAT-bearing payment, separate from the receipt, with DSCC's BIN (a setting until provided) and a gap-free serial from `apps.core.numbering`. No separate credit note for refunds in the demo. VAT reports (period totals) read the same lines.
 **Consequences:** The BIN is a blocker for any real use; the demo uses a placeholder flagged on the PDF.
 

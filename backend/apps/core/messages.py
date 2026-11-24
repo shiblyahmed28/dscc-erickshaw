@@ -366,6 +366,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই তারিখে ভ্যাট ও করের কোনো সেটিং চালু নেই।",
         "No VAT and tax setting is in effect on this date.",
     ),
+    "BIN_INVALID": (
+        "বিআইএন ৯ থেকে ১৩ অঙ্কের সংখ্যা হতে হবে।",
+        "The BIN must be 9 to 13 digits.",
+    ),
+    "MUSHAK_ALREADY_CANCELLED": (
+        "এই মূসক-৬.৩ আগেই বাতিল হয়েছে।",
+        "This Mushak-6.3 is already cancelled.",
+    ),
     "TAX_VERSION_NOT_FOUND": (
         "ভ্যাট ও করের এই সংস্করণ আর নেই।",
         "This VAT and tax version no longer exists.",

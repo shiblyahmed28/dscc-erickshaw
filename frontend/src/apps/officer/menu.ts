@@ -20,6 +20,7 @@ import {
   ShieldAlert,
   UserSquare,
   Users,
+  Receipt,
   Wallet,
   Warehouse,
 } from 'lucide-react'
@@ -153,6 +154,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Wallet,
         permission: 'page.revenue',
         phase: 'P4.1',
+        ready: true,
+      },
+      {
+        key: 'mushak',
+        path: '/mushak',
+        icon: Receipt,
+        permission: 'finance.mushak_view',
+        phase: 'R4.2',
         ready: true,
       },
       {

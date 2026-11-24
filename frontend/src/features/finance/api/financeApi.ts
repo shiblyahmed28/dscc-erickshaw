@@ -1,6 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, apiUrl, getAuthToken } from '@/shared/api/client'
-import type { CitizenDues, DuesFilters, DuesRow, DuesSummary, Invoice, Paged } from '../types'
+import type {
+  CitizenDues,
+  DuesFilters,
+  DuesRow,
+  DuesSummary,
+  Invoice,
+  MushakFilters,
+  MushakRow,
+  Paged,
+  VatSummary,
+} from '../types'
 
 function qs(params: Record<string, string | number>): string {
   const p = new URLSearchParams()
@@ -113,4 +123,88 @@ export function useWaiveCycle() {
       }),
     onSuccess: () => refresh(qc),
   })
+}
+
+export function useMushakRegister(f: MushakFilters) {
+  return useQuery({
+    queryKey: ['finance', 'mushak', f],
+    queryFn: () =>
+      apiFetch<Paged<MushakRow>>(
+        `/finance/mushak/?${qs({ date_from: f.date_from, date_to: f.date_to, status: f.status, search: f.search, page: f.page })}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useVatSummary(f: { date_from: string; date_to: string; group: 'month' | 'fy' }) {
+  return useQuery({
+    queryKey: ['finance', 'vat-summary', f],
+    queryFn: () => apiFetch<VatSummary>(`/finance/vat-summary/?${qs(f)}`),
+  })
+}
+
+export function useMushakActions() {
+  const qc = useQueryClient()
+  const done = () => void qc.invalidateQueries({ queryKey: ['finance'] })
+  return {
+    cancel: useMutation({
+      mutationFn: (b: { id: string; reason: string }) =>
+        apiFetch<MushakRow>(`/finance/mushak/${b.id}/cancel/`, {
+          method: 'POST',
+          body: { reason: b.reason },
+        }),
+      onSuccess: done,
+    }),
+    regenerate: useMutation({
+      mutationFn: (id: string) =>
+        apiFetch<MushakRow>(`/finance/mushak/${id}/regenerate/`, { method: 'POST' }),
+      onSuccess: done,
+    }),
+  }
+}
+
+export async function mushakPdf(path: string) {
+  const link = await apiFetch<{ url: string }>(path)
+  window.open(link.url, '_blank', 'noopener')
+}
+
+export interface MushakSettings {
+  bin: string
+  bin_pending: boolean
+  supplier_name_bn: string
+  supplier_name_en: string
+  supplier_address_bn: string
+  supplier_address_en: string
+}
+
+export function useMushakSettings() {
+  return useQuery({
+    queryKey: ['finance', 'mushak-settings'],
+    queryFn: () => apiFetch<MushakSettings>('/finance/mushak-settings/'),
+  })
+}
+
+export function useSaveMushakSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: Partial<MushakSettings>) =>
+      apiFetch<MushakSettings>('/finance/mushak-settings/', { method: 'PUT', body: b }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['finance'] }),
+  })
+}
+
+/** Downloads the register (CSV or Excel) with the page's date and status filters. */
+export async function downloadMushak(f: MushakFilters, as: 'csv' | 'xlsx'): Promise<void> {
+  const path = `/finance/mushak/export/?${qs({ date_from: f.date_from, date_to: f.date_to, status: f.status, search: f.search, as })}`
+  const token = await getAuthToken()
+  const res = await fetch(apiUrl(path), {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new Error(String(res.status))
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `mushak63_register.${as}`
+  a.click()
+  URL.revokeObjectURL(url)
 }

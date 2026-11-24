@@ -564,6 +564,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Edit makes, models and other vehicle lists",
     ),
     _p(
+        "finance.mushak_view",
+        "finance",
+        ACTION,
+        "মূসক-৬.৩ রেজিস্টার দেখা",
+        "View the Mushak-6.3 register",
+        "List Mushak-6.3 tax invoices, open their PDFs, see the VAT summary and export them",
+    ),
+    _p(
+        "finance.mushak_cancel",
+        "finance",
+        ACTION,
+        "মূসক-৬.৩ বাতিল",
+        "Cancel a Mushak-6.3",
+        "Cancel a Mushak-6.3 with a reason (the serial stays in the sequence)",
+    ),
+    _p(
         "finance.tax_manage",
         "finance",
         ACTION,
@@ -676,6 +692,7 @@ _ADMIN = (
         "settings.rules_manage",
         "settings.fees_manage",
         "finance.tax_manage",
+        "finance.mushak_view",
         "settings.geo_manage",
         "geo.area_manage",
         "geo.area_add_unlisted",
@@ -753,6 +770,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "chassis.view",
+            "finance.mushak_view",
+            "finance.mushak_cancel",
             "person.nid_verify",
             "page.zone_dashboard",
             "page.map",
@@ -878,6 +897,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | {
             "page.zone_dashboard",
             "page.revenue",
+            "finance.mushak_view",
+            "finance.mushak_cancel",
             "invoice.create",
             "invoice.cancel",
             "payment.record_counter",
@@ -980,7 +1001,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         set(_ALL_PAGES)
         | codes_of_kind(REPORT)
         | _ASSISTANT
-        | {"audit.view", "gps.view_live", "document.view", "chassis.view"},
+        | {"audit.view", "gps.view_live", "document.view", "chassis.view", "finance.mushak_view"},
     ),
 )
 

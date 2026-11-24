@@ -8,7 +8,7 @@ from django.db.models import F, Q
 
 from apps.core.models import BaseModel
 
-from .enums import FeeCode, InvoiceKind, InvoiceStatus, PayChannel, TaxMode
+from .enums import FeeCode, InvoiceKind, InvoiceStatus, MushakStatus, PayChannel, TaxMode
 
 
 class FeeType(BaseModel):
@@ -226,3 +226,52 @@ class InvoiceLine(BaseModel):
     @property
     def base_amount(self) -> Decimal:
         return Decimal(self.unit_amount) * self.quantity
+
+
+class Mushak63(BaseModel):
+    """The NBR Mushak-6.3 tax invoice of one paid invoice (R4.2, ADR-R-009). The serial is taken
+    from ``core_number_sequence`` in the same transaction that marks the invoice paid, so the
+    sequence has no gaps; a row is never deleted: a cancelled one stays with its reason."""
+
+    invoice = models.OneToOneField(Invoice, on_delete=models.PROTECT, related_name="mushak")
+    serial = models.CharField(max_length=40, unique=True)  # ৬.৩-২০২৬-২৭-০০০০০০১
+    fiscal_year = models.CharField(max_length=7)  # 2026-27 (1 July to 30 June)
+    seq = models.PositiveIntegerField()
+    issued_at = models.DateTimeField()
+    status = models.CharField(
+        max_length=10, choices=MushakStatus.choices, default=MushakStatus.ISSUED
+    )
+    cancel_reason = models.TextField(blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # amounts copied from the invoice when the document is issued (it is never recalculated)
+    base_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    vat_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    op_zone = models.ForeignKey(
+        "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # the supplier BIN as printed on the latest (re)generation of the PDF
+    supplier_bin = models.CharField(max_length=40, blank=True)
+    pdf = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    pdf_generated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "finance_mushak63"
+        ordering = ["-issued_at", "-seq"]
+        constraints = [
+            models.UniqueConstraint(fields=["fiscal_year", "seq"], name="finance_mushak_fy_seq"),
+            models.CheckConstraint(
+                condition=Q(total_amount=F("base_amount") + F("vat_amount") + F("tax_amount")),
+                name="finance_mushak_total_check",
+            ),
+        ]
+        indexes = [models.Index(fields=["issued_at"], name="finance_mushak_issued")]
+
+    def __str__(self) -> str:
+        return self.serial

@@ -81,6 +81,8 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 
 **VAT and Tax (R4.1, ADR-R-008, ADR-R-018).** Every amount above is the fee *before* VAT. On each invoice line: `vat = round(base x vat_rate / 100)`, Tax = `round(base x rate / 100)` or `round(value x qty)` (fixed), `line total = base + vat + tax`, rounded half-up to whole taka. VAT is 15 % and Tax is 0 by default (no legal basis for a 15 % tax was found; DSCC finance must confirm); both are versioned from a date in Settings → VAT and Tax. Each fee type has `vat_applicable` / `tax_applicable` (default yes). The rates and labels used are copied onto every invoice line, so a later change never alters an issued invoice. A refund includes its share of VAT and Tax (`finance.tax.refund_breakdown`).
 
+**Mushak-6.3 (R4.2, ADR-R-009).** When an invoice becomes fully paid and its `vat_total` is above 0, a Mushak-6.3 is issued in that same transaction with the next number of the fiscal year (1 July to 30 June, Dhaka time; the count restarts on 1 July): `৬.৩-২০২৬-২৭-০০০০০০১`. A rolled back payment gives its number back, so the sequence has no gaps. A document is never deleted; cancelling needs a reason and keeps the serial. The PDF shows the supplier BIN from Settings; until the BIN is entered it carries a "BIN pending" watermark and can be regenerated afterwards with the same serial and amounts. Invoices without VAT get no Mushak-6.3.
+
 Registration and renewal fees are DSCC revenue (Sch. II note). Plate (QR) and Blue Book are free of charge.
 
 ## 4. State machines

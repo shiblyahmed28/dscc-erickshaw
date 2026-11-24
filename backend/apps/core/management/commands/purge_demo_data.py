@@ -51,6 +51,7 @@ TRANSACTIONAL_MODELS = (
     compliance.InspectionResult,
     compliance.FitnessCertificate,
     compliance.AnnualCycle,
+    finance.Mushak63,
     finance.Invoice,
     finance.InvoiceLine,
     workflow.Application,

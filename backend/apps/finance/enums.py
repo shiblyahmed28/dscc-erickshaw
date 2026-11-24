@@ -63,3 +63,8 @@ class PayChannel(models.TextChoices):
 class TaxMode(models.TextChoices):
     PERCENT = "PERCENT", _("Percentage of the fee")
     FIXED = "FIXED", _("Fixed amount per unit")
+
+
+class MushakStatus(models.TextChoices):
+    ISSUED = "ISSUED", _("Issued")
+    CANCELLED = "CANCELLED", _("Cancelled")

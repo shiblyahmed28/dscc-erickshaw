@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [R4.2] — 2026-11-24 — Mushak-6.3 and VAT reports
+
+**Built:** `finance_mushak63` (migration `0008_r42_mushak63`); `finance/mushak.py` issues the document from a paid hook inside the paid transaction, gap-free serial per fiscal year (`MUSHAK63-<fy>`), cancel with reason, PDF (Bangla, BIN-pending watermark, signatory block, amount in words) made after commit and regenerable, register queryset scoped by zone, VAT summary, CSV/Excel export (formula-guarded); BIN and supplier settings (`finance.tax_manage`); permissions `finance.mushak_view`, `finance.mushak_cancel`; endpoints `/finance/mushak/…`, `/finance/vat-summary/`, `/finance/mushak-settings/`, `/citizen/invoices/{id}/mushak/`; `test_pay_invoice --last` dev command; officer page `/mushak` (register + VAT summary), BIN card in Settings → VAT and Tax, citizen download button; bn/en strings.
+**Tests:** `finance/tests/test_mushak.py` (20: serial, rollback gives the number back, 8 parallel payments, 30 Jun → 1 Jul Dhaka rollover, cancel, PDF content, scope, summary arithmetic, export, permissions, citizen), `features/finance/mushak.test.tsx`.
+**Gaps:** `refund_vat` in the summary is 0 until P4.3; Reviewer accepted gaps: invoices with no VAT (exempt fee types) get no Mushak-6.3 by design (confirm with DSCC); invoices paid before R4.2 have none (no backfill); the summary's `refund_vat` is wired in P4.3; export has no row cap. (refund records); no scheduled/e-filing export to NBR; PDF signature image optional.
+**Bugs:** none open. **Manual tests:** pay an invoice with `docker compose exec backend python manage.py test_pay_invoice --last`, open `/officer/mushak`, set a BIN in Settings → VAT and Tax, regenerate, check the watermark is gone (result: pending the human).
+
 ## [R4.1] — 2026-11-24 — VAT and Tax on every fee
 ### Added
 - `finance_tax_setting`: VAT rate (default 15 %), labels, Tax as a percentage or a fixed amount per unit (default **0**, hidden while zero unless the setting says to show it), effective-dated and never edited in place (same versioning as fees and rules, exclusion constraint, super admin only for back-dating). Settings → **VAT and Tax**: rates in force, history, a change with the server's dry-run summary, and a calculator.

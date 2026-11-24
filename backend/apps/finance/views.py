@@ -9,6 +9,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db.models import QuerySet
+from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
@@ -26,9 +27,9 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
 from apps.person.models import Person
 
-from . import documents, fees, invoices, selectors, services, tax, tax_services
+from . import documents, fees, invoices, mushak, selectors, services, tax, tax_services
 from .enums import OPEN_INVOICE_STATUSES, FeeCode, InvoiceKind
-from .models import FeeType, Invoice, TaxSetting
+from .models import FeeType, Invoice, Mushak63, TaxSetting
 from .serializers import (
     FeeChangeSerializer,
     FeeEditSerializer,
@@ -37,6 +38,9 @@ from .serializers import (
     InvoiceCancelSerializer,
     InvoiceCreateSerializer,
     InvoiceSerializer,
+    MushakReasonSerializer,
+    MushakSerializer,
+    MushakSettingsSerializer,
     QuoteInputSerializer,
     TaxChangeSerializer,
     TaxPreviewSerializer,
@@ -447,3 +451,135 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     @action(detail=True, methods=["get"], pagination_class=None)
     def pdf(self, request: Request, pk: str) -> Response:
         return Response(invoice_pdf_link(self.get_object(), actor=request.user, request=request))
+
+
+# ------------------------------------------------------------------ Mushak-6.3 (R4.2)
+
+
+class MushakViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """The Mushak-6.3 register of the zones the user may see (``finance.mushak_view``)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": mushak.VIEW,
+        "retrieve": mushak.VIEW,
+        "export": mushak.VIEW,
+        "pdf": mushak.VIEW,
+        "regenerate": mushak.CANCEL,
+        "cancel": mushak.CANCEL,
+    }
+    serializer_class = MushakSerializer
+    queryset = Mushak63.objects.all()
+
+    def get_queryset(self) -> QuerySet[Mushak63]:
+        params = {k: str(v) for k, v in self.request.query_params.items()}
+        write = self.action in ("cancel", "regenerate")
+        try:
+            return mushak.register_queryset(
+                self.request.user, params, permission=mushak.CANCEL if write else mushak.VIEW
+            )
+        except ValueError as exc:
+            raise ValidationError({"detail": "dates must be YYYY-MM-DD."}) from exc
+
+    @extend_schema(responses={(200, "text/csv"): bytes})
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def export(self, request: Request) -> HttpResponse:
+        """``?as=csv`` (default) or ``?as=xlsx``, with the same filters as the list."""
+        qs = self.get_queryset()
+        audit.record(
+            actor=request.user,
+            action=AuditAction.EXPORT,
+            entity="finance.mushak63",
+            entity_id="register",
+            after={
+                "rows": qs.count(),
+                "filters": {
+                    k: v
+                    for k, v in request.query_params.items()
+                    if k in ("date_from", "date_to", "fee", "zone", "status", "as")
+                },
+            },
+            request=request,
+        )
+        if request.query_params.get("as") == "xlsx":
+            resp = HttpResponse(
+                mushak.export_xlsx(qs),
+                content_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            )
+            resp["Content-Disposition"] = 'attachment; filename="mushak63_register.xlsx"'
+            return resp
+        resp = HttpResponse(mushak.export_csv(qs), content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = 'attachment; filename="mushak63_register.csv"'
+        return resp
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def pdf(self, request: Request, pk: str) -> Response:
+        return Response(mushak.pdf_link(self.get_object(), actor=request.user, request=request))
+
+    @extend_schema(request=None, responses={200: MushakSerializer})
+    @action(detail=True, methods=["post"])
+    def regenerate(self, request: Request, pk: str) -> Response:
+        """Make the PDF again with the settings now in force (same serial, same amounts)."""
+        row = mushak.generate_pdf(self.get_object(), actor=request.user)
+        audit.record(
+            actor=request.user,
+            action=AuditAction.UPDATE,
+            entity="finance.mushak63",
+            entity_id=row.pk,
+            after={"regenerated": True, "serial": row.serial, "bin_set": bool(row.supplier_bin)},
+            request=request,
+        )
+        return Response(MushakSerializer(self.get_queryset().get(pk=row.pk)).data)
+
+    @extend_schema(request=MushakReasonSerializer, responses={200: MushakSerializer})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, pk: str) -> Response:
+        body = MushakReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        row = mushak.cancel(
+            actor=request.user,
+            mushak=self.get_object(),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(MushakSerializer(self.get_queryset().get(pk=row.pk)).data)
+
+
+class VatSummaryView(APIView):
+    """``GET /finance/vat-summary/?date_from=&date_to=&group=month|fy``: base, VAT, Tax, refunds and
+    net VAT over the register, with a row per month (or fiscal year) and the VAT by fee type."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": mushak.VIEW}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        p = request.query_params
+        try:
+            start = date.fromisoformat(p["date_from"]) if p.get("date_from") else None
+            end = date.fromisoformat(p["date_to"]) if p.get("date_to") else None
+        except ValueError as exc:
+            raise ValidationError({"detail": "dates must be YYYY-MM-DD."}) from exc
+        group = "fy" if p.get("group") == "fy" else "month"
+        return Response(mushak.vat_summary(request.user, date_from=start, date_to=end, group=group))
+
+
+class MushakSettingsView(APIView):
+    """``GET/PUT /finance/mushak-settings/``: the DSCC BIN and the supplier name and address."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": (VIEW, mushak.VIEW), "put": "finance.tax_manage"}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response({**mushak.get_settings(), "bin_pending": not mushak.get_settings()["bin"]})
+
+    @extend_schema(request=MushakSettingsSerializer, responses={200: dict})
+    def put(self, request: Request) -> Response:
+        ser = MushakSettingsSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        cfg = mushak.save_settings(
+            actor=request.user, data=dict(ser.validated_data), request=request
+        )
+        return Response({**cfg, "bin_pending": not cfg["bin"]})

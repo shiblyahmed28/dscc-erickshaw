@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 1 / 2 (11 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
-| Last completed sub-phase | R4.1 — VAT & tax engine (2026-11-24) |
+| Current phase | Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2 (12 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 1 / 3 (P4.2 and P4.3 come back after R4.2) |
+| Last completed sub-phase | R4.2 — Mushak-6.3 & VAT reports (2026-11-24) |
 | In progress | — |
-| **Next sub-phase** | R4.2 — Mushak-6.3 & VAT reports (`docs/prompts/R4.2-mushak-6-3-vat-reports.md`); `/phase-done R2` and `/phase-done R3` are still open. Order: R4.2 → P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 |
-| Progress | 23 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| **Next sub-phase** | P4.2 — Payment channels (`docs/prompts/P4.2-*.md`); `/phase-done R2` and `/phase-done R3` are still open. Order: P4.2 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 |
+| Progress | 24 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | ✅ `make ci` green (health, hygiene, lint, migrations, backend 673 tests at 97.4% (≥ 80% gate), frontend 272 tests with `src/shared` ≥ 60%, build; e2e 25/26, the failure is the pre-existing `shell.spec.ts` flake). GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
-0. `/phase-done R2`, then R4.2 Mushak-6.3 and VAT reports; human: check the R4.1 manual tests (VAT from tomorrow, Tax 15 % then 0, an invoice PDF); `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed` and check the R3.1–R3.3 manual tests; confirm the 30-day police session on the server, run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
+0. `/phase-done R2`, `/phase-done R3`, `/phase-done R4`, then P4.2 payment channels; human: check the R4.2 manual tests (`test_pay_invoice --last`, `/officer/mushak`, enter a BIN, regenerate) and check the R4.1 manual tests (VAT from tomorrow, Tax 15 % then 0, an invoice PDF); `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed` and check the R3.1–R3.3 manual tests; confirm the 30-day police session on the server, run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
 0. Deployment: `DEPLOY.md` (compose-only prod stack) is built; run `infra/scripts/smoke-prod.sh` on the target server
 1. Then R1.2 (areas master), R1.3 (addresses and map). Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
 2. Human: generate and back up `QR_SIGNING_PRIVATE_KEY` (and the PII keys); rebuild/restart `backend`, `worker`, `beat` on the new image; reviewer sessions for P2.1 (mandatory, PII), P2.2 and P2.3
@@ -24,12 +24,13 @@
 
 ## In progress (only when a sub-phase is half done)
 
-**R4.2 — Mushak-6.3 & VAT reports (started 2026-11-24, ★ money).** Plan: `finance_mushak63` model + gap-free serial in the paid transaction (paid hook), settings (BIN, supplier name/address, signatory), PDF (BIN-pending watermark), cancel with reason, regenerate, register + VAT summary API/pages + CSV/Excel export, citizen download, permissions `finance.mushak_view`/`mushak_cancel`, `test_pay_invoice` dev helper, tests, reviewer. Done so far: nothing built.
+_(nothing in progress)_
 
 ## Completed sub-phases
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| R4.2 | Mushak-6.3 & VAT reports | 2026-11-24 | see `git log` (Refs: R4.2) | reviewer (phase-reviewer, ★) + backend/frontend suites; e2e not run | `finance_mushak63`, gap-free serial per fiscal year in the paid transaction, PDF with BIN-pending watermark, cancel, register, VAT summary, exports, BIN settings, citizen download |
 | R4.1 | VAT & tax engine | 2026-11-24 | see `git log` (Refs: R4.1) | **reviewer (phase-reviewer, ★)** + backend/frontend suites; e2e not run | `finance_tax_setting` (versioned), per-fee flags, line snapshot, `finance/tax.py`, print/info-change fees, citizen and PDF breakdown, Settings → VAT and Tax, ADR-R-018 |
 | R3.3 | Mock NID portal | 2026-11-24 | see `git log` (Refs: R3.3) | self-checked (not ★): backend/frontend/nidmock suites, lint, live portal calls; e2e not run | `nidmock/` service (own DB, admin, key, import, 200 synthetic records), `MockNidPortalChecker`, `person_nid_check`, `person.nid_verify`, Verify NID button in review, counter step and profiles, ADR-R-017 |
 | R3.2 | Chassis selection in applications | 2026-11-24 | see `git log` (Refs: R3.2) | **reviewer (phase-reviewer, ★)** + backend/frontend suites; e2e not run | server-side auto-fill from the chassis master, reserve at submit (row lock), release on reject/withdraw, USED at issuance, editable setting + audited edits, manual-entry flag + approver add-to-master decision, ADR-R-016 |
@@ -77,7 +78,7 @@
 | R1 Geography | done (3/3) | — |
 | R2 Users, access, documents | done (3/3), `/phase-done R2` pending | — |
 | R3 Vehicle master & identity | done (3/3), `/phase-done R3` pending | — |
-| R4 VAT & Tax | in progress (1/2: R4.1 done) | — |
+| R4 VAT & Tax | done (2/2) — tag with `/phase-done R4` | — |
 | R5–R6 Revision R | not started | — |
 | 4 Revenue | in progress (1/3; P4.2/P4.3 after R4.2) | — |
 | 5 Insight (M1 demo) | in progress (2/5) | — |
@@ -144,6 +145,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-24 | R4.2 | Mushak-6.3 built on master (an unseen kilocode clone had its own R4.2; ignored by the human's decision, its empty table dropped). |
 | 2026-11-24 | R4.1 | built tax setting + line snapshot + calculation engine, fee flags, print/change fees, API, settings page, citizen/PDF breakdown; updated ~30 tests for new totals; reviewer; docs |
 | 2026-11-24 | R3.3 | built the nidmock service (models, matching, API, import, admin, tests), Compose/Nginx/Make wiring, main-system adapter, model, service, endpoints, Verify NID UI in three places, tests, docs |
 | 2026-11-24 | R3.2 | asked the seats question (human: seats include the driver), built fleet/workflow links, server-side fill, reserve/release/used, editable setting, approver decision, UI, tests (found 3 bugs), reviewer, docs |

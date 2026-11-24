@@ -33,6 +33,7 @@ export interface Invoice {
   note: string
   is_overdue: boolean
   can_mock_pay: boolean
+  mushak_serial: string | null
   lines: InvoiceLine[]
 }
 
@@ -98,4 +99,52 @@ export interface DuesBlockData {
 export interface CitizenDues {
   summary: { open_count: number; open_total: string; overdue_count: number; overdue_total: string }
   items: Invoice[]
+}
+
+export interface MushakRow {
+  id: string
+  serial: string
+  fiscal_year: string
+  issued_at: string
+  status: 'ISSUED' | 'CANCELLED'
+  cancel_reason: string
+  invoice_no: string
+  payer_name_bn: string
+  payer_name_en: string
+  zone_code: string | null
+  fees: string[]
+  base_amount: string
+  vat_amount: string
+  tax_amount: string
+  total_amount: string
+  has_pdf: boolean
+}
+
+export interface VatSummary {
+  documents: number
+  base: string
+  vat: string
+  tax: string
+  total: string
+  refund_vat: string
+  net_vat: string
+  cancelled_documents: number
+  cancelled_vat: string
+  periods: {
+    period: string
+    count: number
+    base: string
+    vat: string
+    tax: string
+    total: string
+  }[]
+  by_fee: { code: string; vat: string }[]
+}
+
+export interface MushakFilters {
+  date_from: string
+  date_to: string
+  status: string
+  search: string
+  page: number
 }

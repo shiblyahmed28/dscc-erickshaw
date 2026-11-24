@@ -63,6 +63,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("dues/", views.DuesView.as_view(), name="citizen-dues"),
     path("invoices/<uuid:pk>/pdf/", views.InvoicePdfView.as_view(), name="citizen-invoice-pdf"),
     path(
+        "invoices/<uuid:pk>/mushak/",
+        views.InvoiceMushakView.as_view(),
+        name="citizen-invoice-mushak",
+    ),
+    path(
         "invoices/<uuid:pk>/mock-pay/",
         views.InvoiceMockPayView.as_view(),
         name="citizen-invoice-mock-pay",

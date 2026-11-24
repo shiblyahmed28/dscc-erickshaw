@@ -12,9 +12,12 @@ class FinanceConfig(AppConfig):
 
         from . import (
             fees,  # noqa: F401  (connects the cache-invalidation signals)
+            invoices,
+            mushak,
             selectors,
         )
 
+        invoices.register_paid_hook(mushak.on_invoice_paid)  # R4.2: inside the paid transaction
         profiles.register_person_totals_provider(
             lambda person: {"dues": selectors.person_dues(person)}
         )

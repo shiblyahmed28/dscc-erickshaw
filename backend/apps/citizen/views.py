@@ -450,6 +450,21 @@ class InvoicePdfView(_CitizenView):
         )
 
 
+class InvoiceMushakView(_CitizenView):
+    """``GET /citizen/invoices/{id}/mushak/``: the Mushak-6.3 of one of the citizen's own paid
+    invoices (404 when the invoice is not theirs or has no valid Mushak-6.3)."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: Any) -> Response:
+        from apps.finance import mushak
+
+        invoice = _own_invoice(request, pk)
+        row = getattr(invoice, "mushak", None)
+        if row is None or row.status != "ISSUED":
+            raise NotFound()
+        return Response(mushak.pdf_link(row, actor=_user(request), request=request, remake=False))
+
+
 class InvoiceMockPayView(_CitizenView):
     """``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). An
     application's invoice also submits the application."""

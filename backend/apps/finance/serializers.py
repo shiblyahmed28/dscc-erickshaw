@@ -2,12 +2,13 @@ from typing import Any
 
 from django.conf import settings
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.core.config_views import version_status
 
 from .enums import OPEN_INVOICE_STATUSES, FeeCode
-from .models import FeeType, Invoice, InvoiceLine, TaxSetting
+from .models import FeeType, Invoice, InvoiceLine, Mushak63, TaxSetting
 
 
 class FeeVersionSerializer(s.ModelSerializer[FeeType]):
@@ -134,10 +135,19 @@ class InvoiceSerializer(s.ModelSerializer[Invoice]):
             "note",
             "is_overdue",
             "can_mock_pay",
+            "mushak_serial",
             "lines",
             "created_at",
         ]
         read_only_fields = fields
+
+    mushak_serial = s.SerializerMethodField()
+
+    @extend_schema_field(s.CharField(allow_null=True))
+    def get_mushak_serial(self, obj: Invoice) -> str | None:
+        """The Mushak-6.3 serial once one was issued and not cancelled (R4.2)."""
+        row = getattr(obj, "mushak", None)
+        return row.serial if row is not None and row.status == "ISSUED" else None
 
     def get_payer(self, obj: Invoice) -> dict[str, str] | None:
         p = obj.payer_person
@@ -232,3 +242,68 @@ class TaxPreviewSerializer(s.Serializer[Any]):
 class QuoteInputSerializer(s.Serializer[Any]):
     lines = InvoiceLineInput(many=True, allow_empty=False)
     on = s.DateField(required=False)
+
+
+# ------------------------------------------------------------------ Mushak-6.3 (R4.2)
+
+
+class MushakSerializer(s.ModelSerializer[Mushak63]):
+    invoice_id = s.UUIDField(read_only=True)
+    invoice_no = s.CharField(source="invoice.invoice_no", read_only=True)
+    payer_name_bn = s.CharField(source="invoice.payer_person.name_bn", default="", read_only=True)
+    payer_name_en = s.CharField(source="invoice.payer_person.name_en", default="", read_only=True)
+    zone_code = s.CharField(source="op_zone.code", default=None, read_only=True)
+    fees = s.SerializerMethodField()
+    has_pdf = s.SerializerMethodField()
+    cancelled_by_name = s.SerializerMethodField()
+
+    class Meta:
+        model = Mushak63
+        fields = [
+            "id",
+            "serial",
+            "fiscal_year",
+            "issued_at",
+            "status",
+            "cancel_reason",
+            "cancelled_at",
+            "cancelled_by_name",
+            "invoice_id",
+            "invoice_no",
+            "payer_name_bn",
+            "payer_name_en",
+            "zone_code",
+            "fees",
+            "base_amount",
+            "vat_amount",
+            "tax_amount",
+            "total_amount",
+            "supplier_bin",
+            "has_pdf",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(s.ListField(child=s.CharField()))
+    def get_fees(self, obj: Mushak63) -> list[str]:
+        return [line.code for line in obj.invoice.lines.all()]
+
+    @extend_schema_field(s.BooleanField())
+    def get_has_pdf(self, obj: Mushak63) -> bool:
+        return obj.pdf_id is not None
+
+    @extend_schema_field(s.CharField())
+    def get_cancelled_by_name(self, obj: Mushak63) -> str:
+        user = obj.cancelled_by
+        return (user.full_name_en or user.full_name_bn or user.email) if user else ""
+
+
+class MushakReasonSerializer(s.Serializer[Any]):
+    reason = s.CharField(max_length=500)
+
+
+class MushakSettingsSerializer(s.Serializer[Any]):
+    bin = s.CharField(max_length=40, required=False, allow_blank=True)
+    supplier_name_bn = s.CharField(max_length=150, required=False)
+    supplier_name_en = s.CharField(max_length=150, required=False)
+    supplier_address_bn = s.CharField(max_length=250, required=False, allow_blank=True)
+    supplier_address_en = s.CharField(max_length=250, required=False, allow_blank=True)

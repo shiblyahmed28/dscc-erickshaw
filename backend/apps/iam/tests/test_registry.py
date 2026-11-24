@@ -63,6 +63,7 @@ def test_super_admin_has_everything_and_auditor_is_read_only():
         "assistant.use",
         "document.view",
         "chassis.view",
+        "finance.mushak_view",
     }
     actions = {
         c

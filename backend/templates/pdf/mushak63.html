@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}
+table.lines { width: 100%; border-collapse: collapse; margin-bottom: 3mm; font-size: 8.5pt }
+table.lines th, table.lines td { border: 0.2mm solid #9bb; padding: 1mm 1.4mm; text-align: left; vertical-align: top }
+table.lines th { background: #eef3f0 }
+td.num { text-align: right !important; white-space: nowrap }
+.total td { font-weight: 700; background: #eef3f0 }
+.words { border: 0.4mm solid #0b6b4f; padding: 2mm; margin-bottom: 4mm }
+.party { width: 100%; border-collapse: collapse; margin-bottom: 3mm }
+.party td { border: 0.2mm solid #9bb; padding: 1.4mm 2mm; vertical-align: top; width: 50% }
+.mark { position: fixed; top: 105mm; left: 18mm; width: 175mm; text-align: center; font-size: 46pt;
+  font-weight: 700; transform: rotate(-28deg); opacity: 0.16; letter-spacing: 1mm }
+.mark.pending { color: #b45309 }
+.mark.cancelled { color: #b91c1c; top: 150mm }
+.sign { margin-top: 8mm; width: 70mm; text-align: center }
+.sign img { max-height: 16mm; max-width: 60mm }
+.sign .line { border-top: 0.3mm solid #12211b; margin-top: 1mm; padding-top: 1mm }
+</style></head>
+<body>
+{% if bin_pending %}<div class="mark pending">BIN pending · বিআইএন অপেক্ষমাণ</div>{% endif %}
+{% if cancelled %}<div class="mark cancelled">বাতিল · CANCELLED</div>{% endif %}
+<div class="head">
+  <div class="org">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার · জাতীয় রাজস্ব বোর্ড</div>
+  <h1>কর চালানপত্র — মূসক-৬.৩</h1>
+  <div class="muted">Tax Invoice — Mushak-6.3 · {{ supplier.name_en }}</div>
+</div>
+<table class="kv">
+  <tr><td class="k">ক্রমিক নং / Serial</td><td><b>{{ serial }}</b></td><td class="k">ইস্যুর তারিখ ও সময় / Issued</td><td>{{ issued_date_bn }} · {{ issued_time_bn }}</td></tr>
+  <tr><td class="k">চালান নং / Invoice no.</td><td>{{ invoice_no }}</td><td class="k">রেফারেন্স / Reference</td><td>{{ subject_ref|default:"—" }}</td></tr>
+</table>
+<table class="party">
+  <tr>
+    <td><b>সরবরাহকারী / Supplier</b><br>
+      {{ supplier.name_bn }}<br><span class="muted">{{ supplier.name_en }}</span><br>
+      {{ supplier.address_bn }}<br><span class="muted">{{ supplier.address_en }}</span><br>
+      বিআইএন / BIN: <b>{% if supplier.bin %}{{ supplier.bin }}{% else %}অপেক্ষমাণ / pending{% endif %}</b></td>
+    <td><b>ক্রেতা / Buyer</b><br>
+      {{ buyer.name_bn|default:"—" }}{% if buyer.name_en %}<br><span class="muted">{{ buyer.name_en }}</span>{% endif %}<br>
+      {{ buyer.address_bn|default:"—" }}<br>
+      {% if buyer.nid_masked %}NID {{ buyer.nid_masked }}<br>{% endif %}
+      বিআইএন / BIN: —</td>
+  </tr>
+</table>
+<table class="lines">
+  <tr><th>পণ্য/সেবার বিবরণ<br>Description</th><th class="num">পরিমাণ<br>Qty</th><th class="num">একক মূল্য<br>Unit price</th><th class="num">মূসক ছাড়া মূল্য<br>Value excl. VAT</th><th class="num">হার<br>Rate</th><th class="num">মূসক<br>VAT</th>{% if show_tax %}<th class="num">কর<br>Tax</th>{% endif %}<th class="num">মোট (মূসকসহ)<br>Total incl. VAT</th></tr>
+  {% for l in lines %}
+  <tr><td>{{ l.bn }}<br><span class="muted">{{ l.en }}</span></td><td class="num">{{ l.qty_bn }}</td><td class="num">{{ l.unit_bn }}</td><td class="num">{{ l.base_bn }}</td><td class="num">{{ l.rate_bn }}</td><td class="num">{{ l.vat_bn }}</td>{% if show_tax %}<td class="num">{{ l.tax_bn }}</td>{% endif %}<td class="num">{{ l.total_bn }}</td></tr>
+  {% endfor %}
+  <tr class="total"><td colspan="3">সর্বমোট / Total</td><td class="num">{{ base_bn }}</td><td></td><td class="num">{{ vat_bn }}</td>{% if show_tax %}<td class="num">{{ tax_bn }}</td>{% endif %}<td class="num">{{ total_bn }}</td></tr>
+</table>
+<div class="words">
+  <b>কথায়:</b> {{ words_bn }}<br>
+  <b>In words:</b> {{ words_en }}
+</div>
+{% if cancelled %}<div class="banner" style="border-color:#b91c1c;color:#7f1d1d">এই চালানপত্র বাতিল করা হয়েছে / This document was cancelled: {{ cancel_reason }}</div>{% endif %}
+<div class="sign">
+  {% if signatory %}
+    {% if signatory.signature_uri %}<img src="{{ signatory.signature_uri }}" alt="">{% endif %}
+    <div class="line"><b>{{ signatory.name_bn|default:signatory.name_en }}</b><br>
+    {{ signatory.title_bn }} · <span class="muted">{{ signatory.title_en }}</span><br>
+    {{ signatory.office_bn }}</div>
+  {% else %}
+    <div class="line muted">অনুমোদিত স্বাক্ষর / Authorised signature</div>
+  {% endif %}
+</div>
+<div class="foot">{{ serial }} · {{ invoice_no }}</div>
+</body>
+</html>

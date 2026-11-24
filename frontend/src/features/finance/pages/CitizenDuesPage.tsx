@@ -7,7 +7,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { invoicePdf, useCitizenDues, useMockPay } from '../api/financeApi'
+import { invoicePdf, mushakPdf, useCitizenDues, useMockPay } from '../api/financeApi'
 import { InvoiceChip } from '../components/InvoiceChips'
 
 /** Citizen "Pay dues": what is owed, with the invoice PDF and (test mode) a Pay button. */
@@ -56,6 +56,19 @@ export default function CitizenDuesPage() {
                 >
                   {t('invoice.pdf')}
                 </Button>
+                {inv.mushak_serial ? (
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() =>
+                      void mushakPdf(`/citizen/invoices/${inv.id}/mushak/`).catch((e: unknown) =>
+                        toast.error(apiError(e)),
+                      )
+                    }
+                  >
+                    {t('invoice.mushak')}
+                  </Button>
+                ) : null}
                 {inv.can_mock_pay ? (
                   <Button
                     className="min-h-11"
