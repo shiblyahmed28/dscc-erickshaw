@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
@@ -330,7 +331,17 @@ export default function FleetMastersPage() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader title={t('masters.title')} subtitle={t('masters.subtitle')} />
+      <PageHeader
+        title={t('masters.title')}
+        subtitle={t('masters.subtitle')}
+        actions={
+          <Can perm="chassis.view">
+            <Button asChild variant="outline">
+              <Link to="/settings/chassis">{t('chassis.open')}</Link>
+            </Button>
+          </Can>
+        }
+      />
       <Tabs defaultValue="manufacturers">
         <TabsList>
           <TabsTrigger value="manufacturers">{t('masters.tabs.manufacturers')}</TabsTrigger>
