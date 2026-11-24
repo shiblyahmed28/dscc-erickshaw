@@ -447,7 +447,7 @@ def update_vehicle(
                 locked.passenger_capacity = model.passenger_capacity
         elif passenger_capacity is not None and locked.model_id is None:
             locked.passenger_capacity = passenger_capacity
-        if locked.passenger_capacity not in (2, 4):
+        if not locked.passenger_capacity or locked.passenger_capacity < 1:
             raise _err("CAPACITY_INVALID")
         if op_zone_id is not ...:
             locked.op_zone = _resolve_zone(op_zone_id) if op_zone_id is not None else None

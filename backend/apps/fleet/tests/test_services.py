@@ -124,7 +124,7 @@ def test_validation_of_required_inputs(actor, owner):
         vehicle(actor, owner, chassis_no=" - ")
     assert e.value.code == "SERIAL_REQUIRED"
     with pytest.raises(BusinessRuleError) as e:
-        vehicle(actor, owner, passenger_capacity=3)
+        vehicle(actor, owner, passenger_capacity=0)
     assert e.value.code == "CAPACITY_INVALID"
     with pytest.raises(BusinessRuleError) as e:
         services.create_vehicle(
@@ -235,7 +235,7 @@ def test_update_capacity_zone_and_model(actor, owner, model4):
     assert v3.model == model4
     assert services.update_vehicle(actor=actor, vehicle=v3, op_zone_id=None).op_zone is None
     with pytest.raises(BusinessRuleError):
-        services.update_vehicle(actor=actor, vehicle=vehicle(actor, owner), passenger_capacity=3)
+        services.update_vehicle(actor=actor, vehicle=vehicle(actor, owner), passenger_capacity=0)
 
 
 def test_photo_replacement_keeps_history_and_requires_a_vehicle_photo_file(actor, owner):

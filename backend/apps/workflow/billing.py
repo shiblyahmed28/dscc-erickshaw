@@ -37,9 +37,9 @@ def application_invoice(app: Application) -> Invoice | None:
 def _capacity(app: Application) -> int:
     summary = ((app.form_data or {}).get("vehicle") or {}).get("summary") or {}
     capacity = summary.get("capacity")
-    if capacity in (2, 4):
+    if capacity and int(capacity) > 0:
         return int(capacity)
-    if app.vehicle is not None and app.vehicle.passenger_capacity in (2, 4):
+    if app.vehicle is not None and app.vehicle.passenger_capacity > 0:
         return int(app.vehicle.passenger_capacity)
     return 4
 

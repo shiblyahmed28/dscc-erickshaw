@@ -480,8 +480,9 @@ def set_fields_editable(*, actor: Any, enabled: bool, request: Any = None) -> bo
 
 
 def passenger_capacity_of(chassis: ChassisMaster) -> int:
-    """Seats include the driver (ADR-R-016): 3 seats carry 2 passengers, 5 carry 4."""
-    return chassis.seat_capacity - 1
+    """Seats include the driver (ADR-R-016): the capacity is the seats minus the driver, whatever
+    the number (human decision 2026-11-24: no restriction to 2 or 4)."""
+    return max(chassis.seat_capacity - 1, 1)
 
 
 def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> str:
@@ -493,8 +494,6 @@ def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> s
     )
     if chassis.status != ChassisStatus.AVAILABLE and not held_by_me:
         return f"CHASSIS_{chassis.status}"
-    if passenger_capacity_of(chassis) not in (2, 4):
-        return "CHASSIS_SEATS_UNSUPPORTED"
     return ""
 
 

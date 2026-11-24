@@ -132,11 +132,11 @@ def test_a_driver_cannot_drive_two_vehicles_in_the_same_shift(actor):
 # ------------------------------------------------------------------ vehicles, models, photos
 
 
-def test_chassis_and_motor_are_unique_and_capacity_is_two_or_four():
+def test_chassis_and_motor_are_unique_and_capacity_is_positive():
     make_row_vehicle(chassis_no="CH1", motor_no="MT1")
     refused(lambda: make_row_vehicle(chassis_no="CH1", motor_no="MT2"))
     refused(lambda: make_row_vehicle(chassis_no="CH2", motor_no="MT1"))
-    refused(lambda: make_row_vehicle(passenger_capacity=3))
+    refused(lambda: make_row_vehicle(passenger_capacity=0))
     assert Vehicle.objects.count() == 1
 
 

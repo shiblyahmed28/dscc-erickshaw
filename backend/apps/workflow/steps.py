@@ -391,7 +391,7 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
             data.setdefault("manufacturer_name_text", model.manufacturer.name_en)
     elif app.type == ApplicationType.NEW:
         errors.append(issue("MODEL_REQUIRED", "vehicle.model"))
-    if data.get("passenger_capacity") not in (2, 4) and not any(
+    if int(data.get("passenger_capacity") or 0) < 1 and not any(
         e["field"] == "vehicle.passenger_capacity" for e in errors
     ):
         errors.append(issue("CAPACITY_INVALID", "vehicle.passenger_capacity"))
@@ -446,9 +446,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
     if chassis is None:
         return StepResult({"mode": "new"}, [issue("CHASSIS_NOT_FOUND", "chassis_master_id")])
     reason = chassis_services.unselectable_reason(chassis, app.pk)
-    if reason == "CHASSIS_SEATS_UNSUPPORTED":
-        errors.append(issue("CHASSIS_SEATS_UNSUPPORTED", "chassis_master_id"))
-    elif reason:
+    if reason:
         errors.append(issue("CHASSIS_NOT_AVAILABLE", "chassis_master_id"))
     data = chassis_services.vehicle_data_from_master(chassis)
     given = {k: v for k, v in (raw.get("vehicle") or {}).items() if isinstance(v, str | int)}
@@ -470,7 +468,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
             changes = {
                 k: (str(v) if k == "model" and v else v) for k, v in overlay.validated_data.items()
             }
-            if "passenger_capacity" in changes and int(changes["passenger_capacity"]) not in (2, 4):
+            if "passenger_capacity" in changes and int(changes["passenger_capacity"]) < 1:
                 errors.append(issue("CAPACITY_INVALID", "vehicle.passenger_capacity"))
                 changes.pop("passenger_capacity")
             if changes.get("model"):

@@ -111,18 +111,14 @@ def test_chassis_that_cannot_be_picked_are_refused_with_a_reason(world):
             passenger_capacity=4,
         ),
     )
-    odd = a_chassis(world, "O-1", "OM-1", seat_capacity=3 + 1 + 1 + 1)  # 6 seats: 5 passengers
-    for chassis in (blocked, used, odd):
+    for chassis in (blocked, used):
         _, result = services.save_step(
             actor=world.actor,
             application=world.draft(),
             step="vehicle",
             data=pick(chassis),
         )
-        assert not result.valid and result.errors[0]["code"] in {
-            "CHASSIS_NOT_AVAILABLE",
-            "CHASSIS_SEATS_UNSUPPORTED",
-        }
+        assert not result.valid and result.errors[0]["code"] == "CHASSIS_NOT_AVAILABLE"
     _, ok = services.save_step(
         actor=world.actor, application=world.draft(), step="vehicle", data=pick(free)
     )
@@ -363,7 +359,7 @@ def test_in_the_application_form_edits_count_only_when_the_setting_is_on(world):
         actor=world.actor,
         application=world.draft(),
         step="vehicle",
-        data=pick(a_chassis(world, "CAP-1", "CAPM-1"), passenger_capacity=3),
+        data=pick(a_chassis(world, "CAP-1", "CAPM-1"), passenger_capacity=0),
     )
     assert [e["field"] for e in bad.errors] == ["vehicle.passenger_capacity"]
 
@@ -602,3 +598,23 @@ def test_a_chassis_added_by_hand_in_settings_can_be_used_in_an_application(world
     chassis.refresh_from_db()
     assert chassis.status == "RESERVED" and app.vehicle.chassis_master == chassis
     assert app.vehicle.chassis_no == "HANDCH7" and app.vehicle.passenger_capacity == 4
+
+
+def test_any_seat_count_is_accepted_and_the_capacity_is_the_seats_minus_the_driver(world):
+    """Human decision 2026-11-24: no 2-or-4 restriction; the capacity comes from the chassis."""
+    from apps.finance import invoices
+
+    for n, (no, motor) in {
+        4: ("ODD-4", "ODM-4"),
+        6: ("ODD-6", "ODM-6"),
+        2: ("ODD-2", "ODM-2"),
+    }.items():
+        c = a_chassis(world, no, motor, seat_capacity=n)
+        _, result = services.save_step(
+            actor=world.actor, application=world.draft(), step="vehicle", data=pick(c)
+        )
+        assert result.valid, result.errors
+        found = cs.lookup_for_application(no.replace("-", ""))
+        assert found[0]["selectable"] is True and found[0]["passenger_capacity"] == n - 1
+    assert invoices.registration_code(2) != invoices.registration_code(3)  # two fee bands
+    assert invoices.registration_code(5) == invoices.registration_code(4)

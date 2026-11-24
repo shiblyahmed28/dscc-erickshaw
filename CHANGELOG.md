@@ -13,6 +13,10 @@ Entry template:
 ### Known gaps
 ```
 
+## [R4.2++] — 2026-11-24 — Capacity from the chassis
+
+A chassis is no longer refused for its seat count: capacity = seats - 1 (min 1), any number; fee bands <=2 / >2 passengers; migration `fleet/0009_vehicle_capacity_positive` (reversible while no vehicle has a capacity other than 2 or 4... forward only data-safe). Tests rewritten from "3 is refused" to "0 is refused", plus an any-seat-count test. **Gaps:** reports and dues filters still offer capacity 2/4 only; approved models still 2 or 4.
+
 ## [R4.2+] — 2026-11-24 — Admin gets every permission; seeded administrators
 
 **Built:** role `admin` holds all 95 permissions and `seed_roles` keeps `admin` and `super_admin` complete; command `seed_admins` and compose service `seed-admins` (dev and prod) create `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) as `admin` + approval-chain roles, all zones, setup email from Keycloak; `make seed-admins`; Add-chassis dialog marks required fields (`1e56df3`); two settings tests made independent of `.env`. Docs: DEPLOY.md §4/§6/§11.7, README, RBAC.md, ADR-R-020.

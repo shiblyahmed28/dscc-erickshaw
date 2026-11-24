@@ -111,7 +111,7 @@ def test_validation_errors(staff, owner):
         c.post(F + "vehicles/", {"owner_person": str(owner.pk)}, format="json").status_code == 400
     )
     assert (
-        c.post(F + "vehicles/", vbody(owner, passenger_capacity=3), format="json").status_code
+        c.post(F + "vehicles/", vbody(owner, passenger_capacity=0), format="json").status_code
         == 400
     )
     r = c.post(F + "vehicles/", vbody(owner, chassis_no=" - "), format="json")

@@ -48,11 +48,12 @@ def billable(code: str, *, on: date | None = None) -> bool:
 
 
 def renewal_code(capacity: int) -> str:
-    return str(FeeCode.RENEW_4P if capacity == 4 else FeeCode.RENEW_2P)
+    """The fee table has two bands: up to 2 passengers, and more than 2."""
+    return str(FeeCode.RENEW_4P if capacity > 2 else FeeCode.RENEW_2P)
 
 
 def registration_code(capacity: int) -> str:
-    return str(FeeCode.REG_4P if capacity == 4 else FeeCode.REG_2P)
+    return str(FeeCode.REG_4P if capacity > 2 else FeeCode.REG_2P)
 
 
 def create_invoice(

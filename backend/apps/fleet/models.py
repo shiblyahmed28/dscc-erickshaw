@@ -139,7 +139,7 @@ class Vehicle(BaseModel):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(passenger_capacity__in=[2, 4]), name="fleet_vehicle_capacity_2_or_4"
+                condition=Q(passenger_capacity__gte=1), name="fleet_vehicle_capacity_positive"
             ),
         ]
 

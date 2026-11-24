@@ -435,7 +435,7 @@ def test_the_default_roles_that_may_see_and_cancel():
     view = {r.code for r in DEFAULT_ROLES if "finance.mushak_view" in r.permissions}
     cancel = {r.code for r in DEFAULT_ROLES if "finance.mushak_cancel" in r.permissions}
     assert view == {"super_admin", "admin", "tax_officer", "approver", "auditor"}
-    assert cancel == {"super_admin", "tax_officer", "approver"}
+    assert cancel == {"super_admin", "admin", "tax_officer", "approver"}
 
 
 def test_a_citizen_downloads_only_their_own_valid_mushak(django_user_model, actor):

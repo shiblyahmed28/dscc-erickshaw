@@ -253,7 +253,7 @@ class _VehicleWrite(s.Serializer[None]):
     chassis_no = s.CharField(max_length=60)
     motor_no = s.CharField(max_length=60)
     model = s.UUIDField(required=False, allow_null=True)
-    passenger_capacity = s.ChoiceField(choices=[2, 4], required=False)
+    passenger_capacity = s.IntegerField(min_value=1, max_value=11, required=False)
     op_zone = s.UUIDField(required=False, allow_null=True)
     controller_no = s.CharField(max_length=50, required=False, allow_blank=True)
     manufacturer_name_text = s.CharField(max_length=150, required=False, allow_blank=True)
