@@ -1,4 +1,4 @@
-"""Finance: fee types and invoices (payments, receipts, reconciliation arrive in P4.2/P4.3)."""
+"""Finance: fee types, invoices, payments and receipts (reconciliation arrives in P4.3)."""
 
 from decimal import Decimal
 from typing import Any
@@ -8,7 +8,16 @@ from django.db.models import F, Q
 
 from apps.core.models import BaseModel
 
-from .enums import FeeCode, InvoiceKind, InvoiceStatus, MushakStatus, PayChannel, TaxMode
+from .enums import (
+    ONLINE_CHANNELS,
+    FeeCode,
+    InvoiceKind,
+    InvoiceStatus,
+    MushakStatus,
+    PayChannel,
+    PaymentStatus,
+    TaxMode,
+)
 
 
 class FeeType(BaseModel):
@@ -275,3 +284,104 @@ class Mushak63(BaseModel):
 
     def __str__(self) -> str:
         return self.serial
+
+
+class Payment(BaseModel):
+    """One attempt to pay (part of) an invoice through a channel (P4.2, DATABASE.md §10).
+
+    ``payment_no`` is the merchant reference sent to the provider. An invoice is marked paid only
+    after the provider's server-side ``query`` confirmed status, amount, currency and reference
+    (``apps.finance.payments.confirm_with_query``). ``raw_request`` / ``raw_response`` are stored
+    with secrets and tokens stripped. History is never deleted: a reversed payment stays."""
+
+    payment_no = models.CharField(max_length=30, unique=True)
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payments")
+    payer_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    channel = models.CharField(max_length=12, choices=PayChannel.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="BDT")
+    status = models.CharField(
+        max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.INITIATED
+    )
+    gateway_txn_id = models.CharField(max_length=100, null=True, blank=True)  # noqa: DJ001  (NULL, not '', so the unique (channel, txn) ignores unset)
+    reference = models.CharField(max_length=60, blank=True)  # paper receipt / slip number
+    idempotency_key = models.CharField(max_length=80, blank=True)
+    redirect_url = models.TextField(blank=True)
+    return_url = models.TextField(blank=True)
+    instructions = models.TextField(blank=True)
+    failure_code = models.CharField(max_length=40, blank=True)
+    failure_reason = models.CharField(max_length=300, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    last_queried_at = models.DateTimeField(null=True, blank=True)
+    raw_request = models.JSONField(default=dict, blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+    # bank deposit slip (verified by a tax officer)
+    bank_name = models.CharField(max_length=100, blank=True)
+    bank_branch = models.CharField(max_length=100, blank=True)
+    slip_no = models.CharField(max_length=60, blank=True)
+    slip_date = models.DateField(null=True, blank=True)
+    slip_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    verified_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    reversed_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reversed_at = models.DateTimeField(null=True, blank=True)
+    reverse_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = "finance_payment"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["channel", "gateway_txn_id"],
+                condition=Q(gateway_txn_id__isnull=False),
+                name="finance_payment_txn_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["invoice"],
+                condition=Q(status__in=["INITIATED", "PENDING"], channel__in=list(ONLINE_CHANNELS)),
+                name="finance_payment_one_active_online",
+            ),
+            models.UniqueConstraint(
+                fields=["idempotency_key"],
+                condition=~Q(idempotency_key=""),
+                name="finance_payment_idempotency_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(amount__gt=0), name="finance_payment_amount_positive"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["status", "paid_at"], name="finance_payment_status_paid"),
+            models.Index(fields=["channel", "paid_at"], name="finance_payment_channel_paid"),
+        ]
+
+    def __str__(self) -> str:
+        return self.payment_no
+
+
+class Receipt(BaseModel):
+    """The receipt of a SUCCESS payment, ``RCP-YYYY-NNNNNN``. ``token`` is what the public verify
+    page and the receipt QR carry (it reveals only a masked summary)."""
+
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="receipt")
+    receipt_no = models.CharField(max_length=30, unique=True)
+    token = models.CharField(max_length=32, unique=True)
+    issued_at = models.DateTimeField()
+    file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "finance_receipt"
+        ordering = ["-issued_at"]
+
+    def __str__(self) -> str:
+        return self.receipt_no

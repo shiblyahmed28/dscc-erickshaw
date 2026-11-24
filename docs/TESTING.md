@@ -36,7 +36,7 @@ Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend
 | E8 | Cancellation rejected → rejection letter → counter appeal → rank rule (`e2e/appeals.spec.ts`); NID WARN/BLOCK, senior overturn and concurrency are covered by backend tests | P3.5 |
 | E9 | Submit an application with an owner email → Bangla email in Mailpit; the officer's bell shows the in-app notification and "mark all read" clears it (`e2e/notifications.spec.ts`; run with `EMAIL_MODE=mailpit`) | P3.6 |
 | E10 | Counter application invoice ৳১০,১০০ paid by the receipt; fitness fee blocks the inspection until paid (test mode); Dues & invoices page (`e2e/billing.spec.ts`; renewal time travel is in the backend tests and `make simulate-days`) | P4.1 |
-| E11 | Mock bKash payment → receipt → dashboard revenue up | P4.2 |
+| E11 | Mock bKash checkout: Fail leaves the invoice unpaid, Success pays it, one receipt, an already paid invoice is refused, the Payments page lists them (`e2e/payments.spec.ts`; written in P4.2, not yet run; the P4.2 prompt's "E7" is the old numbering) | P4.2 |
 | E12 | Dashboard: "Legally eligible" and "Revenue" tiles open the rows behind them, "View all" keeps the filters in the URL, filters survive a reload (`e2e/dashboard.spec.ts`); map zone click (badge → popup → zone dashboard, layer choices survive a reload) is `e2e/map.spec.ts` | P5.2, P5.3 |
 | E13 | Field scan: eligible / revoked / out of zone | P6.1 |
 

@@ -18,6 +18,11 @@ def invoice_paid(invoice: Invoice) -> None:
         cycles.recompute_registration(registration=cycle.registration)
 
 
+def invoice_reversed(invoice: Invoice) -> None:
+    """A renewal payment was reversed: the cycle is no longer compliant."""
+    invoice_paid(invoice)
+
+
 def vehicle_dues(vehicle: Any) -> dict[str, Any]:
     """The ``dues`` block of the vehicle profile: arrears, open invoices, the 12 annual cycles."""
     reg = (

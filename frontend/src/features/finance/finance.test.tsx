@@ -263,7 +263,7 @@ describe('RevenuePage', () => {
 })
 
 describe('Citizen dues', () => {
-  it('shows the total owed and pays through the citizen endpoint', async () => {
+  it('shows the total owed and links each open invoice to the Pay page (P4.2)', async () => {
     mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) =>
       Promise.resolve(
         init?.method === 'POST'
@@ -281,14 +281,13 @@ describe('Citizen dues', () => {
             : {},
       ),
     )
-    const user = userEvent.setup()
     renderWithProviders(<CitizenDuesPage />)
     expect(await screen.findByLabelText('মোট বকেয়া')).toHaveTextContent('৳ ৫,০০০')
-    await user.click(screen.getByRole('button', { name: 'পরিশোধ (পরীক্ষামূলক)' }))
-    await waitFor(() =>
-      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/invoices/inv1/mock-pay/', {
-        method: 'POST',
-      }),
+    const pay = screen.getByRole('link', { name: 'পরিশোধ করুন' })
+    expect(pay).toHaveAttribute('href', '/dues/inv1/pay')
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('mock-pay'),
+      expect.anything(),
     )
   })
 

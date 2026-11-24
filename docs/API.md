@@ -171,6 +171,22 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/finance/invoices/` | R C | `page.revenue`, scoped to vehicles in the user's scope (scope ALL also sees manual invoices); filters `status`, `kind`, `registration`, `payer`, `overdue=1`, `search`; POST needs `invoice.create` (`{payer_person_id, registration_id?, lines:[{code,quantity}], due_date?, note}`, fees must be active) | P4.1 |
 | `/finance/invoices/{id}/cancel/` | POST | `invoice.cancel`, `{reason}`, only UNPAID | P4.1 |
 | `/finance/invoices/{id}/pdf/` | GET | `{url, expires_at}`, audited export | P4.1 |
+| `/finance/invoices/{id}/pay/` | POST | `payment.record_counter`: staff start an online payment `{channel}` for an invoice in scope; `Idempotency-Key` honoured; 422 `INVOICE_ALREADY_PAID`, `PAYMENT_CHANNEL_UNAVAILABLE` | P4.2 |
+| `/finance/payments/` `{id}/` | R | `page.revenue` (scoped like invoices); filters `channel`, `status`, `invoice`, `zone`, `from`, `to`, `search`, `awaiting_verification=1`; `raw` (provider payloads, secrets stripped) only with `reconciliation.manage` | P4.2 |
+| `/finance/payments/counter/` | POST | `payment.record_counter`: `{invoice_id, amount, reference?}` exact balance, SUCCESS + receipt | P4.2 |
+| `/finance/payments/bank-deposit/` | POST | `payment.record_counter`: slip details, PENDING | P4.2 |
+| `/finance/payments/{id}/verify/` | POST | needs `payment.record_counter` **and** `reconciliation.manage`: `{approve, reason?}` | P4.2 |
+| `/finance/payments/{id}/requery/` | POST | ask the provider again | P4.2 |
+| `/finance/payments/{id}/reverse/` | POST | `payment.reverse`: `{reason}` | P4.2 |
+| `/finance/receipts/{id}/pdf/` | GET | `page.revenue`: 5-minute link, audited | P4.2 |
+| `/finance/callbacks/{channel}/` | POST | public, no CSRF, throttled (`payment_callback` 120/min), optional IP allow-list; verified by the gateway then confirmed by `query()` | P4.2 |
+| `/finance/return/{channel}/` | GET | public: the browser's return; confirms, then redirects to the page the payer started from (own host only) | P4.2 |
+| `/finance/mock-gateway/checkout/{payment_no}/` | GET POST | mock hosted checkout (`PAYMENT_MODE=mock` only) | P4.2 |
+| `/citizen/pay/channels/` | GET | enabled online channels, bank deposit, mock flag | P4.2 |
+| `/citizen/invoices/{id}/pay/` | POST | own invoice, `{channel}` → payment + `redirect_url`; `Idempotency-Key` | P4.2 |
+| `/citizen/invoices/{id}/bank-deposit/` | POST | own invoice, slip details | P4.2 |
+| `/citizen/payments/` `{payment_no}/` `{payment_no}/receipt/` | GET | own payments; the status call confirms an open payment with the provider | P4.2 |
+| `/public/receipts/{token}/` | GET | masked summary (number, date, amount, channel, state, masked payer) | P4.2 |
 | `/finance/invoices/{id}/mock-pay/` | POST | `payment.record_counter`, or `inspection.record` for a fitness fee; 404 unless `PAYMENT_MODE=mock`; 422 `INVOICE_ALREADY_PAID` | P4.1 |
 | `/compliance/dues/` | GET | `page.revenue`; `tab=overdue|due_soon|all`, `zone`, `ward`, `capacity`, `search`, `due_in`; `export=csv` (audited); `dues/summary/` has the tiles. Lives under compliance (cycles are its data) rather than `/finance/dues/` | P4.1 |
 | `/compliance/annual-cycles/` | R, `{id}/waive/` | list needs `page.vehicles`; waive needs `cycle.waive` and `{reason}` | P4.1 |

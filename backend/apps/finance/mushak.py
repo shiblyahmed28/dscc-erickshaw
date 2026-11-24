@@ -144,6 +144,16 @@ def on_invoice_paid(invoice: Invoice) -> None:
     issue(invoice)
 
 
+def on_invoice_reversed(invoice: Invoice) -> None:
+    """Reversed hook: the invoice is no longer paid, so its Mushak-6.3 is cancelled with the
+    reason (the serial stays in the sequence). A later payment gets a fresh serial."""
+    if invoice.status == InvoiceStatus.PAID:
+        return
+    row = Mushak63.objects.filter(invoice=invoice, status=MushakStatus.ISSUED).first()
+    if row is not None:
+        cancel(actor=invoice.updated_by, mushak=row, reason="Payment reversed")
+
+
 def issue(invoice: Invoice, *, actor: Any = None) -> Mushak63:
     """The Mushak-6.3 of ``invoice``; the existing one when there already is one (idempotent). Must
     run inside the transaction that marks the invoice paid (the serial is allocated there)."""

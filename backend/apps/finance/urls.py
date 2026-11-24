@@ -1,13 +1,35 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import views
+from . import payment_views, views
 
 router = SimpleRouter()
 router.register("invoices", views.InvoiceViewSet, basename="finance-invoice")
 router.register("mushak", views.MushakViewSet, basename="finance-mushak")
+router.register("payments", payment_views.PaymentViewSet, basename="finance-payment")
 
 urlpatterns = [
+    path(
+        "invoices/<uuid:pk>/pay/",
+        payment_views.InvoicePayView.as_view(),
+        name="finance-invoice-pay",
+    ),
+    path(
+        "receipts/<uuid:pk>/pdf/",
+        payment_views.ReceiptPdfView.as_view(),
+        name="finance-receipt-pdf",
+    ),
+    path(
+        "callbacks/<str:channel>/",
+        payment_views.PaymentCallbackView.as_view(),
+        name="finance-callback",
+    ),
+    path("return/<str:channel>/", payment_views.BrowserReturnView.as_view(), name="finance-return"),
+    path(
+        "mock-gateway/checkout/<str:payment_no>/",
+        payment_views.MockCheckoutView.as_view(),
+        name="finance-mock-checkout",
+    ),
     path("fee-types/", views.FeeTypesView.as_view(), name="finance-fee-types"),
     path(
         "fee-types/versions/<uuid:pk>/",

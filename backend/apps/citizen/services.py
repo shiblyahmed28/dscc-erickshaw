@@ -214,7 +214,12 @@ def mock_pay_form_fee(*, user: User, application: Application, request: Any = No
             raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE")
         if invoice.status != InvoiceStatus.PAID:
             finance_invoices.mock_pay(actor=user, invoice_id=invoice.pk, request=request)
-        return workflow_services.submit_application(actor=user, application=locked, request=request)
+        locked.refresh_from_db()
+        if locked.state == ApplicationState.AWAITING_PAYMENT:  # the paid hook did not submit it
+            return workflow_services.submit_application(
+                actor=user, application=locked, request=request
+            )
+        return locked
 
 
 def withdraw(

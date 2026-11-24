@@ -353,6 +353,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/invoices/{id}/bank-deposit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /citizen/invoices/{id}/bank-deposit/``: the slip details; it waits for a tax
+         *     officer to verify it.
+         */
+        post: operations["citizen_invoices_bank_deposit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/invoices/{id}/mock-pay/": {
         parameters: {
             query?: never;
@@ -387,6 +407,26 @@ export interface paths {
         get: operations["citizen_invoices_mushak_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/invoices/{id}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /citizen/invoices/{id}/pay/`` ``{channel}``: start paying the whole balance. Send an
+         *     ``Idempotency-Key`` header to make a retry safe.
+         */
+        post: operations["citizen_invoices_pay_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -493,6 +533,77 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["citizen_notifications_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/pay/channels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/pay/channels/``: what the Pay page may offer (enabled channels only). */
+        get: operations["citizen_pay_channels_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/payments/``: the citizen's own payments, newest first. */
+        get: operations["citizen_payments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/payments/{payment_no}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/payments/{payment_no}/``: the status the return page polls. An open online
+         *     payment is confirmed with the provider on the way (the same query the poller makes).
+         */
+        get: operations["citizen_payments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/payments/{payment_no}/receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/payments/{payment_no}/receipt/``: a short-lived link to the receipt PDF. */
+        get: operations["citizen_payments_receipt_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1152,6 +1263,26 @@ export interface paths {
         patch: operations["core_rules_versions_partial_update"];
         trace?: never;
     };
+    "/api/v1/finance/callbacks/{channel}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /finance/callbacks/{channel}/``: the provider's server-to-server notification.
+         *     Public (no login), no CSRF, throttled; the gateway verifies it, then ``query`` decides.
+         */
+        post: operations["finance_callbacks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/fee-types/": {
         parameters: {
             query?: never;
@@ -1294,6 +1425,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices/{id}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /finance/invoices/{id}/pay/``: staff start an online payment for an invoice in
+         *     their scope (the payer then completes it at the provider).
+         */
+        post: operations["finance_invoices_pay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices/{id}/pdf/": {
         parameters: {
             query?: never;
@@ -1305,6 +1456,30 @@ export interface paths {
         get: operations["finance_invoices_pdf_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/mock-gateway/checkout/{payment_no}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``/finance/mock-gateway/checkout/{payment_no}/``: the mock provider's hosted checkout
+         *     (``PAYMENT_MODE=mock`` only, 404 otherwise). The buttons: Success / Fail / Cancel / Delay.
+         */
+        get: operations["finance_mock_gateway_checkout_retrieve"];
+        put?: never;
+        /**
+         * @description ``/finance/mock-gateway/checkout/{payment_no}/``: the mock provider's hosted checkout
+         *     (``PAYMENT_MODE=mock`` only, 404 otherwise). The buttons: Success / Fail / Cancel / Delay.
+         */
+        post: operations["finance_mock_gateway_checkout_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1431,6 +1606,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Payments of the zones the user may see; counter and bank actions need their permissions. */
+        get: operations["finance_payments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Payments of the zones the user may see; counter and bank actions need their permissions. */
+        get: operations["finance_payments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{id}/requery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the provider again (the poller does this every 5 minutes). */
+        post: operations["finance_payments_requery_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{id}/reverse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Payments of the zones the user may see; counter and bank actions need their permissions. */
+        post: operations["finance_payments_reverse_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/{id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A tax officer verifies a bank deposit slip: needs both the counter and the
+         *     reconciliation permission.
+         */
+        post: operations["finance_payments_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/bank-deposit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An operator records a deposit slip; it waits for a tax officer to verify it. */
+        post: operations["finance_payments_bank_deposit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/counter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The counter takes the exact balance in cash: SUCCESS at once, receipt made. */
+        post: operations["finance_payments_counter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/quote/": {
         parameters: {
             query?: never;
@@ -1445,6 +1742,44 @@ export interface paths {
          *     payable for fee lines on a date, exactly as an invoice would carry them (R4.1).
          */
         post: operations["finance_quote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/receipts/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/receipts/{id}/pdf/``: a short-lived link to a receipt in the user's scope. */
+        get: operations["finance_receipts_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/return/{channel}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /finance/return/{channel}/``: the payer's browser comes back from the provider. The
+         *     parameters are only hints: the payment is confirmed with the gateway's query, then the
+         *     browser is sent on to the page it started from.
+         */
+        get: operations["finance_return_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4243,6 +4578,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/receipts/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /public/receipts/{token}/``: the masked summary a receipt QR opens (no login). */
+        get: operations["public_receipts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/verify/{token}/": {
         parameters: {
             query?: never;
@@ -5837,6 +6189,20 @@ export interface components {
             readonly after: unknown;
             readonly user_agent: string;
         };
+        BankDeposit: {
+            /** Format: uuid */
+            invoice_id?: string;
+            bank_name: string;
+            /** @default  */
+            bank_branch: string;
+            slip_no: string;
+            /** Format: date */
+            slip_date: string;
+            /** Format: decimal */
+            amount: string;
+            /** Format: uuid */
+            slip_file_id?: string | null;
+        };
         Battery: {
             /** Format: uuid */
             readonly id: string;
@@ -5951,6 +6317,14 @@ export interface components {
          * @enum {string}
          */
         CardStatusEnum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        CashRequest: {
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: decimal */
+            amount: string;
+            /** @default  */
+            reference: string;
+        };
         Centre: {
             /** Format: uuid */
             readonly id: string;
@@ -6013,6 +6387,17 @@ export interface components {
          * @enum {string}
          */
         CertificateStatusEnum: "PENDING_COUNTERSIGN" | "VALID" | "EXPIRED" | "REVOKED";
+        /**
+         * @description * `MOCK` - Test payment
+         *     * `COUNTER` - Counter receipt
+         *     * `BKASH` - bKash
+         *     * `NAGAD` - Nagad
+         *     * `ROCKET` - Rocket
+         *     * `SSLCOMMERZ` - SSLCommerz (cards and other wallets)
+         *     * `BANK` - Bank deposit
+         * @enum {string}
+         */
+        Channel32dEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK";
         /**
          * @description * `EMAIL` - Email
          *     * `SMS` - SMS
@@ -6299,6 +6684,22 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+        };
+        CitizenPayment: {
+            readonly payment_no: string;
+            readonly invoice_no: string;
+            readonly channel: components["schemas"]["Channel32dEnum"];
+            /** Format: decimal */
+            readonly amount: string;
+            readonly currency: string;
+            readonly status: components["schemas"]["StatusD37Enum"];
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            readonly failure_code: string;
+            readonly instructions: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly receipt_id: string | null;
         };
         CitizenSignup: {
             /** Format: email */
@@ -7549,6 +7950,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Mushak"][];
         };
+        PaginatedPaymentList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Payment"][];
+        };
         PaginatedPersonListList: {
             /** @example 123 */
             count: number;
@@ -7612,9 +8028,14 @@ export interface components {
         /**
          * @description * `MOCK` - Test payment
          *     * `COUNTER` - Counter receipt
+         *     * `BKASH` - bKash
+         *     * `NAGAD` - Nagad
+         *     * `ROCKET` - Rocket
+         *     * `SSLCOMMERZ` - SSLCommerz (cards and other wallets)
+         *     * `BANK` - Bank deposit
          * @enum {string}
          */
-        PaidChannelEnum: "MOCK" | "COUNTER";
+        PaidChannelEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         ParkingArea: {
             /** Format: uuid */
@@ -7981,6 +8402,60 @@ export interface components {
             admin_zone_id?: string | null;
             is_active?: boolean;
             boundary?: unknown;
+        };
+        PayRequest: {
+            channel: components["schemas"]["PayRequestChannelEnum"];
+        };
+        /**
+         * @description * `BKASH` - BKASH
+         *     * `NAGAD` - NAGAD
+         *     * `ROCKET` - ROCKET
+         *     * `SSLCOMMERZ` - SSLCOMMERZ
+         * @enum {string}
+         */
+        PayRequestChannelEnum: "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ";
+        Payment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly payment_no: string;
+            /** Format: uuid */
+            readonly invoice_id: string;
+            readonly invoice_no: string;
+            readonly payer: {
+                [key: string]: string;
+            } | null;
+            readonly channel: components["schemas"]["Channel32dEnum"];
+            /** Format: decimal */
+            readonly amount: string;
+            readonly currency: string;
+            readonly status: components["schemas"]["StatusD37Enum"];
+            readonly gateway_txn_id: string | null;
+            readonly reference: string;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            readonly failure_code: string;
+            readonly failure_reason: string;
+            readonly bank_name: string;
+            readonly bank_branch: string;
+            readonly slip_no: string;
+            /** Format: date */
+            readonly slip_date: string | null;
+            /** Format: uuid */
+            readonly slip_file: string | null;
+            /** Format: date-time */
+            readonly verified_at: string | null;
+            /** Format: date-time */
+            readonly reversed_at: string | null;
+            readonly reverse_reason: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly receipt: {
+                [key: string]: string;
+            } | null;
+            /** @description The scrubbed provider payloads, only for holders of ``reconciliation.manage``. */
+            readonly raw: {
+                [key: string]: unknown;
+            } | null;
         };
         Permission: {
             /** Format: uuid */
@@ -8970,6 +9445,16 @@ export interface components {
          */
         Status57fEnum: "PENDING" | "APPROVED" | "SUSPENDED" | "CLOSED";
         /**
+         * @description * `INITIATED` - Started
+         *     * `PENDING` - Waiting for confirmation
+         *     * `SUCCESS` - Paid
+         *     * `FAILED` - Failed
+         *     * `CANCELLED` - Cancelled
+         *     * `REVERSED` - Reversed
+         * @enum {string}
+         */
+        StatusD37Enum: "INITIATED" | "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REVERSED";
+        /**
          * @description * `NOT_ISSUED` - Not issued
          *     * `ACTIVE` - Active
          *     * `LOST` - Lost
@@ -9407,6 +9892,11 @@ export interface components {
             documents: components["schemas"]["ProfileDocument"][];
             applications: components["schemas"]["ProfileApplicationRow"][];
             eligibility: components["schemas"]["ProfileEligibility"];
+        };
+        Verify: {
+            approve: boolean;
+            /** @default  */
+            reason: string;
         };
         /**
          * @description * `FRONT` - Front
@@ -10085,6 +10575,33 @@ export interface operations {
             };
         };
     };
+    citizen_invoices_bank_deposit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankDeposit"];
+                "application/x-www-form-urlencoded": components["schemas"]["BankDeposit"];
+                "multipart/form-data": components["schemas"]["BankDeposit"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenPayment"];
+                };
+            };
+        };
+    };
     citizen_invoices_mock_pay_create: {
         parameters: {
             query?: never;
@@ -10127,6 +10644,33 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    citizen_invoices_pay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayRequest"];
+                "multipart/form-data": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenPayment"];
                 };
             };
         };
@@ -10273,6 +10817,90 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_pay_channels_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_payments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenPayment"][];
+                };
+            };
+        };
+    };
+    citizen_payments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenPayment"];
+                };
+            };
+        };
+    };
+    citizen_payments_receipt_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_no: string;
             };
             cookie?: never;
         };
@@ -11354,6 +11982,41 @@ export interface operations {
             };
         };
     };
+    finance_callbacks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     finance_fee_types_retrieve: {
         parameters: {
             query?: never;
@@ -11633,6 +12296,33 @@ export interface operations {
             };
         };
     };
+    finance_invoices_pay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayRequest"];
+                "multipart/form-data": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
     finance_invoices_pdf_retrieve: {
         parameters: {
             query?: never;
@@ -11654,6 +12344,46 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    finance_mock_gateway_checkout_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    finance_mock_gateway_checkout_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11848,6 +12578,184 @@ export interface operations {
             };
         };
     };
+    finance_payments_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPaymentList"];
+                };
+            };
+        };
+    };
+    finance_payments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    finance_payments_requery_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    finance_payments_reverse_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    finance_payments_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this payment. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Verify"];
+                "application/x-www-form-urlencoded": components["schemas"]["Verify"];
+                "multipart/form-data": components["schemas"]["Verify"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    finance_payments_bank_deposit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankDeposit"];
+                "application/x-www-form-urlencoded": components["schemas"]["BankDeposit"];
+                "multipart/form-data": components["schemas"]["BankDeposit"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    finance_payments_counter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CashRequest"];
+                "multipart/form-data": components["schemas"]["CashRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
     finance_quote_create: {
         parameters: {
             query?: never;
@@ -11872,6 +12780,49 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    finance_receipts_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_return_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -17464,6 +18415,29 @@ export interface operations {
         requestBody?: never;
         responses: {
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    public_receipts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

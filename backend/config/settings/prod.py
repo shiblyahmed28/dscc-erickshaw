@@ -25,3 +25,10 @@ if env.str("EMAIL_MODE", default="mailpit") == "mailpit":
     raise ImproperlyConfigured(
         "EMAIL_MODE=mailpit is a development tool: use EMAIL_MODE=gmail in production."
     )
+
+from integrations.payments import validate_payment_mode  # noqa: E402
+
+try:
+    validate_payment_mode(PAYMENT_MODE, allow_mock=env.bool("PAYMENT_ALLOW_MOCK", default=False))
+except ValueError as exc:
+    raise ImproperlyConfigured(str(exc)) from exc

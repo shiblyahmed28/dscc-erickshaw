@@ -157,6 +157,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         ready: true,
       },
       {
+        key: 'payments',
+        path: '/payments',
+        icon: Wallet,
+        permission: 'page.revenue',
+        phase: 'P4.2',
+        ready: true,
+      },
+      {
         key: 'mushak',
         path: '/mushak',
         icon: Receipt,

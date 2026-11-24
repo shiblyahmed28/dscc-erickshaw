@@ -29,6 +29,7 @@ from .enums import (
 from .models import FeeType, Invoice, InvoiceLine
 
 _paid_hooks: list[Callable[[Invoice], None]] = []
+_reversed_hooks: list[Callable[[Invoice], None]] = []
 
 
 def register_paid_hook(hook: Callable[[Invoice], None]) -> None:
@@ -36,6 +37,13 @@ def register_paid_hook(hook: Callable[[Invoice], None]) -> None:
     own state; finance never imports them)."""
     if hook not in _paid_hooks:
         _paid_hooks.append(hook)
+
+
+def register_reversed_hook(hook: Callable[[Invoice], None]) -> None:
+    """Called after a payment reversal changed an invoice (compliance recomputes the cycle, the
+    Mushak-6.3 is cancelled); runs inside the reversal transaction."""
+    if hook not in _reversed_hooks:
+        _reversed_hooks.append(hook)
 
 
 def billable(code: str, *, on: date | None = None) -> bool:
@@ -182,10 +190,49 @@ def _settle(
     return invoice
 
 
+def settle(
+    invoice: Invoice, *, actor: Any, channel: str, ref: str, amount: Decimal, request: Any = None
+) -> Invoice:
+    """The public name of ``_settle`` for the payment services (same path, same hooks)."""
+    return _settle(invoice, actor=actor, channel=channel, ref=ref, amount=amount, request=request)
+
+
+def unsettle(invoice: Invoice, *, amount: Decimal, actor: Any, request: Any = None) -> Invoice:
+    """Take ``amount`` back off a locked invoice (a reversed payment): UNPAID when nothing is left
+    paid, else PARTIAL; the reversed hooks then run."""
+    invoice.paid_total = max(Decimal("0"), Decimal(invoice.paid_total) - Decimal(amount))
+    if invoice.paid_total <= 0:
+        invoice.status = InvoiceStatus.UNPAID
+        invoice.paid_channel = ""
+        invoice.paid_ref = ""
+        invoice.paid_at = None
+    else:
+        invoice.status = InvoiceStatus.PARTIAL
+    invoice.stamp(actor)
+    invoice.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="finance.invoice",
+        entity_id=invoice.pk,
+        after={
+            "invoice_no": invoice.invoice_no,
+            "status": invoice.status,
+            "paid_total": str(invoice.paid_total),
+            "reversed": str(amount),
+        },
+        request=request,
+    )
+    for hook in _reversed_hooks:
+        hook(invoice)
+    return invoice
+
+
 def apply_payment_amount(
     *, actor: Any, invoice_id: Any, amount: Decimal, channel: str, ref: str, request: Any = None
 ) -> Invoice:
-    """Record ``amount`` against an invoice (used by the mock and, from P4.2, by real payments)."""
+    """Low-level: record ``amount`` against an invoice without a payment row. The payment
+    services (``apps.finance.payments``) are the normal route; this stays for data repair."""
     with transaction.atomic():
         invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
         if invoice.status not in OPEN_INVOICE_STATUSES:
@@ -200,35 +247,34 @@ def apply_payment_amount(
 
 
 def mock_pay(*, actor: Any, invoice_id: Any, request: Any = None) -> Invoice:
-    """Development stand-in for the gateway: pays the whole balance. Only ``PAYMENT_MODE=mock``."""
-    # TODO(P4.2): replaced by Payment records through the PaymentGateway adapter
+    """Development stand-in (``PAYMENT_MODE=mock``): a MOCK payment for the whole balance, made
+    through the same payment service as every channel (payment row, receipt, events)."""
+    from . import payments
+
     if settings.PAYMENT_MODE != "mock":
         raise BusinessRuleError.from_code("MOCK_PAY_OFF")
-    invoice = Invoice.objects.get(pk=invoice_id)
-    return apply_payment_amount(
-        actor=actor,
-        invoice_id=invoice_id,
-        amount=invoice.balance,
-        channel=PayChannel.MOCK,
-        ref=f"MOCK-{invoice.invoice_no}",
-        request=request,
+    payments.record_success_direct(
+        actor=actor, invoice_id=invoice_id, channel=PayChannel.MOCK, request=request
     )
+    return Invoice.objects.get(pk=invoice_id)
 
 
 def record_counter_payment(
     *, actor: Any, invoice: Invoice, receipt_no: str, request: Any = None
 ) -> Invoice:
     """The counter took the money and wrote a receipt number (the invoice is paid in full)."""
+    from . import payments
+
     if not receipt_no.strip():
         raise BusinessRuleError.from_code("RECEIPT_REQUIRED")
-    return apply_payment_amount(
+    payments.record_cash(
         actor=actor,
         invoice_id=invoice.pk,
-        amount=invoice.balance,
-        channel=PayChannel.COUNTER,
-        ref=receipt_no.strip(),
+        amount=Decimal(invoice.balance),
+        reference=receipt_no.strip(),
         request=request,
     )
+    return Invoice.objects.get(pk=invoice.pk)
 
 
 def cancel_invoice(*, actor: Any, invoice: Invoice, reason: str, request: Any = None) -> Invoice:
@@ -263,6 +309,9 @@ __all__ = [
     "create_invoice",
     "mock_pay",
     "record_counter_payment",
+    "register_reversed_hook",
     "registration_code",
     "renewal_code",
+    "settle",
+    "unsettle",
 ]

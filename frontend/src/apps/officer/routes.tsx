@@ -7,6 +7,8 @@ import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
 import { ALL_MENU_ITEMS } from './menu'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
+const PaymentsPage = lazy(() => import('@/features/finance/pages/PaymentsPage'))
+const CounterPaymentPage = lazy(() => import('@/features/finance/pages/CounterPaymentPage'))
 const MapPage = lazy(() => import('@/features/map/pages/MapPage'))
 const ZoneDashboardPage = lazy(() => import('@/features/dashboard/pages/ZoneDashboardPage'))
 const ZoneIndexPage = lazy(() => import('@/features/dashboard/pages/ZoneIndexPage'))
@@ -141,6 +143,13 @@ export const routes: RouteObject[] = [
       guarded('zones/:code', 'page.zone_dashboard', <ZoneDashboardPage />, 'dashboard:zone.index'),
       guarded('dashboard/list/:kpi', 'page.dashboard', <DrilldownListPage />, 'dashboard:title'),
       guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
+      guarded('payments', 'page.revenue', <PaymentsPage />, 'finance:payments.title'),
+      guarded(
+        'payments/counter',
+        'payment.record_counter',
+        <CounterPaymentPage />,
+        'finance:counter.title',
+      ),
       guarded('mushak', 'finance.mushak_view', <MushakPage />, 'finance:mushak.title'),
       guarded('settings', 'page.settings', <SettingsHubPage />, 'nav:item.settings'),
       {

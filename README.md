@@ -165,7 +165,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `QR_` / `PLATE_` | `QR_SIGNING_PRIVATE_KEY` (Ed25519 seed, base64 of 32 bytes: `infra/scripts/gen-secrets.sh`; no longer used by the QR since R2.2; kept configured for now), (R2.2: the QR encodes `PUBLIC_BASE_URL/q/<token>`, an opaque login-only link; the Ed25519 key is no longer used by the QR; for a phone scan on the LAN set `PUBLIC_BASE_URL=http://<LAN-IP>:8080` with `BIND_HOST=0.0.0.0`) |
 | `MINIO_` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` (MinIO admin; the app uses the limited `S3_*` user) |
 | `S3_` | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
-| `PAYMENT_` | `PAYMENT_MODE=mock|live` (default `mock`: the Citizen Portal records a fake form-fee payment; any other value disables that endpoint until P4.2), per-channel merchant credentials |
+| `PAYMENT_` | `PAYMENT_MODE=mock|live` (default `mock`: every online channel button opens the built-in mock checkout with Success / Fail / Cancel / Delay; `live` offers only channels with `PAYMENT_<CHANNEL>_ENABLED=true` and credentials), `PAYMENT_BKASH_*`, `PAYMENT_NAGAD_*`, `PAYMENT_SSLCOMMERZ_*`, `PAYMENT_ROCKET_*`, `PAYMENT_CALLBACK_ALLOWED_IPS` (names in `.env.example`; see `docs/integrations/PAYMENTS.md`) |
 | `EMAIL_` | `EMAIL_MODE=mailpit\|gmail`, `MAILPIT_SMTP_HOST`, `MAILPIT_SMTP_PORT`, `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (Gmail **app password**), `DEFAULT_FROM_EMAIL` |
 | `SMS_` | `SMS_PROVIDER=mock` (optional notification channel; not used for login) |
 | `NID_VERIFY_MODE` | `off` \| `manual` (default: needs a verified NID copy) \| `api` (mock service until P9.2); `NID_MOCK_DELAY_SECONDS` (default 0.3) |

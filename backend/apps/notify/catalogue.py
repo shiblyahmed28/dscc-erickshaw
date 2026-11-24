@@ -510,6 +510,73 @@ def _invoice_created(payload: dict[str, Any]) -> EventContext | None:
     )
 
 
+PAYMENT_VARS = {
+    "invoice_no": INVOICE_VARS["invoice_no"],
+    "receipt_no": ("Receipt number", "রসিদ নম্বর"),
+    "payment_no": ("Payment number", "পরিশোধ নম্বর"),
+    "amount": ("Amount (BDT)", "টাকার পরিমাণ"),
+    "channel": ("Payment channel", "পরিশোধ মাধ্যম"),
+    "reason": ("Reason or code", "কারণ বা কোড"),
+}
+
+
+def _payment_context(payload: dict[str, Any]) -> EventContext | None:
+    from apps.finance.models import Payment
+    from apps.finance.receipts import CHANNEL_LABELS
+
+    payment = (
+        Payment.objects.select_related(
+            "invoice__payer_person", "invoice__registration__op_zone", "invoice__application"
+        )
+        .filter(pk=_id(payload, "payment_id"))
+        .first()
+    )
+    if payment is None:
+        return None
+    invoice = payment.invoice
+    receipt = getattr(payment, "receipt", None)
+    bn, en = CHANNEL_LABELS.get(payment.channel, (payment.channel, payment.channel))
+    return EventContext(
+        values={
+            "invoice_no": invoice.invoice_no,
+            "receipt_no": receipt.receipt_no if receipt else "—",
+            "payment_no": payment.payment_no,
+            "amount": _money(payment.amount),
+            "channel": {"bn": bn, "en": en},
+            "reason": payment.failure_code or payment.reverse_reason or "",
+        },
+        zone=invoice.registration.op_zone if invoice.registration else None,
+        application=invoice.application,
+        applicant=invoice.payer_person,
+        owner=invoice.payer_person,
+        officer_path="/officer/payments",
+        citizen_path="/citizen/payments",
+    )
+
+
+@event("payment.received", PAYMENT_VARS)
+def _payment_received(payload: dict[str, Any]) -> EventContext | None:
+    return _payment_context(payload)
+
+
+@event("payment.failed", PAYMENT_VARS)
+def _payment_failed(payload: dict[str, Any]) -> EventContext | None:
+    return _payment_context(payload)
+
+
+@event("payment.reversed", PAYMENT_VARS)
+def _payment_reversed(payload: dict[str, Any]) -> EventContext | None:
+    return _payment_context(payload)
+
+
+@event("payment.mismatch", PAYMENT_VARS)
+def _payment_mismatch(payload: dict[str, Any]) -> EventContext | None:
+    ctx = _payment_context(payload)
+    if ctx is not None:
+        ctx.values["reason"] = str(payload.get("code", ctx.values["reason"]))[:40]
+    return ctx
+
+
 def _cycle_context(payload: dict[str, Any]) -> EventContext | None:
     from datetime import date as date_cls
 

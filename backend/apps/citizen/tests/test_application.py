@@ -95,6 +95,38 @@ def test_the_owner_is_always_the_citizen_whatever_the_client_sends(
     assert owner["person_id"] == str(citizen.person_id)
 
 
+def test_a_failed_submission_after_payment_never_undoes_the_payment(citizen, world, monkeypatch):
+    """P4.2: the money was collected; if submitting then fails (for example the NID limit) the
+    invoice stays PAID, the application stays AWAITING_PAYMENT and an event is logged."""
+    from apps.citizen import hooks
+    from apps.core.exceptions import BusinessRuleError
+    from apps.core.models import EventLog
+    from apps.finance.models import Payment
+
+    c = api(citizen)
+    app_id, _ = start(citizen)
+    fill(c, app_id, world, citizen)
+    assert c.post(f"{C}applications/{app_id}/submit/").status_code == 200
+
+    def refuse(**kwargs):
+        raise BusinessRuleError("NID_LIMIT_EXCEEDED", "সীমা", "limit")
+
+    monkeypatch.setattr(hooks.workflow_services, "submit_application", refuse)
+    app = Application.objects.get(pk=app_id)
+    invoice = app.invoices.get()
+    from apps.finance import invoices as finance_invoices
+
+    finance_invoices.mock_pay(actor=citizen, invoice_id=invoice.pk)
+    invoice.refresh_from_db()
+    app.refresh_from_db()
+    assert (
+        invoice.status == "PAID"
+        and Payment.objects.filter(invoice=invoice, status="SUCCESS").exists()
+    )
+    assert app.state == "AWAITING_PAYMENT"
+    assert EventLog.objects.filter(code="application.submit_after_payment_failed").exists()
+
+
 def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(citizen, world):
     c = api(citizen)
     app_id, _ = start(citizen)
@@ -116,7 +148,7 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     assert (
         done["state"] == "SUBMITTED" and done["sla_due_on"] and done["form_fee"]["status"] == "PAID"
     )
-    assert done["form_fee"]["ref"].startswith("MOCK-")
+    assert done["form_fee"]["ref"].startswith("PAY-")  # the payment number (P4.2)
 
     app = Application.objects.get(pk=app_id)
     assert app.applicant_person_id == citizen.person_id and app.channel == "ONLINE"

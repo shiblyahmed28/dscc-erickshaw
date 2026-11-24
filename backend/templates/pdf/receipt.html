@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}
+table.lines { width: 100%; border-collapse: collapse; margin-bottom: 3mm }
+table.lines th, table.lines td { border: 0.2mm solid #9bb; padding: 1.2mm 2mm; text-align: left; vertical-align: top }
+table.lines th { background: #eef3f0 }
+td.num { text-align: right !important; white-space: nowrap }
+.total td { font-weight: 700; background: #eef3f0 }
+.words { border: 0.4mm solid #0b6b4f; padding: 2mm; margin-bottom: 4mm }
+.pay { display: flex; gap: 4mm; align-items: center }
+.pay img { width: 26mm; height: 26mm }
+.void { border: 0.6mm solid #b3261e; color: #b3261e; padding: 2mm; margin-bottom: 4mm; font-weight: 700 }
+</style></head>
+<body>
+<div class="head">
+  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন · Dhaka South City Corporation</div>
+  <h1>পরিশোধের রসিদ · Payment Receipt</h1>
+</div>
+{% if reversed %}<div class="void">বাতিলকৃত পরিশোধ / REVERSED PAYMENT</div>{% endif %}
+<table class="kv">
+  <tr><td class="k">রসিদ নম্বর / Receipt No.</td><td>{{ receipt_no }}</td><td class="k">তারিখ / Date</td><td>{{ paid_bn }} · {{ paid_en }} {{ paid_time }}</td></tr>
+  <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid_masked %}<br>NID {{ nid_masked }}{% endif %}</td><td class="k">চালান / Invoice</td><td>{{ invoice_no }}</td></tr>
+  <tr><td class="k">মাধ্যম / Channel</td><td>{{ channel_bn }} · {{ channel_en }}</td><td class="k">লেনদেন আইডি / Transaction</td><td>{{ txn }}<br><span class="muted">{{ payment_no }}</span></td></tr>
+</table>
+<table class="lines">
+  <tr><th>বিবরণ / Description</th><th class="num">মোট / Amount</th></tr>
+  {% for l in lines %}<tr><td>{{ l.bn }}<br><span class="muted">{{ l.en }}</span></td><td class="num">{{ l.total_bn }}<br><span class="muted">{{ l.total_en }}</span></td></tr>{% endfor %}
+  <tr><td>মূল ফি / Fee (before VAT and Tax)</td><td class="num">{{ summary.base_bn }}<br><span class="muted">{{ summary.base_en }}</span></td></tr>
+  <tr><td>{{ summary.vat_label_bn }} / {{ summary.vat_label_en }}</td><td class="num">{{ summary.vat_bn }}<br><span class="muted">{{ summary.vat_en }}</span></td></tr>
+  {% if summary.show_tax %}<tr><td>{{ summary.tax_label_bn }} / {{ summary.tax_label_en }}</td><td class="num">{{ summary.tax_bn }}<br><span class="muted">{{ summary.tax_en }}</span></td></tr>{% endif %}
+  {% if summary.penalty_bn %}<tr><td>জরিমানা / Penalty</td><td class="num">{{ summary.penalty_bn }}</td></tr>{% endif %}
+  {% if summary.discount_bn %}<tr><td>ছাড় / Discount</td><td class="num">− {{ summary.discount_bn }}</td></tr>{% endif %}
+  <tr class="total"><td>প্রাপ্ত অর্থ / Amount received</td><td class="num">{{ amount_bn }}<br>{{ amount_en }}</td></tr>
+</table>
+<div class="words"><b>কথায়:</b> {{ words_bn }}<br><b>In words:</b> {{ words_en }}</div>
+{% if mushak %}<p class="muted">মূসক-৬.৩ / Mushak-6.3: {{ mushak }}</p>{% endif %}
+<div class="pay">
+  <img src="{{ qr_svg }}" alt="">
+  <div><b>রসিদ যাচাই / Verify this receipt</b><br>QR কোড স্ক্যান করুন। Scan the QR code to check this receipt.</div>
+</div>
+<div class="foot">{{ receipt_no }}</div>
+</body>
+</html>

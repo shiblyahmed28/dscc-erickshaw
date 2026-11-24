@@ -684,6 +684,59 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "After an application is submitted only the office can change identity details.",
     ),
     "INVOICE_EMPTY": ("চালানে অন্তত একটি ফি থাকতে হবে।", "An invoice needs at least one fee line."),
+    "PAYMENT_CHANNEL_UNAVAILABLE": (
+        "এই পরিশোধ মাধ্যম এখন চালু নেই ({channel})।",
+        "This payment channel is not available now ({channel}).",
+    ),
+    "PAYMENT_GATEWAY_ERROR": (
+        "পরিশোধ মাধ্যমের সাথে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
+        "The payment provider could not be reached. Please try again shortly.",
+    ),
+    "PAYMENT_NOT_FOUND": ("পরিশোধ পাওয়া যায়নি।", "Payment not found."),
+    "PAYMENT_REFERENCE_MISMATCH": (
+        "পরিশোধের রেফারেন্স মিলছে না।",
+        "The payment reference does not match.",
+    ),
+    "PAYMENT_CALLBACK_INVALID": (
+        "কলব্যাক সঠিক নয়।",
+        "The callback is not valid.",
+    ),
+    "IDEMPOTENCY_KEY_REUSED": (
+        "এই আইডেমপোটেন্সি কী অন্য চালানে ব্যবহৃত হয়েছে।",
+        "This idempotency key was used for another invoice.",
+    ),
+    "PAYMENT_AMOUNT_MISMATCH": (
+        "পরিমাণ চালানের বকেয়ার সমান হতে হবে ({expected})।",
+        "The amount must equal the invoice balance ({expected}).",
+    ),
+    "BANK_SLIP_INCOMPLETE": (
+        "ব্যাংকের নাম ও স্লিপ নম্বর দিন।",
+        "Enter the bank name and the slip number.",
+    ),
+    "BANK_DEPOSIT_PENDING": (
+        "এই চালানে একটি ব্যাংক জমা যাচাইয়ের অপেক্ষায় আছে।",
+        "A bank deposit for this invoice is already waiting for verification.",
+    ),
+    "BANK_SLIP_DUPLICATE": (
+        "এই ব্যাংকের এই স্লিপ নম্বর আগেই জমা দেওয়া হয়েছে।",
+        "This slip number of this bank was already submitted.",
+    ),
+    "BANK_DEPOSIT_NOT_PENDING": (
+        "এটি যাচাইয়ের অপেক্ষায় থাকা ব্যাংক জমা নয়।",
+        "This is not a bank deposit waiting for verification.",
+    ),
+    "PAYMENT_IN_PROGRESS": (
+        "এই চালানের একটি পরিশোধ চলছে। একটু পরে আবার চেষ্টা করুন।",
+        "A payment for this invoice is already in progress. Try again shortly.",
+    ),
+    "BANK_SAME_PERSON": (
+        "যে স্লিপ লিখেছেন তা নিজে যাচাই করা যাবে না; অন্য একজনকে যাচাই করতে বলুন।",
+        "You cannot verify a slip you recorded yourself; ask another person to verify it.",
+    ),
+    "PAYMENT_NOT_REVERSIBLE": (
+        "শুধু সফল পরিশোধ বাতিল করা যায়।",
+        "Only a successful payment can be reversed.",
+    ),
     "INVOICE_NOT_PAYABLE": (
         "এই চালান এখন পরিশোধযোগ্য নয়।",
         "This invoice cannot be paid now.",

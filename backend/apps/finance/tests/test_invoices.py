@@ -118,7 +118,10 @@ def test_mock_pay_settles_once_and_refuses_when_switched_off(seeded, actor, sett
     settings.PAYMENT_MODE = "mock"
     paid = invoices.mock_pay(actor=actor, invoice_id=inv.pk)
     assert paid.status == InvoiceStatus.PAID and paid.paid_total == Decimal("115.00")
-    assert paid.paid_channel == "MOCK" and paid.paid_ref.startswith("MOCK-INV-")
+    assert paid.paid_channel == "MOCK" and paid.paid_ref.startswith("PAY-")
+    pay = paid.payments.get()  # P4.2: every settlement has a payment row and a receipt
+    assert pay.channel == "MOCK" and pay.status == "SUCCESS" and pay.payment_no == paid.paid_ref
+    assert pay.receipt.receipt_no.startswith("RCP-")
     with pytest.raises(BusinessRuleError) as again:
         invoices.mock_pay(actor=actor, invoice_id=inv.pk)
     assert again.value.code == "INVOICE_ALREADY_PAID"
@@ -131,7 +134,8 @@ def test_partial_then_full_payment_and_counter_receipt(seeded, actor):
     )
     assert part.status == InvoiceStatus.PARTIAL and part.balance == Decimal("7500.00")  # 11,500
     full = invoices.record_counter_payment(actor=actor, invoice=part, receipt_no=" R-2 ")
-    assert full.status == InvoiceStatus.PAID and full.paid_ref == "R-2"
+    assert full.status == InvoiceStatus.PAID and full.paid_ref.startswith("PAY-")
+    assert full.payments.get().reference == "R-2"  # the paper receipt number is kept (P4.2)
     with pytest.raises(BusinessRuleError):
         invoices.record_counter_payment(actor=actor, invoice=full, receipt_no="")
 

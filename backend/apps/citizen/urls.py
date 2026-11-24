@@ -2,7 +2,7 @@
 
 from django.urls import URLPattern, URLResolver, path
 
-from . import views
+from . import payment_views, views
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("me/", views.MeView.as_view(), name="citizen-me"),
@@ -71,6 +71,28 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "invoices/<uuid:pk>/mock-pay/",
         views.InvoiceMockPayView.as_view(),
         name="citizen-invoice-mock-pay",
+    ),
+    path("pay/channels/", payment_views.PayChannelsView.as_view(), name="citizen-pay-channels"),
+    path(
+        "invoices/<uuid:pk>/pay/",
+        payment_views.InvoicePayView.as_view(),
+        name="citizen-invoice-pay",
+    ),
+    path(
+        "invoices/<uuid:pk>/bank-deposit/",
+        payment_views.InvoiceBankDepositView.as_view(),
+        name="citizen-invoice-bank-deposit",
+    ),
+    path("payments/", payment_views.PaymentsView.as_view(), name="citizen-payments"),
+    path(
+        "payments/<str:payment_no>/",
+        payment_views.PaymentStatusView.as_view(),
+        name="citizen-payment-status",
+    ),
+    path(
+        "payments/<str:payment_no>/receipt/",
+        payment_views.PaymentReceiptView.as_view(),
+        name="citizen-payment-receipt",
     ),
     path("notifications/", views.NotificationsView.as_view(), name="citizen-notifications"),
     path(

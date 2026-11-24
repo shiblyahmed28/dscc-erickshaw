@@ -44,7 +44,7 @@
     "overdue": "Overdue",
     "pdf": "Invoice PDF",
     "mockPay": "Pay (test mode)",
-    "pay": "Pay (test mode)",
+    "pay": "Pay",
     "paid": "Payment recorded",
     "cancel": "Cancel invoice",
     "cancelTitle": "Cancel invoice {{no}}?",
@@ -134,5 +134,109 @@
       "csv": "Download CSV",
       "xlsx": "Download Excel"
     }
+  },
+  "pay": {
+    "title": "Pay an invoice",
+    "amount": "Amount to pay",
+    "channels": "Payment channels",
+    "noChannel": "No online payment channel is available now. Use the bank deposit below or visit a DSCC counter.",
+    "notPayable": "This invoice cannot be paid (it may already be paid).",
+    "back": "Back to dues",
+    "receipt": "Download receipt",
+    "tryAgain": "Back to dues to try again",
+    "myPayments": "My payments",
+    "none": "No payments yet.",
+    "channel": {
+      "BKASH": "bKash",
+      "NAGAD": "Nagad",
+      "ROCKET": "Rocket",
+      "SSLCOMMERZ": "Cards and other wallets (SSLCommerz)",
+      "BANK": "Bank deposit",
+      "COUNTER": "Counter (cash)",
+      "MOCK": "Test payment"
+    },
+    "status": {
+      "INITIATED": "Started",
+      "PENDING": "Waiting",
+      "SUCCESS": "Paid",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled",
+      "REVERSED": "Reversed"
+    },
+    "bank": {
+      "title": "Pay by bank deposit",
+      "hint": "Deposit the exact amount at the bank, then enter the slip details. DSCC verifies the slip before your invoice is marked paid.",
+      "bank": "Bank name",
+      "branch": "Branch",
+      "slipNo": "Slip number",
+      "date": "Deposit date",
+      "submit": "Submit the slip",
+      "sent": "Slip received. We will verify it with the bank."
+    },
+    "return": {
+      "unknown": "No payment to show.",
+      "waiting": "Waiting for the provider to confirm. This page updates by itself.",
+      "SUCCESS": {
+        "title": "Payment received",
+        "text": "Thank you. Your invoice is paid and the receipt is ready."
+      },
+      "PENDING": {
+        "title": "Waiting for confirmation",
+        "text": "The provider has not confirmed the payment yet. Do not pay again; this can take a few minutes."
+      },
+      "INITIATED": {
+        "title": "Waiting for confirmation",
+        "text": "We are waiting for the provider. Do not pay again."
+      },
+      "FAILED": {
+        "title": "Payment not completed",
+        "text": "The payment failed. If money was deducted, contact DSCC with the payment number below."
+      },
+      "CANCELLED": {
+        "title": "Payment cancelled",
+        "text": "You cancelled the payment. Nothing was charged."
+      },
+      "REVERSED": {
+        "title": "Payment reversed",
+        "text": "This payment was reversed by DSCC."
+      }
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "subtitle": "Every payment, bank slips waiting for verification, and reversals.",
+    "counterLink": "Counter payment",
+    "channel": "Channel",
+    "status": "Status",
+    "search": "Payment or invoice number",
+    "all": "All",
+    "queue": "Bank slips waiting for verification",
+    "none": "No payments match.",
+    "requery": "Ask the provider again",
+    "requeried": "Checked with the provider",
+    "approve": "Verify and mark paid",
+    "reject": "Reject the slip",
+    "verified": "Slip verified, invoice paid",
+    "rejected": "Slip rejected",
+    "reverse": "Reverse payment",
+    "reverseTitle": "Reverse payment {{no}}?",
+    "reverseHelp": "The invoice becomes unpaid again and its Mushak-6.3 is cancelled. A reason is required.",
+    "rejectTitle": "Reject the slip of {{no}}?",
+    "rejectHelp": "The invoice stays unpaid. Say why the slip was rejected.",
+    "reversed": "Payment reversed",
+    "raw": "Provider data (secrets hidden)"
+  },
+  "counter": {
+    "title": "Counter payment",
+    "subtitle": "Find an unpaid invoice, then take cash or record a bank deposit slip.",
+    "find": "Invoice number (at least 3 characters)",
+    "results": "Unpaid invoices",
+    "cash": "Take cash (the exact balance)",
+    "reference": "Paper receipt number (optional)",
+    "take": "Take the cash and issue a receipt",
+    "recordSlip": "Record the bank slip",
+    "paid": "Paid. Receipt issued.",
+    "slipWaiting": "Slip recorded. A tax officer will verify it.",
+    "printReceipt": "Print receipt"
   }
 }

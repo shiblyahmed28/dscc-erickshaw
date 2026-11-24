@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -7,7 +8,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { invoicePdf, mushakPdf, useCitizenDues, useMockPay } from '../api/financeApi'
+import { invoicePdf, mushakPdf, useCitizenDues } from '../api/financeApi'
 import { InvoiceChip } from '../components/InvoiceChips'
 
 /** Citizen "Pay dues": what is owed, with the invoice PDF and (test mode) a Pay button. */
@@ -16,7 +17,6 @@ export default function CitizenDuesPage() {
   const lang = useLang()
   const apiError = useApiError()
   const q = useCitizenDues()
-  const pay = useMockPay('citizen')
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
@@ -69,19 +69,13 @@ export default function CitizenDuesPage() {
                     {t('invoice.mushak')}
                   </Button>
                 ) : null}
-                {inv.can_mock_pay ? (
-                  <Button
-                    className="min-h-11"
-                    disabled={pay.isPending}
-                    onClick={() =>
-                      pay
-                        .mutateAsync(inv.id)
-                        .then(() => toast.success(t('invoice.paid')))
-                        .catch((e: unknown) => toast.error(apiError(e)))
-                    }
+                {inv.status === 'UNPAID' || inv.status === 'PARTIAL' ? (
+                  <Link
+                    to={`/dues/${inv.id}/pay`}
+                    className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 font-medium text-primary-foreground"
                   >
                     {t('invoice.pay')}
-                  </Button>
+                  </Link>
                 ) : null}
               </div>
             </li>

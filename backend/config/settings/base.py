@@ -111,6 +111,7 @@ CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
     "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
+    "finance-poll-payments": {"task": "finance.poll_payments", "schedule": 300.0},  # P4.2
     # P4.1 nightly compliance jobs (Asia/Dhaka)
     "compliance-generate-cycles": {
         "task": "compliance.generate_cycles",
@@ -265,6 +266,10 @@ REST_FRAMEWORK = {
         "rest_framework.filters.OrderingFilter",
     ],
     "DEFAULT_THROTTLE_CLASSES": [],
+    "DEFAULT_THROTTLE_RATES": {
+        "payment_callback": "120/min",
+        "public_receipt": "60/min",
+    },  # P4.2 public payment endpoints
     "NUM_PROXIES": 1,  # Nginx is the only proxy in front of the API (= TRUSTED_PROXY_COUNT)
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -298,6 +303,31 @@ AUTH_PASSWORD_VALIDATORS = [
 # how the form fee is paid until the payment gateways exist (P4.2): "mock" lets the Citizen Portal
 # record a fake payment (development and tests only); anything else disables the mock endpoint
 PAYMENT_MODE = env.str("PAYMENT_MODE", default="mock")
+
+# P4.2 real payment channels: off unless enabled AND credentials are set
+# (docs/integrations/PAYMENTS.md).
+# Credentials come from the environment only; nothing here has a real value.
+PAYMENT_BKASH_ENABLED = env.bool("PAYMENT_BKASH_ENABLED", default=False)
+PAYMENT_BKASH_BASE_URL = env.str("PAYMENT_BKASH_BASE_URL", default="")
+PAYMENT_BKASH_APP_KEY = env.str("PAYMENT_BKASH_APP_KEY", default="")
+PAYMENT_BKASH_APP_SECRET = env.str("PAYMENT_BKASH_APP_SECRET", default="")
+PAYMENT_BKASH_USERNAME = env.str("PAYMENT_BKASH_USERNAME", default="")
+PAYMENT_BKASH_PASSWORD = env.str("PAYMENT_BKASH_PASSWORD", default="")
+PAYMENT_NAGAD_ENABLED = env.bool("PAYMENT_NAGAD_ENABLED", default=False)
+PAYMENT_NAGAD_BASE_URL = env.str("PAYMENT_NAGAD_BASE_URL", default="")
+PAYMENT_NAGAD_MERCHANT_ID = env.str("PAYMENT_NAGAD_MERCHANT_ID", default="")
+PAYMENT_NAGAD_MERCHANT_PRIVATE_KEY = env.str("PAYMENT_NAGAD_MERCHANT_PRIVATE_KEY", default="")
+PAYMENT_NAGAD_PG_PUBLIC_KEY = env.str("PAYMENT_NAGAD_PG_PUBLIC_KEY", default="")
+PAYMENT_SSLCOMMERZ_ENABLED = env.bool("PAYMENT_SSLCOMMERZ_ENABLED", default=False)
+PAYMENT_SSLCOMMERZ_BASE_URL = env.str("PAYMENT_SSLCOMMERZ_BASE_URL", default="")
+PAYMENT_SSLCOMMERZ_STORE_ID = env.str("PAYMENT_SSLCOMMERZ_STORE_ID", default="")
+PAYMENT_SSLCOMMERZ_STORE_PASSWORD = env.str("PAYMENT_SSLCOMMERZ_STORE_PASSWORD", default="")
+PAYMENT_ROCKET_ENABLED = env.bool("PAYMENT_ROCKET_ENABLED", default=False)
+PAYMENT_ROCKET_ROUTE = env.str("PAYMENT_ROCKET_ROUTE", default="sslcommerz")  # or "direct"
+PAYMENT_ROCKET_BASE_URL = env.str("PAYMENT_ROCKET_BASE_URL", default="")
+PAYMENT_ROCKET_KEY = env.str("PAYMENT_ROCKET_KEY", default="")
+# optional callback IP allow-list as ``CHANNEL:ip`` pairs, comma separated (empty = any address)
+PAYMENT_CALLBACK_ALLOWED_IPS = env.str("PAYMENT_CALLBACK_ALLOWED_IPS", default="")
 
 LOGGING = {
     "version": 1,

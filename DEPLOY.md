@@ -118,6 +118,7 @@ DJANGO_SECURE_COOKIES=true
 | `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_KEY`, `DJANGO_SECRET_KEY` | From `gen-secrets.sh` |
 | `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `QR_SIGNING_PRIVATE_KEY` | From `gen-secrets.sh`. **Back them up now** (§7): losing the first two makes stored NIDs unreadable (since R2.2 `QR_SIGNING_PRIVATE_KEY` no longer affects printed QR codes: they hold only a random token) |
 | `EMAIL_MODE=gmail`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | The sending Gmail/Workspace account and its **app password** (login codes for citizens are emailed). `mailpit` is refused in production |
+| `PAYMENT_MODE` (`live` by default), `PAYMENT_ALLOW_MOCK` | The built-in **mock** payment gateway lets anyone mark an invoice paid, so production refuses to start with `PAYMENT_MODE=mock`. For a **demo** install without real payment channels set both `PAYMENT_MODE=mock` and `PAYMENT_ALLOW_MOCK=true`. Real channels need their `PAYMENT_<CHANNEL>_*` credentials and the go-live checklist in `docs/integrations/PAYMENTS.md` |
 | `VITE_MAP_TILE_URL` | Map tiles. The default is OpenStreetMap's public server (light use only); use your own tile server for go-live |
 
 If a required value is missing, `docker compose` stops immediately and names it ("set POSTGRES_PASSWORD").

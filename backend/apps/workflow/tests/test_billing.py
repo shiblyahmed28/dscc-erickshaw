@@ -36,7 +36,8 @@ def test_a_counter_submission_raises_the_invoice_and_the_receipt_marks_it_paid(w
         ("CARD_PRINT", 115),
     ]
     assert invoice.status == InvoiceStatus.PAID and invoice.paid_channel == "COUNTER"
-    assert invoice.paid_ref == "R-1001" and invoice.payer_person == app.applicant_person
+    assert invoice.payments.get().reference == "R-1001"  # the paper receipt (P4.2)
+    assert invoice.paid_ref.startswith("PAY-") and invoice.payer_person == app.applicant_person
     assert billing.fee_cleared(app)
 
 
@@ -105,7 +106,7 @@ def test_duplicate_plate_invoice_when_the_fee_is_active_else_the_flag(issued, fe
     invoice = Invoice.objects.get(application=on)
     assert invoice.kind == InvoiceKind.REQUEST and invoice.total == 575  # 500 + 15 % VAT
     assert invoice.registration_id == reg.pk and invoice.status == InvoiceStatus.PAID
-    assert invoice.paid_ref == "R-77" and "FEE_PENDING_DSCC" not in on.flags
+    assert invoice.payments.get().reference == "R-77" and "FEE_PENDING_DSCC" not in on.flags
 
 
 def test_a_scanned_receipt_without_a_number_still_records_the_counter_payment(world, fees_on):
@@ -120,7 +121,8 @@ def test_a_scanned_receipt_without_a_number_still_records_the_counter_payment(wo
     app = services.submit_application(actor=world.actor, application=app)
     invoice = billing.application_invoice(app)
     assert invoice is not None and invoice.status == InvoiceStatus.PAID
-    assert invoice.paid_channel == "COUNTER" and invoice.paid_ref.startswith("SCAN-")
+    assert invoice.paid_channel == "COUNTER"
+    assert invoice.payments.get().reference.startswith("SCAN-")
     assert app.state == "SUBMITTED"
 
 

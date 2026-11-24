@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** P4.2 — Payment channels (next; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -263,10 +263,16 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Gaps:** `refund_vat` is 0 until P4.3; no NBR e-filing export. Reviewer accepted gaps: invoices with no VAT (exempt fee types) get no Mushak-6.3 by design (confirm with DSCC); invoices paid before R4.2 have none (no backfill); the summary's `refund_vat` is wired in P4.3; export has no row cap. **Bugs:** none open. **Manual tests:** `test_pay_invoice --last`, then `/officer/mushak`, set BIN, regenerate (pending the human).
 - Prompt: `docs/prompts/R4.2-mushak-6-3-vat-reports.md` · depends on R4.1
 
-### [ ] P4.2 Payment channels — **amended by Revision R** (section 0 of its prompt)
-- [ ] `PaymentGateway` interface; Mock gateway (success/fail/timeout)
-- [ ] Adapters: bKash, Nagad, Rocket, SSLCommerz (sandbox config), Bank/Counter manual entry with slip
-- [ ] Idempotent callback/IPN handling, query-before-paid, poller, reversal; receipts PDF; replace all mock-pay paths
+### [x] P4.2 Payment channels — **amended by Revision R** (section 0 of its prompt)
+- [x] `PaymentGateway` interface; mock gateway with a hosted checkout (Success / Fail / Cancel / Delay)
+- [x] Adapters: bKash, Nagad, Rocket (routes through SSLCommerz by default), SSLCommerz: structure, config and switches only, off unless enabled with credentials, every provider-specific part `TODO(PAYMENT-DOCS)`; counter cash and bank slip with maker-checker verification
+- [x] Idempotent callbacks, query-before-paid, return/callback/poller (incl. late SUCCESS), reversal, receipts `RCP-YYYY-NNNNNN` + PDF + public verify; every mock-pay path now makes a payment row and a receipt
+- [x] UI: citizen Pay page (channel cards, bank slip), return page with polling, my payments; officer Payments list (requery, verify, reverse, raw data), Counter payment; e2e E11 written
+- Prompt: `docs/prompts/P4.2-payment-channels.md` · review: independent (phase-reviewer ★): 3 high + 8 medium findings fixed, see CHANGELOG
+- **Gaps:** no real adapter is written (no merchant accounts, no provider documentation: `TODO(PAYMENT-DOCS)`; contract tests skipped until recorded sandbox fixtures exist); Rocket route unconfirmed (open question); receipt e-mail carries a link, not the PDF (notify has no attachments); reversal does not call the provider or reopen a submitted application; e2e E11 not run (Playwright image offline); `make ci` stops at `pre-commit` (not installed on this host); "Done when" 7 (sandbox payment) not tested: no credentials.
+- **Bugs:** none open. Found by review and fixed: a public return URL could cancel a pending payment; production defaulted to the mock gateway; open redirect via a backslash; rolled-back stale payment; optional merchant reference; idempotency race; spoofable client IP; incomplete secret scrubbing; same-person slip verification; unchecked slip file; NULL payer match.
+- **Manual tests (pending, human):** pay through every mock channel with Success / Fail / Cancel / Delay; counter cash; a bank slip verified by a second person; reverse one payment; look at the receipt PDF; check Mailpit for the payment e-mail.
+- **Open questions:** Rocket route (direct API or through SSLCommerz); merchant accounts per channel.
 
 ### [ ] P4.3 Finance operations — **amended by Revision R** (section 0 of its prompt)
 - [ ] Reconciliation upload & matching with channel presets; exception queue with maker/checker

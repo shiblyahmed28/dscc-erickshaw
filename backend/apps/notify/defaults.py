@@ -274,6 +274,74 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "payment.received": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিশোধ পাওয়া গেছে: {{ amount }} (রসিদ {{ receipt_no }})",
+                "Payment received: {{ amount }} (receipt {{ receipt_no }})",
+                'প্রিয় {{ recipient_name }},\n\n{{ invoice_no }} চালানের জন্য {{ amount }} পাওয়া গেছে ({{ channel }})। রসিদ নম্বর: {{ receipt_no }}।\n\nরসিদের পিডিএফ নাগরিক পোর্টালের "পরিশোধ" পাতা থেকে নামিয়ে নিন।',
+                'Dear {{ recipient_name }},\n\nWe received {{ amount }} for invoice {{ invoice_no }} ({{ channel }}). Receipt no.: {{ receipt_no }}.\n\nDownload the receipt PDF from the "Payments" page of the citizen portal.',
+            ),
+            "IN_APP": Text(
+                "পরিশোধ পাওয়া গেছে: {{ amount }}",
+                "Payment received: {{ amount }}",
+                "{{ invoice_no }} · রসিদ {{ receipt_no }}",
+                "{{ invoice_no }} · receipt {{ receipt_no }}",
+            ),
+        },
+    ),
+    "payment.failed": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিশোধ সম্পন্ন হয়নি: {{ invoice_no }}",
+                "Payment not completed: {{ invoice_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ invoice_no }} চালানের পরিশোধ ({{ payment_no }}) সম্পন্ন হয়নি ({{ reason }})। কোনো অর্থ কাটা গেলে ডিএসসিসির সাথে যোগাযোগ করুন; অন্যথায় আবার চেষ্টা করুন।",
+                "Dear {{ recipient_name }},\n\nThe payment ({{ payment_no }}) for invoice {{ invoice_no }} was not completed ({{ reason }}). If money was deducted, contact DSCC; otherwise try again.",
+            ),
+            "IN_APP": Text(
+                "পরিশোধ সম্পন্ন হয়নি: {{ invoice_no }}",
+                "Payment not completed: {{ invoice_no }}",
+                "{{ payment_no }} · {{ reason }}",
+                "{{ payment_no }} · {{ reason }}",
+            ),
+        },
+    ),
+    "payment.reversed": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিশোধ বাতিল: {{ invoice_no }}",
+                "Payment reversed: {{ invoice_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ invoice_no }} চালানের {{ amount }} পরিশোধ ({{ receipt_no }}) বাতিল করা হয়েছে। চালানটি আবার বকেয়া। কারণ: {{ reason }}",
+                "Dear {{ recipient_name }},\n\nThe payment of {{ amount }} for invoice {{ invoice_no }} (receipt {{ receipt_no }}) was reversed; the invoice is due again. Reason: {{ reason }}",
+            ),
+            "IN_APP": Text(
+                "পরিশোধ বাতিল: {{ invoice_no }}",
+                "Payment reversed: {{ invoice_no }}",
+                "{{ receipt_no }} · {{ reason }}",
+                "{{ receipt_no }} · {{ reason }}",
+            ),
+        },
+    ),
+    "payment.mismatch": (
+        [("PERMISSION:reconciliation.manage", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিশোধে গরমিল: {{ payment_no }} ({{ reason }})",
+                "Payment mismatch: {{ payment_no }} ({{ reason }})",
+                "{{ payment_no }} ({{ invoice_no }}, {{ amount }}) নিয়ে গরমিল পাওয়া গেছে: {{ reason }}। পরিশোধের তালিকা থেকে যাচাই করুন।",
+                "A mismatch was found for {{ payment_no }} ({{ invoice_no }}, {{ amount }}): {{ reason }}. Check it in the Payments list.",
+            ),
+            "IN_APP": Text(
+                "পরিশোধে গরমিল: {{ payment_no }}",
+                "Payment mismatch: {{ payment_no }}",
+                "{{ reason }} · {{ invoice_no }}",
+                "{{ reason }} · {{ invoice_no }}",
+            ),
+        },
+    ),
     "renewal.due": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

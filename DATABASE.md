@@ -484,22 +484,29 @@ VAT and Tax, one effective-dated version at a time (`finance/0005_r41_vat_tax`, 
 ### finance_payment
 | Column | Type | Notes |
 | --- | --- | --- |
-| payment_no | varchar(30) UNIQUE | |
+| payment_no | varchar(30) UNIQUE | `PAY-YYYY-NNNNNN`; the merchant reference sent to the provider |
 | invoice_id | FK | |
-| channel | enum PaymentChannel | BKASH/NAGAD/ROCKET/SSLCOMMERZ/BANK/COUNTER/MOCK |
-| amount | numeric(12,2) | |
+| payer_person_id | FK NULL | the invoice's payer |
+| channel | enum | BKASH/NAGAD/ROCKET/SSLCOMMERZ/BANK/COUNTER/MOCK |
+| amount, currency | numeric(12,2), char(3) | full invoice balance; BDT |
 | status | enum | INITIATED/PENDING/SUCCESS/FAILED/CANCELLED/REVERSED |
-| gateway_txn_id | varchar(100) NULL | UNIQUE(channel, gateway_txn_id) |
-| gateway_ref | varchar(100) NULL | |
-| payer_msisdn_masked | varchar(20) NULL | |
-| initiated_at, paid_at | timestamptz | |
-| raw_request, raw_callback | jsonb | secrets stripped |
-| received_by_id | FK iam_user NULL | COUNTER/BANK entry |
-| slip_file_id | FK core_file NULL | bank deposit slip |
-| reconciled | bool | |
+| gateway_txn_id | varchar(100) NULL | UNIQUE(channel, gateway_txn_id) where not null |
+| reference, idempotency_key | varchar | paper receipt / slip number; partial UNIQUE when set |
+| redirect_url, return_url, instructions | text | |
+| failure_code, failure_reason | varchar | AMOUNT_MISMATCH, CURRENCY_MISMATCH, REFERENCE_MISMATCH, OVERPAYMENT, EXPIRED, SUPERSEDED, SLIP_REJECTED … |
+| paid_at, last_queried_at | timestamptz NULL | |
+| raw_request, raw_response | jsonb | secrets and tokens stripped (`integrations.payments.scrub`) |
+| bank_name, bank_branch, slip_no, slip_date, slip_file_id | | bank deposit slip |
+| verified_by_id/at, reversed_by_id/at, reverse_reason | | verification and reversal |
+
+Constraints: `finance_payment_txn_unique`, `finance_payment_one_active_online` (one INITIATED/PENDING
+online payment per invoice), `finance_payment_idempotency_unique`, `amount > 0`. Indexes
+`(status, paid_at)`, `(channel, paid_at)`. Migration `finance/0009_p42_payment_receipt`. **Not built
+here (P4.3):** `gateway_ref`, `reconciled`, reconciliation and refund tables.
 
 ### finance_receipt
-`payment_id UNIQUE`, `receipt_no UNIQUE`, `issued_at`, `file_id`.
+`payment_id UNIQUE`, `receipt_no UNIQUE` (`RCP-YYYY-NNNNNN`, from `core_number_sequence`), `token UNIQUE`
+(what the receipt QR and `/public/receipts/{token}/` carry), `issued_at`, `file_id`.
 
 ### finance_reconciliation_batch / finance_reconciliation_item
 Batch: `channel`, `statement_date`, `statement_file_id`, `status`, `matched_count`, `unmatched_count`. Item: `batch_id`, `gateway_txn_id`, `amount`, `payment_id NULL`, `match_status` (MATCHED/MISSING_IN_SYSTEM/MISSING_IN_STATEMENT/AMOUNT_MISMATCH).

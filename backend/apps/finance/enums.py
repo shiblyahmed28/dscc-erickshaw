@@ -54,10 +54,37 @@ OPEN_INVOICE_STATUSES = (InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL)
 
 
 class PayChannel(models.TextChoices):
-    """How an invoice was settled (P4.2 adds the online channels)."""
+    """How an invoice was settled (P4.2: the online channels, bank deposit and the counter)."""
 
     MOCK = "MOCK", _("Test payment")
     COUNTER = "COUNTER", _("Counter receipt")
+    BKASH = "BKASH", _("bKash")
+    NAGAD = "NAGAD", _("Nagad")
+    ROCKET = "ROCKET", _("Rocket")
+    SSLCOMMERZ = "SSLCOMMERZ", _("SSLCommerz (cards and other wallets)")
+    BANK = "BANK", _("Bank deposit")
+
+
+# channels that go through a gateway redirect (one active attempt per invoice)
+ONLINE_CHANNELS = (
+    PayChannel.BKASH,
+    PayChannel.NAGAD,
+    PayChannel.ROCKET,
+    PayChannel.SSLCOMMERZ,
+    PayChannel.MOCK,
+)
+
+
+class PaymentStatus(models.TextChoices):
+    INITIATED = "INITIATED", _("Started")
+    PENDING = "PENDING", _("Waiting for confirmation")
+    SUCCESS = "SUCCESS", _("Paid")
+    FAILED = "FAILED", _("Failed")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    REVERSED = "REVERSED", _("Reversed")
+
+
+OPEN_PAYMENT_STATUSES = (PaymentStatus.INITIATED, PaymentStatus.PENDING)
 
 
 class TaxMode(models.TextChoices):
