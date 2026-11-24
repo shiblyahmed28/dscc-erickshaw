@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R3.2 — Chassis selection in applications (next); run `/phase-done R2` first if not done yet. R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R3.3 — Mock NID portal (next); run `/phase-done R2` first if not done yet. R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -231,8 +231,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** `docker compose exec backend python manage.py make_chassis_sample --out /tmp/chassis_sample.xlsx` (two manufacturers, 100 rows each), import it in Settings → Chassis information (dry run, apply, roll back, apply again); block one chassis with a reason and unblock it; open a vehicle profile → Battery → Replace battery and check the history; sign in as a reviewer and as police: the list opens, no add/edit buttons.
 - Prompt: `docs/prompts/R3.1-manufacturer-chassis-master.md` · depends on R2.3
 
-### [ ] R3.2 Chassis selection in applications
-- [ ] Chassis search/auto-fill, optional edit switch with audit, RESERVED/USED lifecycle, manual-entry flag + approver dialog, add-to-master prompt, photos from both sources
+### [x] R3.2 Chassis selection in applications
+- [x] Chassis search in the vehicle step (counter and citizen), server-side auto-fill, `CHASSIS_FIELDS_EDITABLE` setting + audit + "edited after selection" badge, reserve at submit (row lock), release on rejection/withdrawal, USED in the issuance transaction, appeal re-reserve, manual-entry flag + approver banner + add-to-master dialog, manufacturer photos on the vehicle profile
+- **Gaps:** e2e not written/run (Playwright image offline); no expiry hook (the application has no EXPIRED state); a re-application for a chassis whose number is already held by a rejected application's vehicle is flagged as a duplicate and creates no second vehicle (the existing duplicate rule), so that chassis stays AVAILABLE meanwhile; the citizen wizard cannot show the "edited" badge (staff only); no UI to pick manufacturer photos for a manually added chassis; Bangla wording needs native review.
+- **Bugs:** found and fixed while testing: the vehicle instance kept by submit was stale after linking; the add-to-master answer was overwritten by the engine's own save of the application; a master pick skipped the duplicate-vehicle check; none open.
+- **Manual tests (pending, human):** citizen application on a phone using a chassis from the master; counter application with a manual chassis, approve it and add it to the master; turn on "Allow editing details filled from the chassis list" (Settings → Chassis information), edit the colour, check the audit log and the badge.
+- Decision: seats include the driver (passengers = seats − 1), ADR-R-016.
 - Prompt: `docs/prompts/R3.2-chassis-selection-in-applications.md` · depends on R3.1
 
 ### [ ] R3.3 Mock NID portal
@@ -368,7 +372,6 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Follow-ups (found during work, not yet scheduled)
 
-- **R3.2:** reconcile `ChassisMaster.seat_capacity` (1-12, default 3) with `fleet_vehicle.passenger_capacity` (CHECK 2 or 4) and `fleet_approvedmodel.passenger_capacity` (2 or 4) before copying a chassis into a vehicle; call `chassis_services.reserve_chassis / release_chassis / mark_chassis_used` from the application flow (`mark_chassis_used` already fits the initial battery on the vehicle); show the manufacturer's chassis photos on the vehicle profile via the existing documents provider.
 - **R3.1:** register `ChassisMaster`, `Battery` and `ChassisImportBatch` in the Django admin (read-only) if the team wants it.
 
 - ~~P1.1 BaseModel for `iam.User`, extensions migration~~ done/decided in P1.1 (see above).

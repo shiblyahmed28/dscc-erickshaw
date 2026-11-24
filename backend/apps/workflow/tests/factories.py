@@ -5,7 +5,9 @@ from datetime import date
 from typing import Any
 
 from apps.core.models import File
+from apps.fleet import chassis_services
 from apps.fleet import services as fleet_services
+from apps.fleet.models import ApprovedModel
 from apps.fleet.tests.factories import make_garage, make_ward, make_zone
 from apps.person.tests.factories import fake_nid
 from apps.workflow import services
@@ -46,10 +48,24 @@ def owner_new(**over: Any) -> dict[str, Any]:
 
 
 def vehicle_new(model_id: Any, **over: Any) -> dict[str, Any]:
+    """By default the vehicle is picked from the chassis master (R3.2), the normal path. Passing
+    ``chassis_no`` or ``motor_no`` (or ``manual=True``) makes it a manual entry instead."""
     n = next(_n)
-    veh = {"chassis_no": f"WCH{n:06d}", "motor_no": f"WMT{n:06d}", "model": str(model_id)}
-    veh.update(over)
-    return {"mode": "new", "vehicle": veh}
+    manual = bool(over.pop("manual", False)) or "chassis_no" in over or "motor_no" in over
+    if manual:
+        veh = {"chassis_no": f"WCH{n:06d}", "motor_no": f"WMT{n:06d}", "model": str(model_id)}
+        veh.update(over)
+        return {"mode": "new", "vehicle": veh}
+    model = ApprovedModel.objects.select_related("manufacturer").get(pk=model_id)
+    chassis = chassis_services.create_chassis(
+        actor=None,
+        manufacturer_id=model.manufacturer_id,
+        chassis_no=f"WCH{n:06d}",
+        motor_no=f"WMT{n:06d}",
+        model=model.model_name,
+        seat_capacity=model.passenger_capacity + 1,
+    )
+    return {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": dict(over)}
 
 
 def zone_garage(zone: Any, **over: Any) -> dict[str, Any]:

@@ -262,6 +262,7 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
     blocks = _vehicle_blocks(vehicle)
     return {
         "vehicle": detail,
+        "chassis": _chassis_block(vehicle),
         **{k: v for k, v in blocks.items() if k != "eligibility"},
         "owner": owner,
         "garage": _garage_block(link, owner_person.pk if owner_person else None) if link else None,
@@ -270,6 +271,26 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
         "documents": documents_for(vehicle=vehicle),
         "applications": applications_for(user, vehicle=vehicle),
         "eligibility": blocks["eligibility"],
+    }
+
+
+def _chassis_block(vehicle: Vehicle) -> dict[str, Any] | None:
+    """Where the chassis data came from and the manufacturer's photos (R3.2), for comparing with
+    the photos the owner supplied."""
+    if not vehicle.chassis_source:
+        return None
+    master = vehicle.chassis_master
+    return {
+        "origin": vehicle.chassis_source,
+        "chassis_master_id": str(master.pk) if master else None,
+        "manufacturer_name_bn": master.manufacturer.name_bn if master else "",
+        "manufacturer_name_en": master.manufacturer.name_en if master else "",
+        "model": master.model if master else "",
+        "edits": vehicle.fields_edited_from_master or [],
+        "photos": [
+            {"id": str(p.pk), "view": p.view, "file": str(p.file_id)}
+            for p in (master.photos.filter(is_current=True) if master else [])
+        ],
     }
 
 

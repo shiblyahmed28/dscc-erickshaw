@@ -23,10 +23,12 @@ from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
 from apps.core.models import File
+from apps.fleet import chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import PhotoView
-from apps.fleet.serializers import VehicleWriteSerializer
+from apps.fleet.models import ChassisMaster
+from apps.fleet.serializers import VehicleUpdateSerializer, VehicleWriteSerializer
 from apps.geo import address as geo_address
 from apps.geo import place_services
 from apps.geo import selectors as geo_selectors
@@ -362,6 +364,8 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
         return StepResult(existing)
     if mode != "new":
         return StepResult({}, [issue("VEHICLE_REQUIRED", "mode")])
+    if raw.get("chassis_master_id"):
+        return _validate_vehicle_from_master(app, raw, notes)
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
     fields: dict[str, Any] = {k: v for k, v in (raw.get("vehicle") or {}).items() if k != "op_zone"}
@@ -399,14 +403,15 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
             warning(Flag.DUPLICATE_CHASSIS if found == "chassis" else Flag.DUPLICATE_MOTOR)
         )
         duplicates.append(str(other.pk))
-    photos: dict[str, str] = {}
-    for view, file_id in (raw.get("photos") or {}).items():
-        if view not in PhotoView.values or not _file_ok(app, file_id, FilePurpose.VEHICLE_PHOTO):
-            errors.append(issue("PHOTO_FILE_INVALID", f"photos.{view}"))
-        else:
-            photos[view] = str(file_id)
+    for field_name in ("chassis_no", "motor_no"):
+        norm = fleet_services.normalise_serial(str(data.get(field_name, "")))
+        if norm and ChassisMaster.objects.filter(**{field_name: norm}).exists():
+            errors.append(issue("CHASSIS_IN_MASTER", f"vehicle.{field_name}"))
+    warnings.append(warning(Flag.CHASSIS_NOT_IN_MASTER))
+    photos = _vehicle_photos(app, raw, errors)
     block = {
         "mode": "new",
+        "chassis_source": "MANUAL",
         "vehicle": data,
         "photos": photos,
         "condition_notes": notes,
@@ -415,6 +420,98 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
             "chassis_no": fleet_services.normalise_serial(str(data.get("chassis_no", ""))),
             "motor_no": fleet_services.normalise_serial(str(data.get("motor_no", ""))),
             "capacity": data.get("passenger_capacity"),
+        },
+    }
+    return StepResult(block, errors, warnings)
+
+
+def _vehicle_photos(app: Application, raw: dict[str, Any], errors: list[dict[str, Any]]) -> dict:
+    photos: dict[str, str] = {}
+    for view, file_id in (raw.get("photos") or {}).items():
+        if view not in PhotoView.values or not _file_ok(app, file_id, FilePurpose.VEHICLE_PHOTO):
+            errors.append(issue("PHOTO_FILE_INVALID", f"photos.{view}"))
+        else:
+            photos[view] = str(file_id)
+    return photos
+
+
+def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: str) -> StepResult:
+    """R3.2: the vehicle comes from a chassis record. The numbers and (unless the master setting
+    allows edits) every master-filled field are copied server-side and cannot be overridden."""
+    errors: list[dict[str, Any]] = []
+    chassis = _lookup(
+        lambda pk: ChassisMaster.objects.select_related("manufacturer").filter(pk=pk).first(),
+        raw.get("chassis_master_id"),
+    )
+    if chassis is None:
+        return StepResult({"mode": "new"}, [issue("CHASSIS_NOT_FOUND", "chassis_master_id")])
+    reason = chassis_services.unselectable_reason(chassis, app.pk)
+    if reason == "CHASSIS_SEATS_UNSUPPORTED":
+        errors.append(issue("CHASSIS_SEATS_UNSUPPORTED", "chassis_master_id"))
+    elif reason:
+        errors.append(issue("CHASSIS_NOT_AVAILABLE", "chassis_master_id"))
+    data = chassis_services.vehicle_data_from_master(chassis)
+    given = {k: v for k, v in (raw.get("vehicle") or {}).items() if isinstance(v, str | int)}
+    extras = VehicleUpdateSerializer(
+        data={k: given[k] for k in ("controller_no", "insurance_policy_no") if given.get(k)},
+        partial=True,
+    )
+    if extras.is_valid():
+        data.update(extras.validated_data)
+    else:
+        errors += _flatten(extras.errors, "vehicle.")
+    edits: list[dict[str, Any]] = []
+    if chassis_services.fields_editable():
+        overlay = VehicleUpdateSerializer(
+            data={k: given[k] for k in chassis_services.MASTER_FIELDS if k in given},
+            partial=True,
+        )
+        if overlay.is_valid():
+            changes = {
+                k: (str(v) if k == "model" and v else v) for k, v in overlay.validated_data.items()
+            }
+            if "passenger_capacity" in changes and int(changes["passenger_capacity"]) not in (2, 4):
+                errors.append(issue("CAPACITY_INVALID", "vehicle.passenger_capacity"))
+                changes.pop("passenger_capacity")
+            if changes.get("model"):
+                picked = _lookup(fleet_selectors.get_approved_model, changes["model"])
+                if picked is None or picked.status != "APPROVED":
+                    errors.append(issue("MODEL_NOT_FOUND", "vehicle.model"))
+                    changes.pop("model")
+            data.update(changes)
+            picked_model = _lookup(fleet_selectors.get_approved_model, data.get("model"))
+            if picked_model is not None and picked_model.passenger_capacity != int(
+                data["passenger_capacity"]
+            ):
+                data.pop("model")  # the vehicle takes a model's capacity: the chassis seats win
+            edits = chassis_services.edits_against_master(chassis, data)
+        else:
+            errors += _flatten(overlay.errors, "vehicle.")
+    warnings: list[dict[str, Any]] = []
+    duplicates: list[str] = []
+    for found, other in fleet_services.find_duplicates(
+        chassis_no=chassis.chassis_no, motor_no=chassis.motor_no
+    ):  # e.g. a vehicle left by an earlier, rejected application: flagged, none is created
+        warnings.append(
+            warning(Flag.DUPLICATE_CHASSIS if found == "chassis" else Flag.DUPLICATE_MOTOR)
+        )
+        duplicates.append(str(other.pk))
+    photos = _vehicle_photos(app, raw, errors)
+    block = {
+        "mode": "new",
+        "chassis_master_id": str(chassis.pk),
+        "chassis_source": "MASTER",
+        "vehicle": data,
+        "photos": photos,
+        "condition_notes": notes,
+        "duplicate_vehicle_ids": sorted(set(duplicates)),
+        "edits": edits,
+        "fields_editable": chassis_services.fields_editable(),
+        "summary": {
+            "chassis_no": chassis.chassis_no,
+            "motor_no": chassis.motor_no,
+            "capacity": data.get("passenger_capacity"),
+            "from_master": True,
         },
     }
     return StepResult(block, errors, warnings)

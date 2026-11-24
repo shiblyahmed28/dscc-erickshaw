@@ -8,12 +8,13 @@ from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.exceptions import BusinessRuleError
-from apps.core.permissions import HasPermission
+from apps.core.permissions import HasPermission, user_has_permission
 from apps.iam.models import User
 
 from . import chassis_import, chassis_selectors, chassis_services
@@ -44,6 +45,7 @@ class ChassisViewSet(
         "list": VIEW,
         "retrieve": VIEW,
         "template": VIEW,
+        "fields_setting": VIEW,
         "create": MANAGE,
         "partial_update": MANAGE,
         "destroy": MANAGE,
@@ -160,6 +162,27 @@ class ChassisViewSet(
             request=request,
         )
         return Response(self._fresh(pk), status=status.HTTP_201_CREATED)
+
+    @extend_schema(methods=["GET"], responses={200: cs.ChassisSettingSerializer})
+    @extend_schema(
+        methods=["PATCH"],
+        request=cs.ChassisSettingSerializer,
+        responses={200: cs.ChassisSettingSerializer},
+    )
+    @action(detail=False, methods=["get", "patch"], url_path="settings", pagination_class=None)
+    def fields_setting(self, request: Request) -> Response:
+        """``CHASSIS_FIELDS_EDITABLE``: may a vehicle filled from the master be edited?"""
+        if request.method == "PATCH":
+            if not user_has_permission(request.user, MANAGE):
+                raise PermissionDenied()
+            ser = cs.ChassisSettingSerializer(data=request.data)
+            ser.is_valid(raise_exception=True)
+            chassis_services.set_fields_editable(
+                actor=_user(request),
+                enabled=ser.validated_data["fields_editable"],
+                request=request,
+            )
+        return Response({"fields_editable": chassis_services.fields_editable()})
 
     @extend_schema(responses={(200, XLSX): bytes})
     @action(detail=False, methods=["get"], pagination_class=None)

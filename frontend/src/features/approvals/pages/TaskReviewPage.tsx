@@ -10,6 +10,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { RegistrationAreaPanel } from '@/features/applications/components/RegistrationAreaPanel'
 import { useApplication } from '@/features/applications/api/applicationApi'
+import { ChassisReviewBanner } from '@/features/applications/components/ChassisReviewBanner'
 import { ApplicationSections, Section } from '@/features/applications/pages/ApplicationDetailPage'
 import type { ApplicationDetail } from '@/features/applications/types'
 import { pickLang } from '@/shared/i18n/format'
@@ -158,6 +159,7 @@ export default function TaskReviewPage() {
           <StatusChip variant="critical">{ta('flag.OVER_NID_LIMIT')}</StatusChip>
         ) : null}
       </div>
+      <ChassisReviewBanner review={d.chassis_review} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid content-start gap-4">
           {app.isLoading || !app.data ? (

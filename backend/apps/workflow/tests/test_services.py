@@ -222,13 +222,16 @@ def test_new_registration_needs_an_approved_model_regularisation_does_not(actor,
 
 def test_capacity_comes_from_the_model_and_withdrawn_models_are_refused(actor, world):
     app, r = save(
-        actor, world.draft(), "vehicle", vehicle_new(world.model.pk, passenger_capacity=2)
+        actor,
+        world.draft(),
+        "vehicle",
+        vehicle_new(world.model.pk, manual=True, passenger_capacity=2),
     )
     assert r.valid and app.form_data["vehicle"]["vehicle"]["passenger_capacity"] == 4
     from apps.fleet import services as fs
 
     fs.withdraw_model(actor=actor, model=world.model, reason="Withdrawn")
-    _, r = save(actor, world.draft(), "vehicle", vehicle_new(world.model.pk))
+    _, r = save(actor, world.draft(), "vehicle", vehicle_new(world.model.pk, manual=True))
     assert "MODEL_WITHDRAWN" in codes(r)
 
 
@@ -249,7 +252,11 @@ def test_duplicate_chassis_and_motor_are_flagged_not_blocked(actor, world):
         "vehicle",
         vehicle_new(world.model.pk, chassis_no="dup 1", motor_no="dup-m1"),
     )
-    assert r.valid and set(flags(r)) == {Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR}
+    assert r.valid and set(flags(r)) == {
+        Flag.DUPLICATE_CHASSIS,
+        Flag.DUPLICATE_MOTOR,
+        Flag.CHASSIS_NOT_IN_MASTER,  # typed by hand (R3.2)
+    }
     assert app.form_data["vehicle"]["duplicate_vehicle_ids"] == [str(existing.pk)]
     assert set(app.flags) >= {Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR}
 

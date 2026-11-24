@@ -20,9 +20,11 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
 from apps.finance import invoices
 from apps.finance.enums import InvoiceStatus
+from apps.fleet import chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
-from apps.fleet.enums import AcquiredBy
+from apps.fleet.enums import AcquiredBy, ChassisSource
+from apps.fleet.models import ChassisMaster
 from apps.geo import place_services
 from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
@@ -265,6 +267,9 @@ def withdraw_draft(
         from . import engine
 
         engine.cancel_workflow(app)  # a submitted application may have open tasks
+        chassis_services.release_for_application(
+            actor=actor, application_id=app.pk, request=request
+        )
         billing.cancel_unpaid(
             actor=actor, app=app, reason=reason.strip() or "withdrawn", request=request
         )
@@ -416,6 +421,17 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             if vehicle_data["mode"] == "existing":
                 vehicle = fleet_selectors.get_vehicle(vehicle_data["vehicle_id"])
             elif not vehicle_data.get("duplicate_vehicle_ids"):
+                master_id = vehicle_data.get("chassis_master_id")
+                chassis = None
+                if master_id:
+                    # reserved first, under a row lock: of two applications that picked the same
+                    # chassis the second fails here and its whole submission rolls back (R3.2)
+                    chassis = ChassisMaster.objects.filter(pk=master_id).first()
+                    if chassis is None:
+                        raise BusinessRuleError.from_code("CHASSIS_NOT_FOUND")
+                    chassis_services.reserve_chassis(
+                        actor=actor, chassis=chassis, application_id=app.pk, request=request
+                    )
                 v = vehicle_data["vehicle"]
                 extras = {k: v[k] for k in fleet_services.VEHICLE_FIELDS if k in v}
                 vehicle = fleet_services.create_vehicle(
@@ -437,6 +453,19 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                 for view, file_id in vehicle_data.get("photos", {}).items():
                     fleet_services.set_vehicle_photo(
                         actor=actor, vehicle=vehicle, view=view, file_id=file_id, request=request
+                    )
+                if chassis is not None:
+                    chassis_services.link_vehicle(
+                        actor=actor,
+                        vehicle=vehicle,
+                        source=ChassisSource.MASTER,
+                        chassis=chassis,
+                        edits=vehicle_data.get("edits", []),
+                        request=request,
+                    )
+                else:
+                    chassis_services.link_vehicle(
+                        actor=actor, vehicle=vehicle, source=ChassisSource.MANUAL, request=request
                     )
 
         with _in_step("zone_garage"):

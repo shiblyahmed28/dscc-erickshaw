@@ -8,6 +8,7 @@ Wizard lookups need only ``application.create_counter`` so a counter operator (w
 """
 
 from typing import Any, cast
+from uuid import UUID
 
 from django.db.models import Count, QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -21,6 +22,7 @@ from rest_framework.views import APIView
 from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
+from apps.fleet import chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel
@@ -41,6 +43,7 @@ from . import (
 )
 from .enums import OPEN_STATES, ApplicationState
 from .models import Application
+from .throttles import ChassisLookupThrottle
 
 CREATE = "application.create_counter"
 EDIT = "application.edit_draft"
@@ -490,6 +493,45 @@ class WizardWardsView(_WizardView):
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
         return Response(geo_selectors.wards_geojson(Ward.objects.filter(is_active=True)))
+
+
+def _is_uuid(value: Any) -> bool:
+    try:
+        UUID(str(value))
+    except ValueError, TypeError:
+        return False
+    return True
+
+
+class WizardChassisView(_WizardView):
+    """The vehicle step's chassis search (R3.2): four or more characters of a chassis or motor
+    number. Every match comes back with whether it can be picked and why not, so the form can say
+    "already used by another vehicle"; nothing else of the master is listed."""
+
+    throttle_classes = [ChassisLookupThrottle]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("q", str), OpenApiParameter("application", str)],
+        responses={200: dict},
+    )
+    def get(self, request: Request) -> Response:
+        # the application id only lets that application keep the chassis it already holds, so it
+        # counts only when it is the caller's own
+        raw = request.query_params.get("application")
+        mine = (
+            Application.objects.filter(pk=raw, created_by_id=request.user.pk).first()
+            if raw and _is_uuid(raw)
+            else None
+        )
+        return Response(
+            {
+                "results": chassis_services.lookup_for_application(
+                    request.query_params.get("q", ""),
+                    application_id=mine.pk if mine else None,
+                ),
+                "fields_editable": chassis_services.fields_editable(),
+            }
+        )
 
 
 class WizardVehiclesView(_WizardView):

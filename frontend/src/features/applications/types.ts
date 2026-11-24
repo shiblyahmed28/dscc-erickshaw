@@ -100,7 +100,28 @@ export interface ApplicationDocument {
 /** The wizard state as the server returns it: the encrypted NID blobs are never included. */
 export type FormData = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- free-form step data (documented in docs/API.md)
 
+/** Where the vehicle's chassis data came from and what the approver still has to decide (R3.2). */
+export interface ChassisReview {
+  source: 'MASTER' | 'MANUAL'
+  in_master: boolean
+  chassis_master_id: string | null
+  not_in_master: boolean
+  chassis_no: string
+  motor_no: string
+  manufacturer_name_text: string
+  model_name: string
+  body_colour: string
+  manufacture_year: number | null
+  passenger_capacity: number
+  edits: { field: string; master: unknown; value: unknown }[]
+  decision: '' | 'ADD_TO_MASTER' | 'KEEP_MANUAL'
+  decision_reason: string
+  needs_decision: boolean
+  manufacturers: { id: string; name_bn: string; name_en: string }[]
+}
+
 export interface ApplicationDetail extends ApplicationRow {
+  chassis_review?: ChassisReview | null
   form_data: FormData
   documents: ApplicationDocument[]
   vehicle_id: string | null

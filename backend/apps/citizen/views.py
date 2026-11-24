@@ -615,6 +615,10 @@ class ModelsView(workflow_views.WizardModelsView):
     permission_classes = [IsCitizenUser]
 
 
+class ChassisLookupView(workflow_views.WizardChassisView):
+    permission_classes = [IsCitizenUser]
+
+
 class WardsView(workflow_views.WizardWardsView):
     permission_classes = [IsCitizenUser]
 

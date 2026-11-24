@@ -156,3 +156,23 @@ export function useReplaceBattery(vehicleId: string) {
     },
   })
 }
+
+/** `CHASSIS_FIELDS_EDITABLE`: may details filled from the chassis list be edited? */
+export function useChassisFieldsSetting() {
+  return useQuery({
+    queryKey: ['fleet', 'chassis', 'settings'],
+    queryFn: () => apiFetch<{ fields_editable: boolean }>(`${ROOT}/settings/`),
+  })
+}
+
+export function useSetChassisFieldsSetting() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (fields_editable: boolean) =>
+      apiFetch<{ fields_editable: boolean }>(`${ROOT}/settings/`, {
+        method: 'PATCH',
+        body: { fields_editable },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['fleet', 'chassis', 'settings'] }),
+  })
+}

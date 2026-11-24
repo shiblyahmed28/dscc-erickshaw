@@ -1,3 +1,4 @@
+import type { ChassisReview } from '@/features/applications/types'
 import type { FitnessSummary } from '@/features/fitness/types'
 
 export type TaskView = 'mine' | 'unclaimed' | 'all'
@@ -88,6 +89,7 @@ export interface ApprovalTaskDetail extends ApprovalTask {
   can_reassign: boolean
   fitness: FitnessSummary | null
   limits: TaskLimits | null
+  chassis_review: ChassisReview | null
 }
 
 /** Per-NID limit and zone quota on a NEW/REGULARISE task (docs/BUSINESS_RULES.md §6). */

@@ -169,6 +169,36 @@ export function useWizardWards() {
   })
 }
 
+export interface ChassisMatch {
+  id: string
+  chassis_no: string
+  motor_no: string
+  manufacturer_name_bn: string
+  manufacturer_name_en: string
+  model: string
+  manufacture_year: number | null
+  colour: string
+  passenger_capacity: number
+  status: 'AVAILABLE' | 'RESERVED' | 'USED' | 'BLOCKED'
+  selectable: boolean
+  /** `CHASSIS_RESERVED`, `CHASSIS_USED`, `CHASSIS_BLOCKED` or `CHASSIS_SEATS_UNSUPPORTED`. */
+  reason: string
+}
+
+/** The vehicle step's chassis search: four or more characters of a chassis or motor number. */
+export function useWizardChassis(term: string, applicationId: string) {
+  const mode = useWizardMode()
+  const q = term.trim()
+  return useQuery({
+    queryKey: ['applications', 'wizard', mode, 'chassis', q, applicationId],
+    queryFn: () =>
+      apiFetch<{ results: ChassisMatch[]; fields_editable: boolean }>(
+        `${WIZARD_PATHS[mode].chassis}?${qs({ q, application: applicationId })}`,
+      ),
+    enabled: q.length >= 4,
+  })
+}
+
 export function useWizardVehicles(chassis: string) {
   const mode = useWizardMode()
   const term = chassis.trim()

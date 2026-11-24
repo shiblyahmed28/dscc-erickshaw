@@ -2,11 +2,12 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.core.permissions import user_has_permission
 
-from . import approvals, engine, fitness, limits
+from . import approvals, chassis_review, engine, fitness, limits
 from .enums import OPEN_TASK_STATUSES, ApplicationType, StepMode
 from .models import (
     ApprovalPolicy,
@@ -155,6 +156,7 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
     can_reassign = s.SerializerMethodField()
     fitness = s.SerializerMethodField()
     limits = s.SerializerMethodField()
+    chassis_review = s.SerializerMethodField()
 
     class Meta(ApprovalTaskSerializer.Meta):
         fields = [
@@ -166,8 +168,13 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
             "can_reassign",
             "fitness",
             "limits",
+            "chassis_review",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(dict)
+    def get_chassis_review(self, obj: ApprovalTask) -> Any:
+        return chassis_review.build(obj.application, final_step=obj.step.is_final)
 
     def get_limits(self, obj: ApprovalTask) -> Any:
         """Per-NID limit and zone quota as the approver sees them on a NEW/REGULARISE task."""
@@ -226,10 +233,19 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
         return bool(user and user_has_permission(user, "approval.reassign"))
 
 
+class ChassisDecisionSerializer(s.Serializer[None]):
+    """The final approver's answer for a manually entered chassis (R3.2)."""
+
+    add_to_master = s.BooleanField()
+    manufacturer = s.UUIDField(required=False)
+    reason = s.CharField(required=False, allow_blank=True, max_length=500)
+
+
 class CommentSerializer(s.Serializer[None]):
     comment = s.CharField(required=False, allow_blank=True, max_length=1000, default="")
     # the final approver confirms they reviewed the per-NID limit warning (BUSINESS_RULES §6)
     limit_acknowledged = s.BooleanField(required=False, default=False)
+    chassis_decision = ChassisDecisionSerializer(required=False)
 
 
 class RejectSerializer(s.Serializer[None]):

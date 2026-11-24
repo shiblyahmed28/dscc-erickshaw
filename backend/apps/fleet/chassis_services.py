@@ -11,16 +11,18 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core import audit, rules
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
-from apps.core.models import File
+from apps.core.models import File, Setting
 
-from .enums import BatteryType, ChassisPhotoView, ChassisStatus
+from .enums import BatteryType, ChassisPhotoView, ChassisSource, ChassisStatus
 from .models import (
+    ApprovedModel,
     Battery,
     ChassisMaster,
     ChassisPhoto,
@@ -28,7 +30,7 @@ from .models import (
     Vehicle,
     VehicleBattery,
 )
-from .services import FIELD_LABELS, _serial
+from .services import FIELD_LABELS, _serial, normalise_serial
 
 CHASSIS_FIELDS = (
     "model",
@@ -90,15 +92,21 @@ def _duplicate(field: str) -> ConflictError:
     return ConflictError("CHASSIS_DUPLICATE", bn, en, data={"field": field})
 
 
-def check_numbers_free(*, chassis_no: str, motor_no: str, exclude: Any = None) -> None:
-    """Raise if a normalised number is already in the master or already a vehicle."""
+def check_numbers_free(
+    *, chassis_no: str, motor_no: str, exclude: Any = None, vehicle: Vehicle | None = None
+) -> None:
+    """Raise if a normalised number is already in the master or already a vehicle (other than
+    ``vehicle``, the one a manual entry is being added for)."""
     for field, norm in (("chassis", chassis_no), ("motor", motor_no)):
         taken = ChassisMaster.objects.filter(**{f"{field}_no": norm})
         if exclude is not None:
             taken = taken.exclude(pk=exclude)
         if taken.exists():
             raise _duplicate(field)
-        if Vehicle.objects.filter(**{f"{field}_no": norm}).exists():
+        others = Vehicle.objects.filter(**{f"{field}_no": norm})
+        if vehicle is not None:
+            others = others.exclude(pk=vehicle.pk)
+        if others.exists():
             raise _err(
                 "CHASSIS_VEHICLE_EXISTS",
                 field_bn=FIELD_LABELS[field][0],
@@ -152,6 +160,7 @@ def create_chassis(
     motor_no: str,
     battery: dict[str, Any] | None = None,
     import_batch: Any = None,
+    for_vehicle: Vehicle | None = None,
     request: Any = None,
     **fields: Any,
 ) -> ChassisMaster:
@@ -166,9 +175,11 @@ def create_chassis(
     seats = fields.get("seat_capacity")
     fields["seat_capacity"] = _seats(default_seats() if seats in (None, "") else seats)
     with transaction.atomic():
-        check_numbers_free(chassis_no=chassis_norm, motor_no=motor_norm)
+        check_numbers_free(chassis_no=chassis_norm, motor_no=motor_norm, vehicle=for_vehicle)
         obj = ChassisMaster(
             manufacturer=maker,
+            status=ChassisStatus.USED if for_vehicle else ChassisStatus.AVAILABLE,
+            used_by_vehicle=for_vehicle,
             chassis_no=chassis_norm,
             motor_no=motor_norm,
             chassis_no_raw=chassis_raw,
@@ -349,19 +360,28 @@ def unblock_chassis(*, actor: Any, chassis: ChassisMaster, request: Any = None) 
 def reserve_chassis(
     *, actor: Any, chassis: ChassisMaster, application_id: Any, request: Any = None
 ) -> ChassisMaster:
-    """An application picks this chassis (R3.2 calls this)."""
-    return _change_status(
-        actor=actor,
-        chassis=chassis,
-        allowed_from=(ChassisStatus.AVAILABLE,),
-        request=request,
-        status=ChassisStatus.RESERVED,
-        reserved_by_application_id=application_id,
-    )
+    """An application takes this chassis. The row is locked, so of two applications that pick the
+    same one only the first succeeds; the same application asking again is a no-op."""
+    with transaction.atomic():
+        locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
+        if locked.status == ChassisStatus.RESERVED and str(
+            locked.reserved_by_application_id
+        ) == str(application_id):
+            return locked
+        if locked.status != ChassisStatus.AVAILABLE:
+            raise _err("CHASSIS_NOT_AVAILABLE")
+        return _change_status(
+            actor=actor,
+            chassis=locked,
+            allowed_from=(ChassisStatus.AVAILABLE,),
+            request=request,
+            status=ChassisStatus.RESERVED,
+            reserved_by_application_id=application_id,
+        )
 
 
 def release_chassis(*, actor: Any, chassis: ChassisMaster, request: Any = None) -> ChassisMaster:
-    """The application dropped it, was rejected or withdrawn (R3.2 calls this)."""
+    """The application dropped it, was rejected or withdrawn."""
     return _change_status(
         actor=actor,
         chassis=chassis,
@@ -372,15 +392,39 @@ def release_chassis(*, actor: Any, chassis: ChassisMaster, request: Any = None) 
     )
 
 
-def mark_chassis_used(
-    *, actor: Any, chassis: ChassisMaster, vehicle: Vehicle, request: Any = None
-) -> ChassisMaster:
-    """A vehicle was created from it: the record is final from now on, and its initial battery
-    becomes the vehicle's first entry in the battery history."""
+def release_for_application(*, actor: Any, application_id: Any, request: Any = None) -> None:
+    """Free whatever chassis an application holds (rejected, withdrawn); nothing to do if none."""
     with transaction.atomic():
+        for held in ChassisMaster.objects.select_for_update().filter(
+            status=ChassisStatus.RESERVED, reserved_by_application_id=application_id
+        ):
+            release_chassis(actor=actor, chassis=held, request=request)
+
+
+def mark_chassis_used(
+    *,
+    actor: Any,
+    chassis: ChassisMaster,
+    vehicle: Vehicle,
+    application_id: Any = None,
+    request: Any = None,
+) -> ChassisMaster:
+    """A vehicle was registered from it: the record is final from now on, and its initial battery
+    becomes the vehicle's first entry in the battery history. With ``application_id`` the chassis
+    must be the one that application reserved. Marking it again for the same vehicle is a no-op."""
+    with transaction.atomic():
+        locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
+        if locked.status == ChassisStatus.USED and locked.used_by_vehicle_id == vehicle.pk:
+            return locked
+        if (
+            application_id is not None
+            and locked.status == ChassisStatus.RESERVED
+            and str(locked.reserved_by_application_id) != str(application_id)
+        ) or (application_id is not None and locked.status == ChassisStatus.AVAILABLE):
+            raise _err("CHASSIS_NOT_RESERVED")
         done = _change_status(
             actor=actor,
-            chassis=chassis,
+            chassis=locked,
             allowed_from=(ChassisStatus.AVAILABLE, ChassisStatus.RESERVED),
             request=request,
             status=ChassisStatus.USED,
@@ -390,6 +434,214 @@ def mark_chassis_used(
         if initial is not None and not VehicleBattery.objects.filter(vehicle=vehicle).exists():
             _install(actor, vehicle, initial, installed_on=timezone.localdate(), reason="")
     return done
+
+
+# ---------------------------------------------------------------- selection in applications (R3.2)
+
+SETTING_GROUP = "fleet"
+SETTING_EDITABLE = "CHASSIS_FIELDS_EDITABLE"
+# vehicle fields a chassis record fills; locked after selection unless the setting allows edits
+MASTER_FIELDS = (
+    "body_colour",
+    "manufacture_year",
+    "passenger_capacity",
+    "battery_type",
+    "battery_count",
+    "model",
+    "manufacturer_name_text",
+)
+# numbers are never editable, even when the setting is on
+
+
+def fields_editable() -> bool:
+    row = Setting.objects.filter(code=SETTING_EDITABLE).first()
+    return bool(row and row.value.get("enabled"))
+
+
+def set_fields_editable(*, actor: Any, enabled: bool, request: Any = None) -> bool:
+    with transaction.atomic():
+        row, _ = Setting.objects.get_or_create(
+            code=SETTING_EDITABLE, defaults={"group": SETTING_GROUP, "value": {"enabled": False}}
+        )
+        before = bool(row.value.get("enabled"))
+        row.value = {"enabled": bool(enabled)}
+        row.stamp(actor)
+        row.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CONFIG_CHANGE,
+            entity="core.setting",
+            entity_id=row.pk,
+            before={"code": SETTING_EDITABLE, "enabled": before},
+            after={"code": SETTING_EDITABLE, "enabled": bool(enabled)},
+            request=request,
+        )
+    return bool(enabled)
+
+
+def passenger_capacity_of(chassis: ChassisMaster) -> int:
+    """Seats include the driver (ADR-R-016): 3 seats carry 2 passengers, 5 carry 4."""
+    return chassis.seat_capacity - 1
+
+
+def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> str:
+    """Why an application cannot pick this chassis ("" when it can)."""
+    held_by_me = (
+        chassis.status == ChassisStatus.RESERVED
+        and application_id is not None
+        and str(chassis.reserved_by_application_id) == str(application_id)
+    )
+    if chassis.status != ChassisStatus.AVAILABLE and not held_by_me:
+        return f"CHASSIS_{chassis.status}"
+    if passenger_capacity_of(chassis) not in (2, 4):
+        return "CHASSIS_SEATS_UNSUPPORTED"
+    return ""
+
+
+def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 10) -> list[dict]:
+    """Search for the vehicle step: needs four characters of a chassis or motor number; every match
+    is returned with whether it can be picked, so the form can say why not."""
+    norm = normalise_serial(q)
+    if len(norm) < 4:
+        return []
+    rows = (
+        ChassisMaster.objects.filter(Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm))
+        .select_related("manufacturer")
+        .order_by("chassis_no")[:limit]
+    )
+    out = []
+    for c in rows:
+        reason = unselectable_reason(c, application_id)
+        out.append(
+            {
+                "id": str(c.pk),
+                "chassis_no": c.chassis_no,
+                "motor_no": c.motor_no,
+                "manufacturer_name_bn": c.manufacturer.name_bn,
+                "manufacturer_name_en": c.manufacturer.name_en,
+                "model": c.model,
+                "manufacture_year": c.manufacture_year,
+                "colour": c.colour,
+                "passenger_capacity": passenger_capacity_of(c),
+                "status": c.status,
+                "selectable": not reason,
+                "reason": reason,
+            }
+        )
+    return out
+
+
+def vehicle_data_from_master(chassis: ChassisMaster) -> dict[str, Any]:
+    """The vehicle fields a chassis record fills (the numbers come with it)."""
+    maker = chassis.manufacturer
+    model = ApprovedModel.objects.filter(
+        manufacturer=maker, model_name__iexact=chassis.model, status="APPROVED"
+    ).first()
+    battery = Battery.objects.filter(chassis=chassis).first()
+    data: dict[str, Any] = {
+        "chassis_no": chassis.chassis_no_raw or chassis.chassis_no,
+        "motor_no": chassis.motor_no_raw or chassis.motor_no,
+        "passenger_capacity": passenger_capacity_of(chassis),
+        "body_colour": chassis.colour,
+        "manufacturer_name_text": maker.name_en,
+    }
+    if chassis.manufacture_year:
+        data["manufacture_year"] = chassis.manufacture_year
+    if model is not None and model.passenger_capacity == data["passenger_capacity"]:
+        data["model"] = str(model.pk)  # only a model that agrees with the seats (they win)
+    if battery is not None:
+        data["battery_type"] = battery.type
+        data["battery_count"] = battery.count
+    return data
+
+
+def edits_against_master(chassis: ChassisMaster, values: dict[str, Any]) -> list[dict[str, Any]]:
+    """Master-filled fields whose value differs from what the chassis record says."""
+    master = vehicle_data_from_master(chassis)
+    edits = []
+    for name in MASTER_FIELDS:
+        if name in values and str(values[name] or "") != str(master.get(name) or ""):
+            edits.append({"field": name, "master": master.get(name), "value": values[name]})
+    return edits
+
+
+def link_vehicle(
+    *,
+    actor: Any,
+    vehicle: Vehicle,
+    source: str,
+    chassis: ChassisMaster | None = None,
+    edits: list[dict[str, Any]] | None = None,
+    request: Any = None,
+) -> Vehicle:
+    """Record where a vehicle's chassis data came from. Edits of master-filled fields are written
+    to the audit log with before and after."""
+    with transaction.atomic():
+        locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
+        locked.chassis_source = ChassisSource(source).value
+        locked.chassis_master = chassis
+        locked.fields_edited_from_master = edits or []
+        locked.stamp(actor)
+        locked.save(
+            update_fields=[
+                "chassis_source",
+                "chassis_master",
+                "fields_edited_from_master",
+                "updated_at",
+                "updated_by",
+            ]
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.vehicle",
+            entity_id=locked.pk,
+            before=None,
+            after={
+                "chassis_source": locked.chassis_source,
+                "chassis_master_id": str(chassis.pk) if chassis else None,
+                "edited_after_selection": edits or [],
+            },
+            request=request,
+        )
+    # callers hold their own instance of the vehicle: bring it up to date too
+    vehicle.chassis_source = locked.chassis_source
+    vehicle.chassis_master = locked.chassis_master
+    vehicle.fields_edited_from_master = locked.fields_edited_from_master
+    return locked
+
+
+def add_manual_to_master(
+    *, actor: Any, vehicle: Vehicle, manufacturer_id: Any, request: Any = None
+) -> ChassisMaster:
+    """The approver chose to add a manually entered chassis: a USED record for this vehicle."""
+    battery: dict[str, Any] | None = None
+    if vehicle.battery_type in BatteryType.values:
+        battery = {"type": vehicle.battery_type, "count": vehicle.battery_count or 1}
+    with transaction.atomic():
+        chassis = create_chassis(
+            actor=actor,
+            manufacturer_id=manufacturer_id,
+            chassis_no=vehicle.chassis_no_raw or vehicle.chassis_no,
+            motor_no=vehicle.motor_no_raw or vehicle.motor_no,
+            seat_capacity=vehicle.passenger_capacity + 1,
+            colour=vehicle.body_colour,
+            manufacture_year=vehicle.manufacture_year,
+            model=vehicle.model.model_name if vehicle.model else "",
+            remarks="Added from an application (manual entry)",
+            battery=battery,
+            for_vehicle=vehicle,
+            request=request,
+        )
+        link_vehicle(
+            actor=actor,
+            vehicle=vehicle,
+            source=ChassisSource.MANUAL,
+            chassis=chassis,
+            edits=vehicle.fields_edited_from_master,
+            request=request,
+        )
+    return chassis
 
 
 # ------------------------------------------------------------------ photos

@@ -16,6 +16,7 @@ READ = ("page.owners", "page.drivers", "page.vehicles", "page.applications", "pa
 
 VEHICLE_KEYS = {
     "vehicle",
+    "chassis",
     "registration",
     "fitness",
     "dues",

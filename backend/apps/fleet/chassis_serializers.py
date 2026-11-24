@@ -174,3 +174,7 @@ class VehicleBatterySerializer(s.ModelSerializer[VehicleBattery]):
 class ReplaceBatterySerializer(BatteryWriteSerializer):
     reason = s.CharField(max_length=200)
     installed_on = s.DateField(required=False)
+
+
+class ChassisSettingSerializer(s.Serializer[None]):
+    fields_editable = s.BooleanField()

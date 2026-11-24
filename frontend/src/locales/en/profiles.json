@@ -124,6 +124,15 @@
     }
   },
   "photo": {
-    "ownerProvided": "Owner provided"
+    "ownerProvided": "Owner provided",
+    "manufacturer": "Manufacturer (chassis photos)",
+    "manufacturerNone": "The chassis list has no photos for this vehicle."
+  },
+  "chassis": {
+    "origin": {
+      "MASTER": "From the DSCC chassis list",
+      "MANUAL": "Entered manually"
+    },
+    "edited": "Edited after selection"
   }
 }

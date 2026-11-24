@@ -350,6 +350,42 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই কোডে আরেকটি প্রস্তুতকারক আছে।",
         "Another manufacturer already uses this code.",
     ),
+    "CHASSIS_NOT_AVAILABLE": (
+        "এই চেসিসটি এখন পাওয়া যাচ্ছে না; অন্য আবেদনে সংরক্ষিত, ব্যবহৃত বা ব্লক করা।",
+        "This chassis is not available: it is reserved by another application, used or blocked.",
+    ),
+    "CHASSIS_SEATS_UNSUPPORTED": (
+        "এই চেসিসের আসন সংখ্যা থেকে দুই বা চার জন যাত্রীর ক্ষমতা পাওয়া যায় না।",
+        "This chassis's seats do not give a capacity of 2 or 4 passengers.",
+    ),
+    "CHASSIS_IN_MASTER": (
+        "এই নম্বর চেসিস তালিকায় আছে; তালিকা থেকে বেছে নিন।",
+        "This number is in the chassis master; pick it from the list.",
+    ),
+    "CHASSIS_FIELDS_LOCKED": (
+        "তালিকা থেকে নেওয়া তথ্য এখন বদলানো যায় না।",
+        "Details taken from the chassis master cannot be changed now.",
+    ),
+    "CHASSIS_DECISION_REQUIRED": (
+        "এই চেসিসটি তালিকায় নেই; তালিকায় যোগ করবেন কিনা জানান।",
+        "This chassis is not in the master: say whether to add it.",
+    ),
+    "CHASSIS_DECISION_REASON_REQUIRED": (
+        "তালিকায় যোগ না করলে কারণ লিখুন।",
+        "Give a reason when it is not added to the master.",
+    ),
+    "CHASSIS_NOT_RESERVED": (
+        "এই আবেদনের জন্য চেসিসটি সংরক্ষিত নেই।",
+        "The chassis is not reserved for this application.",
+    ),
+    "WARN_CHASSIS_NOT_IN_MASTER": (
+        "চেসিসটি ডিএসসিসির চেসিস তালিকায় নেই; অনুমোদনকারী সিদ্ধান্ত নেবেন।",
+        "The chassis is not in the DSCC chassis master; the approver will decide.",
+    ),
+    "WARN_CHASSIS_UNAVAILABLE": (
+        "আপিলের পর চেসিসটি আর খালি নেই।",
+        "After the appeal the chassis is no longer available.",
+    ),
     "CHASSIS_NOT_FOUND": ("চেসিস রেকর্ড খুঁজে পাওয়া যায়নি।", "Chassis record not found."),
     "CHASSIS_DUPLICATE": (
         "এই {field_bn} নম্বরটি চেসিস তালিকায় আগেই আছে।",

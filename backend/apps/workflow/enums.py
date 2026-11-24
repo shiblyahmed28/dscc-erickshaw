@@ -40,6 +40,13 @@ OPEN_STATES = (ApplicationState.SUBMITTED, ApplicationState.IN_REVIEW, Applicati
 LIMIT_COUNTING_STATES = (*OPEN_STATES, ApplicationState.RETURNED)
 
 
+class ChassisDecision(models.TextChoices):
+    """What the approver decided for a manually entered chassis (R3.2)."""
+
+    ADD_TO_MASTER = "ADD_TO_MASTER", _("Added to the chassis master")
+    KEEP_MANUAL = "KEEP_MANUAL", _("Kept as a manual entry")
+
+
 class Decision(models.TextChoices):
     APPROVED = "APPROVED", _("Approved")
     REJECTED = "REJECTED", _("Rejected")
@@ -92,6 +99,8 @@ class Flag(models.TextChoices):
     MISSING_FITNESS = "MISSING_FITNESS", _("No fitness certificate yet")
     CITIZEN_LINK_UNVERIFIED = "CITIZEN_LINK_UNVERIFIED", _("Citizen link not verified")
     FEE_PENDING_DSCC = "FEE_PENDING_DSCC", _("Fee not decided by DSCC yet")
+    CHASSIS_NOT_IN_MASTER = "CHASSIS_NOT_IN_MASTER", _("Chassis not in the DSCC chassis master")
+    CHASSIS_UNAVAILABLE = "CHASSIS_UNAVAILABLE", _("Chassis taken after an appeal")
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)

@@ -78,5 +78,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("zones/", views.ZonesView.as_view(), name="citizen-zones"),
     path("models/", views.ModelsView.as_view(), name="citizen-models"),
     path("wards/", views.WardsView.as_view(), name="citizen-wards"),
+    path("chassis/", views.ChassisLookupView.as_view(), name="citizen-chassis"),
     path("files/", views.FileUploadView.as_view(), name="citizen-files"),
 ]

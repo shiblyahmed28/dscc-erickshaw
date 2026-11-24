@@ -5,12 +5,13 @@ import copy
 from datetime import date
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.core import pii
 from apps.core.permissions import user_has_permission
 
-from . import letters
+from . import chassis_review, letters
 from .enums import ApplicationType
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
@@ -142,10 +143,12 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     applicant_person_id = s.UUIDField(read_only=True)
     assisted_by_name = s.SerializerMethodField()
     can_edit = s.SerializerMethodField()
+    chassis_review = s.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = [
             *ApplicationListSerializer.Meta.fields,
+            "chassis_review",
             "form_data",
             "documents",
             "vehicle_id",
@@ -158,6 +161,14 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "can_edit",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(dict)
+    def get_chassis_review(self, obj: Application) -> dict[str, Any] | None:
+        """Staff only: a citizen's own detail never carries the master-data comparison."""
+        user = self._user()
+        if user is None or getattr(user, "user_type", "") == "CITIZEN":
+            return None
+        return chassis_review.build(obj)
 
     def get_appeal_deadline(self, obj: Application) -> date | None:
         """Last day to appeal a rejection (None when the application was not rejected)."""

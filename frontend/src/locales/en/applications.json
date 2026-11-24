@@ -78,7 +78,9 @@
     "QUOTA_FULL": "Zone quota full",
     "MISSING_FITNESS": "No fitness certificate",
     "CITIZEN_LINK_UNVERIFIED": "Citizen link not verified",
-    "NID_MISSING": "NID not recorded"
+    "NID_MISSING": "NID not recorded",
+    "CHASSIS_NOT_IN_MASTER": "Chassis not in master",
+    "CHASSIS_UNAVAILABLE": "Chassis taken after appeal"
   },
   "wizard": {
     "title": "Counter application {{no}}",
@@ -135,7 +137,31 @@
     "chosen": "Vehicle",
     "existingBadge": "Existing vehicle",
     "change": "Change",
-    "dupNote": "A vehicle with this number already exists: the application is flagged and no second vehicle is created."
+    "dupNote": "A vehicle with this number already exists: the application is flagged and no second vehicle is created.",
+    "chassis": {
+      "title": "Choose the chassis from the DSCC chassis list",
+      "search": "Chassis or motor number (at least 4 characters)",
+      "searchHint": "The vehicle details are filled in from the list.",
+      "use": "Use this chassis",
+      "passengers": "{{count}} passengers",
+      "none": "No chassis found. Check the number or enter it manually.",
+      "manual": "Chassis not found: enter it manually",
+      "fromMaster": "From the DSCC chassis list",
+      "manualBadge": "Entered manually",
+      "lockedNote": "These details come from the chassis list and cannot be changed here.",
+      "edited": "Edited after selection: {{fields}}",
+      "controller": "Controller no.",
+      "insurance": "Insurance policy no.",
+      "colour": "Colour",
+      "year": "Manufacture year",
+      "saveDetails": "Save details",
+      "reason": {
+        "CHASSIS_RESERVED": "Already reserved by another application.",
+        "CHASSIS_USED": "Already used by another vehicle.",
+        "CHASSIS_BLOCKED": "This chassis is blocked and cannot be used.",
+        "CHASSIS_SEATS_UNSUPPORTED": "Its seats do not give a capacity of 2 or 4 passengers."
+      }
+    }
   },
   "zone": {
     "title": "Requested operating zone",
@@ -269,5 +295,22 @@
     "OWNERSHIP_PROOF": "Ownership proof",
     "OTHER": "Other",
     "SIGNED_FORM": "Signed form"
+  },
+  "chassisReview": {
+    "notInMaster": "Chassis not in the DSCC chassis master",
+    "edited": "Edited after selection",
+    "decision": {
+      "ADD_TO_MASTER": "Added to the chassis master by the approver",
+      "KEEP_MANUAL": "Approver kept it as a manual entry"
+    },
+    "field": {
+      "body_colour": "Colour",
+      "manufacture_year": "Year",
+      "passenger_capacity": "Passengers",
+      "battery_type": "Battery type",
+      "battery_count": "Batteries",
+      "model": "Model",
+      "manufacturer_name_text": "Manufacturer"
+    }
   }
 }

@@ -20,12 +20,14 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
 from apps.core.permissions import user_has_permission
+from apps.fleet import chassis_services
 
 from . import engine, letters
 from .enums import (
     AppealDecision,
     ApplicationState,
     EventType,
+    Flag,
     StepStatus,
     TaskStatus,
 )
@@ -117,6 +119,22 @@ def file_appeal(
     return appeal
 
 
+def _reserve_chassis_again(app: Application, actor: Any, request: Any) -> None:
+    """The rejection freed the application's chassis (R3.2); an overturned appeal takes it back if
+    nobody else has. If somebody has, the application is flagged and issuance will refuse it."""
+    vehicle = app.vehicle
+    chassis = vehicle.chassis_master if vehicle is not None else None
+    if vehicle is None or vehicle.chassis_source != "MASTER" or chassis is None:
+        return
+    try:
+        chassis_services.reserve_chassis(
+            actor=actor, chassis=chassis, application_id=app.pk, request=request
+        )
+    except BusinessRuleError:
+        if Flag.CHASSIS_UNAVAILABLE not in app.flags:
+            app.flags = [*app.flags, Flag.CHASSIS_UNAVAILABLE]
+
+
 def decide_appeal(
     *, actor: Any, appeal: Appeal, decision: str, note: str, request: Any = None
 ) -> Appeal:
@@ -149,6 +167,7 @@ def decide_appeal(
             row.decision_note = _reopen_final_step(app, row, actor)
             app.state = ApplicationState.IN_REVIEW
             app.decision = ""  # undecided again; the earlier reasons stay in the history
+            _reserve_chassis_again(app, actor, request)
         row.stamp(actor)
         row.save()
         app.stamp(actor)

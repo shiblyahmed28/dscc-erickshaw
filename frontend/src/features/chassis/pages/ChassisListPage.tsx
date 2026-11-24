@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useManufacturers } from '@/features/vehicles/api/vehicleApi'
 import { useApiError } from '@/shared/api/useApiError'
@@ -15,7 +16,9 @@ import { useLang } from '@/shared/i18n/useLang'
 import {
   CHASSIS_PAGE_SIZE,
   EMPTY_CHASSIS_FILTERS,
+  useChassisFieldsSetting,
   useChassisList,
+  useSetChassisFieldsSetting,
   type ChassisFilters,
 } from '../api/chassisApi'
 import { ChassisFormDialog } from '../components/ChassisFormDialog'
@@ -38,6 +41,8 @@ export default function ChassisListPage() {
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
   const q = useChassisList(filters, page)
+  const setting = useChassisFieldsSetting()
+  const setSetting = useSetChassisFieldsSetting()
 
   const apply = (e: FormEvent) => {
     e.preventDefault()
@@ -117,6 +122,31 @@ export default function ChassisListPage() {
           </div>
         }
       />
+      <Can perm="chassis.manage">
+        <div className="flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
+          <input
+            id="chassis-editable"
+            type="checkbox"
+            className="mt-1"
+            aria-describedby="chassis-editable-hint"
+            checked={setting.data?.fields_editable ?? false}
+            disabled={setting.isLoading || setSetting.isPending}
+            onChange={(e) =>
+              setSetting.mutate(e.target.checked, {
+                onError: (err) => toast.error(apiError(err)),
+              })
+            }
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="chassis-editable" className="font-semibold">
+              {t('chassis.editable.title')}
+            </label>
+            <span id="chassis-editable-hint" className="text-muted">
+              {t('chassis.editable.hint')}
+            </span>
+          </div>
+        </div>
+      </Can>
       <form
         onSubmit={apply}
         className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_1fr_auto]"

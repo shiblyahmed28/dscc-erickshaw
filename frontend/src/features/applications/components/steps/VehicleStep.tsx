@@ -8,6 +8,7 @@ import { TextField } from '@/features/iam/components/fields'
 import { VehicleForm } from '@/features/vehicles/components/VehicleForm'
 import { PHOTO_VIEWS, type PhotoView } from '@/features/vehicles/types'
 import { useWizardModels, useWizardVehicles } from '../../api/applicationApi'
+import { ChassisPicker } from './ChassisPicker'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
 import { useWizardMode, WIZARD_PATHS } from '../WizardMode'
@@ -50,7 +51,8 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
   const models = useWizardModels()
   const [chassis, setChassis] = useState('')
   const citizen = useWizardMode() === 'citizen'
-  const [creating, setCreating] = useState(citizen) // a citizen can only add a new vehicle
+  const [creating, setCreating] = useState(false) // the chassis list comes first; manual is the fallback
+  const [extras, setExtras] = useState<Record<string, string>>({})
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [notes, setNotes] = useState(String(value.condition_notes ?? ''))
   const found = useWizardVehicles(chassis)
@@ -59,6 +61,9 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
   const summary = value.summary as
     { chassis_no: string; motor_no: string; capacity: number } | undefined
   const duplicates = (value.duplicate_vehicle_ids as string[] | undefined) ?? []
+  const fromMaster = !!value.chassis_master_id
+  const editable = value.fields_editable === true
+  const edits = (value.edits as { field: string }[] | undefined) ?? []
 
   if (summary && value.mode) {
     return (
@@ -72,7 +77,11 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
           </span>
           <span className="text-xs">{digits(summary.capacity)}</span>
           <span className="text-xs text-muted">
-            {value.mode === 'existing' ? t('vehicle.existingBadge') : t('vehicle.newVehicle')}
+            {value.mode === 'existing'
+              ? t('vehicle.existingBadge')
+              : fromMaster
+                ? t('vehicle.chassis.fromMaster')
+                : t('vehicle.chassis.manualBadge')}
           </span>
           <Button
             variant="ghost"
@@ -85,6 +94,63 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
         </div>
         {duplicates.length > 0 ? (
           <p className="m-0 text-sm text-muted">{t('vehicle.dupNote')}</p>
+        ) : null}
+        {fromMaster ? (
+          <div className="grid gap-2 rounded-xl border border-line bg-surface p-3">
+            <p className="m-0 text-sm text-muted">{t('vehicle.chassis.lockedNote')}</p>
+            {edits.length > 0 ? (
+              <p role="status" className="m-0 text-sm text-warn">
+                {t('vehicle.chassis.edited', { fields: edits.map((e) => e.field).join(', ') })}
+              </p>
+            ) : null}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  ['controller_no', 'vehicle.chassis.controller'],
+                  ['insurance_policy_no', 'vehicle.chassis.insurance'],
+                  ...(editable
+                    ? ([
+                        ['body_colour', 'vehicle.chassis.colour'],
+                        ['manufacture_year', 'vehicle.chassis.year'],
+                      ] as const)
+                    : []),
+                ] as const
+              ).map(([key, label]) => (
+                <TextField
+                  key={key}
+                  label={t(label)}
+                  value={
+                    extras[key] ??
+                    String(((value.vehicle as Record<string, unknown>) ?? {})[key] ?? '')
+                  }
+                  onChange={(e) => setExtras({ ...extras, [key]: e.target.value })}
+                />
+              ))}
+            </div>
+            <h3 className="m-0 text-sm font-semibold">{t('vehicle.photos')}</h3>
+            <Photos
+              photos={(value.photos as Record<string, string> | undefined) ?? {}}
+              onChange={(next) => onChange({ ...value, photos: next }, { save: true })}
+            />
+            <div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={saving || Object.keys(extras).length === 0}
+                onClick={() =>
+                  onChange(
+                    {
+                      ...value,
+                      vehicle: { ...((value.vehicle as Record<string, unknown>) ?? {}), ...extras },
+                    },
+                    { save: true },
+                  )
+                }
+              >
+                {t('vehicle.chassis.saveDetails')}
+              </Button>
+            </div>
+          </div>
         ) : null}
         {regularise ? (
           <TextField
@@ -151,6 +217,25 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
         </section>
       )}
 
+      {!creating ? (
+        <ChassisPicker
+          applicationId={draft.id}
+          saving={saving}
+          onManual={() => setCreating(true)}
+          onPick={(match) => {
+            onChange(
+              {
+                mode: 'new',
+                chassis_master_id: match.id,
+                vehicle: {},
+                photos,
+                condition_notes: regularise ? notes : '',
+              },
+              { save: true },
+            )
+          }}
+        />
+      ) : null}
       {creating ? (
         <section className="grid gap-3" aria-label={t('vehicle.newVehicle')}>
           <h3 className="m-0 text-sm font-semibold">{t('vehicle.photos')}</h3>
@@ -169,7 +254,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
             submitLabel={t('vehicle.useDetails')}
             submitting={saving}
             error={null}
-            onCancel={() => setCreating(citizen)}
+            onCancel={() => setCreating(false)}
             onSubmit={(body) =>
               onChange(
                 { mode: 'new', vehicle: body, photos, condition_notes: regularise ? notes : '' },
@@ -178,11 +263,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
             }
           />
         </section>
-      ) : (
-        <Button variant="outline" onClick={() => setCreating(true)}>
-          {t('vehicle.orNew')}
-        </Button>
-      )}
+      ) : null}
       {info?.saved ? <StepMessages errors={info.errors} warnings={info.warnings} /> : null}
     </div>
   )

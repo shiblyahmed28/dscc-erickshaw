@@ -264,6 +264,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/chassis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The vehicle step's chassis search (R3.2): four or more characters of a chassis or motor
+         *     number. Every match comes back with whether it can be picked and why not, so the form can say
+         *     "already used by another vehicle"; nothing else of the master is listed.
+         */
+        get: operations["citizen_chassis_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/dues/": {
         parameters: {
             query?: never;
@@ -1396,6 +1417,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``CHASSIS_FIELDS_EDITABLE``: may a vehicle filled from the master be edited? */
+        get: operations["fleet_chassis_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description ``CHASSIS_FIELDS_EDITABLE``: may a vehicle filled from the master be edited? */
+        patch: operations["fleet_chassis_settings_partial_update"];
         trace?: never;
     };
     "/api/v1/fleet/chassis/template/": {
@@ -4689,6 +4728,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/wizard/chassis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The vehicle step's chassis search (R3.2): four or more characters of a chassis or motor
+         *     number. Every match comes back with whether it can be picked and why not, so the form can say
+         *     "already used by another vehicle"; nothing else of the master is listed.
+         */
+        get: operations["workflow_wizard_chassis_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/wizard/garages/": {
         parameters: {
             query?: never;
@@ -4961,6 +5021,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
+            readonly chassis_review: {
+                [key: string]: unknown;
+            };
             readonly form_data: {
                 [key: string]: unknown;
             };
@@ -5085,6 +5149,9 @@ export interface components {
             readonly fitness: unknown;
             /** @description Per-NID limit and zone quota as the approver sees them on a NEW/REGULARISE task. */
             readonly limits: unknown;
+            readonly chassis_review: {
+                [key: string]: unknown;
+            };
         };
         ApprovedModel: {
             /** Format: uuid */
@@ -5499,6 +5566,13 @@ export interface components {
         ChassisBlock: {
             reason: string;
         };
+        /** @description The final approver's answer for a manually entered chassis (R3.2). */
+        ChassisDecision: {
+            add_to_master: boolean;
+            /** Format: uuid */
+            manufacturer?: string;
+            reason?: string;
+        };
         ChassisImport: {
             /** Format: uri */
             file: string;
@@ -5520,6 +5594,9 @@ export interface components {
             view: components["schemas"]["View7a6Enum"];
             /** Format: uuid */
             file: string;
+        };
+        ChassisSetting: {
+            fields_editable: boolean;
         };
         /**
          * @description * `AVAILABLE` - Available
@@ -5628,6 +5705,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
+            readonly chassis_review: {
+                [key: string]: unknown;
+            };
             readonly form_data: {
                 [key: string]: unknown;
             };
@@ -5737,6 +5818,7 @@ export interface components {
             comment: string;
             /** @default false */
             limit_acknowledged: boolean;
+            chassis_decision?: components["schemas"]["ChassisDecision"];
         };
         Decide: {
             decision: components["schemas"]["DecideDecisionEnum"];
@@ -5846,6 +5928,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
+            readonly chassis_review: {
+                [key: string]: unknown;
+            };
             readonly form_data: {
                 [key: string]: unknown;
             };
@@ -6935,6 +7021,9 @@ export interface components {
             /** Format: date */
             valid_to?: string | null;
         };
+        PatchedChassisSetting: {
+            fields_editable?: boolean;
+        };
         PatchedChassisWrite: {
             /** Format: uuid */
             manufacturer?: string;
@@ -7568,6 +7657,24 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             link: string;
+        };
+        ProfileChassis: {
+            origin: string;
+            /** Format: uuid */
+            chassis_master_id: string | null;
+            manufacturer_name_bn: string;
+            manufacturer_name_en: string;
+            model: string;
+            edits: {
+                [key: string]: unknown;
+            }[];
+            photos: components["schemas"]["ProfileChassisPhoto"][];
+        };
+        ProfileChassisPhoto: {
+            id: string;
+            view: string;
+            /** Format: uuid */
+            file: string;
         };
         ProfileDocument: {
             id: string;
@@ -8551,6 +8658,7 @@ export interface components {
         };
         VehicleProfile: {
             vehicle: components["schemas"]["ProfileVehicleDetail"];
+            chassis: components["schemas"]["ProfileChassis"] | null;
             registration: unknown;
             fitness: unknown;
             dues: unknown;
@@ -9117,6 +9225,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_chassis_retrieve: {
+        parameters: {
+            query?: {
+                application?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -11057,6 +11189,50 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    fleet_chassis_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChassisSetting"];
+                };
+            };
+        };
+    };
+    fleet_chassis_settings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChassisSetting"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedChassisSetting"];
+                "multipart/form-data": components["schemas"]["PatchedChassisSetting"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChassisSetting"];
                 };
             };
         };
@@ -17488,6 +17664,30 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["PolicyValidateInput"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_wizard_chassis_retrieve: {
+        parameters: {
+            query?: {
+                application?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

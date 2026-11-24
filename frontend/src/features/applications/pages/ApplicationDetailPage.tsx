@@ -1,3 +1,4 @@
+import { ChassisReviewBanner } from '../components/ChassisReviewBanner'
 import { DocumentList } from '../components/DocumentList'
 import { RegistrationAreaPanel } from '../components/RegistrationAreaPanel'
 import { useTranslation } from 'react-i18next'
@@ -170,6 +171,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
       <RegistrationAreaPanel app={app} />
       <RegistrationPanel application={app} />
       <RejectionActions application={app} />
+      <ChassisReviewBanner review={app.chassis_review} />
       <ApplicationSections app={app} />
       <Section title={t('detail.timeline')}>
         <ol className="m-0 grid list-none gap-1 p-0">

@@ -23,6 +23,7 @@ from .enums import (
     BatteryType,
     ChassisBatchStatus,
     ChassisPhotoView,
+    ChassisSource,
     ChassisStatus,
     ManufacturerStatus,
     ModelStatus,
@@ -122,6 +123,17 @@ class Vehicle(BaseModel):
     status = models.CharField(
         max_length=12, choices=VehicleStatus.choices, default=VehicleStatus.DRAFT
     )
+    # R3.2: where the chassis data came from; "" for vehicles recorded before the chassis master
+    chassis_master = models.ForeignKey(
+        "ChassisMaster",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="vehicles",
+    )
+    chassis_source = models.CharField(max_length=7, choices=ChassisSource.choices, blank=True)
+    # master-filled fields changed after selection: [{"field", "master", "value"}] (audited too)
+    fields_edited_from_master = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

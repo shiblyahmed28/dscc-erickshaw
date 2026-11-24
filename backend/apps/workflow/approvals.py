@@ -16,6 +16,8 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.permissions import user_has_permission
+from apps.fleet import chassis_services
+from apps.fleet.enums import ChassisSource
 from apps.iam.models import User
 
 from . import engine, gates, letters, limits, sla
@@ -23,6 +25,7 @@ from .enums import (
     OPEN_TASK_STATUSES,
     ApplicationState,
     ApplicationType,
+    ChassisDecision,
     Decision,
     EventType,
     StepStatus,
@@ -164,12 +167,66 @@ def _needs_limit_ack(app: Any, step: Any) -> bool:
     return limits.check_nid(person, exclude_application=app).warns
 
 
+def needs_chassis_decision(app: Any, step: Any) -> bool:
+    """The final approval of an application whose chassis was typed by hand: the approver must say
+    whether it joins the chassis master (R3.2)."""
+    vehicle = app.vehicle
+    return bool(
+        step.is_final
+        and not app.chassis_decision
+        and vehicle is not None
+        and vehicle.chassis_source == ChassisSource.MANUAL
+        and vehicle.chassis_master_id is None
+    )
+
+
+def _decide_chassis(
+    *, actor: User, app: Any, answer: dict[str, Any] | None, request: Any = None
+) -> None:
+    if not answer or "add_to_master" not in answer:
+        raise BusinessRuleError.from_code("CHASSIS_DECISION_REQUIRED")
+    if answer["add_to_master"]:
+        chassis = chassis_services.add_manual_to_master(
+            actor=actor,
+            vehicle=app.vehicle,
+            manufacturer_id=answer.get("manufacturer"),
+            request=request,
+        )
+        app.chassis_decision = ChassisDecision.ADD_TO_MASTER
+        detail = {"chassis_master_id": str(chassis.pk)}
+    else:
+        reason = str(answer.get("reason") or "").strip()
+        if not reason:
+            raise BusinessRuleError.from_code("CHASSIS_DECISION_REASON_REQUIRED")
+        app.chassis_decision = ChassisDecision.KEEP_MANUAL
+        app.chassis_decision_reason = reason
+        detail = {"reason": reason}
+    app.stamp(actor)
+    app.save()
+    record_event(
+        application=app,
+        event=EventType.COMMENT,
+        actor=actor,
+        data={"chassis_decision": app.chassis_decision, **detail},
+    )
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="workflow.application",
+        entity_id=app.pk,
+        before={"chassis_decision": ""},
+        after={"chassis_decision": app.chassis_decision, **detail},
+        request=request,
+    )
+
+
 def approve(
     *,
     actor: User,
     task: ApprovalTask,
     comment: str = "",
     limit_acknowledged: bool = False,
+    chassis_decision: dict[str, Any] | None = None,
     request: Any = None,
 ) -> ApprovalTask:
     with transaction.atomic():
@@ -194,9 +251,16 @@ def approve(
                 raise BusinessRuleError.from_code("NID_LIMIT_ACK_REQUIRED")
             task.limit_warning_acknowledged = True
             task.save(update_fields=["limit_warning_acknowledged", "updated_at"])
+        decide_chassis = needs_chassis_decision(app, step)
+        if decide_chassis and not chassis_decision:
+            raise BusinessRuleError.from_code("CHASSIS_DECISION_REQUIRED")
         _enter_review(app, actor)
         before = {"status": task.status}
         engine.complete_task(task=task, actor=actor, comment=comment.strip())
+        if decide_chassis:
+            # the engine saved its own copy of the application: answer on a fresh one
+            fresh = Application.objects.select_for_update().get(pk=app.pk)
+            _decide_chassis(actor=actor, app=fresh, answer=chassis_decision, request=request)
         _audit(actor, AuditAction.APPROVE, task, before, {"status": TaskStatus.APPROVED}, request)
     return ApprovalTask.objects.get(pk=task.pk)
 
@@ -236,6 +300,9 @@ def reject(
             data={"reason_bn": reason_bn.strip(), "reason_en": reason_en.strip()},
         )
         _audit(actor, AuditAction.REJECT, task, {}, {"reason": reason_en.strip()}, request)
+        chassis_services.release_for_application(
+            actor=actor, application_id=app.pk, request=request
+        )
         events.emit(
             "application.rejected",
             payload={"application_id": app.pk, "type": app.type, "task_id": task.pk},

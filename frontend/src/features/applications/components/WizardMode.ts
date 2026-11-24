@@ -14,6 +14,7 @@ export const WIZARD_PATHS = {
     garages: '/workflow/wizard/garages/',
     models: '/workflow/wizard/models/',
     wards: '/workflow/wizard/wards/',
+    chassis: '/workflow/wizard/chassis/',
     upload: undefined,
   },
   citizen: {
@@ -21,6 +22,7 @@ export const WIZARD_PATHS = {
     garages: '/citizen/garages/approved/',
     models: '/citizen/models/',
     wards: '/citizen/wards/',
+    chassis: '/citizen/chassis/',
     upload: '/citizen/files/',
   },
 } as const

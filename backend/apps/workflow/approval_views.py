@@ -141,6 +141,11 @@ class ApprovalTaskViewSet(
             task=obj,
             comment=body.validated_data["comment"],
             limit_acknowledged=body.validated_data["limit_acknowledged"],
+            chassis_decision=(
+                {k: str(v) if k == "manufacturer" else v for k, v in dec.items()}
+                if (dec := body.validated_data.get("chassis_decision"))
+                else None
+            ),
             request=request,
         )
         return self._out(request, task)

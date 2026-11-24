@@ -57,6 +57,9 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   const [text, setText] = useState('')
   const [target, setTarget] = useState('')
   const [limitAck, setLimitAck] = useState(false)
+  const [addToMaster, setAddToMaster] = useState<boolean | null>(null)
+  const [maker, setMaker] = useState('')
+  const [noReason, setNoReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const targets = useEscalationTargets(task.id, mode === 'escalate')
   const reassignees = useReassignTargets(task.id, mode === 'reassign')
@@ -66,6 +69,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   const gateOpen = task.gate_failures.length > 0
   const nidLimit = task.limits?.nid ?? null
   const ackRequired = Boolean(nidLimit?.ack_required)
+  const chassis = task.chassis_review?.needs_decision ? task.chassis_review : null
   const canReject = task.step.is_final || task.step.allow_reject
   const bnLen = reasonBn.trim().length
   const enLen = reasonEn.trim().length
@@ -83,6 +87,9 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
         setText('')
         setTarget('')
         setLimitAck(false)
+        setAddToMaster(null)
+        setMaker('')
+        setNoReason('')
       })
       .catch((e: unknown) => setError(apiError(e)))
   }
@@ -91,7 +98,18 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   if (!task.can_act) return <p className="m-0 text-sm text-muted">{t('panel.notYours')}</p>
 
   const submit = () => {
-    if (mode === 'approve') run('approve', { comment, limit_acknowledged: limitAck })
+    if (mode === 'approve')
+      run('approve', {
+        comment,
+        limit_acknowledged: limitAck,
+        ...(chassis
+          ? {
+              chassis_decision: addToMaster
+                ? { add_to_master: true, manufacturer: maker }
+                : { add_to_master: false, reason: noReason.trim() },
+            }
+          : {}),
+      })
     else if (mode === 'reject')
       run('reject', { reason_bn: reasonBn.trim(), reason_en: reasonEn.trim() })
     else if (mode === 'return') run('return', { reason: text })
@@ -101,7 +119,11 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   }
   const ready =
     mode === 'approve'
-      ? !gateOpen && (!ackRequired || (limitAck && comment.trim().length > 0))
+      ? !gateOpen &&
+        (!ackRequired || (limitAck && comment.trim().length > 0)) &&
+        (!chassis ||
+          (addToMaster === true && Boolean(maker)) ||
+          (addToMaster === false && noReason.trim().length > 0))
       : mode === 'reject'
         ? canReject && bnLen >= REASON_MIN && enLen >= REASON_MIN
         : mode === 'return' || mode === 'clarify'
@@ -184,6 +206,54 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
           }}
         >
           <h4 className="m-0 text-sm font-semibold">{t(`panel.${mode}`)}</h4>
+          {mode === 'approve' && chassis ? (
+            <fieldset className="grid gap-2 rounded-lg border border-bad p-2 text-sm">
+              <legend className="px-1 font-semibold">{t('chassis.question')}</legend>
+              <p className="m-0" dir="ltr">
+                {chassis.chassis_no} · {chassis.motor_no}
+              </p>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="add-to-master"
+                  checked={addToMaster === true}
+                  onChange={() => setAddToMaster(true)}
+                />
+                {t('chassis.yes')}
+              </label>
+              {addToMaster === true ? (
+                <Field label={t('chassis.manufacturer')}>
+                  {(id) => (
+                    <select
+                      id={id}
+                      className={selectClass}
+                      value={maker}
+                      onChange={(e) => setMaker(e.target.value)}
+                    >
+                      <option value="">{t('panel.choose')}</option>
+                      {chassis.manufacturers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {pickLang(m as unknown as Record<string, unknown>, 'name', lang)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+              ) : null}
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="add-to-master"
+                  checked={addToMaster === false}
+                  onChange={() => setAddToMaster(false)}
+                />
+                {t('chassis.no')}
+              </label>
+              {addToMaster === false ? (
+                <Area id="nr" label={t('chassis.reason')} value={noReason} onChange={setNoReason} />
+              ) : null}
+            </fieldset>
+          ) : null}
           {mode === 'approve' && nidLimit?.exceeds ? (
             <div role="status" className="rounded-lg border border-warn bg-warn/10 p-2 text-sm">
               <p className="m-0 font-semibold">

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bnApprovals from '@/locales/bn/approvals.json'
 import { renderWithProviders } from '@/test/utils'
 import { DecisionPanel } from './components/DecisionPanel'
 import { SlaChip } from './components/SlaChip'
@@ -73,6 +74,7 @@ const detail = (over: Partial<ApprovalTaskDetail> = {}): ApprovalTaskDetail => (
   gate_failures: [],
   open_clarification: null,
   escalations: [],
+  chassis_review: null,
   can_escalate: false,
   can_reassign: false,
   fitness: null,
@@ -274,6 +276,49 @@ describe('Decision panel', () => {
         expect.objectContaining({
           method: 'POST',
           body: { comment: 'ঠিক আছে', limit_acknowledged: false },
+        }),
+      ),
+    )
+  })
+
+  it('asks whether a manually typed chassis joins the master before the final approval', async () => {
+    const review = {
+      source: 'MANUAL',
+      in_master: false,
+      chassis_master_id: null,
+      not_in_master: true,
+      chassis_no: 'MAN-1',
+      motor_no: 'MM-1',
+      manufacturer_name_text: '',
+      model_name: '',
+      body_colour: '',
+      manufacture_year: null,
+      passenger_capacity: 4,
+      edits: [],
+      decision: '',
+      decision_reason: '',
+      needs_decision: true,
+      manufacturers: [{ id: 'm1', name_bn: 'একমি', name_en: 'Acme' }],
+    } as const
+    open(detail({ step: { ...task().step, is_final: true }, chassis_review: review as never }))
+    await userEvent.click(screen.getByRole('button', { name: 'অনুমোদন' }))
+    const confirm = screen.getByRole('button', { name: 'নিশ্চিত করুন' })
+    expect(confirm).toBeDisabled() // an answer is required
+    await userEvent.click(screen.getByLabelText(bnApprovals.chassis.no))
+    expect(confirm).toBeDisabled() // "no" needs a reason
+    await userEvent.type(screen.getByLabelText(bnApprovals.chassis.reason), 'ব্যক্তিগত আমদানি')
+    await waitFor(() => expect(confirm).toBeEnabled())
+    await userEvent.click(screen.getByLabelText(bnApprovals.chassis.yes))
+    expect(confirm).toBeDisabled() // "yes" needs a manufacturer
+    await userEvent.selectOptions(screen.getByLabelText(bnApprovals.chassis.manufacturer), 'm1')
+    await userEvent.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/workflow/approval-tasks/t1/approve/',
+        expect.objectContaining({
+          body: expect.objectContaining({
+            chassis_decision: { add_to_master: true, manufacturer: 'm1' },
+          }),
         }),
       ),
     )

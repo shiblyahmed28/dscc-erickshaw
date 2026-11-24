@@ -20,6 +20,7 @@ from .enums import (
     ApplicationState,
     ApplicationType,
     Channel,
+    ChassisDecision,
     Decision,
     DocStatus,
     DocType,
@@ -74,6 +75,9 @@ class Application(BaseModel):
     decision = models.CharField(max_length=10, choices=Decision.choices, blank=True)
     decision_reason_bn = models.TextField(blank=True)
     decision_reason_en = models.TextField(blank=True)
+    # R3.2: the approver's answer to "add this manual chassis to the master?"
+    chassis_decision = models.CharField(max_length=15, choices=ChassisDecision.choices, blank=True)
+    chassis_decision_reason = models.TextField(blank=True)
     rejection_letter_file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

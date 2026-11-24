@@ -35,6 +35,22 @@ class ProfileVehicleDetail(ProfileVehicleRow):
     created_at = s.DateTimeField()
 
 
+class ProfileChassisPhoto(s.Serializer[Any]):
+    id = s.CharField()
+    view = s.CharField()
+    file = s.UUIDField()
+
+
+class ProfileChassis(s.Serializer[Any]):
+    origin = s.CharField()  # MASTER or MANUAL
+    chassis_master_id = s.UUIDField(allow_null=True)
+    manufacturer_name_bn = s.CharField(allow_blank=True)
+    manufacturer_name_en = s.CharField(allow_blank=True)
+    model = s.CharField(allow_blank=True)
+    edits = s.ListField(child=s.DictField())
+    photos = ProfileChassisPhoto(many=True)
+
+
 class ProfileDocument(s.Serializer[Any]):
     id = s.CharField()
     file = s.UUIDField()
@@ -128,6 +144,7 @@ class ProfileEligibility(s.Serializer[Any]):
 
 class VehicleProfile(s.Serializer[Any]):
     vehicle = ProfileVehicleDetail()
+    chassis = ProfileChassis(allow_null=True)
     registration = s.JSONField(allow_null=True)  # P3.4
     fitness = s.JSONField(allow_null=True)  # P3.3
     dues = s.JSONField(allow_null=True)  # P4

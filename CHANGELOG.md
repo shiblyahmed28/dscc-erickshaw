@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [R3.2] — 2026-11-24 — Chassis selection in applications
+### Added
+- Vehicle step: search the DSCC chassis list (4+ characters of a chassis or motor number, counter and citizen wizards) and pick an available chassis; the vehicle data is filled **on the server** from the record (numbers never taken from the client). Used, reserved and blocked chassis are listed with a clear reason; chassis whose seats − 1 is not 2 or 4 cannot be picked. "Chassis not found: enter it manually" keeps the old form.
+- Lifecycle: submit reserves the chassis under a row lock (a second application fails with `CHASSIS_NOT_AVAILABLE` and its whole submission rolls back), rejection and withdrawal free it, the issuance transaction marks it USED (and fits its initial battery on the vehicle), an overturned appeal reserves it again or flags the application.
+- Master setting `CHASSIS_FIELDS_EDITABLE` (Settings → Chassis information; off by default): with it on, colour, year, capacity, battery and model can be changed after selection; every change is audited with before and after, stored on the vehicle and shown to reviewers as "edited after selection". The numbers stay locked.
+- Manual entries are refused when they match the master, flagged `CHASSIS_NOT_IN_MASTER`, shown to approvers in a red banner with the typed data; the final approval asks "Add this chassis to the master?" (Yes: choose the manufacturer, a USED record is created; No: a reason), recorded on the application.
+- Vehicle profile: chassis origin badge, the manufacturer's chassis photos next to the owner-provided photos, edits badge.
+### Changed
+- `workflow` test factory `vehicle_new` now picks a chassis from the master by default (manual entries use `manual=True`); the flag set of the duplicate-number test gained `CHASSIS_NOT_IN_MASTER`; the vehicle profile key set gained `chassis`.
+### Database (migrations: fleet/0008_r32_vehicle_chassis_link, workflow/0007_r32_chassis_decision)
+### Docs
+- API.md, DATABASE.md, RBAC.md, BUSINESS_RULES.md, SECURITY.md, DECISIONS.md (ADR-R-016: seats include the driver, decided by the human).
+- **Gaps:** e2e not written/run (Playwright image offline); no expiry hook (no EXPIRED state); a re-application for a chassis whose vehicle was left by a rejected application is flagged as a duplicate and creates no second vehicle (existing duplicate rule); Bangla wording needs native review.
+- **Bugs:** three found and fixed during tests (stale vehicle instance after linking; approver's answer overwritten by the engine's save; duplicate-vehicle check missing for master picks); none open.
+- **Manual tests (pending, human):** citizen application on a phone with a master chassis; counter application with a manual chassis, approve and add to the master; turn on the editable setting, edit the colour, check the audit and the badge.
+
 ## [R3.1] — 2026-11-24 — Manufacturer and chassis master
 ### Added
 - Chassis master: `fleet_chassismaster` (chassis and motor numbers stored **normalised and unique**: case, spaces, dashes and Bangla digits ignored; the typed text is kept), statuses AVAILABLE / RESERVED / USED / BLOCKED with database CHECKs, edit lock (RESERVED and USED take remarks only), block with a reason, delete only while AVAILABLE, never reused (a number that is already a vehicle cannot enter the master). Seat capacity defaults from the new rule `SEAT_CAPACITY_DEFAULT` (3).

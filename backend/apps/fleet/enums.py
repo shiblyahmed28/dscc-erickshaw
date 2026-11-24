@@ -86,3 +86,8 @@ class ChassisPhotoView(models.TextChoices):
 class ChassisBatchStatus(models.TextChoices):
     APPLIED = "APPLIED", _("Applied")
     ROLLED_BACK = "ROLLED_BACK", _("Rolled back")
+
+
+class ChassisSource(models.TextChoices):
+    MASTER = "MASTER", _("From the DSCC chassis master")
+    MANUAL = "MANUAL", _("Entered manually")

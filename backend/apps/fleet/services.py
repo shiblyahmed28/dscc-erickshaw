@@ -365,6 +365,35 @@ def create_vehicle(
     return vehicle
 
 
+def _check_master_edit(
+    vehicle: Vehicle,
+    chassis_no: str | None,
+    motor_no: str | None,
+    model_id: Any,
+    passenger_capacity: int | None,
+    fields: dict[str, Any],
+) -> None:
+    """A vehicle filled from the chassis master keeps its numbers for ever, and its other master
+    fields only change while the master setting CHASSIS_FIELDS_EDITABLE is on (R3.2). Sending the
+    same value again is not an edit."""
+    from . import chassis_services
+
+    for given, field in ((chassis_no, "chassis"), (motor_no, "motor")):
+        if given is not None and normalise_serial(given) != getattr(vehicle, f"{field}_no"):
+            raise _err("CHASSIS_FIELDS_LOCKED")
+    changes = {
+        name: value
+        for name, value in fields.items()
+        if name in chassis_services.MASTER_FIELDS and value != getattr(vehicle, name)
+    }
+    if model_id is not ... and str(model_id or "") != str(vehicle.model_id or ""):
+        changes["model"] = model_id
+    if passenger_capacity is not None and passenger_capacity != vehicle.passenger_capacity:
+        changes["passenger_capacity"] = passenger_capacity
+    if changes and not chassis_services.fields_editable():
+        raise _err("CHASSIS_FIELDS_LOCKED")
+
+
 def update_vehicle(
     *,
     actor: Any,
@@ -384,6 +413,9 @@ def update_vehicle(
         raise TypeError(f"unknown vehicle fields: {sorted(unknown)}")
     with transaction.atomic():
         locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
+        master_filled = locked.chassis_source == "MASTER" and locked.chassis_master_id is not None
+        if master_filled:
+            _check_master_edit(locked, chassis_no, motor_no, model_id, passenger_capacity, fields)
         before = audit.snapshot(locked, _VEHICLE_SNAPSHOT)
         extra: dict[str, Any] = {}
         changed_serial = False
@@ -421,6 +453,21 @@ def update_vehicle(
             locked.op_zone = _resolve_zone(op_zone_id) if op_zone_id is not None else None
         for name, value in fields.items():
             setattr(locked, name, value)
+        if master_filled and locked.chassis_master is not None:
+            from . import chassis_services
+
+            now = {
+                "body_colour": locked.body_colour,
+                "manufacture_year": locked.manufacture_year,
+                "passenger_capacity": locked.passenger_capacity,
+                "battery_type": locked.battery_type,
+                "battery_count": locked.battery_count,
+                "model": str(locked.model_id) if locked.model_id else "",
+                "manufacturer_name_text": locked.manufacturer_name_text,
+            }
+            edits = chassis_services.edits_against_master(locked.chassis_master, now)
+            locked.fields_edited_from_master = edits
+            extra["edited_after_selection"] = edits
         locked.stamp(actor)
         try:
             with transaction.atomic():

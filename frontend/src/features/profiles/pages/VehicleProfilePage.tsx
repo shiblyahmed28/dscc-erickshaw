@@ -21,6 +21,7 @@ import { AssignDriverDialog } from '@/features/vehicles/components/AssignDriverD
 import { AssignGarageDialog } from '@/features/vehicles/components/AssignGarageDialog'
 import { ProfileDocuments } from '@/features/profiles/components/ProfileDocuments'
 import { BatteryHistory } from '@/features/chassis/components/BatteryHistory'
+import { DocumentGallery } from '@/shared/files/DocumentGallery'
 import { PhotoGrid } from '@/features/vehicles/components/PhotoGrid'
 import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
@@ -255,7 +256,27 @@ function Profile({ profile }: { profile: VehicleProfile }) {
       </Section>
 
       <Section title={t('sections.photos')}>
-        <h3 className="m-0 mb-2 text-sm font-semibold">{t('photo.ownerProvided')}</h3>
+        {profile.chassis ? (
+          <>
+            <p className="m-0 mb-2 flex flex-wrap items-center gap-2 text-sm">
+              <StatusChip variant={profile.chassis.origin === 'MASTER' ? 'good' : 'warning'}>
+                {t(`chassis.origin.${profile.chassis.origin}`)}
+              </StatusChip>
+              {profile.chassis.edits.length > 0 ? (
+                <StatusChip variant="warning">{t('chassis.edited')}</StatusChip>
+              ) : null}
+            </p>
+            <h3 className="m-0 mb-2 text-sm font-semibold">{t('photo.manufacturer')}</h3>
+            <DocumentGallery
+              items={profile.chassis.photos.map((p) => ({
+                fileId: p.file,
+                label: tf(`chassis.photoViews.${p.view}`, { defaultValue: p.view }),
+              }))}
+              empty={t('photo.manufacturerNone')}
+            />
+          </>
+        ) : null}
+        <h3 className="m-0 mt-4 mb-2 text-sm font-semibold">{t('photo.ownerProvided')}</h3>
         <PhotoGrid vehicleId={v.id} photos={profile.photos as unknown as VehiclePhoto[]} />
         <h3 className="m-0 mt-4 mb-2 text-sm font-semibold">{t('sections.documents')}</h3>
         <ProfileDocuments docs={profile.documents} />

@@ -24,7 +24,7 @@ from apps.compliance.models import FitnessCertificate
 from apps.core import audit, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.fleet import bluebook, documents, plates, qr_services
+from apps.fleet import bluebook, chassis_services, documents, plates, qr_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
 from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatusHistory
@@ -134,6 +134,16 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
         vehicle.op_zone = zone
         vehicle.stamp(actor)
         vehicle.save()
+        if vehicle.chassis_master_id:
+            # R3.2: the chassis becomes USED in this same transaction; it must be the one this
+            # application reserved (or the record made when the approver added it to the master)
+            chassis_services.mark_chassis_used(
+                actor=actor,
+                chassis=vehicle.chassis_master,
+                vehicle=vehicle,
+                application_id=app.pk,
+                request=None,
+            )
 
         qr_services.issue_vehicle_token(reg)
         link = fleet_selectors.current_garage(vehicle, today)
