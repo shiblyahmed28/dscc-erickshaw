@@ -234,3 +234,8 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Consequence.** An administrator can both create and approve their own work; audit rows still record who did what. Revisit before go-live if DSCC wants the separation back.
 
 **Addendum (2026-11-24, seat capacity).** The vehicle capacity comes from the chassis seats (seats - 1, minimum 1) with no 2-or-4 limit; fees use two bands (up to 2 passengers, more than 2). Replaces the `CHASSIS_SEATS_UNSUPPORTED` check of R3.2.
+
+
+### ADR-R-021 Registration number format (R5.1)
+
+**Decision.** The format lives in `core_setting` (audited, in force from the moment it is saved) instead of a separate versioned table: every registration stores the number it was issued with, so a change cannot affect old numbers and the version history is the audit log. One global serial (`REG-SERIAL`), 2-digit ward, Bangla calendar helper in `core/bangla_calendar.py`. Search tokenises the term (script, case and separator ignored) instead of parsing a fixed shape. **Deviation from the prompt:** "versioned" is satisfied by audit rows plus immutable issued numbers, not by effective-dated rows.

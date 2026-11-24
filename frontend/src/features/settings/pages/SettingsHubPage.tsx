@@ -5,6 +5,7 @@ import {
   Boxes,
   Building2,
   CalendarDays,
+  Hash,
   MapPinned,
   Percent,
   Scale,
@@ -89,6 +90,12 @@ export default function SettingsHubPage() {
           icon={Percent}
           title={t('tax.hub.title')}
           summary={t('tax.hub.summary')}
+        />
+        <HubCard
+          to="/settings/number-format"
+          icon={Hash}
+          title={t('numberFormat.hub.title')}
+          summary={t('numberFormat.hub.summary')}
         />
         <HubCard
           to="/settings/rules"

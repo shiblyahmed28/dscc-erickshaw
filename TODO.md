@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R5.1 — Number format & Bangla calendar (next; order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R5.2 — Licence plate PDF (next; order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -289,9 +289,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - [x] Leaflet + OSM; layers: zones, wards, garages, charging, parking, routes, restricted roads, slow areas
 - [x] Per-zone badges (registered / eligible / operating now); heat + recent scans layers; garage clusters; plate search; click-through
 
-### [ ] R5.1 Number format & Bangla calendar
-- [ ] Versioned `fleet_number_format`, formatter + preview, issuance change (2-digit ward + 5-digit global serial), search normalisation, Bangla calendar utility, card label setting
-- Prompt: `docs/prompts/R5.1-number-format-bangla-calendar.md` · depends on P4.3
+### [x] R5.1 Number format & Bangla calendar
+- [x] Versioned `fleet_number_format`, formatter + preview, issuance change (2-digit ward + 5-digit global serial), search normalisation, Bangla calendar utility, card label setting
+- Prompt: `docs/prompts/R5.1-number-format-bangla-calendar.md` · depends on P4.3 (run first by the human's choice; nothing from P4.3 is used)
+- **Gaps:** plate PDF layout is R5.2; no DB unique on the global serial. Reviewer items kept as gaps: the fee-band boundary (more than 2 passengers pays the 4-passenger fee) is in code, not in `core_regulatory_rule`, and needs DSCC confirmation; migration `fleet/0009` cannot be reversed once a vehicle has a capacity other than 2 or 4; `plates.looks_like_plate`/`normalise` are now unused (remove in R5.2); a single-part search term (`00001`) only searches chassis numbers; `ZONE_NUMBER` renders 0 for a zone without a number; `seed_admins` defaults to the two named emails by the human's decision, so a production deployment must set `SEED_ADMIN_EMAILS` if that is not wanted. **Bugs:** none open. **Manual tests:** number mode without prefix + preview; issue two registrations → 00001, 00002 (pending the human).
 
 ### [ ] R5.2 Licence plate PDF
 - [ ] Plate template and generator, settings, original e-rickshaw icon, print gating + print-fee invoice, reprint per year, audit of prints
@@ -383,6 +384,9 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ---
 
 ## Follow-ups (found during work, not yet scheduled)
+
+- R5.2 must switch the plate PDF to the new number (`fleet/documents.py` still prints the old 4-digit serial and area letter) and can delete the unused `plates.looks_like_plate` / `plates.normalise`. (found in R5.1)
+- Fee band boundary (more than 2 passengers = the 4-passenger fee) should come from `core_regulatory_rule`; DSCC to confirm. (found in R5.1)
 
 - `apps/core/tests/test_settings.py::test_settings_module_imports[prod]` and `test_email_mailpit_and_gmail_modes` fail on a machine whose `.env` has `EMAIL_MODE=mailpit` (they read the real environment; fails without the R4.2 changes too). Make them set `EMAIL_MODE` explicitly. (found in R4.2)
 - The dev stack must run from this checkout: a second clone `dscc-erickshaw-kilo` once owned the containers and the dev database (its stale `finance 0008_mushak63` was dropped). (R4.2)

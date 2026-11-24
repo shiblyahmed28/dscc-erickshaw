@@ -588,6 +588,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Change the VAT and tax rates, labels and the fee types they apply to",
     ),
     _p(
+        "settings.number_format_manage",
+        "admin",
+        ACTION,
+        "নিবন্ধন নম্বরের ফরম্যাট",
+        "Manage the registration number format",
+        "Change how registration and plate numbers are built (prefix, zone part, separator)",
+    ),
+    _p(
         "chassis.view",
         "fleet",
         ACTION,
@@ -692,6 +700,7 @@ _ADMIN = (
         "settings.rules_manage",
         "settings.fees_manage",
         "finance.tax_manage",
+        "settings.number_format_manage",
         "finance.mushak_view",
         "settings.geo_manage",
         "geo.area_manage",

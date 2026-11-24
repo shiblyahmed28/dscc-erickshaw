@@ -158,8 +158,21 @@
       "reason": {
         "CHASSIS_RESERVED": "Already reserved by another application.",
         "CHASSIS_USED": "Already used by another vehicle.",
-        "CHASSIS_BLOCKED": "This chassis is blocked and cannot be used.",
-        "CHASSIS_SEATS_UNSUPPORTED": "Its seats do not give a capacity of 2 or 4 passengers."
+        "CHASSIS_BLOCKED": "This chassis is blocked and cannot be used."
+      },
+      "details": "Chassis details (from the DSCC chassis list)",
+      "info": {
+        "manufacturer": "Manufacturer",
+        "model": "Model",
+        "chassisNo": "Chassis no.",
+        "motorNo": "Motor no.",
+        "year": "Manufacture year",
+        "colour": "Colour",
+        "seats": "Seats (with driver)",
+        "passengers": "Passenger capacity",
+        "bodyType": "Body type",
+        "size": "Length × width × height (mm)",
+        "battery": "Battery"
       }
     }
   },

@@ -24,7 +24,7 @@ from apps.compliance.models import FitnessCertificate
 from apps.core import audit, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.fleet import bluebook, chassis_services, documents, plates, qr_services
+from apps.fleet import bluebook, chassis_services, documents, numbering_format, qr_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
 from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatusHistory
@@ -82,6 +82,16 @@ def _dates(issue_date: date) -> tuple[date, date]:
     return min(valid_until, life_end), life_end
 
 
+def _ward_number(app: Application, vehicle: Any, today: date) -> int:
+    """The two digits of the number: the ward of the application's registration area (R1.3); an
+    application without one (old data) falls back to the vehicle's garage ward, then to 00."""
+    if app.registration_ward is not None:
+        return int(app.registration_ward.number)
+    garage = fleet_selectors.current_garage(vehicle, today)
+    ward = getattr(getattr(garage, "garage", None), "ward", None) if garage else None
+    return int(ward.number) if ward is not None else 0
+
+
 def issue_registration(*, application_id: Any, actor: Any = None) -> Registration | None:
     """Issue (or return the existing) registration of an approved NEW/REGULARISE application."""
     with transaction.atomic():
@@ -102,7 +112,17 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
         today = timezone.localdate()
         now = timezone.now()
         valid_until, life_end = _dates(today)
-        serial = numbering.plate_serial(zone.area_code_en)
+        fmt = numbering_format.get_format()
+        serial = numbering_format.next_serial(fmt)  # one global sequence, rolled back on failure
+        ward_number = _ward_number(app, vehicle, today)
+        number_bn, number_en = numbering_format.format_number(
+            fmt,
+            letter_bn=zone.area_code_bn,
+            letter_en=zone.area_code_en,
+            zone_number=zone.zone_number,
+            ward_number=ward_number,
+            serial=serial,
+        )
         reg = Registration(
             registration_no=numbering.registration_no(today.year),
             vehicle=vehicle,
@@ -112,8 +132,8 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
             area_code_bn=zone.area_code_bn,
             area_code_en=zone.area_code_en,
             plate_serial=serial,
-            plate_no_bn=plates.plate_no_bn(zone.area_code_bn, serial),
-            plate_no_en=plates.plate_no_en(zone.area_code_en, serial),
+            plate_no_bn=number_bn,
+            plate_no_en=number_en,
             first_registered_on=today,
             valid_from=today,
             valid_until=valid_until,

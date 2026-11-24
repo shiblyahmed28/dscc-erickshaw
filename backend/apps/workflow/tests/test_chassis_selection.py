@@ -618,3 +618,16 @@ def test_any_seat_count_is_accepted_and_the_capacity_is_the_seats_minus_the_driv
         assert found[0]["selectable"] is True and found[0]["passenger_capacity"] == n - 1
     assert invoices.registration_code(2) != invoices.registration_code(3)  # two fee bands
     assert invoices.registration_code(5) == invoices.registration_code(4)
+
+
+def test_the_vehicle_step_carries_every_detail_of_the_picked_chassis(world):
+    c = a_chassis(world, "INFO-1", "INFOM-1", seat_capacity=5, colour="Green", model="S4")
+    _, result = services.save_step(
+        actor=world.actor, application=world.draft(), step="vehicle", data=pick(c)
+    )
+    info = result.data["chassis_info"]
+    assert info["manufacturer_name_en"] == "Sample Motors" and info["model"] == "S4"
+    assert info["seat_capacity"] == 5 and info["passenger_capacity"] == 4
+    assert info["colour"] == "Green" and info["manufacture_year"] == 2026
+    assert info["chassis_no"] == "INFO-1" and info["motor_no"] == "INFOM-1"
+    assert info["battery"]["type"] == "LITHIUM_ION" and info["battery"]["count"] == 2

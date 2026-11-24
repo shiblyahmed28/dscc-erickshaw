@@ -254,7 +254,7 @@ def test_duplicate_plate_keeps_the_number_and_replaces_the_qr(
         old.revoked_at
         and QrToken.objects.filter(registration=reg, revoked_at__isnull=True).count() == 1
     )
-    assert reg.plate_no_en.endswith("-0001")
+    assert reg.plate_no_en.endswith("-00001")
     assert Application.objects.get(pk=app.pk).state == "ISSUED"
     assert "registration.documents_needed" in EventLog.objects.values_list("code", flat=True)
 

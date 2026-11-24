@@ -505,6 +505,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
         "duplicate_vehicle_ids": sorted(set(duplicates)),
         "edits": edits,
         "fields_editable": chassis_services.fields_editable(),
+        "chassis_info": chassis_services.chassis_info(chassis),
         "summary": {
             "chassis_no": chassis.chassis_no,
             "motor_no": chassis.motor_no,

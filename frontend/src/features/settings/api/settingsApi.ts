@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import type {
   CalendarYear,
@@ -93,6 +93,55 @@ export interface FeeChange extends ChangeInput {
   is_active?: boolean | null
   vat_applicable?: boolean
   tax_applicable?: boolean
+}
+
+export interface NumberFormat {
+  use_city_prefix: boolean
+  city_prefix_bn: string
+  city_prefix_en: string
+  zone_part_mode: 'BANGLA_LETTER' | 'ZONE_NUMBER' | 'FIXED' | 'NONE'
+  zone_fixed_bn: string
+  zone_fixed_en: string
+  separator: string
+  serial_digits: number
+  serial_limit: number
+  label_bn: string
+}
+
+export function useNumberFormat() {
+  return useQuery({
+    queryKey: ['settings', 'number-format'],
+    queryFn: () => apiFetch<NumberFormat>('/fleet/number-format/'),
+    staleTime: stale,
+  })
+}
+
+export function useSaveNumberFormat() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: Partial<NumberFormat>) =>
+      apiFetch<NumberFormat>('/fleet/number-format/', { method: 'PUT', body: b }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['settings', 'number-format'] }),
+  })
+}
+
+export interface NumberPreview {
+  bn: string
+  en: string
+  serial_limit: number
+  today_bn: string
+  today_gregorian_bn: string
+}
+
+/** What a number looks like with these settings (nothing is saved). */
+export function useNumberPreview(body: Record<string, unknown>) {
+  return useQuery({
+    queryKey: ['settings', 'number-format', 'preview', body],
+    queryFn: () =>
+      apiFetch<NumberPreview>('/fleet/number-format/preview/', { method: 'POST', body }),
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
 }
 
 export function useTax() {

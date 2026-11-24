@@ -8,10 +8,12 @@
 
 from typing import Any
 
+from django.db.models import Q
+
 from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
-from apps.fleet import plates
+from apps.fleet import numbering_format
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
@@ -70,8 +72,8 @@ def search(user: Any, term: str, *, by_nid: bool = False) -> dict[str, list[dict
         by_plate = fleet_selectors.registration_search(
             Registration.objects.filter(vehicle__in=scoped), term
         )
-        if plates.looks_like_plate(term) or term.upper().startswith("DSCC-ER"):
-            qs = scoped.filter(pk__in=by_plate.values("vehicle_id"))  # a plate is not a chassis
+        if numbering_format.looks_like_number(term) or term.upper().startswith("DSCC-ER"):
+            qs = scoped.filter(Q(pk__in=by_plate.values("vehicle_id")) | Q(pk__in=qs.values("pk")))
         vehicles = [
             {
                 "id": str(v.pk),

@@ -17,6 +17,8 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
+from apps.core import audit
+from apps.core.enums import AuditAction
 from apps.iam import access, keycloak_admin
 from apps.iam.enums import UserType
 from apps.iam.keycloak_admin import KeycloakAdminError
@@ -99,6 +101,14 @@ class Command(BaseCommand):
         for role in roles:
             if not UserRole.objects.filter(user=user, role=role, scope_type="ALL").exists():
                 UserRole.objects.create(user=user, role=role, scope_type="ALL", scope_ids=[])
+                audit.record(
+                    actor=None,
+                    action=AuditAction.CREATE,
+                    entity="iam.user_role",
+                    entity_id=user.pk,
+                    after={"email": email, "role": role.code, "scope": "ALL", "via": "seed_admins"},
+                    actor_type="SYSTEM",
+                )
                 granted = True
         access.bump_user_version(user.pk)
         state = "created" if user_created else "exists "

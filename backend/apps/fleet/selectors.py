@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
-from . import plates
+from . import numbering_format
 from .enums import LIVE_REGISTRATION_STATUSES
 from .models import (
     DriverAssignment,
@@ -146,11 +146,17 @@ def registration_search(qs: QuerySet[Registration], term: str) -> QuerySet[Regis
         return qs
     if text.upper().startswith("DSCC-ER"):
         return qs.filter(registration_no__icontains=text)
-    if plates.looks_like_plate(text):
-        area, _, serial = plates.normalise(text).rpartition("-")
-        return qs.filter(
-            Q(area_code_bn=area) | Q(area_code_en__iexact=area), plate_serial=int(serial)
-        )
+    if numbering_format.looks_like_number(text):
+        en, bn = numbering_format.search_tokens(text)
+        by_en, by_bn = Q(), Q()
+        for token in en:
+            by_en &= Q(plate_no_en__icontains=token)
+        for token in bn:
+            by_bn &= Q(plate_no_bn__icontains=token)
+        from .services import normalise_serial
+
+        # a registration number, or (a number with dashes may also be a chassis) a chassis number
+        return qs.filter(by_en | by_bn | Q(vehicle__chassis_no__contains=normalise_serial(text)))
     from .services import normalise_serial
 
     return qs.filter(vehicle__chassis_no__contains=normalise_serial(text))

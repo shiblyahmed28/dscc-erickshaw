@@ -317,5 +317,41 @@
     "addressEn": "Address (English)",
     "save": "Save",
     "saved": "Saved"
+  },
+  "numberFormat": {
+    "title": "Registration number",
+    "subtitle": "How registration and plate numbers are built, with a live preview",
+    "hub": {
+      "title": "Registration number",
+      "summary": "Prefix, zone part, separator and serial of the plate number"
+    },
+    "preview": "Preview",
+    "previewError": "This combination is not valid.",
+    "today": "Today",
+    "sampleZone": "Sample zone number",
+    "sampleWard": "Sample ward",
+    "sampleSerial": "Sample serial",
+    "usePrefix": "Start with the city name",
+    "prefixBn": "City name (Bangla)",
+    "prefixEn": "City name (English)",
+    "zoneMode": "Zone part",
+    "mode": {
+      "BANGLA_LETTER": "Zone letter (ক, খ …)",
+      "ZONE_NUMBER": "Zone number (1–4)",
+      "FIXED": "Fixed text",
+      "NONE": "None"
+    },
+    "separator": "Separator",
+    "noSeparator": "(none)",
+    "space": "(space)",
+    "fixedBn": "Fixed text (Bangla)",
+    "fixedEn": "Fixed text (English)",
+    "serialDigits": "Serial digits",
+    "serialHint": "The serial is one count for all of DSCC; up to {{limit}} registrations. Widen it before it runs out.",
+    "cardLabel": "Label on the registration card",
+    "cardLabelHint": "Printed next to the number on the card.",
+    "note": "A change applies to registrations issued afterwards; numbers already issued never change. The ward is always two digits.",
+    "save": "Save",
+    "saved": "Saved"
   }
 }

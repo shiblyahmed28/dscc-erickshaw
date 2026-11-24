@@ -91,7 +91,7 @@ def test_approval_issues_the_registration_with_every_part(
     assert reg.registration_no.startswith("DSCC-ER-") and len(reg.registration_no) == len(
         "DSCC-ER-2026-000001"
     )
-    assert reg.plate_no_bn == "ঢাকা দক্ষিণ-গ-০০০১" and reg.plate_no_en == "Dhaka South-GA-0001"
+    assert reg.plate_no_bn == "ঢাকা দক্ষিণ-গ-০১-০০০০১" and reg.plate_no_en == "Dhaka South-GA-01-00001"
     assert reg.status == "ACTIVE" and reg.plate_serial == 1 and reg.area_code_bn == "গ"
     today = date.today()
     assert reg.first_registered_on == reg.valid_from == today
@@ -209,7 +209,7 @@ def test_two_vehicles_in_the_same_zone_get_serials_one_and_two(
     a = issuance.issue_registration(application_id=first.pk)
     b = issuance.issue_registration(application_id=second.pk)
     assert (a.plate_serial, b.plate_serial) == (1, 2)
-    assert a.plate_no_en.endswith("-0001") and b.plate_no_en.endswith("-0002")
+    assert a.plate_no_en.endswith("-00001") and b.plate_no_en.endswith("-00002")
     assert a.registration_no != b.registration_no
 
 
@@ -347,4 +347,32 @@ def test_the_approved_event_issues_the_registration_through_the_subscriber(
     app.refresh_from_db()
     assert app.state == "ISSUED"
     reg = Registration.objects.get(application_id=app.pk)
-    assert reg.plate_no_en.endswith("-0001") and reg.blue_books.get().file_id  # documents followed
+    assert reg.plate_no_en.endswith("-00001") and reg.blue_books.get().file_id  # documents followed
+
+
+def test_the_ward_digits_come_from_the_applications_registration_area_and_the_serial_is_global(
+    world, person, django_capture_on_commit_callbacks
+):
+    """R5.1: ward 12 gives ``-12-`` and one serial counts every registration of DSCC."""
+    from apps.fleet.tests.factories import make_ward
+
+    first, _ = approved(world, person, django_capture_on_commit_callbacks)
+    second, _ = approved(world, person, django_capture_on_commit_callbacks)
+    Application.objects.filter(pk=first.pk).update(
+        registration_ward=make_ward(12, world.zone, 90.50, 23.80)
+    )
+    a = issuance.issue_registration(application_id=first.pk)
+    b = issuance.issue_registration(application_id=second.pk)
+    assert a.plate_no_en == "Dhaka South-GA-12-00001"
+    assert a.plate_no_bn == "ঢাকা দক্ষিণ-গ-১২-০০০০১"
+    assert b.plate_no_en.endswith("-00002") and b.plate_serial == 2
+    from apps.fleet import numbering_format
+
+    numbering_format.save_format(
+        actor=world.actor, data={"separator": "/", "use_city_prefix": False}
+    )
+    c, _ = approved(world, person, django_capture_on_commit_callbacks)
+    third = issuance.issue_registration(application_id=c.pk)
+    assert third.plate_no_en.startswith("GA/") and third.plate_no_en.endswith("/00003")
+    a.refresh_from_db()
+    assert a.plate_no_en == "Dhaka South-GA-12-00001"  # an issued number never changes

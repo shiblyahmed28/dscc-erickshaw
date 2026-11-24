@@ -6,6 +6,7 @@ import { renderWithProviders } from '@/test/utils'
 import type { ChassisMatch } from './api/applicationApi'
 import { ChassisReviewBanner } from './components/ChassisReviewBanner'
 import { ChassisPicker } from './components/steps/ChassisPicker'
+import { VehicleStep } from './components/steps/VehicleStep'
 import type { ChassisReview } from './types'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }))
@@ -135,5 +136,55 @@ describe('ChassisReviewBanner', () => {
   it('renders nothing when there is no chassis information', () => {
     const { container } = renderWithProviders(<ChassisReviewBanner review={null} />)
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('VehicleStep with a picked chassis', () => {
+  it('shows everything the chassis record says', () => {
+    mocks.apiFetch.mockResolvedValue([])
+    renderWithProviders(
+      <VehicleStep
+        draft={{ type: 'NEW' } as never}
+        info={undefined}
+        saving={false}
+        onChange={() => {}}
+        value={{
+          mode: 'new',
+          chassis_master_id: 'c1',
+          fields_editable: false,
+          vehicle: {},
+          summary: { chassis_no: 'TESTCH0001', motor_no: 'TESTMO0001', capacity: 3 },
+          chassis_info: {
+            manufacturer_name_bn: 'নমুনা ইলেকট্রিক',
+            manufacturer_name_en: 'Sample Electric',
+            model: 'T1',
+            chassis_no: 'TEST-CH-0001',
+            motor_no: 'TEST-MO-0001',
+            manufacture_year: 2025,
+            colour: 'Red',
+            seat_capacity: 4,
+            passenger_capacity: 3,
+            body_type: 'Closed',
+            length_mm: null,
+            width_mm: null,
+            height_mm: null,
+            battery: {
+              type: 'LITHIUM_ION',
+              count: 2,
+              capacity_ah: '100.00',
+              voltage_v: null,
+              brand: '',
+            },
+          },
+        }}
+      />,
+    )
+    const box = within(screen.getByTestId('chassis-details'))
+    for (const text of ['নমুনা ইলেকট্রিক', 'T1', 'TEST-CH-0001', 'Red', 'Closed']) {
+      expect(box.getByText(text)).toBeInTheDocument()
+    }
+    expect(box.getByText('২০২৫')).toBeInTheDocument() // the year, in Bangla digits
+    expect(box.getByText('৪')).toBeInTheDocument() // seats with the driver
+    expect(box.getByText('৩')).toBeInTheDocument() // passengers
   })
 })

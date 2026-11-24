@@ -260,6 +260,9 @@ All need `page.dashboard` and are scoped to the caller (zone officer: their zone
 | `/finance/tax/` | GET POST | VAT and Tax versions: `{current, versions[]}` (`page.settings`); change `{vat_rate, tax_mode PERCENT\|FIXED, tax_value, vat_label_bn/en, tax_label_bn/en, show_tax_when_zero, effective_from, gazette_ref, reason}` (`finance.tax_manage`), `?dry_run=true`; 422 `TAX_VALUE_INVALID`; back-dating only for super admins | R4.1 |
 | `/finance/tax/versions/{id}/` | DELETE | a version that has not started yet `{reason}` (`finance.tax_manage`) | R4.1 |
 | `/finance/tax/preview/` | POST | the settings calculator `{amount, quantity, vat_rate, tax_mode, tax_value, vat_applicable, tax_applicable}` → `{base, vat, tax, total}`, nothing saved (`page.settings`) | R4.1 |
+| `/fleet/number-format/` | GET PUT | the registration number format and card label (GET `page.settings`; PUT `settings.number_format_manage`, audited); 400 `NUMBER_FORMAT_INVALID` | R5.1 |
+| `/fleet/number-format/preview/` | POST | `{…format, zone_letter_bn/en, zone_number, ward, serial}` → `{bn, en, serial_limit, today_bn, today_gregorian_bn}`; saves nothing | R5.1 |
+| application vehicle step | | a picked chassis adds `chassis_info` (manufacturer, model, numbers, year, colour, seats, passengers, body type, size, battery) to the vehicle block | R5.1 |
 | `/finance/mushak/` | GET | the Mushak-6.3 register, zone-scoped (`finance.mushak_view`); filters `date_from`, `date_to`, `fee`, `zone`, `status`, `search`; the invoice payload gains `mushak_serial` | R4.2 |
 | `/finance/mushak/export/` | GET | `?as=csv` (default) or `xlsx`, same filters, audited (`finance.mushak_view`) | R4.2 |
 | `/finance/mushak/{id}/pdf/` | GET | short-lived link to the PDF, remade first when the BIN changed (`finance.mushak_view`) | R4.2 |

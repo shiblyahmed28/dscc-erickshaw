@@ -69,3 +69,17 @@ def test_an_empty_list_creates_nobody_and_keycloak_down_is_not_fatal(kc, monkeyp
     monkeypatch.setenv("SEED_ADMIN_EMAILS", "late@example.com")
     call_command("seed_admins")  # the Django side is still made; run again when Keycloak is up
     assert UserRole.objects.filter(user__email="late@example.com", role__code="admin").exists()
+
+
+def test_granting_the_roles_is_audited(kc, monkeypatch):
+    from apps.core.models import AuditLog
+
+    monkeypatch.setenv("SEED_ADMIN_EMAILS", "audited@example.com")
+    call_command("seed_admins")
+    rows = AuditLog.objects.filter(entity="iam.user_role", after__via="seed_admins")
+    assert rows.filter(after__role="admin").count() == 1 and rows.count() >= 2
+    before = rows.count()
+    call_command("seed_admins")
+    assert (
+        AuditLog.objects.filter(entity="iam.user_role", after__via="seed_admins").count() == before
+    )

@@ -1749,6 +1749,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/number-format/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET/PUT /fleet/number-format/``: the format in force (``page.settings``) and its change
+         *     (``settings.number_format_manage``).
+         */
+        get: operations["fleet_number_format_retrieve"];
+        /**
+         * @description ``GET/PUT /fleet/number-format/``: the format in force (``page.settings``) and its change
+         *     (``settings.number_format_manage``).
+         */
+        put: operations["fleet_number_format_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/number-format/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /fleet/number-format/preview/``: what a number would look like with these settings
+         *     and this zone, ward and serial. Nothing is saved.
+         */
+        post: operations["fleet_number_format_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/": {
         parameters: {
             query?: never;
@@ -6744,12 +6788,6 @@ export interface components {
          */
         KindDbfEnum: "SCHOOL" | "HOSPITAL" | "WORSHIP" | "CROWDED";
         /**
-         * @description * `bn` - bn
-         *     * `en` - en
-         * @enum {string}
-         */
-        LangEnum: "bn" | "en";
-        /**
          * @description * `OK` - OK
          *     * `AT_LIMIT` - AT_LIMIT
          *     * `OVER` - OVER
@@ -6998,6 +7036,17 @@ export interface components {
         Note: {
             /** @default  */
             note: string;
+        };
+        NumberFormat: {
+            use_city_prefix?: boolean;
+            city_prefix_bn?: string;
+            city_prefix_en?: string;
+            zone_part_mode?: components["schemas"]["ZonePartModeEnum"];
+            zone_fixed_bn?: string;
+            zone_fixed_en?: string;
+            separator?: components["schemas"]["SeparatorEnum"] | components["schemas"]["BlankEnum"];
+            serial_digits?: number;
+            label_bn?: string;
         };
         Office: {
             /** Format: uuid */
@@ -7728,7 +7777,7 @@ export interface components {
             motor_no?: string;
             /** Format: uuid */
             model?: string | null;
-            passenger_capacity?: components["schemas"]["PassengerCapacityEnum"];
+            passenger_capacity?: number;
             /** Format: uuid */
             op_zone?: string | null;
             controller_no?: string;
@@ -8016,14 +8065,25 @@ export interface components {
          */
         PreferredThemeEnum: "DSCC" | "LIGHT" | "DARK";
         Preview: {
-            event_code: string;
-            /** @default EMAIL */
-            channel: components["schemas"]["Channel454Enum"];
-            /** @default bn */
-            lang: components["schemas"]["LangEnum"];
-            /** @default  */
-            subject: string;
-            body: string;
+            use_city_prefix?: boolean;
+            city_prefix_bn?: string;
+            city_prefix_en?: string;
+            zone_part_mode?: components["schemas"]["ZonePartModeEnum"];
+            zone_fixed_bn?: string;
+            zone_fixed_en?: string;
+            separator?: components["schemas"]["SeparatorEnum"] | components["schemas"]["BlankEnum"];
+            serial_digits?: number;
+            label_bn?: string;
+            /** @default ক */
+            zone_letter_bn: string;
+            /** @default KA */
+            zone_letter_en: string;
+            /** @default 1 */
+            zone_number: number;
+            /** @default 7 */
+            ward: number;
+            /** @default 1 */
+            serial: number;
         };
         /**
          * @description * `LOST` - LOST
@@ -8553,6 +8613,15 @@ export interface components {
             q: string;
         };
         /**
+         * @description * `-` - -
+         *     * `/` - /
+         *     * ` ` -
+         *     * `.` - .
+         *     * `` -
+         * @enum {string}
+         */
+        SeparatorEnum: "-" | "/" | " " | ".";
+        /**
          * @description * `DAY` - Day
          *     * `NIGHT` - Night
          *     * `FULL` - Full day
@@ -8969,7 +9038,7 @@ export interface components {
             motor_no: string;
             /** Format: uuid */
             model?: string | null;
-            passenger_capacity?: components["schemas"]["PassengerCapacityEnum"];
+            passenger_capacity?: number;
             /** Format: uuid */
             op_zone?: string | null;
             controller_no?: string;
@@ -9181,6 +9250,14 @@ export interface components {
         Withdraw: {
             reason: string;
         };
+        /**
+         * @description * `BANGLA_LETTER` - BANGLA_LETTER
+         *     * `ZONE_NUMBER` - ZONE_NUMBER
+         *     * `FIXED` - FIXED
+         *     * `NONE` - NONE
+         * @enum {string}
+         */
+        ZonePartModeEnum: "BANGLA_LETTER" | "ZONE_NUMBER" | "FIXED" | "NONE";
         _UserBrief: {
             /** Format: uuid */
             readonly id: string;
@@ -12264,6 +12341,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovedModel"];
+                };
+            };
+        };
+    };
+    fleet_number_format_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_number_format_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NumberFormat"];
+                "application/x-www-form-urlencoded": components["schemas"]["NumberFormat"];
+                "multipart/form-data": components["schemas"]["NumberFormat"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_number_format_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Preview"];
+                "application/x-www-form-urlencoded": components["schemas"]["Preview"];
+                "multipart/form-data": components["schemas"]["Preview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -16098,7 +16250,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["Preview"];
                 "application/x-www-form-urlencoded": components["schemas"]["Preview"];

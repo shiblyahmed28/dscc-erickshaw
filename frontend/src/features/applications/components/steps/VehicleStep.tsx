@@ -44,6 +44,85 @@ function Photos({
   )
 }
 
+interface ChassisInfo {
+  manufacturer_name_bn: string
+  manufacturer_name_en: string
+  model: string
+  chassis_no: string
+  motor_no: string
+  manufacture_year: number | null
+  colour: string
+  seat_capacity: number
+  passenger_capacity: number
+  body_type: string
+  length_mm: number | null
+  width_mm: number | null
+  height_mm: number | null
+  battery: {
+    type: string
+    count: number
+    capacity_ah: string | null
+    voltage_v: string | null
+    brand: string
+  } | null
+}
+
+/** Everything the chassis record says, read only (filled in when the chassis is picked). */
+function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
+  const { t } = useTranslation('applications')
+  const lang = useLang()
+  if (!info) return null
+  const n = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
+  const size = [info.length_mm, info.width_mm, info.height_mm]
+  const rows: [string, string][] = [
+    [
+      'manufacturer',
+      (lang === 'bn' ? info.manufacturer_name_bn : info.manufacturer_name_en) ||
+        info.manufacturer_name_en,
+    ],
+    ['model', info.model],
+    ['chassisNo', info.chassis_no],
+    ['motorNo', info.motor_no],
+    ['year', info.manufacture_year ? n(info.manufacture_year) : ''],
+    ['colour', info.colour],
+    ['seats', n(info.seat_capacity)],
+    ['passengers', n(info.passenger_capacity)],
+    ['bodyType', info.body_type],
+    ['size', size.every((v) => v) ? size.map((v) => n(v as number)).join(' × ') : ''],
+    [
+      'battery',
+      info.battery
+        ? [
+            info.battery.type,
+            info.battery.count > 1 ? `× ${n(info.battery.count)}` : '',
+            info.battery.capacity_ah ? `${n(info.battery.capacity_ah)} Ah` : '',
+            info.battery.voltage_v ? `${n(info.battery.voltage_v)} V` : '',
+            info.battery.brand,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        : '',
+    ],
+  ]
+  return (
+    <section aria-label={t('vehicle.chassis.details')} data-testid="chassis-details">
+      <h3 className="m-0 mb-1 text-sm font-semibold">{t('vehicle.chassis.details')}</h3>
+      <dl className="m-0 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+        {rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2">
+              <dt className="text-muted">{t(`vehicle.chassis.info.${k}`)}</dt>
+              <dd className="m-0 font-medium" dir={k.endsWith('No') ? 'ltr' : undefined}>
+                {v}
+              </dd>
+            </div>
+          ))}
+      </dl>
+    </section>
+  )
+}
+
 /** Vehicle: an existing one found by chassis number, or the details of a new one (with photos). */
 export function VehicleStep({ draft, value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('applications')
@@ -97,6 +176,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
         ) : null}
         {fromMaster ? (
           <div className="grid gap-2 rounded-xl border border-line bg-surface p-3">
+            <ChassisDetails info={value.chassis_info as ChassisInfo | undefined} />
             <p className="m-0 text-sm text-muted">{t('vehicle.chassis.lockedNote')}</p>
             {edits.length > 0 ? (
               <p role="status" className="m-0 text-sm text-warn">

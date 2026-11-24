@@ -554,6 +554,36 @@ def vehicle_data_from_master(chassis: ChassisMaster) -> dict[str, Any]:
     return data
 
 
+def chassis_info(chassis: ChassisMaster) -> dict[str, Any]:
+    """Everything the chassis record says, for the vehicle tab of an application (read only)."""
+    maker = chassis.manufacturer
+    battery = Battery.objects.filter(chassis=chassis).first()
+    return {
+        "manufacturer_name_bn": maker.name_bn,
+        "manufacturer_name_en": maker.name_en,
+        "model": chassis.model,
+        "chassis_no": chassis.chassis_no_raw or chassis.chassis_no,
+        "motor_no": chassis.motor_no_raw or chassis.motor_no,
+        "manufacture_year": chassis.manufacture_year,
+        "colour": chassis.colour,
+        "seat_capacity": chassis.seat_capacity,
+        "passenger_capacity": passenger_capacity_of(chassis),
+        "body_type": chassis.body_type,
+        "length_mm": chassis.length_mm,
+        "width_mm": chassis.width_mm,
+        "height_mm": chassis.height_mm,
+        "battery": None
+        if battery is None
+        else {
+            "type": battery.type,
+            "count": battery.count,
+            "capacity_ah": str(battery.capacity_ah) if battery.capacity_ah is not None else None,
+            "voltage_v": str(battery.voltage_v) if battery.voltage_v is not None else None,
+            "brand": battery.brand,
+        },
+    }
+
+
 def edits_against_master(chassis: ChassisMaster, values: dict[str, Any]) -> list[dict[str, Any]]:
     """Master-filled fields whose value differs from what the chassis record says."""
     master = vehicle_data_from_master(chassis)

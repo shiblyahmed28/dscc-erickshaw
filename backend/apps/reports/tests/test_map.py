@@ -172,12 +172,21 @@ def with_garage(fleet, reg):
 def test_locate_finds_a_plate_in_bangla_or_english(fleet, admin):
     from apps.reports.tests.conftest import make_registration
 
-    reg = make_registration(fleet.o1, fleet.a, area_code_bn="গ", area_code_en="GA", plate_serial=7)
+    reg = make_registration(
+        fleet.o1,
+        fleet.a,
+        area_code_bn="গ",
+        area_code_en="GA",
+        plate_serial=7,
+        plate_no_en="Dhaka South-GA-07-00007",
+        plate_no_bn="ঢাকা দক্ষিণ-গ-০৭-০০০০৭",
+    )
     garage = with_garage(fleet, reg)
     for text in (
-        "GA-0007",
-        "ga 7",
-        "গ-০০০৭",
+        "GA-07-00007",
+        "ga 07 00007",
+        "গ-০৭-০০০০৭",
+        "07-00007",  # a part of the number
         reg.registration_no,
         f"  {reg.registration_no.lower()}  ",
     ):

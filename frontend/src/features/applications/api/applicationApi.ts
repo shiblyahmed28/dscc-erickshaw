@@ -181,7 +181,7 @@ export interface ChassisMatch {
   passenger_capacity: number
   status: 'AVAILABLE' | 'RESERVED' | 'USED' | 'BLOCKED'
   selectable: boolean
-  /** `CHASSIS_RESERVED`, `CHASSIS_USED`, `CHASSIS_BLOCKED` or `CHASSIS_SEATS_UNSUPPORTED`. */
+  /** `CHASSIS_RESERVED`, `CHASSIS_USED` or `CHASSIS_BLOCKED`. */
   reason: string
 }
 

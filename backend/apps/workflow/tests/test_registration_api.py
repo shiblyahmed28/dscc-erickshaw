@@ -48,7 +48,7 @@ def test_the_registration_list_and_detail_are_scoped_to_the_zone(issued, person,
     got = api(reader).get(R).json()["results"]
     assert [r["registration_no"] for r in got] == [reg.registration_no]
     row = got[0]
-    assert row["plate_no_bn"] == "ঢাকা দক্ষিণ-গ-০০০১" and row["eligible"] is True
+    assert row["plate_no_bn"] == "ঢাকা দক্ষিণ-গ-০১-০০০০১" and row["eligible"] is True
     assert row["status_word"] == "VALID" and row["zone"]["code"] == "Z9"
     assert row["documents"] == {"plate": True, "plate_sheet": True, "blue_book": True}
     assert row["qr_svg"] == ""  # the QR image is for staff who may print the plate

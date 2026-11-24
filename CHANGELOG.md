@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [Session 2026-11-24] — summary of the other work done
+
+Closed phases R2, R3, R4 (tags `phase-R2`, `phase-R3`, `phase-R4`). Admin role holds every permission; `seed_admins` and the `seed-admins` compose service create `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) with admin and approval-chain roles (DEPLOY.md, README, ADR-R-020). Vehicle capacity comes from the chassis seats with no 2-or-4 limit (migration `fleet/0009`). Add-chassis dialog marks required fields; the vehicle tab shows all chassis details after a pick. Sample BIN `1234567890101` set in the dev database only. Execution order changed by the human to R5.1 → R5.2 → R5.3 → P4.2 → P4.3 so the plate and card PDFs can be demonstrated first.
+
+## [R5.1] — 2026-11-24 — Number format and Bangla calendar
+
+**Verification note:** committed at the human's request while the final full backend run (`make test-be-ci`) was still running; lint, migrations check, frontend (508 passed) and the targeted backend suites (fleet, workflow, iam, reports, core) were green. **Run `make test-be-ci` once before starting R5.2.**
+
+**Added:** `fleet/numbering_format.py` (settings, formatter, preview, search tokens, global serial), `core/bangla_calendar.py` (`format_date_bn`, `format_gregorian_bn`), permission `settings.number_format_manage` (catalogue 96), API `/fleet/number-format/` (+ `preview/`), page Settings → Registration number with live preview and the card label setting, `chassis_info` in the vehicle step and a read-only "Chassis details" block in the vehicle tab.
+**Changed:** issuance builds the number from the setting (ward of the application's registration area, one global 5-digit serial, refusal at the limit); registration search is by parts of the number (bn/en digits, any separator) and a chassis match is kept; tests that pinned `…-GA-0001` now expect `…-GA-01-00001`.
+**Fixed:** nothing outside scope. **Gaps:** the plate PDF still shows the old 4-digit serial layout until R5.2; no DB unique constraint on the global serial (the sequence guarantees it; a constraint would clash with legacy rows); `looks_like_number` can treat a dashed chassis number as a number, the chassis match is kept so nothing is lost.
+**Review (phase-reviewer):** fixed: length and shrink validation of the format, serial rollback/concurrency tests, audit rows in `seed_admins`, local date in preview. Reviewer items kept as gaps: the fee-band boundary (more than 2 passengers pays the 4-passenger fee) is in code, not in `core_regulatory_rule`, and needs DSCC confirmation; migration `fleet/0009` cannot be reversed once a vehicle has a capacity other than 2 or 4; `plates.looks_like_plate`/`normalise` are now unused (remove in R5.2); a single-part search term (`00001`) only searches chassis numbers; `ZONE_NUMBER` renders 0 for a zone without a number; `seed_admins` defaults to the two named emails by the human's decision, so a production deployment must set `SEED_ADMIN_EMAILS` if that is not wanted. The plate PDF still prints the old layout until R5.2.
+**Manual tests (pending, human):** change the format to number mode without prefix, preview, set it back; issue two registrations and see 00001 and 00002.
+
 ## [Phase R2 + R3 + R4] — 2026-11-24 — closed
 
 **Delivered:** R2 staff profile and signatory, police role with login-only QR, document viewer; R3 manufacturer and chassis master with Excel import, chassis selection in applications, mock NID portal with Verify NID; R4 VAT and Tax engine, Mushak-6.3 and VAT reports. Also in this stretch: admin holds every permission, seeded administrators, capacity from chassis seats.

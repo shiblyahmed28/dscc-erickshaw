@@ -390,6 +390,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই চেসিসটি এখন পাওয়া যাচ্ছে না; অন্য আবেদনে সংরক্ষিত, ব্যবহৃত বা ব্লক করা।",
         "This chassis is not available: it is reserved by another application, used or blocked.",
     ),
+    "NUMBER_FORMAT_INVALID": (
+        "নিবন্ধন নম্বরের ফরম্যাটের মান সঠিক নয়: {field}।",
+        "The registration number format is not valid: {field}.",
+    ),
+    "REG_SERIAL_EXHAUSTED": (
+        "নিবন্ধনের ক্রমিক নম্বর সীমায় পৌঁছেছে ({limit})। সেটিংসে ক্রমিকের অঙ্ক বাড়ান।",
+        "The registration serial reached its limit ({limit}). Widen the serial digits in Settings.",
+    ),
     "CHASSIS_SEATS_UNSUPPORTED": (
         "এই চেসিসের আসন সংখ্যা থেকে দুই বা চার জন যাত্রীর ক্ষমতা পাওয়া যায় না।",
         "This chassis's seats do not give a capacity of 2 or 4 passengers.",
