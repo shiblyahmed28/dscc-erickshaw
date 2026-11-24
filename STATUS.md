@@ -24,7 +24,7 @@
 
 ## In progress (only when a sub-phase is half done)
 
-_(nothing in progress)_
+**R4.2 — Mushak-6.3 & VAT reports (started 2026-11-24, ★ money).** Plan: `finance_mushak63` model + gap-free serial in the paid transaction (paid hook), settings (BIN, supplier name/address, signatory), PDF (BIN-pending watermark), cancel with reason, regenerate, register + VAT summary API/pages + CSV/Excel export, citizen download, permissions `finance.mushak_view`/`mushak_cancel`, `test_pay_invoice` dev helper, tests, reviewer. Done so far: nothing built.
 
 ## Completed sub-phases
 

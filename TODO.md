@@ -258,7 +258,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** Settings → VAT and Tax: change VAT to 10 % from tomorrow and check today's quote (citizen payment screen, `/finance/quote/`) is still 15 %; set Tax to 15 % and then back to 0 %; read one invoice PDF in Bangla (a sample was checked: base ৳ ১০,৩০০, VAT ১৫ % ৳ ১,৫৪৫, no Tax row, total ৳ ১১,৮৪৫).
 - Prompt: `docs/prompts/R4.1-vat-tax-engine.md` · depends on R3.3
 
-### [ ] R4.2 Mushak-6.3 & VAT reports
+### [~] R4.2 Mushak-6.3 & VAT reports
 - [ ] `finance_mushak63`, gap-free numbering, PDF on `invoice.paid`, cancellation, register list, VAT summary, BIN/supplier settings
 - Prompt: `docs/prompts/R4.2-mushak-6-3-vat-reports.md` · depends on R4.1
 
