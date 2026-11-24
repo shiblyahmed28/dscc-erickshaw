@@ -47,7 +47,7 @@ const reg = (over: Partial<Registration> = {}): Registration => ({
   eligible: true,
   status_word: 'VALID',
   reasons: [],
-  documents: { plate: true, blue_book: true },
+  documents: { plate: true, card: false, blue_book: true },
   qr_svg: 'data:image/svg+xml;base64,AAAA',
   created_at: '2026-11-21T10:00:00+06:00',
   ...over,

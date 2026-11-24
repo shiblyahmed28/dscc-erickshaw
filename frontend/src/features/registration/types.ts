@@ -23,7 +23,7 @@ export interface Registration {
   eligible: boolean
   status_word: StatusWord
   reasons: string[]
-  documents: { plate: boolean; blue_book: boolean }
+  documents: { plate: boolean; card: boolean; blue_book: boolean }
   qr_svg: string
   created_at: string
 }
@@ -47,4 +47,5 @@ export interface CitizenRegistration {
   qr_svg: string
   has_blue_book: boolean
   has_plate: boolean
+  has_card: boolean
 }

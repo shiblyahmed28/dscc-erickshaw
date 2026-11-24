@@ -87,6 +87,7 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
         book = obj.blue_books.filter(superseded_by__isnull=True).first()
         return {
             "plate": obj.document_prints.filter(doc_type="PLATE").exists(),
+            "card": obj.document_prints.filter(doc_type="CARD").exists(),
             "blue_book": bool(book and book.file_id),
         }
 

@@ -5,7 +5,13 @@ driver assignments.
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import chassis_views, number_format_views, plate_settings_views, views
+from . import (
+    card_settings_views,
+    chassis_views,
+    number_format_views,
+    plate_settings_views,
+    views,
+)
 
 router = SimpleRouter()
 router.register("manufacturers", views.ManufacturerViewSet, basename="fleet-manufacturer")
@@ -14,6 +20,12 @@ router.register("chassis", chassis_views.ChassisViewSet, basename="fleet-chassis
 router.register("vehicles", views.VehicleViewSet, basename="fleet-vehicle")
 
 urlpatterns = [
+    path("card-settings/", card_settings_views.CardSettingsView.as_view(), name="card-settings"),
+    path(
+        "card-settings/preview/",
+        card_settings_views.CardPreviewView.as_view(),
+        name="card-settings-preview",
+    ),
     path(
         "plate-settings/", plate_settings_views.PlateSettingsView.as_view(), name="plate-settings"
     ),

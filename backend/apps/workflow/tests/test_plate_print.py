@@ -73,7 +73,7 @@ def signatory_set(person, object_store):
         purpose="STAFF_SIGNATURE",
     )
     StaffProfile.objects.update_or_create(user=user, defaults={"signature_file": file})
-    signatory.save(actor=user, data={"plate": user.pk})
+    signatory.save(actor=user, data={"plate": user.pk, "card": user.pk})
     return user
 
 

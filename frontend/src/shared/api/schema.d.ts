@@ -523,8 +523,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The owner's own Blue Book or plate (``kind`` is ``blue-book`` or ``plate``): a 5-minute link,
-         *     only for a vehicle the citizen currently owns (anything else is a 404), audited as EXPORT.
+         * @description The owner's own Blue Book, plate or card (``kind`` is ``blue-book``, ``plate`` or ``card``):
+         *     a 5-minute link, only for a vehicle the citizen currently owns (anything else is a 404),
+         *     audited as EXPORT.
          */
         get: operations["citizen_vehicles_retrieve"];
         put?: never;
@@ -1522,6 +1523,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/card-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PUT /fleet/card-settings/`` (GET ``page.settings``; PUT ``settings.card_manage``). */
+        get: operations["fleet_card_settings_retrieve"];
+        /** @description ``GET/PUT /fleet/card-settings/`` (GET ``page.settings``; PUT ``settings.card_manage``). */
+        put: operations["fleet_card_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/card-settings/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /fleet/card-settings/preview/``: a sample two-page card (base64), unsaved settings. */
+        post: operations["fleet_card_settings_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/chassis/": {
         parameters: {
             query?: never;
@@ -1876,6 +1912,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/registrations/{id}/card-fee-invoice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_card_fee_invoice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/card-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The latest card that was printed (nothing is made here). */
+        get: operations["fleet_registrations_card_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/card-status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_registrations_card_status_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/{id}/plate-pdf/": {
         parameters: {
             query?: never;
@@ -1887,6 +1972,23 @@ export interface paths {
         get: operations["fleet_registrations_plate_pdf_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/print-card/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Print the card (two pages): only after the checks; uses one paid fee invoice. */
+        post: operations["fleet_registrations_print_card_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5828,6 +5930,19 @@ export interface components {
             status: string;
             status_reason: string;
         };
+        CardSettings: {
+            background?: string;
+            size?: components["schemas"]["CardSettingsSizeEnum"];
+            show_dates?: components["schemas"]["ShowDatesEnum"][];
+            crop_marks?: boolean;
+            rules?: string;
+        };
+        /**
+         * @description * `A6` - A6
+         *     * `CR80` - CR80
+         * @enum {string}
+         */
+        CardSettingsSizeEnum: "A6" | "CR80";
         /**
          * @description * `NOT_ISSUED` - Not issued
          *     * `ACTIVE` - Active
@@ -8036,7 +8151,7 @@ export interface components {
         };
         PlateSettings: {
             background?: string;
-            size?: components["schemas"]["SizeEnum"];
+            size?: components["schemas"]["PlateSettingsSizeEnum"];
             /** Format: double */
             custom_width_mm?: number;
             /** Format: double */
@@ -8044,6 +8159,13 @@ export interface components {
             vehicle_label?: string;
             show_dates?: components["schemas"]["ShowDatesEnum"][];
         };
+        /**
+         * @description * `A5` - A5
+         *     * `A4` - A4
+         *     * `CUSTOM` - CUSTOM
+         * @enum {string}
+         */
+        PlateSettingsSizeEnum: "A5" | "A4" | "CUSTOM";
         Policy: {
             /** Format: uuid */
             readonly id: string;
@@ -8735,13 +8857,6 @@ export interface components {
             /** @default  */
             mobile: string;
         };
-        /**
-         * @description * `A5` - A5
-         *     * `A4` - A4
-         *     * `CUSTOM` - CUSTOM
-         * @enum {string}
-         */
-        SizeEnum: "A5" | "A4" | "CUSTOM";
         /**
          * @description * `GREEN` - On time
          *     * `AMBER` - Due soon
@@ -11889,6 +12004,81 @@ export interface operations {
             };
         };
     };
+    fleet_card_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_card_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CardSettings"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardSettings"];
+                "multipart/form-data": components["schemas"]["CardSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_card_settings_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CardSettings"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardSettings"];
+                "multipart/form-data": components["schemas"]["CardSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     fleet_chassis_list: {
         parameters: {
             query?: {
@@ -12663,6 +12853,78 @@ export interface operations {
             };
         };
     };
+    fleet_registrations_card_fee_invoice_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_card_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_card_status_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     fleet_registrations_plate_pdf_retrieve: {
         parameters: {
             query?: never;
@@ -12676,6 +12938,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_print_card_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

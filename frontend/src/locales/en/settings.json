@@ -382,5 +382,34 @@
     "save": "Save",
     "saved": "Saved",
     "preview": "Plate preview"
+  },
+  "card": {
+    "title": "Registration card",
+    "subtitle": "Colour, size, dates and the rules printed on the back, with a preview",
+    "hub": {
+      "title": "Registration card",
+      "summary": "Colour, A6 / card-printer size, dates and the rules text"
+    },
+    "background": "Background colour",
+    "size": "Card size",
+    "sizes": {
+      "A6": "A6 portrait (105 × 148 mm)",
+      "CR80": "Card printer CR80 (54 × 85.6 mm)"
+    },
+    "cropMarks": "Print crop marks",
+    "dates": "Dates to print",
+    "date": {
+      "registration": "Registration expiry (12 years)",
+      "renewal": "Current renewal expiry",
+      "fitness": "Fitness expiry"
+    },
+    "rules": "Rules on the back (Bangla)",
+    "rulesHint": "Allowed tags: ol, ul, li, p, b, strong, i, em, br (others are removed). At most {{max}} characters.",
+    "draft": "DRAFT: these rules were written from S.R.O. 384-Law/2026 and are not confirmed by DSCC. Edit them and save.",
+    "tooLong": "This text is too long for the card-printer size: it will be cut off. Shorten it.",
+    "refresh": "Refresh preview",
+    "save": "Save",
+    "saved": "Saved",
+    "preview": "Card preview"
   }
 }

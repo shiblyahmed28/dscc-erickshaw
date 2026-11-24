@@ -76,6 +76,12 @@ export default function SettingsHubPage() {
           summary={t('plate.hub.summary')}
         />
         <HubCard
+          to="/settings/card"
+          icon={Hash}
+          title={t('card.hub.title')}
+          summary={t('card.hub.summary')}
+        />
+        <HubCard
           to="/settings/rules"
           icon={Scale}
           title={t('hub.rules.title')}

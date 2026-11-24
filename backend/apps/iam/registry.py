@@ -204,6 +204,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Print plate",
         "Print or reprint the number plate",
     ),
+    _p(
+        "registration.print_card",
+        "registration",
+        ACTION,
+        "রেজিস্ট্রেশন কার্ড প্রিন্ট",
+        "Print registration card",
+        "Print or reprint the owner's registration card",
+    ),
+    _p(
+        "settings.card_manage",
+        "admin",
+        ACTION,
+        "কার্ডের সেটিংস",
+        "Manage the registration card",
+        "Change the card colour, size, dates and the rules text printed on its back",
+    ),
     # Person
     _p("page.owners", "person", PAGE, "মালিক প্রোফাইল", "Owner profiles", "List owners"),
     _p("page.drivers", "person", PAGE, "চালক প্রোফাইল", "Driver profiles", "List drivers"),
@@ -710,6 +726,7 @@ _ADMIN = (
         "finance.tax_manage",
         "settings.number_format_manage",
         "settings.plate_manage",
+        "settings.card_manage",
         "finance.mushak_view",
         "settings.geo_manage",
         "geo.area_manage",
@@ -954,6 +971,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "vehicle.manage",
             "registration.issue_documents",
             "registration.print_plate",
+            "registration.print_card",
             "registration.transfer",  # may start a transfer or cancellation (P3.5); the
             "registration.cancel",  # approval chain still decides
             "page.owners",

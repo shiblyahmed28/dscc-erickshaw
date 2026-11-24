@@ -422,6 +422,38 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই নিবন্ধনের কোনো সক্রিয় কিউআর নেই। কিউআর পুনরায় ইস্যু করুন।",
         "This registration has no live QR code. Re-issue the QR first.",
     ),
+    "CARD_NOT_ACTIVE": (
+        "নিবন্ধন সক্রিয় নয়, তাই কার্ড ছাপা যাবে না।",
+        "The registration is not active, so the card cannot be printed.",
+    ),
+    "CARD_UNPAID_INVOICES": (
+        "চলতি বছরের বিল পরিশোধ করা হয়নি ({invoices}), তাই কার্ড ছাপা যাবে না।",
+        "Invoices of the current cycle are unpaid ({invoices}); the card cannot be printed yet.",
+    ),
+    "CARD_FEE_REQUIRED": (
+        "কার্ড ছাপার ফি পরিশোধ করা হয়নি। ফির বিল তৈরি করে পরিশোধ করুন।",
+        "The card print fee is not paid. Create the print fee invoice and pay it.",
+    ),
+    "CARD_FEE_INVOICE_OPEN": (
+        "কার্ড ছাপার ফির একটি বিল ইতিমধ্যে অপরিশোধিত আছে ({invoice})।",
+        "A card print fee invoice is already waiting for payment ({invoice}).",
+    ),
+    "CARD_NO_SIGNATORY": (
+        "কার্ডের স্বাক্ষরকারী নির্ধারণ করা নেই। সেটিংসে স্বাক্ষরকারী ঠিক করুন।",
+        "No card signatory is set. Choose one in Settings.",
+    ),
+    "CARD_SETTING_INVALID": (
+        "কার্ডের সেটিংয়ের মান সঠিক নয়: {field}।",
+        "The card setting is not valid: {field}.",
+    ),
+    "CARD_NO_PHOTO": (
+        "আবেদনে মালিকের ছবি নেই, তাই কার্ড ছাপা যাবে না। আগে ছবি যুক্ত করুন।",
+        "The application has no owner photo, so the card cannot be printed. Add the photo first.",
+    ),
+    "CARD_NO_OWNER": (
+        "এই যানের বর্তমান মালিক পাওয়া যায়নি, তাই কার্ড ছাপা যাবে না।",
+        "The vehicle has no current owner, so the card cannot be printed.",
+    ),
     "REG_SERIAL_EXHAUSTED": (
         "নিবন্ধনের ক্রমিক নম্বর সীমায় পৌঁছেছে ({limit})। সেটিংসে ক্রমিকের অঙ্ক বাড়ান।",
         "The registration serial reached its limit ({limit}). Widen the serial digits in Settings.",

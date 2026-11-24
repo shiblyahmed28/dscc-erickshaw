@@ -64,3 +64,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 ## Where to read more
 
 `README.md` (run it), `MANUALS.md` (how each feature works), `DEPLOY.md` (put it on a server), `docs/REVISION_R.md` (the change request), `docs/DECISIONS.md` (ADR-R001…R012), `TODO.md` / `STATUS.md` (progress).
+
+
+## DRAFT items waiting for DSCC (R5.3)
+
+- **Registration card rules (`CARD_RULES_BN`)**: the Bangla text on the back of the card is a first draft written from S.R.O. 384-Law/2026 (rule numbers cited in brackets). It is **not confirmed by DSCC**. Edit it in Settings → Registration card; the page shows a "draft" notice until DSCC saves its own text. The old pedal-rickshaw card's time limits (30 days for a sale, 7 days for an address change) are not in the e-rickshaw Gazette and were left out.

@@ -64,7 +64,7 @@ export function useRetryIssuance(applicationId: string) {
   })
 }
 
-export const registrationFile = (id: string, kind: 'plate' | 'blue-book') =>
+export const registrationFile = (id: string, kind: 'plate' | 'card' | 'blue-book') =>
   `${ROOT}/${id}/${kind}-pdf/`
 
 export interface PlatePrintStatus {
@@ -79,26 +79,32 @@ export interface PlatePrintStatus {
   last_print: { id: string; cycle_no: number; printed_at: string; invoice_no: string } | null
 }
 
-export function usePlatePrintStatus(id: string, enabled: boolean) {
+export type PrintKind = 'plate' | 'card'
+const PATHS = {
+  plate: { status: 'print-status', invoice: 'print-fee-invoice', print: 'print-plate' },
+  card: { status: 'card-status', invoice: 'card-fee-invoice', print: 'print-card' },
+} as const
+
+export function usePrintStatus(id: string, kind: PrintKind) {
   return useQuery({
-    queryKey: ['registrations', id, 'print-status'],
-    queryFn: () => apiFetch<PlatePrintStatus>(`${ROOT}/${id}/print-status/`),
-    enabled,
+    queryKey: ['registrations', id, kind, 'print-status'],
+    queryFn: () => apiFetch<PlatePrintStatus>(`${ROOT}/${id}/${PATHS[kind].status}/`),
   })
 }
 
-export function usePlatePrintActions(id: string) {
+export function usePrintActions(id: string, kind: PrintKind) {
   const qc = useQueryClient()
   const done = () => qc.invalidateQueries({ queryKey: ['registrations'] })
   const invoice = useMutation({
     mutationFn: () =>
-      apiFetch<{ id: string; invoice_no: string }>(`${ROOT}/${id}/print-fee-invoice/`, {
+      apiFetch<{ id: string; invoice_no: string }>(`${ROOT}/${id}/${PATHS[kind].invoice}/`, {
         method: 'POST',
       }),
     onSuccess: done,
   })
   const print = useMutation({
-    mutationFn: () => apiFetch<{ url: string }>(`${ROOT}/${id}/print-plate/`, { method: 'POST' }),
+    mutationFn: () =>
+      apiFetch<{ url: string }>(`${ROOT}/${id}/${PATHS[kind].print}/`, { method: 'POST' }),
     onSuccess: done,
   })
   return { invoice, print }

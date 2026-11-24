@@ -22,12 +22,13 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
 from apps.iam.models import User
 
-from . import issuance, plate_print
+from . import card_print, issuance, plate_print
 from . import registration_serializers as ser
 from . import requests as requests_module
 
 READ = "page.vehicles"
 PRINT = "registration.print_plate"
+PRINT_CARD = "registration.print_card"
 ISSUE = "registration.issue_documents"
 
 
@@ -46,6 +47,10 @@ class RegistrationViewSet(
         "print_status": PRINT,
         "print_fee_invoice": PRINT,
         "print_plate": PRINT,
+        "card_pdf": PRINT_CARD,
+        "card_status": PRINT_CARD,
+        "card_fee_invoice": PRINT_CARD,
+        "print_card": PRINT_CARD,
         "blue_book_pdf": ISSUE,
         "regenerate": ISSUE,
         "reissue_qr": ISSUE,
@@ -126,6 +131,37 @@ class RegistrationViewSet(
         reg = self.get_object()
         row = plate_print.print_plate(actor=_user(request), registration=reg, request=request)
         response = self._link(request, reg, row.file, "plate")
+        response.status_code = 201
+        return response
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="card-pdf", pagination_class=None)
+    def card_pdf(self, request: Request, pk: str) -> Response:
+        """The latest card that was printed (nothing is made here)."""
+        reg = self.get_object()
+        last = reg.document_prints.filter(doc_type="CARD").select_related("file").first()
+        return self._link(request, reg, last.file if last else None, "card")
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="card-status", pagination_class=None)
+    def card_status(self, request: Request, pk: str) -> Response:
+        return Response(card_print.status(self.get_object()))
+
+    @extend_schema(request=None, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="card-fee-invoice")
+    def card_fee_invoice(self, request: Request, pk: str) -> Response:
+        invoice = card_print.create_fee_invoice(
+            actor=_user(request), registration=self.get_object(), request=request
+        )
+        return Response({"id": str(invoice.pk), "invoice_no": invoice.invoice_no}, status=201)
+
+    @extend_schema(request=None, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="print-card")
+    def print_card(self, request: Request, pk: str) -> Response:
+        """Print the card (two pages): only after the checks; uses one paid fee invoice."""
+        reg = self.get_object()
+        row = card_print.print_card(actor=_user(request), registration=reg, request=request)
+        response = self._link(request, reg, row.file, "card")
         response.status_code = 201
         return response
 

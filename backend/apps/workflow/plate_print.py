@@ -11,6 +11,7 @@ because it reads compliance cycles and finance invoices, which sit above ``fleet
 """
 
 import base64
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -35,6 +36,19 @@ from apps.fleet.models import DocumentPrint, Registration
 from apps.iam import signatory
 
 MAX_SIGNATURE_BYTES = 2_000_000
+
+
+@dataclass(frozen=True)
+class PrintKind:
+    """What is printed: the document type, the fee that pays for it and the error-code prefix."""
+
+    doc_type: str
+    fee: str
+    prefix: str
+
+
+PLATE = PrintKind(DocumentPrintType.PLATE, str(FeeCode.PLATE_PRINT), "PLATE")
+CARD = PrintKind(DocumentPrintType.CARD, str(FeeCode.CARD_PRINT), "CARD")
 
 
 def current_cycle(registration: Registration, today: date) -> AnnualCycle | None:
@@ -65,37 +79,41 @@ def _cycle_invoices(registration: Registration, cycle: AnnualCycle | None) -> Qu
     return qs.filter(in_period | owned)
 
 
-def _plate_fee_invoices(registration: Registration) -> QuerySet[Invoice]:
-    """Invoices that carry a ``PLATE_PRINT`` line: the registration (application) invoice and each
-    renewal invoice include one (R4.1), and a reprint gets its own manual invoice."""
+def _fee_invoices(registration: Registration, kind: PrintKind) -> QuerySet[Invoice]:
+    """Invoices carrying the kind's print-fee line (``PLATE_PRINT`` / ``CARD_PRINT``): the
+    registration invoice and each renewal invoice include both (R4.1); a reprint gets its own."""
     scope = Q(registration=registration)
     if registration.application_id:
         scope |= Q(application_id=registration.application_id)
     return (
-        Invoice.objects.filter(scope, lines__code=FeeCode.PLATE_PRINT)
+        Invoice.objects.filter(scope, lines__code=kind.fee)
         .exclude(status__in=[InvoiceStatus.CANCELLED, InvoiceStatus.REFUNDED])
         .distinct()
     )
 
 
-def _fee_required(today: date) -> bool:
-    return invoices.billable(FeeCode.PLATE_PRINT, on=today)
+def _fee_required(today: date, kind: PrintKind) -> bool:
+    return invoices.billable(kind.fee, on=today)
 
 
-def _unused_paid_fee(registration: Registration) -> Invoice | None:
+def _unused_paid_fee(registration: Registration, kind: PrintKind) -> Invoice | None:
+    used = DocumentPrint.objects.filter(doc_type=kind.doc_type, invoice__isnull=False)
     return (
-        _plate_fee_invoices(registration)
-        .filter(status=InvoiceStatus.PAID, document_prints__isnull=True)
+        _fee_invoices(registration, kind)
+        .filter(status=InvoiceStatus.PAID)
+        .exclude(pk__in=used.values("invoice_id"))
         .order_by("paid_at")
         .first()
     )
 
 
-def _open_fee_invoice(registration: Registration) -> Invoice | None:
-    return _plate_fee_invoices(registration).filter(status__in=OPEN_INVOICE_STATUSES).first()
+def _open_fee_invoice(registration: Registration, kind: PrintKind) -> Invoice | None:
+    return _fee_invoices(registration, kind).filter(status__in=OPEN_INVOICE_STATUSES).first()
 
 
-def status(registration: Registration, today: date | None = None) -> dict[str, Any]:
+def status(
+    registration: Registration, today: date | None = None, kind: PrintKind = PLATE
+) -> dict[str, Any]:
     """Can this registration's plate be printed now, and if not, what is missing?
 
     ``reasons`` are catalogue error codes (``PLATE_NOT_ACTIVE``, ``PLATE_UNPAID_INVOICES``,
@@ -106,15 +124,15 @@ def status(registration: Registration, today: date | None = None) -> dict[str, A
     reasons: list[str] = []
     unpaid: list[Invoice] = []
     if registration.status != RegistrationStatus.ACTIVE:
-        reasons.append("PLATE_NOT_ACTIVE")
+        reasons.append(f"{kind.prefix}_NOT_ACTIVE")
     unpaid = list(_cycle_invoices(registration, cycle).filter(status__in=OPEN_INVOICE_STATUSES))
     if unpaid:
-        reasons.append("PLATE_UNPAID_INVOICES")
-    fee_required = _fee_required(day)
-    open_fee = _open_fee_invoice(registration)
-    paid_fee = _unused_paid_fee(registration)
+        reasons.append(f"{kind.prefix}_UNPAID_INVOICES")
+    fee_required = _fee_required(day, kind)
+    open_fee = _open_fee_invoice(registration, kind)
+    paid_fee = _unused_paid_fee(registration, kind)
     if fee_required and paid_fee is None:
-        reasons.append("PLATE_FEE_REQUIRED")
+        reasons.append(f"{kind.prefix}_FEE_REQUIRED")
     return {
         "can_print": not reasons,
         "reasons": reasons,
@@ -131,7 +149,9 @@ def status(registration: Registration, today: date | None = None) -> dict[str, A
             and open_fee is None
             and registration.status == RegistrationStatus.ACTIVE
         ),
-        "last_print": _describe(registration.document_prints.filter(doc_type="PLATE").first()),
+        "last_print": _describe(
+            registration.document_prints.filter(doc_type=kind.doc_type).first()
+        ),
     }
 
 
@@ -146,25 +166,77 @@ def _describe(row: DocumentPrint | None) -> dict[str, Any] | None:
     }
 
 
-def create_fee_invoice(*, actor: Any, registration: Registration, request: Any = None) -> Invoice:
-    """The invoice for the next plate print (fee from the fee table, VAT on top)."""
+def create_fee_invoice(
+    *, actor: Any, registration: Registration, request: Any = None, kind: PrintKind = PLATE
+) -> Invoice:
+    """The invoice for the next print of ``kind`` (fee from the fee table, VAT on top)."""
     with transaction.atomic():
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
         if reg.status != RegistrationStatus.ACTIVE:
-            raise BusinessRuleError.from_code("PLATE_NOT_ACTIVE")
-        open_fee = _open_fee_invoice(reg)
+            raise BusinessRuleError.from_code(f"{kind.prefix}_NOT_ACTIVE")
+        open_fee = _open_fee_invoice(reg, kind)
         if open_fee is not None:
-            raise BusinessRuleError.from_code("PLATE_FEE_INVOICE_OPEN", invoice=open_fee.invoice_no)
+            raise BusinessRuleError.from_code(
+                f"{kind.prefix}_FEE_INVOICE_OPEN", invoice=open_fee.invoice_no
+            )
         owner = fleet_selectors.current_owner(reg.vehicle)
         return invoices.create_invoice(
             actor=actor,
             kind=InvoiceKind.MANUAL,
-            lines=[(str(FeeCode.PLATE_PRINT), 1)],
+            lines=[(kind.fee, 1)],
             payer_person=owner.person if owner else reg.owner_person,
             registration=reg,
-            note=f"Plate print {reg.registration_no}",
+            note=f"{kind.doc_type.title()} print {reg.registration_no}",
             request=request,
         )
+
+
+def check_gate(registration: Registration, kind: PrintKind, today: date) -> dict[str, Any]:
+    """The status of a locked registration, or the first missing condition as an error."""
+    state = status(registration, today, kind)
+    if not state["can_print"]:
+        raise BusinessRuleError.from_code(
+            state["reasons"][0], invoices=", ".join(state["unpaid_invoices"]) or "-"
+        )
+    return state
+
+
+def record_print(
+    *,
+    actor: Any,
+    registration: Registration,
+    kind: PrintKind,
+    state: dict[str, Any],
+    file: File,
+    snapshot: dict[str, Any],
+    request: Any = None,
+) -> DocumentPrint:
+    """Store the print, use one paid fee invoice (when a fee applies) and audit it."""
+    fee = _unused_paid_fee(registration, kind) if state["fee_required"] else None
+    row = DocumentPrint(
+        registration=registration,
+        doc_type=kind.doc_type,
+        cycle_no=state["cycle_no"],
+        invoice=fee,
+        file=file,
+        settings_snapshot=snapshot,
+    )
+    row.stamp(actor)
+    row.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.EXPORT,
+        entity="fleet.document_print",
+        entity_id=row.pk,
+        after={
+            "document": kind.doc_type.lower(),
+            "registration_no": registration.registration_no,
+            "cycle_no": row.cycle_no,
+            "invoice_no": fee.invoice_no if fee else "",
+        },
+        request=request,
+    )
+    return row
 
 
 def _signature_uri(info: dict[str, Any] | None) -> str:
@@ -256,52 +328,31 @@ def print_plate(*, actor: Any, registration: Registration, request: Any = None) 
     with transaction.atomic():
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
         today = timezone.localdate()
-        state = status(reg, today)
-        if not state["can_print"]:
-            code = state["reasons"][0]
-            raise BusinessRuleError.from_code(
-                code, invoices=", ".join(state["unpaid_invoices"]) or "-"
-            )
+        state = check_gate(reg, PLATE, today)
         if documents.live_token(reg) is None:
             raise BusinessRuleError.from_code("PLATE_NO_QR")
         layout = plate_settings.get_layout()
         context = render_context(reg, layout, today=today)
         if context["signatory"] is None:
             raise BusinessRuleError.from_code("PLATE_NO_SIGNATORY")
-        fee = _unused_paid_fee(reg) if state["fee_required"] else None
         file = documents.render_plate(
             context, actor=actor, name=f"plate-{reg.registration_no}-c{state['cycle_no']}.pdf"
         )
-        row = DocumentPrint(
+        return record_print(
+            actor=actor,
             registration=reg,
-            doc_type=DocumentPrintType.PLATE,
-            cycle_no=state["cycle_no"],
-            invoice=fee,
+            kind=PLATE,
+            state=state,
             file=file,
-            settings_snapshot={
+            snapshot={
                 "background": layout.background,
                 "size": layout.size,
                 "size_mm": list(layout.size_mm),
                 "vehicle_label": layout.vehicle_label,
                 "dates": [d["key"] for d in context["dates"]],
             },
-        )
-        row.stamp(actor)
-        row.save()
-        audit.record(
-            actor=actor,
-            action=AuditAction.EXPORT,
-            entity="fleet.document_print",
-            entity_id=row.pk,
-            after={
-                "document": "plate",
-                "registration_no": reg.registration_no,
-                "cycle_no": row.cycle_no,
-                "invoice_no": fee.invoice_no if fee else "",
-            },
             request=request,
         )
-    return row
 
 
 def preview_pdf(*, layout: plate_settings.PlateLayout) -> bytes:

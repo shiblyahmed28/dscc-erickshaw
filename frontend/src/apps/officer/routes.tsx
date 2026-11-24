@@ -27,6 +27,7 @@ const RulesPage = lazy(() => import('@/features/settings/pages/RulesPage'))
 const FeesPage = lazy(() => import('@/features/settings/pages/FeesPage'))
 const TaxPage = lazy(() => import('@/features/settings/pages/TaxPage'))
 const NumberFormatPage = lazy(() => import('@/features/settings/pages/NumberFormatPage'))
+const CardSettingsPage = lazy(() => import('@/features/settings/pages/CardSettingsPage'))
 const PlateSettingsPage = lazy(() => import('@/features/settings/pages/PlateSettingsPage'))
 const CalendarPage = lazy(() => import('@/features/settings/pages/CalendarPage'))
 const GeographyPage = lazy(() => import('@/features/geo/pages/GeographyPage'))
@@ -163,6 +164,7 @@ export const routes: RouteObject[] = [
         'settings:numberFormat.title',
       ),
       guarded('settings/plate', 'page.settings', <PlateSettingsPage />, 'settings:plate.title'),
+      guarded('settings/card', 'page.settings', <CardSettingsPage />, 'settings:card.title'),
       guarded('settings/calendar', 'page.settings', <CalendarPage />, 'settings:calendar.title'),
       guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),

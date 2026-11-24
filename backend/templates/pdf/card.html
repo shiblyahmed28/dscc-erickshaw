@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
+@font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
+@page { size: {{ width_mm }}mm {{ height_mm }}mm; margin: 0{% if crop_marks %}; marks: crop; bleed: 3mm{% endif %} }
+* { box-sizing: border-box }
+html, body { margin: 0; padding: 0 }
+body { font-family: "Noto Sans Bengali", sans-serif; color: #111 }
+.page { position: relative; width: {{ width_mm }}mm; height: {{ height_mm }}mm; background: {{ background }}; overflow: hidden; page-break-after: always }
+.page:last-child { page-break-after: auto }
+.abs { position: absolute }
+.logo { left: {{ d.pad }}mm; top: {{ d.pad }}mm; width: {{ d.logo }}mm; height: {{ d.logo }}mm }
+.org { left: {{ d.text_left }}mm; right: {{ d.photo_w_pad }}mm; top: {{ d.pad }}mm; font-size: {{ d.f_org }}pt; font-weight: 700; line-height: 1.2 }
+.org small { display: block; font-weight: 400; font-size: {{ d.f_small }}pt }
+.rule { left: {{ d.pad }}mm; right: {{ d.photo_w_pad }}mm; top: {{ d.rule_top }}mm; border-top: 0.3mm solid #111 }
+.title { left: {{ d.pad }}mm; top: {{ d.title_top }}mm; font-size: {{ d.f_title }}pt; font-weight: 700 }
+.photo { right: {{ d.pad }}mm; top: {{ d.pad }}mm; width: {{ d.photo_w }}mm; height: {{ d.photo_h }}mm; border: 0.25mm solid #444; background: #fff }
+.photo img { width: 100%; height: 100%; object-fit: cover }
+.rows { left: {{ d.pad }}mm; right: {{ d.pad }}mm; top: {{ d.rows_top }}mm; font-size: {{ d.f_row }}pt; line-height: 1.25 }
+.row { display: flex; margin-bottom: {{ d.row_gap }}mm }
+.row .k { width: {{ d.k_w }}mm; flex: none }
+.row .v { flex: 1; font-weight: 700; min-width: 0; overflow: hidden }
+.qr { left: {{ d.pad }}mm; bottom: {{ d.pad }}mm; width: {{ d.qr }}mm; height: {{ d.qr }}mm; background: #fff }
+.qr img { width: 100%; height: 100% }
+.holo { left: 50%; margin-left: -{{ d.holo_half }}mm; bottom: {{ d.pad }}mm; width: {{ d.holo }}mm; height: {{ d.holo }}mm; border: 0.3mm dashed #444; border-radius: 50% }
+.sign { right: {{ d.pad }}mm; bottom: {{ d.pad }}mm; width: {{ d.sign_w }}mm; text-align: center; font-size: {{ d.f_sign }}pt; line-height: 1.2 }
+.sign img { height: {{ d.sign_h }}mm; max-width: 100% }
+.sign .line { border-top: 0.25mm solid #111; margin-top: 0.5mm; padding-top: 0.5mm }
+.dates { font-size: {{ d.f_row }}pt }
+.back-title { left: {{ d.pad }}mm; right: {{ d.pad }}mm; top: {{ d.pad }}mm; text-align: center; font-size: {{ d.f_title }}pt; font-weight: 700; text-decoration: underline }
+.rules { left: {{ d.pad }}mm; right: {{ d.pad }}mm; top: {{ d.rules_top }}mm; bottom: {{ d.pad }}mm; font-size: {{ rules_pt }}pt; line-height: 1.3; overflow: hidden }
+.rules ol, .rules ul { margin: 0; padding-left: {{ d.list_indent }}mm }
+.rules li { margin-bottom: {{ d.li_gap }}mm }
+.rules p { margin: 0 0 {{ d.li_gap }}mm }
+</style></head>
+<body>
+<div class="page">
+  <img class="abs logo" src="{{ logo }}" alt="">
+  <div class="abs org">ঢাকা দক্ষিণ সিটি কর্পোরেশন<small>নগর ভবন, ঢাকা-১০০০<br>{{ website }}</small></div>
+  <div class="abs rule"></div>
+  <div class="abs title">রেজিস্ট্রেশন কার্ড</div>
+  <div class="abs photo"><img src="{{ photo }}" alt=""></div>
+  <div class="abs rows">
+    {% for k, v in rows %}<div class="row"><div class="k">{{ k }}</div><div class="v">{{ v }}</div></div>{% endfor %}
+    {% for dt in dates %}<div class="row dates"><div class="k">{{ dt.label }}</div><div class="v">মেয়াদ : {{ dt.gregorian }}<br>{{ dt.bangla }}</div></div>{% endfor %}
+  </div>
+  <div class="abs qr">{% if qr %}<img src="{{ qr }}" alt="QR">{% endif %}</div>
+  <div class="abs holo"></div>
+  <div class="abs sign">{% if signature %}<img src="{{ signature }}" alt="">{% endif %}
+    <div class="line">{% if signatory %}{{ signatory.name_bn }}<br>{{ signatory.title_bn }}{% endif %}</div></div>
+</div>
+<div class="page">
+  <div class="abs back-title">ই-রিকশা শর্তাবলি</div>
+  <div class="abs rules">{{ rules|safe }}</div>
+</div>
+</body>
+</html>

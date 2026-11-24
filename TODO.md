@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R5.3 — Registration card PDF (next; order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** P4.2 — Payment channels (next; R5.3 done, phase R5 complete: run `/phase-done R5`; order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -304,9 +304,13 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Bugs:** found and fixed: capacity check in `create_vehicle`; admin blocked from tasks. None open.
 - **Manual tests (pending, human):** print the plate on A5 paper and scan the QR; change colour/dates in Settings → Licence plate and reprint; as admin approve a task that is not yours; save Review and Submit with a 5-seat chassis.
 
-### [ ] R5.3 Registration card PDF
-- [ ] Card templates (A6, CR80), settings, editable Bangla rules text, gating/fee/print record, new card per renewal
+### [x] R5.3 Registration card PDF
+- [x] Card templates (A6, CR80), settings, editable Bangla rules text, gating/fee/print record, new card per renewal
 - Prompt: `docs/prompts/R5.3-registration-card-pdf.md` · depends on R5.2
+
+- **Gaps:** rules text is a DRAFT from the Gazette, DSCC to confirm (ABOUT.md); CR80 rules print at about 4 pt and the fit is estimated; no image-diff snapshot; e2e not run; `make ci` stops at `pre-commit` (not installed on this host).
+- **Bugs:** none open.
+- **Manual tests (pending, human):** print A6 double-sided and check alignment; CR80 proof; correct the rules in Settings → Registration card; print a plate and a card with the sample signature.
 
 ### [ ] R6.1 Owner information change
 - [ ] Application type `OWNER_INFO_CHANGE`, citizen + officer forms, fee gate, single-step policy, before/after update screen, notifications, card reprint link

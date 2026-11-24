@@ -154,6 +154,10 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/registrations/{id}/print-fee-invoice/` | POST | `registration.print_plate`: invoice for the next print (`PLATE_PRINT` fee + VAT); 422 `PLATE_FEE_INVOICE_OPEN` | R5.2 |
 | `/fleet/registrations/{id}/print-plate/` | POST | `registration.print_plate`: makes the plate after the checks, uses one paid invoice, writes `fleet_document_print`, returns the link (201); 422 with the reason code otherwise | R5.2 |
 | `/fleet/plate-settings/` (+ `preview/`) | GET PUT POST | plate colour, size, label, dates (GET `page.settings`; PUT `settings.plate_manage`, audited; `preview/` returns a sample PDF as base64, saves nothing); 422 `PLATE_SETTING_INVALID` | R5.2 |
+| `/fleet/registrations/{id}/card-pdf/` | GET | `registration.print_card`: link to the latest printed card (404 before the first), audited `EXPORT` | R5.3 |
+| `/fleet/registrations/{id}/card-status/` `card-fee-invoice/` `print-card/` | GET POST POST | same gate as the plate with `CARD_PRINT`; reasons `CARD_NOT_ACTIVE`, `CARD_UNPAID_INVOICES`, `CARD_FEE_REQUIRED`; print also fails with `CARD_NO_PHOTO`, `CARD_NO_OWNER`, `CARD_NO_SIGNATORY` (422) | R5.3 |
+| `/fleet/card-settings/` (+ `preview/`) | GET PUT POST | card colour, size (A6 / CR80), dates, crop marks and the rules text `CARD_RULES_BN` (sanitised; `rules_is_draft`, `rules_fit`); GET `page.settings`, PUT `settings.card_manage`, audited; `preview/` returns a sample two-page PDF as base64 | R5.3 |
+| `/citizen/vehicles/{id}/card/` | GET | the owner's latest printed card (404 before one exists) | R5.3 |
 | `/fleet/registrations/{id}/blue-book-pdf/` | GET | `registration.issue_documents`: 5-minute link, audited | P3.4 |
 | `/fleet/registrations/{id}/regenerate/` | POST | `registration.issue_documents`: re-make plate, sheet, Blue Book and the certificate PDF from stored data | P3.4 |
 | `/fleet/registrations/{id}/reissue-qr/` | POST | `{reason}`: revokes the live token, issues a new one, regenerates documents | P3.4 |

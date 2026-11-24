@@ -54,7 +54,8 @@
     "plate": "Plate",
     "qrHelp": "Show this QR to an officer to verify the registration.",
     "blueBook": "Download the Blue Book",
-    "plateFile": "Download the plate"
+    "plateFile": "Download the plate",
+    "cardFile": "Download the card"
   },
   "request": {
     "done": "Request {{no}} submitted",
@@ -97,6 +98,20 @@
       "PLATE_NOT_ACTIVE": "The registration is not active.",
       "PLATE_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
       "PLATE_FEE_REQUIRED": "The plate print fee is not paid yet."
+    },
+    "download": "Plate PDF"
+  },
+  "card": {
+    "title": "Registration card",
+    "ready": "All checks passed: the card can be printed.",
+    "print": "Print card",
+    "createInvoice": "Create print fee invoice",
+    "invoiceMade": "Invoice {{no}} created: pay it, then print.",
+    "download": "Card PDF",
+    "reason": {
+      "CARD_NOT_ACTIVE": "The registration is not active.",
+      "CARD_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
+      "CARD_FEE_REQUIRED": "The card print fee is not paid yet."
     }
   }
 }

@@ -104,6 +104,19 @@ export default function VehiclesPage() {
                         {tr('citizen.plateFile')}
                       </Button>
                     ) : null}
+                    {v.registration.has_card ? (
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() =>
+                          void openPdf(`/citizen/vehicles/${v.id}/card/`).catch((e: unknown) =>
+                            toast.error(apiError(e)),
+                          )
+                        }
+                      >
+                        {tr('citizen.cardFile')}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               ) : (

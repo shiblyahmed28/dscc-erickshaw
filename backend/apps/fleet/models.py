@@ -343,9 +343,9 @@ class BlueBook(BaseModel):
 
 
 class DocumentPrint(BaseModel):
-    """One printed plate (R5.2; R5.3 adds the card). Append-only: it records which paid
-    ``PLATE_PRINT`` invoice the print used (an invoice is used once), for which renewal cycle,
-    and the PDF that was made, so a reprint always needs a new payment."""
+    """One printed plate or card (R5.2, R5.3). Append-only: it records which paid invoice the print
+    used (an invoice pays once per document type, so a renewal invoice can pay for a plate and a
+    card), for which renewal cycle, and the PDF that was made, so a reprint needs a new payment."""
 
     registration = models.ForeignKey(
         Registration, on_delete=models.PROTECT, related_name="document_prints"
@@ -368,7 +368,7 @@ class DocumentPrint(BaseModel):
         ordering = ["-printed_at", "-created_at"]
         constraints = [
             models.UniqueConstraint(
-                fields=["invoice"],
+                fields=["invoice", "doc_type"],
                 condition=Q(invoice__isnull=False),
                 name="fleet_document_print_invoice_once",
             )

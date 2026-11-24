@@ -307,3 +307,52 @@ export function usePlatePreview() {
       }),
   })
 }
+
+// ------------------------------------------------------------------ registration card (R5.3)
+
+export interface CardSettings {
+  background: string
+  size: 'A6' | 'CR80'
+  show_dates: string[]
+  crop_marks: boolean
+  size_mm: [number, number]
+  date_keys: string[]
+  sizes: string[]
+  rules: string
+  rules_is_draft: boolean
+  rules_max_chars: number
+  rules_font_pt: number
+  rules_fit: boolean
+}
+
+export type CardSettingsInput = Partial<
+  Pick<CardSettings, 'background' | 'size' | 'show_dates' | 'crop_marks' | 'rules'>
+>
+
+export function useCardSettings() {
+  return useQuery({
+    queryKey: ['settings', 'card'],
+    queryFn: () => apiFetch<CardSettings>('/fleet/card-settings/'),
+    staleTime: stale,
+  })
+}
+
+export function useSaveCardSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: CardSettingsInput) =>
+      apiFetch<CardSettings>('/fleet/card-settings/', { method: 'PUT', body: b }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['settings', 'card'] }),
+  })
+}
+
+/** A sample two-page card (base64) with these unsaved settings. */
+export function useCardPreview() {
+  return useMutation({
+    mutationFn: (b: CardSettingsInput) =>
+      apiFetch<{ pdf_base64: string }>('/fleet/card-settings/preview/', {
+        method: 'POST',
+        body: b,
+      }),
+  })
+}

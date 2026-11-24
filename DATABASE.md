@@ -320,7 +320,7 @@ Constraints:
 `registration_id`, `blue_book_no UNIQUE`, `garage_id NULL`, `snapshot jsonb` (vehicle, owner with masked NID/mobile, zone, garage, charging, drivers at issue), `issued_on`, `file_id`, `superseded_by_id NULL`. **As built (R5.2: no longer written; the plate is printed on request, see `fleet_document_print`):** also `plate_file_id`, `plate_sheet_file_id` (the old plate PDFs hang off the current Blue Book row).
 
 ### fleet_document_print (R5.2)
-`registration_id`, `doc_type` (`PLATE`; `CARD` from R5.3), `cycle_no`, `invoice_id NULL` (the paid invoice carrying a `PLATE_PRINT` line that this print used; partial unique, one print per invoice), `file_id`, `settings_snapshot jsonb` (colour, size, label, dates shown), `printed_at`, created/updated by. Append-only. Migration `fleet/0010_r52_document_print`.
+`registration_id`, `doc_type` (`PLATE` or `CARD`), `cycle_no`, `invoice_id NULL` (the paid invoice carrying the `PLATE_PRINT` / `CARD_PRINT` line that this print used; partial unique on `(invoice_id, doc_type)`, so one renewal invoice pays for one plate and one card), `file_id`, `settings_snapshot jsonb` (colour, size, label, dates shown), `printed_at`, created/updated by. Append-only. Migrations `fleet/0010_r52_document_print`, `fleet/0011_r53_print_once_per_type` (the reverse fails if an invoice already paid both a plate and a card).
 
 ### fleet_vehicle_garage
 `vehicle_id`, `garage_id`, `period daterange`, `is_primary bool`.
