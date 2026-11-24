@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase R2 + R3 + R4] — 2026-11-24 — closed
+
+**Delivered:** R2 staff profile and signatory, police role with login-only QR, document viewer; R3 manufacturer and chassis master with Excel import, chassis selection in applications, mock NID portal with Verify NID; R4 VAT and Tax engine, Mushak-6.3 and VAT reports. Also in this stretch: admin holds every permission, seeded administrators, capacity from chassis seats.
+**Exit check:** full backend run 1338 passed, 1 failed (Mushak role test, fixed afterwards), coverage 95.0 %; after the later seat-capacity change the fleet, finance and workflow suites were re-run (114 + 437 passed); frontend 505 passed; `make lint` and `make check-migrations` clean. e2e not run.
+**Gaps:** refund VAT in the summary until P4.3; reports and dues filters offer capacity 2/4 only; e2e not run in this phase.
+**Bugs:** none open. **Manual tests pending (human):** R3.1-R4.2 checks listed per sub-phase in TODO.md.
+
 ## [R4.2++] — 2026-11-24 — Capacity from the chassis
 
 A chassis is no longer refused for its seat count: capacity = seats - 1 (min 1), any number; fee bands <=2 / >2 passengers; migration `fleet/0009_vehicle_capacity_positive` (reversible while no vehicle has a capacity other than 2 or 4... forward only data-safe). Tests rewritten from "3 is refused" to "0 is refused", plus an any-seat-count test. **Gaps:** reports and dues filters still offer capacity 2/4 only; approved models still 2 or 4.
