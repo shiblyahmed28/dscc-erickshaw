@@ -317,7 +317,10 @@ Constraints:
 `registration_id`, `token varchar(32) UNIQUE` (random, URL-safe), `signature text` (Ed25519 over `token|registration_no|issued_at`), `issued_at`, `revoked_at NULL`, `revoke_reason`. One non-revoked token per registration (partial unique).
 
 ### fleet_blue_book
-`registration_id`, `blue_book_no UNIQUE`, `garage_id NULL`, `snapshot jsonb` (vehicle, owner with masked NID/mobile, zone, garage, charging, drivers at issue), `issued_on`, `file_id`, `superseded_by_id NULL`. **As built:** also `plate_file_id`, `plate_sheet_file_id` (the plate PDFs hang off the current Blue Book row).
+`registration_id`, `blue_book_no UNIQUE`, `garage_id NULL`, `snapshot jsonb` (vehicle, owner with masked NID/mobile, zone, garage, charging, drivers at issue), `issued_on`, `file_id`, `superseded_by_id NULL`. **As built (R5.2: no longer written; the plate is printed on request, see `fleet_document_print`):** also `plate_file_id`, `plate_sheet_file_id` (the old plate PDFs hang off the current Blue Book row).
+
+### fleet_document_print (R5.2)
+`registration_id`, `doc_type` (`PLATE`; `CARD` from R5.3), `cycle_no`, `invoice_id NULL` (the paid invoice carrying a `PLATE_PRINT` line that this print used; partial unique, one print per invoice), `file_id`, `settings_snapshot jsonb` (colour, size, label, dates shown), `printed_at`, created/updated by. Append-only. Migration `fleet/0010_r52_document_print`.
 
 ### fleet_vehicle_garage
 `vehicle_id`, `garage_id`, `period daterange`, `is_primary bool`.

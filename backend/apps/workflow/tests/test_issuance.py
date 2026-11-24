@@ -252,7 +252,7 @@ def test_documents_are_generated_after_issue_and_regenerated_on_demand(
         raise RuntimeError("pdf")
 
     with monkeypatch.context() as broken_pdfs:
-        broken_pdfs.setattr(documents, "render_plate", broken)
+        broken_pdfs.setattr(documents, "render_blue_book", broken)
         issuance.generate_documents(reg.pk)
     reg.refresh_from_db()
     assert Registration.objects.filter(pk=reg.pk).exists() and reg.status == "ACTIVE"
@@ -260,7 +260,7 @@ def test_documents_are_generated_after_issue_and_regenerated_on_demand(
     assert reg.blue_books.get().file_id is None
     issuance.regenerate_documents(registration=reg)
     book = reg.blue_books.get()
-    assert book.file_id and book.plate_file_id and book.plate_sheet_file_id
+    assert book.file_id and not book.plate_file_id  # the plate is printed on request (R5.2)
 
     def text(file):
         return " ".join(
@@ -272,11 +272,6 @@ def test_documents_are_generated_after_issue_and_regenerated_on_demand(
     assert "Garage and charging" in text(book.file) and book.snapshot["garage"][
         "garage_no"
     ] in text(book.file)
-    assert reg.plate_no_en in text(book.plate_sheet_file)
-    sheet = PdfReader(io.BytesIO(object_store[book.plate_sheet_file.object_key]))
-    assert len(sheet.pages) == 1  # two copies and the note fit one A4 page
-    plate = PdfReader(io.BytesIO(object_store[book.plate_file.object_key]))
-    assert len(plate.pages) == 1 and round(float(plate.pages[0].mediabox.width) / 2.8346) == 300
     cert.refresh_from_db()
     cert_text = text(cert.file)
     # back-filled on the fitness certificate (the cell may wrap at a dash, so ignore spaces)

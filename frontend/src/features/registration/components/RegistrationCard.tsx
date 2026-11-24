@@ -8,7 +8,13 @@ import { Button } from '@/shared/components/ui/button'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
 import { formatDate } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { registrationFile, useRegenerate, useReissueQr } from '../api/registrationApi'
+import {
+  registrationFile,
+  usePlatePrintActions,
+  usePlatePrintStatus,
+  useRegenerate,
+  useReissueQr,
+} from '../api/registrationApi'
 import type { Registration } from '../types'
 import { RequestDialog, type RequestKind } from './RequestDialog'
 import { RegistrationPlate } from './RegistrationPlate'
@@ -24,7 +30,7 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
   const [asking, setAsking] = useState(false)
   const [requesting, setRequesting] = useState<RequestKind | null>(null)
   const live = reg.status === 'ACTIVE' || reg.status === 'SUSPENDED'
-  const open = (kind: 'plate' | 'plate-sheet' | 'blue-book') =>
+  const open = (kind: 'plate' | 'blue-book') =>
     void openPdf(registrationFile(reg.id, kind)).catch((e: unknown) => toast.error(apiError(e)))
   const d = (v: string) => formatDate(v, lang)
 
@@ -64,14 +70,6 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
         </ul>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Can perm="registration.print_plate">
-          <Button variant="outline" className="min-h-11" onClick={() => open('plate')}>
-            {t('plateDownload')}
-          </Button>
-          <Button variant="outline" className="min-h-11" onClick={() => open('plate-sheet')}>
-            {t('sheetDownload')}
-          </Button>
-        </Can>
         <Can perm="registration.issue_documents">
           <Button variant="outline" className="min-h-11" onClick={() => open('blue-book')}>
             {t('blueBook')}
@@ -94,6 +92,9 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
           </Button>
         </Can>
       </div>
+      <Can perm="registration.print_plate">
+        <PlatePrint regId={reg.id} />
+      </Can>
       {live ? (
         <div className="flex flex-wrap gap-2">
           <Can perm="registration.transfer">
@@ -155,4 +156,70 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
       ) : null}
     </div>
   )
+}
+
+/** Print the plate: the checks, the print-fee invoice and the PDF (R5.2). */
+function PlatePrint({ regId }: { regId: string }) {
+  const { t } = useTranslation('registration')
+  const apiError = useApiError()
+  const status = usePlatePrintStatus(regId, true)
+  const { invoice, print } = usePlatePrintActions(regId)
+  const s = status.data
+  if (!s) return null
+  const run = (m: typeof print | typeof invoice) =>
+    m
+      .mutateAsync()
+      .then((r) => {
+        if ('url' in r) window.open(r.url, '_blank', 'noopener')
+        else toast.success(t('plate.invoiceMade', { no: r.invoice_no }))
+      })
+      .catch((e: unknown) => toast.error(apiError(e)))
+  return (
+    <section
+      className="grid gap-2 rounded-2xl border border-line bg-surface p-3"
+      aria-label={t('plate.title')}
+      data-testid="plate-print"
+    >
+      <h3 className="m-0 text-sm font-semibold">{t('plate.title')}</h3>
+      {s.reasons.length > 0 ? (
+        <ul className="m-0 grid gap-1 ps-5 text-sm text-warn">
+          {s.reasons.map((r) => (
+            <li key={r}>
+              {t(`plate.reason.${r}`, { invoices: s.unpaid_invoices.join(', ') || '-' })}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-sm text-muted">{t('plate.ready')}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {s.can_create_fee_invoice ? (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={invoice.isPending}
+            onClick={() => void run(invoice)}
+          >
+            {t('plate.createInvoice')}
+          </Button>
+        ) : null}
+        <Button
+          className="min-h-11"
+          disabled={!s.can_print || print.isPending}
+          onClick={() => void run(print)}
+        >
+          {t('plate.print')}
+        </Button>
+        {s.last_print ? (
+          <Button variant="outline" className="min-h-11" onClick={() => open(regId)}>
+            {t('plateDownload')}
+          </Button>
+        ) : null}
+      </div>
+    </section>
+  )
+
+  function open(id: string) {
+    void openPdf(registrationFile(id, 'plate')).catch((e: unknown) => toast.error(apiError(e)))
+  }
 }

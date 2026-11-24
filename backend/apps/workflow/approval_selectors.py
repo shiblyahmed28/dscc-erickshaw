@@ -46,7 +46,10 @@ def _zones_of(scope_type: str, ids: Any) -> list[Any] | None:
 
 
 def _role_q(user: Any) -> Q:
-    """Role tasks the user could take: their role, in the zones their assignment reaches."""
+    """Role tasks the user could take: their role, in the zones their assignment reaches. An
+    administrator can take any task (assigned to someone else or not)."""
+    if engine.is_admin(user):
+        return ~Q(excluded_user=user)
     q = Q(pk__in=[])
     for a in engine.role_assignments(user=user):
         zones = _zones_of(a.scope_type, a.scope_ids)

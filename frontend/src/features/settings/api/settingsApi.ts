@@ -264,3 +264,46 @@ export function useWorkingDaysMutation() {
       ),
   })
 }
+
+// ------------------------------------------------------------------ plate layout (R5.2)
+
+export interface PlateLayout {
+  background: string
+  size: 'A5' | 'A4' | 'CUSTOM'
+  custom_width_mm: number
+  custom_height_mm: number
+  vehicle_label: string
+  show_dates: string[]
+  size_mm: [number, number]
+  date_keys: string[]
+}
+
+export function usePlateLayout() {
+  return useQuery({
+    queryKey: ['settings', 'plate'],
+    queryFn: () => apiFetch<PlateLayout>('/fleet/plate-settings/'),
+    staleTime: stale,
+  })
+}
+
+export type PlateLayoutInput = Partial<Omit<PlateLayout, 'size_mm' | 'date_keys'>>
+
+export function useSavePlateLayout() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: PlateLayoutInput) =>
+      apiFetch<PlateLayout>('/fleet/plate-settings/', { method: 'PUT', body: b }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['settings', 'plate'] }),
+  })
+}
+
+/** A sample plate PDF (base64) with these unsaved settings. */
+export function usePlatePreview() {
+  return useMutation({
+    mutationFn: (b: PlateLayoutInput) =>
+      apiFetch<{ pdf_base64: string }>('/fleet/plate-settings/preview/', {
+        method: 'POST',
+        body: b,
+      }),
+  })
+}

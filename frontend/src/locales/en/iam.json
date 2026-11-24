@@ -306,6 +306,8 @@
     "officeBn": "Office line (Bangla)",
     "officeEn": "Office line (English)",
     "hub": "Signatories",
-    "hubSummary": "Who signs plates, cards and Mushak-6.3"
+    "hubSummary": "Who signs plates, cards and Mushak-6.3",
+    "noSignature": "no signature uploaded",
+    "needSignature": "No staff member has a signature uploaded yet, so nobody can be chosen. Open Settings → Users, pick a person, and upload their signature image on the Signature tab; then come back here."
   }
 }

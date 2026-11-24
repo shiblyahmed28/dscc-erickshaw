@@ -47,7 +47,7 @@ const reg = (over: Partial<Registration> = {}): Registration => ({
   eligible: true,
   status_word: 'VALID',
   reasons: [],
-  documents: { plate: true, plate_sheet: true, blue_book: true },
+  documents: { plate: true, blue_book: true },
   qr_svg: 'data:image/svg+xml;base64,AAAA',
   created_at: '2026-11-21T10:00:00+06:00',
   ...over,
@@ -79,13 +79,27 @@ describe('Registration card', () => {
     expect(screen.getByText('বৈধ ফিটনেস সনদ নেই।')).toBeInTheDocument()
   })
 
-  it('offers only the actions the user may take', () => {
+  it('offers only the actions the user may take', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      can_print: false,
+      reasons: ['PLATE_FEE_REQUIRED'],
+      cycle_no: 1,
+      unpaid_invoices: [],
+      fee_required: true,
+      fee_paid: false,
+      open_fee_invoice: null,
+      can_create_fee_invoice: true,
+      last_print: null,
+    })
     const { unmount } = renderWithProviders(<RegistrationCard reg={reg()} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     unmount()
     as(['page.vehicles', 'registration.print_plate'])
     const printer = renderWithProviders(<RegistrationCard reg={reg()} />)
-    expect(screen.getByRole('button', { name: 'প্লেটের পিডিএফ' })).toBeInTheDocument()
+    // the print panel: the fee is unpaid, so printing is off and the invoice can be created
+    expect(await screen.findByRole('button', { name: 'ছাপার ফির বিল তৈরি করুন' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'প্লেট ছাপুন' })).toBeDisabled()
+    expect(screen.getByText('প্লেট ছাপার ফি এখনও পরিশোধ হয়নি।')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'নথি আবার তৈরি করুন' })).not.toBeInTheDocument()
     printer.unmount()
     as(['page.vehicles', 'registration.print_plate', 'registration.issue_documents'])

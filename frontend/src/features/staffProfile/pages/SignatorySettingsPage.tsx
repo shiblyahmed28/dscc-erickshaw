@@ -61,7 +61,11 @@ export default function SignatorySettingsPage() {
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const s = q.data
   const value = (k: string, fallback: string) => draft[k] ?? fallback
-  const eligible = (users.data?.results ?? []).filter((u) => u.has_signature)
+  const staff = (users.data?.results ?? []).filter((u) => u.user_type === 'STAFF')
+  const eligible = staff.filter((u) => u.has_signature)
+  const without = staff.filter((u) => !u.has_signature)
+  const label = (u: (typeof staff)[number]) =>
+    (lang === 'bn' ? u.full_name_bn : u.full_name_en || u.full_name_bn) || u.email
 
   const submit = () => {
     setError(null)
@@ -81,6 +85,11 @@ export default function SignatorySettingsPage() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('signatory.title')} subtitle={t('signatory.subtitle')} />
+      {eligible.length === 0 && !users.isLoading ? (
+        <p role="status" className="m-0 rounded-xl border border-line bg-surface p-3 text-sm">
+          {t('signatory.needSignature')}
+        </p>
+      ) : null}
       <div className="grid gap-4 md:grid-cols-3">
         {KINDS.map((k) => (
           <section
@@ -98,8 +107,12 @@ export default function SignatorySettingsPage() {
                   <option value="">{t('signatory.none')}</option>
                   {eligible.map((u) => (
                     <option key={u.id} value={u.id}>
-                      {(lang === 'bn' ? u.full_name_bn : u.full_name_en || u.full_name_bn) ||
-                        u.email}
+                      {label(u)}
+                    </option>
+                  ))}
+                  {without.map((u) => (
+                    <option key={u.id} value={u.id} disabled>
+                      {label(u)} — {t('signatory.noSignature')}
                     </option>
                   ))}
                   {s[k] && !eligible.some((u) => u.id === s[k]?.user_id) ? (

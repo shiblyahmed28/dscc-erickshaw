@@ -23,7 +23,7 @@ export interface Registration {
   eligible: boolean
   status_word: StatusWord
   reasons: string[]
-  documents: { plate: boolean; plate_sheet: boolean; blue_book: boolean }
+  documents: { plate: boolean; blue_book: boolean }
   qr_svg: string
   created_at: string
 }

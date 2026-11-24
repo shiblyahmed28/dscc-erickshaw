@@ -308,7 +308,7 @@ def create_vehicle(
         raise _err("PERSON_NOT_FOUND")
     model = _resolve_model(model_id) if model_id is not None else None
     capacity = model.passenger_capacity if model else passenger_capacity
-    if capacity not in (2, 4):
+    if not capacity or capacity < 1:  # any seat count (R3.2); only the approved-model master is 2/4
         raise _err("CAPACITY_INVALID")
     zone = _resolve_zone(op_zone_id) if op_zone_id is not None else None
     if model and not fields.get("manufacturer_name_text"):

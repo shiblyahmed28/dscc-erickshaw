@@ -207,12 +207,11 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
 
 
 def regenerate_documents(*, registration: Registration, actor: Any = None) -> Registration:
-    """(Re)make the plate, plate sheet, Blue Book PDF and the certificate PDF from stored data."""
+    """(Re)make the Blue Book PDF and the certificate PDF from stored data. The plate is not made
+    here any more: it is printed on request after the payment checks (R5.2, ``plate_print``)."""
     book = registration.blue_books.filter(superseded_by__isnull=True).first()
     if book is None:
         raise BusinessRuleError.from_code("ISSUANCE_NO_BLUE_BOOK")
-    book.plate_file = documents.render_plate(registration, actor=actor)
-    book.plate_sheet_file = documents.render_plate_sheet(registration, actor=actor)
     book.file = documents.render_blue_book(book, actor=actor)
     book.save()
     cert = compliance_selectors.valid_certificate(registration.vehicle_id) or (

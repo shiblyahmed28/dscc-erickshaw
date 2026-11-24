@@ -64,5 +64,42 @@ export function useRetryIssuance(applicationId: string) {
   })
 }
 
-export const registrationFile = (id: string, kind: 'plate' | 'plate-sheet' | 'blue-book') =>
+export const registrationFile = (id: string, kind: 'plate' | 'blue-book') =>
   `${ROOT}/${id}/${kind}-pdf/`
+
+export interface PlatePrintStatus {
+  can_print: boolean
+  reasons: string[]
+  cycle_no: number
+  unpaid_invoices: string[]
+  fee_required: boolean
+  fee_paid: boolean
+  open_fee_invoice: { id: string; invoice_no: string } | null
+  can_create_fee_invoice: boolean
+  last_print: { id: string; cycle_no: number; printed_at: string; invoice_no: string } | null
+}
+
+export function usePlatePrintStatus(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['registrations', id, 'print-status'],
+    queryFn: () => apiFetch<PlatePrintStatus>(`${ROOT}/${id}/print-status/`),
+    enabled,
+  })
+}
+
+export function usePlatePrintActions(id: string) {
+  const qc = useQueryClient()
+  const done = () => qc.invalidateQueries({ queryKey: ['registrations'] })
+  const invoice = useMutation({
+    mutationFn: () =>
+      apiFetch<{ id: string; invoice_no: string }>(`${ROOT}/${id}/print-fee-invoice/`, {
+        method: 'POST',
+      }),
+    onSuccess: done,
+  })
+  const print = useMutation({
+    mutationFn: () => apiFetch<{ url: string }>(`${ROOT}/${id}/print-plate/`, { method: 'POST' }),
+    onSuccess: done,
+  })
+  return { invoice, print }
+}

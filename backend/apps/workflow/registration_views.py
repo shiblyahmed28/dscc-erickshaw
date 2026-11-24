@@ -22,7 +22,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
 from apps.iam.models import User
 
-from . import issuance
+from . import issuance, plate_print
 from . import registration_serializers as ser
 from . import requests as requests_module
 
@@ -43,7 +43,9 @@ class RegistrationViewSet(
         "list": READ,
         "retrieve": READ,
         "plate_pdf": PRINT,
-        "plate_sheet_pdf": PRINT,
+        "print_status": PRINT,
+        "print_fee_invoice": PRINT,
+        "print_plate": PRINT,
         "blue_book_pdf": ISSUE,
         "regenerate": ISSUE,
         "reissue_qr": ISSUE,
@@ -98,16 +100,34 @@ class RegistrationViewSet(
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"], url_path="plate-pdf", pagination_class=None)
     def plate_pdf(self, request: Request, pk: str) -> Response:
+        """The latest plate that was printed (nothing is made here)."""
         reg = self.get_object()
-        book = self._book(reg)
-        return self._link(request, reg, book.plate_file if book else None, "plate")
+        last = reg.document_prints.filter(doc_type="PLATE").select_related("file").first()
+        return self._link(request, reg, last.file if last else None, "plate")
 
     @extend_schema(responses={200: dict})
-    @action(detail=True, methods=["get"], url_path="plate-sheet-pdf", pagination_class=None)
-    def plate_sheet_pdf(self, request: Request, pk: str) -> Response:
+    @action(detail=True, methods=["get"], url_path="print-status", pagination_class=None)
+    def print_status(self, request: Request, pk: str) -> Response:
+        """Can the plate be printed now? If not, the reasons and the unpaid invoices."""
+        return Response(plate_print.status(self.get_object()))
+
+    @extend_schema(request=None, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="print-fee-invoice")
+    def print_fee_invoice(self, request: Request, pk: str) -> Response:
+        invoice = plate_print.create_fee_invoice(
+            actor=_user(request), registration=self.get_object(), request=request
+        )
+        return Response({"id": str(invoice.pk), "invoice_no": invoice.invoice_no}, status=201)
+
+    @extend_schema(request=None, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="print-plate")
+    def print_plate(self, request: Request, pk: str) -> Response:
+        """Print the plate: only after the checks; uses one paid print-fee invoice."""
         reg = self.get_object()
-        book = self._book(reg)
-        return self._link(request, reg, book.plate_sheet_file if book else None, "plate_sheet")
+        row = plate_print.print_plate(actor=_user(request), registration=reg, request=request)
+        response = self._link(request, reg, row.file, "plate")
+        response.status_code = 201
+        return response
 
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"], url_path="blue-book-pdf", pagination_class=None)

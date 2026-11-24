@@ -271,6 +271,25 @@ def test_parallel_steps_advance_only_after_both_are_done(world, person):
     assert app.state == "APPROVED"
 
 
+def test_an_admin_or_super_admin_acts_on_any_task_even_one_named_for_someone_else(world, person):
+    from apps.workflow import approval_selectors
+
+    custom_policy("NEW", [(1, "approver", "ALL", 1, 5, [], False)])
+    named, _second = person("approver"), person("approver")
+    admin = person("admin", scope=ScopeType.ALL)
+    outsider = person("approver", zone=make_zone("Z8", "খ", "KHA"))
+    app = submitted(world)
+    task = ApprovalTask.objects.filter(application=app, assignee_user=named).get()
+    assert engine.can_act(admin, task) and not engine.can_act(outsider, task)
+    assert task in approval_selectors.visible_tasks(admin, "unclaimed")
+    approvals.approve(actor=admin, task=task)  # no TASK_NOT_ELIGIBLE
+    task.refresh_from_db()
+    assert task.status != "OPEN" and task.decided_by_id == admin.pk
+    super_admin = person("super_admin", scope=ScopeType.ALL)
+    other = ApprovalTask.objects.filter(application=app).exclude(pk=task.pk).first()
+    assert other is not None and engine.can_act(super_admin, other)
+
+
 def test_all_mode_needs_every_eligible_person_snapshotted_at_opening(world, person):
     custom_policy("NEW", [(1, "approver", "ALL", 1, 5, [], False)])
     a1, a2 = person("approver"), person("approver")

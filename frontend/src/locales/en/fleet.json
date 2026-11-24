@@ -264,7 +264,7 @@
     "voltage": "Voltage (V)",
     "brand": "Brand",
     "serial": "Serial no.",
-    "purchaseDate": "Purchase date",
+    "purchaseDate": "Manufacture date",
     "weight": "Weight (kg)",
     "types": {
       "LEAD_ACID": "Lead-acid",

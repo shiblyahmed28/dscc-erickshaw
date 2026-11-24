@@ -86,8 +86,7 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
     def get_documents(self, obj: Registration) -> dict[str, bool]:
         book = obj.blue_books.filter(superseded_by__isnull=True).first()
         return {
-            "plate": bool(book and book.plate_file_id),
-            "plate_sheet": bool(book and book.plate_sheet_file_id),
+            "plate": obj.document_prints.filter(doc_type="PLATE").exists(),
             "blue_book": bool(book and book.file_id),
         }
 

@@ -596,6 +596,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Change how registration and plate numbers are built (prefix, zone part, separator)",
     ),
     _p(
+        "settings.plate_manage",
+        "admin",
+        ACTION,
+        "প্লেটের সেটিংস",
+        "Manage the licence plate layout",
+        "Change the plate background colour, size, label and the dates printed on it",
+    ),
+    _p(
         "chassis.view",
         "fleet",
         ACTION,
@@ -701,6 +709,7 @@ _ADMIN = (
         "settings.fees_manage",
         "finance.tax_manage",
         "settings.number_format_manage",
+        "settings.plate_manage",
         "finance.mushak_view",
         "settings.geo_manage",
         "geo.area_manage",

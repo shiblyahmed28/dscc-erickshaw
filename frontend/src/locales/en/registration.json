@@ -24,7 +24,6 @@
     "CYCLE_OVERDUE": "An annual renewal is overdue."
   },
   "plateDownload": "Plate PDF",
-  "sheetDownload": "Print sheet (A4)",
   "blueBook": "Blue Book PDF",
   "regenerate": "Regenerate documents",
   "regenerated": "Documents regenerated",
@@ -86,6 +85,18 @@
       "DUPLICATE_PLATE": "The plate keeps its number; the old QR code stops working.",
       "DUPLICATE_BLUE_BOOK": "A new Blue Book number is issued and the old one is replaced.",
       "CANCEL": "The registration and its QR code end; the plate number is never used again."
+    }
+  },
+  "plate": {
+    "title": "Licence plate",
+    "ready": "All checks passed: the plate can be printed.",
+    "print": "Print plate",
+    "createInvoice": "Create print fee invoice",
+    "invoiceMade": "Invoice {{no}} created: pay it, then print.",
+    "reason": {
+      "PLATE_NOT_ACTIVE": "The registration is not active.",
+      "PLATE_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
+      "PLATE_FEE_REQUIRED": "The plate print fee is not paid yet."
     }
   }
 }

@@ -224,3 +224,7 @@ if count + 1 > limit:
 - **NID check (R3.3, ADR-R007):** results VERIFIED, PARTIAL (with differing fields) and NOT_VERIFIED, against the mock portal (synthetic NIDs starting 999 only).
 - **Owner information change (R6.1, ADR-R012):** fee BDT 1,000 + VAT paid first; no inspection; one officer may do all steps; the NID cannot be changed (use ownership transfer); a new card costs the print fee.
 - **Police (R2.2, ADR-R005):** all zones, owner and vehicle profiles only, full NID visible; QR scans need a login (ADR-R004).
+
+## Licence plate print (R5.2, R-D15, R-D27b, ADR-R-022)
+
+A plate is printed on request, not at issuance. It needs (1) an ACTIVE registration, (2) every invoice of the current renewal cycle paid (the registration invoice for cycle 1), and (3) one paid invoice carrying a `PLATE_PRINT` line that no earlier print used. The registration invoice and each yearly renewal invoice carry that line (R4.1) and pay for the first print of their year; a reprint in the same year (lost or damaged) needs a new print-fee invoice (`PLATE_PRINT` + VAT, created from the registration screen). If `PLATE_PRINT` is not configured the fee is not asked for. Each print is stored in `fleet_document_print` (cycle, invoice, file, settings used) and audited. The plate dates come from the registration (12-year expiry), the current cycle (renewal expiry) and the valid fitness certificate, each shown in English-calendar and Bangla-calendar form; which ones print is set in Settings → Licence plate. Citizens can only download the latest print of their own vehicle.

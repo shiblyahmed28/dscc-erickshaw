@@ -1,8 +1,7 @@
-"""Plate, plate print sheet and Blue Book PDFs (``core.pdf``) and the QR image (``segno``).
+"""Plate and Blue Book PDFs (``core.pdf``) and the QR image (``segno``).
 
-Plate layout follows Schedule III: white letters on the zone colour, three lines (``ঢাকা দক্ষিণ``,
-``<area>-<serial>`` largest, ``ই-রিক্সা``) and the QR on the right with a white quiet zone. The size
-comes from the ``PLATE_SIZE_MM`` setting (default 300x150, **not yet confirmed by DSCC**).
+The licence plate (R5.2) is a landscape sheet in DSCC's yellow layout built from the plate settings
+(``plate_settings``); it is rendered by ``workflow.plate_print`` after the gating checks.
 """
 
 from datetime import date
@@ -13,19 +12,18 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.core import pdf
-from apps.core.i18n import bn_digits
 from apps.core.models import File
 
-from . import plates, qr
+from . import plate_settings, qr
 from .models import BlueBook, QrToken, Registration
 
-A4_LANDSCAPE_MM = (297.0, 210.0)
-SHEET_MARGIN_MM = 8.0
-
-
-def plate_size_mm() -> tuple[float, float]:
-    width, _, height = str(settings.PLATE_SIZE_MM).lower().partition("x")
-    return float(width), float(height)
+IMAGE_DIR = settings.BASE_DIR / "static" / "images"
+PLATE_GREEN = "#0B7A3E"
+PLATE_RED = "#D7261E"
+PLATE_WEBSITE = "www.dscc.gov.bd"
+DESIGN_W_MM = 210.0  # the template is drawn on A5 landscape and scaled to the chosen size
+DESIGN_H_MM = 148.0
+OFFICE_BN = "ঢাকা দক্ষিণ সিটি কর্পোরেশন"
 
 
 def live_token(registration: Registration) -> QrToken | None:
@@ -38,73 +36,58 @@ def qr_data_uri(registration: Registration) -> str:
     if token is None:
         return ""
     code = segno.make(qr.qr_url(token.token), error="m")
-    uri: str = code.svg_data_uri(scale=4, border=2, dark="#000000", light="#ffffff", xmldecl=False)
+    uri: str = code.svg_data_uri(scale=4, border=4, dark="#000000", light="#ffffff", xmldecl=False)
     return uri
 
 
-def _sizes(height: float) -> dict[str, float]:
-    """Type and QR sizes (mm) as fractions of the plate height."""
+def plate_context(
+    layout: plate_settings.PlateLayout,
+    *,
+    registration_no_bn: str,
+    qr: str,
+    application_no: str,
+    dates: list[dict[str, str]],
+    signatory: dict[str, Any] | None,
+    signature_uri: str,
+) -> dict[str, Any]:
+    """Everything the plate template prints. ``dates`` are already formatted (Bangla digits)."""
+    width, height = layout.size_mm
+    scale = min(width / DESIGN_W_MM, height / DESIGN_H_MM)
+    qr_mm = 30.0  # the QR is never printed below 25 mm (R5.2)
     return {
-        "pad_mm": round(height * 0.07, 2),
-        "f1_mm": round(height * 0.17, 2),
-        "f2_mm": round(height * 0.38, 2),
-        "f3_mm": round(height * 0.17, 2),
-        "qr_mm": round(height * 0.76, 2),
-    }
-
-
-def _plate_context(registration: Registration) -> dict[str, Any]:
-    width, height = plate_size_mm()
-    return {
-        **_sizes(height),
-        "plate": plates.AREA_BN,
-        "area_bn": registration.area_code_bn,
-        "serial_bn": bn_digits(plates.serial_text(registration.plate_serial)),
-        "plate_no_en": registration.plate_no_en,
-        "colour": registration.op_zone.colour_hex,
         "width_mm": width,
         "height_mm": height,
-        "qr": qr_data_uri(registration),
+        "background": layout.background,
+        "green": PLATE_GREEN,
+        "red": PLATE_RED,
+        "office_bn": OFFICE_BN,
+        "website": PLATE_WEBSITE,
+        "vehicle_label": layout.vehicle_label,
+        "registration_no_bn": registration_no_bn,
+        "application_no": application_no,
+        "dates": dates,
+        "qr": qr,
+        "qr_mm": qr_mm,
+        "icon_right_mm": 8.0 + qr_mm + 8.0,
+        "design_scale": round(scale, 4),
+        "design_width_mm": round(width / scale, 2),
+        "design_height_mm": round(height / scale, 2),
+        "logo": (IMAGE_DIR / "dscc-logo.png").as_uri(),
+        "icon": (IMAGE_DIR / "erickshaw-icon.svg").as_uri(),
+        "signatory": signatory,
+        "signature": signature_uri,
     }
 
 
-def render_plate(registration: Registration, *, actor: Any) -> File:
-    ctx = _plate_context(registration)
-    return pdf.render(
-        "pdf/plate.html",
-        ctx,
-        actor=actor,
-        name=f"plate-{registration.registration_no}.pdf",
-        app="fleet",
-    )
+def sample_qr() -> str:
+    """A QR for the settings preview (a dummy link, never a live token)."""
+    code = segno.make(qr.qr_url("preview-only"), error="m")
+    uri: str = code.svg_data_uri(scale=4, border=4, dark="#000000", light="#ffffff", xmldecl=False)
+    return uri
 
 
-def render_plate_sheet(registration: Registration, *, actor: Any) -> File:
-    """A4 landscape print sheet: two copies (scaled down to fit) and cut marks."""
-    ctx = _plate_context(registration)
-    width, height = float(ctx["width_mm"]), float(ctx["height_mm"])
-    sheet_w, sheet_h = A4_LANDSCAPE_MM
-    # each copy sits in a cell with 3 mm padding, 4 mm gap; the note under them needs ~10 mm
-    room_w = sheet_w - 2 * SHEET_MARGIN_MM - 6
-    room_h = (sheet_h - 2 * SHEET_MARGIN_MM - 2 * 6 - 4 - 10) / 2
-    scale = min(1.0, room_w / width, room_h / height)
-    ctx.update(
-        {
-            **_sizes(height * scale),
-            "width_mm": round(width * scale, 2),
-            "height_mm": round(height * scale, 2),
-            "scale_percent": round(scale * 100),
-            "copies": [1, 2],
-            "margin_mm": SHEET_MARGIN_MM,
-        }
-    )
-    return pdf.render(
-        "pdf/plate_sheet.html",
-        ctx,
-        actor=actor,
-        name=f"plate-sheet-{registration.registration_no}.pdf",
-        app="fleet",
-    )
+def render_plate(context: dict[str, Any], *, actor: Any, name: str) -> File:
+    return pdf.render("pdf/plate.html", context, actor=actor, name=name, app="fleet")
 
 
 def render_blue_book(book: BlueBook, *, actor: Any) -> File:

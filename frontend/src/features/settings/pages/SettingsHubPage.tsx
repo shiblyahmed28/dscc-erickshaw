@@ -70,6 +70,12 @@ export default function SettingsHubPage() {
       <NidLimitCard />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <HubCard
+          to="/settings/plate"
+          icon={Hash}
+          title={t('plate.hub.title')}
+          summary={t('plate.hub.summary')}
+        />
+        <HubCard
           to="/settings/rules"
           icon={Scale}
           title={t('hub.rules.title')}

@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 
 from apps.compliance.models import AnnualCycle
 from apps.core.models import AuditLog
-from apps.fleet.models import QrToken, Registration
+from apps.fleet.models import DocumentPrint, QrToken, Registration
 from apps.fleet.tests.factories import make_zone
 from apps.workflow import issuance
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
@@ -50,7 +50,7 @@ def test_the_registration_list_and_detail_are_scoped_to_the_zone(issued, person,
     row = got[0]
     assert row["plate_no_bn"] == "ঢাকা দক্ষিণ-গ-০১-০০০০১" and row["eligible"] is True
     assert row["status_word"] == "VALID" and row["zone"]["code"] == "Z9"
-    assert row["documents"] == {"plate": True, "plate_sheet": True, "blue_book": True}
+    assert row["documents"] == {"plate": False, "blue_book": True}
     assert row["qr_svg"] == ""  # the QR image is for staff who may print the plate
     elsewhere = person("approver", zone=make_zone("Z1", "ক", "KA"))
     assert api(elsewhere).get(R).json()["results"] == []
@@ -94,11 +94,8 @@ def test_downloads_need_their_permission_are_audited_and_show_the_qr_only_to_pri
     token = QrToken.objects.get(registration=reg)
     assert detail["qr_url"] == f"{settings.PUBLIC_BASE_URL}/q/{token.token}"
     assert reader.get(f"{R}{reg.pk}/").json()["qr_url"] == ""
-    for path, kind in (
-        ("plate-pdf", "plate"),
-        ("plate-sheet-pdf", "plate_sheet"),
-        ("blue-book-pdf", "blue_book"),
-    ):
+    assert officer.get(f"{R}{reg.pk}/plate-pdf/").status_code == 404  # nothing printed yet (R5.2)
+    for path, kind in (("blue-book-pdf", "blue_book"),):
         link = officer.get(f"{R}{reg.pk}/{path}/")
         assert link.status_code == 200 and link.json()["url"].startswith("https://files.test/"), (
             path
@@ -181,12 +178,13 @@ def test_the_owner_sees_the_plate_status_and_downloads_only_their_own_documents(
     assert len(mine) == 1
     card = mine[0]["registration"]
     assert card["plate_no_bn"] == reg.plate_no_bn and card["status_word"] == "VALID"
-    assert (
-        card["qr_svg"].startswith("data:image/svg+xml")
-        and card["has_blue_book"]
-        and card["has_plate"]
-    )
+    assert card["qr_svg"].startswith("data:image/svg+xml") and card["has_blue_book"]
+    assert card["has_plate"] is False  # DSCC has not printed it yet (R5.2)
     base = f"/api/v1/citizen/vehicles/{reg.vehicle_id}"
+    assert api(me).get(f"{base}/plate/").status_code == 404
+    file = reg.blue_books.get().file  # any stored file will do as the printed plate
+    DocumentPrint.objects.create(registration=reg, doc_type="PLATE", cycle_no=1, file=file)
+    assert api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]["has_plate"]
     for kind in ("blue-book", "plate"):
         got = api(me).get(f"{base}/{kind}/")
         assert got.status_code == 200 and got.json()["url"].startswith("https://files.test/"), kind

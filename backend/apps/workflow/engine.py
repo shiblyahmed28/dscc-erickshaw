@@ -109,12 +109,24 @@ def highest_rank(user: User) -> int:
     return max(ranks, default=-1)
 
 
+ADMIN_ROLE_CODES = ("admin", "super_admin")
+
+
+def is_admin(user: User) -> bool:
+    """An active administrator or super administrator: acts on every task of every step (the
+    human's decision of 2026-11-24), whatever its role, zone or named assignee."""
+    return any(a.role.code in ADMIN_ROLE_CODES for a in role_assignments(user=user))
+
+
 def can_act(user: User, task: ApprovalTask) -> bool:
-    """May ``user`` decide this task: the named person, or a holder of the step role in the zone."""
+    """May ``user`` decide this task: an administrator, the named person, or a holder of the step
+    role in the zone."""
     if not _active_staff(user) or not holds_act(user):
         return False
     if task.excluded_user_id == user.pk:  # e.g. the approver whose rejection was overturned
         return False
+    if is_admin(user):
+        return True
     if task.assignee_user_id is not None:
         return bool(task.assignee_user_id == user.pk)
     zone = task.application.op_zone

@@ -91,3 +91,8 @@ class ChassisBatchStatus(models.TextChoices):
 class ChassisSource(models.TextChoices):
     MASTER = "MASTER", _("From the DSCC chassis master")
     MANUAL = "MANUAL", _("Entered manually")
+
+
+class DocumentPrintType(models.TextChoices):
+    PLATE = "PLATE", _("Licence plate")
+    CARD = "CARD", _("Registration card")

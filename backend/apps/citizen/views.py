@@ -583,8 +583,14 @@ class VehicleDocumentView(_CitizenView):
             else None
         )
         book = reg.blue_books.filter(superseded_by__isnull=True).first() if reg else None
-        file = (book.file if kind == "blue-book" else book.plate_file) if book else None
-        if reg is None or file is None:
+        if reg is None:
+            raise NotFound()
+        if kind == "blue-book":
+            file = book.file if book else None
+        else:  # the latest plate DSCC printed for this registration (R5.2); citizens never print
+            last = reg.document_prints.filter(doc_type="PLATE").select_related("file").first()
+            file = last.file if last else None
+        if file is None:
             raise NotFound()
         url, expires = storage.presign_get(file.object_key, file.original_name)
         audit.record(

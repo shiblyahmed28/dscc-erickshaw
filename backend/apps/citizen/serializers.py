@@ -200,7 +200,7 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "valid_until": reg.valid_until,
             "qr_svg": documents.qr_data_uri(reg),
             "has_blue_book": bool(book and book.file_id),
-            "has_plate": bool(book and book.plate_file_id),
+            "has_plate": reg.document_prints.filter(doc_type="PLATE").exists(),
         }
 
 

@@ -25,6 +25,7 @@ from .enums import (
     ChassisPhotoView,
     ChassisSource,
     ChassisStatus,
+    DocumentPrintType,
     ManufacturerStatus,
     ModelStatus,
     PhotoView,
@@ -339,6 +340,39 @@ class BlueBook(BaseModel):
 
     class Meta:
         ordering = ["-issued_on", "-created_at"]
+
+
+class DocumentPrint(BaseModel):
+    """One printed plate (R5.2; R5.3 adds the card). Append-only: it records which paid
+    ``PLATE_PRINT`` invoice the print used (an invoice is used once), for which renewal cycle,
+    and the PDF that was made, so a reprint always needs a new payment."""
+
+    registration = models.ForeignKey(
+        Registration, on_delete=models.PROTECT, related_name="document_prints"
+    )
+    doc_type = models.CharField(max_length=8, choices=DocumentPrintType.choices)
+    cycle_no = models.PositiveSmallIntegerField()
+    invoice = models.ForeignKey(
+        "finance.Invoice",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="document_prints",
+    )
+    file = models.ForeignKey("core.File", on_delete=models.PROTECT, related_name="+")
+    settings_snapshot = models.JSONField(default=dict)
+    printed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "fleet_document_print"
+        ordering = ["-printed_at", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["invoice"],
+                condition=Q(invoice__isnull=False),
+                name="fleet_document_print_invoice_once",
+            )
+        ]
 
 
 # ------------------------------------------------------------------ chassis master (R3.1)

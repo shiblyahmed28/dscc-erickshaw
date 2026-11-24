@@ -244,8 +244,6 @@ NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
 # forever: changing it invalidates every printed QR code. Empty is allowed only while DEBUG (a fixed
 # development key is then used and a warning is logged); production refuses to start without it.
 QR_SIGNING_PRIVATE_KEY = env.str("QR_SIGNING_PRIVATE_KEY", default="")
-# Plate size in mm "WIDTHxHEIGHT". Flagged for DSCC confirmation (Schedule III gives no size).
-PLATE_SIZE_MM = env.str("PLATE_SIZE_MM", default="300x150")
 
 # --- Notifications (P3.6) ---
 # Gmail free accounts stop at ~500 mails a day: stay well under (docs/SECURITY.md §2).

@@ -394,6 +394,34 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "নিবন্ধন নম্বরের ফরম্যাটের মান সঠিক নয়: {field}।",
         "The registration number format is not valid: {field}.",
     ),
+    "PLATE_SETTING_INVALID": (
+        "প্লেটের সেটিংয়ের মান সঠিক নয়: {field}।",
+        "The plate setting is not valid: {field}.",
+    ),
+    "PLATE_NOT_ACTIVE": (
+        "নিবন্ধন সক্রিয় নয়, তাই প্লেট ছাপা যাবে না।",
+        "The registration is not active, so the plate cannot be printed.",
+    ),
+    "PLATE_UNPAID_INVOICES": (
+        "চলতি বছরের বিল পরিশোধ করা হয়নি ({invoices}), তাই প্লেট ছাপা যাবে না।",
+        "Invoices of the current cycle are unpaid ({invoices}); the plate cannot be printed yet.",
+    ),
+    "PLATE_FEE_REQUIRED": (
+        "প্লেট ছাপার ফি পরিশোধ করা হয়নি। ফির বিল তৈরি করে পরিশোধ করুন।",
+        "The plate print fee is not paid. Create the print fee invoice and pay it.",
+    ),
+    "PLATE_FEE_INVOICE_OPEN": (
+        "প্লেট ছাপার ফির একটি বিল ইতিমধ্যে অপরিশোধিত আছে ({invoice})।",
+        "A plate print fee invoice is already waiting for payment ({invoice}).",
+    ),
+    "PLATE_NO_SIGNATORY": (
+        "প্লেটের স্বাক্ষরকারী নির্ধারণ করা নেই। সেটিংসে স্বাক্ষরকারী ঠিক করুন।",
+        "No plate signatory is set. Choose one in Settings.",
+    ),
+    "PLATE_NO_QR": (
+        "এই নিবন্ধনের কোনো সক্রিয় কিউআর নেই। কিউআর পুনরায় ইস্যু করুন।",
+        "This registration has no live QR code. Re-issue the QR first.",
+    ),
     "REG_SERIAL_EXHAUSTED": (
         "নিবন্ধনের ক্রমিক নম্বর সীমায় পৌঁছেছে ({limit})। সেটিংসে ক্রমিকের অঙ্ক বাড়ান।",
         "The registration serial reached its limit ({limit}). Widen the serial digits in Settings.",
@@ -495,8 +523,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
     ),
     "SERIAL_REQUIRED": ("{field_bn} নম্বর লিখুন।", "Enter the {field_en} number."),
     "CAPACITY_INVALID": (
-        "যাত্রী ধারণক্ষমতা দুই বা চার হতে হবে।",
-        "Passenger capacity must be 2 or 4.",
+        "যাত্রী ধারণক্ষমতা সঠিক নয় (যানের জন্য অন্তত এক; অনুমোদিত মডেলের জন্য দুই বা চার)।",
+        "Passenger capacity is not valid (a vehicle needs at least one; a model two or four).",
     ),
     "MODEL_NOT_FOUND": ("মডেল খুঁজে পাওয়া যায়নি।", "Model not found."),
     "MODEL_WITHDRAWN": (

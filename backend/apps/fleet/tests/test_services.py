@@ -119,6 +119,12 @@ def test_a_failed_vehicle_creates_neither_ownership_nor_owner_profile(actor):
     assert not VehicleOwnership.objects.exists() and not hasattr(young, "owner_profile")
 
 
+def test_a_vehicle_may_have_any_capacity_from_its_chassis_seats(actor, owner):
+    """R3.2: seats minus the driver; only the approved-model master is limited to 2 or 4."""
+    assert vehicle(actor, owner, passenger_capacity=5).passenger_capacity == 5
+    assert vehicle(actor, owner, passenger_capacity=1).passenger_capacity == 1
+
+
 def test_validation_of_required_inputs(actor, owner):
     with pytest.raises(BusinessRuleError) as e:
         vehicle(actor, owner, chassis_no=" - ")

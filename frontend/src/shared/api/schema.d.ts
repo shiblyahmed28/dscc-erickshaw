@@ -1793,6 +1793,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/plate-settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET/PUT /fleet/plate-settings/`` (GET ``page.settings``; PUT ``settings.plate_manage``). */
+        get: operations["fleet_plate_settings_retrieve"];
+        /** @description ``GET/PUT /fleet/plate-settings/`` (GET ``page.settings``; PUT ``settings.plate_manage``). */
+        put: operations["fleet_plate_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/plate-settings/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /fleet/plate-settings/preview/``: a sample plate PDF (base64), unsaved settings. */
+        post: operations["fleet_plate_settings_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/": {
         parameters: {
             query?: never;
@@ -1848,6 +1883,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The latest plate that was printed (nothing is made here). */
         get: operations["fleet_registrations_plate_pdf_retrieve"];
         put?: never;
         post?: never;
@@ -1857,14 +1893,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/fleet/registrations/{id}/plate-sheet-pdf/": {
+    "/api/v1/fleet/registrations/{id}/print-fee-invoice/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["fleet_registrations_plate_sheet_pdf_retrieve"];
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_print_fee_invoice_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/print-plate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Print the plate: only after the checks; uses one paid print-fee invoice. */
+        post: operations["fleet_registrations_print_plate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/print-status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Can the plate be printed now? If not, the reasons and the unpaid invoices. */
+        get: operations["fleet_registrations_print_status_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7964,6 +8034,16 @@ export interface components {
             licence_valid_to?: string | null;
             operator_name?: string;
         };
+        PlateSettings: {
+            background?: string;
+            size?: components["schemas"]["SizeEnum"];
+            /** Format: double */
+            custom_width_mm?: number;
+            /** Format: double */
+            custom_height_mm?: number;
+            vehicle_label?: string;
+            show_dates?: components["schemas"]["ShowDatesEnum"][];
+        };
         Policy: {
             /** Format: uuid */
             readonly id: string;
@@ -8628,6 +8708,13 @@ export interface components {
          * @enum {string}
          */
         ShiftEnum: "DAY" | "NIGHT" | "FULL";
+        /**
+         * @description * `registration` - registration
+         *     * `renewal` - renewal
+         *     * `fitness` - fitness
+         * @enum {string}
+         */
+        ShowDatesEnum: "registration" | "renewal" | "fitness";
         Signatory: {
             /** Format: uuid */
             plate?: string | null;
@@ -8648,6 +8735,13 @@ export interface components {
             /** @default  */
             mobile: string;
         };
+        /**
+         * @description * `A5` - A5
+         *     * `A4` - A4
+         *     * `CUSTOM` - CUSTOM
+         * @enum {string}
+         */
+        SizeEnum: "A5" | "A4" | "CUSTOM";
         /**
          * @description * `GREEN` - On time
          *     * `AMBER` - Due soon
@@ -12420,6 +12514,81 @@ export interface operations {
             };
         };
     };
+    fleet_plate_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_plate_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlateSettings"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlateSettings"];
+                "multipart/form-data": components["schemas"]["PlateSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_plate_settings_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PlateSettings"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlateSettings"];
+                "multipart/form-data": components["schemas"]["PlateSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     fleet_registrations_list: {
         parameters: {
             query?: {
@@ -12518,7 +12687,55 @@ export interface operations {
             };
         };
     };
-    fleet_registrations_plate_sheet_pdf_retrieve: {
+    fleet_registrations_print_fee_invoice_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_print_plate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_print_status_retrieve: {
         parameters: {
             query?: never;
             header?: never;

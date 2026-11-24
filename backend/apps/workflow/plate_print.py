@@ -1,0 +1,333 @@
+# ruff: noqa: RUF001
+"""Printing the licence plate (R5.2, R-D15, R-D27b).
+
+A plate may be printed only when the registration is ACTIVE, every invoice of the current renewal
+cycle is paid, and one paid invoice carrying a ``PLATE_PRINT`` line is not used yet. The
+registration invoice and each yearly renewal invoice already carry that line (R4.1), so they pay
+for the first print of their year; every further print (a lost or damaged plate) needs a new
+print-fee invoice. If the fee is not configured it is not asked for. Every print is stored in
+``fleet_document_print``; the plate is not made before this check passes. Lives in ``workflow``
+because it reads compliance cycles and finance invoices, which sit above ``fleet``.
+"""
+
+import base64
+from datetime import date
+from typing import Any
+
+from django.db import transaction
+from django.db.models import Q, QuerySet
+from django.utils import timezone
+
+from apps.compliance import selectors as compliance_selectors
+from apps.compliance.models import AnnualCycle
+from apps.core import audit, bangla_calendar, storage
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from apps.core.i18n import bn_digits
+from apps.core.models import File
+from apps.finance import invoices
+from apps.finance.enums import OPEN_INVOICE_STATUSES, FeeCode, InvoiceKind, InvoiceStatus
+from apps.finance.models import Invoice
+from apps.fleet import documents, plate_settings
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet.enums import DocumentPrintType, RegistrationStatus
+from apps.fleet.models import DocumentPrint, Registration
+from apps.iam import signatory
+
+MAX_SIGNATURE_BYTES = 2_000_000
+
+
+def current_cycle(registration: Registration, today: date) -> AnnualCycle | None:
+    """The cycle whose period holds ``today`` (else the latest one that has started)."""
+    cycles = AnnualCycle.objects.filter(registration=registration)
+    return (
+        cycles.filter(period_start__lte=today, period_end__gte=today).first()
+        or cycles.filter(period_start__lte=today).order_by("-cycle_no").first()
+        or cycles.order_by("cycle_no").first()
+    )
+
+
+def _cycle_invoices(registration: Registration, cycle: AnnualCycle | None) -> QuerySet[Invoice]:
+    """Invoices that belong to the cycle: the registration's own invoices issued in its period,
+    the cycle's renewal invoice, and (cycle 1) the application's invoices from before issue."""
+    scope = Q(registration=registration)
+    if registration.application_id:
+        scope |= Q(application_id=registration.application_id)
+    qs = Invoice.objects.filter(scope).exclude(
+        status__in=[InvoiceStatus.CANCELLED, InvoiceStatus.REFUNDED]
+    )
+    if cycle is None:
+        return qs
+    in_period = Q(issue_date__gte=cycle.period_start, issue_date__lte=cycle.period_end)
+    owned = Q(pk=cycle.invoice_id) if cycle.invoice_id else Q(pk__in=[])
+    if cycle.cycle_no == 1:
+        in_period |= Q(issue_date__lt=cycle.period_start)
+    return qs.filter(in_period | owned)
+
+
+def _plate_fee_invoices(registration: Registration) -> QuerySet[Invoice]:
+    """Invoices that carry a ``PLATE_PRINT`` line: the registration (application) invoice and each
+    renewal invoice include one (R4.1), and a reprint gets its own manual invoice."""
+    scope = Q(registration=registration)
+    if registration.application_id:
+        scope |= Q(application_id=registration.application_id)
+    return (
+        Invoice.objects.filter(scope, lines__code=FeeCode.PLATE_PRINT)
+        .exclude(status__in=[InvoiceStatus.CANCELLED, InvoiceStatus.REFUNDED])
+        .distinct()
+    )
+
+
+def _fee_required(today: date) -> bool:
+    return invoices.billable(FeeCode.PLATE_PRINT, on=today)
+
+
+def _unused_paid_fee(registration: Registration) -> Invoice | None:
+    return (
+        _plate_fee_invoices(registration)
+        .filter(status=InvoiceStatus.PAID, document_prints__isnull=True)
+        .order_by("paid_at")
+        .first()
+    )
+
+
+def _open_fee_invoice(registration: Registration) -> Invoice | None:
+    return _plate_fee_invoices(registration).filter(status__in=OPEN_INVOICE_STATUSES).first()
+
+
+def status(registration: Registration, today: date | None = None) -> dict[str, Any]:
+    """Can this registration's plate be printed now, and if not, what is missing?
+
+    ``reasons`` are catalogue error codes (``PLATE_NOT_ACTIVE``, ``PLATE_UNPAID_INVOICES``,
+    ``PLATE_FEE_REQUIRED``); ``can_create_fee_invoice`` tells the UI to offer the button.
+    """
+    day = today or timezone.localdate()
+    cycle = current_cycle(registration, day)
+    reasons: list[str] = []
+    unpaid: list[Invoice] = []
+    if registration.status != RegistrationStatus.ACTIVE:
+        reasons.append("PLATE_NOT_ACTIVE")
+    unpaid = list(_cycle_invoices(registration, cycle).filter(status__in=OPEN_INVOICE_STATUSES))
+    if unpaid:
+        reasons.append("PLATE_UNPAID_INVOICES")
+    fee_required = _fee_required(day)
+    open_fee = _open_fee_invoice(registration)
+    paid_fee = _unused_paid_fee(registration)
+    if fee_required and paid_fee is None:
+        reasons.append("PLATE_FEE_REQUIRED")
+    return {
+        "can_print": not reasons,
+        "reasons": reasons,
+        "cycle_no": cycle.cycle_no if cycle else 1,
+        "unpaid_invoices": [i.invoice_no for i in unpaid],
+        "fee_required": fee_required,
+        "fee_paid": paid_fee is not None,
+        "open_fee_invoice": (
+            {"id": str(open_fee.pk), "invoice_no": open_fee.invoice_no} if open_fee else None
+        ),
+        "can_create_fee_invoice": (
+            fee_required
+            and paid_fee is None
+            and open_fee is None
+            and registration.status == RegistrationStatus.ACTIVE
+        ),
+        "last_print": _describe(registration.document_prints.filter(doc_type="PLATE").first()),
+    }
+
+
+def _describe(row: DocumentPrint | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {
+        "id": str(row.pk),
+        "cycle_no": row.cycle_no,
+        "printed_at": row.printed_at.isoformat(),
+        "invoice_no": row.invoice.invoice_no if row.invoice else "",
+    }
+
+
+def create_fee_invoice(*, actor: Any, registration: Registration, request: Any = None) -> Invoice:
+    """The invoice for the next plate print (fee from the fee table, VAT on top)."""
+    with transaction.atomic():
+        reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        if reg.status != RegistrationStatus.ACTIVE:
+            raise BusinessRuleError.from_code("PLATE_NOT_ACTIVE")
+        open_fee = _open_fee_invoice(reg)
+        if open_fee is not None:
+            raise BusinessRuleError.from_code("PLATE_FEE_INVOICE_OPEN", invoice=open_fee.invoice_no)
+        owner = fleet_selectors.current_owner(reg.vehicle)
+        return invoices.create_invoice(
+            actor=actor,
+            kind=InvoiceKind.MANUAL,
+            lines=[(str(FeeCode.PLATE_PRINT), 1)],
+            payer_person=owner.person if owner else reg.owner_person,
+            registration=reg,
+            note=f"Plate print {reg.registration_no}",
+            request=request,
+        )
+
+
+def _signature_uri(info: dict[str, Any] | None) -> str:
+    if not info or not info.get("signature_file"):
+        return ""
+    file = File.objects.filter(pk=info["signature_file"]).first()
+    if file is None:
+        return ""
+    data = storage.read_object(file.object_key, max_bytes=MAX_SIGNATURE_BYTES)
+    return f"data:{file.mime_type};base64,{base64.b64encode(data).decode()}"
+
+
+def _date_lines(
+    registration: Registration, layout: plate_settings.PlateLayout, cycle: AnnualCycle | None
+) -> list[dict[str, str]]:
+    wanted: dict[str, date | None] = {
+        "registration": registration.valid_until,
+        "renewal": cycle.period_end if cycle else None,
+        "fitness": None,
+    }
+    if "fitness" in layout.show_dates:
+        cert = compliance_selectors.valid_certificate(registration.vehicle)
+        wanted["fitness"] = cert.valid_until if cert else None
+    rows = []
+    for key in layout.show_dates:
+        day = wanted[key]
+        if day is None:
+            continue
+        rows.append(
+            {
+                "key": key,
+                "label": plate_settings.DATE_LABELS_BN[key],
+                "gregorian": bangla_calendar.format_gregorian_bn(day),
+                "bangla": bangla_calendar.format_date_bn(day),
+            }
+        )
+    return rows
+
+
+def _application_no(registration: Registration) -> str:
+    from apps.workflow.models import Application
+
+    app = (
+        Application.objects.filter(pk=registration.application_id).first()
+        if registration.application_id
+        else None
+    )
+    return bn_digits(app.application_no) if app else ""
+
+
+def _context(
+    layout: plate_settings.PlateLayout,
+    *,
+    registration_no_bn: str,
+    qr: str,
+    application_no: str,
+    dates: list[dict[str, str]],
+) -> dict[str, Any]:
+    sign = signatory.resolve("plate")
+    return documents.plate_context(
+        layout,
+        registration_no_bn=registration_no_bn,
+        qr=qr,
+        application_no=application_no,
+        dates=dates,
+        signatory=sign,
+        signature_uri=_signature_uri(sign),
+    )
+
+
+def render_context(
+    registration: Registration,
+    layout: plate_settings.PlateLayout,
+    *,
+    today: date | None = None,
+) -> dict[str, Any]:
+    day = today or timezone.localdate()
+    return _context(
+        layout,
+        registration_no_bn=registration.plate_no_bn,
+        qr=documents.qr_data_uri(registration),
+        application_no=_application_no(registration),
+        dates=_date_lines(registration, layout, current_cycle(registration, day)),
+    )
+
+
+def print_plate(*, actor: Any, registration: Registration, request: Any = None) -> DocumentPrint:
+    """Check the gate, use one paid print-fee invoice, make the PDF and record the print."""
+    with transaction.atomic():
+        reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        today = timezone.localdate()
+        state = status(reg, today)
+        if not state["can_print"]:
+            code = state["reasons"][0]
+            raise BusinessRuleError.from_code(
+                code, invoices=", ".join(state["unpaid_invoices"]) or "-"
+            )
+        if documents.live_token(reg) is None:
+            raise BusinessRuleError.from_code("PLATE_NO_QR")
+        layout = plate_settings.get_layout()
+        context = render_context(reg, layout, today=today)
+        if context["signatory"] is None:
+            raise BusinessRuleError.from_code("PLATE_NO_SIGNATORY")
+        fee = _unused_paid_fee(reg) if state["fee_required"] else None
+        file = documents.render_plate(
+            context, actor=actor, name=f"plate-{reg.registration_no}-c{state['cycle_no']}.pdf"
+        )
+        row = DocumentPrint(
+            registration=reg,
+            doc_type=DocumentPrintType.PLATE,
+            cycle_no=state["cycle_no"],
+            invoice=fee,
+            file=file,
+            settings_snapshot={
+                "background": layout.background,
+                "size": layout.size,
+                "size_mm": list(layout.size_mm),
+                "vehicle_label": layout.vehicle_label,
+                "dates": [d["key"] for d in context["dates"]],
+            },
+        )
+        row.stamp(actor)
+        row.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.EXPORT,
+            entity="fleet.document_print",
+            entity_id=row.pk,
+            after={
+                "document": "plate",
+                "registration_no": reg.registration_no,
+                "cycle_no": row.cycle_no,
+                "invoice_no": fee.invoice_no if fee else "",
+            },
+            request=request,
+        )
+    return row
+
+
+def preview_pdf(*, layout: plate_settings.PlateLayout) -> bytes:
+    """A sample plate PDF with the given (unsaved) settings; nothing is stored or charged."""
+    from apps.core import pdf
+
+    today = timezone.localdate()
+    sample = {
+        "registration": today.replace(year=today.year + 12),
+        "renewal": today.replace(year=today.year + 1),
+        "fitness": today.replace(year=today.year + 1),
+    }
+    dates = [
+        {
+            "key": k,
+            "label": plate_settings.DATE_LABELS_BN[k],
+            "gregorian": bangla_calendar.format_gregorian_bn(sample[k]),
+            "bangla": bangla_calendar.format_date_bn(sample[k]),
+        }
+        for k in layout.show_dates
+    ]
+    context = _context(
+        layout,
+        registration_no_bn="ঢাকা দক্ষিণ-ক-০৭-০০০০১",
+        qr=documents.sample_qr(),
+        application_no="নমুনা",
+        dates=dates,
+    )
+    return pdf.render_bytes("pdf/plate.html", context)

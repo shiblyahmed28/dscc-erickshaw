@@ -353,5 +353,34 @@
     "note": "A change applies to registrations issued afterwards; numbers already issued never change. The ward is always two digits.",
     "save": "Save",
     "saved": "Saved"
+  },
+  "plate": {
+    "title": "Licence plate",
+    "subtitle": "Colour, size, label and dates printed on the plate, with a preview",
+    "hub": {
+      "title": "Licence plate",
+      "summary": "Background colour, size, label and dates of the plate"
+    },
+    "background": "Background colour",
+    "size": "Paper size",
+    "sizes": {
+      "A5": "A5 landscape",
+      "A4": "A4 landscape",
+      "CUSTOM": "Custom (mm)"
+    },
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "label": "Vehicle label (before the number)",
+    "dates": "Dates to print",
+    "date": {
+      "registration": "Registration expiry (12 years)",
+      "renewal": "Current renewal expiry",
+      "fitness": "Fitness expiry"
+    },
+    "note": "A change applies to plates printed afterwards. The plate is Bangla only.",
+    "refresh": "Refresh preview",
+    "save": "Save",
+    "saved": "Saved",
+    "preview": "Plate preview"
   }
 }

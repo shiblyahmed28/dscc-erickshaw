@@ -47,6 +47,7 @@ TRANSACTIONAL_MODELS = (
     fleet.RegistrationStatusHistory,
     fleet.QrToken,
     fleet.BlueBook,
+    fleet.DocumentPrint,
     compliance.Inspection,
     compliance.InspectionResult,
     compliance.FitnessCertificate,
