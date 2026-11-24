@@ -197,3 +197,17 @@ class Seed(TestCase):
         assert all(r.nid.startswith("999") for r in NidRecord.objects.all())
         assert NidRecord.objects.filter(status="BLOCKED").count() == 4
         assert NidRecord.objects.filter(nid="9990000000001").exists()
+
+
+class Routing(TestCase):
+    def test_the_admin_login_and_the_api_answer_under_the_nidmock_prefix(self):
+        login = self.client.get("/nidmock/login/")
+        assert (
+            login.status_code == 200
+            and b"/nidmock/static/admin/css/base.css" in login.content
+        )
+        assert self.client.get("/nidmock/").status_code == 302  # to /nidmock/login/
+        out = self.client.post(
+            "/nidmock/api/v1/verify/", "{}", content_type="application/json"
+        )
+        assert out.status_code == 401  # the same view, reached through the prefix

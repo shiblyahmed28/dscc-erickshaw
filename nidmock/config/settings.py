@@ -18,9 +18,9 @@ CSRF_TRUSTED_ORIGINS = [
     o for o in env("NIDMOCK_CSRF_TRUSTED_ORIGINS", "").split(",") if o
 ]
 
-# served below /nidmock/ by Nginx, which strips the prefix
-FORCE_SCRIPT_NAME = env("NIDMOCK_SCRIPT_NAME", "/nidmock")
-STATIC_URL = f"{FORCE_SCRIPT_NAME}/static/"
+# Nginx passes /nidmock/... through unchanged and the URLs below carry the prefix themselves
+# (no script-name tricks: static files, the admin login and redirects all agree)
+STATIC_URL = "/nidmock/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 USE_X_FORWARDED_HOST = True
 

@@ -5,7 +5,7 @@ A small stand-in for the Election Commission's NID service, used while DSCC has 
 
 * Own Django project, own database `nidmock` (user `nidmock`) on the dev Postgres server.
 * Own admin login (Django admin, `make nidmock-admin`), not Keycloak.
-* Served at `http://localhost:8080/nidmock/` (Nginx strips the prefix).
+* Served at `http://localhost:8080/nidmock/` (Nginx passes the prefix through; the portal's own URLs carry it).
 * The main system calls `POST /nidmock/api/v1/verify/` with the header `X-API-Key`.
 
 ## Start
