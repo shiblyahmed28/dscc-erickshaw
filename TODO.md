@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
-**Current sub-phase:** R4.1 — VAT & tax engine (next); run `/phase-done R2` first if not done yet. R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase:** R4.2 — Mushak-6.3 & VAT reports (next); run `/phase-done R2` first if not done yet. R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -247,8 +247,15 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **Manual tests (pending, human):** `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed`; log in at `http://localhost:8080/nidmock/`, add a record (NID starting 999); in the officer portal create a person with that NID and press "Verify NID" with the exact data, with one wrong name, and with an unknown NID; stop the portal (`docker compose stop nidmock`) and check the "service unavailable" message.
 - Prompt: `docs/prompts/R3.3-mock-nid-portal.md` · depends on R3.2
 
-### [ ] R4.1 VAT & Tax engine
-- [ ] `finance_tax_setting` (versioned), VAT/Tax on invoice lines and totals, calculation service, quotes, PDFs and screens, settings page, refund hook
+### [x] R4.1 VAT & Tax engine
+- [x] `finance_tax_setting` (versioned, exclusion constraint, default VAT 15 % / Tax 0), per-fee-type `vat_applicable` / `tax_applicable`, new fees `PLATE_PRINT` 100, `CARD_PRINT` 100, `OWNER_INFO_CHANGE` 1,000, invoice line snapshot (rates, labels, VAT, Tax) and invoice `vat_total` / `tax_total` / `show_tax` with CHECKs
+- [x] `finance/tax.py` (`quote_lines`, `compute_line`, `refund_breakdown`, `invoice_summary`), hooked into `create_invoice`; settings `FIRST_ISSUE_PRINT_FEES` and `RENEWAL_INCLUDES_PRINT_FEES`; permission `finance.tax_manage` (catalogue 93)
+- [x] API: `/finance/tax/` (+ versions, preview calculator), `/finance/quote/`, fee quote with VAT, fee flags; citizen `form_fee.breakdown`
+- [x] UI: Settings → VAT and Tax (current, history, change with dry-run, calculator), fee flags and the three new fees on Settings → Fees, base / VAT / Tax / total on the citizen payment and application screens; invoice PDF with the breakdown in Bangla and English
+- [x] P4.1 and related tests updated for the new totals (VAT, and the two print lines on the registration and renewal invoices)
+- **Gaps:** Tax is 0 until DSCC finance confirms a legal basis (ADR-R-008/R-018); `refund_breakdown` is built but not wired (P4.3); fines (P6.2) will use the same engine; revenue reports still sum paid amounts and per-fee line totals, which now include VAT (VAT reports are R4.2); no staff invoice detail screen exists, the PDF carries the breakdown; the citizen dues list shows balances (VAT included) without a per-invoice breakdown; `OWNER_INFO_CHANGE` is billed from R6.1; e2e not written/run; Bangla wording needs native review.
+- **Bugs:** found and fixed while testing: print fees alone made an application "fee due" when no registration or form fee was active (now added only to a registration invoice).
+- **Manual tests (pending, human):** Settings → VAT and Tax: change VAT to 10 % from tomorrow and check today's quote (citizen payment screen, `/finance/quote/`) is still 15 %; set Tax to 15 % and then back to 0 %; read one invoice PDF in Bangla (a sample was checked: base ৳ ১০,৩০০, VAT ১৫ % ৳ ১,৫৪৫, no Tax row, total ৳ ১১,৮৪৫).
 - Prompt: `docs/prompts/R4.1-vat-tax-engine.md` · depends on R3.3
 
 ### [ ] R4.2 Mushak-6.3 & VAT reports
@@ -375,6 +382,8 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ---
 
 ## Follow-ups (found during work, not yet scheduled)
+
+- **R4.2:** revenue by fee, by channel, arrears and the KPI revenue (`reports/`) now include VAT; split fee revenue from VAT collected. **P4.3:** `finance.tax.refund_breakdown` does not know earlier partial refunds: bound the cumulative refund per invoice.
 
 - **R3.1:** register `ChassisMaster`, `Battery` and `ChassisImportBatch` in the Django admin (read-only) if the team wants it.
 

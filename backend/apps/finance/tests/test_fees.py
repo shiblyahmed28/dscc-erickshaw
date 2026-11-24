@@ -23,11 +23,12 @@ def seeded():
 def run_seed() -> str:
     out = io.StringIO()
     call_command("seed_fees", stdout=out)
-    return out.getvalue().strip()
+    # the first line is the fee count; a second line appears only when the tax setting was missing
+    return out.getvalue().strip().splitlines()[0]
 
 
-def test_seed_creates_all_ten_codes_and_is_idempotent():
-    assert run_seed() == "seed_fees: 10 created"
+def test_seed_creates_all_thirteen_codes_and_is_idempotent():
+    assert run_seed() == "seed_fees: 13 created"
     assert run_seed() == "seed_fees: 0 created"
     assert set(FeeType.objects.values_list("code", flat=True)) == set(FeeCode.values)
 

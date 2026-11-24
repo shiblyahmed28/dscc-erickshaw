@@ -18,7 +18,7 @@ from apps.core import audit, events, numbering
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from . import fees
+from . import fees, tax
 from .enums import (
     OPEN_INVOICE_STATUSES,
     FeeCode,
@@ -76,10 +76,10 @@ def create_invoice(
     if not lines:
         raise BusinessRuleError.from_code("INVOICE_EMPTY")
     issue = issue_date or timezone.localdate()
-    quoted = [(fees.get_fee(code, on=issue), qty) for code, qty in lines]
+    quote = tax.quote_lines(lines, on=issue)  # fee amounts and the VAT/Tax in force on that date
     with transaction.atomic():
-        subtotal = sum((q.amount * qty for q, qty in quoted), Decimal("0"))
-        total = subtotal + Decimal(penalty) - Decimal(discount)
+        subtotal = quote.base
+        total = subtotal + quote.vat + quote.tax + Decimal(penalty) - Decimal(discount)
         invoice = Invoice(
             invoice_no=numbering.invoice_no(issue.year),
             kind=kind,
@@ -90,6 +90,9 @@ def create_invoice(
             issue_date=issue,
             due_date=due_date or issue + timedelta(days=7),
             subtotal=subtotal,
+            vat_total=quote.vat,
+            tax_total=quote.tax,
+            show_tax=quote.show_tax,
             penalty=penalty,
             discount=discount,
             total=total,
@@ -98,19 +101,19 @@ def create_invoice(
         invoice.stamp(actor)
         invoice.save()
         types = {
-            str(t.pk): t for t in FeeType.objects.filter(pk__in=[q.fee_type_id for q, _ in quoted])
+            str(t.pk): t
+            for t in FeeType.objects.filter(pk__in=[c.fee_type_id for c in quote.lines])
         }
-        for quote, qty in quoted:
-            fee_type = types[str(quote.fee_type_id)]
+        for computed in quote.lines:
+            fee_type = types[str(computed.fee_type_id)]
             line = InvoiceLine(
                 invoice=invoice,
                 fee_type=fee_type,
-                code=quote.code,
+                code=computed.code,
                 description_bn=fee_type.name_bn,
                 description_en=fee_type.name_en,
-                quantity=qty,
-                unit_amount=quote.amount,
-                line_total=quote.amount * qty,
+                quantity=computed.quantity,
+                **tax.line_fields(computed),
             )
             line.stamp(actor)
             line.save()
@@ -119,7 +122,14 @@ def create_invoice(
             action=AuditAction.CREATE,
             entity="finance.invoice",
             entity_id=invoice.pk,
-            after={"invoice_no": invoice.invoice_no, "kind": kind, "total": str(total)},
+            after={
+                "invoice_no": invoice.invoice_no,
+                "kind": kind,
+                "total": str(total),
+                "vat_total": str(quote.vat),
+                "tax_total": str(quote.tax),
+                "vat_rate": str(quote.rates.vat_rate),
+            },
             request=request,
         )
         events.emit(

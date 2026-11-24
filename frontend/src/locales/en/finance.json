@@ -85,5 +85,12 @@
     "total": "Total owed",
     "none": "You owe nothing.",
     "mock": "Test mode: no real money moves yet. Pressing Pay records a test payment."
+  },
+  "breakdown": {
+    "title": "Fee breakdown",
+    "base": "Fee",
+    "vat": "VAT",
+    "tax": "Tax",
+    "total": "Total payable (VAT incl.)"
   }
 }

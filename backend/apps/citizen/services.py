@@ -11,8 +11,8 @@ from django.db import IntegrityError, transaction
 from apps.core import audit, pii
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.finance import fees
 from apps.finance import invoices as finance_invoices
+from apps.finance import tax
 from apps.finance.enums import FeeCode, InvoiceStatus
 from apps.iam.models import User
 from apps.person import services as person_services
@@ -167,20 +167,26 @@ def save_online_step(
 def form_fee_due(app: Application | None = None) -> str | None:
     """What the application stage costs today (form fee plus registration fee) as text, or None
     when no fee is active. Kept under its old name for the payment screen."""
-    from decimal import Decimal
-
     if app is None:
         try:
-            return f"{fees.get_fee(FeeCode.FORM).amount:.2f}"
+            return f"{tax.quote_lines([(FeeCode.FORM, 1)]).total:.2f}"
         except BusinessRuleError:
             return None
     invoice = billing.application_invoice(app)
     if invoice is not None:
         return f"{invoice.total:.2f}"
-    total = Decimal("0")
-    for code, qty in billing.application_lines(app):
-        total += fees.get_fee(code).amount * qty
-    return f"{total:.2f}" if total else None
+    lines = billing.application_lines(app)
+    return f"{tax.quote_lines(lines).total:.2f}" if lines else None
+
+
+def form_fee_breakdown(app: Application) -> dict[str, Any] | None:
+    """Base, VAT, Tax and the total payable for the application stage: from its invoice when it
+    has one, else priced today (R4.1). None when nothing is due."""
+    invoice = billing.application_invoice(app)
+    if invoice is not None:
+        return tax.invoice_summary(invoice)
+    lines = billing.application_lines(app)
+    return tax.quote_lines(lines).as_dict() if lines else None
 
 
 def confirm_online(*, user: User, application: Application, request: Any = None) -> Application:

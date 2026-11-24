@@ -449,7 +449,8 @@ Snapshot of the policy steps copied at submission (`application_id`, `step_no`, 
 ### finance_fee_type
 | Column | Type | Notes |
 | --- | --- | --- |
-| code | varchar(30) | FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, LATE_RENEWAL (fixed enum) |
+| code | varchar(30) | FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE (fixed enum) |
+| vat_applicable, tax_applicable | bool, default true | **R4.1:** does VAT / Tax go on top of this fee (all fees, fines and late fees too) |
 | is_active | bool | inactive fees cannot be billed (DSCC-pending fees) |
 | note_bn, note_en | text | |
 | name_bn, name_en | varchar | |
@@ -463,8 +464,11 @@ Snapshot of the policy steps copied at submission (`application_id`, `step_no`, 
 ### finance_invoice
 **As built (P4.1, migrations `finance/0003_invoices`, `0004_backfill_application_invoices`).** `invoice_no UNIQUE` (`INV-2026-000001`), `kind` (APPLICATION/FITNESS/RENEWAL/REQUEST/MANUAL/FINE), `payer_person_id NULL`, `application_id NULL`, `registration_id NULL`, `case_id uuid NULL` (plain UUID until P6.2), `issue_date`, `due_date`, `subtotal`, `penalty`, `discount`, `total`, `paid_total`, `status` (UNPAID/PARTIAL/PAID/CANCELLED/REFUNDED), `paid_channel` (MOCK/COUNTER until P4.2), `paid_ref`, `paid_at`, `cancel_reason`, `note`, `pdf_id`. CHECK `total = subtotal + penalty - discount`, non-negative amounts. There is no `annual_cycle_id` or `inspection_id` column: `compliance_annual_cycle.invoice_id` and `compliance_inspection.invoice_id` (FKs from compliance, which sits above finance) point at the invoice. Migration 0004 gives every paid dev application (mock-paid form fee or counter receipt) a PAID invoice (note "backfilled by P4.1"); it reverses.
 
+### finance_tax_setting (R4.1)
+VAT and Tax, one effective-dated version at a time (`finance/0005_r41_vat_tax`, `0006_r41_tax_exclusion` raw-SQL `EXCLUDE` against overlap, `0007_r41_default_tax_setting` seeds VAT 15 %, Tax 0 from 2026-10-29). `code` is always `TAX`; `vat_rate numeric(5,2)` (0-100), `vat_label_bn/en`, `tax_mode` PERCENT/FIXED, `tax_value numeric(12,2)` (a percentage, or taka per unit when FIXED), `tax_label_bn/en`, `show_tax_when_zero`, `gazette_ref`, `effective_from/to`. A change closes the version in effect and opens a new one (ADR-017); only super admins back-date.
+
 ### finance_invoice_line
-`invoice_id`, `fee_type_id`, `code`, `description_bn/en` (copied at issue), `quantity`, `unit_amount`, `line_total` (CHECK = unit × quantity). Lines are never changed after issue, so a later fee change does not alter an issued invoice.
+`invoice_id`, `fee_type_id`, `code`, `description_bn/en` (copied at issue), `quantity`, `unit_amount`, **R4.1 snapshot:** `vat_rate`, `vat_amount`, `tax_mode`, `tax_rate` (percent, or taka per unit), `tax_amount`, `vat_label_bn/en`, `tax_label_bn/en`; `line_total` (CHECK = unit × quantity + vat_amount + tax_amount). `finance_invoice` gains `vat_total`, `tax_total`, `show_tax` and its CHECK is `total = subtotal + vat_total + tax_total + penalty - discount` (`subtotal` stays the fees before VAT and Tax). Lines are never changed after issue, so a later fee change does not alter an issued invoice.
 
 ### finance_payment
 | Column | Type | Notes |

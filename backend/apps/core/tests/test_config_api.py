@@ -93,7 +93,7 @@ def test_anonymous_and_citizens_are_refused(api_client, django_user_model, grant
 def test_the_rule_list_has_current_next_schema_and_counts(admin_user):
     api(admin_user).post(R + "HORN_MAX_DB/versions/", body(), format="json")
     rows = {r["code"]: r for r in api(admin_user).get(R).json()}
-    assert len(rows) == 23
+    assert len(rows) == 25
     horn = rows["HORN_MAX_DB"]
     assert (
         horn["current"]["value"] == 40

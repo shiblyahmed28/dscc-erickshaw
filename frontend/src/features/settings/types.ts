@@ -59,6 +59,8 @@ export interface FeeVersion {
   passenger_capacity: number | null
   gazette_ref: string
   is_active: boolean
+  vat_applicable: boolean
+  tax_applicable: boolean
   note_bn: string
   note_en: string
   effective_from: string
@@ -115,4 +117,33 @@ export interface ChangeInput {
   effective_from: string
   gazette_ref: string
   reason: string
+}
+
+export interface TaxVersion {
+  id: string
+  vat_rate: string
+  vat_label_bn: string
+  vat_label_en: string
+  tax_mode: 'PERCENT' | 'FIXED'
+  tax_value: string
+  tax_label_bn: string
+  tax_label_en: string
+  show_tax_when_zero: boolean
+  gazette_ref: string
+  effective_from: string
+  effective_to: string | null
+  status: VersionStatus
+  editable: boolean
+}
+
+export interface TaxOverview {
+  current: TaxVersion | null
+  versions: TaxVersion[]
+}
+
+export interface TaxPreview {
+  base: string
+  vat: string
+  tax: string
+  total: string
 }

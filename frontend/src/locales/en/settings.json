@@ -107,7 +107,9 @@
       "registration": "Registration",
       "renewal": "Renewal",
       "fitness": "Fitness",
-      "other": "Other"
+      "other": "Other",
+      "print": "Print fees",
+      "change": "Information change fee"
     },
     "columns": {
       "code": "Fee",
@@ -115,7 +117,8 @@
       "amount": "Current amount",
       "status": "Status",
       "from": "In effect since",
-      "next": "Next change"
+      "next": "Next change",
+      "taxes": "Taxes on top"
     },
     "active": "Active",
     "pending": "Pending DSCC decision",
@@ -136,7 +139,11 @@
     "deleteTitle": "Delete this scheduled version?",
     "deleteBody": "The previous version continues. This is recorded in the audit log.",
     "scheduled": "from {{date}}: {{amount}}",
-    "notActive": "not active"
+    "notActive": "not active",
+    "vatShort": "VAT",
+    "taxShort": "Tax",
+    "vatLabel": "VAT is added on top of this fee",
+    "taxLabel": "Tax is added on top of this fee"
   },
   "change": {
     "effectiveFrom": "Takes effect on",
@@ -254,5 +261,49 @@
   },
   "yes": "Yes",
   "no": "No",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "tax": {
+    "title": "VAT and Tax",
+    "subtitle": "The VAT and Tax added on top of every fee, with the dates they apply from",
+    "current": "In force today",
+    "none": "No VAT and tax setting is in effect.",
+    "change": "Change VAT and Tax",
+    "changeTitle": "Change VAT and Tax",
+    "changeHint": "The new rates apply from the date you choose. Invoices already issued keep the rates they were issued with.",
+    "taxNote": "Tax is 0 by default: no legal basis for a 15% tax on these fees was found. DSCC finance must confirm before it is set.",
+    "history": "History",
+    "editFuture": "Edit scheduled version",
+    "deleteFuture": "Delete scheduled version",
+    "deleteTitle": "Delete the scheduled version?",
+    "deleteBody": "The rates now in force continue.",
+    "deleted": "Version deleted",
+    "saved": "VAT and Tax saved",
+    "vatValue": "VAT {{value}}%",
+    "taxNone": "no Tax",
+    "taxPercent": "Tax {{value}}%",
+    "taxFixed": "Tax {{value}} per unit",
+    "vatRate": "VAT rate (%)",
+    "taxMode": "Tax kind",
+    "modePercent": "Percentage of the fee",
+    "modeFixed": "Fixed amount per unit",
+    "taxValue": "Tax value",
+    "taxPercentLabel": "Tax (%)",
+    "taxFixedLabel": "Tax per unit (taka)",
+    "showWhenZero": "Show the Tax row even when it is 0",
+    "vatLabelBn": "VAT label (Bangla)",
+    "vatLabelEn": "VAT label (English)",
+    "taxLabelBn": "Tax label (Bangla)",
+    "taxLabelEn": "Tax label (English)",
+    "calculator": "Calculator",
+    "calcAmount": "Fee amount (taka)",
+    "calculate": "Calculate",
+    "calcBase": "Fee",
+    "calcVat": "VAT",
+    "calcTax": "Tax",
+    "calcTotal": "Total payable (VAT incl.)",
+    "hub": {
+      "title": "VAT and Tax",
+      "summary": "Rates added on every fee; fee types they apply to"
+    }
+  }
 }

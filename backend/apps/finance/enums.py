@@ -17,6 +17,9 @@ class FeeCode(models.TextChoices):
     DUP_BLUE_BOOK = "DUP_BLUE_BOOK", _("Duplicate Blue Book")
     TRANSFER = "TRANSFER", _("Ownership transfer")
     LATE_RENEWAL = "LATE_RENEWAL", _("Late renewal")
+    PLATE_PRINT = "PLATE_PRINT", _("Number plate print")
+    CARD_PRINT = "CARD_PRINT", _("Registration card print")
+    OWNER_INFO_CHANGE = "OWNER_INFO_CHANGE", _("Owner information change")
 
 
 # passenger capacity a capacity-specific fee code applies to
@@ -55,3 +58,8 @@ class PayChannel(models.TextChoices):
 
     MOCK = "MOCK", _("Test payment")
     COUNTER = "COUNTER", _("Counter receipt")
+
+
+class TaxMode(models.TextChoices):
+    PERCENT = "PERCENT", _("Percentage of the fee")
+    FIXED = "FIXED", _("Fixed amount per unit")

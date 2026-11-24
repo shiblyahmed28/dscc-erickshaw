@@ -103,7 +103,7 @@ def test_revenue_is_hidden_from_users_without_revenue_access(full, admin, person
     assert q11["value"] is None and q11["detail"] == {"hidden": True}
     assert api(officer).get(R + "trends/", {"metric": "revenue"}).status_code == 403
     assert api(officer).get(R + "trends/", {"metric": "scans"}).status_code == 200
-    assert selectors.kpis(admin, f())["revenue"]["total"] == "5000.00"
+    assert selectors.kpis(admin, f())["revenue"]["total"] == "5750.00"
     assert api(admin).get(R + "trends/", {"metric": "revenue"}).status_code == 200
 
 

@@ -362,6 +362,22 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "যাচাইয়ের জন্য এনআইডি লিখুন।",
         "Enter the NID to check it.",
     ),
+    "TAX_NOT_CONFIGURED": (
+        "এই তারিখে ভ্যাট ও করের কোনো সেটিং চালু নেই।",
+        "No VAT and tax setting is in effect on this date.",
+    ),
+    "TAX_VERSION_NOT_FOUND": (
+        "ভ্যাট ও করের এই সংস্করণ আর নেই।",
+        "This VAT and tax version no longer exists.",
+    ),
+    "TAX_VALUE_INVALID": (
+        "ভ্যাটের হার শূন্য থেকে একশোর মধ্যে এবং করের মান ঋণাত্মক নয় এমন হতে হবে।",
+        "The VAT rate must be between 0 and 100 and the tax value not negative.",
+    ),
+    "REFUND_AMOUNT_INVALID": (
+        "ফেরতের অঙ্ক চালানের মোটের বেশি বা ঋণাত্মক হতে পারে না।",
+        "A refund cannot be negative or more than the invoice total.",
+    ),
     "CHASSIS_NOT_AVAILABLE": (
         "এই চেসিসটি এখন পাওয়া যাচ্ছে না; অন্য আবেদনে সংরক্ষিত, ব্যবহৃত বা ব্লক করা।",
         "This chassis is not available: it is reserved by another application, used or blocked.",

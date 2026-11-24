@@ -61,6 +61,8 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `REFUND_REQUIRES_TWO_PEOPLE` | true | internal control (P4.3) |
 | `REFUNDABLE_FEE_CODES` | `["REG_2P","REG_4P","RENEW_2P","RENEW_4P"]` | DSCC decision pending (P4.3) |
 | `NID_VERIFY_MODE` | `"manual"` | DSCC decision (optional EC check) |
+| `FIRST_ISSUE_PRINT_FEES` | true | DSCC decision (R4.1): the registration (application) invoice also carries `PLATE_PRINT` and `CARD_PRINT` |
+| `RENEWAL_INCLUDES_PRINT_FEES` | true | DSCC decision (R4.1): each yearly renewal invoice also carries `PLATE_PRINT` and `CARD_PRINT` (a new plate and card every year) |
 | `SEAT_CAPACITY_DEFAULT` | 3 | DSCC decision (Revision R, R-D25c): passenger seats on a chassis record when none is given |
 
 ## 3. Fee seed (`finance_fee_type`, Schedule II)
@@ -74,6 +76,10 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `RENEW_2P` / `RENEW_4P` | 4,000 / 5,000 | each year from the 1st anniversary (cycles 2–12) |
 | `FITNESS` | 1,000 | each inspection; paid before the inspection is completed when `FITNESS_FEE_BEFORE_INSPECTION` is on |
 | `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL` | DSCC decision | inactive until set |
+| `PLATE_PRINT`, `CARD_PRINT` | 100 each | **R4.1**: number plate and registration card print; added to the registration invoice and to each renewal invoice (the two settings above) |
+| `OWNER_INFO_CHANGE` | 1,000 | **R4.1**: owner information change (billed from R6.1) |
+
+**VAT and Tax (R4.1, ADR-R-008, ADR-R-018).** Every amount above is the fee *before* VAT. On each invoice line: `vat = round(base x vat_rate / 100)`, Tax = `round(base x rate / 100)` or `round(value x qty)` (fixed), `line total = base + vat + tax`, rounded half-up to whole taka. VAT is 15 % and Tax is 0 by default (no legal basis for a 15 % tax was found; DSCC finance must confirm); both are versioned from a date in Settings → VAT and Tax. Each fee type has `vat_applicable` / `tax_applicable` (default yes). The rates and labels used are copied onto every invoice line, so a later change never alters an issued invoice. A refund includes its share of VAT and Tax (`finance.tax.refund_breakdown`).
 
 Registration and renewal fees are DSCC revenue (Sch. II note). Plate (QR) and Blue Book are free of charge.
 

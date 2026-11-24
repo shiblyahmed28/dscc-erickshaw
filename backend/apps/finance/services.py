@@ -16,7 +16,16 @@ from apps.core.rule_services import check_back_dating, require_text
 from .enums import FeeCode
 from .models import FeeType
 
-FEE_FIELDS = ("code", "amount", "is_active", "gazette_ref", "effective_from", "effective_to")
+FEE_FIELDS = (
+    "code",
+    "amount",
+    "is_active",
+    "vat_applicable",
+    "tax_applicable",
+    "gazette_ref",
+    "effective_from",
+    "effective_to",
+)
 
 
 @dataclass(frozen=True)
@@ -67,6 +76,8 @@ def change_fee(
     gazette_ref: str,
     reason: str,
     is_active: bool | None = None,
+    vat_applicable: bool | None = None,
+    tax_applicable: bool | None = None,
     dry_run: bool = False,
 ) -> Outcome:
     """Change a fee from a date. Activating a pending fee is a change with ``is_active=True``."""
@@ -98,6 +109,12 @@ def change_fee(
                 "amount": amount,
                 "gazette_ref": gazette_ref,
                 "is_active": active,
+                "vat_applicable": current.vat_applicable
+                if vat_applicable is None
+                else vat_applicable,
+                "tax_applicable": current.tax_applicable
+                if tax_applicable is None
+                else tax_applicable,
                 "name_bn": current.name_bn,
                 "name_en": current.name_en,
                 "passenger_capacity": current.passenger_capacity,
@@ -118,12 +135,18 @@ def edit_future_fee(
     reason: str,
     amount: Any = None,
     is_active: bool | None = None,
+    vat_applicable: bool | None = None,
+    tax_applicable: bool | None = None,
     effective_from: date | None = None,
     gazette_ref: str | None = None,
     dry_run: bool = False,
 ) -> Outcome:
     reason = require_text(reason, "REASON_REQUIRED")
     values: dict[str, Any] = {}
+    if vat_applicable is not None:
+        values["vat_applicable"] = vat_applicable
+    if tax_applicable is not None:
+        values["tax_applicable"] = tax_applicable
     if amount is not None:
         values["amount"] = parse_amount(amount)
     if is_active is not None:

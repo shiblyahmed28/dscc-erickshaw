@@ -584,7 +584,7 @@ def test_starting_an_inspection_raises_the_fitness_invoice_for_the_owner(case, f
     )
     inv = insp.invoice
     assert (
-        inv is not None and inv.kind == "FITNESS" and inv.total == 1000 and inv.status == "UNPAID"
+        inv is not None and inv.kind == "FITNESS" and inv.total == 1150 and inv.status == "UNPAID"
     )
     assert inv.payer_person == case["app"].applicant_person
     data = api(case["inspector"]).get(f"{URL}inspections/{insp.pk}/").json()

@@ -9,6 +9,9 @@ import type {
   Plan,
   RuleRow,
   RuleVersion,
+  TaxOverview,
+  TaxPreview,
+  TaxVersion,
 } from '../types'
 
 const stale = 30_000
@@ -22,6 +25,7 @@ interface PlanResult<T> {
   plan: Plan
   rule?: T | null
   fee?: T | null
+  setting?: T | null
 }
 
 const dry = (path: string) => `${path}${path.includes('?') ? '&' : '?'}dry_run=true`
@@ -87,6 +91,56 @@ export function useFeeHistory(code: string | null) {
 export interface FeeChange extends ChangeInput {
   amount: string
   is_active?: boolean | null
+  vat_applicable?: boolean
+  tax_applicable?: boolean
+}
+
+export function useTax() {
+  return useQuery({
+    queryKey: ['settings', 'tax'],
+    queryFn: () => apiFetch<TaxOverview>('/finance/tax/'),
+    staleTime: stale,
+  })
+}
+
+export interface TaxChange extends ChangeInput {
+  vat_rate: string
+  tax_mode: 'PERCENT' | 'FIXED'
+  tax_value: string
+  vat_label_bn: string
+  vat_label_en: string
+  tax_label_bn: string
+  tax_label_en: string
+  show_tax_when_zero: boolean
+}
+
+export function useTaxActions() {
+  const invalidate = useInvalidate('settings')
+  const run = async (path: string, method: string, body: unknown, dryRun: boolean) => {
+    const res = await apiFetch<PlanResult<TaxVersion>>(dryRun ? dry(path) : path, {
+      method,
+      body,
+    })
+    if (!dryRun) await invalidate()
+    return res
+  }
+  return {
+    change: (body: TaxChange, dryRun: boolean) => run('/finance/tax/', 'POST', body, dryRun),
+    remove: (id: string, reason: string, dryRun: boolean) =>
+      run(`/finance/tax/versions/${id}/`, 'DELETE', { reason }, dryRun),
+  }
+}
+
+export function previewTax(body: {
+  amount: string
+  quantity: number
+  vat_rate: string
+  tax_mode: string
+  tax_value: string
+  vat_applicable: boolean
+  tax_applicable: boolean
+}) {
+  return apiFetch<TaxPreview>('/finance/tax/preview/', { method: 'POST', body })
 }
 
 export function useFeeActions() {

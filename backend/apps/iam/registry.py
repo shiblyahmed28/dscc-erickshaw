@@ -564,6 +564,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Edit makes, models and other vehicle lists",
     ),
     _p(
+        "finance.tax_manage",
+        "finance",
+        ACTION,
+        "ভ্যাট ও কর ব্যবস্থাপনা",
+        "Manage VAT and tax",
+        "Change the VAT and tax rates, labels and the fee types they apply to",
+    ),
+    _p(
         "chassis.view",
         "fleet",
         ACTION,
@@ -667,6 +675,7 @@ _ADMIN = (
         "role.manage",
         "settings.rules_manage",
         "settings.fees_manage",
+        "finance.tax_manage",
         "settings.geo_manage",
         "geo.area_manage",
         "geo.area_add_unlisted",

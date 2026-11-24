@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [R4.1] — 2026-11-24 — VAT and Tax on every fee
+### Added
+- `finance_tax_setting`: VAT rate (default 15 %), labels, Tax as a percentage or a fixed amount per unit (default **0**, hidden while zero unless the setting says to show it), effective-dated and never edited in place (same versioning as fees and rules, exclusion constraint, super admin only for back-dating). Settings → **VAT and Tax**: rates in force, history, a change with the server's dry-run summary, and a calculator.
+- Every fee type has `vat_applicable` / `tax_applicable` (default on; editable on Settings → Fees). New fees `PLATE_PRINT` 100, `CARD_PRINT` 100 and `OWNER_INFO_CHANGE` 1,000 in master settings; settings `FIRST_ISSUE_PRINT_FEES` and `RENEWAL_INCLUDES_PRINT_FEES` (both on) add the plate and card print lines to the registration invoice and to each yearly renewal invoice.
+- `finance/tax.py`: one calculation for quotes and invoices (HALF_UP to whole taka, `Decimal` only): a 1,000 fee shows VAT 150 and total 1,150; with Tax 15 % total 1,300. Each invoice line stores the rates, labels and amounts it was issued with and the invoice stores `vat_total`, `tax_total`, `show_tax`; database CHECKs keep the totals honest, so changing the setting later never alters an issued invoice. `refund_breakdown()` splits a refund into fee, VAT and Tax (for P4.3).
+- API `/finance/tax/`, `/finance/tax/versions/{id}/`, `/finance/tax/preview/`, `/finance/quote/`; fee quote with VAT and total; permission `finance.tax_manage` (admin; catalogue 93).
+- Citizen payment and application screens show base, VAT (rate), Tax (only when charged) and **Total payable (VAT incl.)**; the invoice PDF has the same breakdown in Bangla and English.
+### Changed
+- Invoice totals everywhere include VAT; the application-stage invoice is now `(100 + 10,000 + 200 print) + VAT = 11,845`, a renewal `(5,000 + 200) + VAT = 5,980`. Existing tests updated for the new totals; `seed_fees` now also creates the default tax setting; the rules seed has 26 rules.
+### Database (migrations: finance/0005_r41_vat_tax, 0006_r41_tax_exclusion, 0007_r41_default_tax_setting)
+### Docs
+- DATABASE.md, API.md, RBAC.md, BUSINESS_RULES.md, DECISIONS.md (ADR-R-018), ABOUT.md.
+- **Gaps:** Tax stays 0 until DSCC finance confirms a legal basis; `refund_breakdown` is not wired yet (P4.3); revenue reports still sum amounts that now include VAT (VAT reports are R4.2); no staff invoice detail screen (the PDF has the breakdown); the citizen dues list shows balances without a breakdown; `OWNER_INFO_CHANGE` is billed from R6.1; e2e not written/run; Bangla wording needs native review.
+- **Bugs:** one found and fixed during tests (print fees alone made an application "fee due"); none open.
+- **Manual tests (pending, human):** change VAT to 10 % from tomorrow and check today's quote is still 15 %; set Tax to 15 % and back to 0 %; read one invoice PDF in Bangla.
+
 ## [R3.3] — 2026-11-24 — Mock NID portal and "Verify NID"
 ### Added
 - `nidmock/`: a separate Django project that stands in for the Election Commission service (dev/demo only, not in the production stack): own database `nidmock`, own admin login, `X-API-Key`, records with Bangla/English names, parents, date of birth, addresses and ACTIVE/BLOCKED status (no photo), Excel/CSV import (all or nothing), 200 synthetic seed records, rate limit. **Synthetic only:** every NID must start with 999 (refused everywhere unless `NIDMOCK_ALLOW_ANY=true`). `POST /nidmock/api/v1/verify/` answers VERIFIED, PARTIAL (with the differing fields), NOT_FOUND or BLOCKED; names are compared without case, punctuation, honorifics (Md., Mst., মোঃ, মোছাঃ, Mohammad variants) and extra spaces, the date of birth exactly, NID digits in Bangla or English.

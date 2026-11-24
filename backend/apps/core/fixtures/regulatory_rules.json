@@ -226,5 +226,23 @@
     "gazette_ref": "DSCC decision (Revision R, R-D25c)",
     "effective_from": "2026-10-29",
     "effective_to": null
+  },
+  {
+    "code": "FIRST_ISSUE_PRINT_FEES",
+    "value": true,
+    "description_bn": "প্রথম নিবন্ধন চালানে প্লেট ও কার্ড ছাপার ফি যুক্ত হবে কি না",
+    "description_en": "Add the plate and card print fees to the registration invoice",
+    "gazette_ref": "DSCC decision (Revision R)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
+  },
+  {
+    "code": "RENEWAL_INCLUDES_PRINT_FEES",
+    "value": true,
+    "description_bn": "বার্ষিক নবায়ন চালানে প্লেট ও কার্ড ছাপার ফি যুক্ত হবে কি না",
+    "description_en": "Add the plate and card print fees to the yearly renewal invoice",
+    "gazette_ref": "DSCC decision (Revision R)",
+    "effective_from": "2026-10-29",
+    "effective_to": null
   }
 ]

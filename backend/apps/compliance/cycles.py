@@ -73,6 +73,10 @@ def open_cycle(*, actor: Any, cycle: AnnualCycle, today: date) -> AnnualCycle:
     code = invoices.renewal_code(reg.vehicle.passenger_capacity)
     if cycle.invoice_id is None and invoices.billable(code, on=today):
         lines = [(code, 1)]
+        if rules.get("RENEWAL_INCLUDES_PRINT_FEES", today):  # R4.1: a new plate and card each year
+            lines += [
+                (c, 1) for c in ("PLATE_PRINT", "CARD_PRINT") if invoices.billable(c, on=today)
+            ]
         if today > due_date(cycle, today) and invoices.billable("LATE_RENEWAL", on=today):
             lines.append(("LATE_RENEWAL", 1))  # flat, never compounding
         owner = fleet_selectors.current_owner(reg.vehicle, today)

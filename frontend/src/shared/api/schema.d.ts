@@ -1290,6 +1290,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/quote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /finance/quote/`` ``{lines: [{code, quantity}], on?}``: base, VAT, Tax and the total
+         *     payable for fee lines on a date, exactly as an invoice would carry them (R4.1).
+         */
+        post: operations["finance_quote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/tax/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET`` the versions (current, upcoming, past); ``POST`` a change from a date. */
+        get: operations["finance_tax_retrieve"];
+        put?: never;
+        /** @description ``GET`` the versions (current, upcoming, past); ``POST`` a change from a date. */
+        post: operations["finance_tax_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/tax/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /finance/tax/preview/``: the settings page's calculator (nothing is saved). */
+        post: operations["finance_tax_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/tax/versions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description ``DELETE /finance/tax/versions/{id}/``: a version that has not started yet. */
+        delete: operations["finance_tax_versions_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/chassis/": {
         parameters: {
             query?: never;
@@ -5889,9 +5961,12 @@ export interface components {
          *     * `DUP_BLUE_BOOK` - Duplicate Blue Book
          *     * `TRANSFER` - Ownership transfer
          *     * `LATE_RENEWAL` - Late renewal
+         *     * `PLATE_PRINT` - Number plate print
+         *     * `CARD_PRINT` - Registration card print
+         *     * `OWNER_INFO_CHANGE` - Owner information change
          * @enum {string}
          */
-        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "LATE_RENEWAL";
+        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE";
         Comment: {
             /** @default  */
             comment: string;
@@ -6226,6 +6301,8 @@ export interface components {
             gazette_ref: string;
             reason: string;
             is_active?: boolean | null;
+            vat_applicable?: boolean | null;
+            tax_applicable?: boolean | null;
         };
         FeeVersion: {
             /** Format: uuid */
@@ -6238,6 +6315,8 @@ export interface components {
             readonly passenger_capacity: number | null;
             readonly gazette_ref: string;
             readonly is_active: boolean;
+            readonly vat_applicable: boolean;
+            readonly tax_applicable: boolean;
             readonly note_bn: string;
             readonly note_en: string;
             /** Format: date */
@@ -6389,6 +6468,11 @@ export interface components {
             /** Format: decimal */
             readonly subtotal: string;
             /** Format: decimal */
+            readonly vat_total: string;
+            /** Format: decimal */
+            readonly tax_total: string;
+            readonly show_tax: boolean;
+            /** Format: decimal */
             readonly penalty: string;
             /** Format: decimal */
             readonly discount: string;
@@ -6441,6 +6525,19 @@ export interface components {
             /** Format: decimal */
             readonly unit_amount: string;
             /** Format: decimal */
+            readonly vat_rate: string;
+            /** Format: decimal */
+            readonly vat_amount: string;
+            readonly tax_mode: components["schemas"]["InvoiceLineTaxModeEnum"];
+            /** Format: decimal */
+            readonly tax_rate: string;
+            /** Format: decimal */
+            readonly tax_amount: string;
+            readonly vat_label_bn: string;
+            readonly vat_label_en: string;
+            readonly tax_label_bn: string;
+            readonly tax_label_en: string;
+            /** Format: decimal */
             readonly line_total: string;
         };
         InvoiceLineInput: {
@@ -6448,6 +6545,12 @@ export interface components {
             /** @default 1 */
             quantity: number;
         };
+        /**
+         * @description * `PERCENT` - Percentage of the fee
+         *     * `FIXED` - Fixed amount per unit
+         * @enum {string}
+         */
+        InvoiceLineTaxModeEnum: "PERCENT" | "FIXED";
         /**
          * @description * `UNPAID` - Unpaid
          *     * `PARTIAL` - Partly paid
@@ -7189,6 +7292,8 @@ export interface components {
             effective_from?: string;
             gazette_ref?: string;
             is_active?: boolean;
+            vat_applicable?: boolean;
+            tax_applicable?: boolean;
             reason?: string;
         };
         PatchedManufacturerWrite: {
@@ -7927,6 +8032,11 @@ export interface components {
         Question: {
             question: string;
         };
+        QuoteInput: {
+            lines: components["schemas"]["InvoiceLineInput"][];
+            /** Format: date */
+            on?: string;
+        };
         Reason: {
             reason: string;
         };
@@ -8412,6 +8522,39 @@ export interface components {
             gates: string[];
             is_final: boolean;
             allow_reject: boolean;
+        };
+        TaxChange: {
+            vat_rate: unknown;
+            tax_mode: components["schemas"]["TaxMode258Enum"];
+            tax_value: unknown;
+            vat_label_bn: string;
+            vat_label_en: string;
+            tax_label_bn: string;
+            tax_label_en: string;
+            /** @default false */
+            show_tax_when_zero: boolean;
+            /** Format: date */
+            effective_from: string;
+            gazette_ref: string;
+            reason: string;
+        };
+        /**
+         * @description * `PERCENT` - PERCENT
+         *     * `FIXED` - FIXED
+         * @enum {string}
+         */
+        TaxMode258Enum: "PERCENT" | "FIXED";
+        TaxPreview: {
+            amount: unknown;
+            /** @default 1 */
+            quantity: number;
+            vat_rate: unknown;
+            tax_mode: components["schemas"]["TaxMode258Enum"];
+            tax_value: unknown;
+            /** @default true */
+            vat_applicable: boolean;
+            /** @default true */
+            tax_applicable: boolean;
         };
         Template: {
             /** Format: uuid */
@@ -10963,6 +11106,141 @@ export interface operations {
             header?: never;
             path: {
                 /** @description A UUID string identifying this invoice. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_quote_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["QuoteInput"];
+                "multipart/form-data": components["schemas"]["QuoteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_tax_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_tax_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaxChange"];
+                "multipart/form-data": components["schemas"]["TaxChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_tax_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxPreview"];
+                "application/x-www-form-urlencoded": components["schemas"]["TaxPreview"];
+                "multipart/form-data": components["schemas"]["TaxPreview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_tax_versions_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 id: string;
             };
             cookie?: never;

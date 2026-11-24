@@ -25,6 +25,7 @@ const SignatorySettingsPage = lazy(
 const SettingsHubPage = lazy(() => import('@/features/settings/pages/SettingsHubPage'))
 const RulesPage = lazy(() => import('@/features/settings/pages/RulesPage'))
 const FeesPage = lazy(() => import('@/features/settings/pages/FeesPage'))
+const TaxPage = lazy(() => import('@/features/settings/pages/TaxPage'))
 const CalendarPage = lazy(() => import('@/features/settings/pages/CalendarPage'))
 const GeographyPage = lazy(() => import('@/features/geo/pages/GeographyPage'))
 const OfficesPage = lazy(() => import('@/features/offices/pages/OfficesPage'))
@@ -150,6 +151,7 @@ export const routes: RouteObject[] = [
       ),
       guarded('settings/rules', 'page.settings', <RulesPage />, 'settings:rules.title'),
       guarded('settings/fees', 'page.settings', <FeesPage />, 'settings:fees.title'),
+      guarded('settings/tax', 'page.settings', <TaxPage />, 'settings:tax.title'),
       guarded('settings/calendar', 'page.settings', <CalendarPage />, 'settings:calendar.title'),
       guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),

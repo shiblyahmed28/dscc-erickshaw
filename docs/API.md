@@ -254,7 +254,13 @@ All need `page.dashboard` and are scoped to the caller (zone officer: their zone
 | `/finance/fee-types/` | GET | one row per fee code: `current`, `next`, `pending`, amounts as strings with 2 decimals (`page.settings`) | P1.4 |
 | `/finance/fee-types/{code}/versions/` | GET POST | history; change `{amount, effective_from, gazette_ref, reason, is_active?}` (`settings.fees_manage`), `?dry_run=true`; 422 `FEE_AMOUNT_INVALID` | P1.4 |
 | `/finance/fee-types/versions/{id}/` | PATCH DELETE | versions that have not started yet | P1.4 |
-| `/finance/fees/quote/` | GET | `?code=&capacity=&on=` → `{code, amount, fee_type_id, gazette_ref, on}`; 422 `FEE_NOT_CONFIGURED` (unknown, inactive or not in effect), `FEE_CAPACITY_INVALID` | P1.4 |
+| `/finance/fees/quote/` | GET | `?code=&capacity=&on=` → `{code, amount, fee_type_id, gazette_ref, on, vat, tax, total, vat_rate, show_tax}` (R4.1: amount is the fee before VAT, `total` is what an invoice would say); 422 `FEE_NOT_CONFIGURED` (unknown, inactive or not in effect), `FEE_CAPACITY_INVALID` | P1.4 |
+| `/finance/fee-types/{code}/versions/` (R4.1) | POST | also `vat_applicable?`, `tax_applicable?` (kept from the current version when omitted); the fee version payload carries both flags; new codes `PLATE_PRINT`, `CARD_PRINT`, `OWNER_INFO_CHANGE` | R4.1 |
+| `/finance/quote/` | POST | `{lines: [{code, quantity}], on?}` → `{on, base, vat, tax, total, show_tax, vat_rate, tax_mode, tax_value, labels…, lines[{code, quantity, unit_amount, base, vat, tax, total}]}`: priced exactly like an invoice (`page.settings`, `page.revenue` or `invoice.create`); 422 `FEE_NOT_CONFIGURED`, `TAX_NOT_CONFIGURED` | R4.1 |
+| `/finance/tax/` | GET POST | VAT and Tax versions: `{current, versions[]}` (`page.settings`); change `{vat_rate, tax_mode PERCENT\|FIXED, tax_value, vat_label_bn/en, tax_label_bn/en, show_tax_when_zero, effective_from, gazette_ref, reason}` (`finance.tax_manage`), `?dry_run=true`; 422 `TAX_VALUE_INVALID`; back-dating only for super admins | R4.1 |
+| `/finance/tax/versions/{id}/` | DELETE | a version that has not started yet `{reason}` (`finance.tax_manage`) | R4.1 |
+| `/finance/tax/preview/` | POST | the settings calculator `{amount, quantity, vat_rate, tax_mode, tax_value, vat_applicable, tax_applicable}` → `{base, vat, tax, total}`, nothing saved (`page.settings`) | R4.1 |
+| invoices (R4.1) | | the invoice payload gains `vat_total`, `tax_total`, `show_tax`, and each line `vat_rate`, `vat_amount`, `tax_mode`, `tax_rate`, `tax_amount`, labels; `subtotal` is the fees before VAT and Tax; citizen `form_fee` gains `breakdown{base, vat, tax, total, show_tax, vat_rate, labels}` | R4.1 |
 | `/finance/invoices/` | R C | | P4.1 |
 | `/finance/invoices/{id}/pay/` | A | `{channel}` → redirect URL or counter form | P4.2 |
 | `/finance/payments/` | R | | P4.2 |

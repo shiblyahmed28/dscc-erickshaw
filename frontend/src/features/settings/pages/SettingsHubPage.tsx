@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarDays,
   MapPinned,
+  Percent,
   Scale,
   PenLine,
   ShieldAlert,
@@ -82,6 +83,12 @@ export default function SettingsHubPage() {
               ? t('hub.fees.summary', { amount: formatMoney(reg.amount, lang) })
               : t('hub.fees.none')
           }
+        />
+        <HubCard
+          to="/settings/tax"
+          icon={Percent}
+          title={t('tax.hub.title')}
+          summary={t('tax.hub.summary')}
         />
         <HubCard
           to="/settings/rules"

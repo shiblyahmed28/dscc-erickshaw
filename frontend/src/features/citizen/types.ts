@@ -1,3 +1,4 @@
+import type { FeeSummary } from '@/features/finance/components/FeeBreakdown'
 import type { CitizenRegistration } from '@/features/registration/types'
 import type { Draft, FormData, Issue, Warning, WizardGarage } from '@/features/applications/types'
 
@@ -46,6 +47,8 @@ export interface FormFee {
   status: 'DUE' | 'PAID'
   amount: string | null
   ref: string | null
+  /** Base, VAT, Tax and the total payable (R4.1). */
+  breakdown?: FeeSummary | null
 }
 
 /** A citizen's application. The wizard step components were written for the counter's `Draft`, so

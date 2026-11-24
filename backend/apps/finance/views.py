@@ -26,9 +26,9 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
 from apps.person.models import Person
 
-from . import documents, fees, invoices, selectors, services
+from . import documents, fees, invoices, selectors, services, tax, tax_services
 from .enums import OPEN_INVOICE_STATUSES, FeeCode, InvoiceKind
-from .models import FeeType, Invoice
+from .models import FeeType, Invoice, TaxSetting
 from .serializers import (
     FeeChangeSerializer,
     FeeEditSerializer,
@@ -37,6 +37,10 @@ from .serializers import (
     InvoiceCancelSerializer,
     InvoiceCreateSerializer,
     InvoiceSerializer,
+    QuoteInputSerializer,
+    TaxChangeSerializer,
+    TaxPreviewSerializer,
+    TaxVersionSerializer,
 )
 
 VIEW = "page.settings"
@@ -114,6 +118,8 @@ class FeeVersionsView(APIView):
             gazette_ref=d["gazette_ref"],
             reason=d["reason"],
             is_active=d["is_active"],
+            vat_applicable=d["vat_applicable"],
+            tax_applicable=d["tax_applicable"],
             dry_run=_dry_run(request),
         )
         return _plan_response(outcome, created=True)
@@ -142,6 +148,8 @@ class FeeVersionDetailView(APIView):
             reason=d["reason"],
             amount=d.get("amount"),
             is_active=d.get("is_active"),
+            vat_applicable=d.get("vat_applicable"),
+            tax_applicable=d.get("tax_applicable"),
             effective_from=d.get("effective_from"),
             gazette_ref=d.get("gazette_ref"),
             dry_run=_dry_run(request),
@@ -178,6 +186,7 @@ class FeeQuoteView(APIView):
         except ValueError as exc:
             raise ValidationError({"detail": "capacity must be a number and on a date."}) from exc
         quote = fees.get_fee(code, on=on, capacity=capacity)
+        priced = tax.quote_lines([(code, 1)], on=on)  # R4.1: the same figure an invoice would show
         return Response(
             {
                 "code": quote.code,
@@ -185,6 +194,122 @@ class FeeQuoteView(APIView):
                 "fee_type_id": str(quote.fee_type_id),
                 "gazette_ref": quote.gazette_ref,
                 "on": (on or timezone.localdate()).isoformat(),
+                "vat": f"{priced.vat:.2f}",
+                "tax": f"{priced.tax:.2f}",
+                "total": f"{priced.total:.2f}",
+                "vat_rate": f"{priced.rates.vat_rate:.2f}",
+                "show_tax": priced.show_tax,
+            }
+        )
+
+
+class PriceQuoteView(APIView):
+    """``POST /finance/quote/`` ``{lines: [{code, quantity}], on?}``: base, VAT, Tax and the total
+    payable for fee lines on a date, exactly as an invoice would carry them (R4.1)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": (VIEW, "page.revenue", "invoice.create")}
+
+    @extend_schema(request=QuoteInputSerializer, responses={200: dict})
+    def post(self, request: Request) -> Response:
+        ser = QuoteInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        priced = tax.quote_lines([(x["code"], x["quantity"]) for x in d["lines"]], on=d.get("on"))
+        return Response(priced.as_dict())
+
+
+# ------------------------------------------------------------------ VAT and Tax (R4.1)
+
+TAX_WRITE = "finance.tax_manage"
+
+
+def _tax_plan_response(outcome: tax_services.Outcome, *, created: bool) -> Response:
+    body: dict[str, Any] = {"plan": outcome.plan.as_dict(), "setting": None}
+    if outcome.setting is not None:
+        body["setting"] = TaxVersionSerializer(outcome.setting).data
+    code = status.HTTP_201_CREATED if (created and outcome.setting) else status.HTTP_200_OK
+    return Response(body, status=code)
+
+
+class TaxSettingView(APIView):
+    """``GET`` the versions (current, upcoming, past); ``POST`` a change from a date."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": VIEW, "post": TAX_WRITE}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        rows = TaxSetting.objects.order_by("effective_from")
+        today = timezone.localdate()
+        current = next((r for r in rows if version_status(r, today) == "CURRENT"), None)
+        return Response(
+            {
+                "current": TaxVersionSerializer(current).data if current else None,
+                "versions": TaxVersionSerializer(rows, many=True).data,
+            }
+        )
+
+    @extend_schema(request=TaxChangeSerializer, responses={201: dict, 200: dict})
+    def post(self, request: Request) -> Response:
+        ser = TaxChangeSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        outcome = tax_services.change_tax_setting(
+            actor=request.user, dry_run=_dry_run(request), **ser.validated_data
+        )
+        return _tax_plan_response(outcome, created=True)
+
+
+class TaxVersionDetailView(APIView):
+    """``DELETE /finance/tax/versions/{id}/``: a version that has not started yet."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"delete": TAX_WRITE}
+
+    @extend_schema(request=FeeReasonSerializer, responses={200: dict})
+    def delete(self, request: Request, pk: str) -> Response:
+        row = TaxSetting.objects.filter(pk=pk).first()
+        if row is None:
+            raise NotFound()
+        ser = FeeReasonSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        outcome = tax_services.delete_future_setting(
+            actor=request.user,
+            setting=row,
+            reason=ser.validated_data["reason"],
+            dry_run=_dry_run(request),
+        )
+        return _tax_plan_response(outcome, created=False)
+
+
+class TaxPreviewView(APIView):
+    """``POST /finance/tax/preview/``: the settings page's calculator (nothing is saved)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": VIEW}
+
+    @extend_schema(request=TaxPreviewSerializer, responses={200: dict})
+    def post(self, request: Request) -> Response:
+        ser = TaxPreviewSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        vat_rate, mode, value = tax_services.parse_rates(
+            d["vat_rate"], d["tax_mode"], d["tax_value"]
+        )
+        amount = services.parse_amount(d["amount"])
+        line = tax.preview(
+            amount=amount,
+            quantity=d["quantity"],
+            rates={"vat_rate": vat_rate, "tax_mode": mode, "tax_value": value},
+            vat=d["vat_applicable"],
+            tax=d["tax_applicable"],
+        )
+        return Response(
+            {
+                "base": f"{line.base:.2f}",
+                "vat": f"{line.vat:.2f}",
+                "tax": f"{line.tax:.2f}",
+                "total": f"{line.total:.2f}",
             }
         )
 

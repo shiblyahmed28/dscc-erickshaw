@@ -7,10 +7,11 @@ from typing import Any
 from django.core.management.base import BaseCommand
 
 from apps.finance.enums import CAPACITY_OF, FeeCode
-from apps.finance.models import FeeType
+from apps.finance.models import FeeType, TaxSetting
 
 SCHEDULE_II = "S.R.O. 384-Law/2026, Schedule II"
 DSCC_NOTICE = "DSCC notice, 3 Nov 2026"
+DSCC_REVISION_R = "DSCC decision (Revision R)"
 FROM_GAZETTE = date(2026, 10, 29)
 FROM_DSCC_NOTICE = date(2026, 11, 3)
 PENDING_BN = "ডিএসসিসির সিদ্ধান্তের অপেক্ষায়: নির্ধারণ না হওয়া পর্যন্ত আদায় করা যাবে না।"
@@ -84,12 +85,38 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
     ),
     FeeCode.TRANSFER: ("মালিকানা হস্তান্তর ফি", "Ownership transfer fee", "0", "", FROM_GAZETTE, False),
     FeeCode.LATE_RENEWAL: ("বিলম্বে নবায়ন ফি", "Late renewal fee", "0", "", FROM_GAZETTE, False),
+    # R4.1: new fees, all amounts editable in master settings; VAT is added on top
+    FeeCode.PLATE_PRINT: (
+        "নম্বর প্লেট ছাপার ফি",
+        "Number plate print fee",
+        "100",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.CARD_PRINT: (
+        "নিবন্ধন কার্ড ছাপার ফি",
+        "Registration card print fee",
+        "100",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.OWNER_INFO_CHANGE: (
+        "মালিকের তথ্য পরিবর্তন ফি",
+        "Owner information change fee",
+        "1000",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
 }
 
 
 class Command(BaseCommand):
     help = (
-        "Seed the 10 fee types: Schedule II amounts, FORM from 2026-11-03, 4 pending fees inactive."
+        "Seed the 13 fee types (Schedule II, FORM from 2026-11-03, 4 pending fees inactive, "
+        "3 R4.1 fees) and the tax setting."
     )
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -111,3 +138,12 @@ class Command(BaseCommand):
             )
             created += was_created
         self.stdout.write(f"seed_fees: {created} created")
+        # the tax setting (VAT 15 %, Tax 0) is part of the fee configuration (R4.1)
+        if not TaxSetting.objects.exists():
+            TaxSetting.objects.create(
+                vat_rate=Decimal("15.00"),
+                tax_value=Decimal("0"),
+                gazette_ref="DSCC decision (Revision R, R-D34v)",
+                effective_from=FROM_GAZETTE,
+            )
+            self.stdout.write("seed_fees: tax setting created (VAT 15 %, Tax 0)")

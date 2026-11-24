@@ -8,7 +8,7 @@ from django.db.models import F, Q
 
 from apps.core.models import BaseModel
 
-from .enums import FeeCode, InvoiceKind, InvoiceStatus, PayChannel
+from .enums import FeeCode, InvoiceKind, InvoiceStatus, PayChannel, TaxMode
 
 
 class FeeType(BaseModel):
@@ -28,6 +28,9 @@ class FeeType(BaseModel):
     is_active = models.BooleanField(default=True)
     note_bn = models.TextField(blank=True)
     note_en = models.TextField(blank=True)
+    # R4.1: does VAT / Tax go on top of this fee? (every fee: fines, late, print, change fees too)
+    vat_applicable = models.BooleanField(default=True)
+    tax_applicable = models.BooleanField(default=True)
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
 
@@ -61,6 +64,50 @@ class FeeType(BaseModel):
         super().save(*args, **kwargs)
 
 
+class TaxSetting(BaseModel):
+    """VAT and Tax on every fee (R4.1), one effective-dated version at a time. ``code`` is always
+    ``TAX`` so the shared versioning helpers apply (ADR-017): a change closes the version in effect
+    and opens a new one, nothing in effect is edited in place. Tax defaults to 0 (no legal basis
+    for a 15% tax was found; DSCC finance must confirm, ADR-R-008)."""
+
+    CODE = "TAX"
+
+    code = models.CharField(max_length=10, default="TAX", editable=False)
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("15.00"))
+    vat_label_bn = models.CharField(max_length=40, default="ভ্যাট")
+    vat_label_en = models.CharField(max_length=40, default="VAT")
+    tax_mode = models.CharField(max_length=7, choices=TaxMode.choices, default=TaxMode.PERCENT)
+    # a percentage for PERCENT, an amount per unit (taka) for FIXED
+    tax_value = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
+    tax_label_bn = models.CharField(max_length=40, default="উৎসে কর")
+    tax_label_en = models.CharField(max_length=40, default="Tax")
+    show_tax_when_zero = models.BooleanField(default=False)
+    gazette_ref = models.CharField(max_length=120, blank=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = "finance_tax_setting"
+        ordering = ["effective_from"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(vat_rate__gte=0, vat_rate__lte=100), name="finance_tax_vat_range"
+            ),
+            models.CheckConstraint(condition=Q(tax_value__gte=0), name="finance_tax_value_nonneg"),
+            models.CheckConstraint(
+                condition=Q(effective_to__isnull=True) | Q(effective_to__gt=F("effective_from")),
+                name="finance_tax_period_valid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(tax_mode="PERCENT") | Q(tax_value__lte=100),
+                name="finance_tax_percent_range",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"VAT {self.vat_rate}% · tax {self.tax_value} [{self.effective_from}]"
+
+
 class Invoice(BaseModel):
     """A bill built from the fee table (DATABASE.md §10). Lines keep the amount at issue time, so
     a later fee change never alters an issued invoice (ADR-017). ``paid_total`` is written by the
@@ -89,6 +136,11 @@ class Invoice(BaseModel):
     issue_date = models.DateField()
     due_date = models.DateField()
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    # R4.1: ``subtotal`` is the sum of the fees before VAT and Tax; ``vat_total`` and ``tax_total``
+    # are the sums of the lines (each line keeps the rates it was issued with)
+    vat_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    show_tax = models.BooleanField(default=False)  # the Tax row is printed even when zero
     penalty = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
@@ -110,7 +162,13 @@ class Invoice(BaseModel):
         ordering = ["-issue_date", "-invoice_no"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(total=F("subtotal") + F("penalty") - F("discount")),
+                condition=Q(
+                    total=F("subtotal")
+                    + F("vat_total")
+                    + F("tax_total")
+                    + F("penalty")
+                    - F("discount")
+                ),
                 name="finance_invoice_total_check",
             ),
             models.CheckConstraint(
@@ -140,14 +198,31 @@ class InvoiceLine(BaseModel):
     description_en = models.CharField(max_length=200)
     quantity = models.PositiveSmallIntegerField(default=1)
     unit_amount = models.DecimalField(max_digits=12, decimal_places=2)
-    line_total = models.DecimalField(max_digits=12, decimal_places=2)
+    # R4.1 snapshot: the rates and labels in force when the invoice was issued, and the amounts
+    # they gave. A later change of the tax setting never touches an issued line.
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    vat_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_mode = models.CharField(max_length=7, choices=TaxMode.choices, blank=True)
+    tax_rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # % or per unit
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    vat_label_bn = models.CharField(max_length=40, blank=True)
+    vat_label_en = models.CharField(max_length=40, blank=True)
+    tax_label_bn = models.CharField(max_length=40, blank=True)
+    tax_label_en = models.CharField(max_length=40, blank=True)
+    line_total = models.DecimalField(max_digits=12, decimal_places=2)  # base + VAT + Tax
 
     class Meta:
         db_table = "finance_invoice_line"
         ordering = ["created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(line_total=F("unit_amount") * F("quantity")),
+                condition=Q(
+                    line_total=F("unit_amount") * F("quantity") + F("vat_amount") + F("tax_amount")
+                ),
                 name="finance_invoice_line_total_check",
             )
         ]
+
+    @property
+    def base_amount(self) -> Decimal:
+        return Decimal(self.unit_amount) * self.quantity

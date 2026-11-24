@@ -113,7 +113,7 @@ def test_q6_current_drivers(full, admin):
 
 def test_q7_overdue_and_arrears(full, admin):
     q7 = answers(admin)["Q7"]
-    assert q7["value"] == 1 and q7["detail"]["arrears"] == "5000.00"
+    assert q7["value"] == 1 and q7["detail"]["arrears"] == "5750.00"
 
 
 def test_q8_expired_or_missing_fitness(full, admin):
@@ -136,10 +136,10 @@ def test_q10_suspended_now_and_no_cases_yet(full, admin):
 
 def test_q11_revenue_is_interim_and_labelled(full, admin):
     q11 = answers(admin)["Q11"]
-    assert q11["value"] == "5000.00" and q11["detail"]["interim"] is True
-    assert q11["detail"]["by_fee"] == {"FITNESS": "1000.00", "RENEW_2P": "4000.00"}
-    assert q11["detail"]["by_channel"] == {"MOCK": "1000.00", "COUNTER": "4000.00"}
-    assert q11["detail"]["by_zone"] == {str(full.a.pk): "1000.00", str(full.b.pk): "4000.00"}
+    assert q11["value"] == "5750.00" and q11["detail"]["interim"] is True
+    assert q11["detail"]["by_fee"] == {"FITNESS": "1150.00", "RENEW_2P": "4600.00"}
+    assert q11["detail"]["by_channel"] == {"MOCK": "1150.00", "COUNTER": "4600.00"}
+    assert q11["detail"]["by_zone"] == {str(full.a.pk): "1150.00", str(full.b.pk): "4600.00"}
     assert "interim" in q11["detail"]["source"]["en"].lower()
 
 
@@ -225,7 +225,7 @@ def test_a_zone_officer_sees_only_their_zone_and_the_admin_the_sum(full, admin, 
     for key in ("registered", "eligible", "suspended", "overdue"):
         assert everything[key] == mine[key] + other[key], key
     assert everything["applications"]["submitted"] == 5
-    assert everything["revenue"]["total"] == "5000.00"
+    assert everything["revenue"]["total"] == "5750.00"
 
 
 # ------------------------------------------------------------------ parity (SQL view vs Python)
@@ -305,7 +305,7 @@ def test_the_view_columns_owner_ward_arrears_and_last_seen(full):
     assert row.owner_person_id == full.o1.pk and row.owner_vehicle_count == 3
     assert row.last_seen_result == "OK" and row.last_seen_at is not None
     r4 = VehicleStatus.objects.get(pk=full.r4.pk)
-    assert str(r4.arrears) == "5000.00" and r4.overdue_cycles == 1 and r4.dues_ok is False
+    assert str(r4.arrears) == "5750.00" and r4.overdue_cycles == 1 and r4.dues_ok is False
     assert VehicleStatus.objects.get(pk=full.r6.pk).capacity == 2
 
 
@@ -340,17 +340,17 @@ def test_the_materialised_view_agrees_with_the_live_numbers_after_a_refresh(full
     assert KpiDaily.objects.filter(day=today - timedelta(days=3)).first() is not None
     from decimal import Decimal
 
-    assert sum((r.revenue_total for r in rows), Decimal("0")) == Decimal("5000.00")
+    assert sum((r.revenue_total for r in rows), Decimal("0")) == Decimal("5750.00")
     channels: dict[str, float] = {}
     for r in rows:
         for k, v in r.revenue_by_channel.items():
             channels[k] = channels.get(k, 0) + float(v)
-    assert channels == {"MOCK": 1000.0, "COUNTER": 4000.0}
+    assert channels == {"MOCK": 1150.0, "COUNTER": 4600.0}
     fees: dict[str, float] = {}
     for r in rows:
         for k, v in r.revenue_by_fee.items():
             fees[k] = fees.get(k, 0) + float(v)
-    assert fees == {"FITNESS": 1000.0, "RENEW_2P": 4000.0}
+    assert fees == {"FITNESS": 1150.0, "RENEW_2P": 4600.0}
 
 
 def test_trends_merge_history_from_the_view_with_today_live(full, admin):
@@ -364,7 +364,7 @@ def test_trends_merge_history_from_the_view_with_today_live(full, admin):
     month = selectors.trends(admin, "applications", f(period="month"), "month")
     assert month["points"][-1]["value"] == 5 and month["group"] == "month"
     rev = selectors.trends(admin, "revenue", f(period="7d"), "day")
-    assert rev["interim"] is True and rev["points"][-1]["value"] == "5000.00"
+    assert rev["interim"] is True and rev["points"][-1]["value"] == "5750.00"
     regs = selectors.trends(admin, "registrations", f(period="today"), "day")
     assert regs["points"][-1]["value"] >= 6
     with pytest.raises(ValueError):
@@ -469,7 +469,7 @@ def test_answers_are_cached_per_scope_and_dropped_by_events(full, admin, person)
 
 def test_a_paid_invoice_and_a_scan_also_drop_the_cache(full, admin):
     client = api(admin)
-    assert client.get(R + "kpis/").json()["revenue"]["total"] == "5000.00"
+    assert client.get(R + "kpis/").json()["revenue"]["total"] == "5750.00"
     events.dispatch(events.emit("invoice.paid", payload={"invoice_id": "x"}).pk)
     assert cache.version() > 0
     before = cache.version()

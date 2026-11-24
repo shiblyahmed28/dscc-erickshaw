@@ -26,7 +26,12 @@ td.num { text-align: right !important; white-space: nowrap }
   {% for l in lines %}
   <tr><td>{{ l.bn }}<br><span class="muted">{{ l.en }}</span></td><td class="num">{{ l.qty }}</td><td class="num">{{ l.unit_bn }}<br><span class="muted">{{ l.unit_en }}</span></td><td class="num">{{ l.total_bn }}<br><span class="muted">{{ l.total_en }}</span></td></tr>
   {% endfor %}
-  <tr class="total"><td colspan="3">সর্বমোট / Total</td><td class="num">{{ total_bn }}<br>{{ total_en }}</td></tr>
+  <tr><td colspan="3">মূল ফি (ভ্যাট ও করের আগে) / Fee (before VAT and Tax)</td><td class="num">{{ summary.base_bn }}<br><span class="muted">{{ summary.base_en }}</span></td></tr>
+  <tr><td colspan="3">{{ summary.vat_label_bn }} / {{ summary.vat_label_en }}</td><td class="num">{{ summary.vat_bn }}<br><span class="muted">{{ summary.vat_en }}</span></td></tr>
+  {% if summary.show_tax %}<tr><td colspan="3">{{ summary.tax_label_bn }} / {{ summary.tax_label_en }}</td><td class="num">{{ summary.tax_bn }}<br><span class="muted">{{ summary.tax_en }}</span></td></tr>{% endif %}
+  {% if summary.penalty_bn %}<tr><td colspan="3">জরিমানা / Penalty</td><td class="num">{{ summary.penalty_bn }}<br><span class="muted">{{ summary.penalty_en }}</span></td></tr>{% endif %}
+  {% if summary.discount_bn %}<tr><td colspan="3">ছাড় / Discount</td><td class="num">− {{ summary.discount_bn }}<br><span class="muted">− {{ summary.discount_en }}</span></td></tr>{% endif %}
+  <tr class="total"><td colspan="3">মোট প্রদেয় (ভ্যাটসহ) / Total payable (VAT incl.)</td><td class="num">{{ total_bn }}<br>{{ total_en }}</td></tr>
 </table>
 <div class="words">
   <b>কথায়:</b> {{ words_bn }}<br>

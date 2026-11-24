@@ -47,6 +47,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "NID_VERIFY_MODE": {"enum": ["off", "manual", "api"]},
     "SEAT_CAPACITY_DEFAULT": _POSITIVE_INT,
+    "FIRST_ISSUE_PRINT_FEES": _BOOL,
+    "RENEWAL_INCLUDES_PRINT_FEES": _BOOL,
 }
 
 

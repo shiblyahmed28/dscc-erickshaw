@@ -251,7 +251,7 @@ def test_role_api_refusals(admin, kc):
 
 def test_permission_catalogue(admin):
     body = api(admin).get("/api/v1/iam/permissions/").json()
-    assert len(body) == 92 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
+    assert len(body) == 93 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

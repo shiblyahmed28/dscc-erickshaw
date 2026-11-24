@@ -102,9 +102,15 @@ class CitizenApplicationSerializer(DraftSerializer):
                 "ref": invoice.paid_ref or None,
                 "invoice_id": str(invoice.pk),
                 "invoice_no": invoice.invoice_no,
+                "breakdown": services.form_fee_breakdown(obj),
             }
         if obj.state == ApplicationState.AWAITING_PAYMENT:
-            return {"status": "DUE", "amount": services.form_fee_due(obj), "ref": None}
+            return {
+                "status": "DUE",
+                "amount": services.form_fee_due(obj),
+                "ref": None,
+                "breakdown": services.form_fee_breakdown(obj),
+            }
         return None
 
     def get_open_clarifications(self, obj: Application) -> list[dict[str, Any]]:

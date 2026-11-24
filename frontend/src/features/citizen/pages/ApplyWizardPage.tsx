@@ -1,3 +1,4 @@
+import { FeeBreakdown } from '@/features/finance/components/FeeBreakdown'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -40,6 +41,7 @@ function Payment({ app }: { app: CitizenApplication }) {
       <p className="m-0 text-3xl font-semibold" aria-label={t('pay.amount')}>
         {app.form_fee?.amount ? formatMoney(app.form_fee.amount, lang) : '—'}
       </p>
+      {app.form_fee?.breakdown ? <FeeBreakdown summary={app.form_fee.breakdown} /> : null}
       <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">{t('pay.mock')}</p>
       {error ? (
         <p role="alert" className="m-0 text-sm text-bad">

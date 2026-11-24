@@ -1,3 +1,4 @@
+import { FeeBreakdown } from '@/features/finance/components/FeeBreakdown'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -108,6 +109,11 @@ export default function ApplicationDetailPage() {
                 {a.form_fee.amount ? formatMoney(a.form_fee.amount, lang) : '—'} ·{' '}
                 {t(`detail.feeStatus.${a.form_fee.status}`)}
               </dd>
+              {a.form_fee.breakdown ? (
+                <dd className="m-0 mt-2">
+                  <FeeBreakdown summary={a.form_fee.breakdown} />
+                </dd>
+              ) : null}
             </div>
           ) : null}
         </dl>

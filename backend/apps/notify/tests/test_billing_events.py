@@ -52,7 +52,7 @@ def test_renewal_due_reaches_the_owner_in_their_language_with_the_amount(issued,
     by_channel = {m.channel: m for m in msgs}
     assert set(by_channel) == {"EMAIL", "IN_APP"} and all(m.language == "bn" for m in msgs)
     body = by_channel["EMAIL"].body
-    assert reg.plate_no_bn in body and "৳ ৫,০০০.০০" in body and "২" in body
+    assert reg.plate_no_bn in body and "৳ ৫,৯৮০.০০" in body and "২" in body
     assert by_channel["IN_APP"].link.endswith("/citizen/dues")
     owner_account.preferred_language = "en"
     owner_account.save()
@@ -65,7 +65,7 @@ def test_renewal_due_reaches_the_owner_in_their_language_with_the_amount(issued,
     )
     assert (
         all(m.language == "en" for m in again)
-        and "৳ 5,000.00" in {m.channel: m for m in again}["EMAIL"].body
+        and "৳ 5,980.00" in {m.channel: m for m in again}["EMAIL"].body
     )
 
 

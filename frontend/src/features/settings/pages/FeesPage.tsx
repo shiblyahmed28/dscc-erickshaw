@@ -34,6 +34,8 @@ const GROUPS: Array<[string, string[]]> = [
   ['registration', ['REG_2P', 'REG_4P']],
   ['renewal', ['RENEW_2P', 'RENEW_4P', 'LATE_RENEWAL']],
   ['fitness', ['FITNESS']],
+  ['print', ['PLATE_PRINT', 'CARD_PRINT']],
+  ['change', ['OWNER_INFO_CHANGE']],
   ['other', ['DUP_PLATE', 'DUP_BLUE_BOOK', 'TRANSFER']],
 ]
 const AMOUNT = /^\d+(\.\d{1,2})?$/
@@ -69,6 +71,19 @@ export default function FeesPage() {
       header: t('fees.columns.amount'),
       cell: ({ row }) =>
         row.original.current ? formatMoney(row.original.current.amount, lang) : t('fees.none'),
+    }),
+    col.display({
+      id: 'taxes',
+      header: t('fees.columns.taxes'),
+      cell: ({ row }) =>
+        row.original.current
+          ? [
+              row.original.current.vat_applicable ? t('fees.vatShort') : null,
+              row.original.current.tax_applicable ? t('fees.taxShort') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || t('fees.none')
+          : t('fees.none'),
     }),
     col.display({
       id: 'status',
@@ -137,6 +152,8 @@ function FeeSheet({ row, onClose }: { row: FeeRow | null; onClose: () => void })
   const [deleting, setDeleting] = useState<FeeVersion | null>(null)
   const [amount, setAmount] = useState('')
   const [active, setActive] = useState(true)
+  const [vatOn, setVatOn] = useState(true)
+  const [taxOn, setTaxOn] = useState(true)
   const code = row?.code ?? ''
   const today = todayDhaka()
   const canManage = me.data?.permissions.includes('settings.fees_manage') === true
@@ -145,11 +162,15 @@ function FeeSheet({ row, onClose }: { row: FeeRow | null; onClose: () => void })
   const startChange = () => {
     setAmount(row?.current && !row.pending ? String(Number(row.current.amount)) : '')
     setActive(true)
+    setVatOn(row?.current?.vat_applicable ?? true)
+    setTaxOn(row?.current?.tax_applicable ?? true)
     setChanging(true)
   }
   const startEdit = (v: FeeVersion) => {
     setAmount(String(Number(v.amount)))
     setActive(v.is_active)
+    setVatOn(v.vat_applicable)
+    setTaxOn(v.tax_applicable)
     setEditing(v)
   }
   const inputs = (
@@ -163,6 +184,14 @@ function FeeSheet({ row, onClose }: { row: FeeRow | null; onClose: () => void })
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         {t('fees.activeLabel')}
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={vatOn} onChange={(e) => setVatOn(e.target.checked)} />
+        {t('fees.vatLabel')}
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={taxOn} onChange={(e) => setTaxOn(e.target.checked)} />
+        {t('fees.taxLabel')}
       </label>
     </div>
   )
@@ -209,11 +238,32 @@ function FeeSheet({ row, onClose }: { row: FeeRow | null; onClose: () => void })
           isSuperAdmin={me.data?.is_super_admin === true}
           valueValid={valid}
           preview={async (i) =>
-            (await actions.change(code, { ...i, amount: amount.trim(), is_active: active }, true))
-              .plan
+            (
+              await actions.change(
+                code,
+                {
+                  ...i,
+                  amount: amount.trim(),
+                  is_active: active,
+                  vat_applicable: vatOn,
+                  tax_applicable: taxOn,
+                },
+                true,
+              )
+            ).plan
           }
           submit={(i) =>
-            actions.change(code, { ...i, amount: amount.trim(), is_active: active }, false)
+            actions.change(
+              code,
+              {
+                ...i,
+                amount: amount.trim(),
+                is_active: active,
+                vat_applicable: vatOn,
+                tax_applicable: taxOn,
+              },
+              false,
+            )
           }
           successMessage={t('fees.saved')}
           onClose={() => setChanging(false)}
@@ -231,7 +281,13 @@ function FeeSheet({ row, onClose }: { row: FeeRow | null; onClose: () => void })
             (
               await actions.edit(
                 editing?.id ?? '',
-                { ...i, amount: amount.trim(), is_active: active },
+                {
+                  ...i,
+                  amount: amount.trim(),
+                  is_active: active,
+                  vat_applicable: vatOn,
+                  tax_applicable: taxOn,
+                },
                 true,
               )
             ).plan
@@ -239,7 +295,13 @@ function FeeSheet({ row, onClose }: { row: FeeRow | null; onClose: () => void })
           submit={(i) =>
             actions.edit(
               editing?.id ?? '',
-              { ...i, amount: amount.trim(), is_active: active },
+              {
+                ...i,
+                amount: amount.trim(),
+                is_active: active,
+                vat_applicable: vatOn,
+                tax_applicable: taxOn,
+              },
               false,
             )
           }

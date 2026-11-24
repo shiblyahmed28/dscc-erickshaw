@@ -47,8 +47,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Manufacturers and chassis records, battery data, default seat capacity 3 | empty | Settings → Chassis information | planned [R3.1] |
 | Allow editing fields filled from the chassis master | off | Settings → Chassis information | planned [R3.2] |
 | Mock NID records | synthetic | mock portal admin | planned [R3.3] |
-| VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT & Tax | planned [R4.1] |
-| Tax (% or fixed; hidden at 0) | 0 | Settings → VAT & Tax | planned [R4.1] |
+| VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT and Tax | built [R4.1] |
+| Tax (% or fixed; hidden at 0) | 0 | Settings → VAT and Tax | built [R4.1]; **DSCC finance must confirm a legal basis before it is set above 0** (no legal basis for a 15 % tax on these fees was found; ADR-R-008, ADR-R-018) |
 | DSCC BIN, supplier name/address for Mushak-6.3 | placeholder | Settings → VAT & Tax | planned [R4.2] |
 | Registration number format: city prefix on/off, separator, zone part (Bangla letter / zone number / fixed code) | prefix on, `-`, Bangla letter | Settings → Registration number | planned [R5.1] |
 | Number label on the card | "ই-রিকশা নিবন্ধন নম্বর" | Settings → Registration number | planned [R5.1] |

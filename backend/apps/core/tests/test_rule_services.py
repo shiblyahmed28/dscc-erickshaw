@@ -55,6 +55,8 @@ EXAMPLES = {
     "REFUNDABLE_FEE_CODES": (["REG_2P"], [1]),
     "NID_VERIFY_MODE": ("api", "maybe"),
     "SEAT_CAPACITY_DEFAULT": (4, 0),
+    "FIRST_ISSUE_PRINT_FEES": (False, "yes"),
+    "RENEWAL_INCLUDES_PRINT_FEES": (False, 1),
 }
 
 

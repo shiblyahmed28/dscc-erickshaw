@@ -60,7 +60,7 @@ def test_invoices_need_the_revenue_page_and_stay_inside_the_zone(overdue, person
     assert api(nobody).get(F + "invoices/").status_code == 403
     assert api().get(F + "invoices/").status_code in (401, 403)
     one = api(inside).get(f"{F}invoices/{ids[0]}/").json()
-    assert one["kind"] == "RENEWAL" and one["total"] == "5000.00" and one["balance"] == "5000.00"
+    assert one["kind"] == "RENEWAL" and one["total"] == "5980.00" and one["balance"] == "5980.00"
     assert one["lines"][0]["code"] == "RENEW_4P"
     assert one["due_date"] == overdue["start"].isoformat()
 
@@ -79,7 +79,7 @@ def test_the_finance_officer_raises_cancels_and_a_counter_pays(overdue, person):
     made = api(boss).post(F + "invoices/", body, format="json")
     assert made.status_code == 201, made.content
     inv = made.json()
-    assert inv["kind"] == "MANUAL" and inv["total"] == "2000.00"
+    assert inv["kind"] == "MANUAL" and inv["total"] == "2300.00"
     assert api(boss).post(F + "invoices/", {**body, "lines": []}, format="json").status_code == 400
     bad = api(boss).post(
         F + "invoices/", {**body, "lines": [{"code": "TRANSFER", "quantity": 1}]}, format="json"
@@ -148,21 +148,21 @@ def test_dues_tabs_arrears_zone_scope_and_csv(overdue, person):
     out = api(officer).get(C + "dues/", {"tab": "overdue"}).json()
     assert out["count"] == 1
     row = out["results"][0]
-    assert row["registration_no"] == reg.registration_no and row["arrears"] == "5000.00"
+    assert row["registration_no"] == reg.registration_no and row["arrears"] == "5980.00"
     assert row["overdue"] is True and row["capacity"] == 4
     assert api(officer).get(C + "dues/", {"tab": "due_soon"}).json()["count"] == 0
     assert api(officer).get(C + "dues/", {"tab": "all"}).json()["count"] == 1
     assert api(officer).get(C + "dues/", {"zone": "NOPE"}).json()["count"] == 0
     assert api(officer).get(C + "dues/", {"capacity": "2"}).json()["count"] == 0
     tiles = api(officer).get(C + "dues/summary/").json()
-    assert tiles["overdue"] == {"count": 1, "arrears": "5000.00"} and tiles["all"]["count"] == 1
+    assert tiles["overdue"] == {"count": 1, "arrears": "5980.00"} and tiles["all"]["count"] == 1
     outsider = person("operator", zone=make_zone("Z8", "খ", "KHA"))
     assert api(outsider).get(C + "dues/").json()["count"] == 0
     assert api(person("reviewer")).get(C + "dues/").status_code == 403
     csv = api(officer).get(C + "dues/", {"tab": "overdue", "export": "csv"})
     assert csv.status_code == 200 and csv["Content-Type"].startswith("text/csv")
     text = csv.content.decode()
-    assert reg.registration_no in text and "5000.00" in text and text.count("\n") == 2
+    assert reg.registration_no in text and "5980.00" in text and text.count("\n") == 2
     assert AuditLog.objects.filter(entity="compliance.dues", action="EXPORT").exists()
 
 
@@ -209,13 +209,13 @@ def test_the_vehicle_and_owner_profiles_carry_the_dues(overdue, person):
     profile = api(viewer).get(f"/api/v1/fleet/vehicles/{reg.vehicle_id}/profile/")
     assert profile.status_code == 200, profile.content
     dues = profile.json()["dues"]
-    assert dues["arrears"] == "5000.00" and len(dues["invoices"]) == 1
+    assert dues["arrears"] == "5980.00" and len(dues["invoices"]) == 1
     assert [c["status"] for c in dues["cycles"]][:2] == ["COMPLIANT", "OVERDUE"] or dues["cycles"][
         1
     ]["status"] == "OVERDUE"
     summary = api(viewer).get(f"/api/v1/persons/{owner.pk}/profile/")
     if summary.status_code == 200:
-        assert summary.json()["totals"]["dues"]["arrears"] == "5000.00"
+        assert summary.json()["totals"]["dues"]["arrears"] == "5980.00"
 
 
 def test_a_citizen_sees_and_pays_only_their_own_invoices(overdue, django_user_model):
