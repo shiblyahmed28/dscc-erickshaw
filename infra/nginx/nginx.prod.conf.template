@@ -27,7 +27,8 @@ server {
   ssl_certificate /etc/nginx/certs/tls.crt;
   ssl_certificate_key /etc/nginx/certs/tls.key;
   ssl_protocols TLSv1.2 TLSv1.3;
-  if ($force_https) { return 301 https://$host$request_uri; }
+  # the port matters when the web port is not 443 (a second copy on the same machine, DEPLOY.md §11)
+  if ($force_https) { return 301 https://$host:${WEB_HTTPS_PORT}$request_uri; }
   server_name _;
   server_tokens off;
   client_max_body_size 10m;

@@ -14,6 +14,8 @@ This guide is written for one concrete target:
 
 The login is `spector` (member of the `docker` group) and the SSH key is `~/.ssh/cbrm`; the project lives in `/opt/dscc`. One-time, as an admin on the VM: `sudo chown spector:spector /opt/dscc`.
 
+> **Another copy already runs on the VM?** Do not follow §§3–7 as written: use **§11** (a second deployment on shifted ports, its own folder, project name and volumes). It leaves the existing system untouched.
+
 > **Which file for what.** `docker-compose.yml` is the *development* stack (source mounted, dev servers, test tools). **`docker-compose.prod.yml` is the deployment.** Never mix them on one machine.
 
 ## 0. What you need
@@ -260,3 +262,152 @@ For nginx, proxy to `http://127.0.0.1:8080` with `proxy_set_header Host $host; p
 ## 10. What is not covered yet
 
 A trusted certificate and renewal (§8), encrypted scheduled backups with a restore drill, monitoring and alerts, a high-availability setup and a replacement for the archived MinIO project are planned in **P7.1/P7.3**. The first deployment is suited to a pilot or demo; read `docs/SECURITY.md` before going live with real personal data.
+
+## 11. A second deployment next to an existing one (shifted ports, nothing shared)
+
+Use this when the VM `36.255.69.107` **already runs a copy of the system** that must not be touched. The new copy lives in its own folder, its own Docker project (containers, volumes, network, image tags) and publishes **only two new ports**. The existing deployment keeps every port, volume and file it has now.
+
+### 11.1 What is separate, and what the ports are
+
+| | Existing deployment | New deployment (this section) |
+| --- | --- | --- |
+| Folder on the VM | `/opt/dscc` (**never touch**) | `/opt/dscc-b` |
+| Docker project name | whatever it runs under (default `dscc-prod`) | **`dscc-b`** (set in `.env.prod` and in every command below) |
+| Volumes / network | `dscc-prod_pgdata`, `dscc-prod_kcdata`, … | `dscc-b_pgdata`, `dscc-b_kcdata`, `dscc-b_miniodata`, `dscc-b_redisdata`, `dscc-b_webcerts`, network `dscc-b_default` |
+| Image tags | `dscc/backend:prod`, `dscc/web:prod` | `dscc/backend:b1`, `dscc/web:b1` (`IMAGE_TAG`) |
+| Secrets and data | its own | **new** secrets (`gen-secrets.sh`) and a **new, empty** database: nothing is copied from the old system |
+
+Ports. In the production stack **only the web server publishes ports**; the database, Keycloak, backend, Redis and the file store stay on the private Docker network. So the ports you listed cannot clash with anything on the VM, because they are never opened:
+
+| Service | Port you asked for | What happens in this deployment |
+| --- | --- | --- |
+| Web server (nginx), HTTP | **9080** | **Published** `9080`. Only redirects to HTTPS (and answers `/healthz`) |
+| Web server (nginx), HTTPS | (new) **9443** | **Published** `9443`. **This is the address people use: `https://36.255.69.107:9443`** (sign-in needs HTTPS) |
+| Keycloak | 9081 | **Not published.** Reached through the web server at `https://36.255.69.107:9443/auth/` (inside Docker it is `keycloak:8080`) |
+| Backend (API) | 9000 | **Not published.** Reached at `https://36.255.69.107:9443/api/` (inside Docker `backend:8000`) |
+| Database | 5433 | **Not published.** Inside Docker `db:5432`; use `$DC exec db psql …` on the VM when you need it |
+| Frontend | 9173 | **Not a server.** The built apps are static files served by the web server at `/officer/`, `/citizen/`, `/field/` |
+| Mailpit | 9025 | **Not part of production** (real mail goes through Gmail). The optional test catcher (`--profile mailtest`) would be at `https://36.255.69.107:9443/mailpit/`, never on its own port |
+| Redis, file store (MinIO) | | Not published |
+
+So the only ports to open in the VM firewall or cloud security group are **TCP 9443** and **TCP 9080**. If you really need the database, Keycloak or the API on their own host ports, say so: it needs an extra compose override and loopback-only binding, because publishing them is a security cost.
+
+### 11.2 Before anything else: check the VM (read-only)
+
+```bash
+ssh -i ~/.ssh/cbrm -p 2222 spector@36.255.69.107
+df -h /var/lib/docker /opt | tail -n +2        # at least 40 GB free
+free -m | head -2                              # at least 6 GB free RAM beside the old system
+docker ps --format 'table {{.Names}}\t{{.Ports}}' > ~/before-docker-ps.txt && cat ~/before-docker-ps.txt
+ls -d /opt/dscc*                               # /opt/dscc exists, /opt/dscc-b must NOT yet
+```
+Keep `~/before-docker-ps.txt`: after the deployment the old containers must look exactly the same.
+
+Then, from the new copy's folder (after step 11.3) run the port and name check; it starts and stops nothing:
+```bash
+cd /opt/dscc-b
+PROJECT=dscc-b infra/scripts/preflight-ports.sh 9080 9443
+```
+`preflight: OK to deploy` is what you want. `BUSY tcp/9080` or `tcp/9443` means another program has it: choose two other free ports (for example 9081 and 9444), use them for `PUBLIC_PORT` and `PUBLIC_HTTPS_PORT` and in `PUBLIC_BASE_URL` below, and run the check again. `TAKEN project 'dscc-b'` means that name already exists on the VM: pick a different `COMPOSE_PROJECT_NAME`. You can add the other numbers from your list to the command to see if they are in use (`… 9080 9443 5433 9025 9173 9000 9081`); they are not needed by this deployment, so a `BUSY` for those is only information.
+
+### 11.3 Rules that protect the old system
+
+- **Never unzip into `/opt/dscc`.** The new copy has its own folder `/opt/dscc-b`.
+- Every Compose command here uses **`-p dscc-b`** (set once as `$DC` below). A command without it can act on the wrong project.
+- **Never run `docker compose down -v`, `docker volume prune`, `docker system prune` or `docker image prune -a`** on this VM. The only `-v` allowed is in §11.9, with `-p dscc-b`, to delete the *new* copy.
+- Do not edit or restart the old containers. This deployment never needs to.
+
+### 11.4 Make the zip from this release (on your computer)
+
+The shifted-port deployment needs two small changes in the stack (an `IMAGE_TAG` for the images and the HTTP redirect keeping the HTTPS port), so build the zip from a release that contains them:
+```bash
+cd dscc-erickshaw
+make package VERSION=1.0.2             # prints the SHA-256
+```
+
+### 11.5 Copy and unzip into the new folder
+
+```bash
+ssh -i ~/.ssh/cbrm -p 2222 spector@36.255.69.107 'sudo mkdir -p /opt/dscc-b && sudo chown spector:spector /opt/dscc-b'
+scp -i ~/.ssh/cbrm -P 2222 dist-release/dscc-erickshaw-1.0.2.zip spector@36.255.69.107:/opt/dscc-b/
+ssh -i ~/.ssh/cbrm -p 2222 spector@36.255.69.107 'cd /opt/dscc-b && sha256sum dscc-erickshaw-1.0.2.zip && unzip -o dscc-erickshaw-1.0.2.zip >/dev/null && ls'
+```
+(Compare the checksum with the one printed by `make package`.) Now run the check from §11.2.
+
+### 11.6 Configure `.env.prod` for the new copy
+
+```bash
+cd /opt/dscc-b
+cp .env.prod.example .env.prod && chmod 600 .env.prod
+infra/scripts/gen-secrets.sh            # fresh secrets for THIS copy: do not reuse the old system's
+nano .env.prod
+```
+Set the identity and address block exactly like this (everything else as in §4: the generated secrets, the bootstrap admin, Gmail):
+```
+COMPOSE_PROJECT_NAME=dscc-b
+IMAGE_TAG=b1
+
+PUBLIC_BASE_URL=https://36.255.69.107:9443
+PUBLIC_PORT=9080
+PUBLIC_HTTPS_PORT=9443
+BIND_HOST=0.0.0.0
+DJANGO_ALLOWED_HOSTS=36.255.69.107,localhost,127.0.0.1,backend
+DJANGO_CSRF_TRUSTED_ORIGINS=https://36.255.69.107:9443
+DJANGO_CORS_ALLOWED_ORIGINS=https://36.255.69.107:9443
+DJANGO_SECURE_SSL_REDIRECT=false
+DJANGO_SECURE_COOKIES=true
+```
+`PUBLIC_BASE_URL` must now include **`:9443`** and match the address typed in the browser exactly (Keycloak's redirect addresses, the file links and the certificate are built from it). Back up the new `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER` and `QR_SIGNING_PRIVATE_KEY` as in §7.
+
+### 11.7 Deploy
+
+```bash
+cd /opt/dscc-b
+DC="docker compose -p dscc-b --env-file .env.prod -f docker-compose.prod.yml"
+$DC config | head -1                                   # must print: name: dscc-b
+$DC config | grep -E 'published:|image: dscc/(backend|web)'   # 9080, 9443 and the :b1 images only
+$DC up -d --build
+```
+Check the two `config` lines before `up`: the name must be `dscc-b`, and only `9080` and `9443` may appear as `published`. The first build takes 20–25 minutes and runs next to the old system, so it will use CPU and RAM; the old system keeps running. Watch it with `$DC ps -a` (long-running services `healthy`, one-shots `exited (0)`).
+
+### 11.8 Check that the new copy works and the old one did not change
+
+```bash
+cd /opt/dscc-b
+infra/scripts/smoke-prod.sh .env.prod                  # uses 9080/9443 and project dscc-b from .env.prod
+curl -kI https://36.255.69.107:9443/officer/           # 200 (or a redirect to Keycloak)
+curl -sI http://36.255.69.107:9080/officer/ | head -3  # 301 to https://36.255.69.107:9443/officer/
+docker ps --format 'table {{.Names}}\t{{.Ports}}' > ~/after-docker-ps.txt
+diff <(grep -v dscc-b ~/before-docker-ps.txt) <(grep -v dscc-b ~/after-docker-ps.txt) && echo "old containers unchanged"
+```
+Also open the old system's address in a browser as before: it must answer as it did. The new containers all start with `dscc-b-`.
+
+Sign in at **`https://36.255.69.107:9443/officer/`** (accept the certificate warning for this address). Email = `BOOTSTRAP_ADMIN_EMAIL`, password = `BOOTSTRAP_ADMIN_PASSWORD`; Keycloak then asks for a new password and TOTP, as in §6. The role script of §6 works unchanged if you prefix the command with `$DC`.
+
+> **Cookies are shared between ports.** Browsers keep cookies per *host name*, not per port, so the old system (`https://36.255.69.107`) and the new one (`https://36.255.69.107:9443`) can overwrite each other's sign-in cookies if both are open in the same browser profile. Open the new one in a **private window or a separate browser profile**, and do not sign in to both in the same window.
+
+### 11.9 Operate and remove (only this copy)
+
+Run these in `/opt/dscc-b` with the same `DC` line as in §11.7:
+
+| Task | Command |
+| --- | --- |
+| Status / logs | `$DC ps -a` · `$DC logs -f backend` · `$DC logs --tail 200 keycloak` |
+| Stop (keeps data) / start | `$DC down` · `$DC up -d` |
+| Upgrade | repeat §11.4–11.5 (new zip, `unzip -o` into `/opt/dscc-b`), set a new `IMAGE_TAG` (for example `b2`), then `$DC up -d --build` |
+| Reload Keycloak settings after a mail or address change | `$DC run --rm keycloak-config` |
+| Backups | as in §7 but with the project's volume names, e.g. `docker run --rm -v dscc-b_miniodata:/data -v ~/backups:/b alpine tar czf /b/files_b_$(date +%F).tgz -C /data .`, and `$DC exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \| gzip > ~/backups/app_b_$(date +%F).sql.gz` |
+| **Remove the new copy completely** (destroys its data, after a backup; the old system is not affected) | `docker compose -p dscc-b --env-file .env.prod -f docker-compose.prod.yml down -v` then `docker rmi dscc/backend:b1 dscc/web:b1` and `rm -rf /opt/dscc-b`. The `-p dscc-b` is what keeps this away from the old volumes |
+
+### 11.10 Troubleshooting this setup
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `up` fails: `port is already allocated` on 9080 or 9443 | Another program has it. Run `infra/scripts/preflight-ports.sh 9080 9443`, choose free ports, change `PUBLIC_PORT`, `PUBLIC_HTTPS_PORT` **and** the three URL settings, then `$DC up -d --build` |
+| `http://…:9080/…` redirects to a page without `:9443` (or to the old system) | The web image is from before this release (its redirect drops the port). Rebuild from the §11.4 zip: `$DC up -d --build` |
+| `$DC config` shows `name: dscc-prod` | `COMPOSE_PROJECT_NAME` is missing in `.env.prod` or `-p dscc-b` was left out. **Stop and fix this before `up`**, otherwise the old system's volumes would be reused |
+| Login says "Invalid redirect uri" | `PUBLIC_BASE_URL` lacks `:9443` or differs from the address in the browser. Fix it, then `$DC run --rm keycloak-config` and `$DC up -d --build` (the address is built into the web app) |
+| Sign-in loops, or "cookie not found", after using both systems | The two systems share cookies on the same host. Use a private window or another browser profile for the new one |
+| Everything else | As in §9, with `$DC` in front and `9443` in the address |
+
+Nothing in this section changes the old system: no file in `/opt/dscc`, no container, volume, network, image tag or published port of it.
