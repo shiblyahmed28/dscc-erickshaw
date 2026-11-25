@@ -85,7 +85,7 @@
 | 2 Registry | done (4/4) | `phase-2` |
 | 3 Applications & approval | done (6/6) | `phase-3` |
 | W0 Baseline (Revision W) | done (2/2: W0.1, W0.2) | — |
-| W1 Organisations & access | done (3/3: W1.1, W1.2, W1.3) | — |
+| W1 Organisations & access | **done 3/3** | `phase-W1` |
 | W2–W12 (Revision W) | not started (24 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -159,6 +159,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-25 | W1 closed | Phase W1 exit: `make ci` green at dfda86c (1504 backend, 537 frontend), e2e 39 passed, nginx -t dev+prod, both ports healthy. Tagged `phase-W1`. |
 | 2026-11-25 | W1.3 | Two portal origins (dev 8080/8090, prod second server), `core/links.py`, Keycloak per origin, police branding and header user box, `make nginx-test`, e2e on both origins (39 passed). Gap fixes for W0.1–W1.2 committed first. |
 | 2026-11-25 | W1.2 | Versioned core_setting + registry/store/services reusing core/versioning, legacy setting readers moved to the store, per-group permissions (dscc_admin loses Police/System), API, hub tabs and registry forms, tests; `make ci` run. |
 | 2026-11-25 | W1.1 | Built organisations, kinds + trigger, role mapping (renamed codes everywhere), delegation, super admin seeding, UI; reviewer FAILED on unscoped profile routes (fixed with 8 more fixes); `make ci` run. |

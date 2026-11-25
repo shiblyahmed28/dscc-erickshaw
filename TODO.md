@@ -74,6 +74,8 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [x] W1.2 gap: the registration number format has an **effective date** (Settings → Registration number): `settings_store.schedule`, `save_format(effective_from)`, `get_format(on)`, scheduled version shown, tests
 - **Not solvable now (still open):** Bangla names for areas (need DSCC data); `POLICE_DIVISION` scopes (W6.1); fees and the notification matrix in the registry (W3.1, W2.2); plate and card pages have no date picker (same pattern as the number format, add when DSCC asks); moving `claude-code-autopilot/`, `dist-release/`, `admin_credentials.md` out of the project folder (outside the repo: you do it); your `.env` may still hold `QR_SIGNING_PRIVATE_KEY` (ignored)
 
+> **Phase W1 closed 2026-11-25 (tag `phase-W1`).** Phase gaps and pending manual tests are in CHANGELOG.md `[Phase W1 complete]`.
+
 #### [x] W1.3 — Police branding, header user box, two portal ports (done 2026-11-25)
 - [x] Organisation-aware branding: police users see the DSCC brand plus the police logo and "বাংলাদেশ পুলিশ (ট্রাফিক) / Bangladesh Police (Traffic)" (`OrgBrand`); DSCC staff and citizens see nothing extra; manufacturers show their name
 - [x] Header user box: name (link to the profile), roles, rank or designation, zone or office, organisation (`headerDetails`, from `/iam/me/`)

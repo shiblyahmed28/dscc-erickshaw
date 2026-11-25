@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase W1 complete] — 2026-11-25 — Organisations & access (tag `phase-W1`)
+**Delivered:** W1.1 organisations, organisation-scoped roles and delegated admins (DB triggers, ceiling, 18 roles); W1.2 versioned master settings split DSCC / Police / System; W1.3 police branding, header user box, two portal origins (citizen 8080, officer 8090).
+**Exit check:** `make ci` green (1504 backend, coverage 94.90 %; 537 frontend), e2e 39 passed, `make nginx-test` ok.
+**Gaps (phase):** `POLICE_DIVISION` scopes and divisions in the header (W6.1); fees and notification matrix not in the generic settings registry (W3.1, W2.2); Bangla names of areas; two-origin production untried on a server (Keycloak issuer, MinIO CORS); uploaded organisation logos (W4.1); date pickers on plate and card pages.
+**Bugs:** none open (reviewer findings of W1.1 and the wizard save race fixed).
+**Manual tests pending (human):** W1.1 organisation/role checks, W1.2 settings tabs, W1.3 two-port checks (see each entry).
+
 ## [W1.3] — 2026-11-25 — Police branding, header user box, two portal ports
 **Added:** two portal origins (dev: citizen `:8080`, officer `:8090`; `CITIZEN_PORT`, `OFFICER_PORT`, `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`); `apps/core/links.py`; dev Nginx `dev.conf.template` + `dev_common.conf`; prod second server block and `nginx.prod.common.inc.template`; `make nginx-test`; `OrgBrand` (police logo and header text), header user box (`headerDetails`); e2e `two-ports.spec.ts`.
 **Changed:** QR links, notification links, setup-email redirects and payment return URLs use the portal's own origin; payment return validation accepts both portal origins; Keycloak clients per origin (`configure.sh`); dev CORS/CSRF for both ports; Vite HMR follows the page's port; e2e officer specs on `:8090`, citizen specs on `:8080`; README URLs and config table.
