@@ -2,6 +2,8 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
 
+**Snapshot 2026-11-25 (git tag `snapshot-2026-11-24-1st-demonstration`, commit "1st Demonstration 24 November"):** state shown at the 1st demonstration. Read-only system inventory is in `docs/reports/SYSTEM_INVENTORY.md` (28/41 sub-phases; `make ci` stops at missing `pre-commit`; e2e 23 passed / 14 failed; open bug: `GAR` number sequence missing → HTTP 500 on counter submit; `geo_area` has 0 rows).
+
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
 **Current sub-phase:** P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).

@@ -150,6 +150,7 @@ _(nothing in progress)_
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-25 | Snapshot | Committed "1st Demonstration 24 November" and tagged `snapshot-2026-11-24-1st-demonstration`; TODO.md updated; inventory in `docs/reports/SYSTEM_INVENTORY.md`. |
 | 2026-11-24 | Snapshot | Committed and tagged `snapshot-2026-11-24-pre-R07` before the human's Phase R07 (payment rules); ABOUT.md, TODO.md, CHANGELOG.md updated. |
 | 2026-11-24 | P4.2 | Payments built (models, gateways, mock checkout, services, receipts, API, UI, tests); reviewer found 3 high issues, all fixed; production now refuses the mock gateway. |
 | 2026-11-24 | Phase R5 | Closed and tagged `phase-R5`. |
