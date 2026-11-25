@@ -7,9 +7,9 @@ from django.db import transaction
 
 from apps.iam import access
 from apps.iam.models import Permission, Role, RolePermission
-from apps.iam.registry import DEFAULT_ROLES
+from apps.iam.registry import DEFAULT_ROLES, DSCC_EXCLUDED
 
-ALWAYS_ALL = {"super_admin", "dscc_admin"}
+ALWAYS_ALL = {"super_admin", "dscc_admin"}  # dscc_admin: every one but DSCC_EXCLUDED
 
 
 class Command(BaseCommand):
@@ -60,13 +60,18 @@ class Command(BaseCommand):
                 reset_count += 1
             if is_new or reset:
                 self._set_permissions(role, definition.permissions, by_code)
-            elif add_missing and role.code not in ALWAYS_ALL:
+            elif (add_missing or definition.is_org_admin) and role.code not in ALWAYS_ALL:
+                # an organisation admin role always gets the permissions a release adds to it
                 synced += self._set_permissions(
                     role, definition.permissions, by_code, only_add=True
                 )
             elif role.code in ALWAYS_ALL:
-                # super_admin and dscc_admin always hold every active permission, new ones included
-                synced += self._set_permissions(role, set(by_code), by_code, only_add=True)
+                # super_admin always holds every active permission, new ones included; dscc_admin
+                # every one except the Police and System settings (W1.2)
+                wanted = set(by_code) - (DSCC_EXCLUDED if role.code == "dscc_admin" else set())
+                synced += self._set_permissions(role, wanted, by_code, only_add=True)
+                if role.code == "dscc_admin":
+                    role.role_permissions.filter(permission__code__in=DSCC_EXCLUDED).delete()
         if created or reset_count or synced:
             access.bump_global_version()
         self.stdout.write(

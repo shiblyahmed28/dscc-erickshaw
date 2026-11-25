@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from . import config_views, views
+from . import config_views, settings_views, views
 from .converters import IsoDateConverter
 
 register_converter(IsoDateConverter, "date")
@@ -28,6 +28,17 @@ urlpatterns = [
         "core/rules/<str:code>/versions/",
         config_views.RuleVersionsView.as_view(),
         name="core-rule-versions",
+    ),
+    path("core/settings/", settings_views.SettingsListView.as_view(), name="core-settings"),
+    path(
+        "core/settings/<str:key>/history/",
+        settings_views.SettingHistoryView.as_view(),
+        name="core-setting-history",
+    ),
+    path(
+        "core/settings/<str:key>/versions/",
+        settings_views.SettingVersionsView.as_view(),
+        name="core-setting-versions",
     ),
     path("core/calendar/", config_views.CalendarYearView.as_view(), name="core-calendar"),
     path(

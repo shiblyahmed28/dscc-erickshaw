@@ -15,7 +15,7 @@ vi.mock('@/shared/auth/useMe', async (orig) => ({
   useMe: () => mocks.me,
 }))
 
-const ALL_CODES = OFFICER_MENU.flatMap((g) => g.items.map((i) => i.permission))
+const ALL_CODES = OFFICER_MENU.flatMap((g) => g.items.flatMap((i) => [i.permission].flat()))
 const meWith = (permissions: string[]) => ({
   data: { permissions, scopes: {}, all_scope_codes: permissions },
   isError: false,

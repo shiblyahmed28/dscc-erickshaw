@@ -149,10 +149,13 @@ def test_admin_and_super_admin_always_hold_every_permission():
 
     run("seed_permissions")
     run("seed_roles")
+    from apps.iam.registry import DSCC_EXCLUDED
+
     total = Permission.objects.filter(is_active=True).count()
-    for code in ("super_admin", "dscc_admin"):
-        assert Role.objects.get(code=code).permissions.count() == total
+    assert Role.objects.get(code="super_admin").permissions.count() == total
+    # W1.2: the DSCC administrator holds all but the Police and System settings
+    assert Role.objects.get(code="dscc_admin").permissions.count() == total - len(DSCC_EXCLUDED)
     admin = Role.objects.get(code="dscc_admin")
     admin.permissions.remove(*admin.permissions.all()[:3])
     run("seed_roles")  # a plain re-seed restores what admin lost
-    assert admin.permissions.count() == total
+    assert admin.permissions.count() == total - len(DSCC_EXCLUDED)

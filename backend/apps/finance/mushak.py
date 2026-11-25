@@ -23,10 +23,10 @@ from django.db.models import Count, DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
-from apps.core import audit, numbering, pdf, storage
+from apps.core import audit, numbering, pdf, settings_store, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.core.models import File, Setting
+from apps.core.models import File
 from apps.iam import signatory
 from apps.iam.scoping import scope_queryset
 
@@ -62,7 +62,7 @@ FIELDS = {
 
 
 def _setting(code: str) -> str:
-    row = Setting.objects.filter(code=code).first()
+    row = settings_store.row(code)
     if row is not None and "v" in row.value:
         return str(row.value["v"])
     return DEFAULTS[code]
@@ -93,8 +93,8 @@ def save_settings(*, actor: Any, data: dict[str, Any], request: Any = None) -> d
             raise BusinessRuleError.from_code("VALIDATION")
     with transaction.atomic():
         for key, value in values.items():
-            Setting.objects.update_or_create(
-                code=FIELDS[key], defaults={"group": GROUP, "value": {"v": value}}
+            settings_store.save_current(
+                FIELDS[key], {"v": value}, group=GROUP, actor=actor, reason="Settings → VAT and Tax"
             )
         after = get_settings()
         audit.record(

@@ -31,6 +31,12 @@
     "policies": {
       "title": "Approval policies",
       "summary": "Who approves each type of application, in which order and within how many working days."
+    },
+    "tabs": "Settings area",
+    "tab": {
+      "DSCC": "DSCC settings",
+      "POLICE": "Police settings",
+      "SYSTEM": "System settings"
     }
   },
   "tabs": {
@@ -411,5 +417,39 @@
     "save": "Save",
     "saved": "Saved",
     "preview": "Card preview"
+  },
+  "registry": {
+    "yes": "Yes",
+    "no": "No",
+    "none": "none",
+    "empty": "There are no settings here for you.",
+    "history": "History",
+    "change": "Change",
+    "historyTitle": "History of this setting",
+    "changeTitle": "Change: {{name}}",
+    "changeHint": "The new value starts on the date you choose; today's value stays until then.",
+    "saved": "Setting saved",
+    "next": "{{value}} from {{date}}",
+    "listHint": "One item per line.",
+    "group": {
+      "registration": "Registration",
+      "citizen": "What citizens see",
+      "licence": "Driver licence",
+      "fitness": "Fitness and re-inspection",
+      "countersign": "Countersign",
+      "assignment": "Tasks and booking",
+      "system": "System"
+    },
+    "choice": {
+      "BN_ONLY": "Bangla only",
+      "BN_EN": "Bangla and English",
+      "GARAGE": "The garage",
+      "OWNER_ADDRESS": "The owner's address",
+      "SHARED_QUEUE": "Shared queue (claim)",
+      "LEAST_BUSY": "Least busy officer",
+      "SLOTS_OR_PROPOSE": "Slots or the citizen's proposal",
+      "SLOTS_ONLY": "Slots only",
+      "PROPOSE_ONLY": "Proposal only"
+    }
   }
 }

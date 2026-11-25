@@ -1,5 +1,6 @@
 """Framework: base models, rules, calendar, numbering, files, audit, error envelope."""
 
+import datetime
 import uuid
 from typing import Any
 
@@ -97,20 +98,52 @@ class RegulatoryRule(BaseModel):
         super().save(*args, **kwargs)
 
 
+SETTING_BASE_DATE = datetime.date(2026, 1, 1)  # the first version of every setting starts here
+
+
+class SettingOwner(models.TextChoices):
+    """Which master-settings area a setting belongs to (REVISION_W §7, ADR-W-008)."""
+
+    DSCC = "DSCC", "DSCC"
+    POLICE = "POLICE", "Police"
+    SYSTEM = "SYSTEM", "System"
+
+
 class Setting(BaseModel):
-    """A non-regulated configuration value (R2.1: the signatory group). Regulated values (fees,
-    limits, deadlines) stay in ``core_regulatory_rule``; these have no effective dates."""
+    """A non-regulated configuration value, versioned by date (W1.2, ADR-W-008).
+
+    Every change closes the version in effect and opens a new one (see ``core.versioning``), so
+    ``code`` repeats and ``[effective_from, effective_to)`` never overlaps (exclusion constraint,
+    migration 0011). Read with ``core.settings_store``; the registry in
+    ``core.settings_registry`` defines the keys, types, defaults and who may change them. Regulated
+    values (fees, limits, deadlines) stay in ``core_regulatory_rule``.
+    """
 
     group = models.CharField(max_length=40)
-    code = models.CharField(max_length=64, unique=True)
+    code = models.CharField(max_length=64)
     value = models.JSONField(default=dict, blank=True)
+    owner_org = models.CharField(
+        max_length=8, choices=SettingOwner.choices, default=SettingOwner.DSCC
+    )
+    effective_from = models.DateField(default=SETTING_BASE_DATE)
+    effective_to = models.DateField(null=True, blank=True)
+    reason = models.TextField(blank=True)
 
     class Meta:
         db_table = "core_setting"
-        ordering = ["group", "code"]
+        ordering = ["group", "code", "effective_from"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code", "effective_from"], name="core_setting_start_uniq"
+            ),
+            models.CheckConstraint(
+                condition=Q(effective_to__isnull=True) | Q(effective_to__gt=F("effective_from")),
+                name="core_setting_period_valid",
+            ),
+        ]
 
     def __str__(self) -> str:
-        return self.code
+        return f"{self.code} [{self.effective_from}]"
 
 
 class WorkingDay(models.Model):

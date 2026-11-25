@@ -6,10 +6,9 @@ Stored in ``core_setting`` (group ``signatory``). R4.2, R5.2 and R5.3 read it th
 
 from typing import Any
 
-from apps.core import audit
+from apps.core import audit, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.core.models import Setting
 
 from .enums import UserType
 from .models import User
@@ -33,7 +32,7 @@ DEFAULTS: dict[str, Any] = {
 
 
 def _get(code: str) -> Any:
-    row = Setting.objects.filter(code=code).first()
+    row = settings_store.row(code)
     if row is not None and "v" in row.value:
         return row.value["v"]
     return DEFAULTS.get(code)
@@ -107,8 +106,12 @@ def save(*, actor: User, data: dict[str, Any], request: Any = None) -> dict[str,
                 or not profile.signature_file_id
             ):
                 raise BusinessRuleError.from_code("SIGNATORY_NO_SIGNATURE")
-        Setting.objects.update_or_create(
-            code=code, defaults={"group": GROUP, "value": {"v": str(user_id) if user_id else None}}
+        settings_store.save_current(
+            code,
+            {"v": str(user_id) if user_id else None},
+            group=GROUP,
+            actor=actor,
+            reason="Settings → Signatory",
         )
     for key, field in (
         (TITLE_BN, "title_bn"),
@@ -117,8 +120,12 @@ def save(*, actor: User, data: dict[str, Any], request: Any = None) -> dict[str,
         (OFFICE_EN, "office_en"),
     ):
         if field in data:
-            Setting.objects.update_or_create(
-                code=key, defaults={"group": GROUP, "value": {"v": str(data[field]).strip()}}
+            settings_store.save_current(
+                key,
+                {"v": str(data[field]).strip()},
+                group=GROUP,
+                actor=actor,
+                reason="Settings → Signatory",
             )
     after = current()
     audit.record(

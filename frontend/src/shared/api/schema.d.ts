@@ -1263,6 +1263,63 @@ export interface paths {
         patch: operations["core_rules_versions_partial_update"];
         trace?: never;
     };
+    "/api/v1/core/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /core/settings/``: the settings the caller may change, with the value in effect and
+         *     the next scheduled version.
+         */
+        get: operations["core_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/settings/{key}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /core/settings/{key}/history/``: every version, newest first. */
+        get: operations["core_settings_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/settings/{key}/versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /core/settings/{key}/versions/``: change a setting from a date (today by default);
+         *     ``?dry_run=true`` reports the plan without writing.
+         */
+        post: operations["core_settings_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/callbacks/{channel}/": {
         parameters: {
             query?: never;
@@ -9438,6 +9495,13 @@ export interface components {
          * @enum {string}
          */
         SeparatorEnum: "-" | "/" | " " | ".";
+        SettingChange: {
+            value: unknown;
+            /** Format: date */
+            effective_from?: string | null;
+            /** @default  */
+            reason: string;
+        };
         /**
          * @description * `DAY` - Day
          *     * `NIGHT` - Night
@@ -12122,6 +12186,89 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_settings_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_settings_versions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["SettingChange"];
+                "multipart/form-data": components["schemas"]["SettingChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16365,25 +16512,14 @@ export interface operations {
     iam_login_events_list: {
         parameters: {
             query?: {
-                date_from?: string;
-                date_to?: string;
-                email?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
-                /**
-                 * @description * `SUCCESS` - Success
-                 *     * `FAILURE` - Failure
-                 *     * `LOCKED` - Locked
-                 *     * `MFA_FAILED` - MFA failed
-                 */
-                result?: "FAILURE" | "LOCKED" | "MFA_FAILED" | "SUCCESS";
                 /** @description A search term. */
                 search?: string;
-                user?: string;
             };
             header?: never;
             path?: never;

@@ -70,6 +70,19 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "পরিসর সঠিক নয়: সব হলে কোনো আইডি দেওয়া যাবে না, অন্যথায় অন্তত একটি আইডি দিন।",
         "Invalid scope: give no ids for ALL, otherwise at least one id.",
     ),
+    "SETTING_UNKNOWN": ("এই সেটিং নেই।", "There is no such setting."),
+    "SETTING_INVALID": (
+        "সেটিংয়ের মান সঠিক নয় ({key})।",
+        "The value of the setting {key} is not valid: expected {why}.",
+    ),
+    "SETTING_MANAGED": (
+        "এই সেটিং নিজস্ব পাতা থেকে বদলাতে হয়।",
+        "This setting is changed from its own page ({editor}).",
+    ),
+    "SETTING_DATE_INVALID": (
+        "কার্যকরের তারিখ আজ বা তার পরের হতে হবে।",
+        "The effective date must be today or later.",
+    ),
     "VALIDITY_INVALID": (
         "মেয়াদের শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।",
         "The end date cannot be before the start date.",

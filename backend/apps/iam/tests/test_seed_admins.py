@@ -6,6 +6,7 @@ from django.core.management import call_command
 from apps.iam import keycloak_admin
 from apps.iam.keycloak_admin import KeycloakAdminError
 from apps.iam.models import Permission, Role, User, UserRole
+from apps.iam.registry import DSCC_EXCLUDED
 
 pytestmark = pytest.mark.django_db
 
@@ -46,10 +47,9 @@ def test_the_default_list_is_created_with_the_admin_role_and_every_permission(kc
         assert set(UserRole.objects.filter(user=user).values_list("scope_type", flat=True)) == {
             "ALL"
         }
-    assert (
-        Role.objects.get(code="dscc_admin").permissions.count()
-        == Permission.objects.filter(is_active=True).count()
-    )
+    assert Role.objects.get(code="dscc_admin").permissions.count() == Permission.objects.filter(
+        is_active=True
+    ).count() - len(DSCC_EXCLUDED)
     assert sorted(kc["created"]) == ["shiblyahmed28@gmail.com", "sis.sumon@gmail.com"]
 
 

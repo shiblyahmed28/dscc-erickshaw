@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **Revision W — W0.1, W0.2 and W1.1 done (3 / 28 W sub-phases); next W1.2** · Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 next) |
-| Last completed sub-phase | W1.1 — Organisations and scoped roles (2026-11-25); before it W0.2 — Re-baseline the docs; before it W0.1 — Clean baseline; before it P4.2 (2026-11-24); phases R2–R5 closed |
+| Current phase | **Revision W — W0.1, W0.2, W1.1 and W1.2 done (4 / 28 W sub-phases); next W1.3** · Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 next) |
+| Last completed sub-phase | W1.2 — Master settings split (2026-11-25); before it W1.1 — Organisations and scoped roles; before it W0.2 — Re-baseline the docs; before it W0.1 — Clean baseline; before it P4.2 (2026-11-24); phases R2–R5 closed |
 | In progress | — (snapshot taken: tag `snapshot-2026-11-24-pre-R07`; the human is about to define Phase R07, a revision of the payment rules) |
-| **Next sub-phase** | **W1.2 — Master settings split: DSCC, Police, System** (`docs/prompts/W1.2-settings-split.md`), then W1.3 and W2.1 ★ (order: `docs/REVISION_W.md` §9). |
+| **Next sub-phase** | **W1.3 — Police branding, header user box, two portal ports** (`docs/prompts/W1.3-branding-header-two-ports.md`), then W2.1 ★ and W2.2 (order: `docs/REVISION_W.md` §9). |
 | Progress | 28 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
 | `make ci` on last commit | P4.2: `make ci` stops at `pre-commit` (not installed on this host); every other gate green separately: lint (ruff, mypy, eslint, tsc, prettier), migrations check, backend 1429 tests (the clean full run had 7 failures from tests pinned to the old mock references and the purge list; fixed and re-run green together with the finance suites; 4 skipped = real-adapter contract tests awaiting sandbox fixtures), frontend 525 tests, production build. e2e E11 written, not run. GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
--1. **W1.2**, then W1.3 and W2.1 (★). Human first: run `docker compose up -d` (re-seeds roles; the Revision R role codes were renamed in W1.1), set `SUPER_ADMIN_EMAIL`/`SUPER_ADMIN_PASSWORD` in `.env` if you want a super admin, run the W1.1 manual tests; restart `worker` and `beat` after pulling W0.2 (`docker compose restart worker beat`); move `claude-code-autopilot/`, `dist-release/` and `admin_credentials.md` out of the project folder; clean the 630 imported areas (Settings → Geography → Areas); read ABOUT.md and ADR-W-000…013; put `docs/images/police_logo.png` in place (done) for W1.3.
+-1. **W1.3**, then W2.1 (★) and W2.2. Human first: run `docker compose up -d` (re-seeds roles; the Revision R role codes were renamed in W1.1), set `SUPER_ADMIN_EMAIL`/`SUPER_ADMIN_PASSWORD` in `.env` if you want a super admin, run the W1.1 manual tests; restart `worker` and `beat` after pulling W0.2 (`docker compose restart worker beat`); move `claude-code-autopilot/`, `dist-release/` and `admin_credentials.md` out of the project folder; clean the 630 imported areas (Settings → Geography → Areas); read ABOUT.md and ADR-W-000…013; put `docs/images/police_logo.png` in place (done) for W1.3.
 0. P4.3 finance operations; human: check the P4.2 manual tests (every mock channel Success/Fail/Cancel/Delay, counter cash, bank slip verified by a second person, reverse a payment); ask DSCC for merchant accounts and the Rocket route; human: check the R5.3 manual tests (A6 double-sided, CR80 proof, correct the DRAFT rules in Settings → Registration card); check the R5.2 manual tests (print plate A5 and scan QR; Settings → Licence plate; as admin approve a task not yours; save Review and Submit with a 5-seat chassis) and upload a signature for one staff user (Users → profile → Signature) so Settings → Signatory has someone to choose; install `pre-commit` on the host for `make ci`; human: check the R4.2 manual tests (`test_pay_invoice --last`, `/officer/mushak`, enter a BIN, regenerate) and check the R4.1 manual tests (VAT from tomorrow, Tax 15 % then 0, an invoice PDF); `make nidmock-up`, `make nidmock-admin`, `make nidmock-seed` and check the R3.1–R3.3 manual tests; confirm the 30-day police session on the server, run `make e2e` (R1.3 specs unrun), correct and import `docs/geo/derived/areas_draft.xlsx` so address forms have areas, view `preview.html`, confirm wards 7, 63, 73; DSCC's BIN later (R4.2)
 0. Deployment: `DEPLOY.md` (compose-only prod stack) is built; run `infra/scripts/smoke-prod.sh` on the target server
 1. Then R1.2 (areas master), R1.3 (addresses and map). Reviewer sessions for P3.2, P3.3, **P3.4, P3.5 and P5.1 (mandatory)**, P3.6 and P4.1 recommended; P5.2 and P5.3 recommended; then P5.4 — Reports (plan mode first)
@@ -31,6 +31,7 @@ _(nothing in progress)_
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| W1.2 | Master settings split: DSCC, Police, System | 2026-11-25 | see `git log` (Refs: W1.2) | self-checked (not ★): `make ci` | versioned `core_setting`, registry + store + dated changes, per-group permissions, hub tabs, ADR-W-015 |
 | W1.1 | Organisations, organisation-scoped roles and admins | 2026-11-25 | see `git log` (Refs: W1.1) | **reviewer (phase-reviewer, ★)**: FAIL then fixed; `make ci` | `iam_organisation`, role kinds + trigger, role mapping, delegation, `/iam/me/` header, `seed_super_admin`, 18 roles, UI, ADR-W-014 |
 | W0.2 | Re-baseline the docs to Revision W | 2026-11-25 | see `git log` (Refs: W0.2) | self-checked (not ★): `make ci`, backend/frontend suites, reversible migrations | DATABASE.md rewritten, ADR-W-001…013, W sections in 9 docs, retired QR key / seat default / print-fee rules / senior role, 38 tests updated |
 | W0.1 | Clean baseline, data reset, area list | 2026-11-25 | see `git log` (Refs: W0.1) | self-checked (not ★): `make ci` green; e2e see CHANGELOG | purge fix (GAR collision), `import_areas`, `make setup-dev`, stale e2e specs fixed, dev DB purged + seeded + 630 areas |
@@ -83,7 +84,7 @@ _(nothing in progress)_
 | 2 Registry | done (4/4) | `phase-2` |
 | 3 Applications & approval | done (6/6) | `phase-3` |
 | W0 Baseline (Revision W) | done (2/2: W0.1, W0.2) | — |
-| W1 Organisations & access | in progress (1/3: W1.1; W1.2 next) | — |
+| W1 Organisations & access | in progress (2/3: W1.1, W1.2; W1.3 next) | — |
 | W2–W12 (Revision W) | not started (24 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -157,6 +158,7 @@ _(nothing in progress)_
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-25 | W1.2 | Versioned core_setting + registry/store/services reusing core/versioning, legacy setting readers moved to the store, per-group permissions (dscc_admin loses Police/System), API, hub tabs and registry forms, tests; `make ci` run. |
 | 2026-11-25 | W1.1 | Built organisations, kinds + trigger, role mapping (renamed codes everywhere), delegation, super admin seeding, UI; reviewer FAILED on unscoped profile routes (fixed with 8 more fixes); `make ci` run. |
 | 2026-11-25 | W0.2 | Merged the AGENTS line, marked superseded prompts, rewrote DATABASE.md from the inventory, wrote ADR-W-001…013 and W sections, retired the QR key, seat default, print-fee rules and senior role (two reversible migrations), updated 38 tests and e2e totals, restarted worker/beat; `make ci` run. |
 | 2026-11-25 | W0.1 | Committed the W pack; fixed the purge (sequences, sample masters, NID checks, staff files), added `import_areas` and `make setup-dev`, purged and seeded the dev DB, imported 630 areas; `make ci` green; repaired ~12 stale e2e specs; e2e one worker. |

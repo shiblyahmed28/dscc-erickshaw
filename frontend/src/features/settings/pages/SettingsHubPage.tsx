@@ -14,15 +14,19 @@ import {
   Wallet,
   Workflow,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useAccess } from '@/shared/auth/useAccess'
 import { Can } from '@/shared/auth/Can'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useManufacturers, useModels } from '@/features/vehicles/api/vehicleApi'
-import { useCalendar, useFees, useRules } from '../api/settingsApi'
+import { useCalendar, useFees, useRules, useSettingsOverview } from '../api/settingsApi'
+import type { SettingOwner } from '../api/settingsApi'
 import { NidLimitCard } from '../components/NidLimitCard'
+import { RegistrySettings } from '../components/RegistrySettings'
 import { todayDhaka } from '../lib/dates'
 
 interface CardProps {
@@ -47,8 +51,8 @@ function HubCard({ to, icon: Icon, title, summary }: CardProps) {
   )
 }
 
-/** Settings & rules: where regulated values, fees, the calendar, geography and offices are managed. */
-export default function SettingsHubPage() {
+/** The DSCC cards: regulated values, fees, the calendar, geography, offices and the pages of the structured settings. */
+function DsccCards() {
   const { t } = useTranslation('settings')
   const lang = useLang()
   const rules = useRules()
@@ -66,7 +70,6 @@ export default function SettingsHubPage() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader title={t('hub.title')} subtitle={t('hub.subtitle')} />
       <NidLimitCard />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <HubCard
@@ -179,6 +182,57 @@ export default function SettingsHubPage() {
           summary={t('hub.policies.summary')}
         />
       </div>
+    </div>
+  )
+}
+
+const TABS: SettingOwner[] = ['DSCC', 'POLICE', 'SYSTEM']
+
+/**
+ * Settings & rules (W1.2): three tabs, one per owner. A tab shows only when the signed-in user may
+ * change something in it (the API lists nothing else); the DSCC tab also holds the existing cards.
+ */
+export default function SettingsHubPage() {
+  const { t } = useTranslation('settings')
+  const access = useAccess()
+  const overview = useSettingsOverview()
+  const owned = new Set(overview.data?.owners ?? [])
+  const visible = TABS.filter((o) =>
+    o === 'DSCC' ? access.has('page.settings') || owned.has(o) : owned.has(o),
+  )
+  const [chosen, setChosen] = useState<SettingOwner | null>(null)
+  const current = chosen && visible.includes(chosen) ? chosen : visible[0]
+  return (
+    <div className="grid gap-4">
+      <PageHeader title={t('hub.title')} subtitle={t('hub.subtitle')} />
+      {visible.length > 1 ? (
+        <div role="tablist" aria-label={t('hub.tabs')} className="flex flex-wrap gap-2">
+          {visible.map((o) => (
+            <button
+              key={o}
+              type="button"
+              role="tab"
+              aria-selected={o === current}
+              onClick={() => setChosen(o)}
+              className={`min-h-11 rounded-md border px-4 font-medium ${
+                o === current ? 'border-brand bg-brand text-white' : 'border-line bg-surface'
+              }`}
+            >
+              {t(`hub.tab.${o}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {current === 'DSCC' ? (
+        <>
+          <Can perm="page.settings">
+            <DsccCards />
+          </Can>
+          <RegistrySettings owner="DSCC" />
+        </>
+      ) : null}
+      {current === 'POLICE' ? <RegistrySettings owner="POLICE" /> : null}
+      {current === 'SYSTEM' ? <RegistrySettings owner="SYSTEM" /> : null}
     </div>
   )
 }

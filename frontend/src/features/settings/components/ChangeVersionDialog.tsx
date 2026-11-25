@@ -32,6 +32,8 @@ interface Props {
   valueValid: boolean
   /** Ask the server what the change would do (dry run). */
   preview: (input: ChangeInput) => Promise<Plan>
+  /** Ask for the Gazette/notice reference (rules and fees); master settings have none. */
+  withReference?: boolean
   /** Make the change. */
   submit: (input: ChangeInput) => Promise<unknown>
   successMessage: string
@@ -53,6 +55,7 @@ function ChangeVersionInner({
   isSuperAdmin,
   children,
   valueValid,
+  withReference = true,
   preview,
   submit,
   successMessage,
@@ -80,7 +83,7 @@ function ChangeVersionInner({
     const problems: string[] = []
     if (!date) problems.push('date')
     if (!valueValid) problems.push('value')
-    if (!fields.gazette_ref.trim()) problems.push('reference')
+    if (withReference && !fields.gazette_ref.trim()) problems.push('reference')
     if (!fields.reason.trim()) problems.push('reason')
     setErrors(problems)
     setMessage(null)
@@ -140,12 +143,14 @@ function ChangeVersionInner({
               hint={isSuperAdmin ? undefined : t('change.superNote')}
               onChange={(e) => setDate(e.target.value)}
             />
-            <TextField
-              label={t('change.reference')}
-              value={fields.gazette_ref}
-              error={err('reference')}
-              onChange={(e) => setFields({ ...fields, gazette_ref: e.target.value })}
-            />
+            {withReference ? (
+              <TextField
+                label={t('change.reference')}
+                value={fields.gazette_ref}
+                error={err('reference')}
+                onChange={(e) => setFields({ ...fields, gazette_ref: e.target.value })}
+              />
+            ) : null}
             <div className="grid gap-1">
               <label htmlFor="change-reason" className="text-sm font-medium">
                 {t('change.reason')}

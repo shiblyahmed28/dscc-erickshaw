@@ -64,7 +64,8 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 - **core_regulatory_rule** (RegulatoryRule): code:CharField; value:JSONField; description_bn:TextField; description_en:TextField; gazette_ref:CharField; effective_from:DateField; effective_to:DateField
   - constraints: Check:core_rule_period_valid
   - indexes: core_rule_code_from_idx
-- **core_setting** (Setting): group:CharField; code:CharField(U); value:JSONField
+- **core_setting** (Setting, versioned in W1.2): group:CharField; code:CharField; value:JSONField; owner_org:CharField[DSCC|POLICE|SYSTEM]; effective_from:DateField; effective_to:DateField; reason:TextField
+  - constraints: Unique:core_setting_start_uniq (code, effective_from), Check:core_setting_period_valid, EXCLUDE core_setting_no_overlap (raw SQL; no two versions of a code overlap)
 - **core_working_day** (WorkingDay): is_working_day:BooleanField; note_bn:CharField; note_en:CharField
 
 ### App `iam`
@@ -327,7 +328,7 @@ Source: `docs/REVISION_W.md` and the `docs/prompts/W*.md` prompt of each ID. Exi
 | [W1.1] | **iam_user** + `organisation→iam_organisation` (required for staff; citizens belong to CITIZEN), `rank_bn`, `rank_en` |
 | [W1.1] | **iam_role** + `organisation_kind`, `is_org_admin`; a role is granted only to users of its kind (DB check + service check). Default roles: DSCC `dscc_admin, data_entry_operator, verification_officer, cro, finance_officer, collection_desk, report_viewer, auditor`; Police `police_admin, police_inspector, police_countersigner, police_operator, case_officer, police_viewer`; Manufacturer `manufacturer_admin, manufacturer_user`; system `super_admin`. Existing roles map: reviewer→verification_officer, approver→cro, operator→data_entry_operator |
 | [W1.1] | **iam_userrole.scope_type** + `POLICE_DIVISION`, `MANUFACTURER`; organisation-owned data (manufacturer data, police tasks) is also filtered by organisation |
-| [W1.2] | **core_setting** becomes the versioned settings store behind `core/settings_registry.py` (key, owner organisation, group, type, default, labels, permission): + `effective_from`, `reason`; `get_setting(key, on=date)`. Seeded DSCC keys: `INPUT_LANGUAGE`, `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS`, `REG_FEE_AUTO_CANCEL`, `STRAIGHT_THROUGH_TO_CRO`, `ZONE_SOURCE`, `FORM_EXPIRY_DAYS`, `DECISION_WARN_DAYS`, `CITIZEN_CAN_SEE_FORM4`, `CITIZEN_CAN_DOWNLOAD_CARD`, …; Police keys in W6.x; permissions `settings.dscc.<group>`, `settings.police.<group>`, `settings.system` |
+| [W1.2] **built** (migration `core/0011`) | **core_setting** becomes the versioned settings store behind `core/settings_registry.py` (key, owner organisation, group, type, default, labels, permission): + `effective_from`, `reason`; `get_setting(key, on=date)`. Seeded DSCC keys: `INPUT_LANGUAGE`, `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS`, `REG_FEE_AUTO_CANCEL`, `STRAIGHT_THROUGH_TO_CRO`, `ZONE_SOURCE`, `FORM_EXPIRY_DAYS`, `DECISION_WARN_DAYS`, `CITIZEN_CAN_SEE_FORM4`, `CITIZEN_CAN_DOWNLOAD_CARD`, …; Police keys in W6.x; permissions `settings.dscc.<group>`, `settings.police.<group>`, `settings.system` |
 | [W1.3] | branding comes from `iam_organisation`; `CITIZEN_PORT` (8080) and `OFFICER_PORT` (8090) in `.env` (no table) |
 
 ### 4.2 Citizens, notifications (W2.x)

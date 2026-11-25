@@ -356,3 +356,80 @@ export function useCardPreview() {
       }),
   })
 }
+
+// ------------------------------------------------------------------ master settings (W1.2)
+
+export type SettingOwner = 'DSCC' | 'POLICE' | 'SYSTEM'
+export type SettingType = 'bool' | 'int' | 'decimal' | 'text' | 'json' | 'choice'
+
+export interface SettingVersion {
+  id: string
+  value: unknown
+  effective_from: string
+  effective_to: string | null
+  reason: string
+  changed_by: string | null
+  changed_at: string
+}
+
+export interface SettingEntry {
+  key: string
+  owner: SettingOwner
+  group: string
+  type: SettingType
+  default: unknown
+  label_bn: string
+  label_en: string
+  help_bn: string
+  help_en: string
+  permission: string
+  choices: string[]
+  minimum: number | null
+  maximum: number | null
+  managed: boolean
+  editor: string
+  item: string
+  value: unknown
+  current: SettingVersion | null
+  next: SettingVersion | null
+}
+
+export interface SettingsOverview {
+  owners: SettingOwner[]
+  settings: SettingEntry[]
+}
+
+export function useSettingsOverview() {
+  return useQuery({
+    queryKey: ['settings', 'registry'],
+    queryFn: () => apiFetch<SettingsOverview>('/core/settings/'),
+    staleTime: stale,
+  })
+}
+
+export function useSettingHistory(key: string | null) {
+  return useQuery({
+    queryKey: ['settings', 'registry', key, 'history'],
+    queryFn: () =>
+      apiFetch<SettingEntry & { versions: SettingVersion[] }>(`/core/settings/${key}/history/`),
+    enabled: !!key,
+  })
+}
+
+/** Dry-run and real changes of one registry setting; each returns the server's plan. */
+export function useSettingActions(key: string) {
+  const invalidate = useInvalidate('settings')
+  const run = async (value: unknown, input: ChangeInput, dryRun: boolean) => {
+    const path = `/core/settings/${key}/versions/`
+    const res = await apiFetch<{ plan: Plan }>(dryRun ? dry(path) : path, {
+      method: 'POST',
+      body: { value, effective_from: input.effective_from, reason: input.reason },
+    })
+    if (!dryRun) await invalidate()
+    return res.plan
+  }
+  return {
+    preview: (value: unknown, input: ChangeInput) => run(value, input, true),
+    change: (value: unknown, input: ChangeInput) => run(value, input, false),
+  }
+}

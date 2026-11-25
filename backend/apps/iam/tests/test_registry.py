@@ -14,7 +14,7 @@ def test_codes_are_unique_and_well_formed():
     codes = [p.code for p in PERMISSIONS]
     assert len(codes) == len(set(codes))
     for p in PERMISSIONS:
-        assert re.fullmatch(r"[a-z_]+\.[a-z_]+", p.code), p.code
+        assert re.fullmatch(r"[a-z_]+(\.[a-z_]+)+", p.code), p.code
         assert p.kind in PermissionKind.values
         assert p.name_bn.strip() and p.name_en.strip(), p.code
         assert len(p.code) <= 80 and len(p.module) <= 40
@@ -88,10 +88,16 @@ def test_super_admin_has_everything_and_auditor_is_read_only():
     assert codes_of_kind(PermissionKind.PAGE) <= by_code["auditor"].permissions
 
 
-def test_admin_holds_every_permission_like_the_super_admin():
-    """Human decision (2026-11-24): admin does all work, finance and approvals included."""
+def test_dscc_admin_holds_every_permission_but_the_police_and_system_settings():
+    """ADR-R-020 (admin does all work) narrowed by W1.2: the Police and System settings are not
+    the DSCC administrator's; the super admin holds everything."""
+    from apps.iam.registry import DSCC_EXCLUDED
+
     admin = next(r for r in DEFAULT_ROLES if r.code == "dscc_admin")
-    assert admin.permissions == frozenset(PERMISSION_CODES)
+    assert admin.permissions == frozenset(PERMISSION_CODES) - DSCC_EXCLUDED
+    assert DSCC_EXCLUDED and "settings.system" in DSCC_EXCLUDED
+    sup = next(r for r in DEFAULT_ROLES if r.code == "super_admin")
+    assert sup.permissions == frozenset(PERMISSION_CODES)
 
 
 def test_documented_default_grants():

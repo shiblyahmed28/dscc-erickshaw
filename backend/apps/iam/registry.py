@@ -8,6 +8,8 @@ docs/GLOSSARY.md and is reviewed by DSCC staff.
 
 from dataclasses import dataclass
 
+from apps.core.settings_registry import SETTINGS_PERMISSIONS
+
 from .enums import PermissionKind
 
 PAGE = PermissionKind.PAGE
@@ -708,7 +710,30 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     _p("file.upload", "files", ACTION, "ফাইল আপলোড", "Upload files", "Upload documents and photos"),
 )
 
+# W1.2: one permission per settings group (settings.dscc.<group>, settings.police.<group>) and one
+# for the system settings; the registry in core.settings_registry names them
+_SETTINGS_NAMES: dict[str, tuple[str, str]] = {
+    "settings.dscc.registration": ("ডিএসসিসি নিবন্ধন সেটিংস", "DSCC registration settings"),
+    "settings.dscc.citizen": ("ডিএসসিসি নাগরিক সেটিংস", "DSCC citizen visibility settings"),
+    "settings.dscc.licence": ("চালক লাইসেন্স সেটিংস", "Driver licence settings"),
+    "settings.police.fitness": ("পুলিশ ফিটনেস সেটিংস", "Police fitness settings"),
+    "settings.police.countersign": ("পুলিশ প্রতিস্বাক্ষর সেটিংস", "Police countersign settings"),
+    "settings.police.assignment": ("পুলিশ কাজ বণ্টন সেটিংস", "Police task and booking settings"),
+    "settings.system": ("সিস্টেম সেটিংস", "System settings"),
+}
+PERMISSIONS = (
+    *PERMISSIONS,
+    *(
+        _p(code, "settings", ACTION, *_SETTINGS_NAMES[code], f"Change the {code} settings")
+        for code in sorted(SETTINGS_PERMISSIONS)
+    ),
+)
 PERMISSION_CODES: frozenset[str] = frozenset(p.code for p in PERMISSIONS)
+# the Police and System settings are not the DSCC administrator's (REVISION_W §7)
+POLICE_SETTINGS: frozenset[str] = frozenset(
+    c for c in SETTINGS_PERMISSIONS if c.startswith("settings.police.")
+)
+DSCC_EXCLUDED: frozenset[str] = POLICE_SETTINGS | {"settings.system"}
 _BY_CODE = {p.code: p for p in PERMISSIONS}
 
 
@@ -834,7 +859,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         80,
         "ডিএসসিসির সিস্টেম প্রশাসক",
         "DSCC system administrator",
-        set(PERMISSION_CODES),  # the administrator can do all work too (and seed_roles keeps it so)
+        # every permission except the Police and System settings (and seed_roles keeps it so)
+        set(PERMISSION_CODES) - DSCC_EXCLUDED,
     ),
     _role(
         "cro",
@@ -1153,7 +1179,7 @@ DEFAULT_ROLES = (
         70,
         "পুলিশের ব্যবহারকারী ও রোল ব্যবস্থাপনা",
         "Manages the police users and roles",
-        set(_POLICE_OPERATIONAL | _ORG_USER_ADMIN),
+        set(_POLICE_OPERATIONAL | _ORG_USER_ADMIN | POLICE_SETTINGS),
     ),
     _role(
         "manufacturer_admin",

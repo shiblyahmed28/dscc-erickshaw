@@ -1,0 +1,608 @@
+"""The registry of master settings (W1.2, ADR-W-008): which keys exist, what type they are, their
+defaults, who owns them and which permission changes them. The settings pages are rendered from it,
+so a later sub-phase adds a setting with one ``SettingDef`` line (and a permission when it opens a
+new group).
+
+Three owners (REVISION_W §7): DSCC (edited by DSCC admins), POLICE (police admins) and SYSTEM
+(the super admin). The super admin holds every permission, so edits all of them. Regulated values
+(fees, limits, deadlines) are not here: they stay in ``core_regulatory_rule`` and
+``finance_fee_type``.
+
+``managed=True`` marks the structured settings that already have their own editor page (number
+format, plate, card, signatory, BIN, chassis fields): they are versioned and listed here with their
+permission and link, but not rendered by the generic form.
+"""
+
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from .exceptions import BusinessRuleError
+
+BOOL, INT, DECIMAL, TEXT, JSON, CHOICE = "bool", "int", "decimal", "text", "json", "choice"
+TYPES = (BOOL, INT, DECIMAL, TEXT, JSON, CHOICE)
+OWNERS = ("DSCC", "POLICE", "SYSTEM")
+
+
+@dataclass(frozen=True)
+class SettingDef:
+    key: str
+    owner: str
+    group: str
+    type: str
+    default: Any
+    label_bn: str
+    label_en: str
+    help_bn: str = ""
+    help_en: str = ""
+    permission: str = ""
+    choices: tuple[str, ...] = ()
+    minimum: int | None = None
+    maximum: int | None = None
+    managed: bool = False  # edited by its own page; the generic form skips it
+    editor: str = ""  # path of that page
+    item: str = ""  # element type of a json list: "int" or "text"
+    extra: dict[str, Any] = field(default_factory=dict, compare=False)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "key": self.key,
+            "owner": self.owner,
+            "group": self.group,
+            "type": self.type,
+            "default": self.default,
+            "label_bn": self.label_bn,
+            "label_en": self.label_en,
+            "help_bn": self.help_bn,
+            "help_en": self.help_en,
+            "permission": self.permission,
+            "choices": list(self.choices),
+            "minimum": self.minimum,
+            "maximum": self.maximum,
+            "managed": self.managed,
+            "editor": self.editor,
+            "item": self.item,
+        }
+
+
+def _perm(owner: str, group: str) -> str:
+    return "settings.system" if owner == "SYSTEM" else f"settings.{owner.lower()}.{group}"
+
+
+def _d(
+    key: str,
+    owner: str,
+    group: str,
+    type_: str,
+    default: Any,
+    label_bn: str,
+    label_en: str,
+    help_bn: str = "",
+    help_en: str = "",
+    **kw: Any,
+) -> SettingDef:
+    return SettingDef(
+        key, owner, group, type_, default, label_bn, label_en, help_bn, help_en,
+        kw.pop("permission", _perm(owner, group)), **kw,
+    )  # fmt: skip
+
+
+# ------------------------------------------------------------------ DSCC
+_DSCC_REG = "registration"
+_DSCC_CIT = "citizen"
+_DSCC_LIC = "licence"
+
+_DEFS: list[SettingDef] = [
+    _d(
+        "INPUT_LANGUAGE",
+        "DSCC",
+        _DSCC_REG,
+        CHOICE,
+        "BN_ONLY",
+        "ইনপুটের ভাষা",
+        "Input language",
+        "বাংলা-ওনলি হলে বাংলা ঘরে ইংরেজি অক্ষর নেওয়া হয় না।",
+        "BN_ONLY refuses Latin letters in the Bangla fields of the application form.",
+        choices=("BN_ONLY", "BN_EN"),
+    ),
+    _d(
+        "REG_FEE_DEADLINE_DAYS",
+        "DSCC",
+        _DSCC_REG,
+        INT,
+        0,
+        "নিবন্ধন ফি জমার সময়সীমা (দিন)",
+        "Registration-fee deadline (days)",
+        "শূন্য মানে কোনো সময়সীমা নেই।",
+        "0 means no deadline.",
+        minimum=0,
+        maximum=365,
+    ),
+    _d(
+        "REG_FEE_REMINDER_DAYS",
+        "DSCC",
+        _DSCC_REG,
+        INT,
+        3,
+        "নিবন্ধন ফি স্মরণ (দিন আগে)",
+        "Registration-fee reminder (days before)",
+        minimum=0,
+        maximum=365,
+    ),
+    _d(
+        "REG_FEE_AUTO_CANCEL",
+        "DSCC",
+        _DSCC_REG,
+        BOOL,
+        False,
+        "সময়সীমা পেরোলে স্বয়ংক্রিয় বাতিল",
+        "Cancel automatically after the deadline",
+    ),
+    _d(
+        "STRAIGHT_THROUGH_TO_CRO",
+        "DSCC",
+        _DSCC_REG,
+        BOOL,
+        False,
+        "যাচাই ছাড়াই সরাসরি সিআরও-র কাছে",
+        "Send straight to the CRO when everything is verified",
+        "চালু থাকলে নথি ও এনআইডি যাচাই হয়ে গেলে যাচাই ধাপ বাদ যায়।",
+        "When on, the DSCC verification step is skipped if documents and NID are already verified.",
+    ),
+    _d(
+        "ZONE_SOURCE",
+        "DSCC",
+        _DSCC_REG,
+        CHOICE,
+        "GARAGE",
+        "প্লেটের অঞ্চলের উৎস",
+        "Zone source for the plate",
+        "গ্যারেজ (ডিফল্ট) বা মালিকের ঠিকানা।",
+        "The garage's zone (default) or the owner's address.",
+        choices=("GARAGE", "OWNER_ADDRESS"),
+    ),
+    _d(
+        "FORM_EXPIRY_DAYS",
+        "DSCC",
+        _DSCC_REG,
+        INT,
+        0,
+        "ফরম কেনার পর মেয়াদ (দিন)",
+        "Form validity after purchase (days)",
+        "শূন্য মানে মেয়াদ নেই।",
+        "0 means the form never expires.",
+        minimum=0,
+        maximum=3650,
+    ),
+    _d(
+        "DECISION_WARN_DAYS",
+        "DSCC",
+        _DSCC_REG,
+        JSON,
+        [15, 7, 5],
+        "সিদ্ধান্তের সময়সীমার সতর্কতা (কার্যদিবস বাকি)",
+        "Decision deadline warnings (working days left)",
+        "ত্রিশ কার্যদিবসের ঘড়িতে কত দিন বাকি থাকলে সতর্ক করা হবে।",
+        "Working days left on the 30-day clock at which a warning goes out.",
+        item="int",
+        minimum=1,
+        maximum=30,
+    ),
+    _d(
+        "CITIZEN_CAN_SEE_FORM4",
+        "DSCC",
+        _DSCC_CIT,
+        BOOL,
+        True,
+        "নাগরিক ফিটনেস সনদ (ফরম-চার) দেখতে পারবেন",
+        "Citizen can see Form-4",
+    ),
+    _d(
+        "CITIZEN_CAN_DOWNLOAD_CARD",
+        "DSCC",
+        _DSCC_CIT,
+        BOOL,
+        False,
+        "নাগরিক নিবন্ধন কার্ড ডাউনলোড করতে পারবেন",
+        "Citizen can download the registration card",
+    ),
+    _d(
+        "CITIZEN_CAN_DOWNLOAD_BLUEBOOK",
+        "DSCC",
+        _DSCC_CIT,
+        BOOL,
+        False,
+        "নাগরিক ব্লু-বুক ডাউনলোড করতে পারবেন",
+        "Citizen can download the Blue Book",
+    ),
+    _d(
+        "SERVICE_DOCS_FREE",
+        "DSCC",
+        _DSCC_CIT,
+        BOOL,
+        True,
+        "সেবার নতুন নথি বিনামূল্যে",
+        "New documents after a service are free",
+    ),
+    _d(
+        "DRIVER_LICENCE_REQUIRED_ITEMS",
+        "DSCC",
+        _DSCC_LIC,
+        JSON,
+        [],
+        "চালক লাইসেন্সের বাধ্যতামূলক বিষয়",
+        "Mandatory items for the driver licence",
+        "খালি মানে কিছুই বাধ্যতামূলক নয়।",
+        "Empty means nothing is mandatory.",
+        item="text",
+    ),
+    # ---------------------------------------------------------------- Police
+    _d(
+        "FITNESS_VALIDITY_MONTHS",
+        "POLICE",
+        "fitness",
+        INT,
+        12,
+        "ফিটনেসের মেয়াদ (মাস)",
+        "Fitness validity (months)",
+        minimum=1,
+        maximum=60,
+    ),
+    _d(
+        "NID_AUTO_CHECK",
+        "POLICE",
+        "fitness",
+        BOOL,
+        True,
+        "এনআইডি স্বয়ংক্রিয় যাচাই",
+        "Check the NID automatically",
+    ),
+    _d(
+        "REINSPECTION_ALLOWED",
+        "POLICE",
+        "fitness",
+        BOOL,
+        False,
+        "ব্যর্থ হলে পুনঃপরিদর্শন অনুমোদিত",
+        "Re-inspection after a failure allowed",
+    ),
+    _d(
+        "REINSPECTION_MAX",
+        "POLICE",
+        "fitness",
+        INT,
+        1,
+        "সর্বোচ্চ পুনঃপরিদর্শন",
+        "Maximum re-inspections",
+        minimum=0,
+        maximum=10,
+    ),
+    _d(
+        "REINSPECTION_FEE_AGAIN",
+        "POLICE",
+        "fitness",
+        BOOL,
+        True,
+        "পুনঃপরিদর্শনে আবার ফি",
+        "Charge the fitness fee again for a re-inspection",
+    ),
+    _d(
+        "COUNTERSIGN_SAME_OFFICER_ALLOWED",
+        "POLICE",
+        "countersign",
+        BOOL,
+        False,
+        "একই কর্মকর্তা পরিদর্শন ও প্রতিস্বাক্ষর করতে পারবেন",
+        "The inspector may also countersign",
+    ),
+    _d(
+        "COUNTERSIGN_SAME_DIVISION_ONLY",
+        "POLICE",
+        "countersign",
+        BOOL,
+        True,
+        "শুধু একই বিভাগের কর্মকর্তা প্রতিস্বাক্ষর করবেন",
+        "Only an officer of the same division countersigns",
+    ),
+    _d(
+        "TASK_ASSIGNMENT",
+        "POLICE",
+        "assignment",
+        CHOICE,
+        "SHARED_QUEUE",
+        "কাজ বণ্টন",
+        "Task assignment",
+        "যৌথ সারি (দাবি করে নেওয়া) বা সবচেয়ে কম ব্যস্তকে।",
+        "A shared queue (claim) or the least busy officer of the division.",
+        choices=("SHARED_QUEUE", "LEAST_BUSY"),
+    ),
+    _d(
+        "ESCALATE_ON_SLA",
+        "POLICE",
+        "assignment",
+        BOOL,
+        False,
+        "সময়সীমা পেরোলে ঊর্ধ্বতনের কাছে",
+        "Escalate when the deadline is missed",
+    ),
+    _d(
+        "BOOKING_MODE",
+        "POLICE",
+        "assignment",
+        CHOICE,
+        "SLOTS_OR_PROPOSE",
+        "পরিদর্শনের সময় বুকিং পদ্ধতি",
+        "Inspection booking mode",
+        choices=("SLOTS_OR_PROPOSE", "SLOTS_ONLY", "PROPOSE_ONLY"),
+    ),
+    # ---------------------------------------------------------------- System
+    _d(
+        "CITIZEN_PORT",
+        "SYSTEM",
+        "system",
+        INT,
+        8080,
+        "নাগরিক পোর্টাল পোর্ট",
+        "Citizen portal port",
+        "প্রকৃত পোর্ট .env থেকে আসে; W1.3 এটি ব্যবহার করে।",
+        "The running port comes from .env; W1.3 reads this value.",
+        minimum=1,
+        maximum=65535,
+    ),
+    _d(
+        "OFFICER_PORT",
+        "SYSTEM",
+        "system",
+        INT,
+        8090,
+        "কর্মকর্তা পোর্টাল পোর্ট",
+        "Officer portal port",
+        minimum=1,
+        maximum=65535,
+    ),
+    _d("ADAPTER_SMS_ENABLED", "SYSTEM", "system", BOOL, True, "এসএমএস অ্যাডাপ্টার চালু", "SMS adapter on"),
+    _d(
+        "ADAPTER_EMAIL_ENABLED",
+        "SYSTEM",
+        "system",
+        BOOL,
+        True,
+        "ইমেইল অ্যাডাপ্টার চালু",
+        "Email adapter on",
+    ),
+    _d(
+        "ADAPTER_PAYMENTS_ENABLED",
+        "SYSTEM",
+        "system",
+        BOOL,
+        True,
+        "পেমেন্ট অ্যাডাপ্টার চালু",
+        "Payment adapters on",
+    ),
+    _d("ADAPTER_NID_ENABLED", "SYSTEM", "system", BOOL, True, "এনআইডি অ্যাডাপ্টার চালু", "NID adapter on"),
+    _d(
+        "AUDIT_RETENTION_YEARS",
+        "SYSTEM",
+        "system",
+        INT,
+        0,
+        "অডিট লগ সংরক্ষণ (বছর)",
+        "Audit log retention (years)",
+        "শূন্য মানে চিরকাল রাখা হবে (ইতিহাস মোছা হয় না)।",
+        "0 keeps it forever (history is never deleted).",
+        minimum=0,
+        maximum=100,
+    ),
+]
+
+# Structured settings that have their own page; they are versioned too (codes as stored). Each
+# row: (code, group, permission, editor page, English label, Bangla label).
+_MANAGED_ROWS: tuple[tuple[str, str, str, str, str, str], ...] = (
+    (
+        "FORMAT",
+        "number_format",
+        "settings.number_format_manage",
+        "/settings/number-format",
+        "Registration number format",
+        "নিবন্ধন নম্বরের বিন্যাস",
+    ),
+    (
+        "REG_NUMBER_LABEL_BN",
+        "number_format",
+        "settings.number_format_manage",
+        "/settings/number-format",
+        "Number label on the card",
+        "কার্ডে নম্বরের লেবেল",
+    ),
+    (
+        "PLATE_LAYOUT",
+        "plate",
+        "settings.plate_manage",
+        "/settings/plate",
+        "Plate layout",
+        "প্লেটের নকশা",
+    ),
+    ("CARD_LAYOUT", "card", "settings.card_manage", "/settings/card", "Card layout", "কার্ডের নকশা"),
+    (
+        "CARD_RULES_BN",
+        "card",
+        "settings.card_manage",
+        "/settings/card",
+        "Card back rules",
+        "কার্ডের পেছনের নিয়ম",
+    ),
+    (
+        "PLATE_SIGNATORY_USER",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Plate signatory",
+        "প্লেটের স্বাক্ষরকারী",
+    ),
+    (
+        "CARD_SIGNATORY_USER",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Card signatory",
+        "কার্ডের স্বাক্ষরকারী",
+    ),
+    (
+        "MUSHAK_SIGNATORY_USER",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Mushak signatory",
+        "মূসক স্বাক্ষরকারী",
+    ),
+    (
+        "SIGNATORY_TITLE_BN",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Signatory title (Bangla)",
+        "স্বাক্ষরকারীর পদবি (বাংলা)",
+    ),
+    (
+        "SIGNATORY_TITLE_EN",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Signatory title (English)",
+        "স্বাক্ষরকারীর পদবি (ইংরেজি)",
+    ),
+    (
+        "SIGNATORY_OFFICE_BN",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Signatory office (Bangla)",
+        "স্বাক্ষরকারীর কার্যালয় (বাংলা)",
+    ),
+    (
+        "SIGNATORY_OFFICE_EN",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Signatory office (English)",
+        "স্বাক্ষরকারীর কার্যালয় (ইংরেজি)",
+    ),
+    ("DSCC_BIN", "mushak", "finance.tax_manage", "/settings/tax", "DSCC BIN", "ডিএসসিসির বিআইএন"),
+    (
+        "MUSHAK_SUPPLIER_NAME_BN",
+        "mushak",
+        "finance.tax_manage",
+        "/settings/tax",
+        "Supplier name (Bangla)",
+        "সরবরাহকারীর নাম (বাংলা)",
+    ),
+    (
+        "MUSHAK_SUPPLIER_NAME_EN",
+        "mushak",
+        "finance.tax_manage",
+        "/settings/tax",
+        "Supplier name (English)",
+        "সরবরাহকারীর নাম (ইংরেজি)",
+    ),
+    (
+        "MUSHAK_SUPPLIER_ADDRESS_BN",
+        "mushak",
+        "finance.tax_manage",
+        "/settings/tax",
+        "Supplier address (Bangla)",
+        "সরবরাহকারীর ঠিকানা (বাংলা)",
+    ),
+    (
+        "MUSHAK_SUPPLIER_ADDRESS_EN",
+        "mushak",
+        "finance.tax_manage",
+        "/settings/tax",
+        "Supplier address (English)",
+        "সরবরাহকারীর ঠিকানা (ইংরেজি)",
+    ),
+    (
+        "CHASSIS_FIELDS_EDITABLE",
+        "fleet",
+        "settings.fleet_masters_manage",
+        "/settings/chassis",
+        "Fields filled from the chassis list are editable",
+        "চেসিস তালিকা থেকে নেওয়া ঘর সম্পাদনযোগ্য",
+    ),
+)
+_MANAGED: list[SettingDef] = [
+    SettingDef(code, "DSCC", group, JSON, {}, bn, en, permission=perm, managed=True, editor=editor)
+    for code, group, perm, editor, en, bn in _MANAGED_ROWS
+]
+
+REGISTRY: dict[str, SettingDef] = {d.key: d for d in (*_DEFS, *_MANAGED)}
+if len(REGISTRY) != len(_DEFS) + len(_MANAGED):  # a duplicate key must fail at import
+    raise ValueError("duplicate setting key in the registry")
+for _d_ in REGISTRY.values():
+    if _d_.type not in TYPES or _d_.owner not in OWNERS:
+        raise ValueError(f"setting {_d_.key}: bad type or owner")
+    if _d_.type == CHOICE and _d_.default not in _d_.choices:
+        raise ValueError(f"setting {_d_.key}: the default is not one of the choices")
+
+# the permission codes the registry needs (settings.dscc.<group>, settings.police.<group>, system)
+SETTINGS_PERMISSIONS: frozenset[str] = frozenset(
+    d.permission
+    for d in REGISTRY.values()
+    if d.permission.startswith("settings.") and not d.managed
+)
+
+
+def get_def(key: str) -> SettingDef | None:
+    return REGISTRY.get(key)
+
+
+def defs_for(owner: str | None = None) -> list[SettingDef]:
+    return [d for d in REGISTRY.values() if owner is None or d.owner == owner]
+
+
+def _bad(key: str, why: str) -> BusinessRuleError:
+    return BusinessRuleError.from_code("SETTING_INVALID", key=key, why=why)
+
+
+def validate_value(definition: SettingDef, value: Any) -> Any:
+    """The value in its stored form, or ``SETTING_INVALID``. Managed settings are structured and
+    validated by their own services."""
+    key, t = definition.key, definition.type
+    if definition.managed:
+        return value
+    lo, hi = definition.minimum, definition.maximum
+    if t == BOOL:
+        if not isinstance(value, bool):
+            raise _bad(key, "true or false")
+        return value
+    if t == INT:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise _bad(key, "a whole number")
+        if (lo is not None and value < lo) or (hi is not None and value > hi):
+            raise _bad(key, f"between {lo} and {hi}")
+        return value
+    if t == DECIMAL:
+        try:
+            number = Decimal(str(value))
+        except InvalidOperation:
+            raise _bad(key, "a number") from None
+        return str(number)
+    if t == TEXT:
+        if not isinstance(value, str):
+            raise _bad(key, "text")
+        return value.strip()
+    if t == CHOICE:
+        if value not in definition.choices:
+            raise _bad(key, "one of " + ", ".join(definition.choices))
+        return value
+    # JSON: a list of ints or of texts (the only structured values the generic form edits)
+    if not isinstance(value, list):
+        raise _bad(key, "a list")
+    if definition.item == "int":
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in value):
+            raise _bad(key, "whole numbers")
+        if any((lo is not None and v < lo) or (hi is not None and v > hi) for v in value):
+            raise _bad(key, f"between {lo} and {hi}")
+        return sorted(set(value), reverse=True)
+    if not all(isinstance(v, str) and v.strip() for v in value):
+        raise _bad(key, "texts")
+    return [v.strip() for v in value]

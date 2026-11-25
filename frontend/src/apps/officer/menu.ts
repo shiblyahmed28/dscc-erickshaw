@@ -25,14 +25,26 @@ import {
   Warehouse,
 } from 'lucide-react'
 
+/** Who may open the settings hub: the DSCC pages or any master-settings group (W1.2). */
+export const SETTINGS_ANY = [
+  'page.settings',
+  'settings.dscc.registration',
+  'settings.dscc.citizen',
+  'settings.dscc.licence',
+  'settings.police.fitness',
+  'settings.police.countersign',
+  'settings.police.assignment',
+  'settings.system',
+]
+
 export interface MenuItem {
   /** i18n key under `nav:item.<key>`. */
   key: string
   /** Path relative to the officer app basename. */
   path: string
   icon: LucideIcon
-  /** Permission code (docs/RBAC.md). Unused until P1.2 filters the menu with it. */
-  permission: string
+  /** Permission code, or several of which any one is enough (docs/RBAC.md). */
+  permission: string | string[]
   /** Sub-phase in which the real page arrives (shown on the placeholder). */
   phase: string
   /** True once the real page exists (no placeholder route is generated). */
@@ -243,7 +255,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         key: 'settings',
         path: '/settings',
         icon: Settings,
-        permission: 'page.settings',
+        permission: SETTINGS_ANY,
         phase: 'P1.4',
         ready: true,
       },

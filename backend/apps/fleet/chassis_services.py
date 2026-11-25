@@ -14,11 +14,11 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
-from apps.core.models import File, Setting
+from apps.core.models import File
 
 from .enums import BatteryType, ChassisPhotoView, ChassisSource, ChassisStatus
 from .models import (
@@ -450,19 +450,20 @@ MASTER_FIELDS = (
 
 
 def fields_editable() -> bool:
-    row = Setting.objects.filter(code=SETTING_EDITABLE).first()
+    row = settings_store.row(SETTING_EDITABLE)
     return bool(row and row.value.get("enabled"))
 
 
 def set_fields_editable(*, actor: Any, enabled: bool, request: Any = None) -> bool:
     with transaction.atomic():
-        row, _ = Setting.objects.get_or_create(
-            code=SETTING_EDITABLE, defaults={"group": SETTING_GROUP, "value": {"enabled": False}}
+        before = fields_editable()
+        row = settings_store.save_current(
+            SETTING_EDITABLE,
+            {"enabled": bool(enabled)},
+            group=SETTING_GROUP,
+            actor=actor,
+            reason="Settings → Chassis information",
         )
-        before = bool(row.value.get("enabled"))
-        row.value = {"enabled": bool(enabled)}
-        row.stamp(actor)
-        row.save()
         audit.record(
             actor=actor,
             action=AuditAction.CONFIG_CHANGE,

@@ -9,10 +9,9 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from apps.core import audit
+from apps.core import audit, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.core.models import Setting
 
 GROUP = "plate"
 KEY = "PLATE_LAYOUT"
@@ -45,7 +44,7 @@ def _err(code: str, **fmt: Any) -> BusinessRuleError:
 
 
 def get_layout() -> PlateLayout:
-    row = Setting.objects.filter(code=KEY).first()
+    row = settings_store.row(KEY)
     stored = row.value if row is not None else {}
     known = {k: v for k, v in stored.items() if k in PlateLayout.__dataclass_fields__}
     return PlateLayout(**known)
@@ -80,7 +79,9 @@ def validate(data: dict[str, Any]) -> PlateLayout:
 def save_layout(*, actor: Any, data: dict[str, Any], request: Any = None) -> PlateLayout:
     before = get_layout()
     layout = validate({**asdict(before), **data})
-    Setting.objects.update_or_create(code=KEY, defaults={"group": GROUP, "value": asdict(layout)})
+    settings_store.save_current(
+        KEY, asdict(layout), group=GROUP, actor=actor, reason="Settings → Plate"
+    )
     audit.record(
         actor=actor,
         action=AuditAction.UPDATE,

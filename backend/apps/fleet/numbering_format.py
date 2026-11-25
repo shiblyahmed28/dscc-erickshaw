@@ -15,11 +15,11 @@ from typing import Any
 
 from django.db import transaction
 
-from apps.core import audit
+from apps.core import audit, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
-from apps.core.models import NumberSequence, Setting
+from apps.core.models import NumberSequence
 
 GROUP = "number_format"
 KEY = "FORMAT"
@@ -53,14 +53,14 @@ def _err(code: str, **fmt: Any) -> BusinessRuleError:
 
 
 def get_format() -> NumberFormat:
-    row = Setting.objects.filter(code=KEY).first()
+    row = settings_store.row(KEY)
     stored = row.value if row is not None else {}
     known = {k: v for k, v in stored.items() if k in NumberFormat.__dataclass_fields__}
     return NumberFormat(**known)
 
 
 def get_label_bn() -> str:
-    row = Setting.objects.filter(code=LABEL_KEY).first()
+    row = settings_store.row(LABEL_KEY)
     return str(row.value.get("v")) if row is not None and row.value.get("v") else DEFAULT_LABEL_BN
 
 
@@ -101,12 +101,18 @@ def save_format(
     before = {**asdict(get_format()), "label_bn": get_label_bn()}
     fmt = validate({**asdict(get_format()), **data})
     with transaction.atomic():
-        Setting.objects.update_or_create(code=KEY, defaults={"group": GROUP, "value": asdict(fmt)})
+        settings_store.save_current(
+            KEY, asdict(fmt), group=GROUP, actor=actor, reason="Settings → Registration number"
+        )
         if label_bn is not None:
             if not label_bn.strip():
                 raise _err("NUMBER_FORMAT_INVALID", field="label_bn")
-            Setting.objects.update_or_create(
-                code=LABEL_KEY, defaults={"group": GROUP, "value": {"v": label_bn.strip()}}
+            settings_store.save_current(
+                LABEL_KEY,
+                {"v": label_bn.strip()},
+                group=GROUP,
+                actor=actor,
+                reason="Settings → Registration number",
             )
         audit.record(
             actor=actor,

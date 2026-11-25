@@ -28,7 +28,7 @@ function usePageTitle(): string | undefined {
 /** Only the items the user may open; groups left empty disappear (UX only: the API enforces). */
 function visibleGroups(groups: MenuGroup[], has: (code: string) => boolean): MenuGroup[] {
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => has(i.permission)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => [i.permission].flat().some(has)) }))
     .filter((g) => g.items.length > 0)
 }
 

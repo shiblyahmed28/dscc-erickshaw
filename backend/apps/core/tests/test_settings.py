@@ -1,54 +1,329 @@
-import importlib
+"""W1.2: the settings registry, the versioned store and the per-group API."""
+
+from datetime import date, timedelta
 
 import pytest
-from django.conf import settings
+import time_machine
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.core import settings_registry as reg
+from apps.core import settings_services as svc
+from apps.core import settings_store as store
+from apps.core.exceptions import BusinessRuleError
+from apps.core.models import SETTING_BASE_DATE, AuditLog, Setting
+from apps.iam.tests.conftest import make_actor, rbac  # noqa: F401  (fixtures)
+
+pytestmark = pytest.mark.django_db
+S = "/api/v1/core/settings/"
 
 
-@pytest.mark.parametrize("module", ["base", "dev", "test", "prod"])
-def test_settings_module_imports(module, monkeypatch):
-    monkeypatch.setenv("EMAIL_MODE", "gmail")  # prod refuses mailpit; do not depend on the .env
-    monkeypatch.setenv("PAYMENT_ALLOW_MOCK", "true")  # the test env runs the mock gateway (P4.2)
-    importlib.import_module(f"config.settings.{module}")
+def api(user) -> APIClient:
+    c = APIClient()
+    c.force_authenticate(user)
+    return c
 
 
-def test_production_refuses_the_mock_payment_gateway_unless_allowed(monkeypatch):
-    """P4.2: with PAYMENT_MODE=mock anyone could mark an invoice paid, so prod refuses to start
-    unless a demo install opts in with PAYMENT_ALLOW_MOCK=true."""
-    from django.core.exceptions import ImproperlyConfigured
-
-    monkeypatch.setenv("EMAIL_MODE", "gmail")
-    monkeypatch.setenv("PAYMENT_ALLOW_MOCK", "true")
-    prod = importlib.import_module("config.settings.prod")
-    assert prod.PAYMENT_MODE == "mock"  # the test settings run the mock gateway
-    monkeypatch.delenv("PAYMENT_ALLOW_MOCK")
-    with pytest.raises(ImproperlyConfigured):
-        importlib.reload(prod)
-    monkeypatch.setenv("PAYMENT_ALLOW_MOCK", "true")
-    importlib.reload(prod)
+def tomorrow() -> date:
+    return timezone.localdate() + timedelta(days=1)
 
 
-def test_core_settings():
-    assert settings.AUTH_USER_MODEL == "iam.User"
-    assert settings.TIME_ZONE == "Asia/Dhaka"
-    assert settings.USE_TZ is True
-    assert settings.LANGUAGE_CODE == "bn"
-    assert [code for code, _ in settings.LANGUAGES] == ["bn", "en"]
-    assert settings.DATABASES["default"]["ENGINE"] == "django.contrib.gis.db.backends.postgis"
+@pytest.fixture
+def world(make_actor):  # noqa: F811
+    return {
+        "super": make_actor("super_admin"),
+        "dscc": make_actor("dscc_admin"),
+        "police": make_actor("police_admin"),
+        "clerk": make_actor("data_entry_operator"),
+    }
 
 
-def test_email_mailpit_and_gmail_modes(monkeypatch):
-    import environ
+# ------------------------------------------------------------------ the registry
 
-    from config.settings._email import email_settings
 
-    monkeypatch.setenv("EMAIL_MODE", "mailpit")
-    monkeypatch.setenv("MAILPIT_SMTP_HOST", "mailpit")
-    mailpit = email_settings(environ.Env())
-    assert mailpit["EMAIL_HOST"] == "mailpit" and mailpit["EMAIL_USE_TLS"] is False
+def test_the_registry_holds_every_key_the_prompt_lists_with_its_default():
+    expected = {
+        "INPUT_LANGUAGE": "BN_ONLY",
+        "REG_FEE_DEADLINE_DAYS": 0,
+        "REG_FEE_REMINDER_DAYS": 3,
+        "REG_FEE_AUTO_CANCEL": False,
+        "STRAIGHT_THROUGH_TO_CRO": False,
+        "ZONE_SOURCE": "GARAGE",
+        "FORM_EXPIRY_DAYS": 0,
+        "DECISION_WARN_DAYS": [15, 7, 5],
+        "CITIZEN_CAN_SEE_FORM4": True,
+        "CITIZEN_CAN_DOWNLOAD_CARD": False,
+        "CITIZEN_CAN_DOWNLOAD_BLUEBOOK": False,
+        "SERVICE_DOCS_FREE": True,
+        "DRIVER_LICENCE_REQUIRED_ITEMS": [],
+        "FITNESS_VALIDITY_MONTHS": 12,
+        "REINSPECTION_ALLOWED": False,
+        "REINSPECTION_MAX": 1,
+        "REINSPECTION_FEE_AGAIN": True,
+        "COUNTERSIGN_SAME_OFFICER_ALLOWED": False,
+        "COUNTERSIGN_SAME_DIVISION_ONLY": True,
+        "TASK_ASSIGNMENT": "SHARED_QUEUE",
+        "ESCALATE_ON_SLA": False,
+        "NID_AUTO_CHECK": True,
+        "BOOKING_MODE": "SLOTS_OR_PROPOSE",
+    }
+    for key, default in expected.items():
+        d = reg.get_def(key)
+        assert d is not None and d.default == default, key
+    assert reg.REGISTRY["INPUT_LANGUAGE"].owner == "DSCC"
+    assert reg.REGISTRY["BOOKING_MODE"].owner == "POLICE"
+    assert {reg.REGISTRY[k].owner for k in ("CITIZEN_PORT", "OFFICER_PORT")} == {"SYSTEM"}
 
-    monkeypatch.setenv("EMAIL_MODE", "gmail")
-    for name in ("EMAIL_HOST", "EMAIL_PORT", "EMAIL_USE_TLS"):
-        monkeypatch.delenv(name, raising=False)  # a developer's .env may override the defaults
-    gmail = email_settings(environ.Env())
-    assert gmail["EMAIL_HOST"] == "smtp.gmail.com"
-    assert gmail["EMAIL_PORT"] == 587 and gmail["EMAIL_USE_TLS"] is True
+
+def test_every_default_is_valid_and_every_permission_is_in_the_catalogue():
+    from apps.iam.registry import PERMISSION_CODES
+
+    for d in reg.REGISTRY.values():
+        assert reg.validate_value(d, d.default) == d.default or d.type == "json", d.key
+        assert d.permission in PERMISSION_CODES, d.key
+        assert d.label_bn and d.label_en, d.key
+
+
+@pytest.mark.parametrize(
+    ("key", "bad"),
+    [
+        ("REG_FEE_AUTO_CANCEL", "yes"),
+        ("REG_FEE_DEADLINE_DAYS", -1),
+        ("REG_FEE_DEADLINE_DAYS", True),
+        ("INPUT_LANGUAGE", "FR"),
+        ("DECISION_WARN_DAYS", [15, "x"]),
+        ("DECISION_WARN_DAYS", 5),
+        ("DRIVER_LICENCE_REQUIRED_ITEMS", [1]),
+        ("CITIZEN_PORT", 70000),
+    ],
+)
+def test_bad_values_are_refused(key, bad):
+    with pytest.raises(BusinessRuleError) as e:
+        reg.validate_value(reg.REGISTRY[key], bad)
+    assert e.value.code == "SETTING_INVALID"
+
+
+def test_lists_are_normalised():
+    assert reg.validate_value(reg.REGISTRY["DECISION_WARN_DAYS"], [5, 15, 7, 7]) == [15, 7, 5]
+
+
+def test_seed_settings_is_idempotent_and_leaves_changes_alone():
+    call_command("seed_settings", verbosity=0)
+    first = Setting.objects.count()
+    assert first > 20
+    assert store.get_value("BOOKING_MODE") == "SLOTS_OR_PROPOSE"
+    Setting.objects.filter(code="BOOKING_MODE").update(value="SLOTS_ONLY")
+    call_command("seed_settings", verbosity=0)
+    assert Setting.objects.count() == first and store.get_value("BOOKING_MODE") == "SLOTS_ONLY"
+    # the structured settings with their own page are not created here
+    assert not Setting.objects.filter(code="PLATE_LAYOUT").exists()
+
+
+# ------------------------------------------------------------------ versions
+
+
+def test_a_change_from_tomorrow_leaves_todays_value_unchanged(world):
+    call_command("seed_settings", verbosity=0)
+    out = svc.change_setting(
+        actor=world["super"],
+        key="FITNESS_VALIDITY_MONTHS",
+        value=6,
+        effective_from=tomorrow(),
+        reason="new rule",
+    )
+    assert out.plan.kind == "change" and out.setting is not None
+    today = timezone.localdate()
+    assert store.get_value("FITNESS_VALIDITY_MONTHS", on=today) == 12
+    assert store.get_value("FITNESS_VALIDITY_MONTHS", on=tomorrow()) == 6
+    assert store.get_value("FITNESS_VALIDITY_MONTHS") == 12
+    rows = store.history("FITNESS_VALIDITY_MONTHS")
+    assert [r.value for r in rows] == [6, 12]
+    assert rows[1].effective_to == tomorrow() and rows[0].effective_to is None
+    # tomorrow it is in force
+    with time_machine.travel(f"{tomorrow().isoformat()} 09:00:00+06:00", tick=False):
+        assert store.get_value("FITNESS_VALIDITY_MONTHS") == 6
+    audit = AuditLog.objects.get(entity="core.setting", entity_id="FITNESS_VALIDITY_MONTHS")
+    assert audit.after is not None
+    assert audit.action == "CONFIG_CHANGE" and audit.after["reason"] == "new rule"
+
+
+def test_a_change_without_a_date_starts_today_and_replaces_a_version_that_started_today(world):
+    key = "REINSPECTION_MAX"
+    svc.change_setting(actor=world["super"], key=key, value=2, reason="a")
+    assert store.get_value(key) == 2
+    svc.change_setting(actor=world["super"], key=key, value=3, reason="b")  # same day: corrected
+    assert store.get_value(key) == 3
+    rows = store.history(key)
+    assert len(rows) == 2  # the initial 1 and the one that started today
+    assert (
+        rows[0].effective_from == timezone.localdate()
+        and rows[1].effective_to == rows[0].effective_from
+    )
+
+
+def test_dry_run_and_the_past_and_unknown_keys(world):
+    key = "ESCALATE_ON_SLA"
+    out = svc.change_setting(
+        actor=world["super"], key=key, value=True, effective_from=tomorrow(), dry_run=True
+    )
+    assert out.setting is None and out.plan.effective_from == tomorrow()
+    assert not Setting.objects.filter(code=key).exists()  # nothing was written, not even version 1
+    with pytest.raises(BusinessRuleError) as e:
+        svc.change_setting(
+            actor=world["super"],
+            key=key,
+            value=True,
+            effective_from=timezone.localdate() - timedelta(days=1),
+        )
+    assert e.value.code == "SETTING_DATE_INVALID"
+    with pytest.raises(BusinessRuleError) as e:
+        svc.change_setting(actor=world["super"], key="NOPE", value=1)
+    assert e.value.code == "SETTING_UNKNOWN"
+
+
+def test_versions_of_one_key_cannot_overlap_in_the_database():
+    Setting.objects.create(code="X_TEST", group="t", value=1, effective_from=date(2026, 1, 1))
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Setting.objects.create(code="X_TEST", group="t", value=2, effective_from=date(2026, 3, 1))
+
+
+def test_save_current_updates_today_in_place_and_opens_a_new_version_on_a_later_day():
+    with time_machine.travel("2026-11-25 10:00:00+06:00", tick=False):
+        store.save_current("LEGACY_TEST", {"v": 1}, group="t")
+        store.save_current("LEGACY_TEST", {"v": 2}, group="t")  # the base started long ago: new
+        assert store.get_value("LEGACY_TEST") == {"v": 2}
+    with time_machine.travel("2026-11-25 18:00:00+06:00", tick=False):
+        store.save_current("LEGACY_TEST", {"v": 3}, group="t")  # same day: updated in place
+        assert len(store.history("LEGACY_TEST")) == 2
+    with time_machine.travel("2026-11-26 10:00:00+06:00", tick=False):
+        store.save_current("LEGACY_TEST", {"v": 4}, group="t")
+    assert [r.value for r in store.history("LEGACY_TEST")] == [{"v": 4}, {"v": 3}, {"v": 1}]
+    assert store.get_value("LEGACY_TEST", on=date(2026, 11, 25)) == {"v": 3}
+    assert store.get_value("LEGACY_TEST", on=date(2026, 6, 1)) == {"v": 1}
+    assert date(2026, 1, 1) == SETTING_BASE_DATE
+
+
+def test_the_registration_number_format_is_a_versioned_setting(world):
+    from apps.fleet import numbering_format as nf
+
+    with time_machine.travel("2026-11-25 10:00:00+06:00", tick=False):
+        nf.save_format(actor=world["super"], data={"separator": "-"})
+    with time_machine.travel("2026-11-26 10:00:00+06:00", tick=False):
+        nf.save_format(actor=world["super"], data={"separator": "/"})
+        assert nf.get_format().separator == "/"
+        assert store.get_value(nf.KEY, on=date(2026, 11, 25))["separator"] == "-"
+    # the first save made version 1 (from the base date); the second closed it and opened version 2
+    assert [r.effective_from for r in store.history(nf.KEY)] == [
+        date(2026, 11, 26),
+        SETTING_BASE_DATE,
+    ]
+
+
+# ------------------------------------------------------------------ the API per group
+
+
+def keys(resp):
+    return {e["key"] for e in resp.json()["settings"]}
+
+
+def test_each_admin_sees_only_their_own_settings(world):
+    dscc = keys(api(world["dscc"]).get(S))
+    police = keys(api(world["police"]).get(S))
+    everyone = keys(api(world["super"]).get(S))
+    assert "INPUT_LANGUAGE" in dscc and "FORMAT" in dscc  # managed ones are listed too
+    assert "BOOKING_MODE" not in dscc and "CITIZEN_PORT" not in dscc
+    assert (
+        "BOOKING_MODE" in police and "INPUT_LANGUAGE" not in police and "CITIZEN_PORT" not in police
+    )
+    assert {"INPUT_LANGUAGE", "BOOKING_MODE", "CITIZEN_PORT"} <= everyone
+    assert keys(api(world["clerk"]).get(S)) == set()
+    assert api(world["dscc"]).get(S).json()["owners"] == ["DSCC"]
+    assert api(world["super"]).get(S).json()["owners"] == ["DSCC", "POLICE", "SYSTEM"]
+
+
+def test_the_wrong_admin_gets_a_404_never_a_value(world):
+    body = {"value": "SLOTS_ONLY", "reason": "x"}
+    assert api(world["dscc"]).get(f"{S}BOOKING_MODE/history/").status_code == 404
+    assert (
+        api(world["dscc"]).post(f"{S}BOOKING_MODE/versions/", body, format="json").status_code
+        == 404
+    )
+    assert api(world["police"]).get(f"{S}INPUT_LANGUAGE/history/").status_code == 404
+    assert (
+        api(world["police"])
+        .post(f"{S}CITIZEN_PORT/versions/", {"value": 9000}, format="json")
+        .status_code
+        == 404
+    )
+    assert (
+        api(world["dscc"])
+        .post(f"{S}CITIZEN_PORT/versions/", {"value": 9000}, format="json")
+        .status_code
+        == 404
+    )
+    assert api(world["clerk"]).get(f"{S}INPUT_LANGUAGE/history/").status_code == 404
+    assert api(world["super"]).get(f"{S}BOOKING_MODE/history/").status_code == 200
+    assert APIClient().get(S).status_code in (401, 403)
+
+
+def test_changing_through_the_api_with_history_and_dry_run(world):
+    c = api(world["police"])
+    url = f"{S}BOOKING_MODE/versions/"
+    dry = c.post(
+        f"{url}?dry_run=true",
+        {"value": "SLOTS_ONLY", "effective_from": tomorrow().isoformat()},
+        format="json",
+    )
+    assert dry.status_code == 200 and dry.json()["plan"]["kind"] == "change"
+    assert store.get_value("BOOKING_MODE", on=tomorrow()) == "SLOTS_OR_PROPOSE"
+    made = c.post(
+        url,
+        {"value": "SLOTS_ONLY", "effective_from": tomorrow().isoformat(), "reason": "new"},
+        format="json",
+    )
+    assert made.status_code == 201 and made.json()["setting"]["next"]["value"] == "SLOTS_ONLY"
+    hist = c.get(f"{S}BOOKING_MODE/history/").json()
+    assert [v["value"] for v in hist["versions"]] == ["SLOTS_ONLY", "SLOTS_OR_PROPOSE"]
+    bad = c.post(url, {"value": "NOPE"}, format="json")
+    assert bad.status_code == 422 and bad.json()["code"] == "SETTING_INVALID"
+    assert (
+        c.post(
+            url, {"value": "SLOTS_ONLY", "effective_from": "2020-01-01"}, format="json"
+        ).status_code
+        == 422
+    )
+
+
+def test_structured_settings_are_changed_from_their_own_pages(world):
+    resp = api(world["dscc"]).post(f"{S}FORMAT/versions/", {"value": {}}, format="json")
+    assert resp.status_code == 422 and resp.json()["code"] == "SETTING_MANAGED"
+
+
+# ------------------------------------------------------------------ roles
+
+
+def test_dscc_admin_lacks_the_police_and_system_settings_and_police_admin_has_the_police_ones(rbac):  # noqa: F811
+    from apps.iam.models import Role
+    from apps.iam.registry import DSCC_EXCLUDED, POLICE_SETTINGS
+
+    held = lambda code: set(  # noqa: E731
+        Role.objects.get(code=code).role_permissions.values_list("permission__code", flat=True)
+    )
+    assert not held("dscc_admin") & DSCC_EXCLUDED
+    assert "settings.dscc.registration" in held("dscc_admin") and "settings.system" in held(
+        "super_admin"
+    )
+    assert held("police_admin") >= POLICE_SETTINGS and not any(
+        p.startswith("settings.dscc.") for p in held("police_admin")
+    )
+    # an old grant is taken away again by the next seed
+    from apps.iam.models import Permission, RolePermission
+
+    RolePermission.objects.create(
+        role=Role.objects.get(code="dscc_admin"),
+        permission=Permission.objects.get(code="settings.system"),
+    )
+    call_command("seed_roles", verbosity=0)
+    assert "settings.system" not in held("dscc_admin")

@@ -14,10 +14,9 @@ from html import escape
 from html.parser import HTMLParser
 from typing import Any
 
-from apps.core import audit
+from apps.core import audit, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.core.models import Setting
 
 GROUP = "card"
 KEY = "CARD_LAYOUT"
@@ -121,21 +120,21 @@ def _err(code: str, **fmt: Any) -> BusinessRuleError:
 
 
 def get_layout() -> CardLayout:
-    row = Setting.objects.filter(code=KEY).first()
+    row = settings_store.row(KEY)
     stored = row.value if row is not None else {}
     known = {k: v for k, v in stored.items() if k in CardLayout.__dataclass_fields__}
     return CardLayout(**known)
 
 
 def get_rules() -> str:
-    row = Setting.objects.filter(code=RULES_KEY).first()
+    row = settings_store.row(RULES_KEY)
     if row is not None and isinstance(row.value.get("v"), str) and row.value["v"].strip():
         return str(row.value["v"])
     return DEFAULT_RULES_BN
 
 
 def is_default_rules() -> bool:
-    row = Setting.objects.filter(code=RULES_KEY).first()
+    row = settings_store.row(RULES_KEY)
     return row is None or not str(row.value.get("v", "")).strip()
 
 
@@ -160,14 +159,16 @@ def save(
 ) -> CardLayout:
     before = get_layout()
     layout = validate({**asdict(before), **data})
-    Setting.objects.update_or_create(code=KEY, defaults={"group": GROUP, "value": asdict(layout)})
+    settings_store.save_current(
+        KEY, asdict(layout), group=GROUP, actor=actor, reason="Settings → Card"
+    )
     after: dict[str, Any] = asdict(layout)
     if rules is not None:
         if len(rules) > RULES_MAX_CHARS:
             raise _err("CARD_SETTING_INVALID", field="rules")
         clean = sanitise_rules(rules)
-        Setting.objects.update_or_create(
-            code=RULES_KEY, defaults={"group": GROUP, "value": {"v": clean}}
+        settings_store.save_current(
+            RULES_KEY, {"v": clean}, group=GROUP, actor=actor, reason="Settings → Card"
         )
         after["rules_changed"] = True
     audit.record(

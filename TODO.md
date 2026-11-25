@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W1.2 — Master settings split: DSCC, Police, System** (W0.1, W0.2 and W1.1 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W1.3 — Police branding, header user box, two portal ports** (W0.1, W0.2, W1.1 and W1.2 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -55,12 +55,17 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** found and fixed: profile routes across organisations (review); notification audiences kept the old role codes; the DSCC admin lost sight of `super_admin` (intended, tests updated). None open.
 - **Manual tests (human):** (1) sign in as a police admin (`police.admin@dscc.local`, password = `DEV_SEED_PASSWORD`; run `make seed-dev-users` first), create an inspector; try to create a DSCC user (refused); (2) sign in as the super admin from `.env` (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, then `docker compose up -d seed-admins`). Result: _pending_.
 
-#### [ ] W1.2 — Master settings split: DSCC, Police, System
-- [ ] `core_setting.owner_org`, value type, effective dates
-- [ ] Settings registry with groups and permissions
-- [ ] Settings hub split into three tabs
-- [ ] Number format as a versioned setting
-- [ ] Seed every setting listed in REVISION_W §7 with defaults
+#### [x] W1.2 — Master settings split: DSCC, Police, System (2026-11-25)
+- [x] `core_setting` versioned (`owner_org`, `effective_from/to`, `reason`; overlap forbidden by an exclusion constraint; migration `core/0011`, reversible); number format, plate, card, signatory, BIN and chassis-field settings now read and save through `core/settings_store` (history per key)
+- [x] Registry `core/settings_registry.py` (type, default, choices, bounds, bn/en label and help, group, permission); every key of the prompt seeded by `seed_settings` (in `seed_all`): 13 DSCC, 10 Police, 7 System
+- [x] `change_setting` (from today or later, dry run, audit, reuses `core/versioning`), `GET /core/settings/`, `/{key}/history/`, `/{key}/versions/`; the API lists and accepts only what the caller's group permission allows (others: 404)
+- [x] Permissions `settings.dscc.registration|citizen|licence`, `settings.police.fitness|countersign|assignment`, `settings.system`; `dscc_admin` no longer holds Police or System settings, `police_admin` holds the Police ones; org admin roles receive new defaults on every seed
+- [x] Settings hub with DSCC / Police / System tabs (a tab shows only when the user may change something in it), generic registry forms with history and a dated, dry-run change dialog; menu and route accept any settings permission; bn/en strings
+- [x] Tests: registry integrity, validation, version selection by date, same-day correction, dry run, DB no-overlap, per-group permission matrix, number-format history, roles; frontend: draft conversion, registry rendering, change dialog, hub tabs
+- **Review:** self-review against the prompt and AGENTS.md §4–5 (not ★): every write audited; no regulated value in code; the structured settings keep their own permissions; no scope gaps found.
+- **Gaps:** (1) the keys are recorded and audited but most are not read yet: later sub-phases act on them (`CITIZEN_PORT`/`OFFICER_PORT` in W1.3, booking and countersign settings in W6.x, `INPUT_LANGUAGE` in W5.3, citizen visibility in W5/W7); (2) `NUMBER_FORMAT` etc. are saved "from today" by their own pages (no date picker there); (3) fees and the notification matrix are still on their own pages, not in the generic registry; (4) `police_admin` cannot open DSCC pages (no `page.settings`) by design; (5) `make e2e` stays intermittent (W0.1).
+- **Bugs:** none found; fixed on the way: `seed_roles` kept `police_admin` without the new police settings until an organisation admin role was made to receive new defaults.
+- **Manual tests (human):** (1) as a DSCC admin open Settings → DSCC settings, change "Fitness validity"-like DSCC setting (e.g. decision warning days) from tomorrow and check history and that today's value is unchanged; (2) as `police.admin@dscc.local` (run `make seed-dev-users`) open Settings → only the Police tab, change booking mode; (3) the DSCC admin cannot see the Police tab. Result: _pending_.
 
 #### [ ] W1.3 — Police branding, header user box, two portal ports
 - [ ] Organisation-aware branding

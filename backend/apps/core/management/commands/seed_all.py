@@ -13,6 +13,7 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         # Order follows DATABASE.md §16; later sub-phases append seed_geo, seed_fees, ...
         call_command("seed_rules", stdout=self.stdout)
+        call_command("seed_settings", stdout=self.stdout)
         call_command("seed_calendar", year=timezone.localdate().year, stdout=self.stdout)
         call_command("seed_fees", stdout=self.stdout)
         call_command("seed_geo", stdout=self.stdout)

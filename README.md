@@ -133,7 +133,7 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make build-images`, `make audit` | Build the backend/frontend/Keycloak images; dependency audit (report only until P7.1) |
 | `make fmt` | Auto-format both sides |
 | `make api-types` | Regenerate `frontend/src/shared/api/schema.d.ts` from OpenAPI |
-| `make seed` | Load masters (rules, calendar, fees, geography, roles, sample fleet masters); safe to repeat. `make seed-demo` returns with W12.1 |
+| `make seed` | Load masters (rules, settings defaults, calendar, fees, geography, roles, sample fleet masters); safe to repeat. `make seed-demo` returns with W12.1 |
 | `make setup-dev` | One-time: installs `pre-commit` into the git-ignored `.tools/` venv and its git hook (`make hygiene` and `make ci` need it; works where `pip install` is blocked by PEP 668) |
 | `docker compose exec backend python manage.py import_areas --file <xlsx\|csv> [--dry-run] [--skip-invalid]` | Load an area list (the Settings → Areas template); copy the file into the container first (`docker compose cp`). Reports rows, creates, updates and every skipped row with the reason |
 | `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
