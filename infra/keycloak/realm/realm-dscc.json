@@ -1984,17 +1984,17 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
-      "rootUrl": "http://localhost:8080",
+      "rootUrl": "http://localhost:8090",
       "baseUrl": "/officer/",
       "redirectUris": [
-        "http://localhost:8080/officer/*"
+        "http://localhost:8090/officer/*"
       ],
       "webOrigins": [
-        "http://localhost:8080"
+        "http://localhost:8090"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/officer/*",
+        "post.logout.redirect.uris": "http://localhost:8090/officer/*",
         "client.use.lightweight.access.token.enabled": "false",
         "client.session.idle.timeout": "1800",
         "client.session.max.lifespan": "36000"
@@ -2029,17 +2029,17 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
-      "rootUrl": "http://localhost:8080",
+      "rootUrl": "http://localhost:8090",
       "baseUrl": "/field/",
       "redirectUris": [
-        "http://localhost:8080/field/*"
+        "http://localhost:8090/field/*"
       ],
       "webOrigins": [
-        "http://localhost:8080"
+        "http://localhost:8090"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/field/*",
+        "post.logout.redirect.uris": "http://localhost:8090/field/*",
         "client.use.lightweight.access.token.enabled": "false",
         "client.session.idle.timeout": "1800",
         "client.session.max.lifespan": "36000"
@@ -2090,7 +2090,7 @@
         "client.session.max.lifespan": "7200"
       },
       "authenticationFlowBindingOverrides": {
-        "browser": "7d6e0f0e-5b0a-4c1e-9a53-5c4a1b9a0002"
+        "browser": "7d6e0f0e-5b0a-4c1e-9a53-5c4a1b9a0001"
       },
       "fullScopeAllowed": false,
       "protocolMappers": [
@@ -2138,17 +2138,17 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
-      "rootUrl": "http://localhost:8080",
+      "rootUrl": "http://localhost:8090",
       "baseUrl": "/officer/",
       "redirectUris": [
-        "http://localhost:8080/officer/*"
+        "http://localhost:8090/officer/*"
       ],
       "webOrigins": [
-        "http://localhost:8080"
+        "http://localhost:8090"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/officer/*",
+        "post.logout.redirect.uris": "http://localhost:8090/officer/*",
         "client.use.lightweight.access.token.enabled": "false"
       },
       "authenticationFlowBindingOverrides": {

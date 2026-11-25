@@ -353,3 +353,22 @@ def test_dscc_admin_lacks_the_police_and_system_settings_and_police_admin_has_th
     )
     call_command("seed_roles", verbosity=0)
     assert "settings.system" not in held("dscc_admin")
+
+
+def test_every_setting_key_is_held_by_exactly_the_roles_of_its_owner(rbac):  # noqa: F811
+    """Phase W1 audit: the permission of every key reaches the owner's admin and nobody else's
+    (DSCC admin: DSCC keys; police admin: Police keys; only the super admin: System keys)."""
+    from apps.core.settings_registry import REGISTRY
+    from apps.iam.models import Role
+
+    def held(code: str) -> set[str]:
+        return set(
+            Role.objects.get(code=code).role_permissions.values_list("permission__code", flat=True)
+        )
+
+    dscc, police, superuser = held("dscc_admin"), held("police_admin"), held("super_admin")
+    for d in REGISTRY.values():
+        assert d.permission, d.key
+        assert d.permission in superuser, d.key
+        assert (d.permission in dscc) is (d.owner == "DSCC"), d.key
+        assert (d.permission in police) is (d.owner == "POLICE"), d.key

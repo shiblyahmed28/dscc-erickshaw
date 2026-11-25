@@ -1,0 +1,49 @@
+"""Phase W1 audit: the migrations of W1.1 and W1.2 run backwards and forwards again (AGENTS.md §4).
+
+Uses a real migrate on the test database (``transaction=True``), then leaves it at the latest state
+so the tests after this one see the normal schema."""
+
+import pytest
+from django.core.management import call_command
+from django.db import connection
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def _migrate(app: str, name: str) -> None:
+    call_command("migrate", app, name, verbosity=0)
+
+
+def _latest(app: str) -> str:
+    from django.db.migrations.loader import MigrationLoader
+
+    loader = MigrationLoader(connection)
+    return max(n for a, n in loader.disk_migrations if a == app)
+
+
+@pytest.mark.parametrize(
+    ("app", "back_to"),
+    [
+        ("core", "0010"),  # W1.2 versioned settings (columns, exclusion constraint)
+        ("iam", "0010"),  # W2.1 one-time codes and citizen phone uniqueness
+    ],
+)
+def test_the_migration_runs_backwards_and_forwards(app, back_to):
+    latest = _latest(app)
+    try:
+        _migrate(app, back_to)
+        _migrate(app, latest)
+    finally:
+        _migrate(app, latest)
+    with connection.cursor() as cur:
+        cur.execute("select count(*) from django_migrations where app = %s", [app])
+        assert cur.fetchone()[0] > 0
+
+
+def test_the_organisation_migrations_of_w11_reverse_too():
+    latest = _latest("iam")
+    try:
+        _migrate("iam", "0007")
+        _migrate("iam", latest)
+    finally:
+        _migrate("iam", latest)
