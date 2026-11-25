@@ -3690,6 +3690,58 @@ export interface paths {
         patch: operations["iam_offices_partial_update"];
         trace?: never;
     };
+    "/api/v1/iam/organisations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``/iam/organisations/``. Everyone who may open the user list sees their own organisation
+         *     (the super admin all of them); only the super admin creates or changes them (W1.1).
+         */
+        get: operations["iam_organisations_list"];
+        put?: never;
+        /**
+         * @description ``/iam/organisations/``. Everyone who may open the user list sees their own organisation
+         *     (the super admin all of them); only the super admin creates or changes them (W1.1).
+         */
+        post: operations["iam_organisations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/organisations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``/iam/organisations/``. Everyone who may open the user list sees their own organisation
+         *     (the super admin all of them); only the super admin creates or changes them (W1.1).
+         */
+        get: operations["iam_organisations_retrieve"];
+        /**
+         * @description ``/iam/organisations/``. Everyone who may open the user list sees their own organisation
+         *     (the super admin all of them); only the super admin creates or changes them (W1.1).
+         */
+        put: operations["iam_organisations_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description ``/iam/organisations/``. Everyone who may open the user list sees their own organisation
+         *     (the super admin all of them); only the super admin creates or changes them (W1.1).
+         */
+        patch: operations["iam_organisations_partial_update"];
+        trace?: never;
+    };
     "/api/v1/iam/permissions/": {
         parameters: {
             query?: never;
@@ -7358,6 +7410,15 @@ export interface components {
             previous_status: components["schemas"]["PreviousStatusEnum"];
         };
         /**
+         * @description * `DSCC` - Dhaka South City Corporation
+         *     * `POLICE` - Bangladesh Police (Traffic)
+         *     * `TREASURY` - Government treasury
+         *     * `MANUFACTURER` - Manufacturer
+         *     * `CITIZEN` - Citizens
+         * @enum {string}
+         */
+        Kind90bEnum: "DSCC" | "POLICE" | "TREASURY" | "MANUFACTURER" | "CITIZEN";
+        /**
          * @description * `INITIAL` - Initial
          *     * `ANNUAL` - Annual
          *     * `REINSPECTION` - Re-inspection
@@ -7485,6 +7546,19 @@ export interface components {
             readonly email: string;
             readonly full_name_bn: string;
             readonly full_name_en: string;
+            readonly designation_bn: string;
+            readonly designation_en: string;
+            readonly rank_bn: string;
+            readonly rank_en: string;
+            readonly organisation: string;
+            /** @description The roles in force today (code and names), highest rank first. */
+            readonly roles: {
+                [key: string]: string;
+            }[];
+            /** @description The zone (or office) the user is posted to; police divisions arrive with W6.1. */
+            readonly unit: {
+                [key: string]: string;
+            } | null;
             readonly user_type: components["schemas"]["UserTypeEnum"];
             readonly preferred_language: components["schemas"]["PreferredLanguageEnum"];
             readonly preferred_theme: components["schemas"]["PreferredThemeEnum"];
@@ -7720,6 +7794,40 @@ export interface components {
             effective_from?: string | null;
             /** Format: date */
             effective_to?: string | null;
+            is_active?: boolean;
+        };
+        Organisation: {
+            /** Format: uuid */
+            readonly id: string;
+            code: string;
+            kind: components["schemas"]["Kind90bEnum"];
+            name_bn: string;
+            name_en: string;
+            header_text_bn?: string;
+            header_text_en?: string;
+            /** Format: uuid */
+            logo_file?: string | null;
+            /** Format: uuid */
+            parent?: string | null;
+            is_active?: boolean;
+            /** @default 0 */
+            readonly user_count: number;
+        };
+        OrganisationBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly kind: components["schemas"]["Kind90bEnum"];
+            readonly name_bn: string;
+            readonly name_en: string;
+        };
+        OrganisationUpdate: {
+            name_bn?: string;
+            name_en?: string;
+            header_text_bn?: string;
+            header_text_en?: string;
+            /** Format: uuid */
+            logo_file?: string | null;
             is_active?: boolean;
         };
         OwnerProfile: {
@@ -8220,6 +8328,15 @@ export interface components {
             effective_to?: string | null;
             is_active?: boolean;
         };
+        PatchedOrganisationUpdate: {
+            name_bn?: string;
+            name_en?: string;
+            header_text_bn?: string;
+            header_text_en?: string;
+            /** Format: uuid */
+            logo_file?: string | null;
+            is_active?: boolean;
+        };
         /** @description Fields shared by create and update (all optional on update). */
         PatchedPersonUpdate: {
             name_bn?: string;
@@ -8375,6 +8492,8 @@ export interface components {
             job_role?: string;
             designation_bn?: string;
             designation_en?: string;
+            rank_bn?: string;
+            rank_en?: string;
             /** Format: uuid */
             posting_office_id?: string | null;
         };
@@ -9181,6 +9300,8 @@ export interface components {
             readonly rank: number;
             readonly is_system: boolean;
             readonly is_active: boolean;
+            readonly organisation_kind: components["schemas"]["RoleOrganisationKindEnum"];
+            readonly is_org_admin: boolean;
             /** @default 0 */
             readonly user_count: number;
             /** @default 0 */
@@ -9204,10 +9325,27 @@ export interface components {
             description_en: string;
             /** @default 0 */
             rank: number;
+            organisation_kind?: components["schemas"]["RoleCreateOrganisationKindEnum"];
             /** Format: uuid */
             copy_from?: string | null;
             permissions?: string[];
         };
+        /**
+         * @description * `DSCC` - DSCC
+         *     * `POLICE` - POLICE
+         *     * `MANUFACTURER` - MANUFACTURER
+         *     * `SYSTEM` - SYSTEM
+         * @enum {string}
+         */
+        RoleCreateOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "SYSTEM";
+        /**
+         * @description * `DSCC` - DSCC
+         *     * `POLICE` - Police
+         *     * `MANUFACTURER` - Manufacturer
+         *     * `SYSTEM` - System
+         * @enum {string}
+         */
+        RoleOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "SYSTEM";
         RolePermissions: {
             codes: string[];
         };
@@ -9279,13 +9417,15 @@ export interface components {
             readonly editable: boolean;
         };
         /**
-         * @description * `ALL` - All DSCC
+         * @description * `ALL` - All of the organisation
          *     * `OP_ZONE` - Operating zones
          *     * `WARD` - Wards
          *     * `OFFICE` - Offices
+         *     * `POLICE_DIVISION` - Police divisions
+         *     * `MANUFACTURER` - Manufacturers
          * @enum {string}
          */
-        ScopeTypeEnum: "ALL" | "OP_ZONE" | "WARD" | "OFFICE";
+        ScopeTypeEnum: "ALL" | "OP_ZONE" | "WARD" | "OFFICE" | "POLICE_DIVISION" | "MANUFACTURER";
         SearchBody: {
             q: string;
         };
@@ -9668,6 +9808,9 @@ export interface components {
             readonly job_role: string;
             readonly designation_bn: string;
             readonly designation_en: string;
+            readonly rank_bn: string;
+            readonly rank_en: string;
+            readonly organisation: components["schemas"]["OrganisationBrief"];
             readonly posting_office: components["schemas"]["OfficeBrief"];
             readonly is_active: boolean;
             /**
@@ -9692,8 +9835,14 @@ export interface components {
             designation_bn: string;
             /** @default  */
             designation_en: string;
+            /** @default  */
+            rank_bn: string;
+            /** @default  */
+            rank_en: string;
             /** Format: uuid */
             posting_office_id?: string | null;
+            /** Format: uuid */
+            organisation_id?: string | null;
             roles?: components["schemas"]["AssignmentInput"][];
             /** @default temporary */
             password_mode: components["schemas"]["PasswordModeEnum"];
@@ -9713,6 +9862,8 @@ export interface components {
             job_role?: string;
             designation_bn?: string;
             designation_en?: string;
+            rank_bn?: string;
+            rank_en?: string;
             /** Format: uuid */
             posting_office_id?: string | null;
         };
@@ -16490,6 +16641,130 @@ export interface operations {
             };
         };
     };
+    iam_organisations_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organisation"][];
+                };
+            };
+        };
+    };
+    iam_organisations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Organisation"];
+                "application/x-www-form-urlencoded": components["schemas"]["Organisation"];
+                "multipart/form-data": components["schemas"]["Organisation"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organisation"];
+                };
+            };
+        };
+    };
+    iam_organisations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organisation"];
+                };
+            };
+        };
+    };
+    iam_organisations_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrganisationUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["OrganisationUpdate"];
+                "multipart/form-data": components["schemas"]["OrganisationUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organisation"];
+                };
+            };
+        };
+    };
+    iam_organisations_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOrganisationUpdate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOrganisationUpdate"];
+                "multipart/form-data": components["schemas"]["PatchedOrganisationUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organisation"];
+                };
+            };
+        };
+    };
     iam_permissions_list: {
         parameters: {
             query?: never;
@@ -16563,7 +16838,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this role. */
                 id: string;
             };
             cookie?: never;
@@ -16585,7 +16859,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this role. */
                 id: string;
             };
             cookie?: never;
@@ -16613,7 +16886,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this role. */
                 id: string;
             };
             cookie?: never;
@@ -16634,7 +16906,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this role. */
                 id: string;
             };
             cookie?: never;
@@ -16758,15 +17029,12 @@ export interface operations {
     iam_users_list: {
         parameters: {
             query?: {
-                is_active?: boolean;
-                office?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
-                role?: unknown;
                 /** @description A search term. */
                 search?: string;
             };
@@ -16816,7 +17084,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;
@@ -16838,7 +17105,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;
@@ -16866,7 +17132,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;
@@ -16894,7 +17159,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;
@@ -16922,7 +17186,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;
@@ -17120,7 +17383,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;
@@ -17141,7 +17403,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this user. */
                 id: string;
             };
             cookie?: never;

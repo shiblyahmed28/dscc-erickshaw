@@ -177,7 +177,7 @@ def test_the_rules_editor_keeps_only_allowed_tags():
 
 
 def test_settings_api_rules_draft_flag_preview_and_permissions(person, object_store):
-    admin, officer = person("admin"), person("officer")
+    admin, officer = person("dscc_admin"), person("officer")
     url = "/api/v1/fleet/card-settings/"
     assert api(officer).put(url, {"size": "CR80"}, format="json").status_code == 403
     got = api(admin).get(url).json()
@@ -203,7 +203,7 @@ def test_card_endpoints_and_citizen_download(
     issued, world, person, photo, signatory_set, object_store, django_user_model
 ):
     reg = issued
-    assert api(person("reviewer")).get(f"{R}{reg.pk}/card-status/").status_code == 403
+    assert api(person("verification_officer")).get(f"{R}{reg.pk}/card-status/").status_code == 403
     officer = api(person("officer"))
     assert officer.get(f"{R}{reg.pk}/card-pdf/").status_code == 404
     assert officer.post(f"{R}{reg.pk}/print-card/").status_code == 422

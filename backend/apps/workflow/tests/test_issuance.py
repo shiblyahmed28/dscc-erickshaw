@@ -57,10 +57,10 @@ def object_store(monkeypatch):
 def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", owner=None):
     """An application walked through all four steps to APPROVED (the issuance trigger)."""
     r, i, t, a = (
-        person("reviewer"),
-        person("inspector"),
-        person("traffic_countersigner"),
-        person("approver"),
+        person("verification_officer"),
+        person("police_inspector"),
+        person("police_countersigner"),
+        person("cro"),
     )
     with django_capture_on_commit_callbacks(execute=True):
         if owner is None:
@@ -72,11 +72,11 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", o
             app = services.submit_application(actor=world.actor, application=filled)
     verify_docs(app)
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "reviewer"))
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         cert = pass_fitness(app, i)
-        approvals.approve(actor=i, task=open_task(app, "inspector"))
-        fitness.countersign_and_approve(actor=t, task=open_task(app, "traffic_countersigner"))
-        approvals.approve(actor=a, task=open_task(app, "approver"))
+        approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+        fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+        approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
     assert app.state in {"APPROVED", "ISSUED"}
     return app, cert

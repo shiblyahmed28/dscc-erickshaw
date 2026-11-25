@@ -117,7 +117,7 @@ def test_admin_and_super_admin_may_change_it():
     from apps.iam.registry import DEFAULT_ROLES
 
     holders = {r.code for r in DEFAULT_ROLES if "settings.number_format_manage" in r.permissions}
-    assert holders == {"super_admin", "admin"}
+    assert holders == {"super_admin", "dscc_admin"}
 
 
 def test_a_format_that_cannot_be_stored_or_would_break_issued_serials_is_refused():

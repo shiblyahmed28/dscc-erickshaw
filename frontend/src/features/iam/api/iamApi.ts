@@ -1,6 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
-import type { Assignment, LoginEvent, Office, Paginated, Permission, Role, UserRow } from '../types'
+import type {
+  Assignment,
+  LoginEvent,
+  Office,
+  Organisation,
+  Paginated,
+  Permission,
+  Role,
+  UserRow,
+} from '../types'
 
 export const PAGE_SIZE = 25
 
@@ -44,11 +53,14 @@ export interface UserProfileBody {
   job_role?: string
   designation_bn?: string
   designation_en?: string
+  rank_bn?: string
+  rank_en?: string
   posting_office_id?: string | null
 }
 
 export interface UserCreateBody extends UserProfileBody {
   email: string
+  organisation_id?: string | null
   full_name_bn: string
   roles: Array<{
     role_id: string
@@ -205,6 +217,13 @@ export function useDeleteRole(id: string) {
 }
 
 // ------------------------------------------------------------------ offices
+
+export function useOrganisations() {
+  return useQuery({
+    queryKey: ['iam', 'organisations'],
+    queryFn: () => apiFetch<Organisation[]>('/iam/organisations/'),
+  })
+}
 
 export function useOffices() {
   return useQuery({

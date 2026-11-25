@@ -9,7 +9,7 @@ from apps.iam import access
 from apps.iam.models import Permission, Role, RolePermission
 from apps.iam.registry import DEFAULT_ROLES
 
-ALWAYS_ALL = {"super_admin", "admin"}
+ALWAYS_ALL = {"super_admin", "dscc_admin"}
 
 
 class Command(BaseCommand):
@@ -46,6 +46,8 @@ class Command(BaseCommand):
                     description_en=definition.description_en,
                     rank=definition.rank,
                     is_system=True,
+                    organisation_kind=definition.kind,
+                    is_org_admin=definition.is_org_admin,
                 )
                 created += 1
             elif reset:
@@ -53,6 +55,7 @@ class Command(BaseCommand):
                 role.description_bn = definition.description_bn
                 role.description_en = definition.description_en
                 role.rank, role.is_system, role.is_active = definition.rank, True, True
+                role.organisation_kind, role.is_org_admin = definition.kind, definition.is_org_admin
                 role.save()
                 reset_count += 1
             if is_new or reset:
@@ -62,13 +65,13 @@ class Command(BaseCommand):
                     role, definition.permissions, by_code, only_add=True
                 )
             elif role.code in ALWAYS_ALL:
-                # super_admin and admin always hold every active permission, new ones included
+                # super_admin and dscc_admin always hold every active permission, new ones included
                 synced += self._set_permissions(role, set(by_code), by_code, only_add=True)
         if created or reset_count or synced:
             access.bump_global_version()
         self.stdout.write(
             f"seed_roles: {created} created, {reset_count} reset, "
-            f"{synced} grants added to super_admin and admin"
+            f"{synced} grants added to super_admin and dscc_admin"
         )
 
     @staticmethod

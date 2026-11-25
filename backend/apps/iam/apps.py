@@ -15,10 +15,19 @@ class IamConfig(AppConfig):
         register_checker(has_permission)
         register_super_admin_check(is_super_admin)
 
-        from .models import Office
+        from .models import Office, Organisation
         from .scoping import register_scope_validator
 
         register_scope_validator(
             "OFFICE",
             lambda ids: Office.objects.filter(pk__in=ids, is_active=True).count() == len(ids),
         )
+        register_scope_validator(
+            "MANUFACTURER",
+            lambda ids: (
+                Organisation.objects.filter(pk__in=ids, kind="MANUFACTURER", is_active=True).count()
+                == len(ids)
+            ),
+        )
+        # POLICE_DIVISION: the validator is installed by the police app in W6.1; until then no
+        # division id is valid, so such an assignment is refused (fail closed)

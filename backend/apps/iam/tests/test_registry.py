@@ -30,23 +30,37 @@ def test_field_and_report_kinds():
     assert all(c.startswith("report.") for c in codes_of_kind(PermissionKind.REPORT))
 
 
-def test_twelve_default_staff_roles_with_the_documented_ranks():
+def test_default_staff_roles_with_the_documented_ranks_and_kinds():
     ranks = {r.code: r.rank for r in DEFAULT_ROLES}
     assert ranks == {
-        "operator": 10,
-        "officer": 20,
-        "reviewer": 30,
-        "inspector": 30,
-        "enforcement_officer": 30,
-        "tax_officer": 30,
-        "traffic_countersigner": 40,
-        "police": 5,
-        "approver": 50,
-        "auditor": 0,
-        "admin": 80,
         "super_admin": 90,
+        "dscc_admin": 80,
+        "police_admin": 70,
+        "manufacturer_admin": 60,
+        "cro": 50,
+        "police_countersigner": 40,
+        "verification_officer": 30,
+        "police_inspector": 30,
+        "case_officer": 30,
+        "finance_officer": 30,
+        "officer": 20,
+        "collection_desk": 15,
+        "data_entry_operator": 10,
+        "police_operator": 10,
+        "manufacturer_user": 10,
+        "police_viewer": 5,
+        "report_viewer": 5,
+        "auditor": 0,
     }
-    assert len(ROLE_CODES) == 12 and "citizen" not in ROLE_CODES
+    assert len(ROLE_CODES) == 18 and "citizen" not in ROLE_CODES
+    kinds = {r.code: r.kind for r in DEFAULT_ROLES}
+    assert kinds["super_admin"] == "SYSTEM" and kinds["police_admin"] == "POLICE"
+    assert kinds["manufacturer_user"] == "MANUFACTURER" and kinds["cro"] == "DSCC"
+    assert {r.code for r in DEFAULT_ROLES if r.is_org_admin} == {
+        "dscc_admin",
+        "police_admin",
+        "manufacturer_admin",
+    }
 
 
 def test_default_roles_only_use_registered_codes():
@@ -76,21 +90,21 @@ def test_super_admin_has_everything_and_auditor_is_read_only():
 
 def test_admin_holds_every_permission_like_the_super_admin():
     """Human decision (2026-11-24): admin does all work, finance and approvals included."""
-    admin = next(r for r in DEFAULT_ROLES if r.code == "admin")
+    admin = next(r for r in DEFAULT_ROLES if r.code == "dscc_admin")
     assert admin.permissions == frozenset(PERMISSION_CODES)
 
 
 def test_documented_default_grants():
     by_code = {r.code: r.permissions for r in DEFAULT_ROLES}
-    assert "vehicle.manage" in by_code["officer"] and "vehicle.manage" in by_code["operator"]
-    for role in ("admin",):
-        assert {"settings.fleet_masters_manage", "data.import", "intercc.manage"} <= by_code[role]
     assert (
-        "accident.record" in by_code["officer"]
-        and "accident.record" in by_code["enforcement_officer"]
+        "vehicle.manage" in by_code["officer"]
+        and "vehicle.manage" in by_code["data_entry_operator"]
     )
-    assert "gps.view_tracks" in by_code["enforcement_officer"]
-    assert "assistant.use" not in by_code["operator"]
+    for role in ("dscc_admin",):
+        assert {"settings.fleet_masters_manage", "data.import", "intercc.manage"} <= by_code[role]
+    assert "accident.record" in by_code["officer"] and "accident.record" in by_code["case_officer"]
+    assert "gps.view_tracks" in by_code["case_officer"]
+    assert "assistant.use" not in by_code["data_entry_operator"]
     assert "file.upload" not in by_code["auditor"]
     assert all("file.upload" in perms for code, perms in by_code.items() if code != "auditor")
 

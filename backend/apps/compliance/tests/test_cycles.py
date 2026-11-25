@@ -41,7 +41,7 @@ def _set_rule(code: str, value) -> None:
 
 def _fresh_certificate(reg, person, on: date):
     """An annual inspection passed and countersigned on ``on``."""
-    inspector, traffic = person("inspector"), person("traffic_countersigner")
+    inspector, traffic = person("police_inspector"), person("police_countersigner")
     with time_machine.travel(on, tick=False):
         insp = services.start_inspection(
             actor=inspector, vehicle=reg.vehicle, kind="ANNUAL", application_id=None

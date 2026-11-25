@@ -17,9 +17,19 @@ from rest_framework.views import APIView
 
 from apps.core.permissions import HasPermission
 
-from . import filters, selectors, serializers
-from .models import LoginEvent, Office, Permission, Role, User, UserRole
+from . import filters, scoping, selectors, serializers
+from .models import (
+    LoginEvent,
+    Office,
+    Organisation,
+    Permission,
+    Role,
+    User,
+    UserRole,
+    organisation_kind_of,
+)
 from .services import offices as office_services
+from .services import organisations as organisation_services
 from .services import roles as role_services
 from .services import users as user_services
 from .services._common import AssignmentInput
@@ -28,6 +38,14 @@ from .services._common import AssignmentInput
 def _no_store(response: Response) -> Response:
     response["Cache-Control"] = "no-store"  # carries a one-time password
     return response
+
+
+def _own_organisation(
+    qs: QuerySet[Any], request: Request, field: str = "organisation_id"
+) -> QuerySet[Any]:
+    """W1.1 delegation: the super admin sees every organisation, any other administrator only
+    their own. What is filtered out is a 404, never a 403."""
+    return scoping.own_organisation(qs, cast(User, request.user), field)
 
 
 def _assignment_input(data: dict[str, Any]) -> AssignmentInput:
@@ -68,11 +86,12 @@ class UserViewSet(
     serializer_class = serializers.UserAdminSerializer
 
     def get_queryset(self) -> QuerySet[User]:
-        return (
+        return _own_organisation(
             User.objects.filter(user_type="STAFF")
-            .select_related("posting_office", "staff_profile")
+            .select_related("posting_office", "staff_profile", "organisation")
             .prefetch_related("role_assignments__role")
-            .order_by("email")
+            .order_by("email"),
+            self.request,
         )
 
     @extend_schema(
@@ -163,7 +182,9 @@ class UserRolesView(APIView):
     permission_map = {"get": "page.users", "post": "user.manage"}
 
     def _user(self, pk: str) -> User:
-        user = User.objects.filter(pk=pk, user_type="STAFF").first()
+        user = _own_organisation(
+            User.objects.filter(pk=pk, user_type="STAFF"), self.request
+        ).first()
         if user is None:
             raise NotFound()
         return user
@@ -197,11 +218,13 @@ class UserRoleDetailView(APIView):
     permission_map = {"patch": "user.manage", "delete": "user.manage"}
 
     def _assignment(self, pk: str, assignment_id: str) -> UserRole:
-        row = (
-            UserRole.objects.select_related("role", "user")
-            .filter(pk=assignment_id, user_id=pk, user__user_type="STAFF")
-            .first()
-        )
+        row = _own_organisation(
+            UserRole.objects.select_related("role", "user").filter(
+                pk=assignment_id, user_id=pk, user__user_type="STAFF"
+            ),
+            self.request,
+            "user__organisation_id",
+        ).first()
         if row is None:
             raise NotFound()
         return row
@@ -253,7 +276,13 @@ class RoleViewSet(
     pagination_class = None
 
     def get_queryset(self) -> QuerySet[Role]:
-        return Role.objects.annotate(
+        qs = Role.objects.all()
+        user = cast(User, self.request.user)
+        if not selectors.is_super_admin(user):
+            # an organisation admin sees (and edits) only the roles of their own organisation kind
+            kind = organisation_kind_of(user)
+            qs = qs.filter(organisation_kind=kind) if kind else qs.none()
+        return qs.annotate(
             user_count=Count(
                 "assignments__user",
                 distinct=True,
@@ -280,6 +309,7 @@ class RoleViewSet(
             rank=d["rank"],
             copy_from_id=d["copy_from"],
             permission_codes=d["permissions"],
+            organisation_kind=d.get("organisation_kind"),
         )
         return Response(
             serializers.RoleSerializer(self.get_queryset().get(pk=role.pk)).data,
@@ -309,7 +339,12 @@ class RolePermissionsView(APIView):
     permission_map = {"get": "page.roles", "put": "role.manage"}
 
     def _role(self, pk: str) -> Role:
-        role = Role.objects.filter(pk=pk).first()
+        qs = Role.objects.filter(pk=pk)
+        user = cast(User, self.request.user)
+        if not selectors.is_super_admin(user):
+            kind = organisation_kind_of(user)
+            qs = qs.filter(organisation_kind=kind) if kind else qs.none()
+        role = qs.first()
         if role is None:
             raise NotFound()
         return role
@@ -344,6 +379,72 @@ class PermissionListView(generics.ListAPIView):
     queryset = Permission.objects.filter(is_active=True).order_by("module", "kind", "code")
     pagination_class = None
     filter_backends: list[Any] = []
+
+
+# ------------------------------------------------------------------ organisations
+
+
+class OrganisationViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """``/iam/organisations/``. Everyone who may open the user list sees their own organisation
+    (the super admin all of them); only the super admin creates or changes them (W1.1)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": ("page.users", "page.roles"),
+        "retrieve": ("page.users", "page.roles"),
+        "create": "org.manage",
+        "update": "org.manage",
+        "partial_update": "org.manage",
+    }
+    serializer_class = serializers.OrganisationSerializer
+    search_fields = ["code", "name_bn", "name_en"]
+    pagination_class = None
+
+    def get_queryset(self) -> QuerySet[Organisation]:
+        qs = Organisation.objects.annotate(
+            user_count=Count("users", filter=Q(users__is_active=True), distinct=True)
+        ).order_by("kind", "code")
+        user = cast(User, self.request.user)
+        if selectors.is_super_admin(user):
+            return qs
+        return qs.filter(pk=user.organisation_id) if user.organisation_id else qs.none()
+
+    @extend_schema(
+        request=serializers.OrganisationSerializer,
+        responses={201: serializers.OrganisationSerializer},
+    )
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        ser = serializers.OrganisationSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        org = organisation_services.create_organisation(
+            actor=cast(User, request.user), data=dict(ser.validated_data)
+        )
+        return Response(
+            serializers.OrganisationSerializer(self.get_queryset().get(pk=org.pk)).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        request=serializers.OrganisationUpdateSerializer,
+        responses=serializers.OrganisationSerializer,
+    )
+    def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        ser = serializers.OrganisationUpdateSerializer(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        org = organisation_services.update_organisation(
+            actor=cast(User, request.user),
+            organisation=self.get_object(),
+            changes=dict(ser.validated_data),
+        )
+        return Response(serializers.OrganisationSerializer(self.get_queryset().get(pk=org.pk)).data)
+
+    update = partial_update
 
 
 # ------------------------------------------------------------------ offices, login history
@@ -404,4 +505,9 @@ class LoginEventListView(generics.ListAPIView):
     required_permission = "audit.view"
     serializer_class = serializers.LoginEventSerializer
     filterset_class = filters.LoginEventFilter
-    queryset = LoginEvent.objects.select_related("user").order_by("-at", "-id")
+
+    def get_queryset(self) -> QuerySet[LoginEvent]:
+        # W1.1: an administrator sees the logins of their own organisation's users only (events
+        # of unknown users are the super admin's)
+        qs = LoginEvent.objects.select_related("user").order_by("-at", "-id")
+        return scoping.own_organisation(qs, cast(User, self.request.user), "user__organisation_id")

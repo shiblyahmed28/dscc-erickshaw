@@ -24,11 +24,11 @@ test('a rejection gets a letter, the counter files an appeal and the rank rule h
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
-    'operator',
-    'reviewer',
-    'inspector',
-    'traffic_countersigner',
-    'approver',
+    'data_entry_operator',
+    'verification_officer',
+    'police_inspector',
+    'police_countersigner',
+    'cro',
     'officer',
   ])
   try {
@@ -46,7 +46,7 @@ test('a rejection gets a letter, the counter files an appeal and the rank rule h
     expect(
       (await apiJson(page, 'POST', `/workflow/approval-tasks/${officerTask}/approve/`, {})).status,
     ).toBe(200)
-    const approverTask = await taskFor(page, cancel.application_no, 'approver')
+    const approverTask = await taskFor(page, cancel.application_no, 'cro')
     const rejected = await apiJson(
       page,
       'POST',

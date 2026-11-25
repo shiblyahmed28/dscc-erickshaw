@@ -11,11 +11,22 @@ vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
 const ROLES = [
   {
     id: 'role-op',
-    code: 'operator',
-    name_bn: 'অপারেটর',
-    name_en: 'Operator',
+    code: 'data_entry_operator',
+    name_bn: 'ডেটা এন্ট্রি অপারেটর',
+    name_en: 'Data entry operator',
     is_active: true,
+    organisation_kind: 'DSCC',
     rank: 10,
+  },
+]
+const ORGANISATIONS = [
+  {
+    id: 'org-dscc',
+    code: 'DSCC',
+    kind: 'DSCC',
+    name_bn: 'ডিএসসিসি',
+    name_en: 'DSCC',
+    is_active: true,
   },
 ]
 const OFFICES = [
@@ -47,6 +58,7 @@ function setup(created: Record<string, unknown> = CREATED) {
   mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
     if (url === '/iam/roles/') return Promise.resolve(ROLES)
     if (url === '/iam/offices/') return Promise.resolve(OFFICES)
+    if (url === '/iam/organisations/') return Promise.resolve(ORGANISATIONS)
     if (url === '/geo/op-zones/') return Promise.resolve(ZONES)
     if (url === '/geo/wards/') return Promise.resolve(WARDS)
     if (url === '/iam/users/' && init?.method === 'POST') return Promise.resolve(created)
@@ -150,6 +162,7 @@ describe('UserCreatePage', () => {
     mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
       if (url === '/iam/roles/') return Promise.resolve(ROLES)
       if (url === '/iam/offices/') return Promise.resolve(OFFICES)
+      if (url === '/iam/organisations/') return Promise.resolve(ORGANISATIONS)
       if (init?.method === 'POST')
         return Promise.reject(
           new ApiError({

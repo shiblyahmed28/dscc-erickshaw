@@ -7,6 +7,7 @@ router = SimpleRouter()
 router.register("users", admin_views.UserViewSet, basename="iam-user")
 router.register("roles", admin_views.RoleViewSet, basename="iam-role")
 router.register("offices", admin_views.OfficeViewSet, basename="iam-office")
+router.register("organisations", admin_views.OrganisationViewSet, basename="iam-organisation")
 
 urlpatterns = [
     path("me/", views.MeView.as_view(), name="iam-me"),

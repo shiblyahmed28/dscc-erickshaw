@@ -50,9 +50,9 @@ def rows(response):
 
 def test_invoices_need_the_revenue_page_and_stay_inside_the_zone(overdue, person):
     reg = overdue["reg"]
-    inside = person("operator")
-    outside = person("operator", zone=make_zone("Z8", "খ", "KHA"))
-    nobody = person("reviewer")
+    inside = person("data_entry_operator")
+    outside = person("data_entry_operator", zone=make_zone("Z8", "খ", "KHA"))
+    nobody = person("verification_officer")
     ids = [i["id"] for i in rows(api(inside).get(F + "invoices/", {"registration": str(reg.pk)}))]
     assert len(ids) == 1
     assert rows(api(outside).get(F + "invoices/")) == []
@@ -67,14 +67,14 @@ def test_invoices_need_the_revenue_page_and_stay_inside_the_zone(overdue, person
 
 def test_the_finance_officer_raises_cancels_and_a_counter_pays(overdue, person):
     reg, owner = overdue["reg"], overdue["owner"]
-    boss = person("tax_officer", scope="ALL")
+    boss = person("finance_officer", scope="ALL")
     body = {
         "payer_person_id": str(owner.pk),
         "registration_id": str(reg.pk),
         "lines": [{"code": "FITNESS", "quantity": 2}],
         "note": "extra inspection",
     }
-    counter = person("operator")
+    counter = person("data_entry_operator")
     assert api(counter).post(F + "invoices/", body, format="json").status_code == 403
     made = api(boss).post(F + "invoices/", body, format="json")
     assert made.status_code == 201, made.content
@@ -106,7 +106,7 @@ def test_the_finance_officer_raises_cancels_and_a_counter_pays(overdue, person):
 
 def test_an_inspector_can_pay_only_the_fitness_fee(overdue, person):
     reg = overdue["reg"]
-    inspector = person("inspector")
+    inspector = person("police_inspector")
     fit = invoices.create_invoice(
         actor=inspector, kind="FITNESS", lines=[("FITNESS", 1)], registration=reg
     )
@@ -127,15 +127,18 @@ def test_mock_pay_is_gone_when_payment_mode_is_not_mock(overdue, person, setting
     settings.PAYMENT_MODE = "live"
     renewal = overdue["cycle"].invoice
     assert renewal is not None
-    r = api(person("operator")).post(f"{F}invoices/{renewal.pk}/mock-pay/")
+    r = api(person("data_entry_operator")).post(f"{F}invoices/{renewal.pk}/mock-pay/")
     assert r.status_code == 404
-    assert api(person("operator")).get(f"{F}invoices/{renewal.pk}/").json()["can_mock_pay"] is False
+    assert (
+        api(person("data_entry_operator")).get(f"{F}invoices/{renewal.pk}/").json()["can_mock_pay"]
+        is False
+    )
 
 
 def test_the_invoice_pdf_link_is_audited(overdue, person):
     renewal = overdue["cycle"].invoice
     assert renewal is not None
-    r = api(person("operator")).get(f"{F}invoices/{renewal.pk}/pdf/")
+    r = api(person("data_entry_operator")).get(f"{F}invoices/{renewal.pk}/pdf/")
     assert r.status_code == 200 and r.json()["url"].startswith("https://files.test/")
     assert AuditLog.objects.filter(entity="finance.invoice", action="EXPORT").exists()
     renewal.refresh_from_db()
@@ -144,7 +147,7 @@ def test_the_invoice_pdf_link_is_audited(overdue, person):
 
 def test_dues_tabs_arrears_zone_scope_and_csv(overdue, person):
     reg = overdue["reg"]
-    officer = person("operator")
+    officer = person("data_entry_operator")
     out = api(officer).get(C + "dues/", {"tab": "overdue"}).json()
     assert out["count"] == 1
     row = out["results"][0]
@@ -156,9 +159,9 @@ def test_dues_tabs_arrears_zone_scope_and_csv(overdue, person):
     assert api(officer).get(C + "dues/", {"capacity": "2"}).json()["count"] == 0
     tiles = api(officer).get(C + "dues/summary/").json()
     assert tiles["overdue"] == {"count": 1, "arrears": "5750.00"} and tiles["all"]["count"] == 1
-    outsider = person("operator", zone=make_zone("Z8", "খ", "KHA"))
+    outsider = person("data_entry_operator", zone=make_zone("Z8", "খ", "KHA"))
     assert api(outsider).get(C + "dues/").json()["count"] == 0
-    assert api(person("reviewer")).get(C + "dues/").status_code == 403
+    assert api(person("verification_officer")).get(C + "dues/").status_code == 403
     csv = api(officer).get(C + "dues/", {"tab": "overdue", "export": "csv"})
     assert csv.status_code == 200 and csv["Content-Type"].startswith("text/csv")
     text = csv.content.decode()
@@ -172,7 +175,7 @@ def test_due_soon_lists_unpaid_cycles_falling_due_in_the_window(issued, person):
     cycles.ensure_cycles(registration=reg, today=start - timedelta(days=60))
     from apps.compliance.dues import dues_queryset
 
-    officer = person("operator")
+    officer = person("data_entry_operator")
     soon = dues_queryset(officer, tab="due_soon", due_in=30, today=start - timedelta(days=20))
     assert [r.pk for r in soon] == [reg.pk]
     assert not dues_queryset(
@@ -182,7 +185,7 @@ def test_due_soon_lists_unpaid_cycles_falling_due_in_the_window(issued, person):
 
 def test_cycles_list_and_waive_need_the_permission(overdue, person):
     cycle = overdue["cycle"]
-    officer, boss = person("operator"), person("tax_officer", scope="ALL")
+    officer, boss = person("data_entry_operator"), person("finance_officer", scope="ALL")
     viewer = person("officer")
     listed = rows(api(viewer).get(C + "annual-cycles/", {"registration": str(overdue["reg"].pk)}))
     assert [c["cycle_no"] for c in listed][:2] == [1, 2] or len(listed) >= 2

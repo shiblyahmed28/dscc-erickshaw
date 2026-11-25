@@ -190,21 +190,21 @@ def test_two_applications_picking_the_same_chassis_only_one_wins(world):
 def walk(world, person, capture, vehicle, *, decision=None, last=True):
     """Submit, then approve every step; the final approval gets ``decision``."""
     r, i, t, a = (
-        person("reviewer"),
-        person("inspector"),
-        person("traffic_countersigner"),
-        person("approver"),
+        person("verification_officer"),
+        person("police_inspector"),
+        person("police_countersigner"),
+        person("cro"),
     )
     with capture(execute=True):
         app = submit(world, vehicle)
     verify_docs(app)
     with capture(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "reviewer"))
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         pass_fitness(app, i)
-        approvals.approve(actor=i, task=open_task(app, "inspector"))
-        fitness.countersign_and_approve(actor=t, task=open_task(app, "traffic_countersigner"))
+        approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+        fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
         if last:
-            approvals.approve(actor=a, task=open_task(app, "approver"), chassis_decision=decision)
+            approvals.approve(actor=a, task=open_task(app, "cro"), chassis_decision=decision)
     app.refresh_from_db()
     return app, a
 
@@ -250,7 +250,7 @@ def test_rejection_frees_the_chassis(world, person, django_capture_on_commit_cal
     assert c.status == "RESERVED"
     approvals.reject(
         actor=a,
-        task=open_task(app, "approver"),
+        task=open_task(app, "cro"),
         reason_bn="কারণ " * 6,
         reason_en="Not acceptable, too many issues found.",
     )
@@ -390,19 +390,21 @@ def test_the_final_approver_must_decide_on_a_manual_chassis(
 ):
     vehicle = manual(world)
     r, i, t, a = (
-        person("reviewer"),
-        person("inspector"),
-        person("traffic_countersigner"),
-        person("approver"),
+        person("verification_officer"),
+        person("police_inspector"),
+        person("police_countersigner"),
+        person("cro"),
     )
     with django_capture_on_commit_callbacks(execute=True):
         app = submit(world, vehicle)
     verify_docs(app)
-    approvals.approve(actor=r, task=open_task(app, "reviewer"))  # earlier steps are not asked
+    approvals.approve(
+        actor=r, task=open_task(app, "verification_officer")
+    )  # earlier steps are not asked
     pass_fitness(app, i)
-    approvals.approve(actor=i, task=open_task(app, "inspector"))
-    fitness.countersign_and_approve(actor=t, task=open_task(app, "traffic_countersigner"))
-    task = open_task(app, "approver")
+    approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+    fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+    task = open_task(app, "cro")
     for answer, code in (
         (None, "CHASSIS_DECISION_REQUIRED"),
         ({"add_to_master": False, "reason": "  "}, "CHASSIS_DECISION_REASON_REQUIRED"),
@@ -469,7 +471,7 @@ def api(user) -> APIClient:
 
 def test_the_chassis_search_and_setting_endpoints(world, person, django_user_model):
     a_chassis(world, "SRCH-1", "SM-1")
-    operator = person("operator")
+    operator = person("data_entry_operator")
     got = api(operator).get("/api/v1/workflow/wizard/chassis/", {"q": "srch"}).json()
     assert got["fields_editable"] is False and [r["chassis_no"] for r in got["results"]] == [
         "SRCH1"
@@ -484,8 +486,8 @@ def test_the_chassis_search_and_setting_endpoints(world, person, django_user_mod
     assert api(citizen).get("/api/v1/citizen/chassis/", {"q": "srch"}).status_code == 200
     assert api(operator).get("/api/v1/citizen/chassis/", {"q": "srch"}).status_code in (401, 403)
     # the setting: anyone with chassis.view reads, only chassis.manage changes
-    admin = person("admin")
-    reader = person("reviewer")
+    admin = person("dscc_admin")
+    reader = person("verification_officer")
     url = "/api/v1/fleet/chassis/settings/"
     assert api(reader).get(url).json() == {"fields_editable": False}
     assert api(reader).patch(url, {"fields_editable": True}, format="json").status_code == 403
@@ -499,19 +501,19 @@ def test_the_task_and_application_payloads_carry_the_chassis_review(
     world, person, django_capture_on_commit_callbacks
 ):
     r, i, t, a = (
-        person("reviewer"),
-        person("inspector"),
-        person("traffic_countersigner"),
-        person("approver"),
+        person("verification_officer"),
+        person("police_inspector"),
+        person("police_countersigner"),
+        person("cro"),
     )
     with django_capture_on_commit_callbacks(execute=True):
         app = submit(world, manual(world))
     verify_docs(app)
-    approvals.approve(actor=r, task=open_task(app, "reviewer"))
+    approvals.approve(actor=r, task=open_task(app, "verification_officer"))
     pass_fitness(app, i)
-    approvals.approve(actor=i, task=open_task(app, "inspector"))
-    fitness.countersign_and_approve(actor=t, task=open_task(app, "traffic_countersigner"))
-    task = open_task(app, "approver")
+    approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+    fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+    task = open_task(app, "cro")
     body = api(a).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()["chassis_review"]
     assert body["not_in_master"] and body["needs_decision"]
     assert [m["id"] for m in body["manufacturers"]] == [str(world.maker.pk)]
@@ -549,10 +551,10 @@ def test_a_citizen_never_sees_the_chassis_review_and_foreign_application_ids_are
 ):
     c = a_chassis(world, "OWN-1", "OWNM-1")
     app = submit(world, pick(c))
-    staff = person("reviewer")
+    staff = person("verification_officer")
     assert api(staff).get(f"/api/v1/workflow/applications/{app.pk}/").json()["chassis_review"]
     # someone else's application id does not make its reserved chassis selectable
-    operator = person("operator")
+    operator = person("data_entry_operator")
     rows = (
         api(operator)
         .get("/api/v1/workflow/wizard/chassis/", {"q": "OWN-1", "application": str(app.pk)})
@@ -567,7 +569,7 @@ def test_a_citizen_never_sees_the_chassis_review_and_foreign_application_ids_are
 
 def test_a_chassis_added_by_hand_in_settings_can_be_used_in_an_application(world, person):
     """What the "Add chassis" dialog posts, then the wizard lookup, then a submitted application."""
-    admin = person("admin")  # holds chassis.manage
+    admin = person("dscc_admin")  # holds chassis.manage
     body = {
         "manufacturer": str(world.maker.pk),
         "chassis_no": "HAND-CH-7",
@@ -586,7 +588,7 @@ def test_a_chassis_added_by_hand_in_settings_can_be_used_in_an_application(world
     made = api(admin).post("/api/v1/fleet/chassis/", body, format="json")
     assert made.status_code == 201, made.json()
     found = (
-        api(person("operator"))
+        api(person("data_entry_operator"))
         .get("/api/v1/workflow/wizard/chassis/", {"q": "HANDCH7"})
         .json()["results"]
     )

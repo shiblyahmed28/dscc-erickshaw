@@ -11,7 +11,9 @@ import {
   EMPTY_ASSIGNMENT,
   type AssignmentDraft,
   type Office,
+  type Organisation,
   type Role,
+  roleFits,
 } from '../types'
 import { BLANK, userSchema, type UserFormValues } from '../userSchema'
 import type { UserCreateBody, UserProfileBody } from '../api/iamApi'
@@ -23,6 +25,8 @@ interface Props {
   defaults?: Partial<UserFormValues>
   roles: Role[]
   offices: Office[]
+  /** Organisations the actor may add users to (one for an organisation admin). */
+  organisations?: Organisation[]
   busy?: boolean
   onSubmitCreate?: (body: UserCreateBody) => void
   onSubmitEdit?: (body: UserProfileBody) => void
@@ -35,6 +39,7 @@ export function UserForm({
   defaults,
   roles,
   offices,
+  organisations = [],
   busy,
   onSubmitCreate,
   onSubmitEdit,
@@ -57,6 +62,17 @@ export function UserForm({
     defaultValues: { ...BLANK, ...defaults },
   })
   const passwordMode = useWatch({ control, name: 'password_mode' })
+  const organisationId = useWatch({ control, name: 'organisation_id' })
+  // users can join an organisation that has staff; the roles offered are the ones that fit it
+  const joinable = organisations.filter(
+    (o) => o.is_active && o.kind !== 'CITIZEN' && o.kind !== 'TREASURY',
+  )
+  const chosenOrg =
+    joinable.find((o) => o.id === organisationId) ??
+    (joinable.length === 1 ? joinable[0] : undefined)
+  const rolesForOrg = chosenOrg
+    ? roles.filter((r) => roleFits(r.organisation_kind, chosenOrg.kind))
+    : roles
   const err = (key: keyof UserFormValues) => {
     const m = errors[key]?.message
     return m ? t(`validation.${m}`, { defaultValue: m }) : undefined
@@ -70,6 +86,8 @@ export function UserForm({
       job_role: v.job_role,
       designation_bn: v.designation_bn,
       designation_en: v.designation_en,
+      rank_bn: v.rank_bn,
+      rank_en: v.rank_en,
       posting_office_id: v.posting_office_id || null,
     }
     if (!create) {
@@ -81,6 +99,7 @@ export function UserForm({
     onSubmitCreate?.({
       ...profile,
       email: v.email,
+      organisation_id: chosenOrg?.id ?? null,
       roles: assignments.map(assignmentBody),
       password_mode: v.password_mode,
       ...(v.password_mode === 'temporary' && customPassword && v.temporary_password
@@ -121,6 +140,22 @@ export function UserForm({
         <TextField label={t('form.jobRole')} error={err('job_role')} {...register('job_role')} />
         <TextField label={t('form.designationBn')} {...register('designation_bn')} />
         <TextField label={t('form.designationEn')} {...register('designation_en')} />
+        <TextField label={t('form.rankBn')} {...register('rank_bn')} />
+        <TextField label={t('form.rankEn')} {...register('rank_en')} />
+        {create && joinable.length > 1 ? (
+          <Field label={t('form.organisation')} className="sm:col-span-2">
+            {(id) => (
+              <select id={id} className={selectClass} {...register('organisation_id')}>
+                <option value="">{t('form.selectOrganisation')}</option>
+                {joinable.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {pickLang(o as unknown as Record<string, unknown>, 'name', lang)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        ) : null}
         <Field label={t('form.office')} className="sm:col-span-2">
           {(id) => (
             <select id={id} className={selectClass} {...register('posting_office_id')}>
@@ -148,7 +183,7 @@ export function UserForm({
               <AssignmentEditor
                 key={i}
                 value={a}
-                roles={roles}
+                roles={rolesForOrg}
                 offices={offices}
                 showErrors={showRoleErrors}
                 onChange={(next) => setAssignments(assignments.map((x, j) => (j === i ? next : x)))}

@@ -47,9 +47,9 @@ def test_a_code_that_returns_to_the_registry_is_reactivated(seeded):
     assert Permission.objects.get(code="page.dashboard").is_active is True
 
 
-def test_seed_roles_creates_eleven_system_roles(seeded):
-    assert Role.objects.count() == 12
-    assert Role.objects.filter(is_system=True).count() == 12
+def test_seed_roles_creates_the_system_roles(seeded):
+    assert Role.objects.count() == len(DEFAULT_ROLES) == 18
+    assert Role.objects.filter(is_system=True).count() == 18
     for definition in DEFAULT_ROLES:
         role = Role.objects.get(code=definition.code)
         assert role.rank == definition.rank
@@ -59,7 +59,7 @@ def test_seed_roles_creates_eleven_system_roles(seeded):
 
 
 def test_reseeding_keeps_admin_edits(seeded):
-    operator = Role.objects.get(code="operator")
+    operator = Role.objects.get(code="data_entry_operator")
     RolePermission.objects.filter(role=operator, permission__code="payment.record_counter").delete()
     operator.rank = 15
     operator.save()
@@ -71,13 +71,13 @@ def test_reseeding_keeps_admin_edits(seeded):
 
 
 def test_reset_defaults_restores_system_roles(seeded):
-    operator = Role.objects.get(code="operator")
+    operator = Role.objects.get(code="data_entry_operator")
     RolePermission.objects.filter(role=operator, permission__code="payment.record_counter").delete()
     perm = Permission.objects.get(code="page.users")
     RolePermission.objects.create(role=operator, permission=perm)
     operator.rank = 15
     operator.save()
-    assert "12 reset" in run("seed_roles", reset_defaults=True)
+    assert f"{len(DEFAULT_ROLES)} reset" in run("seed_roles", reset_defaults=True)
     operator.refresh_from_db()
     assert operator.rank == 10
     codes = set(operator.role_permissions.values_list("permission__code", flat=True))
@@ -85,11 +85,11 @@ def test_reset_defaults_restores_system_roles(seeded):
 
 
 def test_add_missing_gives_system_roles_new_default_permissions_and_removes_nothing(seeded):
-    reviewer = Role.objects.get(code="reviewer")
+    reviewer = Role.objects.get(code="verification_officer")
     RolePermission.objects.filter(role=reviewer, permission__code="chassis.view").delete()
     extra = Permission.objects.get(code="page.users")
     RolePermission.objects.create(role=reviewer, permission=extra)  # an admin's own addition
-    assert "0 grants added to super_admin and admin" in run(
+    assert "0 grants added to super_admin and dscc_admin" in run(
         "seed_roles"
     )  # plain re-seed leaves it alone
     assert not reviewer.role_permissions.filter(permission__code="chassis.view").exists()
@@ -102,10 +102,10 @@ def test_super_admin_and_admin_always_receive_new_permissions(seeded):
     extra = Permission.objects.create(
         code="future.thing", module="x", kind="ACTION", name_bn="ক", name_en="x"
     )
-    assert "2 grants added to super_admin and admin" in run("seed_roles")  # one each
+    assert "2 grants added to super_admin and dscc_admin" in run("seed_roles")  # one each
     sa = Role.objects.get(code="super_admin")
     assert sa.role_permissions.filter(permission=extra).exists()
-    assert Role.objects.get(code="admin").role_permissions.filter(permission=extra).exists()
+    assert Role.objects.get(code="dscc_admin").role_permissions.filter(permission=extra).exists()
 
 
 def test_seed_offices_is_idempotent():
@@ -119,7 +119,7 @@ def test_seed_all_runs_everything_twice_without_changes():
     run("seed_all")
     second = run("seed_all")
     assert "seed_permissions: 0 created, 0 updated, 0 deactivated" in second
-    assert "seed_roles: 0 created, 0 reset, 0 grants added to super_admin and admin" in second
+    assert "seed_roles: 0 created, 0 reset, 0 grants added to super_admin and dscc_admin" in second
     assert "seed_offices: 0 created, 0 zone links set" in second
 
 
@@ -127,7 +127,7 @@ def test_user_role_scope_constraints(django_user_model):
     run("seed_permissions")
     run("seed_roles")
     user = django_user_model.objects.create_user("u@example.com")
-    role = Role.objects.get(code="operator")
+    role = Role.objects.get(code="data_entry_operator")
     import uuid
 
     def make(**kw):
@@ -150,9 +150,9 @@ def test_admin_and_super_admin_always_hold_every_permission():
     run("seed_permissions")
     run("seed_roles")
     total = Permission.objects.filter(is_active=True).count()
-    for code in ("super_admin", "admin"):
+    for code in ("super_admin", "dscc_admin"):
         assert Role.objects.get(code=code).permissions.count() == total
-    admin = Role.objects.get(code="admin")
+    admin = Role.objects.get(code="dscc_admin")
     admin.permissions.remove(*admin.permissions.all()[:3])
     run("seed_roles")  # a plain re-seed restores what admin lost
     assert admin.permissions.count() == total

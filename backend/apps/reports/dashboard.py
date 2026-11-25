@@ -224,9 +224,9 @@ def pipeline(user: Any, f: Filters) -> dict[str, Any]:
 
     stages = [
         ("submitted", apps.count()),
-        ("documents_verified", through("reviewer")),
-        ("inspected", through("inspector")),
-        ("countersigned", through("traffic_countersigner")),
+        ("documents_verified", through("verification_officer")),
+        ("inspected", through("police_inspector")),
+        ("countersigned", through("police_countersigner")),
         ("issued", apps.filter(state="ISSUED").count()),
     ]
     return {

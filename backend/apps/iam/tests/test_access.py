@@ -26,10 +26,12 @@ def test_a_user_without_roles_has_nothing(user):
 
 @pytest.mark.parametrize("who", ["anonymous", "inactive", "citizen"])
 def test_only_active_staff_get_access(grant, django_user_model, who):
-    user = django_user_model.objects.create_user(
-        f"{who}@example.com", "pw-12345-test", user_type="CITIZEN" if who == "citizen" else "STAFF"
-    )
+    # W1.1: the database refuses a role for a user of the CITIZEN organisation, so the citizen case
+    # is a staff user that is turned into a citizen in memory
+    user = django_user_model.objects.create_user(f"{who}@example.com", "pw-12345-test")
     grant(user, "page.dashboard")
+    if who == "citizen":
+        user.user_type = "CITIZEN"
     if who == "inactive":
         user.is_active = False
     subject = AnonymousUser() if who == "anonymous" else user

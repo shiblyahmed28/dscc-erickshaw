@@ -18,7 +18,7 @@ def api(user) -> APIClient:
 
 @pytest.fixture
 def admin(make_actor, kc):
-    return make_actor("admin")
+    return make_actor("dscc_admin")
 
 
 def rid(code):
@@ -42,7 +42,7 @@ def rid(code):
     ],
 )
 def test_each_endpoint_needs_its_code(make_actor, grant, method, path, needs, kc):
-    user = make_actor("operator")  # holds none of them
+    user = make_actor("data_entry_operator")  # holds none of them
     assert getattr(api(user), method)(path, {}, format="json").status_code == 403
     grant(user, needs)
     assert getattr(api(user), method)(path, {}, format="json").status_code != 403
@@ -50,8 +50,11 @@ def test_each_endpoint_needs_its_code(make_actor, grant, method, path, needs, kc
 
 def test_anonymous_and_citizen_are_refused(api_client, django_user_model, grant):
     assert api_client.get(U).status_code == 401
-    citizen = django_user_model.objects.create_user("c@example.com", user_type="CITIZEN")
+    citizen = django_user_model.objects.create_user("c@example.com")
     grant(citizen, "page.users")
+    citizen.user_type = (
+        "CITIZEN"  # W1.1: citizens cannot hold roles: turn a staff user into one in memory
+    )
     assert api(citizen).get(U).status_code == 403
 
 
@@ -64,7 +67,7 @@ def test_create_user_returns_the_password_once_and_no_store(admin, kc):
         {
             "email": "clerk1@example.com",
             "full_name_bn": "কেরানি",
-            "roles": [{"role_id": rid("operator"), "scope_type": "ALL"}],
+            "roles": [{"role_id": rid("data_entry_operator"), "scope_type": "ALL"}],
         },
         format="json",
     )
@@ -72,7 +75,10 @@ def test_create_user_returns_the_password_once_and_no_store(admin, kc):
     body = resp.json()
     assert len(body["temporary_password"]) == 16
     assert resp["Cache-Control"] == "no-store"
-    assert body["roles"][0]["role"]["code"] == "operator" and body["roles"][0]["status"] == "ACTIVE"
+    assert (
+        body["roles"][0]["role"]["code"] == "data_entry_operator"
+        and body["roles"][0]["status"] == "ACTIVE"
+    )
     detail = api(admin).get(f"{U}{body['id']}/").json()
     assert "temporary_password" not in detail
 
@@ -86,7 +92,9 @@ def test_create_user_validation_and_conflicts(admin, kc):
     bad_scope = {
         "email": "y@example.com",
         "full_name_bn": "ক",
-        "roles": [{"role_id": rid("operator"), "scope_type": "OP_ZONE", "scope_ids": []}],
+        "roles": [
+            {"role_id": rid("data_entry_operator"), "scope_type": "OP_ZONE", "scope_ids": []}
+        ],
     }
     resp = api(admin).post(U, bad_scope, format="json")
     assert resp.status_code == 422 and resp.json()["code"] == "SCOPE_INVALID"
@@ -100,7 +108,7 @@ def test_keycloak_down_is_a_503_envelope(admin, kc):
 
 
 def test_list_search_and_filters(admin, make_actor, kc):
-    clerk = make_actor("operator", full_name_en="Rahim Clerk")
+    clerk = make_actor("data_entry_operator", full_name_en="Rahim Clerk")
     other = make_actor("officer")
     hq = Office.objects.get(code="HQ")
     clerk.posting_office = hq
@@ -122,7 +130,7 @@ def test_citizens_are_not_in_the_staff_list(admin, django_user_model):
 
 
 def test_update_enable_disable_reset_resend(admin, make_actor, kc):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     c = api(admin)
     resp = c.patch(
         f"{U}{clerk.pk}/", {"job_role": "Clerk", "full_name_en": "Clerk One"}, format="json"
@@ -144,9 +152,9 @@ def test_update_enable_disable_reset_resend(admin, make_actor, kc):
 
 
 def test_reset_password_has_its_own_permission(make_actor, grant, kc):
-    clerk = make_actor("operator")
-    helper = make_actor("operator")
-    grant(helper, "page.users", "user.manage")
+    clerk = make_actor("data_entry_operator")
+    helper = make_actor("data_entry_operator")
+    grant(helper, "page.users", "user.manage", "org.user_manage")
     assert api(helper).post(f"{U}{clerk.pk}/reset-password/", {}, format="json").status_code == 403
     grant(helper, "user.reset_password")
     assert api(helper).post(f"{U}{clerk.pk}/reset-password/", {}, format="json").status_code == 200
@@ -163,7 +171,7 @@ def test_unknown_user_is_404(admin):
 
 
 def test_user_roles_endpoints(admin, make_actor, kc):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     c = api(admin)
     base = f"{U}{clerk.pk}/roles/"
     assert len(c.get(base).json()) == 1
@@ -191,10 +199,13 @@ def test_user_roles_endpoints(admin, make_actor, kc):
 
 
 def test_role_list_has_counts_and_is_ordered_by_rank(admin, make_actor):
-    make_actor("operator")
+    make_actor("data_entry_operator")
     rows = api(admin).get(R).json()
-    assert [r["code"] for r in rows][:2] == ["super_admin", "admin"]
-    operator = next(r for r in rows if r["code"] == "operator")
+    # a DSCC administrator sees the DSCC roles only (W1.1); the super admin sees every kind
+    assert [r["code"] for r in rows][:2] == ["dscc_admin", "cro"]
+    assert "super_admin" not in {r["code"] for r in rows}
+    assert api(make_actor("super_admin")).get(R).json()[0]["code"] == "super_admin"
+    operator = next(r for r in rows if r["code"] == "data_entry_operator")
     assert (
         operator["user_count"] == 1 and operator["permission_count"] > 5 and operator["is_system"]
     )
@@ -208,7 +219,7 @@ def test_role_crud_and_matrix(admin, kc):
             "code": "zone_clerk",
             "name_bn": "জোন কেরানি",
             "name_en": "Zone clerk",
-            "copy_from": rid("operator"),
+            "copy_from": rid("data_entry_operator"),
         },
         format="json",
     )
@@ -232,18 +243,28 @@ def test_role_crud_and_matrix(admin, kc):
     assert c.get(f"{R}{role_id}/").status_code == 404
 
 
-def test_role_api_refusals(admin, kc):
+def test_role_api_refusals(admin, kc, make_actor):
     c = api(admin)
     assert (
-        c.post(R, {"code": "operator", "name_bn": "ক", "name_en": "x"}, format="json").status_code
+        c.post(
+            R, {"code": "data_entry_operator", "name_bn": "ক", "name_en": "x"}, format="json"
+        ).status_code
         == 409
     )
     assert (
         c.post(R, {"code": "BAD", "name_bn": "ক", "name_en": "x"}, format="json").status_code == 422
     )
-    assert c.delete(f"{R}{rid('operator')}/").status_code == 409
+    assert c.delete(f"{R}{rid('data_entry_operator')}/").status_code == 409
+    # the super admin role is invisible to a DSCC administrator (404, W1.1); the super admin sees
+    # that its permissions are locked (409)
     assert (
         c.put(f"{R}{rid('super_admin')}/permissions/", {"codes": []}, format="json").status_code
+        == 404
+    )
+    assert (
+        api(make_actor("super_admin"))
+        .put(f"{R}{rid('super_admin')}/permissions/", {"codes": []}, format="json")
+        .status_code
         == 409
     )
     assert c.get(f"/api/v1/iam/roles/{uuid.uuid4()}/permissions/").status_code == 404
@@ -251,7 +272,7 @@ def test_role_api_refusals(admin, kc):
 
 def test_permission_catalogue(admin):
     body = api(admin).get("/api/v1/iam/permissions/").json()
-    assert len(body) == 99 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
+    assert len(body) == 101 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 
@@ -299,7 +320,7 @@ def test_offices_crud(admin):
 
 
 def test_login_events_list_and_filters(admin, make_actor):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     LoginEvent.objects.create(
         user=clerk,
         at=datetime(2026, 11, 1, 5, tzinfo=UTC),
@@ -310,10 +331,12 @@ def test_login_events_list_and_filters(admin, make_actor):
     LoginEvent.objects.create(
         user=None, at=datetime(2026, 11, 3, 5, tzinfo=UTC), result="FAILURE", kc_event_id="b"
     )
-    from apps.iam.models import Permission  # admin holds audit.view through the seeded role
+    from apps.iam.models import Permission
 
     assert Permission.objects.filter(code="audit.view").exists()
-    c = api(admin)
+    # W1.1: a DSCC administrator sees the logins of DSCC users only; events of unknown users
+    # (the FAILURE below) are the super admin's
+    c = api(make_actor("super_admin"))
     get = lambda q: [e["result"] for e in c.get("/api/v1/iam/login-events/" + q).json()["results"]]  # noqa: E731
     assert get("") == ["FAILURE", "SUCCESS"]
     assert get("?result=SUCCESS") == ["SUCCESS"]
@@ -326,7 +349,7 @@ def test_login_events_list_and_filters(admin, make_actor):
 
 
 def test_users_who_can_open_the_user_list_can_read_offices_to_pick_one(make_actor, grant):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     assert api(clerk).get(OFF).status_code == 403
     grant(clerk, "page.users")  # not page.settings
     assert api(clerk).get(OFF).status_code == 200
@@ -334,7 +357,7 @@ def test_users_who_can_open_the_user_list_can_read_offices_to_pick_one(make_acto
 
 
 def test_scope_ids_must_exist_for_their_type(admin, make_actor, kc):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     base = f"{U}{clerk.pk}/roles/"
     ghost = str(uuid.uuid4())
     for scope_type in ("OFFICE", "OP_ZONE", "WARD"):

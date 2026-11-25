@@ -25,11 +25,11 @@ test('a counter application goes through the four approval steps in the inbox to
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
-    'operator',
-    'reviewer',
-    'inspector',
-    'traffic_countersigner',
-    'approver',
+    'data_entry_operator',
+    'verification_officer',
+    'police_inspector',
+    'police_countersigner',
+    'cro',
     'officer',
   ])
 

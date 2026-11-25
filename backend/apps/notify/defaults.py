@@ -16,7 +16,7 @@ class Text(NamedTuple):
 # (event code) -> ([(audience, [channels])], {channel: Text})
 DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "application.submitted": (
-        [("APPLICANT", ["EMAIL", "IN_APP"]), ("ZONE_ROLE:reviewer", ["IN_APP"])],
+        [("APPLICANT", ["EMAIL", "IN_APP"]), ("ZONE_ROLE:verification_officer", ["IN_APP"])],
         {
             "EMAIL": Text(
                 "আবেদন {{ application_no }} জমা হয়েছে",
@@ -185,7 +185,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "task.sla_breached": (
-        [("TASK_ASSIGNEES", ["EMAIL", "IN_APP"]), ("ZONE_ROLE:approver", ["EMAIL", "IN_APP"])],
+        [("TASK_ASSIGNEES", ["EMAIL", "IN_APP"]), ("ZONE_ROLE:cro", ["EMAIL", "IN_APP"])],
         {
             "EMAIL": Text(
                 "সময় পেরিয়েছে: {{ application_no }}",
@@ -202,7 +202,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "nid_limit.flagged": (
-        [("ZONE_ROLE:approver", ["IN_APP"])],
+        [("ZONE_ROLE:cro", ["IN_APP"])],
         {
             "IN_APP": Text(
                 "এনআইডি সীমা ছাড়িয়েছে: {{ application_no }}",

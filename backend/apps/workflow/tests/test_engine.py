@@ -13,6 +13,7 @@ from apps.fleet.tests.factories import make_zone
 from apps.iam import access
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, UserRole
+from apps.iam.testing import user_kwargs_for_role
 from apps.workflow import approvals, engine, services
 from apps.workflow.models import (
     ApplicationDocument,
@@ -45,7 +46,7 @@ def world(django_user_model):
 
 @pytest.fixture
 def person(django_user_model, world):
-    """``person("reviewer")``: a staff user holding that role in the world's zone."""
+    """``person("verification_officer")``: a staff user holding that role in the world's zone."""
 
     def make(role_code, *, zone=None, scope=ScopeType.OP_ZONE):
         n = next(_n)
@@ -54,6 +55,7 @@ def person(django_user_model, world):
             "pw-12345-test",
             user_type="STAFF",
             full_name_en=f"{role_code} {n}",
+            **user_kwargs_for_role(role_code),
         )
         z = zone or world.zone
         UserRole.objects.create(
@@ -71,7 +73,7 @@ def person(django_user_model, world):
 @pytest.fixture
 def senior_role(db):
     """A role ranked above `approver` with the same permissions (as the dev `approver.senior`)."""
-    approver = Role.objects.get(code="approver")
+    approver = Role.objects.get(code="cro")
     role = Role.objects.create(
         code="approver_higher_rank", name_bn="জ্যেষ্ঠ", name_en="Senior", rank=60
     )
@@ -154,25 +156,27 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
     world, person, django_capture_on_commit_callbacks
 ):
     r, i, t, a = (
-        person("reviewer"),
-        person("inspector"),
-        person("traffic_countersigner"),
-        person("approver"),
+        person("verification_officer"),
+        person("police_inspector"),
+        person("police_countersigner"),
+        person("cro"),
     )
     with django_capture_on_commit_callbacks(execute=True):
         app = submitted(world)
     assert app.state == "SUBMITTED" and app.policy_id == policy_for().pk
     steps = list(app.workflow_steps.order_by("step_no"))
     assert [s.role.code for s in steps] == [
-        "reviewer",
-        "inspector",
-        "traffic_countersigner",
-        "approver",
+        "verification_officer",
+        "police_inspector",
+        "police_countersigner",
+        "cro",
     ]
     assert [s.status for s in steps] == ["ACTIVE", "PENDING", "PENDING", "PENDING"] and steps[
         -1
     ].is_final
-    assert [x.step.role.code for x in ApprovalTask.objects.filter(application=app)] == ["reviewer"]
+    assert [x.step.role.code for x in ApprovalTask.objects.filter(application=app)] == [
+        "verification_officer"
+    ]
 
     # the first step needs the documents verified (gate); the refused attempt changes nothing
     with pytest.raises(BusinessRuleError) as e:
@@ -187,20 +191,20 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
     app.refresh_from_db()
     assert app.state == "IN_REVIEW"  # the first officer action
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "reviewer"), comment="ok")
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"), comment="ok")
         with pytest.raises(BusinessRuleError) as no_inspection:  # the Inspector step needs a PASS
-            approvals.approve(actor=i, task=open_task(app, "inspector"))
+            approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         assert no_inspection.value.data["gates"] == ["INSPECTION_PASSED"]
         cert = pass_fitness(app, i)
-        approvals.approve(actor=i, task=open_task(app, "inspector"))
+        approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         with pytest.raises(BusinessRuleError) as no_countersign:  # Traffic needs the countersign
-            approvals.approve(actor=t, task=open_task(app, "traffic_countersigner"))
+            approvals.approve(actor=t, task=open_task(app, "police_countersigner"))
         assert no_countersign.value.data["gates"] == ["FITNESS_COUNTERSIGNED"]
         from apps.compliance import services as fitness
 
         fitness.countersign_certificate(actor=t, certificate=cert)
-        approvals.approve(actor=t, task=open_task(app, "traffic_countersigner"))
-        approvals.approve(actor=a, task=open_task(app, "approver"))
+        approvals.approve(actor=t, task=open_task(app, "police_countersigner"))
+        approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
     assert app.state == "APPROVED" and app.decision == "APPROVED" and app.decided_at is not None
     assert all(s.status == "DONE" for s in app.workflow_steps.all())
@@ -216,8 +220,8 @@ def test_the_final_step_also_refuses_while_the_application_invoice_is_unpaid(wor
     from apps.finance import invoices
     from apps.workflow import billing
 
-    custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, ["FEE_PAID"], False)])
-    a = person("approver")
+    custom_policy("NEW", [(1, "cro", "ANY_ONE", 1, 5, ["FEE_PAID"], False)])
+    a = person("cro")
     app = submitted(world)
     call_command("seed_fees", verbosity=0)
     invoice = billing.ensure_application_invoice(actor=a, app=app, payer=app.applicant_person)
@@ -253,24 +257,24 @@ def test_parallel_steps_advance_only_after_both_are_done(world, person):
     custom_policy(
         "NEW",
         [
-            (1, "inspector", "ANY_ONE", 1, 5, [], False),
-            (1, "traffic_countersigner", "ANY_ONE", 1, 5, [], False),
-            (2, "approver", "ANY_ONE", 1, 5, [], False),
+            (1, "police_inspector", "ANY_ONE", 1, 5, [], False),
+            (1, "police_countersigner", "ANY_ONE", 1, 5, [], False),
+            (2, "cro", "ANY_ONE", 1, 5, [], False),
         ],
     )
-    i, t, a = person("inspector"), person("traffic_countersigner"), person("approver")
+    i, t, a = person("police_inspector"), person("police_countersigner"), person("cro")
     app = submitted(world)
     assert sorted(x.step.role.code for x in ApprovalTask.objects.filter(application=app)) == [
-        "inspector",
-        "traffic_countersigner",
+        "police_countersigner",
+        "police_inspector",
     ]
-    approvals.approve(actor=i, task=open_task(app, "inspector"))
+    approvals.approve(actor=i, task=open_task(app, "police_inspector"))
     assert not ApprovalTask.objects.filter(
-        application=app, step__role__code="approver"
+        application=app, step__role__code="cro"
     ).exists()  # one is not enough
-    approvals.approve(actor=t, task=open_task(app, "traffic_countersigner"))
-    assert open_task(app, "approver") is not None
-    approvals.approve(actor=a, task=open_task(app, "approver"))
+    approvals.approve(actor=t, task=open_task(app, "police_countersigner"))
+    assert open_task(app, "cro") is not None
+    approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
     assert app.state == "APPROVED"
 
@@ -278,10 +282,10 @@ def test_parallel_steps_advance_only_after_both_are_done(world, person):
 def test_an_admin_or_super_admin_acts_on_any_task_even_one_named_for_someone_else(world, person):
     from apps.workflow import approval_selectors
 
-    custom_policy("NEW", [(1, "approver", "ALL", 1, 5, [], False)])
-    named, _second = person("approver"), person("approver")
-    admin = person("admin", scope=ScopeType.ALL)
-    outsider = person("approver", zone=make_zone("Z8", "খ", "KHA"))
+    custom_policy("NEW", [(1, "cro", "ALL", 1, 5, [], False)])
+    named, _second = person("cro"), person("cro")
+    admin = person("dscc_admin", scope=ScopeType.ALL)
+    outsider = person("cro", zone=make_zone("Z8", "খ", "KHA"))
     app = submitted(world)
     task = ApprovalTask.objects.filter(application=app, assignee_user=named).get()
     assert engine.can_act(admin, task) and not engine.can_act(outsider, task)
@@ -295,12 +299,12 @@ def test_an_admin_or_super_admin_acts_on_any_task_even_one_named_for_someone_els
 
 
 def test_all_mode_needs_every_eligible_person_snapshotted_at_opening(world, person):
-    custom_policy("NEW", [(1, "approver", "ALL", 1, 5, [], False)])
-    a1, a2 = person("approver"), person("approver")
+    custom_policy("NEW", [(1, "cro", "ALL", 1, 5, [], False)])
+    a1, a2 = person("cro"), person("cro")
     app = submitted(world)
     tasks = ApprovalTask.objects.filter(application=app)
     assert {x.assignee_user_id for x in tasks} == {a1.pk, a2.pk}
-    late = person("approver")  # joins after the step opened: not part of the snapshot
+    late = person("cro")  # joins after the step opened: not part of the snapshot
     with pytest.raises(BusinessRuleError) as e:
         approvals.approve(actor=late, task=tasks.first())
     assert e.value.code == "TASK_NOT_ELIGIBLE"
@@ -313,8 +317,8 @@ def test_all_mode_needs_every_eligible_person_snapshotted_at_opening(world, pers
 
 
 def test_min_n_needs_n_different_people(world, person):
-    custom_policy("NEW", [(1, "approver", "MIN_N", 2, 5, [], False)])
-    a1, a2 = person("approver"), person("approver")
+    custom_policy("NEW", [(1, "cro", "MIN_N", 2, 5, [], False)])
+    a1, a2 = person("cro"), person("cro")
     app = submitted(world)
     assert ApprovalTask.objects.filter(application=app, status="PENDING").count() == 2
     approvals.approve(
@@ -329,8 +333,8 @@ def test_min_n_needs_n_different_people(world, person):
 
 
 def test_any_one_is_finished_by_the_first_approval(world, person):
-    custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, [], False)])
-    a1, a2 = person("approver"), person("approver")
+    custom_policy("NEW", [(1, "cro", "ANY_ONE", 1, 5, [], False)])
+    a1, a2 = person("cro"), person("cro")
     app = submitted(world)
     approvals.approve(actor=a2, task=open_task(app))
     app.refresh_from_db()
@@ -347,9 +351,9 @@ def test_any_one_is_finished_by_the_first_approval(world, person):
 def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
     world, person, django_user_model
 ):
-    r = person("reviewer")
-    elsewhere = person("reviewer", zone=make_zone("Z1", "ক", "KA"))
-    wrong_role = person("inspector")
+    r = person("verification_officer")
+    elsewhere = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
+    wrong_role = person("police_inspector")
     nobody = django_user_model.objects.create_user(
         "n@dscc.local", "pw-12345-test", user_type="STAFF"
     )
@@ -361,7 +365,7 @@ def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
             approvals.claim(actor=user, task=task)
         assert e.value.code == "TASK_NOT_ELIGIBLE"
     assert [u.pk for u in engine.eligible_users(task.step.role, world.zone)] == [r.pk]
-    everywhere = person("reviewer", scope=ScopeType.ALL)
+    everywhere = person("verification_officer", scope=ScopeType.ALL)
     assert {u.pk for u in engine.eligible_users(task.step.role, world.zone)} == {
         r.pk,
         everywhere.pk,
@@ -372,7 +376,7 @@ def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
 
 
 def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, person):
-    r, a = person("reviewer"), person("approver")
+    r, a = person("verification_officer"), person("cro")
     app = submitted(world)
     reason = "x" * 25
     with pytest.raises(BusinessRuleError) as e:
@@ -384,7 +388,10 @@ def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, pers
     assert e.value.code == "REJECT_REASON_REQUIRED"
     custom_policy(
         "NEW",
-        [(1, "reviewer", "ANY_ONE", 1, 5, [], True), (2, "approver", "ANY_ONE", 1, 5, [], False)],
+        [
+            (1, "verification_officer", "ANY_ONE", 1, 5, [], True),
+            (2, "cro", "ANY_ONE", 1, 5, [], False),
+        ],
     )
     app2 = submitted(world)
     out = approvals.reject(
@@ -405,11 +412,11 @@ def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, pers
 
 
 def test_return_then_resubmit_restarts_at_the_returning_step(world, person):
-    r, i = person("reviewer"), person("inspector")
+    r, i = person("verification_officer"), person("police_inspector")
     app = submitted(world)
     verify_docs(app)
     approvals.approve(actor=r, task=open_task(app))
-    task = open_task(app, "inspector")
+    task = open_task(app, "police_inspector")
     with pytest.raises(BusinessRuleError):
         approvals.return_for_correction(actor=i, task=task, reason=" ")
     out = approvals.return_for_correction(actor=i, task=task, reason="Photos are blurred")
@@ -425,7 +432,9 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person):
     assert again.state == "SUBMITTED"
     steps = {s.step_no: s.status for s in again.workflow_steps.all()}
     assert steps == {1: "DONE", 2: "ACTIVE", 3: "PENDING", 4: "PENDING"}  # step 1 is not repeated
-    assert open_task(app, "inspector") is not None and not open_task(app, "reviewer")
+    assert open_task(app, "police_inspector") is not None and not open_task(
+        app, "verification_officer"
+    )
     with pytest.raises(BusinessRuleError) as e:
         approvals.resubmit(actor=world.actor, application=app)  # not returned any more
     assert e.value.code == "APPLICATION_NOT_RETURNED"
@@ -439,7 +448,7 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person):
 
 
 def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_date(world, person):
-    r = person("reviewer")
+    r = person("verification_officer")
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):  # a Tuesday
         app = submitted(world)
         task = open_task(app)
@@ -473,7 +482,7 @@ def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_dat
 
 
 def test_claiming_locks_the_task_for_two_hours(world, person):
-    r1, r2 = person("reviewer"), person("reviewer")
+    r1, r2 = person("verification_officer"), person("verification_officer")
     app = submitted(world)
     task = open_task(app)
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
@@ -497,11 +506,11 @@ def test_claiming_locks_the_task_for_two_hours(world, person):
 
 
 def test_escalation_lists_only_higher_ranked_people_covering_the_zone(world, person, senior_role):
-    a = person("approver")
+    a = person("cro")
     senior = person("approver_higher_rank", scope=ScopeType.ALL)
     other_zone_senior = person("approver_higher_rank", zone=make_zone("Z1", "ক", "KA"))
-    peer = person("approver")
-    custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, [], False)])
+    peer = person("cro")
+    custom_policy("NEW", [(1, "cro", "ANY_ONE", 1, 5, [], False)])
     app = submitted(world)
     task = open_task(app)
     targets = approvals.escalation_targets(a, task)
@@ -516,9 +525,9 @@ def test_escalation_lists_only_higher_ranked_people_covering_the_zone(world, per
 
 
 def test_an_escalated_task_moves_and_both_people_see_it_in_the_history(world, person, senior_role):
-    a = person("approver")
+    a = person("cro")
     senior = person("approver_higher_rank")
-    custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, [], False)])
+    custom_policy("NEW", [(1, "cro", "ANY_ONE", 1, 5, [], False)])
     app = submitted(world)
     old = open_task(app)
     new = approvals.escalate(actor=a, task=old, to_user=senior, reason="Needs a senior decision")
@@ -537,7 +546,7 @@ def test_an_escalated_task_moves_and_both_people_see_it_in_the_history(world, pe
 
 
 def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person):
-    r1, r2 = person("reviewer"), person("reviewer")
+    r1, r2 = person("verification_officer"), person("verification_officer")
     manager = person(
         "super_admin", scope=ScopeType.ALL
     )  # no other seeded role holds approval.reassign
@@ -546,7 +555,7 @@ def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person):
     with pytest.raises(BusinessRuleError) as e:
         approvals.reassign(actor=r1, task=task, to_user=r2)  # a reviewer has no approval.reassign
     assert e.value.code == "TASK_NOT_ELIGIBLE"
-    outsider = person("inspector")
+    outsider = person("police_inspector")
     with pytest.raises(BusinessRuleError) as e:
         approvals.reassign(actor=manager, task=task, to_user=outsider)
     assert e.value.code == "REASSIGN_TARGET_INVALID"
@@ -561,7 +570,7 @@ def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person):
 
 
 def test_editing_a_policy_does_not_change_an_application_in_flight(world, person):
-    person("reviewer")
+    person("verification_officer")
     app = submitted(world)
     before = [
         (s.step_no, s.role.code, s.sla_working_days, tuple(s.gates))
@@ -578,7 +587,7 @@ def test_editing_a_policy_does_not_change_an_application_in_flight(world, person
 
 
 def test_withdrawing_cancels_the_open_tasks(world, person):
-    person("reviewer")
+    person("verification_officer")
     app = submitted(world)
     services.withdraw_draft(
         actor=world.actor, application=app, reason="changed my mind",
@@ -589,7 +598,7 @@ def test_withdrawing_cancels_the_open_tasks(world, person):
 
 
 def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person):
-    person("reviewer")
+    person("verification_officer")
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
         app = submitted(world)
         task = open_task(app)
@@ -621,7 +630,7 @@ def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person):
 
 
 def test_a_jump_straight_to_overdue_emits_only_the_breach(world, person):
-    person("reviewer")
+    person("verification_officer")
     app = submitted(world)
     task = open_task(app)
     engine.refresh_sla(task.due_on + timedelta(days=5))
@@ -654,7 +663,7 @@ def test_sla_states_by_the_rule_of_two_days_or_twenty_percent():
 
 
 def test_the_policy_validator_names_each_problem(person):
-    person("reviewer")
+    person("verification_officer")
     assert [i["code"] for i in engine.validate_policy_steps([])] == ["POLICY_STEPS_EMPTY"]
     bad = [
         {
@@ -666,7 +675,7 @@ def test_the_policy_validator_names_each_problem(person):
         },
         {
             "step_no": 1,
-            "role": "reviewer",
+            "role": "verification_officer",
             "mode": "MIN_N",
             "min_approvals": 5,
             "sla_working_days": 3,
@@ -685,7 +694,7 @@ def test_the_policy_validator_names_each_problem(person):
     good = [
         {
             "step_no": 1,
-            "role": "reviewer",
+            "role": "verification_officer",
             "mode": "ANY_ONE",
             "min_approvals": 1,
             "sla_working_days": 3,
@@ -714,10 +723,10 @@ def test_the_default_policies_are_seeded_once():
     assert [
         (s.step_no, s.role.code, s.sla_working_days, list(s.gates)) for s in new.steps.all()
     ] == [
-        (1, "reviewer", 5, ["DOCS_VERIFIED"]),
-        (2, "inspector", 10, ["INSPECTION_PASSED"]),
-        (3, "traffic_countersigner", 7, ["FITNESS_COUNTERSIGNED"]),
-        (4, "approver", 5, ["DOCS_VERIFIED", "FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
+        (1, "verification_officer", 5, ["DOCS_VERIFIED"]),
+        (2, "police_inspector", 10, ["INSPECTION_PASSED"]),
+        (3, "police_countersigner", 7, ["FITNESS_COUNTERSIGNED"]),
+        (4, "cro", 5, ["DOCS_VERIFIED", "FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
     ]
     assert timezone.now()  # keeps the import used
 
@@ -731,8 +740,8 @@ def test_two_officers_approving_the_same_task_at_once_only_one_wins(world, perso
 
     from django.db import connections
 
-    custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, [], False)])
-    a1, a2 = person("approver"), person("approver")
+    custom_policy("NEW", [(1, "cro", "ANY_ONE", 1, 5, [], False)])
+    a1, a2 = person("cro"), person("cro")
     app = submitted(world)
     task_id = open_task(app).pk
 

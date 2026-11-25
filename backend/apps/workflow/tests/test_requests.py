@@ -157,7 +157,7 @@ def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book
         actor=actor, type="TRANSFER", registration=reg,
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
-    walk(app, person, django_capture_on_commit_callbacks, roles=["reviewer", "approver"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
     assert app.state == "APPROVED"
     result = effects.apply_effect(application_id=app.pk)
     assert result.pk == reg.pk
@@ -207,7 +207,7 @@ def test_a_driver_who_was_the_old_owner_stops_driving_for_the_new_owner(
         actor=actor, type="TRANSFER", registration=reg,
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
-    walk(app, person, django_capture_on_commit_callbacks, roles=["reviewer", "approver"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
     effects.apply_effect(application_id=app.pk)
     after = {d.driver_person_id for d in fleet_selectors.current_drivers(reg.vehicle)}
     assert old_owner.pk not in after and set(others) <= after
@@ -223,7 +223,7 @@ def test_a_transfer_whose_buyer_reached_the_limit_meanwhile_fails_safely(
         actor=actor, type="TRANSFER", registration=reg,
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
-    walk(app, person, django_capture_on_commit_callbacks, roles=["reviewer", "approver"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
     for _ in range(5):
         register(buyer, issued["world"].zone)  # five registrations appeared after the approval
     set_mode("BLOCK")
@@ -288,7 +288,7 @@ def test_cancel_closes_everything_and_the_serial_is_never_reused(
     app = requests.create_request(
         actor=actor, type="CANCEL", registration=reg, data={"reason": "Vehicle scrapped"}
     )
-    walk(app, person, django_capture_on_commit_callbacks, roles=["officer", "approver"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["officer", "cro"])
     effects.apply_effect(application_id=app.pk)
     reg.refresh_from_db()
     assert reg.status == "CANCELLED" and reg.status_reason == "Vehicle scrapped"
@@ -320,7 +320,7 @@ def test_the_officer_starts_a_request_with_the_permission_of_its_type(issued, pe
         == 422
     )
     assert officer.post(url, {"type": "CANCEL", "reason": "gone"}, format="json").status_code == 201
-    approver = api(person("approver"))  # reads registrations but may not request a duplicate
+    approver = api(person("cro"))  # reads registrations but may not request a duplicate
     assert (
         approver.post(
             url, {"type": "DUPLICATE_BLUE_BOOK", "reason": "LOST"}, format="json"

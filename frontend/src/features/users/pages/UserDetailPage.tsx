@@ -297,6 +297,8 @@ export default function UserDetailPage() {
               job_role: user.job_role,
               designation_bn: user.designation_bn,
               designation_en: user.designation_en,
+              rank_bn: user.rank_bn,
+              rank_en: user.rank_en,
               posting_office_id: user.posting_office?.id ?? '',
             }}
             onCancel={() => setEditing(false)}

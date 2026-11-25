@@ -63,8 +63,8 @@ def case(world, person):
     return {
         "app": app,
         "vehicle": app.vehicle,
-        "inspector": person("inspector"),
-        "traffic": person("traffic_countersigner"),
+        "police_inspector": person("police_inspector"),
+        "traffic": person("police_countersigner"),
         "world": world,
     }
 
@@ -79,14 +79,14 @@ def run(case, values=None, *, passed=None, kind="INITIAL", linked=True):
     """Start, fill and complete an inspection; ``values`` overrides measured values by item code,
     ``passed`` maps item code → False for a ticked failure."""
     insp = services.start_inspection(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         vehicle=case["vehicle"],
         kind=kind,
         application_id=case["app"].pk if linked else None,
     )
     measured = {"HORN": 38, "SPEED_CONTROLLER": 24, **(values or {})}
     services.record_results(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         inspection=insp,
         results=[
             {
@@ -97,7 +97,7 @@ def run(case, values=None, *, passed=None, kind="INITIAL", linked=True):
             for i in insp.checklist.items.all()
         ],
     )
-    return services.complete_inspection(actor=case["inspector"], inspection=insp)
+    return services.complete_inspection(actor=case["police_inspector"], inspection=insp)
 
 
 # ------------------------------------------------------------------ result computation
@@ -140,14 +140,14 @@ def test_a_failed_mandatory_item_fails_but_a_failed_optional_item_is_listed_not_
     # tyres are optional: ticked as failed they are listed, yet the inspection result follows the
     # mandatory items only... a failed tick is still a defect to repair
     case2_insp = services.start_inspection(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         vehicle=case["vehicle"],
         kind="REINSPECTION",
         application_id=case["app"].pk,
     )
     items = list(case2_insp.checklist.items.all())
     services.record_results(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         inspection=case2_insp,
         results=[
             {
@@ -158,14 +158,14 @@ def test_a_failed_mandatory_item_fails_but_a_failed_optional_item_is_listed_not_
             for i in items
         ],
     )
-    done = services.complete_inspection(actor=case["inspector"], inspection=case2_insp)
+    done = services.complete_inspection(actor=case["police_inspector"], inspection=case2_insp)
     assert done.result == "FAIL" and "Tyres" in done.defects_summary
 
 
 def test_an_optional_item_left_blank_does_not_fail(case):
-    insp = services.start_inspection(actor=case["inspector"], vehicle=case["vehicle"])
+    insp = services.start_inspection(actor=case["police_inspector"], vehicle=case["vehicle"])
     services.record_results(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         inspection=insp,
         results=[
             {
@@ -177,22 +177,29 @@ def test_an_optional_item_left_blank_does_not_fail(case):
             if i.is_mandatory
         ],
     )
-    assert services.complete_inspection(actor=case["inspector"], inspection=insp).result == "PASS"
+    assert (
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp).result
+        == "PASS"
+    )
 
 
 def test_missing_results_and_missing_measurements_are_refused(case):
-    insp = services.start_inspection(actor=case["inspector"], vehicle=case["vehicle"])
+    insp = services.start_inspection(actor=case["police_inspector"], vehicle=case["vehicle"])
     with pytest.raises(BusinessRuleError) as e:
-        services.complete_inspection(actor=case["inspector"], inspection=insp)
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
     assert e.value.code == "INSPECTION_INCOMPLETE" and "Brake system" in e.value.message_en
     with pytest.raises(BusinessRuleError) as e:
         services.record_results(
-            actor=case["inspector"], inspection=insp, results=[{"item": "HORN", "passed": True}]
+            actor=case["police_inspector"],
+            inspection=insp,
+            results=[{"item": "HORN", "passed": True}],
         )
     assert e.value.code == "INSPECTION_VALUE_REQUIRED"
     with pytest.raises(BusinessRuleError) as e:
         services.record_results(
-            actor=case["inspector"], inspection=insp, results=[{"item": "NOPE", "passed": True}]
+            actor=case["police_inspector"],
+            inspection=insp,
+            results=[{"item": "NOPE", "passed": True}],
         )
     assert e.value.code == "INSPECTION_ITEM_UNKNOWN"
 
@@ -200,13 +207,17 @@ def test_missing_results_and_missing_measurements_are_refused(case):
 def test_a_completed_inspection_cannot_be_changed_and_only_one_is_open_per_vehicle(case):
     insp = run(case)
     with pytest.raises(BusinessRuleError) as e:
-        services.record_results(actor=case["inspector"], inspection=insp, results=[])
+        services.record_results(actor=case["police_inspector"], inspection=insp, results=[])
     assert e.value.code == "INSPECTION_NOT_OPEN"
     with pytest.raises(BusinessRuleError):
-        services.complete_inspection(actor=case["inspector"], inspection=insp)
-    services.start_inspection(actor=case["inspector"], vehicle=case["vehicle"], kind="ANNUAL")
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    services.start_inspection(
+        actor=case["police_inspector"], vehicle=case["vehicle"], kind="ANNUAL"
+    )
     with pytest.raises(ConflictError) as dup:
-        services.start_inspection(actor=case["inspector"], vehicle=case["vehicle"], kind="ANNUAL")
+        services.start_inspection(
+            actor=case["police_inspector"], vehicle=case["vehicle"], kind="ANNUAL"
+        )
     assert dup.value.code == "INSPECTION_ALREADY_OPEN"
 
 
@@ -229,9 +240,9 @@ def test_a_future_dated_limit_never_changes_todays_inspection_but_applies_after_
 
 
 def test_a_new_checklist_version_applies_only_to_inspections_started_after_it(case):
-    open_one = services.start_inspection(actor=case["inspector"], vehicle=case["vehicle"])
+    open_one = services.start_inspection(actor=case["police_inspector"], vehicle=case["vehicle"])
     v2 = services.create_checklist_version(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         version="v2",
         effective_from=date.today(),
         items=[{"code": "BRAKES", "name_bn": "ব্রেক", "name_en": "Brakes"}],
@@ -241,14 +252,14 @@ def test_a_new_checklist_version_applies_only_to_inspections_started_after_it(ca
     assert open_one.checklist.version == "v1" and open_one.checklist.items.count() == 10
     with pytest.raises(ConflictError):
         services.create_checklist_version(
-            actor=case["inspector"],
+            actor=case["police_inspector"],
             version="v2",
             effective_from=date.today(),
             items=[{"code": "A", "name_bn": "x", "name_en": "x"}],
         )
     with pytest.raises(BusinessRuleError):
         services.create_checklist_version(
-            actor=case["inspector"], version="v3", effective_from=date.today(), items=[]
+            actor=case["police_inspector"], version="v3", effective_from=date.today(), items=[]
         )
 
 
@@ -277,7 +288,7 @@ def test_validity_end_handles_leap_years():
 def test_only_the_traffic_division_may_countersign_and_only_a_pending_certificate(case):
     cert = run(case).certificate
     with pytest.raises(BusinessRuleError) as e:
-        services.countersign_certificate(actor=case["inspector"], certificate=cert)
+        services.countersign_certificate(actor=case["police_inspector"], certificate=cert)
     assert e.value.code == "COUNTERSIGN_NOT_ALLOWED"
     services.countersign_certificate(actor=case["traffic"], certificate=cert)
     with pytest.raises(BusinessRuleError) as again:
@@ -309,11 +320,11 @@ def test_a_reinspection_needs_an_earlier_failure_or_refusal(case):
     run(case)  # passed and still pending: nothing to re-inspect
     with pytest.raises(BusinessRuleError) as e:
         services.start_inspection(
-            actor=case["inspector"], vehicle=case["vehicle"], kind="REINSPECTION"
+            actor=case["police_inspector"], vehicle=case["vehicle"], kind="REINSPECTION"
         )
     assert e.value.code == "REINSPECTION_NOT_NEEDED"
     failed = run(case, {"HORN": 45}, kind="ANNUAL", linked=False)
-    again = services.request_reinspection(actor=case["inspector"], previous=failed)
+    again = services.request_reinspection(actor=case["police_inspector"], previous=failed)
     assert again.kind == "REINSPECTION" and again.completed_at is None
 
 
@@ -353,14 +364,14 @@ def test_the_gates_follow_the_inspection_and_the_countersignature(case):
 def test_countersign_and_approve_run_in_one_transaction(
     case, person, django_capture_on_commit_callbacks
 ):
-    app, r = case["app"], person("reviewer")
+    app, r = case["app"], person("verification_officer")
     verify_docs(app)
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "reviewer"))
-        pass_fitness(app, case["inspector"])
-        approvals.approve(actor=case["inspector"], task=open_task(app, "inspector"))
-    task = open_task(app, "traffic_countersigner")
-    elsewhere = person("traffic_countersigner", zone=make_zone("Z1", "ক", "KA"))
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+        pass_fitness(app, case["police_inspector"])
+        approvals.approve(actor=case["police_inspector"], task=open_task(app, "police_inspector"))
+    task = open_task(app, "police_countersigner")
+    elsewhere = person("police_countersigner", zone=make_zone("Z1", "ক", "KA"))
     cert = selectors.pending_application_certificate(app.vehicle_id, app.pk)
     assert cert is not None
     with pytest.raises(BusinessRuleError):  # not eligible for this step: nothing is countersigned
@@ -371,7 +382,7 @@ def test_countersign_and_approve_run_in_one_transaction(
         done = fitness.countersign_and_approve(actor=case["traffic"], task=task)
     cert.refresh_from_db()
     assert cert.status == "VALID" and done.status == "APPROVED"
-    assert open_task(app, "approver") is not None  # the chain moved on to the Approver
+    assert open_task(app, "cro") is not None  # the chain moved on to the Approver
     with pytest.raises(BusinessRuleError) as e:  # nothing waits any more
         fitness.countersign_and_approve(actor=case["traffic"], task=done)
     assert e.value.code in {"FITNESS_NOT_PENDING", "TASK_NOT_OPEN"}
@@ -381,7 +392,7 @@ def test_countersign_and_approve_run_in_one_transaction(
 
 
 def test_the_api_covers_the_inspection_flow_and_the_scope_rules(case, person):
-    insp_api, tr = api(case["inspector"]), api(case["traffic"])
+    insp_api, tr = api(case["police_inspector"]), api(case["traffic"])
     made = insp_api.post(
         f"{URL}inspections/",
         {"vehicle": str(case["vehicle"].pk), "application_id": str(case["app"].pk)},
@@ -416,20 +427,20 @@ def test_the_api_covers_the_inspection_flow_and_the_scope_rules(case, person):
     link = tr.get(f"{URL}certificates/{cert_id}/pdf/").json()
     assert link["url"].startswith("https://files.test/") and link["cert_no"].startswith("FIT-")
     # outside the zone: not found; a role without the page: forbidden
-    elsewhere = person("inspector", zone=make_zone("Z1", "ক", "KA"))
+    elsewhere = person("police_inspector", zone=make_zone("Z1", "ক", "KA"))
     assert api(elsewhere).get(f"{URL}inspections/{body['id']}/").status_code == 404
     assert api(elsewhere).get(f"{URL}certificates/{cert_id}/").status_code == 404
     other = api(elsewhere).post(
         f"{URL}inspections/", {"vehicle": str(case["vehicle"].pk)}, format="json"
     )
     assert other.status_code == 404
-    assert api(person("reviewer")).get(f"{URL}inspections/").status_code == 403
+    assert api(person("verification_officer")).get(f"{URL}inspections/").status_code == 403
     assert api(case["traffic"]).post(f"{URL}inspections/", {}, format="json").status_code == 403
 
 
 def test_the_api_reports_a_failed_inspection_with_a_defect_notice_and_refusal(case):
     insp = run(case, {"HORN": 45})
-    client = api(case["inspector"])
+    client = api(case["police_inspector"])
     got = client.get(f"{URL}inspections/{insp.pk}/").json()
     assert got["result"] == "FAIL" and got["has_defect_notice"] and got["certificate"] is None
     link = client.get(f"{URL}inspections/{insp.pk}/defect-notice/")
@@ -493,7 +504,7 @@ def test_the_certificate_pdf_names_the_inspector_and_the_countersigner_with_desi
     case, object_store
 ):
     """R2.1: who inspected and who countersigned, with their designations, on the PDF."""
-    insp_user, traffic = case["inspector"], case["traffic"]
+    insp_user, traffic = case["police_inspector"], case["traffic"]
     insp_user.full_name_en, insp_user.designation_en = "Ismail Inspector", "Senior Inspector"
     traffic.full_name_en, traffic.designation_en = "Tariq Traffic", "Traffic Officer"
     insp_user.save()
@@ -503,7 +514,7 @@ def test_the_certificate_pdf_names_the_inspector_and_the_countersigner_with_desi
     text = _text(object_store, signed.file)
     for expected in ("Ismail Inspector", "Senior Inspector", "Tariq Traffic", "Traffic Officer"):
         assert expected in text
-    api_row = api(case["inspector"]).get(f"{URL}certificates/{signed.pk}/").json()
+    api_row = api(case["police_inspector"]).get(f"{URL}certificates/{signed.pk}/").json()
     assert api_row["inspector_designation"]["en"] == "Senior Inspector"
     assert api_row["countersigned_by_designation"]["en"] == "Traffic Officer"
 
@@ -523,13 +534,15 @@ def test_the_task_detail_carries_the_fitness_summary_for_the_review_screen(case,
 
     app = case["app"]
     verify_docs(app)
-    approvals.approve(actor=person("reviewer"), task=open_task(app, "reviewer"))
-    task = ApprovalTask.objects.get(application=app, step__role__code="inspector")
-    detail = api(case["inspector"]).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()
+    approvals.approve(
+        actor=person("verification_officer"), task=open_task(app, "verification_officer")
+    )
+    task = ApprovalTask.objects.get(application=app, step__role__code="police_inspector")
+    detail = api(case["police_inspector"]).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()
     assert detail["fitness"]["inspection"] is None and detail["fitness"]["certificate"] is None
     assert detail["fitness"]["can_record"] is True and detail["fitness"]["can_countersign"] is False
     run(case, {"HORN": 45})
-    after = api(case["inspector"]).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()
+    after = api(case["police_inspector"]).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()
     assert after["fitness"]["inspection"]["result"] == "FAIL"
     assert after["fitness"]["inspection"]["needs_reinspection"] is True
     assert after["gate_failures"][0]["gate"] == "INSPECTION_PASSED"
@@ -541,12 +554,14 @@ def test_the_task_countersign_endpoint_countersigns_and_approves_for_the_traffic
     app = case["app"]
     verify_docs(app)
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=person("reviewer"), task=open_task(app, "reviewer"))
-        pass_fitness(app, case["inspector"])
-        approvals.approve(actor=case["inspector"], task=open_task(app, "inspector"))
-    task = open_task(app, "traffic_countersigner")
+        approvals.approve(
+            actor=person("verification_officer"), task=open_task(app, "verification_officer")
+        )
+        pass_fitness(app, case["police_inspector"])
+        approvals.approve(actor=case["police_inspector"], task=open_task(app, "police_inspector"))
+    task = open_task(app, "police_countersigner")
     url = f"/api/v1/workflow/approval-tasks/{task.pk}/countersign/"
-    assert api(case["inspector"]).post(url, {}, format="json").status_code == 403
+    assert api(case["police_inspector"]).post(url, {}, format="json").status_code == 403
     with django_capture_on_commit_callbacks(execute=True):
         done = api(case["traffic"]).post(url, {}, format="json")
     assert done.status_code == 200 and done.json()["status"] == "APPROVED"
@@ -569,7 +584,7 @@ def fees_on():
 def _fill(case, insp):
     measured = {"HORN": 38, "SPEED_CONTROLLER": 24}
     services.record_results(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         inspection=insp,
         results=[
             {"item": i.code, "passed": True, "measured_value": measured.get(i.code)}
@@ -580,14 +595,14 @@ def _fill(case, insp):
 
 def test_starting_an_inspection_raises_the_fitness_invoice_for_the_owner(case, fees_on):
     insp = services.start_inspection(
-        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+        actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
     )
     inv = insp.invoice
     assert (
         inv is not None and inv.kind == "FITNESS" and inv.total == 1150 and inv.status == "UNPAID"
     )
     assert inv.payer_person == case["app"].applicant_person
-    data = api(case["inspector"]).get(f"{URL}inspections/{insp.pk}/").json()
+    data = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/").json()
     assert data["fee"]["status"] == "UNPAID" and data["fee"]["blocks_completion"] is True
 
 
@@ -595,14 +610,14 @@ def test_the_inspection_cannot_be_completed_until_its_fee_is_paid(case, fees_on)
     from apps.finance import invoices
 
     insp = services.start_inspection(
-        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+        actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
     )
     _fill(case, insp)
     with pytest.raises(BusinessRuleError) as e:
-        services.complete_inspection(actor=case["inspector"], inspection=insp)
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
     assert e.value.code == "FITNESS_FEE_UNPAID"
-    invoices.mock_pay(actor=case["inspector"], invoice_id=insp.invoice_id)
-    done = services.complete_inspection(actor=case["inspector"], inspection=insp)
+    invoices.mock_pay(actor=case["police_inspector"], invoice_id=insp.invoice_id)
+    done = services.complete_inspection(actor=case["police_inspector"], inspection=insp)
     assert done.result == "PASS" and done.certificate.fee_status == "PAID"
 
 
@@ -615,10 +630,10 @@ def test_with_the_rule_off_the_invoice_exists_but_does_not_block(case, fees_on):
 
     rules.bump_version()
     insp = services.start_inspection(
-        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+        actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
     )
     _fill(case, insp)
-    done = services.complete_inspection(actor=case["inspector"], inspection=insp)
+    done = services.complete_inspection(actor=case["police_inspector"], inspection=insp)
     assert done.invoice is not None
     assert done.result == "PASS" and done.invoice.status == "UNPAID"
     assert done.certificate.fee_status == "PENDING"
@@ -626,32 +641,35 @@ def test_with_the_rule_off_the_invoice_exists_but_does_not_block(case, fees_on):
 
 def test_no_active_fee_means_no_invoice_and_no_block(case):
     insp = services.start_inspection(
-        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+        actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
     )
     assert insp.invoice is None
     _fill(case, insp)
-    assert services.complete_inspection(actor=case["inspector"], inspection=insp).result == "PASS"
+    assert (
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp).result
+        == "PASS"
+    )
 
 
 def test_a_reinspection_of_the_same_application_is_not_billed_again(case, fees_on):
     from apps.finance import invoices
 
     first = services.start_inspection(
-        actor=case["inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
+        actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
     )
-    invoices.mock_pay(actor=case["inspector"], invoice_id=first.invoice_id)
+    invoices.mock_pay(actor=case["police_inspector"], invoice_id=first.invoice_id)
     services.record_results(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         inspection=first,
         results=[
             {"item": i.code, "passed": True, "measured_value": 120 if i.code == "HORN" else 24}
             for i in first.checklist.items.all()
         ],
     )
-    failed = services.complete_inspection(actor=case["inspector"], inspection=first)
+    failed = services.complete_inspection(actor=case["police_inspector"], inspection=first)
     assert failed.result == "FAIL"
     again = services.start_inspection(
-        actor=case["inspector"],
+        actor=case["police_inspector"],
         vehicle=case["vehicle"],
         kind="REINSPECTION",
         application_id=case["app"].pk,

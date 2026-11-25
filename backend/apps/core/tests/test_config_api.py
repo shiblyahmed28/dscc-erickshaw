@@ -82,8 +82,11 @@ def test_every_write_needs_rules_manage(grant, django_user_model):
 
 def test_anonymous_and_citizens_are_refused(api_client, django_user_model, grant):
     assert api_client.get(R).status_code == 401
-    citizen = django_user_model.objects.create_user("c@example.com", user_type="CITIZEN")
+    citizen = django_user_model.objects.create_user("c@example.com")
     grant(citizen, "page.settings")
+    citizen.user_type = (
+        "CITIZEN"  # W1.1: citizens cannot hold roles: turn a staff user into one in memory
+    )
     assert api(citizen).get(R).status_code == 403
 
 

@@ -104,6 +104,15 @@ export async function submitCounterApplication(
   return { id, no: (done.data as { application_no: string }).application_no }
 }
 
+const POLICE_ROLES = new Set([
+  'police_inspector',
+  'police_countersigner',
+  'police_operator',
+  'police_viewer',
+  'police_admin',
+  'case_officer',
+])
+
 export async function grantRoles(
   page: Page,
   codes: string[],
@@ -114,6 +123,9 @@ export async function grantRoles(
   const roles = Array.isArray(rolesData) ? rolesData : rolesData.results
   const grants: string[] = []
   for (const code of codes) {
+    // W1.1: police roles cannot be given to a DSCC user (the database refuses them); the e2e
+    // officer is a DSCC administrator, who may act on every approval task anyway (ADR-R-022)
+    if (POLICE_ROLES.has(code)) continue
     const r = await apiJson(page, 'POST', `/iam/users/${me.id}/roles/`, {
       role_id: roles.find((x) => x.code === code)?.id,
       scope_type: 'ALL',
@@ -182,7 +194,7 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
     vehicle_id: string
     documents: Array<{ id: string; file: string | null }>
   }
-  const reviewer = await taskFor(page, app.no, 'reviewer')
+  const reviewer = await taskFor(page, app.no, 'verification_officer')
   for (const d of detail.documents.filter((x) => x.file)) {
     const r = await apiJson(
       page,
@@ -212,15 +224,15 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
   await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/results/`, { results })
   const done = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)
   expect((done.data as { result: string }).result).toBe('PASS')
-  const inspector = await taskFor(page, app.no, 'inspector')
+  const inspector = await taskFor(page, app.no, 'police_inspector')
   expect(
     (await apiJson(page, 'POST', `/workflow/approval-tasks/${inspector}/approve/`, {})).status,
   ).toBe(200)
-  const traffic = await taskFor(page, app.no, 'traffic_countersigner')
+  const traffic = await taskFor(page, app.no, 'police_countersigner')
   expect(
     (await apiJson(page, 'POST', `/workflow/approval-tasks/${traffic}/countersign/`, {})).status,
   ).toBe(200)
-  const approver = await taskFor(page, app.no, 'approver')
+  const approver = await taskFor(page, app.no, 'cro')
   const finalApproval = await apiJson(
     page,
     'POST',

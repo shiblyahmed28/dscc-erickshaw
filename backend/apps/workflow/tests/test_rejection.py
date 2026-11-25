@@ -36,12 +36,12 @@ def api(user) -> APIClient:
 def rejected(world, person, django_capture_on_commit_callbacks):
     owner = owner_of(world, "rej")
     app, _ = approved_up_to_final(world, person, django_capture_on_commit_callbacks, owner)
-    approver = person("approver")
+    approver = person("cro")
     approvals.reject(
-        actor=approver, task=open_task(app, "approver"), reason_bn=REASON_BN, reason_en=REASON_EN
+        actor=approver, task=open_task(app, "cro"), reason_bn=REASON_BN, reason_en=REASON_EN
     )
     app.refresh_from_db()
-    return {"app": app, "approver": approver, "owner": owner}
+    return {"app": app, "cro": approver, "owner": owner}
 
 
 def text_of(store, file) -> str:
@@ -85,14 +85,14 @@ def test_the_letter_names_the_application_both_reasons_and_the_appeal_deadline(
 
 def test_the_officer_gets_the_letter_link_and_can_regenerate(rejected, person, object_store):
     app = rejected["app"]
-    approver = api(rejected["approver"])
+    approver = api(rejected["cro"])
     url = f"/api/v1/workflow/applications/{app.pk}/rejection-letter/"
     assert approver.get(url).status_code == 404  # not made yet
     out = approver.post(f"/api/v1/workflow/applications/{app.pk}/regenerate-rejection-letter/")
     assert out.status_code == 200 and out.json()["rejection_letter_issued_at"]
     assert out.json()["appeal_deadline"] == letters.appeal_deadline(app).isoformat()
     assert approver.get(url).json()["url"].startswith("https://files.test/")
-    elsewhere = api(person("approver", zone=make_zone("Z1", "ক", "KA")))
+    elsewhere = api(person("cro", zone=make_zone("Z1", "ক", "KA")))
     assert elsewhere.get(url).status_code == 404
 
 
@@ -104,8 +104,8 @@ def test_the_rejected_event_makes_the_letter_through_the_subscriber(
     app, _ = approved_up_to_final(world, person, django_capture_on_commit_callbacks, owner)
     with django_capture_on_commit_callbacks(execute=True):
         approvals.reject(
-            actor=person("approver"),
-            task=open_task(app, "approver"),
+            actor=person("cro"),
+            task=open_task(app, "cro"),
             reason_bn=REASON_BN,
             reason_en=REASON_EN,
         )

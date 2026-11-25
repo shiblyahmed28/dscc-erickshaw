@@ -574,17 +574,20 @@ def test_default_roles_hold_the_chassis_permissions():
 
     holders = {r.code for r in DEFAULT_ROLES if "chassis.view" in r.permissions}
     assert {
-        "admin",
+        "dscc_admin",
         "super_admin",
-        "approver",
-        "reviewer",
+        "cro",
+        "verification_officer",
         "officer",
-        "police",
+        "police_viewer",
         "auditor",
     } <= holders
-    assert "chassis.manage" in next(r for r in DEFAULT_ROLES if r.code == "admin").permissions
+    assert "chassis.manage" in next(r for r in DEFAULT_ROLES if r.code == "dscc_admin").permissions
     for code in ("chassis.manage", "chassis.import"):
-        assert {r.code for r in DEFAULT_ROLES if code in r.permissions} == {"super_admin", "admin"}
+        assert {r.code for r in DEFAULT_ROLES if code in r.permissions} == {
+            "super_admin",
+            "dscc_admin",
+        }
 
 
 def test_the_sample_file_command_makes_a_file_the_import_accepts(actor, tmp_path):

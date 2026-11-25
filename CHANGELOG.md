@@ -13,6 +13,17 @@ Entry template:
 ### Known gaps
 ```
 
+## [W1.1] — 2026-11-25 — Organisations, organisation-scoped roles and admins
+**Added:** `iam_organisation` (DSCC, Bangladesh Police, Government treasury, citizens; one per manufacturer later); organisation, `rank_bn/en` on users; `organisation_kind` and `is_org_admin` on roles; scope types `POLICE_DIVISION` and `MANUFACTURER`; 18 default roles (collection_desk, report_viewer, police_admin, police_operator, manufacturer_admin, manufacturer_user are new); permissions `org.user_manage` and `org.manage`; `/iam/organisations/`; header data on `/iam/me/`; `seed_super_admin` (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, dev and prod compose); `scoping.own_organisation` and `scoping.organisation_queryset`; `apps.iam.testing` helpers; migrations `iam/0008-0010`, `notify/0002`; ADR-W-014; tests: grant matrix, delegation, scopes, audit walker, role-mapping migration, super-admin seeding, form tests.
+**Changed:** the Revision R role codes are now reviewer→verification_officer, approver→cro, operator→data_entry_operator, tax_officer→finance_officer, admin→dscc_admin, inspector→police_inspector, traffic_countersigner→police_countersigner, enforcement_officer→case_officer, police→police_viewer (data migration, seeds, policies, notification audiences, dashboard, tests, e2e); users and roles are listed and changed only inside the actor's organisation (super admin: all); staff profile, signature, photo, posting and login-event routes follow; seeded DSCC administrators no longer hold the police chain roles (administrator override); users page and form show organisation and rank.
+**Removed:** old role codes everywhere; the dev user `approver.senior` is not recreated.
+**Fixed:** none beyond the review findings (profile routes across organisations).
+**Review (phase-reviewer ★):** FAIL then fixed (see TODO.md W1.1).
+**Verification:** `make ci` green (backend 1482 passed, 4 skipped, coverage 94.90 %; frontend 528 passed; lint, mypy, migrations check, build); e2e after the change: 33 passed, 2 flaky, 1 failed on the first run, the three failing specs (rbac, fleet, payments) pass after `seed_all`; the full e2e suite was not re-run (still intermittent, W0.1).
+**Gaps:** `POLICE_DIVISION` scope unusable until W6.1; `dscc_admin` still has every permission until W1.2; migration 0009 ends police-role assignments of mixed DSCC accounts; offices are not organisation-scoped (reference data); e2e still intermittent; existing environments must re-run `seed_all` and restart `worker` and `beat`.
+**Bugs:** none open.
+**Manual tests (human):** police admin creates an inspector and is refused a DSCC user; super admin from `.env` signs in. Result: pending.
+
 ## [W0.2] — 2026-11-25 — Re-baseline the docs to Revision W
 **Added:** ADR-W-001…013; `DATABASE.md` §3 (as built, real table names) and §4 (W design tables marked `[W<id>]`); Revision W sections in BUSINESS_RULES §11, RBAC §9, API §14, SECURITY §11, WORKPLAN, GLOSSARY, ABOUT; the W sub-phase list in TODO.md; migrations `core/0010_w02_retire_rules` and `fleet/0012_w02_drop_qrtoken_signature` (both reversible).
 **Changed:** superseded markers on R6.1, R7.1, P4.3, P5.4, P5.5, P6.x, P8.x, P9.x; AGENTS.md gets the Revision W line; chassis records now require a seat count (2–… as before, 1–12 check; manufacturers' 2/4 in W4.1); the application invoice is form + registration fee only (11,615 with VAT for 4 passengers) and a yearly renewal is the renewal fee only (5,750); e2e specs follow.

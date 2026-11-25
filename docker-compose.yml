@@ -316,13 +316,16 @@ services:
     command:
       - sh
       - -c
-      - python manage.py migrate --noinput && python manage.py seed_all && python manage.py seed_admins
+      - python manage.py migrate --noinput && python manage.py seed_all && python manage.py seed_admins && python manage.py seed_super_admin
     depends_on:
       db: {condition: service_healthy}
       keycloak-config: {condition: service_completed_successfully}
     environment:
       <<: *backend-env
       SEED_ADMIN_EMAILS: ${SEED_ADMIN_EMAILS-shiblyahmed28@gmail.com,sis.sumon@gmail.com}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD-}
+      SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME-}
     volumes:
       - ./backend:/app
     networks: [dscc_net]

@@ -30,7 +30,7 @@ def test_admins_get_a_valid_sample_signature_and_become_the_signatory(
     person, object_store, monkeypatch, settings
 ):
     settings.DEBUG = True
-    admin = person("admin")
+    admin = person("dscc_admin")
     run(monkeypatch, admin.email)
     profile = StaffProfile.objects.get(user=admin)
     assert profile.signature_file_id
@@ -49,7 +49,7 @@ def test_admins_get_a_valid_sample_signature_and_become_the_signatory(
 
 def test_it_is_refused_outside_development(person, monkeypatch, settings):
     settings.DEBUG = False
-    admin = person("admin")
+    admin = person("dscc_admin")
     monkeypatch.setenv("SEED_ADMIN_EMAILS", admin.email)
     with pytest.raises(CommandError):
         call_command("seed_sample_signatures", verbosity=0)

@@ -42,7 +42,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
   const rolesData = (await apiJson(page, 'GET', '/iam/roles/')).data as
     Array<{ id: string; code: string }> | { results: Array<{ id: string; code: string }> }
   const roles = Array.isArray(rolesData) ? rolesData : rolesData.results
-  const operator = roles.find((r) => r.code === 'operator')
+  const operator = roles.find((r) => r.code === 'data_entry_operator')
   const grant = await apiJson(page, 'POST', `/iam/users/${me.id}/roles/`, {
     role_id: operator?.id,
     scope_type: 'ALL',
@@ -238,7 +238,7 @@ test('R1.3: the owner area is the registration area; a changed ward shows a noti
   await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toBeVisible()
 
   // an officer with approval rights corrects the area (audited, with a reason)
-  const grant = await grantRoles(page, ['approver'])
+  const grant = await grantRoles(page, ['cro'])
   try {
     await page.reload()
     await page.getByRole('button', { name: 'এলাকা সংশোধন' }).click()

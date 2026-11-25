@@ -27,7 +27,11 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-  const { me, grants } = await grantRoles(page, ['operator', 'reviewer', 'inspector'])
+  const { me, grants } = await grantRoles(page, [
+    'data_entry_operator',
+    'verification_officer',
+    'police_inspector',
+  ])
   try {
     const app = await submitCounterApplication(page, tag)
     const list = (await apiJson(page, 'GET', `/finance/invoices/?search=INV`)).data as {
@@ -52,7 +56,7 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
       await apiJson(page, 'POST', `/workflow/applications/${app.id}/documents/${d.id}/verify/`, {
         status: 'VERIFIED',
       })
-    const reviewer = await taskFor(page, app.no, 'reviewer')
+    const reviewer = await taskFor(page, app.no, 'verification_officer')
     expect(
       (await apiJson(page, 'POST', `/workflow/approval-tasks/${reviewer}/approve/`, {})).status,
     ).toBe(200)

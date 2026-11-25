@@ -9,11 +9,22 @@ export interface Paginated<T> {
   results: T[]
 }
 
-export type ScopeType = 'ALL' | 'OP_ZONE' | 'WARD' | 'OFFICE'
+export type ScopeType = 'ALL' | 'OP_ZONE' | 'WARD' | 'OFFICE' | 'POLICE_DIVISION' | 'MANUFACTURER'
+export type OrganisationKind = 'DSCC' | 'POLICE' | 'TREASURY' | 'MANUFACTURER' | 'CITIZEN'
+export type RoleKind = 'DSCC' | 'POLICE' | 'MANUFACTURER' | 'SYSTEM'
 export type PermissionKind = 'PAGE' | 'ACTION' | 'FIELD' | 'REPORT'
 export const PERMISSION_KINDS: PermissionKind[] = ['PAGE', 'ACTION', 'FIELD', 'REPORT']
 
 export type OfficeBrief = S['OfficeBrief']
+export type Organisation = Omit<S['Organisation'], 'kind'> & { readonly kind: OrganisationKind }
+export type OrganisationBrief = Omit<S['OrganisationBrief'], 'kind'> & {
+  readonly kind: OrganisationKind
+}
+
+/** Mirror of the database rule: may a role of this kind be held by this organisation kind? */
+export function roleFits(role: RoleKind, org: OrganisationKind): boolean {
+  return role === org || (role === 'SYSTEM' && org === 'DSCC')
+}
 export type Office = S['Office']
 export type RoleBrief = S['RoleBrief']
 export type Role = S['Role']
@@ -21,7 +32,8 @@ export type Permission = Omit<S['Permission'], 'kind'> & { readonly kind: Permis
 export type Assignment = Omit<S['Assignment'], 'status'> & {
   readonly status: 'ACTIVE' | 'ENDED' | 'FUTURE'
 }
-export type UserRow = Omit<S['UserAdmin'], 'posting_office' | 'roles'> & {
+export type UserRow = Omit<S['UserAdmin'], 'posting_office' | 'roles' | 'organisation'> & {
+  readonly organisation: OrganisationBrief
   readonly posting_office: OfficeBrief | null
   readonly roles: Assignment[]
 }

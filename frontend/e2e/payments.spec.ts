@@ -24,7 +24,7 @@ test('pay an invoice through the mock bKash checkout, receipt and idempotent cal
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-  const { me, grants } = await grantRoles(page, ['operator', 'tax_officer'])
+  const { me, grants } = await grantRoles(page, ['data_entry_operator', 'finance_officer'])
   try {
     const app = await submitCounterApplication(page, tag)
     const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {

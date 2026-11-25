@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
-import { useCreateUser, useOffices, useRoles } from '@/features/iam/api/iamApi'
+import { useCreateUser, useOffices, useOrganisations, useRoles } from '@/features/iam/api/iamApi'
 import { TemporaryPasswordDialog } from '@/features/iam/components/TemporaryPasswordDialog'
 import { UserForm } from '@/features/iam/components/UserForm'
 
@@ -14,10 +14,11 @@ export default function UserCreatePage() {
   const apiError = useApiError()
   const roles = useRoles()
   const offices = useOffices()
+  const organisations = useOrganisations()
   const create = useCreateUser()
   const [created, setCreated] = useState<{ id: string; password: string | null } | null>(null)
 
-  if (roles.isLoading || offices.isLoading) return <LoadingState />
+  if (roles.isLoading || offices.isLoading || organisations.isLoading) return <LoadingState />
 
   return (
     <div className="grid max-w-3xl gap-4">
@@ -31,6 +32,7 @@ export default function UserCreatePage() {
         mode="create"
         roles={roles.data ?? []}
         offices={offices.data ?? []}
+        organisations={organisations.data ?? []}
         busy={create.isPending}
         onCancel={() => void navigate('/users')}
         onSubmitCreate={(body) =>

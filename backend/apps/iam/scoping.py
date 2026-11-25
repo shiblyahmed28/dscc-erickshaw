@@ -15,6 +15,7 @@ from apps.core.permissions import permission_codes_for
 
 from .enums import ScopeType
 from .selectors import effective_access
+from .selectors import is_super_admin as selectors_is_super_admin
 
 _validators: dict[str, Callable[[list[Any]], bool]] = {}
 
@@ -86,3 +87,30 @@ class ScopedQuerySetMixin:
             )
             result = result | part
         return result
+
+
+def own_organisation(qs: QuerySet[Any], user: Any, field: str = "organisation_id") -> QuerySet[Any]:
+    """Administration views (W1.1): the super admin sees every organisation, any other
+    administrator only their own. What is filtered out is a 404, never a 403."""
+    if selectors_is_super_admin(user):
+        return qs
+    if getattr(user, "organisation_id", None) is None:
+        return qs.none()
+    return qs.filter(**{field: user.organisation_id})
+
+
+def organisation_queryset(
+    qs: QuerySet[Any],
+    user: Any,
+    organisation_field: str,
+    *,
+    see_all_kinds: Iterable[str] = ("DSCC",),
+) -> QuerySet[Any]:
+    """Data owned by an organisation (a manufacturer's chassis lists, police tasks): the super
+    admin and the organisations in ``see_all_kinds`` (DSCC oversees every organisation's data)
+    see all of it, any other user only their own organisation's rows (W1.1)."""
+    if getattr(user, "organisation_id", None) is None:
+        return qs.none()
+    if selectors_is_super_admin(user) or user.organisation.kind in set(see_all_kinds):
+        return qs
+    return qs.filter(**{organisation_field: user.organisation_id})

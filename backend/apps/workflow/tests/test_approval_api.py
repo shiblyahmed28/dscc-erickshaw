@@ -29,29 +29,34 @@ def api(user) -> APIClient:
 @pytest.fixture
 def case(world, person):
     """A submitted NEW application with a reviewer, inspector, traffic officer and approver."""
-    users = {r: person(r) for r in ("reviewer", "inspector", "traffic_countersigner", "approver")}
+    users = {
+        r: person(r)
+        for r in ("verification_officer", "police_inspector", "police_countersigner", "cro")
+    }
     app = submitted(world)
     return {"app": app, "users": users, "world": world}
 
 
 def test_the_inbox_shows_unclaimed_tasks_to_role_holders_in_the_zone_only(case, person):
-    r = case["users"]["reviewer"]
-    elsewhere = person("reviewer", zone=make_zone("Z1", "ক", "KA"))
+    r = case["users"]["verification_officer"]
+    elsewhere = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
     rows = api(r).get(T, {"view": "unclaimed"}).json()["results"]
     assert [x["application"]["application_no"] for x in rows] == [case["app"].application_no]
-    assert rows[0]["step"]["role_code"] == "reviewer" and rows[0]["sla_state"] == "GREEN"
+    assert (
+        rows[0]["step"]["role_code"] == "verification_officer" and rows[0]["sla_state"] == "GREEN"
+    )
     assert rows[0]["can_act"] is True and rows[0]["claimed_by_me"] is False
     assert api(r).get(T, {"view": "mine"}).json()["results"] == []
     assert api(elsewhere).get(T, {"view": "unclaimed"}).json()["results"] == []
     task = open_task(case["app"])
     assert api(elsewhere).get(f"{T}{task.pk}/").status_code == 404  # outside the zone: not found
     assert (
-        api(case["users"]["inspector"]).get(f"{T}{task.pk}/").status_code == 404
+        api(case["users"]["police_inspector"]).get(f"{T}{task.pk}/").status_code == 404
     )  # not their step yet
 
 
 def test_claim_then_the_task_moves_to_mine_and_the_counts_follow(case):
-    r = case["users"]["reviewer"]
+    r = case["users"]["verification_officer"]
     task = open_task(case["app"])
     assert api(r).get(T + "counts/").json() == {"mine": 0, "unclaimed": 1, "overdue": 0}
     out = api(r).post(f"{T}{task.pk}/claim/")
@@ -63,7 +68,7 @@ def test_claim_then_the_task_moves_to_mine_and_the_counts_follow(case):
 
 
 def test_approving_refuses_with_a_gate_message_in_both_languages_until_documents_are_verified(case):
-    r = case["users"]["reviewer"]
+    r = case["users"]["verification_officer"]
     task = open_task(case["app"])
     detail = api(r).get(f"{T}{task.pk}/").json()
     assert [g["gate"] for g in detail["gate_failures"]] == [
@@ -93,12 +98,12 @@ def test_verifying_documents_nid_and_link_needs_an_open_task_on_the_application(
     app = case["app"]
     doc = ApplicationDocument.objects.filter(application=app, file__isnull=False).first()
     base = f"/api/v1/workflow/applications/{app.pk}/"
-    inspector = case["users"]["inspector"]  # the inspector's step is not open yet
+    inspector = case["users"]["police_inspector"]  # the inspector's step is not open yet
     for url in (f"documents/{doc.pk}/verify/", "verify-link/"):
         # not allowed (403) or not even visible (404): never a success
         status = api(inspector).post(base + url, {"status": "VERIFIED"}, format="json").status_code
         assert status in (403, 404)
-    r = case["users"]["reviewer"]
+    r = case["users"]["verification_officer"]
     # the reviewer holds person.verify_nid and has the open task: the call reaches the NID rules
     # (422 NID_VERIFY_DISABLED while the NID check mode is "off", 200 otherwise)
     assert api(r).post(base + "verify-nid/").status_code in (200, 422)
@@ -113,7 +118,7 @@ def test_verifying_documents_nid_and_link_needs_an_open_task_on_the_application(
 
 def test_reject_needs_both_reasons_and_the_final_step(case):
     task = open_task(case["app"])
-    r = case["users"]["reviewer"]
+    r = case["users"]["verification_officer"]
     short = api(r).post(
         f"{T}{task.pk}/reject/", {"reason_bn": "ছোট", "reason_en": "short"}, format="json"
     )
@@ -129,7 +134,7 @@ def test_reject_needs_both_reasons_and_the_final_step(case):
 
 
 def test_return_and_clarify_through_the_api(case):
-    r = case["users"]["reviewer"]
+    r = case["users"]["verification_officer"]
     task = open_task(case["app"])
     assert api(r).post(f"{T}{task.pk}/clarify/", {"question": ""}, format="json").status_code == 422
     asked = api(r).post(f"{T}{task.pk}/clarify/", {"question": "Which garage?"}, format="json")
@@ -142,25 +147,30 @@ def test_return_and_clarify_through_the_api(case):
 
 
 def test_escalation_targets_and_the_move(case, person, senior_role):
-    approver = case["users"]["approver"]
+    approver = case["users"]["cro"]
     senior = person("approver_higher_rank")
     # run the chain to the approver's step
-    for role in ("reviewer", "inspector", "traffic_countersigner"):
-        if role == "reviewer":
+    for role in ("verification_officer", "police_inspector", "police_countersigner"):
+        if role == "verification_officer":
             verify_docs(case["app"])
-        if role == "inspector":
+        if role == "police_inspector":
             pass_fitness(
-                case["app"], case["users"]["inspector"], case["users"]["traffic_countersigner"]
+                case["app"],
+                case["users"]["police_inspector"],
+                case["users"]["police_countersigner"],
             )
         api(case["users"][role]).post(
             f"{T}{open_task(case['app'], role).pk}/approve/", {}, format="json"
         )
-    task = open_task(case["app"], "approver")
+    task = open_task(case["app"], "cro")
     targets = api(approver).get(f"{T}{task.pk}/escalation-targets/").json()
     assert [t["user_id"] for t in targets] == [str(senior.pk)] and targets[0]["rank"] == 60
     assert targets[0]["role_code"] == "approver_higher_rank" and targets[0]["name_en"]
     assert (
-        api(case["users"]["reviewer"]).get(f"{T}{task.pk}/escalation-targets/").status_code == 403
+        api(case["users"]["verification_officer"])
+        .get(f"{T}{task.pk}/escalation-targets/")
+        .status_code
+        == 403
     )
     moved = api(approver).post(
         f"{T}{task.pk}/escalate/",
@@ -188,7 +198,7 @@ def test_the_permission_matrix_for_every_action(case, person, django_user_model)
     nobody = django_user_model.objects.create_user(
         "nobody@dscc.local", "pw-12345-test", user_type="STAFF"
     )
-    outsider = person("reviewer", zone=make_zone("Z1", "ক", "KA"))
+    outsider = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
     actions = [
         "claim",
         "release",
@@ -216,7 +226,7 @@ def test_the_permission_matrix_for_every_action(case, person, django_user_model)
 
 
 def test_all_tab_needs_view_all(case, person):
-    r, a = case["users"]["reviewer"], case["users"]["approver"]
+    r, a = case["users"]["verification_officer"], case["users"]["cro"]
     assert (
         api(r).get(T, {"view": "all"}).json()["results"] == []
     )  # a reviewer has no approval.view_all
@@ -232,8 +242,8 @@ def test_all_tab_shows_every_zone_to_an_all_scope_holder(case, person):
 
 
 def test_reassign_through_the_api_needs_the_permission(case, person):
-    r1 = case["users"]["reviewer"]
-    r2 = person("reviewer")
+    r1 = case["users"]["verification_officer"]
+    r2 = person("verification_officer")
     boss = person("super_admin", scope=ScopeType.ALL)
     task = open_task(case["app"])
     assert (
@@ -249,7 +259,7 @@ def test_reassign_through_the_api_needs_the_permission(case, person):
     ok = api(boss).post(f"{T}{task.pk}/reassign/", {"to_user_id": str(r2.pk)}, format="json")
     assert ok.status_code in (200, 404)  # the boss may not see the task in every scope setup
     # a target that is not a holder of the role is refused
-    other = case["users"]["inspector"]
+    other = case["users"]["police_inspector"]
     bad = api(boss).post(f"{T}{task.pk}/reassign/", {"to_user_id": str(other.pk)}, format="json")
     assert bad.status_code in (404, 422)
 
@@ -269,7 +279,7 @@ def policy_body(**over):
                 "step_no": 1,
                 "name_bn": "যাচাই",
                 "name_en": "Review",
-                "role": "reviewer",
+                "role": "verification_officer",
                 "mode": "ANY_ONE",
                 "sla_working_days": 3,
                 "gates": ["DOCS_VERIFIED"],
@@ -279,7 +289,7 @@ def policy_body(**over):
                 "step_no": 2,
                 "name_bn": "অনুমোদন",
                 "name_en": "Approve",
-                "role": "approver",
+                "role": "cro",
                 "mode": "ANY_ONE",
                 "sla_working_days": 2,
                 "gates": [],
@@ -303,15 +313,13 @@ def test_policies_list_create_validate_edit_and_activate(admin, person):
     assert {p["application_type"] for p in listed} >= {"NEW", "TRANSFER"}
     new = next(p for p in listed if p["application_type"] == "NEW")
     assert [s["role_code"] for s in new["steps"]] == [
-        "reviewer",
-        "inspector",
-        "traffic_countersigner",
-        "approver",
+        "verification_officer",
+        "police_inspector",
+        "police_countersigner",
+        "cro",
     ]
     options = c.get(P + "roles/").json()
-    assert "DOCS_VERIFIED" in options["gates"] and any(
-        r["code"] == "approver" for r in options["roles"]
-    )
+    assert "DOCS_VERIFIED" in options["gates"] and any(r["code"] == "cro" for r in options["roles"])
 
     probe = c.post(
         P + "validate/",
@@ -359,7 +367,7 @@ def test_policies_list_create_validate_edit_and_activate(admin, person):
 
 def test_policy_writes_need_the_manage_permission(person, case):
     P = "/api/v1/workflow/policies/"
-    r = case["users"]["reviewer"]
+    r = case["users"]["verification_officer"]
     assert api(r).get(P).status_code == 403  # a reviewer cannot open Settings either
     assert api(r).post(P, policy_body(), format="json").status_code == 403
 
@@ -382,11 +390,11 @@ def test_reviewers_without_the_applications_page_can_still_open_the_application_
 ):
     """The inspector and the traffic officer hold page.approvals but not page.applications."""
     app = case["app"]
-    i = case["users"]["inspector"]
+    i = case["users"]["police_inspector"]
     base = f"/api/v1/workflow/applications/{app.pk}/"
     assert api(i).get(base).status_code == 200
     assert api(i).get(base + "workflow/").status_code == 200
     assert api(i).get(base + "timeline/").status_code == 200
     assert api(i).get("/api/v1/workflow/applications/").status_code == 403  # the list stays closed
-    elsewhere = person("inspector", zone=make_zone("Z1", "ক", "KA"))
+    elsewhere = person("police_inspector", zone=make_zone("Z1", "ক", "KA"))
     assert api(elsewhere).get(base).status_code == 404  # outside the zone

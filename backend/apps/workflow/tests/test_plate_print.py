@@ -61,7 +61,7 @@ def signatory_set(person, object_store):
     """A plate signatory with a signature image."""
     from apps.iam import signatory
 
-    user = person("approver")
+    user = person("cro")
     object_store["sig/1.png"] = PNG
     file = File.objects.create(
         bucket="b",
@@ -262,7 +262,7 @@ def test_the_print_endpoints_need_the_permission_and_never_serve_an_unprinted_pl
     issued, world, person, signatory_set, object_store
 ):
     reg = issued
-    reader = api(person("reviewer"))
+    reader = api(person("verification_officer"))
     assert reader.get(f"{R}{reg.pk}/print-status/").status_code == 403
     assert reader.post(f"{R}{reg.pk}/print-plate/").status_code == 403
     officer = api(person("officer"))
@@ -280,7 +280,7 @@ def test_the_print_endpoints_need_the_permission_and_never_serve_an_unprinted_pl
 
 
 def test_settings_api_preview_and_permissions(person, object_store):
-    admin, officer = person("admin"), person("officer")
+    admin, officer = person("dscc_admin"), person("officer")
     url = "/api/v1/fleet/plate-settings/"
     assert api(officer).put(url, {"background": "#112233"}, format="json").status_code == 403
     got = api(admin).get(url).json()

@@ -15,7 +15,9 @@ from .enums import (
     LoginResult,
     LoginSource,
     OfficeType,
+    OrganisationKind,
     PermissionKind,
+    RoleKind,
     ScopeType,
     Theme,
     UserType,
@@ -45,6 +47,32 @@ class UserManager(BaseUserManager["User"]):
         if not extra["is_staff"] or not extra["is_superuser"]:
             raise ValueError("Superuser must have is_staff=True and is_superuser=True")
         return self._create(email, password, **extra)
+
+
+class Organisation(MasterModel):
+    """An organisation users belong to (REVISION_W §1, ADR-W-001): DSCC, Bangladesh Police,
+    the Government treasury (payee only), one per manufacturer, and the citizens. Branding and
+    the header text come from here."""
+
+    code = models.CharField(max_length=40, unique=True)
+    kind = models.CharField(max_length=14, choices=OrganisationKind.choices)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    logo_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    header_text_bn = models.CharField(max_length=200, blank=True)
+    header_text_en = models.CharField(max_length=200, blank=True)
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="children"
+    )
+
+    class Meta:
+        ordering = ["kind", "code"]
+        indexes = [models.Index(fields=["kind"], name="iam_org_kind_idx")]
+
+    def __str__(self) -> str:
+        return self.code
 
 
 class Office(MasterModel):
@@ -98,6 +126,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     posting_office = models.ForeignKey(
         Office, null=True, blank=True, on_delete=models.PROTECT, related_name="staff"
     )
+    # W1.1: every user belongs to one organisation (citizens to CITIZEN). ``save`` fills in the
+    # default of the user type (DSCC for staff) when none is given.
+    organisation = models.ForeignKey(
+        "Organisation", on_delete=models.PROTECT, related_name="users", null=True, blank=True
+    )
+    rank_bn = models.CharField(max_length=100, blank=True)  # the real rank, e.g. "ইন্সপেক্টর"
+    rank_en = models.CharField(max_length=100, blank=True)
     # string reference: iam never imports person (layering). Set for citizen accounts (P3.1) and
     # staff who are also owners/drivers; verified by NID match, never trusted from the client.
     person = models.OneToOneField(
@@ -116,9 +151,60 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         ordering = ["email"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(organisation__isnull=False), name="iam_user_has_organisation"
+            )
+        ]
 
     def __str__(self) -> str:
         return self.email
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if self.organisation_id is None:
+            self.organisation = default_organisation(self.user_type)
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None and "organisation" not in update_fields:
+                kwargs["update_fields"] = [*update_fields, "organisation"]
+        super().save(*args, **kwargs)
+
+
+def role_fits(role_kind: str, org_kind: str) -> bool:
+    """May a role of ``role_kind`` be held by a user of an organisation of ``org_kind``? SYSTEM
+    roles (super admin) belong to the system owner, DSCC. Mirrors the database trigger."""
+    return role_kind == org_kind or (
+        role_kind == RoleKind.SYSTEM and org_kind == OrganisationKind.DSCC
+    )
+
+
+def organisation_kind_of(user: Any) -> str | None:
+    """The kind of the user's organisation, or None for a user without one."""
+    org = getattr(user, "organisation", None)
+    return org.kind if org is not None else None
+
+
+def organisation_of_kind(kind: str) -> Organisation:
+    """The single organisation of a kind that has exactly one (DSCC, POLICE, TREASURY, CITIZEN);
+    created if missing. Manufacturers have one organisation each: pass it explicitly."""
+    names = {
+        "DSCC": ("ঢাকা দক্ষিণ সিটি কর্পোরেশন", "Dhaka South City Corporation"),
+        "POLICE": ("বাংলাদেশ পুলিশ (ট্রাফিক)", "Bangladesh Police (Traffic)"),
+        "TREASURY": ("সরকারি কোষাগার", "Government treasury"),
+        "CITIZEN": ("নাগরিক", "Citizens"),
+    }
+    bn, en = names[kind]
+    org, _ = Organisation.objects.get_or_create(
+        code=kind, defaults={"kind": kind, "name_bn": bn, "name_en": en}
+    )
+    return org
+
+
+def default_organisation(user_type: str) -> Organisation:
+    """The organisation a user gets when none is given: DSCC for staff, CITIZEN for citizens.
+    Created on first use so a fresh database and the tests never lack it."""
+    return organisation_of_kind(
+        OrganisationKind.CITIZEN if user_type == UserType.CITIZEN else OrganisationKind.DSCC
+    )
 
 
 class LoginEvent(models.Model):
@@ -158,6 +244,11 @@ class Role(MasterModel):
     description_en = models.TextField(blank=True)
     rank = models.SmallIntegerField(default=0)
     is_system = models.BooleanField(default=False)
+    # W1.1: a role can only be granted to users of its kind (service check + database trigger)
+    organisation_kind = models.CharField(
+        max_length=14, choices=RoleKind.choices, default=RoleKind.DSCC
+    )
+    is_org_admin = models.BooleanField(default=False)  # may manage the users of its organisation
     permissions: models.ManyToManyField[Permission, RolePermission] = models.ManyToManyField(
         "Permission", through="RolePermission", related_name="roles"
     )
@@ -205,7 +296,7 @@ class UserRole(BaseModel):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="role_assignments")
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="assignments")
-    scope_type = models.CharField(max_length=8, choices=ScopeType.choices, default=ScopeType.ALL)
+    scope_type = models.CharField(max_length=16, choices=ScopeType.choices, default=ScopeType.ALL)
     scope_ids = ArrayField(models.UUIDField(), default=list, blank=True)
     valid_from = models.DateField(null=True, blank=True)
     valid_to = models.DateField(null=True, blank=True)

@@ -24,7 +24,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
   await page.getByLabel(/^কোড/).fill(roleCode)
   await page.getByLabel('নাম (বাংলা)').fill(roleName)
   await page.getByLabel('নাম (ইংরেজি)').fill(`Zone clerk ${tag}`)
-  await page.getByLabel('বিদ্যমান রোল থেকে শুরু করুন').selectOption({ label: 'অপারেটর' })
+  await page.getByLabel('বিদ্যমান রোল থেকে শুরু করুন').selectOption({ label: 'ডেটা এন্ট্রি অপারেটর' })
   const payment = page.getByRole('checkbox', { name: 'কাউন্টারে পরিশোধ গ্রহণ' })
   await expect(payment).toBeChecked() // copied from operator
   await payment.uncheck()

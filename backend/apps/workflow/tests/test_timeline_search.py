@@ -57,7 +57,7 @@ def setup(staff):
         actor=admin, vehicle=vehicle, driver_person_id=driver.pk, shift="DAY"
     )
     return {
-        "admin": admin,
+        "dscc_admin": admin,
         "world": world,
         "owner": owner,
         "vehicle": vehicle,
@@ -158,7 +158,7 @@ def test_search_needs_three_characters_and_limits_each_group_to_five(staff, setu
     short = c.get(SEARCH, {"q": "ab"})
     assert short.status_code == 422 and short.json()["code"] == "SEARCH_TOO_SHORT"
     for i in range(7):
-        make_person(setup["admin"], name_bn=f"বহুনাম{i}", name_en=f"MANYNAME {i}")
+        make_person(setup["dscc_admin"], name_bn=f"বহুনাম{i}", name_en=f"MANYNAME {i}")
     assert len(c.get(SEARCH, {"q": "MANYNAME"}).json()["persons"]) == 5
 
 

@@ -146,7 +146,7 @@ Staff profile rule (R-D29): staff edit only basic changeable fields of their own
 
 **Administrators act on every approval task (2026-11-24, ADR-R-022).** `admin` and `super_admin` can decide any open approval task of any step, zone and named assignee (`engine.can_act`, `approval_selectors._role_q`); only the task's `excluded_user` rule still applies. Audit rows record who acted.
 
-## 9. Revision W: organisations and roles (design; built in W1.1 unless stated)
+## 9. Revision W: organisations and roles (built in W1.1 unless stated)
 
 Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 
@@ -167,3 +167,14 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 - **Header box:** name, role(s), designation/rank (`rank_bn/en`), zone or division, organisation (`/api/v1/iam/me/`).
 - **Audit:** every create/update/delete in the admin services writes `core_audit_log`; a test walks all admin services (W1.1).
 - **`admin` today** holds every permission (ADR-R-020); W1.1 replaces it with `dscc_admin` (DSCC groups only) and `police_admin` (Police groups only); `super_admin` keeps everything.
+
+### 9.1 As built in W1.1
+
+- **Roles (18 seeded):** DSCC `dscc_admin` (80), `cro` (50), `verification_officer` (30), `finance_officer` (30), `officer` (20, kept from Revision R), `collection_desk` (15), `data_entry_operator` (10), `report_viewer` (5), `auditor` (0); Police `police_admin` (70), `police_countersigner` (40), `police_inspector` (30), `case_officer` (30), `police_operator` (10), `police_viewer` (5); Manufacturer `manufacturer_admin` (60), `manufacturer_user` (10); System `super_admin` (90). `dscc_admin` still holds every permission (the DSCC settings groups arrive in W1.2); `police_admin` holds the union of the police roles plus user and role management; `manufacturer_admin` holds user and role management plus `chassis.view`.
+- **Where kinds are enforced:** the service layer (`check_can_grant`: the role's kind must fit the target user's organisation, and an organisation admin may only grant roles of their own kind) **and** the database (trigger on `iam_userrole`, `iam_user.organisation_id` and `iam_role.organisation_kind`). A citizen can hold no role at all.
+- **Delegation:** the super admin manages every organisation; any other administrator only the users and roles of their own organisation. Lists are filtered (a user or role of another organisation is a **404**, never a 403); direct service calls across organisations raise `ORG_FORBIDDEN` (403). An organisation admin creates roles only of their own kind and cannot give a role permissions they do not hold themselves (`PERMISSION_CEILING`). Only the super admin creates or edits organisations (`org.manage`) and edits roles of another kind; one organisation exists per kind except manufacturers (one each, created with the manufacturer from W4.1).
+- **DSCC oversight of organisation-owned data:** `scoping.organisation_queryset(qs, user, field)` gives the super admin and DSCC users all rows and everyone else only their own organisation's rows (manufacturer chassis lists, police tasks); used by the sub-phases that add such data.
+- **Scopes:** `MANUFACTURER` ids are validated against manufacturer organisations; `POLICE_DIVISION` has no valid ids until W6.1 installs its validator (fail closed).
+- **Administrator override:** the approval engine lets `dscc_admin` and `super_admin` act on every task (ADR-R-022). Police roles cannot be held by DSCC users, so the seeded DSCC administrators reach police steps through this override.
+- **Super admin:** `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` in `.env`; the one-shot `seed-admins` service runs `seed_super_admin`, which creates or updates the Keycloak user (permanent password, TOTP at first sign-in) and the Django user (role `super_admin`, DSCC organisation). Nothing is printed, logged or audited about the password. Production keeps `bootstrap_admin` (`BOOTSTRAP_ADMIN_*`).
+- **New permissions:** `org.user_manage` (organisation admins; the existing user and role endpoints also need `user.manage` / `role.manage`) and `org.manage` (organisations; super admin only in practice).

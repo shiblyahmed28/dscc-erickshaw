@@ -226,8 +226,8 @@ def test_final_approval_needs_the_acknowledgement_under_warn_and_refuses_under_b
         register(owner, world.zone)
     app, _ = approved_up_to_final(world, person, django_capture_on_commit_callbacks, owner)
     register(owner, world.zone)  # a fifth registration appears meanwhile: the sixth now exceeds
-    approver = person("approver")
-    task = open_task(app, "approver")
+    approver = person("cro")
+    task = open_task(app, "cro")
     with pytest.raises(BusinessRuleError) as e:  # WARN: no acknowledgement
         approvals.approve(actor=approver, task=task)
     assert e.value.code == "NID_LIMIT_ACK_REQUIRED"
@@ -247,16 +247,20 @@ def approved_up_to_final(world, person, callbacks, owner):
     from apps.workflow import fitness
     from apps.workflow.tests.test_engine import pass_fitness
 
-    r, i, t = person("reviewer"), person("inspector"), person("traffic_countersigner")
+    r, i, t = (
+        person("verification_officer"),
+        person("police_inspector"),
+        person("police_countersigner"),
+    )
     with callbacks(execute=True):
         filled = world.fill(world.draft(), owner={"mode": "existing", "person_id": str(owner.pk)})
         app = services.submit_application(actor=world.actor, application=filled)
     verify_docs(app)
     with callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "reviewer"))
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         pass_fitness(app, i)
-        approvals.approve(actor=i, task=open_task(app, "inspector"))
-        fitness.countersign_and_approve(actor=t, task=open_task(app, "traffic_countersigner"))
+        approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+        fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
     return app, owner
 
 
@@ -268,14 +272,11 @@ def test_a_full_zone_refuses_the_final_approval(world, person, django_capture_on
     world.zone.save()
     assert gates.quota_available(Application.objects.get(pk=app.pk)) is False
     with pytest.raises(BusinessRuleError) as e:
-        approvals.approve(actor=person("approver"), task=open_task(app, "approver"))
+        approvals.approve(actor=person("cro"), task=open_task(app, "cro"))
     assert e.value.code == "GATE_FAILED" and "QUOTA_AVAILABLE" in e.value.data["gates"]
     world.zone.quota = 5
     world.zone.save()
-    assert (
-        approvals.approve(actor=person("approver"), task=open_task(app, "approver")).status
-        == "APPROVED"
-    )
+    assert approvals.approve(actor=person("cro"), task=open_task(app, "cro")).status == "APPROVED"
 
 
 # ------------------------------------------------------------------ issuance under locks

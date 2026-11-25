@@ -113,15 +113,20 @@ def _staff_with_role(django_user_model, email, role_code):  # type: ignore[no-un
 
     call_command("seed_permissions", verbosity=0)
     call_command("seed_roles", verbosity=0)
-    user = django_user_model.objects.create_user(email, "pw-12345-test", user_type="STAFF")
-    UserRole.objects.create(user=user, role=Role.objects.get(code=role_code))
+    from apps.iam.testing import organisation_for_role
+
+    role = Role.objects.get(code=role_code)
+    user = django_user_model.objects.create_user(
+        email, "pw-12345-test", user_type="STAFF", organisation=organisation_for_role(role)
+    )
+    UserRole.objects.create(user=user, role=role)
     return user
 
 
 @pytest.fixture
 def admin_user(db, django_user_model):  # type: ignore[no-untyped-def]
     """An active staff user holding the seeded ``admin`` role (not a super administrator)."""
-    return _staff_with_role(django_user_model, "admin.cfg@dscc.local", "admin")
+    return _staff_with_role(django_user_model, "admin.cfg@dscc.local", "dscc_admin")
 
 
 @pytest.fixture

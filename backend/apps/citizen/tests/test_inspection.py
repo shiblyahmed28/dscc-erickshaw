@@ -12,6 +12,7 @@ from apps.core import storage
 from apps.iam import access
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, UserRole
+from apps.iam.testing import user_kwargs_for_role
 from apps.workflow.models import Application
 
 from .conftest import api
@@ -43,11 +44,14 @@ def inspector(django_user_model, world):
     call_command("seed_checklist", verbosity=0)
     call_command("seed_inspection_centres", verbosity=0)
     user = django_user_model.objects.create_user(
-        "insp@dscc.local", "pw-12345-test", user_type="STAFF"
+        "insp@dscc.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        **user_kwargs_for_role("police_inspector"),
     )
     UserRole.objects.create(
         user=user,
-        role=Role.objects.get(code="inspector"),
+        role=Role.objects.get(code="police_inspector"),
         scope_type=ScopeType.OP_ZONE,
         scope_ids=[world.zone.pk],
     )

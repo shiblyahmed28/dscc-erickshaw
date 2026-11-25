@@ -72,7 +72,7 @@ def test_staff_of_another_zone_and_police_may_view_but_citizens_and_strangers_ma
         == 200
     )
     assert (
-        api(person("police", scope=ScopeType.ALL))
+        api(person("police_viewer", scope=ScopeType.ALL))
         .get(f"/api/v1/core/files/{photo.pk}/url/")
         .status_code
         == 200
@@ -112,7 +112,7 @@ def test_owner_profile_shows_the_application_photo_and_documents_to_police_in_an
     photo,
 ):
     owner = issued["reg"].owner_person
-    police = api(person("police", scope=ScopeType.ALL))
+    police = api(person("police_viewer", scope=ScopeType.ALL))
     out = police.get(f"/api/v1/person/owners/{owner.pk}/summary/")
     assert out.status_code == 200
     data = out.json()

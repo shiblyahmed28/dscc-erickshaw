@@ -71,17 +71,19 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 
 - **iam_loginevent** (LoginEvent): user→iam_user; at:DateTimeField; ip:GenericIPAddressField; user_agent:TextField; result:CharField[SUCCESS|FAILURE|LOCKED|MFA_FAILED]; source:CharField[KEYCLOAK_EVENT|API]; kc_event_id:CharField(U)
   - indexes: iam_loginev_user_id_000cc1_idx, iam_loginev_at_b9100e_idx
+- **iam_organisation** (Organisation, W1.1): is_active:BooleanField; code:CharField(U); kind:CharField[DSCC|POLICE|TREASURY|MANUFACTURER|CITIZEN]; name_bn:CharField; name_en:CharField; logo_file→core_file; header_text_bn:CharField; header_text_en:CharField; parent→iam_organisation
+  - indexes: iam_org_kind_idx
 - **iam_office** (Office): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; office_type:CharField[HQ|ZONAL|WARD|COUNTER|INSPECTION]; address_bn:TextField; address_en:TextField; phone:CharField; op_zone→geo_opzone; admin_zone→geo_adminzone; is_sample:BooleanField
 - **iam_permission** (Permission): code:CharField(U); module:CharField; kind:CharField[PAGE|ACTION|FIELD|REPORT]; name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; is_active:BooleanField
 - **iam_posting** (Posting): user→iam_user; office→iam_office; designation_bn:CharField; designation_en:CharField; from_date:DateField; to_date:DateField; order_no:CharField
   - constraints: Check:iam_posting_period_valid
-- **iam_role** (Role): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; rank:SmallIntegerField; is_system:BooleanField
+- **iam_role** (Role): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; rank:SmallIntegerField; is_system:BooleanField; organisation_kind:CharField[DSCC|POLICE|MANUFACTURER|SYSTEM]; is_org_admin:BooleanField
 - **iam_rolepermission** (RolePermission): role→iam_role; permission→iam_permission
   - constraints: Unique:iam_role_permission_uniq
 - **iam_staffprofile** (StaffProfile): user→iam_user(U); employee_id:CharField; joining_date:DateField; blood_group:CharField; emergency_contact_name:CharField; emergency_contact_phone:CharField; photo_file→core_file; signature_file→core_file; nid_encrypted:BinaryField; nid_hash:CharField; nid_last4:CharField; present_area→geo_area; present_area_other_text:CharField; present_ward→geo_ward; present_ward_overridden:BooleanField; present_op_zone→geo_opzone; present_address_line:CharField; present_address:TextField
   - constraints: Unique:iam_staffprofile_employee_id_unique, Unique:iam_staffprofile_nid_hash_unique
-- **iam_user** (User): password:CharField; last_login:DateTimeField; is_superuser:BooleanField; keycloak_sub:CharField(U); user_type:CharField[STAFF|CITIZEN]; email:CharField(U); phone:CharField; full_name_bn:CharField; full_name_en:CharField; job_role:CharField; designation_bn:CharField; designation_en:CharField; preferred_language:CharField[BN|EN]; preferred_theme:CharField[DSCC|LIGHT|DARK]; posting_office→iam_office; person→person_person(U); person_link_verified:BooleanField; is_active:BooleanField; is_staff:BooleanField
-- **iam_userrole** (UserRole): user→iam_user; role→iam_role; scope_type:CharField[ALL|OP_ZONE|WARD|OFFICE]; scope_ids:ArrayField; valid_from:DateField; valid_to:DateField; granted_by→iam_user
+- **iam_user** (User): password:CharField; last_login:DateTimeField; is_superuser:BooleanField; keycloak_sub:CharField(U); user_type:CharField[STAFF|CITIZEN]; email:CharField(U); phone:CharField; full_name_bn:CharField; full_name_en:CharField; job_role:CharField; designation_bn:CharField; designation_en:CharField; rank_bn:CharField; rank_en:CharField; organisation→iam_organisation; preferred_language:CharField[BN|EN]; preferred_theme:CharField[DSCC|LIGHT|DARK]; posting_office→iam_office; person→person_person(U); person_link_verified:BooleanField; is_active:BooleanField; is_staff:BooleanField
+- **iam_userrole** (UserRole): user→iam_user; role→iam_role; scope_type:CharField[ALL|OP_ZONE|WARD|OFFICE|POLICE_DIVISION|MANUFACTURER]; scope_ids:ArrayField; valid_from:DateField; valid_to:DateField; granted_by→iam_user
   - constraints: Check:iam_user_role_scope_consistent, Check:iam_user_role_valid_period
   - indexes: iam_userrol_user_id_15625d_idx, iam_userrol_role_id_43db3c_idx
 
@@ -316,6 +318,8 @@ erDiagram
 Source: `docs/REVISION_W.md` and the `docs/prompts/W*.md` prompt of each ID. Existing tables keep their §3 names; "+" means a new column. All new tables follow the §1 conventions and are created by reversible migrations. Demo data is wiped in W0.1, so no back-fill is needed unless stated.
 
 ### 4.1 Organisations, roles, settings (W1.x)
+
+> **[W1.1] is built** (migrations `iam/0008` schema, `iam/0009` role mapping, `iam/0010` constraint and triggers; `notify/0002` audience codes). The rows below marked W1.1 describe what was built: `iam_user.organisation` is NOT NULL (check `iam_user_has_organisation`; `User.save` fills DSCC for staff and CITIZEN for citizens); a trigger on `iam_userrole` (and on `iam_user.organisation_id` and `iam_role.organisation_kind`) refuses a role whose kind does not fit the user's organisation kind (`SYSTEM` roles fit DSCC users); the Revision R role codes are renamed (reviewer→verification_officer, approver→cro, operator→data_entry_operator, tax_officer→finance_officer, admin→dscc_admin, inspector→police_inspector, traffic_countersigner→police_countersigner, enforcement_officer→case_officer, police→police_viewer).
 
 | Marker | Table / change |
 | --- | --- |

@@ -48,7 +48,29 @@ class PermissionKind(models.TextChoices):
 
 
 class ScopeType(models.TextChoices):
-    ALL = "ALL", _("All DSCC")
+    ALL = "ALL", _("All of the organisation")
     OP_ZONE = "OP_ZONE", _("Operating zones")
     WARD = "WARD", _("Wards")
     OFFICE = "OFFICE", _("Offices")
+    POLICE_DIVISION = "POLICE_DIVISION", _("Police divisions")  # ids exist from W6.1
+    MANUFACTURER = "MANUFACTURER", _("Manufacturers")
+
+
+class OrganisationKind(models.TextChoices):
+    """Who an organisation is (REVISION_W §1). TREASURY is a payee only: it has no users."""
+
+    DSCC = "DSCC", _("Dhaka South City Corporation")
+    POLICE = "POLICE", _("Bangladesh Police (Traffic)")
+    TREASURY = "TREASURY", _("Government treasury")
+    MANUFACTURER = "MANUFACTURER", _("Manufacturer")
+    CITIZEN = "CITIZEN", _("Citizens")
+
+
+class RoleKind(models.TextChoices):
+    """Which organisation kind a role may be granted to. SYSTEM roles (super admin) are held by
+    users of the system owner, DSCC."""
+
+    DSCC = "DSCC", _("DSCC")
+    POLICE = "POLICE", _("Police")
+    MANUFACTURER = "MANUFACTURER", _("Manufacturer")
+    SYSTEM = "SYSTEM", _("System")

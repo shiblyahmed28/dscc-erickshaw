@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from apps.core.permissions import HasPermission
 
 from . import profile_serializers as ps
-from . import signatory
+from . import scoping, signatory
 from .models import User
 from .services import profiles
 
@@ -67,7 +67,10 @@ class _UserBase(APIView):
     permission_classes = [HasPermission]
 
     def _user(self, pk: str) -> User:
-        user = _users().filter(pk=pk).first()
+        # W1.1: another organisation's staff profile is a 404 for everyone but the super admin
+        user = (
+            scoping.own_organisation(_users(), cast(User, self.request.user)).filter(pk=pk).first()
+        )
         if user is None:
             raise NotFound()
         return user

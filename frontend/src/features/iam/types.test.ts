@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { assignmentBody, assignmentError, EMPTY_ASSIGNMENT, permissionDiff } from './types'
+import {
+  assignmentBody,
+  assignmentError,
+  EMPTY_ASSIGNMENT,
+  permissionDiff,
+  roleFits,
+} from './types'
 
 const base = { ...EMPTY_ASSIGNMENT, role_id: 'r1' }
 
@@ -44,5 +50,17 @@ describe('permissionDiff', () => {
       removed: ['b'],
     })
     expect(permissionDiff(new Set(['a']), new Set(['a']))).toEqual({ added: [], removed: [] })
+  })
+})
+
+describe('roleFits', () => {
+  it('matches the database rule: a role goes to its own kind; SYSTEM roles to DSCC', () => {
+    expect(roleFits('DSCC', 'DSCC')).toBe(true)
+    expect(roleFits('POLICE', 'POLICE')).toBe(true)
+    expect(roleFits('SYSTEM', 'DSCC')).toBe(true)
+    expect(roleFits('SYSTEM', 'POLICE')).toBe(false)
+    expect(roleFits('POLICE', 'DSCC')).toBe(false)
+    expect(roleFits('DSCC', 'CITIZEN')).toBe(false)
+    expect(roleFits('MANUFACTURER', 'POLICE')).toBe(false)
   })
 })

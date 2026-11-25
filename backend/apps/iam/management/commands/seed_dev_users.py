@@ -7,9 +7,9 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.iam import access, keycloak_admin
-from apps.iam.enums import UserType
+from apps.iam.enums import OrganisationKind, UserType
 from apps.iam.keycloak_admin import KeycloakAdminError
-from apps.iam.models import Office, Role, User, UserRole
+from apps.iam.models import Office, Organisation, Role, User, UserRole, organisation_of_kind
 
 # (email, user_type, django superuser, Keycloak required actions, realm role, has password)
 DEV_USERS: list[dict[str, Any]] = [
@@ -42,7 +42,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": [],
         "role": "mfa-exempt-e2e",
         "password": True,
-        "rbac": ("admin", "ALL", None),
+        "rbac": ("dscc_admin", "ALL", None),
     },
     {
         "email": "operator@dscc.local",
@@ -52,7 +52,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("operator", "OFFICE", "HQ"),
+        "rbac": ("data_entry_operator", "OFFICE", "HQ"),
     },
     {
         "email": "approver.z1@dscc.local",
@@ -62,10 +62,10 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("approver", "OP_ZONE", "Z1"),
+        "rbac": ("cro", "OP_ZONE", "Z1"),
     },
-    # approval chain users (P3.2), all in operating zone Z3
-    # ranked above `approver` so escalation can be tried
+    # approval chain users (P3.2), all in operating zone Z3 (the inspector and the countersigner
+    # belong to the Police organisation since W1.1)
     *[
         {
             "email": f"{local}@dscc.local",
@@ -78,21 +78,42 @@ DEV_USERS: list[dict[str, Any]] = [
             "rbac": (role, "OP_ZONE", "Z3"),
         }
         for local, name, role in (
-            ("reviewer", "DSCC Reviewer", "reviewer"),
-            ("inspector", "DSCC Inspector", "inspector"),
-            ("traffic", "DSCC Traffic Countersigner", "traffic_countersigner"),
-            ("approver", "DSCC Approver", "approver"),
+            ("reviewer", "DSCC Verification Officer", "verification_officer"),
+            ("inspector", "Police Inspector", "police_inspector"),
+            ("traffic", "Police Countersigner", "police_countersigner"),
+            ("approver", "DSCC CRO", "cro"),
         )
     ],
     {
         "email": "police@dscc.local",
         "type": UserType.STAFF,
         "super": False,
-        "name": "DSCC Police",
+        "name": "Police Viewer",
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("police", "ALL", None),
+        "rbac": ("police_viewer", "ALL", None),
+    },
+    {
+        "email": "police.admin@dscc.local",
+        "type": UserType.STAFF,
+        "super": False,
+        "name": "Police Administrator",
+        "actions": ["CONFIGURE_TOTP"],
+        "role": None,
+        "password": True,
+        "rbac": ("police_admin", "ALL", None),
+    },
+    {
+        "email": "manufacturer.admin@dscc.local",
+        "type": UserType.STAFF,
+        "super": False,
+        "name": "Sample Manufacturer Administrator",
+        "actions": ["CONFIGURE_TOTP"],
+        "role": None,
+        "password": True,
+        "rbac": ("manufacturer_admin", "ALL", None),
+        "org": "MFR-SAMPLE",
     },
     {
         "email": "citizen@example.com",
@@ -109,6 +130,30 @@ DEV_USERS: list[dict[str, Any]] = [
 
 class Command(BaseCommand):
     help = "Create the dev users in Keycloak and Django (DEBUG only)."
+
+    @staticmethod
+    def _organisation(spec: dict[str, Any]) -> Organisation:
+        """The organisation of a dev user: its role's kind (police roles belong to the Police
+        organisation), a sample manufacturer organisation for the manufacturer admin."""
+        if spec["type"] == UserType.CITIZEN:
+            return organisation_of_kind(OrganisationKind.CITIZEN)
+        if spec.get("org") == "MFR-SAMPLE":
+            org, _ = Organisation.objects.get_or_create(
+                code="MFR-SAMPLE",
+                defaults={
+                    "kind": OrganisationKind.MANUFACTURER,
+                    "name_bn": "নমুনা প্রস্তুতকারক",
+                    "name_en": "Sample Motors",
+                },
+            )
+            return org
+        role = Role.objects.filter(code=(spec["rbac"] or ("", ""))[0]).first()
+        kind = (
+            OrganisationKind.POLICE
+            if role and role.organisation_kind == "POLICE"
+            else OrganisationKind.DSCC
+        )
+        return organisation_of_kind(kind)
 
     @staticmethod
     def _assign_role(user: User, rbac: tuple[str, str, str | None] | None) -> None:
@@ -167,7 +212,11 @@ class Command(BaseCommand):
 
             user, _ = User.objects.get_or_create(
                 email=email,
-                defaults={"user_type": spec["type"], "full_name_en": spec["name"]},
+                defaults={
+                    "user_type": spec["type"],
+                    "full_name_en": spec["name"],
+                    "organisation": self._organisation(spec),
+                },
             )
             user.keycloak_sub = kc_id
             user.user_type = spec["type"]

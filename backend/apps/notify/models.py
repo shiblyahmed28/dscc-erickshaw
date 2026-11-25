@@ -36,7 +36,9 @@ class EventRule(BaseModel):
     """Who gets a notification for an event, on which channels."""
 
     event_code = models.CharField(max_length=60)
-    audience = models.CharField(max_length=80)  # APPLICANT, ZONE_ROLE:reviewer, PERMISSION:…
+    audience = models.CharField(
+        max_length=80
+    )  # APPLICANT, ZONE_ROLE:verification_officer, PERMISSION:…
     channels = models.JSONField(default=list)  # subset of Channel values
     is_active = models.BooleanField(default=True)
 

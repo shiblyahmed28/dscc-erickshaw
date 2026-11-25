@@ -73,8 +73,11 @@ def test_writes_need_geo_manage(reader, seeded, method, path):
 
 def test_anonymous_and_citizens_cannot_read_geography(api_client, django_user_model, grant, seeded):
     assert api_client.get(G + "op-zones/").status_code == 401
-    citizen = django_user_model.objects.create_user("c@example.com", user_type="CITIZEN")
+    citizen = django_user_model.objects.create_user("c@example.com")
     grant(citizen, "page.map")
+    citizen.user_type = (
+        "CITIZEN"  # W1.1: citizens cannot hold roles: turn a staff user into one in memory
+    )
     assert api(citizen).get(G + "op-zones/").status_code == 403
 
 

@@ -36,12 +36,15 @@ PROFILE_FIELDS = (
     "job_role",
     "designation_bn",
     "designation_en",
+    "rank_bn",
+    "rank_en",
 )
 AUDIT_FIELDS = (
     "email",
     "user_type",
     "is_active",
     "posting_office_id",
+    "organisation_id",
     "keycloak_sub",
     *PROFILE_FIELDS,
 )
@@ -116,7 +119,10 @@ def create_staff_user(
     job_role: str = "",
     designation_bn: str = "",
     designation_en: str = "",
+    rank_bn: str = "",
+    rank_en: str = "",
     posting_office_id: Any = None,
+    organisation_id: Any = None,
     roles: list[AssignmentInput] | None = None,
     password_mode: str = MODE_TEMPORARY,
     temporary_password: str | None = None,
@@ -126,10 +132,11 @@ def create_staff_user(
     if User.objects.filter(email__iexact=email).exists():
         raise ConflictError.from_code("USER_EMAIL_EXISTS")
     office = _office(posting_office_id)
+    organisation = c.staff_organisation(actor, organisation_id)
     prepared = []
     for item in roles:  # validate everything before touching Keycloak
         role = c.active_role(item.role_id)
-        c.check_can_grant(actor, role)
+        c.check_can_grant(actor, role, organisation)
         c.validate_scope(item.scope_type, item.scope_ids)
         c.validate_period(item.valid_from, item.valid_to)
         prepared.append((role, item))
@@ -166,7 +173,10 @@ def create_staff_user(
                 job_role=job_role,
                 designation_bn=designation_bn,
                 designation_en=designation_en,
+                rank_bn=rank_bn,
+                rank_en=rank_en,
                 posting_office=office,
+                organisation=organisation,
             )
             user.set_unusable_password()
             user.save()
@@ -194,6 +204,7 @@ _UNSET: Any = object()
 def update_user(*, actor: User, user: User, changes: dict[str, Any]) -> User:
     """Change profile fields and the posting office (``changes`` holds only what was sent)."""
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     allowed = {*PROFILE_FIELDS, "posting_office_id"}
     unknown = set(changes) - allowed
     if unknown:
@@ -229,6 +240,7 @@ def update_user(*, actor: User, user: User, changes: dict[str, Any]) -> User:
 
 def set_active(*, actor: User, user: User, active: bool, reason: str = "") -> User:
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
         if not active:
@@ -267,6 +279,7 @@ def reset_password(
 ) -> str | None:
     """Temporary password (returned once) or an emailed set-password link."""
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     if not user.keycloak_sub:
         raise BusinessRuleError(
             "USER_NOT_LINKED",
@@ -295,6 +308,7 @@ def reset_password(
 
 def resend_setup(*, actor: User, user: User) -> None:
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     if not user.keycloak_sub:
         raise BusinessRuleError(
             "USER_NOT_LINKED",
@@ -332,8 +346,9 @@ def _add_assignment(actor: User, user: User, role: Any, item: AssignmentInput) -
 
 def add_assignment(*, actor: User, user: User, item: AssignmentInput) -> UserRole:
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     role = c.active_role(item.role_id)
-    c.check_can_grant(actor, role)
+    c.check_can_grant(actor, role, user)
     c.validate_scope(item.scope_type, item.scope_ids)
     c.validate_period(item.valid_from, item.valid_to)
     with transaction.atomic():
@@ -349,6 +364,7 @@ def add_assignment(*, actor: User, user: User, item: AssignmentInput) -> UserRol
 
 
 def update_assignment(*, actor: User, assignment: UserRole, changes: dict[str, Any]) -> UserRole:
+    c.assert_can_manage_user(actor, assignment.user)
     allowed = {"scope_type", "scope_ids", "valid_from", "valid_to"}
     if set(changes) - allowed:
         raise BusinessRuleError("VALIDATION", "অনুমোদিত নয় এমন ক্ষেত্র।", "Fields not allowed.")
@@ -396,6 +412,7 @@ def update_assignment(*, actor: User, assignment: UserRole, changes: dict[str, A
 
 def remove_assignment(*, actor: User, assignment: UserRole) -> UserRole:
     """End an assignment (history is never deleted: its period is closed yesterday)."""
+    c.assert_can_manage_user(actor, assignment.user)
     yesterday = timezone.localdate() - timedelta(days=1)
     with transaction.atomic():
         assignment = (

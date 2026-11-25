@@ -36,8 +36,11 @@ def test_the_denial_uses_the_error_envelope(staff):
 
 
 def test_citizens_are_denied_even_when_they_hold_the_code(grant):
-    citizen = User.objects.create_user("c@example.com", "pw-12345-test", user_type="CITIZEN")
+    citizen = User.objects.create_user("c@example.com", "pw-12345-test")
     grant(citizen, "audit.view")
+    citizen.user_type = (
+        "CITIZEN"  # W1.1: citizens cannot hold roles: turn a staff user into one in memory
+    )
     assert client_for(citizen).get(AUDIT).status_code == 403
 
 

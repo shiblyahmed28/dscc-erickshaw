@@ -101,7 +101,7 @@ def test_probing_is_rate_limited_per_user(issued, person):  # noqa: F811
 def test_police_see_every_zone_with_the_full_nid_and_cannot_edit(issued, person):  # noqa: F811
     from apps.iam.registry import DEFAULT_ROLES
 
-    role = next(r for r in DEFAULT_ROLES if r.code == "police")
+    role = next(r for r in DEFAULT_ROLES if r.code == "police_viewer")
     assert role.permissions == {
         "page.dashboard",  # the common base: home, own profile, photo upload
         "file.upload",
@@ -114,7 +114,7 @@ def test_police_see_every_zone_with_the_full_nid_and_cannot_edit(issued, person)
         "chassis.view",  # R3.1: the chassis master is readable, never writable
     }  # exactly: view only, no mobile number, no write permission of any name
     other_zone = make_zone("Z8", "খ", "KHA")
-    police = person("police", scope=ScopeType.ALL)
+    police = person("police_viewer", scope=ScopeType.ALL)
     elsewhere = person("officer", zone=other_zone)
     token = QrToken.objects.get(registration=issued["reg"])
     assert api(police).get(f"{R}{token.token}/resolve/").status_code == 200
@@ -141,7 +141,7 @@ def test_which_roles_may_scan_to_a_profile():
     from apps.iam.registry import DEFAULT_ROLES
 
     holders = {r.code for r in DEFAULT_ROLES if "profile.view_via_qr" in r.permissions}
-    assert {"police", "admin", "super_admin"} <= holders
+    assert {"police_viewer", "dscc_admin", "super_admin"} <= holders
     assert all(
         {"page.owners", "page.vehicles"} & r.permissions or r.code == "super_admin"
         for r in DEFAULT_ROLES

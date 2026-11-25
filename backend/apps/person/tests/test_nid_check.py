@@ -220,7 +220,14 @@ def test_the_default_roles_that_may_press_verify_nid():
     from apps.iam.registry import DEFAULT_ROLES
 
     holders = {r.code for r in DEFAULT_ROLES if "person.nid_verify" in r.permissions}
-    assert holders == {"super_admin", "admin", "approver", "reviewer", "officer", "operator"}
+    assert holders == {
+        "super_admin",
+        "dscc_admin",
+        "cro",
+        "verification_officer",
+        "officer",
+        "data_entry_operator",
+    }
 
 
 def test_the_wizard_check_compares_what_was_typed_and_stores_nothing(staff):

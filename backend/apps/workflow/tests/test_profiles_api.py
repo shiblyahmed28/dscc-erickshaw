@@ -124,7 +124,7 @@ def city(staff):
     )
     fleet_services.assign_driver(actor=admin, vehicle=v3, driver_person_id=od.pk, shift="DAY")
     return {
-        "admin": admin,
+        "dscc_admin": admin,
         "w": w,
         "zone_b": zone_b,
         "owner": owner,
@@ -215,7 +215,7 @@ def test_the_vehicle_profile_lists_applications_through_the_registered_provider(
     from apps.workflow import services
 
     w = city["w"]
-    app = services.submit_application(actor=city["admin"], application=w.fill(w.draft()))
+    app = services.submit_application(actor=city["dscc_admin"], application=w.fill(w.draft()))
     app.refresh_from_db()
     assert app.vehicle_id  # the submit created the vehicle the application is about
     body = get(staff(*READ), f"/api/v1/fleet/vehicles/{app.vehicle_id}/profile/").json()
@@ -281,7 +281,7 @@ def test_owner_and_driver_summaries_check_page_permissions_and_profile_kind(staf
 
 
 def test_driver_summary_has_card_history_scoped_vehicles_and_owner_link(staff, city):
-    admin = city["admin"]
+    admin = city["dscc_admin"]
     person_services.issue_driver_card.__name__  # noqa: B018
     z9 = staff(*READ, scope_type=ScopeType.OP_ZONE, scope_ids=[str(city["w"].zone.pk)])
     r = get(z9, f"/api/v1/person/drivers/{city['driver'].pk}/summary/")

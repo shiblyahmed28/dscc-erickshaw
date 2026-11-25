@@ -41,12 +41,12 @@ def api(user) -> APIClient:
 def case(world, person, django_capture_on_commit_callbacks):
     owner = owner_of(world, "app")
     app, _ = approved_up_to_final(world, person, django_capture_on_commit_callbacks, owner)
-    approver = person("approver")
+    approver = person("cro")
     approvals.reject(
-        actor=approver, task=open_task(app, "approver"), reason_bn=REASON_BN, reason_en=REASON_EN
+        actor=approver, task=open_task(app, "cro"), reason_bn=REASON_BN, reason_en=REASON_EN
     )
     app.refresh_from_db()
-    return {"app": app, "owner": owner, "approver": approver, "world": world}
+    return {"app": app, "owner": owner, "cro": approver, "world": world}
 
 
 def citizen(django_user_model, owner):
@@ -69,7 +69,7 @@ def test_filing_moves_the_application_to_appealed_and_records_everything(case, d
     app.refresh_from_db()
     assert app.state == "APPEALED" and appeal.appeal_no.startswith("APL-")
     assert appeal.deadline_on == letters.appeal_deadline(app) and appeal.filed_by_user is None
-    assert appeal.rejected_by == case["approver"] and not appeal.decision
+    assert appeal.rejected_by == case["cro"] and not appeal.decision
     assert app.events.filter(event="APPEALED").exists()
     assert "application.appealed" in EventLog.objects.values_list("code", flat=True)
 
@@ -120,17 +120,19 @@ def test_a_peer_or_a_junior_cannot_decide_but_a_senior_can(
     from apps.iam.models import UserRole
 
     appeal, _ = file(case, django_user_model)
-    peer = person("approver")  # same rank as the rejecter
+    peer = person("cro")  # same rank as the rejecter
     assert not appeals.can_decide(peer, appeal)
     with pytest.raises(BusinessRuleError) as e:
         appeals.decide_appeal(actor=peer, appeal=appeal, decision="UPHELD", note="same rank")
     assert e.value.code == "APPEAL_RANK_TOO_LOW"
     with pytest.raises(BusinessRuleError) as no_perm:  # a reviewer lacks the permission
-        appeals.decide_appeal(actor=person("reviewer"), appeal=appeal, decision="UPHELD", note="x")
+        appeals.decide_appeal(
+            actor=person("verification_officer"), appeal=appeal, decision="UPHELD", note="x"
+        )
     assert no_perm.value.code == "APPEAL_NOT_ALLOWED"
     with pytest.raises(BusinessRuleError):  # even the rejecter cannot decide their own rejection
-        appeals.decide_appeal(actor=case["approver"], appeal=appeal, decision="UPHELD", note="me")
-    senior = person("approver")
+        appeals.decide_appeal(actor=case["cro"], appeal=appeal, decision="UPHELD", note="me")
+    senior = person("cro")
     UserRole.objects.create(
         user=senior, role=senior_role, scope_type="OP_ZONE", scope_ids=[case["world"].zone.pk]
     )
@@ -140,7 +142,7 @@ def test_a_peer_or_a_junior_cannot_decide_but_a_senior_can(
 
 def test_admin_holds_the_permission_and_outranks_an_approver(case, django_user_model, person):
     appeal, _ = file(case, django_user_model)
-    admin = person("admin")
+    admin = person("dscc_admin")
     assert appeals.can_decide(admin, appeal)
 
 
@@ -149,7 +151,7 @@ def test_admin_holds_the_permission_and_outranks_an_approver(case, django_user_m
 
 def test_upheld_is_final(case, django_user_model, person, object_store):
     appeal, user = file(case, django_user_model)
-    admin = person("admin")
+    admin = person("dscc_admin")
     done = appeals.decide_appeal(
         actor=admin, appeal=appeal, decision="UPHELD", note="The rejection was correct."
     )
@@ -171,24 +173,24 @@ def test_overturned_reopens_the_final_step_for_a_different_approver(
     case, django_user_model, person, senior_role, django_capture_on_commit_callbacks
 ):
     appeal, _ = file(case, django_user_model)
-    other = person("approver")  # another eligible approver in the zone
-    admin = person("admin")
+    other = person("cro")  # another eligible approver in the zone
+    admin = person("dscc_admin")
     done = appeals.decide_appeal(
         actor=admin, appeal=appeal, decision="OVERTURNED", note="The documents were complete."
     )
     app = case["app"]
     app.refresh_from_db()
     assert done.decision == "OVERTURNED" and app.state == "IN_REVIEW" and app.decision == ""
-    task = open_task(app, "approver")
-    assert task is not None and task.excluded_user == case["approver"]
+    task = open_task(app, "cro")
+    assert task is not None and task.excluded_user == case["cro"]
     from apps.workflow import engine
 
-    assert not engine.can_act(case["approver"], task)  # not the one who rejected
+    assert not engine.can_act(case["cro"], task)  # not the one who rejected
     assert engine.can_act(other, task)
     from apps.workflow import approval_selectors
 
     # the one who rejected does not get it to take (it is only visible in their "all" tab)
-    assert not approval_selectors.visible_tasks(case["approver"], "unclaimed").filter(pk=task.pk)
+    assert not approval_selectors.visible_tasks(case["cro"], "unclaimed").filter(pk=task.pk)
     assert approval_selectors.visible_tasks(other, "unclaimed").filter(pk=task.pk).exists()
     verify_docs(app)
     with django_capture_on_commit_callbacks(execute=True):
@@ -202,9 +204,9 @@ def test_overturned_without_another_approver_reopens_unrestricted_and_says_so(
 ):
     appeal, _ = file(case, django_user_model)
     done = appeals.decide_appeal(
-        actor=person("admin"), appeal=appeal, decision="OVERTURNED", note="Reconsider."
+        actor=person("dscc_admin"), appeal=appeal, decision="OVERTURNED", note="Reconsider."
     )
-    task = open_task(case["app"], "approver")
+    task = open_task(case["app"], "cro")
     assert task.excluded_user is None and "No other eligible approver" in done.decision_note
 
 
@@ -213,7 +215,7 @@ def test_the_decision_letter_names_the_outcome_in_both_languages(
 ):
     appeal, _ = file(case, django_user_model)
     done = appeals.decide_appeal(
-        actor=person("admin"), appeal=appeal, decision="UPHELD", note="Rejection stands."
+        actor=person("dscc_admin"), appeal=appeal, decision="UPHELD", note="Rejection stands."
     )
     appeals.generate_letter(done.pk)
     done.refresh_from_db()
@@ -228,12 +230,12 @@ def test_the_decision_letter_names_the_outcome_in_both_languages(
 
 def test_the_officer_inbox_is_scoped_and_needs_the_permission(case, django_user_model, person):
     appeal, _ = file(case, django_user_model)
-    admin = api(person("admin"))
+    admin = api(person("dscc_admin"))
     rows = admin.get(A, {"status": "pending"}).json()["results"]
     assert [r["appeal_no"] for r in rows] == [appeal.appeal_no]
     assert rows[0]["can_decide"] is True and rows[0]["reason_en"] == REASON_EN
-    assert api(person("reviewer")).get(A).status_code == 403
-    elsewhere = api(person("admin", zone=make_zone("Z1", "ক", "KA")))
+    assert api(person("verification_officer")).get(A).status_code == 403
+    elsewhere = api(person("dscc_admin", zone=make_zone("Z1", "ক", "KA")))
     assert elsewhere.get(A).json()["results"] == []
     assert elsewhere.get(f"{A}{appeal.pk}/").status_code == 404
     out = admin.post(
@@ -250,7 +252,7 @@ def test_the_officer_inbox_is_scoped_and_needs_the_permission(case, django_user_
 
 
 def test_counter_staff_can_file_an_appeal_for_the_applicant(case, person):
-    operator = api(person("operator"))
+    operator = api(person("data_entry_operator"))
     url = f"/api/v1/workflow/applications/{case['app'].pk}/appeal/"
     out = operator.post(url, {"grounds": "Walk-in appeal."}, format="json")
     assert out.status_code == 201 and out.json()["appeal_no"].startswith("APL-")
@@ -275,7 +277,7 @@ def test_the_citizen_sees_the_deadline_files_the_appeal_and_reads_the_outcome(
     assert api(owner_user).post(url, {"grounds": "again"}, format="json").status_code == 409
     appeal = Appeal.objects.get()
     done = appeals.decide_appeal(
-        actor=person("admin"), appeal=appeal, decision="UPHELD", note="Final decision."
+        actor=person("dscc_admin"), appeal=appeal, decision="UPHELD", note="Final decision."
     )
     appeals.generate_letter(done.pk)
     after = api(owner_user).get(url).json()["appeal"]

@@ -467,6 +467,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Reset password",
         "Reset a user's password or resend the setup email",
     ),
+    _p(
+        "org.user_manage",
+        "admin",
+        ACTION,
+        "প্রতিষ্ঠানের ব্যবহারকারী ব্যবস্থাপনা",
+        "Manage the organisation's users",
+        "Create and edit the users of your own organisation and give them roles of its kind",
+    ),
+    _p(
+        "org.manage",
+        "admin",
+        ACTION,
+        "প্রতিষ্ঠান ব্যবস্থাপনা",
+        "Manage organisations",
+        "Create and edit organisations (the super administrator only)",
+    ),
     _p("page.roles", "admin", PAGE, "রোল ও অনুমতি", "Roles & permissions", "Open the role list"),
     _p(
         "role.manage",
@@ -709,7 +725,23 @@ class RoleDef:
     description_bn: str
     description_en: str
     permissions: frozenset[str]
+    kind: str = "DSCC"  # which organisation kind may hold the role (W1.1)
+    is_org_admin: bool = False  # manages the users of its organisation
 
+
+# W1.1 / ADR-W-001: the organisation kind of every default role (anything not listed is DSCC)
+ROLE_KINDS: dict[str, str] = {
+    "super_admin": "SYSTEM",
+    "police_admin": "POLICE",
+    "police_inspector": "POLICE",
+    "police_countersigner": "POLICE",
+    "police_operator": "POLICE",
+    "case_officer": "POLICE",
+    "police_viewer": "POLICE",
+    "manufacturer_admin": "MANUFACTURER",
+    "manufacturer_user": "MANUFACTURER",
+}
+ORG_ADMIN_ROLES = frozenset({"dscc_admin", "police_admin", "manufacturer_admin"})
 
 _ALL_PAGES = codes_of_kind(PAGE)
 _ASSISTANT = {"assistant.use"}
@@ -772,7 +804,17 @@ def _role(
         # R2.2: whoever opens owner/vehicle profiles may also scan a QR to them (a test pins the
         # list of roles that hold it)
         permissions = permissions | {"profile.view_via_qr"}
-    return RoleDef(code, bn, en, rank, desc_bn, desc_en, frozenset(permissions))
+    return RoleDef(
+        code,
+        bn,
+        en,
+        rank,
+        desc_bn,
+        desc_en,
+        frozenset(permissions),
+        ROLE_KINDS.get(code, "DSCC"),
+        code in ORG_ADMIN_ROLES,
+    )
 
 
 DEFAULT_ROLES: tuple[RoleDef, ...] = (
@@ -786,18 +828,18 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         set(PERMISSION_CODES),
     ),
     _role(
-        "admin",
-        "অ্যাডমিন",
-        "Administrator",
+        "dscc_admin",
+        "ডিএসসিসি অ্যাডমিন",
+        "DSCC administrator",
         80,
         "ডিএসসিসির সিস্টেম প্রশাসক",
         "DSCC system administrator",
         set(PERMISSION_CODES),  # the administrator can do all work too (and seed_roles keeps it so)
     ),
     _role(
-        "approver",
-        "অনুমোদনকারী",
-        "Approver",
+        "cro",
+        "সিআরও",
+        "CRO",
         50,
         "আবেদনের চূড়ান্ত সিদ্ধান্ত",
         "Final decision on applications",
@@ -829,9 +871,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "traffic_countersigner",
-        "ট্রাফিক প্রতিস্বাক্ষরকারী",
-        "Traffic countersigner",
+        "police_countersigner",
+        "পুলিশ প্রতিস্বাক্ষরকারী",
+        "Police countersigner",
         40,
         "ট্রাফিক বিভাগের প্রতিস্বাক্ষর",
         "Traffic Division countersignature",
@@ -846,9 +888,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "reviewer",
-        "পর্যালোচক",
-        "Reviewer",
+        "verification_officer",
+        "যাচাই কর্মকর্তা",
+        "Verification officer",
         30,
         "নথি ও যোগ্যতা যাচাই",
         "Document and eligibility check",
@@ -874,9 +916,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "inspector",
-        "পরিদর্শক",
-        "Inspector",
+        "police_inspector",
+        "পুলিশ পরিদর্শক",
+        "Police inspector",
         30,
         "ফিটনেস পরিদর্শন ও মাঠ স্ক্যান",
         "Fitness inspection and field scans",
@@ -895,9 +937,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "enforcement_officer",
-        "প্রয়োগকারী কর্মকর্তা",
-        "Enforcement officer",
+        "case_officer",
+        "মামলা কর্মকর্তা",
+        "Case officer",
         30,
         "মামলা ও ব্যবস্থা গ্রহণ",
         "Cases and enforcement actions",
@@ -921,9 +963,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "tax_officer",
-        "কর কর্মকর্তা",
-        "Tax officer",
+        "finance_officer",
+        "অর্থ কর্মকর্তা",
+        "Finance officer",
         30,
         "রাজস্ব ও মিলকরণ",
         "Revenue and reconciliation",
@@ -989,9 +1031,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "operator",
-        "অপারেটর",
-        "Operator",
+        "data_entry_operator",
+        "ডেটা এন্ট্রি অপারেটর",
+        "Data entry operator",
         10,
         "কাউন্টারে তথ্য এন্ট্রি",
         "Counter data entry",
@@ -1012,9 +1054,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "police",
-        "পুলিশ",
-        "Police",
+        "police_viewer",
+        "পুলিশ (দর্শক)",
+        "Police viewer",
         5,
         "রাস্তায় যানবাহন ও মালিকের প্রোফাইল দেখা (শুধু পড়া, সব অঞ্চল)",
         "Roadside view of vehicle and owner profiles (read only, all zones)",
@@ -1038,6 +1080,98 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | codes_of_kind(REPORT)
         | _ASSISTANT
         | {"audit.view", "gps.view_live", "document.view", "chassis.view", "finance.mushak_view"},
+    ),
+    _role(
+        "collection_desk",
+        "কালেকশন ডেস্ক",
+        "Collection desk",
+        15,
+        "নিবন্ধিত নথি মালিকের কাছে হস্তান্তর",
+        "Hands the plate, card and Blue Book to the owner",
+        _BASE
+        | {
+            "chassis.view",
+            "page.applications",
+            "application.view",
+            "page.vehicles",
+            "page.owners",
+            "person.view_full_nid",
+            "registration.issue_documents",
+            "registration.print_plate",
+            "registration.print_card",
+            "payment.record_counter",
+            "page.revenue",
+        },
+    ),
+    _role(
+        "report_viewer",
+        "প্রতিবেদন দর্শক",
+        "Report viewer",
+        5,
+        "ড্যাশবোর্ড ও প্রতিবেদন দেখা",
+        "Dashboards and reports, read only",
+        _BASE | {"page.zone_dashboard", "page.map", "page.reports", "report.operations"},
+    ),
+    _role(
+        "police_operator",
+        "পুলিশ অপারেটর",
+        "Police operator",
+        10,
+        "পুলিশের তথ্য এন্ট্রি ও কাউন্টার",
+        "Police data entry and counter",
+        _BASE
+        | {
+            "chassis.view",
+            "page.owners",
+            "page.vehicles",
+            "page.fitness",
+            "profile.view_via_qr",
+        },
+    ),
+)
+
+_POLICE_OPERATIONAL = frozenset().union(
+    *(r.permissions for r in DEFAULT_ROLES if r.kind == "POLICE")
+)
+_ORG_USER_ADMIN = frozenset(
+    {
+        "page.users",
+        "user.manage",
+        "user.reset_password",
+        "page.roles",
+        "role.manage",
+        "org.user_manage",
+    }
+)
+
+DEFAULT_ROLES = (
+    *DEFAULT_ROLES,
+    _role(
+        "police_admin",
+        "পুলিশ অ্যাডমিন",
+        "Police administrator",
+        70,
+        "পুলিশের ব্যবহারকারী ও রোল ব্যবস্থাপনা",
+        "Manages the police users and roles",
+        set(_POLICE_OPERATIONAL | _ORG_USER_ADMIN),
+    ),
+    _role(
+        "manufacturer_admin",
+        "প্রস্তুতকারক অ্যাডমিন",
+        "Manufacturer administrator",
+        60,
+        "প্রস্তুতকারক প্রতিষ্ঠানের ব্যবহারকারী ব্যবস্থাপনা",
+        "Manages the users of one manufacturer",
+        _BASE | {"chassis.view"} | set(_ORG_USER_ADMIN),
+    ),
+    _role(
+        "manufacturer_user",
+        "প্রস্তুতকারক ব্যবহারকারী",
+        "Manufacturer user",
+        10,
+        "চেসিস তালিকা তৈরি",
+        "Prepares the chassis lists",
+        _BASE | {"chassis.view"},
     ),
 )
 

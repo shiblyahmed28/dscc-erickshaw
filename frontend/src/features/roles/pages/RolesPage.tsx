@@ -47,6 +47,11 @@ export default function RolesPage() {
       ),
     }),
     col.display({
+      id: 'organisationKind',
+      header: t('roles.columns.organisationKind'),
+      cell: ({ row }) => t(`roleKind.${row.original.organisation_kind}`),
+    }),
+    col.display({
       id: 'rank',
       header: t('roles.columns.rank'),
       cell: ({ row }) => formatNumber(row.original.rank, lang),

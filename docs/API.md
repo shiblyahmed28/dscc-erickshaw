@@ -415,7 +415,7 @@ Same conventions as §1 (snake_case JSON, pagination, error envelope, permission
 
 | Area | Endpoints |
 | --- | --- |
-| Organisations (W1.1) | `/iam/organisations/`, org-limited `/iam/users/` and `/iam/roles/`, `/iam/me/` (organisation, rank, division) |
+| Organisations (**built in W1.1**) | `GET /iam/organisations/` (`page.users` or `page.roles`; your own organisation, the super admin all), `POST` / `PATCH /iam/organisations/{id}/` (`org.manage`, super admin only; one organisation per kind except manufacturers). `/iam/users/` and `/iam/roles/` list and change only your own organisation's users and roles (others are 404); users take `organisation_id`, `rank_bn`, `rank_en`; roles show `organisation_kind` and `is_org_admin`; role create takes `organisation_kind` (super admin only). `GET /iam/me/` returns `organisation` (id, code, kind, names, header text, `logo_url`), `designation_*`, `rank_*`, `roles` (in force today) and `unit` (posting zone or office). Errors: `ORG_FORBIDDEN` (403), `ROLE_KIND_MISMATCH`, `PERMISSION_CEILING`, `ORGANISATION_NOT_FOUND`, `ORG_KIND_FIXED` (409) |
 | Settings (W1.2) | `/core/settings/registry/`, `/core/settings/<key>/` (versioned, with history and reason), per-organisation groups |
 | Citizen accounts (W2.1) | signup by email or mobile → OTP → password; link NID (neutral refusal when already linked); counter-created accounts with a 24-hour set-password link |
 | Notifications (W2.2) | `/notify/events/`, `/notify/matrix/` (admin only), dev SMS outbox |

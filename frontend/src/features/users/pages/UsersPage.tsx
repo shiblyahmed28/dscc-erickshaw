@@ -61,6 +61,12 @@ export default function UsersPage() {
         pickLang(row.original as unknown as Record<string, unknown>, 'designation', lang),
     }),
     col.display({
+      id: 'organisation',
+      header: t('users.columns.organisation'),
+      cell: ({ row }) =>
+        pickLang(row.original.organisation as unknown as Record<string, unknown>, 'name', lang),
+    }),
+    col.display({
       id: 'office',
       header: t('users.columns.office'),
       cell: ({ row }) =>

@@ -14,17 +14,18 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleError, ConflictError
+from apps.core.messages import message_pair
 
 from .. import access, selectors
 from ..enums import ScopeType
 from ..exceptions import ServiceUnavailable
 from ..keycloak_admin import KeycloakAdminError
-from ..models import Role, User, UserRole
+from ..models import Organisation, Role, User, UserRole, organisation_kind_of, role_fits
 from ..scoping import validate_ids
 
 logger = logging.getLogger(__name__)
 
-PROTECTED_ROLES = ("super_admin", "admin")
+PROTECTED_ROLES = ("super_admin", "dscc_admin")
 SELF_PERMISSIONS = frozenset({"user.manage", "role.manage"})
 PASSWORD_MIN = 12
 _SYMBOLS = "!@#$%^&*-_=+"
@@ -98,9 +99,93 @@ def active_role(role_id: Any) -> Role:
     return role
 
 
-def check_can_grant(actor: User, role: Role) -> None:
+def org_forbidden() -> BusinessRuleError:
+    """HTTP 403: acting across organisations (an object of another organisation that the actor
+    could not even list is a 404 at the API; this is for direct service calls)."""
+    bn, en = message_pair("ORG_FORBIDDEN")
+    return BusinessRuleError("ORG_FORBIDDEN", bn, en, status=403)
+
+
+def is_system_owner(actor: User) -> bool:
+    """Super admin: manages every organisation (W1.1)."""
+    return selectors.is_super_admin(actor)
+
+
+def can_manage_organisation(actor: User, organisation_id: Any) -> bool:
+    """May ``actor`` create, edit or deactivate users of this organisation? Only the super admin
+    across organisations; every other administrator only inside their own."""
+    return is_system_owner(actor) or (
+        actor.organisation_id is not None and actor.organisation_id == organisation_id
+    )
+
+
+def _holds_org_user_manage(actor: User) -> bool:
+    return is_system_owner(actor) or selectors.effective_access(actor).has("org.user_manage")
+
+
+def assert_can_manage_user(actor: User, user: User) -> None:
+    """Acting on another account needs ``org.user_manage`` and the same organisation (the super
+    admin: any). Your own account is always in your own organisation."""
+    if actor.pk == user.pk:
+        return
+    if not can_manage_organisation(actor, user.organisation_id) or not _holds_org_user_manage(
+        actor
+    ):
+        raise org_forbidden()
+
+
+def staff_organisation(actor: User, organisation_id: Any = None) -> Organisation:
+    """The organisation a new staff user joins: the actor's own unless the super admin names
+    another. Only organisations that can have staff (not citizens, not the treasury)."""
+    org = (
+        Organisation.objects.filter(pk=organisation_id, is_active=True).first()
+        if organisation_id not in (None, "")
+        else actor.organisation
+    )
+    if org is None or org.kind in ("CITIZEN", "TREASURY"):
+        raise BusinessRuleError.from_code("ORGANISATION_NOT_FOUND")
+    if not can_manage_organisation(actor, org.pk) or not _holds_org_user_manage(actor):
+        raise org_forbidden()
+    return org
+
+
+def assert_can_manage_role(actor: User, role: Role) -> None:
+    """Only the super admin edits roles of any kind; an organisation admin edits the roles of
+    their own organisation kind (a SYSTEM role is never theirs)."""
+    if is_system_owner(actor):
+        return
+    kind = organisation_kind_of(actor)
+    # manufacturer roles are shared by every manufacturer, so only the super admin edits them
+    if role.organisation_kind in ("SYSTEM", "MANUFACTURER") or role.organisation_kind != kind:
+        raise org_forbidden()
+
+
+def assert_permission_ceiling(actor: User, codes: Any) -> None:
+    """An organisation admin cannot hand out permissions they do not hold themselves (the super
+    admin holds all)."""
+    if is_system_owner(actor):
+        return
+    missing = sorted(set(codes) - selectors.effective_access(actor).permissions)
+    if missing:
+        bn, en = message_pair("PERMISSION_CEILING")
+        raise BusinessRuleError("PERMISSION_CEILING", bn, en, data={"codes": missing})
+
+
+def check_can_grant(actor: User, role: Role, target: User | Organisation | None = None) -> None:
+    """May ``actor`` give ``role`` to ``target``? The role's kind must fit the target's
+    organisation, and an organisation admin may only hand out roles of their own kind."""
     if role.code == "super_admin" and not selectors.is_super_admin(actor):
         raise ConflictError.from_code("SUPER_ADMIN_ONLY")
+    if target is not None:
+        org = target.organisation if isinstance(target, User) else target
+        if org is None or not role_fits(role.organisation_kind, org.kind):
+            raise BusinessRuleError.from_code("ROLE_KIND_MISMATCH")
+    if not is_system_owner(actor) and (
+        actor.organisation is None
+        or not role_fits(role.organisation_kind, actor.organisation.kind)
+        or role.organisation_kind == "SYSTEM"
+    ):
+        raise org_forbidden()
 
 
 def bump_user(user_id: Any) -> None:

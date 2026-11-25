@@ -14,8 +14,8 @@ def codes(role):
 
 
 def test_create_a_role_as_a_copy_with_changes(make_actor):
-    admin = make_actor("admin")
-    operator = Role.objects.get(code="operator")
+    admin = make_actor("dscc_admin")
+    operator = Role.objects.get(code="data_entry_operator")
     role = svc.create_role(
         actor=admin,
         code="zone_clerk",
@@ -45,14 +45,14 @@ def test_create_a_role_as_a_copy_with_changes(make_actor):
 @pytest.mark.parametrize("code", ["Bad Code", "ab", "1abc", "x" * 51])
 def test_role_code_format(make_actor, code):
     with pytest.raises(BusinessRuleError) as e:
-        svc.create_role(actor=make_actor("admin"), code=code, name_bn="ক", name_en="x")
+        svc.create_role(actor=make_actor("dscc_admin"), code=code, name_bn="ক", name_en="x")
     assert e.value.code == "ROLE_CODE_INVALID"
 
 
 def test_duplicate_code_and_unknown_permission(make_actor):
-    admin = make_actor("admin")
+    admin = make_actor("dscc_admin")
     with pytest.raises(ConflictError):
-        svc.create_role(actor=admin, code="operator", name_bn="ক", name_en="x")
+        svc.create_role(actor=admin, code="data_entry_operator", name_bn="ক", name_en="x")
     with pytest.raises(BusinessRuleError) as e:
         svc.create_role(
             actor=admin, code="clerk_x", name_bn="ক", name_en="x", permission_codes=["no.such"]
@@ -62,7 +62,7 @@ def test_duplicate_code_and_unknown_permission(make_actor):
 
 
 def test_system_roles_keep_their_code_and_cannot_be_deactivated_or_deleted(make_actor):
-    admin = make_actor("admin")
+    admin = make_actor("dscc_admin")
     officer = Role.objects.get(code="officer")
     svc.update_role(actor=admin, role=officer, changes={"rank": 25, "name_en": "Officer II"})
     officer.refresh_from_db()
@@ -84,20 +84,20 @@ def test_super_admin_permissions_are_fixed(make_actor):
 
 
 def test_delete_only_unassigned_custom_roles(make_actor):
-    admin = make_actor("admin")
+    admin = make_actor("dscc_admin")
     unused = svc.create_role(actor=admin, code="unused_role", name_bn="ক", name_en="x")
     svc.delete_role(actor=admin, role=unused)
     assert not Role.objects.filter(code="unused_role").exists()
     used = svc.create_role(actor=admin, code="used_role", name_bn="ক", name_en="x")
-    UserRole.objects.create(user=make_actor("operator"), role=used)
+    UserRole.objects.create(user=make_actor("data_entry_operator"), role=used)
     with pytest.raises(ConflictError) as e:
         svc.delete_role(actor=admin, role=used)
     assert e.value.code == "ROLE_IN_USE"
 
 
 def test_changing_role_permissions_applies_to_holders_immediately(make_actor):
-    admin, clerk = make_actor("admin"), make_actor("operator")
-    operator = Role.objects.get(code="operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
+    operator = Role.objects.get(code="data_entry_operator")
     assert effective_access(clerk).has("payment.record_counter")
     svc.set_role_permissions(
         actor=admin, role=operator, codes=sorted(codes(operator) - {"payment.record_counter"})
@@ -106,17 +106,17 @@ def test_changing_role_permissions_applies_to_holders_immediately(make_actor):
 
 
 def test_an_unchanged_permission_set_writes_no_audit_row(make_actor):
-    admin = make_actor("admin")
-    operator = Role.objects.get(code="operator")
+    admin = make_actor("dscc_admin")
+    operator = Role.objects.get(code="data_entry_operator")
     before = AuditLog.objects.count()
     diff = svc.set_role_permissions(actor=admin, role=operator, codes=sorted(codes(operator)))
     assert diff.added == diff.removed == [] and AuditLog.objects.count() == before
 
 
 def test_cannot_strip_your_own_management_permissions(make_actor):
-    admin = make_actor("admin")
-    make_actor("admin")
-    role = Role.objects.get(code="admin")
+    admin = make_actor("dscc_admin")
+    make_actor("dscc_admin")
+    role = Role.objects.get(code="dscc_admin")
     with pytest.raises(ConflictError) as e:
         svc.set_role_permissions(
             actor=admin, role=role, codes=sorted(codes(role) - {"role.manage"})

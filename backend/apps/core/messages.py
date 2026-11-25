@@ -93,6 +93,22 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "অজানা বা নিষ্ক্রিয় অনুমতি কোড।",
         "Unknown or inactive permission code.",
     ),
+    "ORG_FORBIDDEN": (
+        "এই প্রতিষ্ঠানের ব্যবহারকারী বা রোল আপনি পরিচালনা করতে পারবেন না।",
+        "You cannot manage the users or roles of another organisation.",
+    ),
+    "ROLE_KIND_MISMATCH": (
+        "এই রোলটি এই প্রতিষ্ঠানের ব্যবহারকারীকে দেওয়া যায় না।",
+        "This role cannot be granted to a user of this organisation.",
+    ),
+    "ORGANISATION_NOT_FOUND": (
+        "প্রতিষ্ঠানটি পাওয়া যায়নি বা এতে ব্যবহারকারী যোগ করা যায় না।",
+        "The organisation was not found or cannot have users.",
+    ),
+    "PERMISSION_CEILING": (
+        "আপনার নিজের নেই এমন অনুমতি রোলে দেওয়া যাবে না।",
+        "You cannot give a role permissions that you do not hold yourself.",
+    ),
     "SUPER_ADMIN_ONLY": (
         "শুধু সুপার অ্যাডমিন সুপার অ্যাডমিন রোল দিতে পারেন।",
         "Only a super administrator can grant the super administrator role.",

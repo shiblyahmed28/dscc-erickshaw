@@ -44,7 +44,7 @@ def test_the_registration_list_and_detail_are_scoped_to_the_zone(issued, person,
         "n@dscc.local", "pw-12345-test", user_type="STAFF"
     )
     assert api(nobody).get(R).status_code == 403  # no page.vehicles
-    reader = person("approver")  # page.vehicles, but not the print/issue permissions
+    reader = person("cro")  # page.vehicles, but not the print/issue permissions
     got = api(reader).get(R).json()["results"]
     assert [r["registration_no"] for r in got] == [reg.registration_no]
     row = got[0]
@@ -52,13 +52,13 @@ def test_the_registration_list_and_detail_are_scoped_to_the_zone(issued, person,
     assert row["status_word"] == "VALID" and row["zone"]["code"] == "Z9"
     assert row["documents"] == {"plate": False, "card": False, "blue_book": True}
     assert row["qr_svg"] == ""  # the QR image is for staff who may print the plate
-    elsewhere = person("approver", zone=make_zone("Z1", "ক", "KA"))
+    elsewhere = person("cro", zone=make_zone("Z1", "ক", "KA"))
     assert api(elsewhere).get(R).json()["results"] == []
     assert api(elsewhere).get(f"{R}{reg.pk}/").status_code == 404
 
 
 def test_filters_by_zone_status_eligibility_and_plate_search(issued, person):
-    reader = api(person("approver"))
+    reader = api(person("cro"))
     assert len(reader.get(R, {"zone": "Z9"}).json()["results"]) == 1
     assert reader.get(R, {"zone": "Z1"}).json()["results"] == []
     assert len(reader.get(R, {"eligible": "true"}).json()["results"]) == 1
@@ -84,7 +84,7 @@ def test_downloads_need_their_permission_are_audited_and_show_the_qr_only_to_pri
     issued, person, settings
 ):
     reg = issued["reg"]
-    reader = api(person("approver"))
+    reader = api(person("cro"))
     assert reader.get(f"{R}{reg.pk}/plate-pdf/").status_code == 403
     assert reader.get(f"{R}{reg.pk}/blue-book-pdf/").status_code == 403
     assert reader.post(f"{R}{reg.pk}/regenerate/").status_code == 403
@@ -122,9 +122,7 @@ def test_retry_issuance_issues_an_approved_application_and_is_idempotent(
         out.status_code == 200 and out.json()["state"] == "ISSUED" and out.json()["registration_id"]
     )
     assert officer.post(url).status_code == 200 and Registration.objects.count() == 1
-    assert (
-        api(person("approver")).post(url).status_code == 403
-    )  # needs registration.issue_documents
+    assert api(person("cro")).post(url).status_code == 403  # needs registration.issue_documents
 
 
 def test_the_public_verify_page_and_key_are_retired_with_a_410(issued):

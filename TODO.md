@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W1.1 — Organisations, organisation-scoped roles and admins ★** (W0.1 and W0.2 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W1.2 — Master settings split: DSCC, Police, System** (W0.1, W0.2 and W1.1 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -42,15 +42,18 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ### Revision W — the remaining sub-phases, in order (scope from each prompt; detail in `docs/prompts/W*.md`)
 Legend as above. ★ = strongest model plus a reviewer session. Order and dependencies: `docs/REVISION_W.md` §9. After W12.2 comes Phase 7 (P7.1–P7.4).
 
-#### [ ] W1.1 — Organisations, organisation-scoped roles and admins ★
-- [ ] `iam_organisation`
-- [ ] Organisation on users and roles
-- [ ] New scope types
-- [ ] Default roles per organisation
-- [ ] Org-admin delegation
-- [ ] Police and manufacturer users creatable
-- [ ] Header data endpoint
-- [ ] Audit coverage check
+#### [x] W1.1 — Organisations, organisation-scoped roles and admins ★ (2026-11-25)
+- [x] `iam_organisation` (DSCC, POLICE, TREASURY, CITIZEN seeded; one per manufacturer later); migrations `iam/0008` (schema), `iam/0009` (role mapping + users into organisations), `iam/0010` (check constraint + kind triggers), `notify/0002` (audience codes); all reversible
+- [x] Organisation on users (required, `rank_bn/en`) and `organisation_kind` + `is_org_admin` on roles; a role fits only users of its kind (service check + database trigger; a citizen holds no role)
+- [x] Scope types `POLICE_DIVISION` (valid ids from W6.1) and `MANUFACTURER`; `scoping.own_organisation` (admin views) and `scoping.organisation_queryset` (organisation-owned data)
+- [x] 18 default roles; Revision R codes renamed everywhere (registry, seeds, policies, notification audiences, dashboard, ~40 test files, e2e); new roles collection_desk, report_viewer, police_admin, police_operator, manufacturer_admin, manufacturer_user
+- [x] Delegation: org admins create/edit/disable users and roles only inside their organisation (foreign objects are 404; services raise `ORG_FORBIDDEN`), only roles of their own kind, only permissions they hold (`PERMISSION_CEILING`); `org.user_manage` required to act on other accounts; manufacturer roles are the super admin's; organisations are created or edited by the super admin (`org.manage`); staff profile, signature, photo, posting and login-event routes scoped too
+- [x] `/iam/me/` header data (organisation, rank, designation, roles in force, unit); `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` seeded by `seed_super_admin` (dev and prod compose; never printed)
+- [x] UI: users page organisation column, form organisation + rank fields with kind-filtered roles, roles page organisation kind; audit coverage walker over the admin services; ADR-W-014
+- **Review (phase-reviewer ★):** FAIL on first pass: HIGH profile/signature/photo/postings routes not organisation-scoped; MEDIUM login events unscoped, `org.user_manage` unused, manufacturer roles shared by all manufacturers, e2e label, prod compose without the super admin seed. All fixed with tests; LOW: audit walker widened to offices and profiles, seed_super_admin refuses a non-DSCC user; open LOW: offices are not organisation-scoped (reference data, W1.2), granting a role does not apply the permission ceiling (no escalation today).
+- **Gaps:** (1) `POLICE_DIVISION` scope cannot be granted until W6.1; (2) `dscc_admin` still holds every permission (DSCC settings groups arrive in W1.2); (3) Treasury organisation has no users by design; (4) migration `iam/0009` ends police-role assignments on mixed DSCC accounts (demo data only; the reverse does not restore them); (5) the dev DB keeps the old e2e junk roles (`zone_clerk_*`, `senior_approver`); (6) production keeps `bootstrap_admin` besides the new `SUPER_ADMIN_*`; (7) `make e2e` stays intermittent (W0.1); (8) existing environments must re-run `seed_all` (the compose one-shot does) and restart `worker` and `beat`.
+- **Bugs:** found and fixed: profile routes across organisations (review); notification audiences kept the old role codes; the DSCC admin lost sight of `super_admin` (intended, tests updated). None open.
+- **Manual tests (human):** (1) sign in as a police admin (`police.admin@dscc.local`, password = `DEV_SEED_PASSWORD`; run `make seed-dev-users` first), create an inspector; try to create a DSCC user (refused); (2) sign in as the super admin from `.env` (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, then `docker compose up -d seed-admins`). Result: _pending_.
 
 #### [ ] W1.2 — Master settings split: DSCC, Police, System
 - [ ] `core_setting.owner_org`, value type, effective dates

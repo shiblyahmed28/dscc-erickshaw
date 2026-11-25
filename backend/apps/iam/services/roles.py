@@ -11,7 +11,7 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
 from .. import selectors
-from ..models import Permission, Role, RolePermission, User, UserRole
+from ..models import Permission, Role, RolePermission, User, UserRole, organisation_kind_of
 from . import _common as c
 
 CODE_RE = re.compile(r"^[a-z][a-z0-9_]{2,49}$")
@@ -24,6 +24,8 @@ ROLE_AUDIT_FIELDS = (
     "rank",
     "is_system",
     "is_active",
+    "organisation_kind",
+    "is_org_admin",
 )
 
 
@@ -72,7 +74,18 @@ def create_role(
     rank: int = 0,
     copy_from_id: Any = None,
     permission_codes: list[str] | None = None,
+    organisation_kind: str | None = None,
 ) -> Role:
+    # W1.1: a custom role belongs to the creator's organisation kind (only the super admin picks)
+    if c.is_system_owner(actor):
+        kind = organisation_kind or "DSCC"
+    else:
+        kind = organisation_kind_of(actor) or ""
+        # manufacturer roles are shared by all manufacturers: only the super admin creates them
+        if kind not in ("DSCC", "POLICE") or organisation_kind not in (None, kind):
+            raise c.org_forbidden()
+    if kind not in ("DSCC", "POLICE", "MANUFACTURER", "SYSTEM"):
+        raise BusinessRuleError.from_code("ROLE_KIND_MISMATCH")
     if not CODE_RE.match(code):
         raise BusinessRuleError.from_code("ROLE_CODE_INVALID")
     if Role.objects.filter(code=code).exists():
@@ -82,8 +95,10 @@ def create_role(
         source = Role.objects.filter(pk=copy_from_id).first()
         if source is None:
             raise BusinessRuleError.from_code("ROLE_NOT_FOUND")
+        c.assert_can_manage_role(actor, source)  # copy only what you may see
         codes = sorted(set(codes) | set(role_permission_codes(source)))
     wanted = _active_permissions(codes)
+    c.assert_permission_ceiling(actor, codes)
     with transaction.atomic():
         role = Role(
             code=code,
@@ -93,6 +108,7 @@ def create_role(
             description_en=description_en,
             rank=rank,
             is_system=False,
+            organisation_kind=kind,
         )
         role.stamp(actor)
         role.save()
@@ -112,6 +128,7 @@ def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
     allowed = {"name_bn", "name_en", "description_bn", "description_en", "rank", "is_active"}
     if set(changes) - allowed:
         raise BusinessRuleError("VALIDATION", "অনুমোদিত নয় এমন ক্ষেত্র।", "Fields not allowed.")
+    c.assert_can_manage_role(actor, role)
     with transaction.atomic():
         role = Role.objects.select_for_update().get(pk=role.pk)
         if role.is_system and "is_active" in changes and changes["is_active"] is not True:
@@ -137,6 +154,7 @@ def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
 
 def delete_role(*, actor: User, role: Role) -> None:
     """Only a custom role that was never assigned can be removed (assignments are history)."""
+    c.assert_can_manage_role(actor, role)
     with transaction.atomic():
         role = Role.objects.select_for_update().get(pk=role.pk)
         if role.is_system:
@@ -159,7 +177,9 @@ def delete_role(*, actor: User, role: Role) -> None:
 
 def set_role_permissions(*, actor: User, role: Role, codes: list[str]) -> PermissionDiff:
     """Replace the permissions of a role (full list) and report what changed."""
+    c.assert_can_manage_role(actor, role)
     wanted = _active_permissions(list(dict.fromkeys(codes)))
+    c.assert_permission_ceiling(actor, codes)
     with transaction.atomic():
         role = Role.objects.select_for_update().get(pk=role.pk)
         if role.code == "super_admin":

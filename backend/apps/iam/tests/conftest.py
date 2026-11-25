@@ -148,8 +148,9 @@ def rbac(db):
 
 @pytest.fixture
 def make_actor(rbac, django_user_model):
-    """``make_actor("admin")``: an active staff user holding a seeded role (scope ALL)."""
+    """``make_actor("dscc_admin")``: an active staff user holding a seeded role (scope ALL)."""
     from apps.iam.models import Role, UserRole
+    from apps.iam.testing import user_kwargs_for_role
 
     counter = {"n": 0}
 
@@ -160,7 +161,7 @@ def make_actor(rbac, django_user_model):
             "pw-12345-test",
             user_type="STAFF",
             keycloak_sub=f"sub-{role_code}-{counter['n']}",
-            **kw,
+            **user_kwargs_for_role(role_code, **kw),
         )
         UserRole.objects.create(user=user, role=Role.objects.get(code=role_code))
         return user

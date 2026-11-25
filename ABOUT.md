@@ -21,7 +21,7 @@ A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** 
 
 ## Roles (default)
 
-`super_admin`, `admin`, `approver`, `reviewer`, `officer`, `operator`, `tax_officer`, `inspector`, `traffic_countersigner`, `enforcement_officer`, `auditor`, `citizen`, and **`police`** (all zones, owner and vehicle profiles only, full NID) *planned [R2.2]*. Permissions are editable in Settings → Roles.
+DSCC: `dscc_admin`, `cro`, `verification_officer`, `finance_officer`, `officer`, `collection_desk`, `data_entry_operator`, `report_viewer`, `auditor`. Police: `police_admin`, `police_countersigner`, `police_inspector`, `case_officer`, `police_operator`, `police_viewer` (all zones, owner and vehicle profiles, full NID). Manufacturer: `manufacturer_admin`, `manufacturer_user`. System: `super_admin`. Citizens have no roles. Each role belongs to one organisation kind and can only be given to users of that organisation; organisation admins manage only their own people (W1.1).
 
 ## Main features
 

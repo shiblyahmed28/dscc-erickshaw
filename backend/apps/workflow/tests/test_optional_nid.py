@@ -210,7 +210,7 @@ def test_the_nid_present_gate_is_available_and_off_by_default(world):
         [
             {
                 "step_no": 1,
-                "role": "approver",
+                "role": "cro",
                 "mode": "ANY_ONE",
                 "sla_working_days": 3,
                 "gates": ["NID_PRESENT"],

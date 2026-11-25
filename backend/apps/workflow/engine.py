@@ -109,7 +109,7 @@ def highest_rank(user: User) -> int:
     return max(ranks, default=-1)
 
 
-ADMIN_ROLE_CODES = ("admin", "super_admin")
+ADMIN_ROLE_CODES = ("dscc_admin", "super_admin")
 
 
 def is_admin(user: User) -> bool:

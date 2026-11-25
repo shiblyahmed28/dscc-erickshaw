@@ -19,7 +19,8 @@
       "office": "Office",
       "roles": "Roles",
       "status": "Status",
-      "lastLogin": "Last login"
+      "lastLogin": "Last login",
+      "organisation": "Organisation"
     }
   },
   "status": {
@@ -67,7 +68,11 @@
     "noRoles": "No role yet: the user can sign in but sees nothing.",
     "create": "Create user",
     "save": "Save",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "rankBn": "Rank (Bangla)",
+    "rankEn": "Rank (English)",
+    "organisation": "Organisation",
+    "selectOrganisation": "Select an organisation"
   },
   "validation": {
     "required": "This field is required",
@@ -126,7 +131,8 @@
       "rank": "Rank",
       "users": "Users",
       "permissions": "Permissions",
-      "kind": "Type"
+      "kind": "Type",
+      "organisationKind": "Organisation"
     }
   },
   "roleEditor": {
@@ -309,5 +315,11 @@
     "hubSummary": "Who signs plates, cards and Mushak-6.3",
     "noSignature": "no signature uploaded",
     "needSignature": "No staff member has a signature uploaded yet, so nobody can be chosen. Open Settings → Users, pick a person, and upload their signature image on the Signature tab; then come back here."
+  },
+  "roleKind": {
+    "DSCC": "DSCC",
+    "POLICE": "Police",
+    "MANUFACTURER": "Manufacturer",
+    "SYSTEM": "System"
   }
 }

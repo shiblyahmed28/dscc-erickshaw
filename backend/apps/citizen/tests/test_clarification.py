@@ -28,7 +28,7 @@ def reviewer(django_user_model, world):
     )
     UserRole.objects.create(
         user=user,
-        role=Role.objects.get(code="reviewer"),
+        role=Role.objects.get(code="verification_officer"),
         scope_type=ScopeType.OP_ZONE,
         scope_ids=[world.zone.pk],
     )
@@ -47,13 +47,13 @@ def online(make_citizen, world, reviewer):
     done = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/").json()
     assert done["state"] == "SUBMITTED"
     task = ApprovalTask.objects.get(application_id=app_id, status="PENDING")
-    return {"citizen": citizen, "id": app_id, "task": task, "reviewer": reviewer}
+    return {"citizen": citizen, "id": app_id, "task": task, "verification_officer": reviewer}
 
 
 def test_a_question_reaches_the_citizen_who_answers_and_the_clock_restarts(online, make_citizen):
     o = online
     item = approvals.request_clarification(
-        actor=o["reviewer"], task=o["task"], question="Which garage do you use?"
+        actor=o["verification_officer"], task=o["task"], question="Which garage do you use?"
     )
     detail = api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()
     assert detail["state"] == "IN_REVIEW"
@@ -91,7 +91,7 @@ def test_a_question_reaches_the_citizen_who_answers_and_the_clock_restarts(onlin
 def test_a_returned_application_can_get_new_documents_and_is_resubmitted(online, make_citizen):
     o = online
     approvals.return_for_correction(
-        actor=o["reviewer"], task=o["task"], reason="Your NID copy is unreadable"
+        actor=o["verification_officer"], task=o["task"], reason="Your NID copy is unreadable"
     )
     c = api(o["citizen"])
     detail = c.get(f"{C}applications/{o['id']}/").json()
@@ -124,7 +124,7 @@ def test_a_returned_application_can_get_new_documents_and_is_resubmitted(online,
     assert back.status_code == 200 and back.json()["state"] == "SUBMITTED"
     assert back.json()["can_resubmit"] is False and back.json()["return_reason"] == ""
     fresh = ApprovalTask.objects.get(application_id=o["id"], status="PENDING")
-    assert fresh.step.role.code == "reviewer"  # restarted at the step that returned it
+    assert fresh.step.role.code == "verification_officer"  # restarted at the step that returned it
     twice = c.post(f"{C}applications/{o['id']}/resubmit/", {}, format="json")
     assert twice.status_code == 422 and twice.json()["code"] == "APPLICATION_NOT_RETURNED"
     assert (
@@ -138,7 +138,9 @@ def test_a_returned_application_can_get_new_documents_and_is_resubmitted(online,
 def test_a_citizen_can_still_withdraw_until_an_officer_acts(online):
     o = online
     assert api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()["can_withdraw"] is True
-    approvals.claim(actor=o["reviewer"], task=o["task"])  # the first officer touch: now IN_REVIEW
+    approvals.claim(
+        actor=o["verification_officer"], task=o["task"]
+    )  # the first officer touch: now IN_REVIEW
     detail = api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()
     assert detail["state"] == "IN_REVIEW" and detail["can_withdraw"] is False
     r = api(o["citizen"]).post(
@@ -150,6 +152,8 @@ def test_a_citizen_can_still_withdraw_until_an_officer_acts(online):
 def test_a_reviewer_can_mark_the_citizen_account_link_verified(online):
     o = online
     assert o["citizen"].person_link_verified is False
-    approvals.verify_citizen_link(actor=o["reviewer"], application=o["task"].application)
+    approvals.verify_citizen_link(
+        actor=o["verification_officer"], application=o["task"].application
+    )
     o["citizen"].refresh_from_db()
     assert o["citizen"].person_link_verified is True

@@ -117,6 +117,7 @@ def update_profile(
         own = actor.pk == user.pk and user_has_permission(actor, "staff.edit_own_profile")
         if not own or set(changes) - set(SELF_FIELDS):
             raise BusinessRuleError.from_code("STAFF_FIELD_FORBIDDEN")
+    c.assert_can_manage_user(actor, user)  # W1.1: a manager acts inside their own organisation
     unknown = set(changes) - set(SELF_FIELDS) - set(ADMIN_FIELDS)
     if unknown:
         raise BusinessRuleError.from_code("STAFF_FIELD_FORBIDDEN")
@@ -214,6 +215,7 @@ def _file(file_id: Any, purpose: str, actor: User) -> File:
 def set_photo(*, actor: User, user: User, file_id: Any, request: Any = None) -> StaffProfile:
     """Own photo (self-service) or anyone's (``staff.manage_profiles``)."""
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     if actor.pk != user.pk and not _can_manage(actor):
         raise BusinessRuleError.from_code("STAFF_FIELD_FORBIDDEN")
     file = _file(file_id, FilePurpose.STAFF_PHOTO, actor)
@@ -227,6 +229,7 @@ def set_signature(*, actor: User, user: User, file_id: Any, request: Any = None)
     if not _can_manage(actor):
         raise BusinessRuleError.from_code("STAFF_FIELD_FORBIDDEN")
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     file = _file(file_id, FilePurpose.STAFF_SIGNATURE, actor)
     if file.mime_type != "image/png" or file.size_bytes > SIGNATURE_MAX_BYTES:
         raise BusinessRuleError.from_code("SIGNATURE_INVALID")
@@ -253,6 +256,7 @@ def clear_signature(*, actor: User, user: User, request: Any = None) -> StaffPro
 
     if not _can_manage(actor):
         raise BusinessRuleError.from_code("STAFF_FIELD_FORBIDDEN")
+    c.assert_can_manage_user(actor, user)
     if is_signatory(user):
         raise BusinessRuleError.from_code("SIGNATORY_IN_USE")
     return _set_file(actor, user, "signature_file", None, request)
@@ -297,6 +301,7 @@ def add_posting(
     if not _can_manage(actor):
         raise BusinessRuleError.from_code("STAFF_FIELD_FORBIDDEN")
     _staff(user)
+    c.assert_can_manage_user(actor, user)
     if to_date is not None and to_date < from_date:
         raise BusinessRuleError.from_code("POSTING_DATES_INVALID")
     office = c_office(office_id)

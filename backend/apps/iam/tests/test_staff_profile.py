@@ -49,7 +49,7 @@ def store(monkeypatch):
 
 
 def test_staff_edits_only_basic_fields_of_their_own_profile(make_actor, kc):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     svc.update_profile(
         actor=clerk,
         user=clerk,
@@ -65,14 +65,14 @@ def test_staff_edits_only_basic_fields_of_their_own_profile(make_actor, kc):
 
 
 def test_staff_cannot_edit_somebody_elses_profile(make_actor, kc):
-    a, b = make_actor("operator"), make_actor("operator")
+    a, b = make_actor("data_entry_operator"), make_actor("data_entry_operator")
     with pytest.raises(BusinessRuleError) as e:
         svc.update_profile(actor=a, user=b, changes={"phone": "01711111111"})
     assert e.value.code == "STAFF_FIELD_FORBIDDEN"
 
 
 def test_admin_edits_everything_and_the_nid_is_stored_protected(make_actor, kc):
-    admin, clerk = make_actor("admin"), make_actor("operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
     svc.update_profile(
         actor=admin,
         user=clerk,
@@ -93,7 +93,11 @@ def test_admin_edits_everything_and_the_nid_is_stored_protected(make_actor, kc):
 
 
 def test_employee_id_is_unique(make_actor, kc):
-    admin, a, b = make_actor("admin"), make_actor("operator"), make_actor("operator")
+    admin, a, b = (
+        make_actor("dscc_admin"),
+        make_actor("data_entry_operator"),
+        make_actor("data_entry_operator"),
+    )
     svc.update_profile(actor=admin, user=a, changes={"employee_id": "E-1"})
     with pytest.raises(ConflictError) as e:
         svc.update_profile(actor=admin, user=b, changes={"employee_id": "E-1"})
@@ -101,7 +105,7 @@ def test_employee_id_is_unique(make_actor, kc):
 
 
 def test_email_change_goes_to_keycloak_and_asks_for_verification(make_actor, kc):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     svc.update_profile(actor=clerk, user=clerk, changes={"email": "New.Mail@Example.com"})
     clerk.refresh_from_db()
     assert clerk.email == "new.mail@example.com"
@@ -110,21 +114,21 @@ def test_email_change_goes_to_keycloak_and_asks_for_verification(make_actor, kc)
 
 
 def test_email_of_another_account_is_refused_before_keycloak(make_actor, kc):
-    a, b = make_actor("operator"), make_actor("operator")
+    a, b = make_actor("data_entry_operator"), make_actor("data_entry_operator")
     with pytest.raises(ConflictError):
         svc.update_profile(actor=a, user=a, changes={"email": b.email})
     assert "change_email" not in kc.names()
 
 
 def test_own_photo_yes_signature_never_for_self(make_actor, kc, store):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     photo = store(FilePurpose.STAFF_PHOTO, uploader=clerk, mime="image/jpeg")
     assert svc.set_photo(actor=clerk, user=clerk, file_id=photo.pk).photo_file_id == photo.pk
     sig = store(FilePurpose.STAFF_SIGNATURE, uploader=clerk)
     with pytest.raises(BusinessRuleError) as e:
         svc.set_signature(actor=clerk, user=clerk, file_id=sig.pk)
     assert e.value.code == "STAFF_FIELD_FORBIDDEN"
-    other = make_actor("operator")
+    other = make_actor("data_entry_operator")
     with pytest.raises(BusinessRuleError):
         svc.set_photo(actor=clerk, user=other, file_id=photo.pk)
 
@@ -140,7 +144,7 @@ def test_own_photo_yes_signature_never_for_self(make_actor, kc, store):
     ],
 )
 def test_signature_validation(make_actor, kc, store, kwargs):
-    admin, clerk = make_actor("admin"), make_actor("operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
     f = store(FilePurpose.STAFF_SIGNATURE, uploader=admin, **kwargs)
     with pytest.raises(BusinessRuleError) as e:
         svc.set_signature(actor=admin, user=clerk, file_id=f.pk)
@@ -148,7 +152,7 @@ def test_signature_validation(make_actor, kc, store, kwargs):
 
 
 def test_postings_close_the_previous_one_and_update_the_user(make_actor, kc):
-    admin, clerk = make_actor("admin"), make_actor("operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
     hq = Office.objects.get(code="HQ")
     other = Office.objects.exclude(code="HQ").first()
     assert other is not None
@@ -181,7 +185,7 @@ def test_postings_close_the_previous_one_and_update_the_user(make_actor, kc):
 
 
 def test_signatory_needs_a_signature_and_blocks_its_removal(make_actor, kc, store):
-    admin, clerk = make_actor("admin"), make_actor("operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
     with pytest.raises(BusinessRuleError) as e:
         signatory.save(actor=admin, data={"card": clerk.pk})
     assert e.value.code == "SIGNATORY_NO_SIGNATURE"
@@ -215,7 +219,7 @@ def api(user) -> APIClient:
 
 
 def test_api_self_and_admin_paths(make_actor, kc):
-    admin, clerk = make_actor("admin"), make_actor("operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
     me = api(clerk)
     assert me.get("/api/v1/iam/me/profile/").status_code == 200
     ok = me.patch("/api/v1/iam/me/profile/", {"phone": "01712345678"}, format="json")
@@ -232,7 +236,7 @@ def test_api_self_and_admin_paths(make_actor, kc):
 
 
 def test_api_signatory_and_postings(make_actor, kc, store):
-    admin, clerk = make_actor("admin"), make_actor("operator")
+    admin, clerk = make_actor("dscc_admin"), make_actor("data_entry_operator")
     hq = Office.objects.get(code="HQ")
     c = api(admin)
     r = c.post(
@@ -257,7 +261,7 @@ def test_api_signatory_and_postings(make_actor, kc, store):
 
 
 def test_profile_is_created_on_first_use_and_only_for_staff(make_actor, kc, django_user_model):
-    clerk = make_actor("operator")
+    clerk = make_actor("data_entry_operator")
     assert not StaffProfile.objects.filter(user=clerk).exists()
     assert api(clerk).get("/api/v1/iam/me/profile/").status_code == 200
     assert StaffProfile.objects.filter(user=clerk).exists()

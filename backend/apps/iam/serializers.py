@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from .enums import Language, Theme
 from .models import User
-from .selectors import ALL_SCOPE, effective_access, is_super_admin
+from .selectors import ALL_SCOPE, effective_access, is_super_admin, valid_today_q
 
 
 class MeSerializer(serializers.ModelSerializer[User]):
@@ -10,6 +10,9 @@ class MeSerializer(serializers.ModelSerializer[User]):
     scopes = serializers.SerializerMethodField()
     all_scope_codes = serializers.SerializerMethodField()
     is_super_admin = serializers.SerializerMethodField()
+    organisation = serializers.SerializerMethodField()
+    roles = serializers.SerializerMethodField()
+    unit = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -18,6 +21,13 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "email",
             "full_name_bn",
             "full_name_en",
+            "designation_bn",
+            "designation_en",
+            "rank_bn",
+            "rank_en",
+            "organisation",
+            "roles",
+            "unit",
             "user_type",
             "preferred_language",
             "preferred_theme",
@@ -42,6 +52,52 @@ class MeSerializer(serializers.ModelSerializer[User]):
 
     def get_is_super_admin(self, obj: User) -> bool:
         return is_super_admin(obj)
+
+    def get_organisation(self, obj: User) -> dict[str, object] | None:
+        """Header data (W1.1): who the user works for. ``logo_url`` is the file-link endpoint of
+        the logo (null while none is set); W1.3 draws the branding from it."""
+        org = obj.organisation
+        if org is None:
+            return None
+        return {
+            "id": str(org.pk),
+            "code": org.code,
+            "kind": org.kind,
+            "name_bn": org.name_bn,
+            "name_en": org.name_en,
+            "header_text_bn": org.header_text_bn,
+            "header_text_en": org.header_text_en,
+            "logo_url": f"/api/v1/core/files/{org.logo_file_id}/url/" if org.logo_file_id else None,
+        }
+
+    def get_roles(self, obj: User) -> list[dict[str, str]]:
+        """The roles in force today (code and names), highest rank first."""
+        rows = (
+            obj.role_assignments.filter(role__is_active=True)
+            .filter(valid_today_q())
+            .select_related("role")
+            .order_by("-role__rank", "role__code")
+        )
+        seen: dict[str, dict[str, str]] = {}
+        for a in rows:
+            seen.setdefault(
+                a.role.code,
+                {"code": a.role.code, "name_bn": a.role.name_bn, "name_en": a.role.name_en},
+            )
+        return list(seen.values())
+
+    def get_unit(self, obj: User) -> dict[str, str] | None:
+        """The zone (or office) the user is posted to; police divisions arrive with W6.1."""
+        office = obj.posting_office
+        if office is None:
+            return None
+        zone = office.op_zone
+        named = zone if zone is not None else office
+        return {
+            "type": "OP_ZONE" if zone is not None else "OFFICE",
+            "name_bn": named.name_bn,
+            "name_en": named.name_en,
+        }
 
     def get_all_scope_codes(self, obj: User) -> list[str]:
         access = effective_access(obj)
@@ -78,8 +134,52 @@ class CitizenSignupSerializer(serializers.Serializer[None]):
 from rest_framework import serializers as s  # noqa: E402
 
 from .enums import OfficeType, ScopeType  # noqa: E402
-from .models import LoginEvent, Office, Permission, Role, UserRole  # noqa: E402
+from .models import (  # noqa: E402
+    LoginEvent,
+    Office,
+    Organisation,
+    Permission,
+    Role,
+    UserRole,
+)
 from .selectors import assignment_status  # noqa: E402
+
+
+class OrganisationBriefSerializer(s.ModelSerializer[Organisation]):
+    class Meta:
+        model = Organisation
+        fields = ["id", "code", "kind", "name_bn", "name_en"]
+        read_only_fields = fields
+
+
+class OrganisationSerializer(s.ModelSerializer[Organisation]):
+    user_count = s.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Organisation
+        fields = [
+            "id",
+            "code",
+            "kind",
+            "name_bn",
+            "name_en",
+            "header_text_bn",
+            "header_text_en",
+            "logo_file",
+            "parent",
+            "is_active",
+            "user_count",
+        ]
+        read_only_fields = ["id", "user_count"]
+
+
+class OrganisationUpdateSerializer(s.Serializer[Organisation]):
+    name_bn = s.CharField(max_length=150, required=False)
+    name_en = s.CharField(max_length=150, required=False)
+    header_text_bn = s.CharField(max_length=200, required=False, allow_blank=True)
+    header_text_en = s.CharField(max_length=200, required=False, allow_blank=True)
+    logo_file = s.UUIDField(required=False, allow_null=True)
+    is_active = s.BooleanField(required=False)
 
 
 class OfficeBriefSerializer(s.ModelSerializer[Office]):
@@ -158,6 +258,7 @@ class AssignmentUpdateSerializer(s.Serializer[UserRole]):
 
 class UserAdminSerializer(s.ModelSerializer[User]):
     posting_office = OfficeBriefSerializer(read_only=True)
+    organisation = OrganisationBriefSerializer(read_only=True)
     roles = AssignmentSerializer(source="role_assignments", many=True, read_only=True)
     has_signature = s.SerializerMethodField()
 
@@ -173,6 +274,9 @@ class UserAdminSerializer(s.ModelSerializer[User]):
             "job_role",
             "designation_bn",
             "designation_en",
+            "rank_bn",
+            "rank_en",
+            "organisation",
             "posting_office",
             "is_active",
             "last_login",
@@ -194,7 +298,10 @@ class UserCreateSerializer(s.Serializer[User]):
     job_role = s.CharField(max_length=100, required=False, allow_blank=True, default="")
     designation_bn = s.CharField(max_length=150, required=False, allow_blank=True, default="")
     designation_en = s.CharField(max_length=150, required=False, allow_blank=True, default="")
+    rank_bn = s.CharField(max_length=100, required=False, allow_blank=True, default="")
+    rank_en = s.CharField(max_length=100, required=False, allow_blank=True, default="")
     posting_office_id = s.UUIDField(required=False, allow_null=True, default=None)
+    organisation_id = s.UUIDField(required=False, allow_null=True, default=None)
     roles = AssignmentInputSerializer(many=True, required=False, default=list)
     password_mode = s.ChoiceField(choices=["temporary", "email_link"], default="temporary")
     temporary_password = s.CharField(
@@ -209,6 +316,8 @@ class UserUpdateSerializer(s.Serializer[User]):
     job_role = s.CharField(max_length=100, required=False, allow_blank=True)
     designation_bn = s.CharField(max_length=150, required=False, allow_blank=True)
     designation_en = s.CharField(max_length=150, required=False, allow_blank=True)
+    rank_bn = s.CharField(max_length=100, required=False, allow_blank=True)
+    rank_en = s.CharField(max_length=100, required=False, allow_blank=True)
     posting_office_id = s.UUIDField(required=False, allow_null=True)
 
 
@@ -243,6 +352,8 @@ class RoleSerializer(s.ModelSerializer[Role]):
             "rank",
             "is_system",
             "is_active",
+            "organisation_kind",
+            "is_org_admin",
             "user_count",
             "permission_count",
         ]
@@ -256,6 +367,9 @@ class RoleCreateSerializer(s.Serializer[Role]):
     description_bn = s.CharField(allow_blank=True, required=False, default="")
     description_en = s.CharField(allow_blank=True, required=False, default="")
     rank = s.IntegerField(min_value=0, max_value=100, default=0)
+    organisation_kind = s.ChoiceField(
+        choices=["DSCC", "POLICE", "MANUFACTURER", "SYSTEM"], required=False
+    )
     copy_from = s.UUIDField(required=False, allow_null=True, default=None)
     permissions = s.ListField(child=s.CharField(max_length=80), required=False, default=list)
 

@@ -27,12 +27,13 @@ from apps.iam.models import Role, User, UserRole
 logger = logging.getLogger(__name__)
 
 DEFAULT_ADMIN_EMAILS = ("shiblyahmed28@gmail.com", "sis.sumon@gmail.com")
-ROLE = "admin"
-# The approval engine lets only a holder of a step's role act on it, so the administrators also
-# hold the chain and field roles (scope ALL). Roles that do not exist are skipped.
+ROLE = "dscc_admin"
+# The approval engine lets only a holder of a step's role act on it (the administrators also act on
+# every task, ADR-R-022), so the DSCC administrators also hold the DSCC work roles (scope ALL).
+# Police roles cannot be held by a DSCC user (W1.1): the administrators reach those steps through
+# the administrator override. Roles that do not exist are skipped.
 WORK_ROLES = (
-    "reviewer", "inspector", "traffic_countersigner", "approver", "officer", "operator",
-    "tax_officer", "enforcement_officer",
+    "verification_officer", "cro", "officer", "data_entry_operator", "finance_officer",
 )  # fmt: skip
 
 
