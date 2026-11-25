@@ -275,6 +275,7 @@ class ImportReport:
     update: int = 0
     errors: list[dict[str, Any]] = field(default_factory=list)
     batch_id: str | None = None
+    low_confidence: int = 0  # rows left out by ``min_confidence`` (kept in the file for review)
 
     def as_dict(self) -> dict[str, Any]:
         return self.__dict__.copy()
@@ -378,14 +379,29 @@ def import_areas(
     dry_run: bool,
     source: str = AreaSource.IMPORT,
     skip_errors: bool = False,
+    min_confidence: float | None = None,
 ) -> ImportReport:
     """Validate an Excel/CSV file and (unless ``dry_run``) apply it as one batch that can be
     rolled back. Any error stops the whole import: nothing is applied (the report lists them).
     ``skip_errors`` (command line only, W0.1) applies the valid rows and leaves the others
-    in the report."""
+    in the report. ``min_confidence`` (command line only) leaves out the rows of an extracted draft
+    whose ``confidence`` column is lower (the map reader's own certainty): they stay in the file."""
     rows = read_rows(file_name, content)
+    low = 0
+    if min_confidence is not None:
+        kept = []
+        for raw in rows:
+            try:
+                sure = float(raw.get("confidence") or 1)
+            except ValueError:
+                sure = 1.0
+            if sure < min_confidence:
+                low += 1
+            else:
+                kept.append(raw)
+        rows = kept
     good, errors = _validate(rows)
-    report = ImportReport(rows=len(rows), errors=errors)
+    report = ImportReport(rows=len(rows), errors=errors, low_confidence=low)
     plan = [(r, _find_existing(r.ward.pk, r.name_en, r.name_bn)) for r in good]
     report.create = sum(1 for _, a in plan if a is None)
     report.update = len(plan) - report.create

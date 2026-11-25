@@ -358,7 +358,10 @@
     "cardLabelHint": "Printed next to the number on the card.",
     "note": "A change applies to registrations issued afterwards; numbers already issued never change. The ward is always two digits.",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "effectiveFrom": "Effective from",
+    "effectiveHint": "Leave empty to change from today; a later date keeps today's format until then.",
+    "scheduled": "A new format starts on {{date}}."
   },
   "plate": {
     "title": "Licence plate",

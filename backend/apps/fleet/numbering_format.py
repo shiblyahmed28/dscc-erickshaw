@@ -11,9 +11,11 @@ formatting functions take the settings as an argument and touch no database.
 
 import re
 from dataclasses import asdict, dataclass
+from datetime import date
 from typing import Any
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.core import audit, settings_store
 from apps.core.enums import AuditAction
@@ -52,8 +54,8 @@ def _err(code: str, **fmt: Any) -> BusinessRuleError:
     return BusinessRuleError.from_code(code, **fmt)
 
 
-def get_format() -> NumberFormat:
-    row = settings_store.row(KEY)
+def get_format(on: date | None = None) -> NumberFormat:
+    row = settings_store.row(KEY, on)
     stored = row.value if row is not None else {}
     known = {k: v for k, v in stored.items() if k in NumberFormat.__dataclass_fields__}
     return NumberFormat(**known)
@@ -96,31 +98,64 @@ def validate(data: dict[str, Any]) -> NumberFormat:
 
 
 def save_format(
-    *, actor: Any, data: dict[str, Any], label_bn: str | None = None, request: Any = None
+    *,
+    actor: Any,
+    data: dict[str, Any],
+    label_bn: str | None = None,
+    effective_from: date | None = None,
+    request: Any = None,
 ) -> NumberFormat:
+    """Change the format from ``effective_from`` (a later day) or, without a date, from today. A
+    later start keeps today's format until then; each change is a version with its history."""
+    today = timezone.localdate()
+    if effective_from is not None and effective_from < today:
+        raise BusinessRuleError.from_code("SETTING_DATE_INVALID")
+    later = effective_from is not None and effective_from > today
     before = {**asdict(get_format()), "label_bn": get_label_bn()}
     fmt = validate({**asdict(get_format()), **data})
+    reason = "Settings → Registration number"
     with transaction.atomic():
-        settings_store.save_current(
-            KEY, asdict(fmt), group=GROUP, actor=actor, reason="Settings → Registration number"
-        )
+        if later and effective_from is not None:
+            settings_store.schedule(
+                KEY,
+                asdict(fmt),
+                start=effective_from,
+                group=GROUP,
+                base_value=asdict(get_format()),
+                actor=actor,
+                reason=reason,
+            )
+        else:
+            settings_store.save_current(KEY, asdict(fmt), group=GROUP, actor=actor, reason=reason)
         if label_bn is not None:
             if not label_bn.strip():
                 raise _err("NUMBER_FORMAT_INVALID", field="label_bn")
-            settings_store.save_current(
-                LABEL_KEY,
-                {"v": label_bn.strip()},
-                group=GROUP,
-                actor=actor,
-                reason="Settings → Registration number",
-            )
+            label_value = {"v": label_bn.strip()}
+            if later and effective_from is not None:
+                settings_store.schedule(
+                    LABEL_KEY,
+                    label_value,
+                    start=effective_from,
+                    group=GROUP,
+                    base_value={"v": get_label_bn()},
+                    actor=actor,
+                    reason=reason,
+                )
+            else:
+                settings_store.save_current(
+                    LABEL_KEY, label_value, group=GROUP, actor=actor, reason=reason
+                )
         audit.record(
             actor=actor,
             action=AuditAction.CONFIG_CHANGE,
             entity="fleet.number_format",
             entity_id="number_format",
             before=before,
-            after={**asdict(fmt), "label_bn": get_label_bn()},
+            after={
+                **asdict(fmt),
+                "label_bn": label_bn.strip() if label_bn else get_label_bn(),
+                "effective_from": (effective_from or today).isoformat(),
+            },
             request=request,
         )
     return fmt

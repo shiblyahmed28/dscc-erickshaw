@@ -186,6 +186,11 @@ def check_can_grant(actor: User, role: Role, target: User | Organisation | None 
         or role.organisation_kind == "SYSTEM"
     ):
         raise org_forbidden()
+    if not is_system_owner(actor):
+        # the same ceiling as when editing a role: nobody hands out permissions they do not hold
+        assert_permission_ceiling(
+            actor, role.role_permissions.values_list("permission__code", flat=True)
+        )
 
 
 def bump_user(user_id: Any) -> None:

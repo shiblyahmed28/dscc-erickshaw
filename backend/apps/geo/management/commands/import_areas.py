@@ -22,6 +22,12 @@ class Command(BaseCommand):
         parser.add_argument("--file", type=Path, required=True)
         parser.add_argument("--dry-run", action="store_true", help="Validate and count only.")
         parser.add_argument(
+            "--min-confidence",
+            type=float,
+            default=None,
+            help="Leave out rows of an extracted draft whose confidence column is lower.",
+        )
+        parser.add_argument(
             "--skip-invalid",
             action="store_true",
             help="Apply the valid rows and report the invalid ones (default: any error stops all).",
@@ -38,6 +44,7 @@ class Command(BaseCommand):
                 content=path.read_bytes(),
                 dry_run=options["dry_run"],
                 skip_errors=options["skip_invalid"],
+                min_confidence=options["min_confidence"],
             )
         except BusinessRuleError as exc:
             data = exc.data or {}
@@ -46,7 +53,8 @@ class Command(BaseCommand):
         mode = "dry run" if options["dry_run"] else "applied"
         self.stdout.write(
             f"import_areas ({mode}): rows={report.rows} create={report.create} "
-            f"update={report.update} errors={len(report.errors)}"
+            f"update={report.update} errors={len(report.errors)} "
+            f"low_confidence_left_out={report.low_confidence}"
         )
         self._print_errors(report.errors)
 

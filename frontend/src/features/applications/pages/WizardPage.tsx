@@ -43,17 +43,30 @@ function Wizard({ draft, step }: { draft: Draft; step: StepName }) {
     latest.current = { local, step, saving: save.isPending }
   })
 
+  // Saves run one after another: several uploads or clicks in quick succession must reach the
+  // server in the order they were made, and a save that finishes must not discard edits that were
+  // made while it was in flight (an older reply used to overwrite the newer local data).
+  const chain = useRef<Promise<unknown>>(Promise.resolve())
   const persist = useCallback(
-    async (target: StepName, data: FormData): Promise<boolean> => {
-      try {
-        const res = await save.mutateAsync({ step: target, data })
-        setLocal((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== target)))
-        setSavedAt(new Date().toISOString())
-        return res.valid
-      } catch (e) {
-        toast.error(apiError(e))
-        return false
+    (target: StepName, data: FormData): Promise<boolean> => {
+      const run = async (): Promise<boolean> => {
+        try {
+          const res = await save.mutateAsync({ step: target, data })
+          setLocal((l) =>
+            l[target] === data
+              ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== target))
+              : l,
+          )
+          setSavedAt(new Date().toISOString())
+          return res.valid
+        } catch (e) {
+          toast.error(apiError(e))
+          return false
+        }
       }
+      const queued = chain.current.then(run, run)
+      chain.current = queued
+      return queued
     },
     [save, apiError],
   )

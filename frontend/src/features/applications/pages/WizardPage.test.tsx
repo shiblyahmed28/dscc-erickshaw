@@ -195,6 +195,32 @@ describe('Review step', () => {
     await waitFor(() => expect(puts()).toHaveLength(1))
   })
 
+  it('sends quick successive saves one after another, so an older reply cannot undo a newer edit', async () => {
+    const draft = makeDraft(STEP_ORDER.slice(0, 5), {
+      form_data: { ...FULL_FORM, declaration: { signed: false } },
+    })
+    setup(draft, '/applications/drafts/d1/declaration')
+    const base = mocks.apiFetch.getMockImplementation()!
+    let releaseFirst: () => void = () => {}
+    let n = 0
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string; body?: unknown }) => {
+      if (init?.method === 'PUT' && ++n === 1)
+        return new Promise((resolve) => {
+          releaseFirst = () => resolve(base(url, init))
+        })
+      return base(url, init)
+    })
+    const box = await screen.findByLabelText('আবেদনকারী কাগজের ফরমে ঘোষণাপত্রে স্বাক্ষর করেছেন')
+    await userEvent.click(box) // ticked: save 1 is held back by the "network"
+    await userEvent.click(box) // unticked at once: save 2 must wait for save 1
+    expect(puts()).toHaveLength(1)
+    releaseFirst()
+    await waitFor(() => expect(puts()).toHaveLength(2))
+    expect((puts()[0]?.[1] as { body: { signed: boolean } }).body.signed).toBe(true)
+    expect((puts()[1]?.[1] as { body: { signed: boolean } }).body.signed).toBe(false)
+    expect(box).not.toBeChecked() // the last edit wins on screen too
+  })
+
   it('shows warnings in amber and blocking problems in red', async () => {
     const draft = complete()
     draft.steps.owner.warnings = [

@@ -265,6 +265,28 @@ def test_import_areas_command_dry_run_then_apply_reports_counts(seeded, tmp_path
     assert Area.objects.count() == 2
 
 
+def test_import_min_confidence_leaves_out_unsure_rows(manager, seeded):
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["ward_no", "name_en", "confidence"])
+    ws.append([15, "Sure Para", 0.8])
+    ws.append([15, "oad", 0.05])
+    ws.append([15, "No column Para", None])
+    buf = io.BytesIO()
+    wb.save(buf)
+    rep = svc.import_areas(
+        actor=manager,
+        file_name="a.xlsx",
+        content=buf.getvalue(),
+        dry_run=False,
+        min_confidence=0.3,
+    )
+    assert (rep.rows, rep.create, rep.low_confidence) == (2, 2, 1)
+    assert set(Area.objects.values_list("name_en", flat=True)) == {"Sure Para", "No column Para"}
+
+
 def test_import_creates_updates_and_rolls_back_as_a_batch(manager, ward):
     existing = svc.save_area(
         actor=manager, instance=None, data={"ward_id": ward.pk, "name_en": "Azimpur"}

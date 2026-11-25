@@ -467,9 +467,16 @@ class OfficeViewSet(
         "partial_update": "settings.geo_manage",
     }
     serializer_class = serializers.OfficeSerializer
-    queryset = Office.objects.order_by("code")
     search_fields = ["code", "name_bn", "name_en"]
     pagination_class = None
+
+    def get_queryset(self) -> QuerySet[Office]:
+        # W1.1 review: offices are DSCC offices; only DSCC users (and the super admin) see them
+        qs = Office.objects.order_by("code")
+        user = cast(User, self.request.user)
+        if selectors.is_super_admin(user) or organisation_kind_of(user) == "DSCC":
+            return qs
+        return qs.none()
 
     @extend_schema(
         request=serializers.OfficeSerializer, responses={201: serializers.OfficeSerializer}

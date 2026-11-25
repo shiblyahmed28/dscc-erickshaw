@@ -649,3 +649,26 @@ def test_organisation_for_role_helper(rbac):
     assert organisation_for_role("police_viewer").kind == "POLICE"
     assert organisation_for_role("super_admin").kind == "DSCC"
     assert organisation_for_role("manufacturer_user").kind == "MANUFACTURER"
+
+
+def test_granting_a_role_applies_the_permission_ceiling_and_offices_are_dscc_only(world, kc):
+    from apps.iam.models import Permission, RolePermission
+
+    # a role a police admin may grant by kind but whose permissions it does not hold
+    inspector = Role.objects.get(code="police_inspector")
+    extra = Permission.objects.get(code="settings.fees_manage")
+    RolePermission.objects.create(role=inspector, permission=extra)
+    with pytest.raises(BusinessRuleError) as e:
+        user_svc.add_assignment(
+            actor=world["police_admin"],
+            user=world["police_user"],
+            item=AssignmentInput(inspector.pk),
+        )
+    assert e.value.code == "PERMISSION_CEILING"
+    user_svc.add_assignment(  # the super admin holds everything
+        actor=world["super"], user=world["police_user"], item=AssignmentInput(inspector.pk)
+    )
+    offices = "/api/v1/iam/offices/"
+    assert api(world["police_admin"]).get(offices).json() == []
+    assert api(world["mfr_a"]).get(offices).json() == []
+    assert len(api(world["dscc_admin"]).get(offices).json()) >= 1

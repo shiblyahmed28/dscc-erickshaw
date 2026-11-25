@@ -13,6 +13,14 @@ Entry template:
 ### Known gaps
 ```
 
+## [Gap fixes W0.1–W1.2] — 2026-11-25
+**Fixed:** wizard saves race (overlapping saves from quick uploads were sent in parallel and an older reply discarded newer edits; now one at a time, newer local edits kept; test); granting a role now applies the permission ceiling; offices are listed to DSCC users and the super admin only.
+**Added:** `import_areas --min-confidence`; an effective date for the registration number format (`settings_store.schedule`, `save_format(effective_from)`, `get_format(on)`, date field and scheduled notice on the page).
+**Data:** dev DB: areas re-imported with a confidence floor of 0.3 (550 active).
+**Finding:** the e2e failures after W1.1 came from the dev stack being recreated mid-run, not from flaky specs; on the restored stack 35 of 36 passed and the one retry was the wizard race above.
+**Verification:** `make ci` green (backend 1501 passed, 4 skipped, coverage 94.89 %; frontend 533 passed).
+**Gaps still open:** Bangla names of areas; `POLICE_DIVISION` scopes (W6.1); fees and notification matrix in the registry (W3.1, W2.2); date pickers on the plate and card pages; moving `claude-code-autopilot/`, `dist-release/`, `admin_credentials.md` out of the project folder (by hand).
+
 ## [W1.2] — 2026-11-25 — Master settings split: DSCC, Police, System
 **Added:** versioned `core_setting` (`owner_org`, `effective_from/to`, `reason`, exclusion constraint; migration `core/0011`); `core/settings_registry.py`, `settings_store.py`, `settings_services.py`; `seed_settings` (in `seed_all`); `GET /core/settings/`, `/{key}/history/`, `POST /{key}/versions/` (dated, dry run); permissions `settings.dscc.registration|citizen|licence`, `settings.police.fitness|countersign|assignment`, `settings.system`; settings hub tabs (DSCC, Police, System) with registry-driven forms, history and a dated change dialog; ADR-W-015.
 **Changed:** the number format, plate, card, signatory, BIN and chassis-field settings read and save through the store (history per key); `dscc_admin` holds every permission except the Police and System settings; `police_admin` holds the Police settings and no `page.settings`; the settings menu item and route open for any settings permission; organisation admin roles receive new default permissions on every seed.

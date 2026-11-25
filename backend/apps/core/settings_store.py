@@ -19,6 +19,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import settings_registry, versioning
+from .exceptions import BusinessRuleError
 from .models import SETTING_BASE_DATE, Setting
 
 
@@ -79,6 +80,53 @@ def ensure_base(code: str, *, group: str | None = None, value: Any = None) -> li
     )
     base.save()
     return [base]
+
+
+def schedule(
+    code: str,
+    value: Any,
+    *,
+    start: date,
+    group: str,
+    base_value: Any,
+    owner_org: str | None = None,
+    actor: Any = None,
+    reason: str = "",
+) -> Setting:
+    """Make ``value`` the value from ``start`` (a day after today or later): the version in effect
+    then is closed and the new one runs until the next scheduled version. ``base_value`` is the
+    value in force today, used as version 1 when the setting has no row yet."""
+    today = timezone.localdate()
+    with transaction.atomic():
+        rows = ensure_base(code, group=group, value=base_value)
+        same_day = next((r for r in rows if r.effective_from == start), None)
+        if same_day is not None and same_day.effective_from > today:
+            same_day.value = value  # a version that has not started yet is corrected in place
+            same_day.reason = reason or same_day.reason
+            if actor is not None:
+                same_day.stamp(actor)
+            same_day.save()
+            return same_day
+        versioning.plan_change(rows, start, today)  # refuses a start inside the current version
+        current = versioning.containing(rows, start)
+        if current is None:
+            raise BusinessRuleError.from_code("VERSION_NO_BASE")
+        old_to = current.effective_to
+        current.effective_to = start
+        current.save(update_fields=["effective_to", "updated_at"])
+        new = Setting(
+            code=code,
+            group=group,
+            owner_org=owner_org or owner_of(code),
+            value=value,
+            effective_from=start,
+            effective_to=old_to,
+            reason=reason,
+        )
+        if actor is not None:
+            new.stamp(actor)
+        new.save()
+        return new
 
 
 def save_current(

@@ -67,6 +67,13 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none found; fixed on the way: `seed_roles` kept `police_admin` without the new police settings until an organisation admin role was made to receive new defaults.
 - **Manual tests (human):** (1) as a DSCC admin open Settings → DSCC settings, change "Fitness validity"-like DSCC setting (e.g. decision warning days) from tomorrow and check history and that today's value is unchanged; (2) as `police.admin@dscc.local` (run `make seed-dev-users`) open Settings → only the Police tab, change booking mode; (3) the DSCC admin cannot see the Police tab. Result: _pending_.
 
+#### [x] Gap fixes for W0.1–W1.2 (2026-11-25)
+- [x] W0.1 open areas: `import_areas --min-confidence` leaves out rows the map reader was unsure about (86 of 651 stay in the file for review); the dev DB re-imported with 0.3: 550 areas, the unsure ones inactive
+- [x] W0.1 e2e flakiness: the red runs after W1.1 were a dev stack **reset by hand** mid-run (the dev users vanished), not flakiness; on the restored stack the full suite is 35 passed, 1 flaky; that flaky spec exposed a **real wizard race** (overlapping uploads saved out of order, an older reply overwrote newer edits): saves are now serialised and keep newer local edits (`WizardPage.tsx`, regression test)
+- [x] W1.1 low findings: granting a role applies the permission ceiling; offices are listed to DSCC users and the super admin only (tests)
+- [x] W1.2 gap: the registration number format has an **effective date** (Settings → Registration number): `settings_store.schedule`, `save_format(effective_from)`, `get_format(on)`, scheduled version shown, tests
+- **Not solvable now (still open):** Bangla names for areas (need DSCC data); `POLICE_DIVISION` scopes (W6.1); fees and the notification matrix in the registry (W3.1, W2.2); plate and card pages have no date picker (same pattern as the number format, add when DSCC asks); moving `claude-code-autopilot/`, `dist-release/`, `admin_credentials.md` out of the project folder (outside the repo: you do it); your `.env` may still hold `QR_SIGNING_PRIVATE_KEY` (ignored)
+
 #### [ ] W1.3 — Police branding, header user box, two portal ports
 - [ ] Organisation-aware branding
 - [ ] Header user box

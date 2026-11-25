@@ -221,6 +221,32 @@ def test_the_registration_number_format_is_a_versioned_setting(world):
     ]
 
 
+def test_the_number_format_can_be_scheduled_from_a_later_day(world):
+    from apps.fleet import numbering_format as nf
+
+    with time_machine.travel("2026-11-25 10:00:00+06:00", tick=False):
+        nf.save_format(actor=world["super"], data={"separator": "-"})
+        nf.save_format(
+            actor=world["super"], data={"separator": "/"}, effective_from=date(2026, 12, 1)
+        )
+        assert nf.get_format().separator == "-"  # today's format is unchanged
+        assert nf.get_format(date(2026, 12, 1)).separator == "/"
+        with pytest.raises(BusinessRuleError):  # never in the past
+            nf.save_format(
+                actor=world["super"], data={"separator": "."}, effective_from=date(2026, 11, 1)
+            )
+        # a not-yet-started version is corrected in place
+        nf.save_format(
+            actor=world["super"], data={"separator": "."}, effective_from=date(2026, 12, 1)
+        )
+        assert nf.get_format(date(2026, 12, 1)).separator == "."
+    with time_machine.travel("2026-12-02 10:00:00+06:00", tick=False):
+        assert nf.get_format().separator == "."
+    audit = AuditLog.objects.filter(entity="fleet.number_format").order_by("-id").first()
+    assert audit is not None and audit.after is not None
+    assert audit.after["effective_from"] == "2026-12-01"
+
+
 # ------------------------------------------------------------------ the API per group
 
 

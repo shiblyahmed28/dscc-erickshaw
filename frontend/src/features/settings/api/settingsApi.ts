@@ -96,6 +96,8 @@ export interface FeeChange extends ChangeInput {
 }
 
 export interface NumberFormat {
+  /** The next version when a change from a later day is scheduled. */
+  next?: ({ effective_from: string } & Record<string, unknown>) | null
   use_city_prefix: boolean
   city_prefix_bn: string
   city_prefix_en: string
@@ -119,7 +121,7 @@ export function useNumberFormat() {
 export function useSaveNumberFormat() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: Partial<NumberFormat>) =>
+    mutationFn: (b: Partial<NumberFormat> & { effective_from?: string }) =>
       apiFetch<NumberFormat>('/fleet/number-format/', { method: 'PUT', body: b }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['settings', 'number-format'] }),
   })

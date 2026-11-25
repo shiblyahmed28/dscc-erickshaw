@@ -10,7 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core import bangla_calendar
+from apps.core import bangla_calendar, settings_store
 from apps.core.permissions import HasPermission
 
 from . import numbering_format as nf
@@ -28,6 +28,7 @@ class NumberFormatSerializer(s.Serializer[Any]):
     separator = s.ChoiceField(choices=nf.SEPARATORS, required=False, allow_blank=True)
     serial_digits = s.IntegerField(min_value=3, max_value=8, required=False)
     label_bn = s.CharField(max_length=80, required=False)
+    effective_from = s.DateField(required=False)  # a later day; default today
 
 
 class PreviewSerializer(NumberFormatSerializer):
@@ -39,7 +40,18 @@ class PreviewSerializer(NumberFormatSerializer):
 
 
 def _body(fmt: nf.NumberFormat) -> dict[str, Any]:
-    return {**asdict(fmt), "serial_limit": fmt.serial_limit, "label_bn": nf.get_label_bn()}
+    scheduled = settings_store.upcoming(nf.KEY)
+    return {
+        **asdict(fmt),
+        "serial_limit": fmt.serial_limit,
+        "label_bn": nf.get_label_bn(),
+        # the next version, when a change from a later day has been scheduled
+        "next": (
+            {"effective_from": scheduled.effective_from.isoformat(), **scheduled.value}
+            if scheduled is not None
+            else None
+        ),
+    }
 
 
 class NumberFormatView(APIView):
@@ -59,7 +71,10 @@ class NumberFormatView(APIView):
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
         label = data.pop("label_bn", None)
-        fmt = nf.save_format(actor=request.user, data=data, label_bn=label, request=request)
+        start = data.pop("effective_from", None)
+        fmt = nf.save_format(
+            actor=request.user, data=data, label_bn=label, effective_from=start, request=request
+        )
         return Response(_body(fmt))
 
 

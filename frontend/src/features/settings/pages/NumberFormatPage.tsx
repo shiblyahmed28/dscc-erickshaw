@@ -32,6 +32,7 @@ function Form({ initial }: { initial: NumberFormat }) {
     serial_digits: initial.serial_digits,
     label_bn: initial.label_bn,
   })
+  const [from, setFrom] = useState('')
   const [sample, setSample] = useState({ zone_number: 1, ward: 7, serial: 1 })
   const { label_bn: _label, ...format } = f // the card label is not part of the number
   void _label
@@ -176,13 +177,26 @@ function Form({ initial }: { initial: NumberFormat }) {
         />
       </section>
       <p className="m-0 text-sm text-muted">{t('numberFormat.note')}</p>
+      {initial.next ? (
+        <p className="m-0 text-sm" role="status">
+          {t('numberFormat.scheduled', { date: initial.next.effective_from })}
+        </p>
+      ) : null}
       <Can perm="settings.number_format_manage">
-        <div>
+        <div className="flex flex-wrap items-end gap-3">
+          <TextField
+            label={t('numberFormat.effectiveFrom')}
+            type="date"
+            hint={t('numberFormat.effectiveHint')}
+            value={from}
+            min={new Date().toISOString().slice(0, 10)}
+            onChange={(e) => setFrom(e.target.value)}
+          />
           <Button
             disabled={save.isPending}
             onClick={() =>
               save
-                .mutateAsync(f)
+                .mutateAsync(from ? { ...f, effective_from: from } : f)
                 .then(() => toast.success(t('numberFormat.saved')))
                 .catch((e: unknown) => toast.error(apiError(e)))
             }
