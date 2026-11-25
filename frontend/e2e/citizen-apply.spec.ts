@@ -87,6 +87,8 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
       PHONE.width,
     )
   await noOverflow()
+  // R3.2: the chassis is picked from the DSCC list; this one is not in it, so type it in
+  await page.getByRole('button', { name: 'চেসিস পাওয়া যায়নি: নিজে লিখব' }).click()
   await page.getByLabel('চেসিস নম্বর', { exact: true }).fill(`E4-CH-${tag}`)
   await page.getByLabel('মোটর নম্বর', { exact: true }).fill(`E4-MT-${tag}`)
   await page.getByLabel('অনুমোদিত মডেল').selectOption({ index: 1 })
@@ -149,7 +151,8 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await confirm.click()
   await expect(page).toHaveURL(new RegExp(`/citizen/apply/${appId}/pay$`), { timeout: 30_000 })
   await expect(page.getByText(/পরীক্ষামূলক/)).toBeVisible()
-  await expect(page.getByLabel('পরিমাণ')).toContainText('১০০')
+  // application invoice: form + registration + print fees + 15% VAT (R4.1) = 11,845
+  await expect(page.getByLabel('পরিমাণ')).toContainText('১১,৮৪৫')
   await noOverflow()
   await page.getByRole('button', { name: 'এখন পরিশোধ করুন' }).click()
   await expect(page).toHaveURL(new RegExp(`/citizen/applications/${appId}$`), { timeout: 30_000 })

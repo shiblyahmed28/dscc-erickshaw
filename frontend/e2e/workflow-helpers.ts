@@ -221,13 +221,17 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
     (await apiJson(page, 'POST', `/workflow/approval-tasks/${traffic}/countersign/`, {})).status,
   ).toBe(200)
   const approver = await taskFor(page, app.no, 'approver')
-  expect(
-    (
-      await apiJson(page, 'POST', `/workflow/approval-tasks/${approver}/approve/`, {
-        comment: 'ok',
-      })
-    ).status,
-  ).toBe(200)
+  const finalApproval = await apiJson(
+    page,
+    'POST',
+    `/workflow/approval-tasks/${approver}/approve/`,
+    {
+      comment: 'ok',
+      // R3.2: the chassis is typed in by hand, so the final approver must decide about the master
+      chassis_decision: { add_to_master: false, reason: 'e2e: not added to the master' },
+    },
+  )
+  expect(finalApproval.status, JSON.stringify(finalApproval.data)).toBe(200)
   let id = ''
   await expect
     .poll(

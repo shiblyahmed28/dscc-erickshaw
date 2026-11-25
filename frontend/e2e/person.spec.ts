@@ -55,9 +55,10 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, r
     const personUrl = page.url()
     const personId = personUrl.split('/').pop() ?? ''
 
-    // 2) masked everywhere, driver number assigned at once
+    // 2) R2.2: the e2e officer holds person.view_full_nid (admin holds every permission), so the
+    // profile shows the full NID without a prompt; driver number assigned at once
     const card = page.getByRole('region', { name: 'পরীক্ষামূলক চালক' })
-    await expect(card.getByTestId('nid-value')).toHaveText(`•••••• ${toBn(last4)}`)
+    await expect(card.getByTestId('nid-value')).toHaveText(toBn(nid))
     await expect(card.getByText(/চালক DSCC-DRV-২০২৬-\d{6}|চালক DSCC-DRV-[০-৯-]+/)).toBeVisible()
 
     // 3) it shows in the drivers list and search finds it by name and by last four digits
@@ -79,17 +80,12 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, r
     await expect(page).toHaveURL(personUrl)
     expect(urls.some((u) => u.includes(nid))).toBe(false)
 
-    // 5) reveal: a short reason is refused, a real one shows the NID for a moment and is audited
-    await page.getByRole('button', { name: /দেখুন/ }).click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByLabel(/কারণ/).fill('short')
-    await dialog.getByRole('button', { name: 'এনআইডি দেখান' }).click()
-    await expect(dialog.getByRole('alert')).toContainText('১০ অক্ষর')
-    await dialog.getByLabel(/কারণ/).fill('E2E: checking the NID copy')
-    await dialog.getByRole('button', { name: 'এনআইডি দেখান' }).click()
+    // 5) R2.2: opening the profile is an audited view; Hide masks the number, Show brings it back
     await expect(page.getByTestId('nid-value')).toHaveText(toBn(nid))
     await page.getByRole('button', { name: /লুকান/ }).click()
     await expect(page.getByTestId('nid-value')).toHaveText(`•••••• ${toBn(last4)}`)
+    await page.getByRole('button', { name: /দেখুন/ }).click()
+    await expect(page.getByTestId('nid-value')).toHaveText(toBn(nid))
     const audit = (
       await apiJson(
         page,
@@ -102,12 +98,14 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, r
 
     // 6) manual verification needs a verified NID copy: the server refuses without one
     const verify = await apiJson(page, 'POST', `/person/persons/${personId}/verify-nid/`)
-    expect(verify.status).toBe(403) // the officer role has no person.verify_nid
+    // admin holds person.verify_nid (ADR-R-020), so the call is allowed and the rule refuses: no NID copy
+    expect(verify.status).toBe(422)
   } finally {
     await apiJson(page, 'DELETE', `/iam/users/${me.id}/roles/${assignmentId}/`)
   }
 
-  // the temporary role is gone again: the owners page is still allowed, creating is not
+  // the temporary role is gone again; admin holds person.create itself (ADR-R-020), so the form
+  // is still open (before ADR-R-020 this showed "no permission")
   await page.goto('/officer/persons/new')
-  await expect(page.getByText('অনুমতি নেই')).toBeVisible()
+  await expect(page.getByLabel('এনআইডি নম্বর')).toBeVisible()
 })

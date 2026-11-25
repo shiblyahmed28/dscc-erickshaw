@@ -53,8 +53,13 @@ test('a counter application goes through the four approval steps in the inbox to
       await page.goto(`/officer/approvals/${rows[0]?.id}`)
       await expect(page).toHaveURL(/\/officer\/approvals\/[0-9a-f-]{36}$/)
     }
-    const approve = async () => {
+    const approve = async (chassisDecision = false) => {
       await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+      if (chassisDecision) {
+        // R3.2: a chassis typed in by hand needs the approver's decision about the DSCC list
+        await page.getByRole('radio', { name: 'না, নিজে লেখা হিসেবেই থাকুক' }).check()
+        await page.getByLabel('যোগ না করার কারণ').fill('পরীক্ষা: চেসিস তালিকায় যোগ হবে না')
+      }
       await page.getByLabel('মন্তব্য (ঐচ্ছিক)').fill('পরীক্ষা অনুমোদন')
       await page.getByRole('button', { name: 'নিশ্চিত করুন' }).click()
       await expect(page.getByText('অনুমোদিত', { exact: true }).first()).toBeVisible({
@@ -127,7 +132,7 @@ test('a counter application goes through the four approval steps in the inbox to
 
     // 4) approver: the final step needs the documents verified and the fee paid (both hold)
     await openFromInbox()
-    await approve()
+    await approve(true)
 
     // the final approval issues the registration (async subscriber): the application ends ISSUED
     await expect

@@ -13,6 +13,17 @@ Entry template:
 ### Known gaps
 ```
 
+## [W0.1] — 2026-11-25 — Clean baseline, data reset, area list
+**Added:** `make setup-dev` (pre-commit in `.tools/`, git-ignored); `import_areas` management command (`--dry-run`, `--skip-invalid`) and `skip_errors` in the area import service; e2e: global setup waits for the sign-in token and fails loudly; ADR-W-000.
+**Changed:** `purge_demo_data` removes every garage, the SAMPLE manufacturers/models/chassis/batteries and restarts all number series; also handles NID checks and staff photo/signature files; Playwright runs with one worker (the specs share one officer, inbox and bell); e2e specs updated to the current behaviour: print fees and 15 % VAT in the application invoice (11,845) and the fitness fee (1,150), `paid_ref` is the payment number, mock checkout path built from the payment number, full NID shown to holders of `person.view_full_nid` (R2.2), admin holds every permission (ADR-R-020), chassis list first with a manual-entry button and the approver's chassis decision (R3.2), area required for every new person (R1.3).
+**Removed:** `make seed-demo` (back with W12.1); e2e checks of the retired public verify page.
+**Fixed:** garage create / counter submit returned HTTP 500 (`GAR-000001` collision after a purge); purge failed on `person_nid_check` and staff signature files; e2e global setup never created the E2E area.
+**Data:** dev database purged, masters re-seeded, 630 areas imported from `docs/geo/derived/areas_draft.xlsx` (21 rows skipped: 2 repeats, 19 without a ward).
+**Verification:** `make ci` green (backend 1435 passed, 4 skipped, coverage 94.92 %; frontend 525 passed; lint, migrations, build); e2e: NOT fully green: 32 passed, 2 flaky, 2 failed in the last full run (intermittent, each spec passes alone); details in TODO.md.
+**Gaps:** skipped area rows and OCR-like area names need the human's clean-up; areas have no Bangla names; reviewer session not run (self-checked, not ★); `docs/images/*` changes belong to the human.
+**Bugs:** none open in the product code; e2e is intermittently red in the full serial run (first failure differs per run: counter application, citizen apply), each spec passes alone.
+**Manual tests (human):** area pick fills ward and zone; Settings → Geography → Areas list; counter application with a new garage. Result: pending.
+
 ## [Session 2026-11-24] — summary of the other work done
 
 Closed phases R2, R3, R4 (tags `phase-R2`, `phase-R3`, `phase-R4`). Admin role holds every permission; `seed_admins` and the `seed-admins` compose service create `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) with admin and approval-chain roles (DEPLOY.md, README, ADR-R-020). Vehicle capacity comes from the chassis seats with no 2-or-4 limit (migration `fleet/0009`). Add-chassis dialog marks required fields; the vehicle tab shows all chassis details after a pick. Sample BIN `1234567890101` set in the dev database only. Execution order changed by the human to R5.1 → R5.2 → R5.3 → P4.2 → P4.3 so the plate and card PDFs can be demonstrated first.

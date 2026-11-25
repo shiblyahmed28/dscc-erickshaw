@@ -4,6 +4,7 @@ import io
 
 import pytest
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from openpyxl import Workbook, load_workbook
 from rest_framework.test import APIClient
 
@@ -235,6 +236,33 @@ def test_import_with_errors_applies_nothing(manager, seeded):
     with pytest.raises(BusinessRuleError) as e:
         svc.import_areas(actor=manager, file_name="a.xlsx", content=data, dry_run=False)
     assert e.value.code == "AREA_IMPORT_ERRORS" and Area.objects.count() == 0
+
+
+def test_import_skip_errors_applies_only_the_valid_rows(manager, seeded):
+    data = xlsx([(15, "Good", "", "", ""), (99, "Bad", "", "", "")])
+    rep = svc.import_areas(
+        actor=manager, file_name="a.xlsx", content=data, dry_run=False, skip_errors=True
+    )
+    assert (rep.rows, rep.create, len(rep.errors)) == (2, 1, 1)
+    assert list(Area.objects.values_list("name_en", flat=True)) == ["Good"]
+
+
+def test_import_areas_command_dry_run_then_apply_reports_counts(seeded, tmp_path):
+    path = tmp_path / "areas.xlsx"
+    path.write_bytes(
+        xlsx([(15, "One", "", "", ""), (16, "Two", "", "", ""), (99, "Bad", "", "", "")])
+    )
+    out = io.StringIO()
+    call_command("import_areas", file=path, dry_run=True, stdout=out)
+    assert "dry run): rows=3 create=2 update=0 errors=1" in out.getvalue()
+    assert Area.objects.count() == 0
+    with pytest.raises(CommandError):
+        call_command("import_areas", file=path, stdout=io.StringIO())
+    assert Area.objects.count() == 0
+    out = io.StringIO()
+    call_command("import_areas", file=path, skip_invalid=True, stdout=out)
+    assert "applied): rows=3 create=2 update=0 errors=1" in out.getvalue()
+    assert Area.objects.count() == 2
 
 
 def test_import_creates_updates_and_rolls_back_as_a_batch(manager, ward):

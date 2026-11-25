@@ -6,10 +6,25 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase:** P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W0.2 — Re-baseline the docs** (W0.1 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
+
+---
+
+## Revision W — workflow redesign (source of truth: `docs/REVISION_W.md`; order in §9; prompts in `docs/prompts/W*.md`)
+
+### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
+- [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it
+- [x] `purge_demo_data`: every garage and the SAMPLE manufacturers, models, chassis and batteries are removed; every number series restarts (fixes the `GAR-000001` collision / HTTP 500 on counter submit); NID checks and staff photo/signature links no longer block the purge; regression tests (garage collision, sample masters, NID check + staff files)
+- [x] `import_areas --file … [--dry-run] [--skip-invalid]` command (service gets `skip_errors`); `docs/geo/derived/areas_draft.xlsx` imported: 630 areas created, 21 rows skipped
+- [x] `make seed-demo` removed (returns with W12.1); stale e2e specs fixed (retired verify page, profiles texts, VAT/print-fee totals, payment number, checkout path, NID display by R2.2, chassis decision, manual-chassis button, driver area, dashboard label); e2e global setup now waits for the token and creates the E2E area; e2e runs with one worker and one retry
+- [x] Dev DB purged, masters re-seeded, areas imported; `make ci` green (backend 1435 passed / 4 skipped, coverage 94.92 %, frontend 525 passed)
+- **Gaps:** (1) the 21 skipped area rows: 2 repeated names (rows 162, 614) and 19 rows with no ward (rows 634–652, extraction leftovers such as "(Dhaka", "rishna"); the file still holds low-confidence names ("oad", "rter") that were imported because they have a ward: the human should clean Settings → Geography → Areas; (2) areas have no Bangla names; (3) the e2e suite is intermittently red under the full run (see Bugs); (4) `docs/images/` changes (police logo, icon, `backup/`) are the human's and are not part of this commit.
+- **e2e result:** 5 full runs: 34 of 36 passed at best (serial); the failing specs differ per run (counter application, citizen sign-up/apply, settings, auth-citizen) and every one passes when run alone; the last run (one retry) 32 passed, 2 flaky, 2 failed (`applications:32`, `citizen-apply`). Citizen sign-up waits for Keycloak mail: check `EMAIL_MODE=mailpit` and the Gmail caps in `.env` before the next run. **`make e2e` is therefore not green: carried into W0.2/W12.2.**
+- **Bugs:** found and fixed: purge left sample garages with an emptied `GAR` series (500 on counter submit); purge failed on `person_nid_check` and staff signature files; e2e global setup never created the E2E area (401: token not stored yet); stale e2e specs listed above. Open: see e2e note in CHANGELOG `[W0.1]`.
+- **Manual tests (human):** (1) counter application: pick an area, the ward and zone fill in; (2) Settings → Geography → Areas lists areas per ward; (3) create a garage in a counter application. Result: _pending_.
 
 ---
 

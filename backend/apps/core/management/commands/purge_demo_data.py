@@ -1,8 +1,11 @@
 """Remove all demo (transactional) data and keep the masters (Revision R, R0.1).
 
 Deleted: persons, vehicles, applications, registrations, invoices, payments' records, inspections,
-uploaded files (rows and MinIO objects), audit rows, events, notifications, scans, number
-sequences, citizen accounts, non-sample garages/charging points/parking areas.
+uploaded files (rows and MinIO objects), audit rows, events, notifications, scans, citizen
+accounts, every garage, non-sample charging points/parking areas, and (W0.1) the SAMPLE
+manufacturers with their approved models and chassis records (``make seed`` brings back the
+sample masters; the demo data is rebuilt by ``seed_demo``).
+Number sequences restart at 1 only because every row that carries a number is deleted with them.
 Kept: roles, permissions, staff users and their assignments, offices, geography (zones, wards,
 routes, roads, slow areas, SAMPLE places), fees, rules, calendar, checklists, policies, templates,
 manufacturers and approved models, inspection centres.
@@ -37,6 +40,7 @@ TRANSACTIONAL_MODELS = (
     person.PersonDocument,
     person.TrainingRecord,
     person.DriverCard,
+    person.NidCheck,
     fleet.Vehicle,
     fleet.VehiclePhoto,
     fleet.VehicleBattery,
@@ -48,6 +52,7 @@ TRANSACTIONAL_MODELS = (
     fleet.QrToken,
     fleet.BlueBook,
     fleet.DocumentPrint,
+    fleet.ChassisPhoto,
     compliance.Inspection,
     compliance.InspectionResult,
     compliance.FitnessCertificate,
@@ -71,7 +76,6 @@ TRANSACTIONAL_MODELS = (
     core.File,
     core.AuditLog,
     core.EventLog,
-    core.NumberSequence,
 )
 
 
@@ -112,6 +116,8 @@ class Command(BaseCommand):
             person=None, person_link_verified=False
         )
         geo.Garage.objects.filter(owner_person__isnull=False).update(owner_person=None)
+        # Staff photos and signatures are uploaded files that go with the file table below.
+        iam.StaffProfile.objects.update(photo_file=None, signature_file=None)
         # The chassis master is kept, but its USED/RESERVED links point at purged vehicles and
         # applications: those records go back to AVAILABLE (R3.1).
         fleet.ChassisMaster.objects.filter(status__in=["USED", "RESERVED"]).update(
@@ -135,7 +141,9 @@ class Command(BaseCommand):
         # Nothing references users or garages any more (audit, files, links are gone).
         for place in (geo.ChargingPoint, geo.ParkingArea):
             place.objects.filter(is_sample=False).delete()
-        counts["demo garages"] = geo.Garage.objects.filter(is_sample=False).delete()[0]
+        counts["garages"] = geo.Garage.objects.all().delete()[0]
+        counts.update(self._purge_sample_fleet_masters())
+        counts["number sequences"] = self._reset_sequences()
         citizens = iam.User.objects.filter(user_type=iam.UserType.CITIZEN)
         counts["citizen login events"] = iam.LoginEvent.objects.filter(user__in=citizens).delete()[
             0
@@ -143,6 +151,26 @@ class Command(BaseCommand):
         iam.UserRole.objects.filter(user__in=citizens).delete()
         counts["citizen accounts"] = citizens.delete()[0]
         return {k: v for k, v in counts.items() if v}
+
+    def _purge_sample_fleet_masters(self) -> dict[str, int]:
+        """SAMPLE manufacturers, their approved models, chassis records and initial batteries."""
+        chassis = fleet.ChassisMaster.objects.filter(manufacturer__is_sample=True)
+        counts = {
+            "sample batteries": fleet.Battery.objects.filter(chassis__in=chassis).delete()[0],
+            "sample chassis": chassis.delete()[0],
+            "sample models": fleet.ApprovedModel.objects.filter(is_sample=True).delete()[0],
+        }
+        counts["sample manufacturers"] = fleet.Manufacturer.objects.filter(
+            is_sample=True, chassis__isnull=True, models__isnull=True
+        ).delete()[0]
+        return counts
+
+    def _reset_sequences(self) -> int:
+        """Every numbered row (applications, registrations, invoices, garages...) is gone by now,
+        so every series restarts at 1. A series must never be dropped while rows that carry its
+        numbers survive: that was the ``GAR-000001`` collision found in the 2026-11-25 inventory.
+        """
+        return core.NumberSequence.objects.all().delete()[0]
 
     def _remove_objects(self, keys: list[str]) -> tuple[int, int]:
         removed = failed = 0

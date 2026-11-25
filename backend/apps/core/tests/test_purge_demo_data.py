@@ -6,6 +6,7 @@ from unittest import mock
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import transaction
 from django.test import override_settings
 
 from apps.core import models as core
@@ -98,3 +99,62 @@ def test_is_idempotent_and_removes_storage_objects(staff):
     delete.assert_called_once_with("core/2026/11/a.pdf")
     assert core.File.objects.count() == 0
     assert User.objects.filter(pk=staff.pk).exists()
+
+
+def test_purge_then_new_garage_never_collides_with_a_remaining_number(staff):
+    """W0.1 regression: the GAR series was emptied while sample garages stayed, so the next
+    garage got GAR-000001 again (HTTP 500)."""
+    from apps.core import numbering
+    from apps.fleet.tests.factories import make_garage, make_ward
+    from apps.geo.models import Garage
+
+    zone = OpZone.objects.create(code="ZT", name_bn="জোন", name_en="Zone", colour_hex="#996600")
+    ward = make_ward(70, zone)
+    for _ in range(2):
+        with transaction.atomic():
+            make_garage(ward, garage_no=numbering.garage_no(), is_sample=True)
+    with override_settings(**DEV):
+        _run("--yes")
+    assert Garage.objects.count() == 0
+    with transaction.atomic():
+        assert numbering.garage_no() == "GAR-000001"
+
+
+def test_purge_removes_sample_fleet_masters_and_keeps_real_ones(staff):
+    from apps.fleet.models import ApprovedModel, Manufacturer
+
+    sample = Manufacturer.objects.create(name_bn="নমুনা", name_en="Sample Motors", is_sample=True)
+    ApprovedModel.objects.create(
+        manufacturer=sample, model_name="S1", passenger_capacity=4, is_sample=True
+    )
+    real = Manufacturer.objects.create(name_bn="আসল", name_en="Real Motors")
+    with override_settings(**DEV):
+        _run("--yes")
+    assert not Manufacturer.objects.filter(pk=sample.pk).exists()
+    assert ApprovedModel.objects.count() == 0
+    assert Manufacturer.objects.filter(pk=real.pk).exists()
+
+
+def test_purge_handles_nid_checks_and_staff_signature_files(staff):
+    """W0.1: the first purge on the dev DB failed on these two references."""
+    from django.utils import timezone
+
+    from apps.iam.models import StaffProfile
+    from apps.person.models import NidCheck
+
+    person = make_person(staff)
+    NidCheck.objects.create(person=person, result="MATCH", checked_at=timezone.now())
+    sig = core.File.objects.create(
+        bucket="b",
+        object_key="iam/2026/11/sig.png",
+        original_name="sig.png",
+        mime_type="image/png",
+        size_bytes=1,
+        sha256="1" * 64,
+        purpose="OTHER",
+    )
+    StaffProfile.objects.create(user=staff, signature_file=sig)
+    with override_settings(**DEV), mock.patch("apps.core.storage.delete_object"):
+        _run("--yes")
+    assert NidCheck.objects.count() == 0 and core.File.objects.count() == 0
+    assert StaffProfile.objects.get(user=staff).signature_file_id is None

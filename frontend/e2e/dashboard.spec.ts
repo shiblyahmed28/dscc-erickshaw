@@ -12,7 +12,7 @@ test('tiles drill down to rows, filters live in the URL', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2 })).toContainText('চলাচলের আইনগত যোগ্য')
 
   // Legally eligible -> drawer with vehicles -> view all, filters kept
-  await page.getByLabel('সময়').selectOption('30d')
+  await page.getByLabel('সময়', { exact: true }).selectOption('30d')
   await expect(page).toHaveURL(/period=30d/)
   await tiles.getByRole('button', { name: /আইনত যোগ্য/ }).click()
   const drawer = page.getByRole('dialog')
@@ -28,7 +28,7 @@ test('tiles drill down to rows, filters live in the URL', async ({ page }) => {
 
   // the URL carries the filters: a reload keeps them
   await page.reload()
-  await expect(page.getByLabel('সময়')).toHaveValue('30d')
+  await expect(page.getByLabel('সময়', { exact: true })).toHaveValue('30d')
 
   // Revenue (interim) -> paid invoices
   await page.goto('/officer/?period=fy')

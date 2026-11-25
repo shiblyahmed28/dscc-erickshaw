@@ -66,15 +66,17 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
     })
     expect(assigned.status).toBe(200)
 
-    // 1) vehicle profile: sections, "not registered", later parts as dashes, owner and driver links
+    // 1) vehicle profile: sections, "not registered", later parts as dashes (fitness says there is no certificate yet), owner and driver links
     await page.goto(`/officer/vehicles/${vehicleId}`)
     await expect(
       page.getByRole('heading', { name: chassis.replace(/-/g, ''), level: 2 }),
     ).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText('নিবন্ধিত নয়').first()).toBeVisible()
-    for (const name of ['নিবন্ধন', 'ফিটনেস', 'পাওনা']) {
-      await expect(page.getByRole('region', { name })).toContainText('—')
-    }
+    await expect(page.getByRole('region', { name: 'নিবন্ধন' })).toContainText('—')
+    await expect(page.getByRole('region', { name: 'পাওনা' })).toContainText('কোনো বকেয়া নথিভুক্ত নেই')
+    await expect(page.getByRole('region', { name: 'ফিটনেস' })).toContainText(
+      'এখনও কোনো ফিটনেস সনদ নেই',
+    )
     const ownerRegion = page.getByRole('region', { name: 'মালিক', exact: true })
     await expect(ownerRegion.getByRole('link', { name: `পরীক্ষা owner ${tag}` })).toBeVisible()
     await expect(page.getByRole('region', { name: 'ইতিহাস' })).toContainText('যানবাহন নিবন্ধিত')

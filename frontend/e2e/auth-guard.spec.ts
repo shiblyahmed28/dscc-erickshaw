@@ -26,6 +26,4 @@ test('the citizen protected area redirects to the passwordless citizen login', a
 test('the public pages stay public', async ({ page }) => {
   await page.goto('/citizen/')
   await expect(page.getByRole('heading', { name: 'নাগরিক পোর্টালে স্বাগতম' })).toBeVisible()
-  await page.goto('/verify/abc')
-  await expect(page.getByText('abc', { exact: true })).toBeVisible()
 })

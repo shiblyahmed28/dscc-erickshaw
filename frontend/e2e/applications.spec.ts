@@ -70,7 +70,8 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
 
     // 3) vehicle: a new one with an approved model
     await expect(page.getByRole('heading', { name: 'যানবাহন', level: 2 })).toBeVisible()
-    await page.getByRole('button', { name: 'অথবা নতুন যানবাহন লিখুন' }).click()
+    // R3.2: the chassis is picked from the DSCC list; this one is not in it, so type it in
+    await page.getByRole('button', { name: 'চেসিস পাওয়া যায়নি: নিজে লিখব' }).click()
     await page.getByLabel('চেসিস নম্বর', { exact: true }).fill(`E3-CH-${tag}`)
     await page.getByLabel('মোটর নম্বর', { exact: true }).fill(`E3-MT-${tag}`)
     await page.getByLabel('অনুমোদিত মডেল').selectOption({ index: 1 })
@@ -131,7 +132,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await page.getByRole('button', { name: 'এই চালককে ব্যবহার করুন' }).click()
     await expect(page.getByRole('list', { name: 'চালক' })).toContainText('মালিক নিজেই চালান')
     await page.getByLabel('কে চালাবেন').selectOption('other')
-    await enterPerson(page, nid(), `পরীক্ষা চালক ${tag}`)
+    await enterPerson(page, nid(), `পরীক্ষা চালক ${tag}`, true)
     await expect(page.getByRole('list', { name: 'চালক' })).toContainText(`পরীক্ষা চালক ${tag}`)
     await expect(page.getByRole('list', { name: 'চালক' })).toContainText('রাত')
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()

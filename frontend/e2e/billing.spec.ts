@@ -36,10 +36,12 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
     const invoice = list.results.find((i) => i.application_no === app.no)
     expect(invoice, 'the application invoice').toBeTruthy()
     expect(invoice?.kind).toBe('APPLICATION')
-    expect(invoice?.total).toBe('10100.00')
+    // form 100 + registration 10,000 + plate print 100 + card print 100 = 10,300, + 15% VAT (R4.1 print fees)
+    expect(invoice?.total).toBe('11845.00')
     expect(invoice?.status).toBe('PAID')
     expect(invoice?.paid_channel).toBe('COUNTER')
-    expect(invoice?.paid_ref).toBe(`R-${tag}`)
+    // P4.2: paid_ref is the payment number; the paper receipt number is the payment's reference
+    expect(invoice?.paid_ref).toMatch(/^PAY-\d{4}-\d{6}$/)
 
     // the reviewer step, then the inspection: its fee is invoiced and blocks completion
     const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
@@ -65,7 +67,8 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
       items: Array<{ code: string }>
       fee: { invoice_id: string; total: string; blocks_completion: boolean } | null
     }
-    expect(started.fee?.total).toBe('1000.00')
+    // fitness fee 1,000 + 15% VAT (R4.1)
+    expect(started.fee?.total).toBe('1150.00')
     expect(started.fee?.blocks_completion).toBe(true)
     const results = started.items.map((i) => ({
       item: i.code,

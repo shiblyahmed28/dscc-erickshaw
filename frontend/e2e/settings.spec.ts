@@ -18,7 +18,7 @@ test('fee and rule changes from a future date, a holiday, and locked past dates'
   test.setTimeout(180_000)
   const future = dhaka(30)
   await page.goto('/officer/settings')
-  await expect(page.getByRole('heading', { name: 'সেটিংস ও নিয়ম' })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'সেটিংস ও নিয়ম' }).first()).toBeVisible({
     timeout: 30_000,
   })
   await expect(page.getByRole('region', { name: 'প্রতি এনআইডিতে নিবন্ধন' })).toBeVisible()

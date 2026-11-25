@@ -38,12 +38,13 @@ test('pay an invoice through the mock bKash checkout, receipt and idempotent cal
     const invoice = made.data as { id: string; status: string }
 
     // first attempt: the payer presses Fail on the hosted page, nothing is paid
-    const failed = (
-      await apiJson(page, 'POST', `/finance/invoices/${invoice.id}/pay/`, {
-        channel: 'BKASH',
-      })
-    ).data as Payment
-    const failPath = new URL(failed.redirect_url ?? '').pathname
+    const failedRes = await apiJson(page, 'POST', `/finance/invoices/${invoice.id}/pay/`, {
+      channel: 'BKASH',
+    })
+    expect(failedRes.status).toBe(201)
+    const failed = failedRes.data as Payment
+    // the staff payment API has no checkout URL (only the citizen API returns it): build the mock path
+    const failPath = `/api/v1/finance/mock-gateway/checkout/${failed.payment_no}/`
     expect((await page.request.get(failPath)).status()).toBe(200)
     const failBack = await page.request.post(failPath, {
       form: { outcome: 'FAILED' },
@@ -62,7 +63,7 @@ test('pay an invoice through the mock bKash checkout, receipt and idempotent cal
         channel: 'BKASH',
       })
     ).data as Payment
-    const path = new URL(ok.redirect_url ?? '').pathname
+    const path = `/api/v1/finance/mock-gateway/checkout/${ok.payment_no}/`
     const back = await page.request.post(path, { form: { outcome: 'SUCCESS' }, maxRedirects: 0 })
     expect(back.status()).toBe(302)
     await page.request.get(back.headers()['location'] ?? '', { maxRedirects: 0 })
@@ -91,7 +92,7 @@ test('pay an invoice through the mock bKash checkout, receipt and idempotent cal
 
     // the Payments page lists them
     await page.goto('/officer/payments')
-    await expect(page.getByText(success[0]?.payment_no ?? '')).toBeVisible()
+    await expect(page.getByText(success[0]?.payment_no ?? '').first()).toBeVisible()
   } finally {
     await revokeRoles(page, me, grants)
   }

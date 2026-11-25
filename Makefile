@@ -8,6 +8,9 @@ $(error .env is missing. Run: cp .env.example .env)
 endif
 endif
 
+# pre-commit: the one on PATH, else the private one made by `make setup-dev`
+TOOLS := .tools
+PRECOMMIT := $(shell command -v pre-commit 2>/dev/null || echo $(TOOLS)/bin/pre-commit)
 DC := docker compose
 # Same project, all app profiles, so the BE/FE guards work whatever COMPOSE_PROFILES holds.
 DCA := docker compose --profile backend --profile frontend
@@ -21,7 +24,7 @@ BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; t
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
-	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt seed seed-demo api-types \
+	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
 help: ## List targets
@@ -130,8 +133,12 @@ compose-check: ## Validate docker-compose.yml (every profile) and docker-compose
 	$(DC) --profile e2e config -q
 	@$(MAKE) --no-print-directory prod-config
 	@echo "compose config OK"
+setup-dev: ## One-time host tool: pre-commit in a private venv (.tools/, git-ignored) + its git hook; `make hygiene` and `make ci` need it
+	@test -x $(TOOLS)/bin/pre-commit || { python3 -m venv $(TOOLS) && $(TOOLS)/bin/pip install --quiet pre-commit; }
+	$(PRECOMMIT) install
+	@echo "setup-dev OK: $$($(PRECOMMIT) --version)"
 hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint)
-	pre-commit run --all-files
+	$(PRECOMMIT) run --all-files
 package: ## Zip the deployment archive (dist-release/dscc-erickshaw-<version>.zip); VERSION=1.0.0 optional
 	infra/scripts/package.sh $(VERSION)
 prod-config: ## Validate docker-compose.prod.yml with the example env (no secrets needed)
@@ -169,7 +176,6 @@ refresh-kpis: ## Refresh the KPI materialised view now
 	$(BEX) python manage.py shell -c "from apps.reports import services, cache; services.refresh_kpi_daily(); cache.invalidate(); print('refreshed')"
 purge-demo: ## Dev only: delete ALL demo data, keep masters (asks first; needs DEBUG)
 	@read -p 'Delete all demo data (persons, vehicles, applications, invoices, files, audit)? [y/N] ' a && [ "$$a" = y ] && $(DCA) exec -T -e ALLOW_PURGE=true backend python manage.py purge_demo_data --yes
-seed-demo: ## Load demo data (P5.5)
-	$(call BE,P5.5,python manage.py seed_demo)
+# seed-demo returns with W12.1, when the seed_demo command exists.
 api-types: ## Regenerate frontend API types (needs backend + frontend running)
 	$(call FE,P0.3,npm run api-types)

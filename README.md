@@ -46,7 +46,7 @@ make createsuperuser                 # optional: email-based Django admin user -
 make smoke                           # prove the stack works (API docs: http://localhost:8080/api/docs/)
 # Later phases:
 make seed                            # masters: regulatory rules + working calendar so far (zones, wards, fees, roles come with P1.2–P1.4); safe to repeat
-make seed-demo                       # optional: ~2,000 sample vehicles (Phase 5.5)
+# `make seed-demo` is removed until W12.1 builds the `seed_demo` command
 ```
 
 `COMPOSE_PROFILES` in `.env` selects the app services: `backend` (P0.2, backend + worker + beat), `frontend` (P0.3), or `app` for all; the default `.env.example` value is `backend`. Backend code is bind-mounted, so edits reload without rebuilding (rebuild with `docker compose build backend` after changing requirements).
@@ -131,10 +131,12 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make build-images`, `make audit` | Build the backend/frontend/Keycloak images; dependency audit (report only until P7.1) |
 | `make fmt` | Auto-format both sides |
 | `make api-types` | Regenerate `frontend/src/shared/api/schema.d.ts` from OpenAPI |
-| `make seed` / `make seed-demo` | Load masters / demo data |
+| `make seed` | Load masters (rules, calendar, fees, geography, roles, sample fleet masters); safe to repeat. `make seed-demo` returns with W12.1 |
+| `make setup-dev` | One-time: installs `pre-commit` into the git-ignored `.tools/` venv and its git hook (`make hygiene` and `make ci` need it; works where `pip install` is blocked by PEP 668) |
+| `docker compose exec backend python manage.py import_areas --file <xlsx\|csv> [--dry-run] [--skip-invalid]` | Load an area list (the Settings → Areas template); copy the file into the container first (`docker compose cp`). Reports rows, creates, updates and every skipped row with the reason |
 | `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
 | `make seed-dev-users` | Dev users in Keycloak and Django (`DJANGO_DEBUG=true` only) |
-| `make purge-demo` | Dev only: delete all demo data (people, vehicles, applications, invoices, files, audit), keep masters; asks first (R0.1) |
+| `make purge-demo` | Dev only: delete all demo data (people, vehicles, applications, invoices, files, audit), keep masters; asks first (R0.1). W0.1: also removes every garage and the SAMPLE manufacturers, models and chassis, and restarts all number series; run `make seed` afterwards |
 | `make backup` | `pg_dump` to `./backups/` |
 
 ## Repository settings (GitHub, one-time, by the repository owner)

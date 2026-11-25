@@ -371,17 +371,25 @@ def _find_existing(ward_id: Any, name_en: str, name_bn: str) -> Area | None:
 
 
 def import_areas(
-    *, actor: Any, file_name: str, content: bytes, dry_run: bool, source: str = AreaSource.IMPORT
+    *,
+    actor: Any,
+    file_name: str,
+    content: bytes,
+    dry_run: bool,
+    source: str = AreaSource.IMPORT,
+    skip_errors: bool = False,
 ) -> ImportReport:
     """Validate an Excel/CSV file and (unless ``dry_run``) apply it as one batch that can be
-    rolled back. Any error stops the whole import: nothing is applied (the report lists them)."""
+    rolled back. Any error stops the whole import: nothing is applied (the report lists them).
+    ``skip_errors`` (command line only, W0.1) applies the valid rows and leaves the others
+    in the report."""
     rows = read_rows(file_name, content)
     good, errors = _validate(rows)
     report = ImportReport(rows=len(rows), errors=errors)
     plan = [(r, _find_existing(r.ward.pk, r.name_en, r.name_bn)) for r in good]
     report.create = sum(1 for _, a in plan if a is None)
     report.update = len(plan) - report.create
-    if dry_run or errors:
+    if dry_run or (errors and not skip_errors):
         if errors and not dry_run:
             raise BusinessRuleError.from_code(
                 "AREA_IMPORT_ERRORS", data={"report": report.as_dict()}

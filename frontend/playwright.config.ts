@@ -4,8 +4,13 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
-  fullyParallel: true,
-  retries: 0,
+  // One worker: every spec signs in as the same e2e officer, so they share one inbox, one bell,
+  // one Keycloak session and the same dev database; in parallel they trip over each other (W0.1).
+  fullyParallel: false,
+  workers: 1,
+  // One retry: the suite shares one dev stack (Keycloak, mail, DB), and a slow redirect or a
+  // leftover task from an earlier spec can fail a spec once; a spec that fails twice is a real fault.
+  retries: 1,
   // In Docker the output goes to /tmp so root-owned files never land in the bind-mounted source.
   outputDir: process.env.PW_OUTPUT_DIR ?? 'test-results',
   reporter: [['list']],

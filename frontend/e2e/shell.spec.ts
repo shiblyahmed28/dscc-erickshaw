@@ -64,9 +64,4 @@ test.describe('other apps', () => {
     await page.goto('/field/')
     await expect(page.getByRole('heading', { name: 'মাঠ যাচাই', level: 1 })).toBeVisible()
   })
-
-  test('verify layout shows the token', async ({ page }) => {
-    await page.goto('/verify/abc')
-    await expect(page.getByText('abc', { exact: true })).toBeVisible()
-  })
 })
