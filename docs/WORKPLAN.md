@@ -1,5 +1,7 @@
 # WORKPLAN.md — phases, sub-phases and workflow
 
+> **Revision W (2026-11-25) replaces the plan below from W0.2.** The remaining work is the 28 W sub-phases in `docs/REVISION_W.md` §9, then Phase 7 (P7.1–P7.4) and the future phases. Superseded and not to be built: R6.1, R7.1, P4.3, P5.4, P5.5, P6.1–P6.3, P8.x, P9.x. The phase table and the M1 demo script below are history.
+
 The build has **11 phases (P0–P10)** and **41 sub-phases**. Each sub-phase is sized for one focused AI-coding session (sometimes two) and ends with a verifiable "done when" check. `TODO.md` tracks status; this file holds the detail.
 
 ## 1. Milestones
@@ -200,3 +202,18 @@ DSCC requested new features after P0–P4.1 and P5.1–P5.2 were built. Details 
 | — | P5.4 → P6.1 (rescoped) → P5.5 → P6.2 → P6.3 → Phase 7 → Phase 8 → Phase 9 | | as original + amendments |
 | F1 | Flutter officer/police app (future) | Phase 7 | prompts written later |
 | F2 | Mobile OTP option (future) | Phase 7 | prompts written later |
+
+## Revision W (November 2026 workflow redesign)
+
+Source of truth `docs/REVISION_W.md`; prompts `docs/prompts/W*.md`; ADR-W-001…013. 28 sub-phases in six groups:
+
+| Group | Sub-phases | Result |
+| --- | --- | --- |
+| W0 Baseline | W0.1 clean baseline and area list (done), W0.2 re-baseline the docs | one consistent contract |
+| W1 Organisations | W1.1 organisations and scoped roles ★, W1.2 settings split, W1.3 branding, header, two ports | DSCC, Police, Manufacturer, Citizen tenancy |
+| W2–W3 Accounts and money | W2.1 citizen accounts ★, W2.2 notification matrix and SMS, W3.1 payees and channels ★, W3.2 finance operations ★ | email/mobile accounts, payee split, refunds |
+| W4–W7 The new flow | W4.1–W4.2 manufacturer portal and chassis approval, W5.1 workflow engine ★, W5.2 buy form, W5.3 Form-1, W6.1–W6.3 police routing, inspection, Form-4, renewal, W7.1 registration fee and CRO ★, W7.2 issuance and OTP handover | Buy Form → Form-1 → fitness → registration → collection |
+| W8–W10 After registration | W8.1 services, W8.2 renewals and suspend/cancel, W9.1 garages, W9.2 driver licences, W10.1 enforcement ★, W10.2 accidents and history | services, garages, cases |
+| W11–W12 Close | W11.1 reports builder, W12.1 demo data, W12.2 full end-to-end check | demo and audit |
+
+★ = strongest model plus a reviewer session. Future (not built in W): I real integrations, M Flutter mobile app, A AI assistant (old Phase 8 on the new data model), G garage licensing, optional GPS and DNCC sharing, chassis misuse protection.

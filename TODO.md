@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W0.2 — Re-baseline the docs** (W0.1 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W1.1 — Organisations, organisation-scoped roles and admins ★** (W0.1 and W0.2 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -25,6 +25,227 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 - **e2e result:** 5 full runs: 34 of 36 passed at best (serial); the failing specs differ per run (counter application, citizen sign-up/apply, settings, auth-citizen) and every one passes when run alone; the last run (one retry) 32 passed, 2 flaky, 2 failed (`applications:32`, `citizen-apply`). Citizen sign-up waits for Keycloak mail: check `EMAIL_MODE=mailpit` and the Gmail caps in `.env` before the next run. **`make e2e` is therefore not green: carried into W0.2/W12.2.**
 - **Bugs:** found and fixed: purge left sample garages with an emptied `GAR` series (500 on counter submit); purge failed on `person_nid_check` and staff signature files; e2e global setup never created the E2E area (401: token not stored yet); stale e2e specs listed above. Open: see e2e note in CHANGELOG `[W0.1]`.
 - **Manual tests (human):** (1) counter application: pick an area, the ward and zone fill in; (2) Settings → Geography → Areas lists areas per ward; (3) create a garage in a counter application. Result: _pending_.
+
+### [x] W0.2 Re-baseline the docs to Revision W (2026-11-25)
+- [x] `_merge/AGENTS.md` merged (the "Revision W" line) and `_merge/` deleted
+- [x] Superseded line on R6.1, R7.1, P4.3, P5.4, P5.5, P6.1–P6.3, P8.x, P9.x
+- [x] `DATABASE.md` rewritten from the code (real table names, 96 tables) with the W design tables marked `[W<id>]`
+- [x] ADR-W-001…013 in `docs/DECISIONS.md` (organisations, workflow, payees, request numbers, chassis approval, handover OTP, Gazette forms, settings split, notifications, ports, driver licence, enforcement, retirements)
+- [x] W banners and sections in BUSINESS_RULES (§11), RBAC (§9), API (§14), SECURITY (§11), WORKPLAN, REVISION_R, ARCHITECTURE, UI_GUIDE, GLOSSARY, ABOUT; this file lists every W sub-phase with its scope
+- [x] Retired in code (reversible migrations `core/0010`, `fleet/0012`): `QR_SIGNING_PRIVATE_KEY` and `fleet_qrtoken.signature`; rules `SEAT_CAPACITY_DEFAULT` (seats must be given), `FIRST_ISSUE_PRINT_FEES`, `RENEWAL_INCLUDES_PRINT_FEES` (first issue and renewals carry no print fees); dev role `senior_approver`; `GARAGE_LICENCE` stays hidden from the UI
+- [x] Repo tidy: `claude-code-autopilot/` untracked and git-ignored (the folder stays on disk: move it out of the project by hand); `dist-release/` and `admin_credentials.md` were already ignored
+- [x] 38 backend tests updated to the new behaviour (totals 11,615 / 5,750, no print lines, seats required); e2e totals updated; worker and beat restarted on the new code
+- **Gaps:** (1) ABOUT.md, RBAC.md, API.md and BUSINESS_RULES.md carry W sections and banners but their older sections are kept as history until the building sub-phase rewrites them; (2) the dev database still has the retired `approver.senior` user and role; (3) `make e2e` is intermittently red (see W0.1); (4) `admin_credentials.md`, `dist-release/` and `claude-code-autopilot/` are still on disk inside the project folder (git-ignored): move them out by hand; (5) your local `.env` may still hold `QR_SIGNING_PRIVATE_KEY` (ignored).
+- **Bugs:** found and fixed: `seed_dev_users` lost its `handle` decorator while removing the senior role (caught by tests); Celery worker kept the old rules in memory and stopped issuance until restarted (restart `worker` and `beat` after pulling W0.2).
+- **Manual tests (human):** read ABOUT.md and the ADR list (ADR-W-000…013) and confirm they match the decisions. Result: _pending_.
+
+### Revision W — the remaining sub-phases, in order (scope from each prompt; detail in `docs/prompts/W*.md`)
+Legend as above. ★ = strongest model plus a reviewer session. Order and dependencies: `docs/REVISION_W.md` §9. After W12.2 comes Phase 7 (P7.1–P7.4).
+
+#### [ ] W1.1 — Organisations, organisation-scoped roles and admins ★
+- [ ] `iam_organisation`
+- [ ] Organisation on users and roles
+- [ ] New scope types
+- [ ] Default roles per organisation
+- [ ] Org-admin delegation
+- [ ] Police and manufacturer users creatable
+- [ ] Header data endpoint
+- [ ] Audit coverage check
+
+#### [ ] W1.2 — Master settings split: DSCC, Police, System
+- [ ] `core_setting.owner_org`, value type, effective dates
+- [ ] Settings registry with groups and permissions
+- [ ] Settings hub split into three tabs
+- [ ] Number format as a versioned setting
+- [ ] Seed every setting listed in REVISION_W §7 with defaults
+
+#### [ ] W1.3 — Police branding, header user box, two portal ports
+- [ ] Organisation-aware branding
+- [ ] Header user box
+- [ ] Nginx two listeners (dev and prod), env vars, Keycloak redirect URIs/web origins, CSP/CORS per origin, docs
+
+#### [ ] W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★
+- [ ] `iam_otp`
+- [ ] Signup/OTP/password APIs in Django
+- [ ] Keycloak citizen flow → username+password (email or mobile as username/alias)
+- [ ] Add second contact
+- [ ] Password reset by OTP
+- [ ] NID link uniqueness
+- [ ] Counter auto-account
+- [ ] UI pages
+- [ ] Rate limits
+
+#### [ ] W2.2 — Notification matrix, SMS adapter, push placeholder
+- [ ] `notify_event` catalogue (auto-registered from code), matrix UI, recipient kinds, PUSH channel (stored pending), `notify_device`, SMS adapter with provider interface + mock outbox page, masked sender setting, per-channel templates
+
+#### [ ] W3.1 — Payees and payment channels ★
+- [ ] `finance_payee`, payee on fee types and invoices
+- [ ] `finance_channel` master
+- [ ] Mock adapters per channel
+- [ ] Pay-order recording
+- [ ] Counter recording limited by payee organisation
+- [ ] Mushak sequence per payee
+- [ ] Receipts bn/en
+
+#### [ ] W3.2 — Refunds, reconciliation, day-close, revenue from payments ★
+- [ ] `finance_refund`, `finance_recon_batch/line`, `finance_counter_day`
+- [ ] Refund VAT
+- [ ] Revenue selectors from `finance_payment`
+- [ ] Screens
+
+#### [ ] W4.1 — Manufacturer portal: licence, capacities, models, chassis batches
+- [ ] Manufacturer licence rules
+- [ ] `fleet_manufacturer_capacity`
+- [ ] Manufacturer organisation + users
+- [ ] `fleet_chassis_batch`
+- [ ] Manual add, Excel/CSV + ZIP images import into DRAFT
+- [ ] Edit while DRAFT/RETURNED
+- [ ] Submit
+
+#### [ ] W4.2 — Chassis approval: DSCC verification, CRO approval
+- [ ] Approval policy `CHASSIS_BATCH` (verification_officer → cro)
+- [ ] Per-row decisions
+- [ ] Return to manufacturer with comments
+- [ ] Notifications
+- [ ] Search filter (APPROVED + AVAILABLE + licensed manufacturer)
+
+#### [ ] W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★
+- [ ] New ApplicationState values
+- [ ] `kind` (NEW_REGISTRATION and service kinds)
+- [ ] `root_application_id`
+- [ ] Step `organisation_kind`, `stage_kind`, `fee_code`, `auto_skip_rule`
+- [ ] `workflow_application_status`
+- [ ] `workflow_check_result`
+- [ ] Seeded policy for NEW_REGISTRATION
+- [ ] Clock fields and jobs
+- [ ] Citizen tracker API + UI shell
+
+#### [ ] W5.2 — Buy Form: online, counter, pay order, legacy
+- [ ] Draft basic details
+- [ ] Buy Form stage
+- [ ] Application number on payment (not at draft)
+- [ ] Receipt bn/en
+- [ ] Counter purchase
+- [ ] Pay order
+- [ ] Legacy marking with remark and flag
+- [ ] Form expiry setting
+- [ ] Report of forms outside the system
+
+#### [ ] W5.3 — Form-1 (Schedule I) application and Bangla PDF
+- [ ] Bangla input rule
+- [ ] Education list
+- [ ] Area → ward → zone (ward editable)
+- [ ] Chassis search (approved only) filling manufacturer/model/seats/motor/battery
+- [ ] Applicant battery serial/capacity
+- [ ] Garage choice (list + map)
+- [ ] Uploads with quality checks
+- [ ] Signature
+- [ ] Checks
+- [ ] Form-1 PDF (Bangla, Gazette layout)
+- [ ] Submit
+
+#### [ ] W6.1 — Police divisions, routing, inspection slots and booking
+- [ ] `police_division`, `police_division_ward`, `police_inspection_place`, `police_slot`, `police_booking`
+- [ ] Seeds
+- [ ] Police settings pages
+- [ ] Fitness fee stage
+- [ ] Routing
+- [ ] Booking UI (citizen + police)
+- [ ] Reminders
+- [ ] Reschedule/no-show
+
+#### [ ] W6.2 — Inspection, countersign and Form-4 PDF ★
+- [ ] Inspection screen
+- [ ] Comparison
+- [ ] Verification ticks
+- [ ] Violation history panel (empty until W10)
+- [ ] Editable checklist (Police settings)
+- [ ] Pass/fail
+- [ ] Re-inspection rules
+- [ ] Countersign rules
+- [ ] Form-4 PDF
+- [ ] Form-1 regeneration
+- [ ] Visibility of Form-4 to citizen per setting
+
+#### [ ] W6.3 — Fitness renewal, police dashboard and map
+- [ ] FITNESS_RENEWAL request type (own number linked to the original)
+- [ ] Reminders
+- [ ] Expired = not legal to operate
+- [ ] Police dashboard (bookings, inspections, pass/fail, countersign queue, cases later) and map (divisions, places, vehicles by fitness status)
+
+#### [ ] W7.1 — Registration fee, DSCC verification and CRO decision ★
+- [ ] Registration fee stage, reminders/deadline/auto-cancel settings
+- [ ] Verification screen
+- [ ] Garage change
+- [ ] Straight-through
+- [ ] CRO screen
+- [ ] Return/reject/appeal
+- [ ] Refund request on rejection after payment
+
+#### [ ] W7.2 — Issuance, Form-3 plate template and OTP handover
+- [ ] ZONE_SOURCE setting
+- [ ] Plate template setting (DSCC / Gazette Form-3)
+- [ ] Free documents at first issue
+- [ ] Form-4/Form-1 regeneration
+- [ ] READY_FOR_COLLECTION
+- [ ] `fleet_document_handover` with OTP
+- [ ] Citizen visibility settings
+
+#### [ ] W8.1 — Services: owner data, vehicle data, transfer, driver change
+- [ ] Service types + policies (pay → verification → done)
+- [ ] Per-service fee settings
+- [ ] Documents per service
+- [ ] Apply changes in one transaction with history
+- [ ] New documents free/charged by setting
+- [ ] Profiles updated with request numbers
+
+#### [ ] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
+- [ ] Cycle changes (no renewal invoice in cycle 1, no print lines)
+- [ ] Renewal request number linked
+- [ ] Dues/history on profiles
+- [ ] Suspend/cancel actions
+- [ ] Notifications
+
+#### [ ] W9.1 — Garage management (admin)
+- [ ] Garage fields (owner, address, area/ward/zone, pin, capacity, charging points, solar, approval no., photos)
+- [ ] Occupancy
+- [ ] Over-capacity warning
+- [ ] Operating-zone rule setting
+- [ ] Map layer
+
+#### [ ] W9.2 — Driver licence management
+- [ ] DRIVER_LICENCE request type + policy (verification → issue)
+- [ ] `person_driver_licence`
+- [ ] Requirement settings (photo, NID, training certificate, medical, BRTA licence — each optional by default)
+- [ ] Licence PDF
+- [ ] Driver profile history
+
+#### [ ] W10.1 — Enforcement: Rule 19 cases, evidence, fines ★
+- [ ] `enforcement` app: `enf_offence_type` (seeded from Rule 19 with fine from Police settings), `enf_case`, `enf_evidence` (append-only, sha256)
+- [ ] Case statuses
+- [ ] Fine invoices
+- [ ] Screens
+- [ ] API designed for mobile (token auth, idempotency keys)
+
+#### [ ] W10.2 — Accidents to DSCC, violation history on profiles
+- [ ] `enf_accident`
+- [ ] DSCC notification
+- [ ] History panels
+- [ ] Police dashboard figures
+- [ ] DSCC suspend/cancel links from history
+
+#### [ ] W11.1 — Reports and dynamic report builder
+- [ ] Datasets (applications, payments by payee, invoices/dues, fitness, bookings, vehicles, owners, drivers, chassis, cases, accidents)
+- [ ] Builder UI
+- [ ] Exports (Excel, CSV, PDF) async with expiry
+- [ ] Saved definitions and sharing
+- [ ] Fixed reports incl. forms outside the system, Mushak register, revenue by payee/channel
+
+#### [ ] W12.1 — New demo data and demo script
+- [ ] `seed_demo` command (time travel through services), mock NID records for every demo person, `docs/demo/DEMO_SCRIPT.md`, `make demo-reset`
+
+#### [ ] W12.2 — Full end-to-end check and audit
+- [ ] E2e coverage of: signup both ways, buy form (each source), Form-1, fitness (book, inspect, fail, countersign), registration fee, verification, CRO, issuance, OTP handover, services, renewals, fitness renewal, chassis approval, cases, accidents, reports, notifications per channel, two ports, branding
 
 ---
 

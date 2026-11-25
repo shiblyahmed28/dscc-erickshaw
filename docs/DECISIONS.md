@@ -50,7 +50,20 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-R-020 | `admin` holds every permission; seeded administrators from `SEED_ADMIN_EMAILS` | Accepted (2026-11-24) |
 | ADR-R-018 | VAT and Tax as built: versioned setting, snapshot on every line, one calculation for quotes and invoices | Accepted (R4.1) |
 | ADR-R-017 | Mock NID portal as a separate service; the check stores field names only and is advisory | Accepted (R3.3) |
-
+| ADR-W-001 | Organisations as the new tenancy axis: DSCC, Police, Treasury, Manufacturer, Citizen | Accepted (W0.2; built in W1.1) |
+| ADR-W-002 | New registration workflow with automatic hand-offs and stage-based policies | Accepted (W0.2; built in W5.1) |
+| ADR-W-003 | Payees and payment channels | Accepted (W0.2; built in W3.1) |
+| ADR-W-004 | Request numbers | Accepted (W0.2; built in W5.1) |
+| ADR-W-005 | Chassis approval by DSCC verification and CRO | Accepted (W0.2; built in W4.1–W4.2) |
+| ADR-W-006 | Handover by one-time code | Accepted (W0.2; built in W7.2) |
+| ADR-W-007 | Gazette forms as generated PDFs | Accepted (W0.2; built in W5.3, W6.2, W7.2) |
+| ADR-W-008 | Master settings split by organisation | Accepted (W0.2; built in W1.2) |
+| ADR-W-009 | Notification matrix and adapters | Accepted (W0.2; built in W2.2) |
+| ADR-W-010 | Two portal ports | Accepted (W0.2; built in W1.3) |
+| ADR-W-011 | Driver licence management | Accepted (W0.2; built in W9.2) |
+| ADR-W-012 | Enforcement cases and accidents | Accepted (W0.2; built in W10.1–W10.2) |
+| ADR-W-013 | Retirements and repo tidy before Revision W | Accepted (W0.2) |
+| ADR-W-000 | Clean baseline before Revision W | Accepted (W0.1) |
 ---
 
 ### ADR-001 Stack and version pinning
@@ -265,3 +278,81 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 - **Area import:** a command `import_areas --file … [--dry-run] [--skip-invalid]` wraps the existing importer. The service stays all-or-nothing for the UI; `skip_errors` exists only for the command line so a reviewed draft with a few bad rows (two repeats, nineteen without a ward) can be loaded and the rest reported.
 - **Dev tools:** `make setup-dev` installs `pre-commit` in `.tools/` (git-ignored) instead of the user or system Python, because system `pip install` is blocked on current Debian/Ubuntu (PEP 668) and `pipx` is not always on PATH.
 - **`make seed-demo`** is removed until W12.1 creates the `seed_demo` command.
+
+### ADR-W-001 Organisations as the new tenancy axis: DSCC, Police, Treasury, Manufacturer, Citizen (W1.1)
+
+**Context.** DSCC changed the workflow after Phases 0–3 and R0–R5: Bangladesh Police (Traffic) now does the fitness inspection and countersign, manufacturers supply the chassis list, and the Government treasury is a payee. The system had one tenant (DSCC); police was only a role.
+**Decision.** Add `iam_organisation` (kind DSCC, POLICE, TREASURY, MANUFACTURER, CITIZEN). Users and roles belong to an organisation kind; a role can only be granted to users of its kind. Each organisation admin manages only its own users and master settings; super admin (seeded from `.env`) does everything. Scopes gain POLICE_DIVISION and MANUFACTURER, and organisation-owned data is filtered by organisation as well as by zone or division. Every change to users, roles and settings is audited.
+**Consequences.** Every `ScopedQuerySetMixin` consumer and the policy snapshot must carry the organisation. Persons, geography and the chassis master stay city-wide. Existing roles are mapped (reviewer→verification_officer, approver→cro, operator→data_entry_operator).
+
+### ADR-W-002 New registration workflow with automatic hand-offs and stage-based policies (W5.1)
+
+**Context.** The old flow paid the form and registration fee together at submission and approved in four internal steps. DSCC's new flow is: buy form, Form-1, fitness fee, inspection booking, inspection, countersign, registration fee, DSCC verification, CRO decision, issuance, handover.
+**Decision.** The approval engine gets stage kinds PAYMENT (waits for `invoice.paid` of its fee), BOOKING, SYSTEM and TASK (role + organisation) and a new status list (`FORM_BOUGHT … COLLECTED`; `AWAITING_PAYMENT` is removed). Hand-offs between citizen, police, DSCC and CRO are automatic. The 30-working-day clock starts when the registration fee is paid (`formally_received_on`, `legal_due_on`), with warnings at 15, 7 and 5 working days left.
+**Consequences.** R6.1, R7.1 and P4.3 are superseded. Demo data is wiped, so no row migration is needed; code paths using the old states are replaced in W5.1.
+
+### ADR-W-003 Payees and payment channels (W3.1)
+
+**Context.** Fees now go to different recipients: DSCC (form, registration, renewal, services) and the Government treasury (fitness fee, fines and the VAT on them). Real gateways are still not available.
+**Decision.** `finance_payee` (DSCC, GOB_TREASURY with BIN/VAT details) and one payee per fee type and per invoice; Mushak-6.3 serial per payee and fiscal year. Channel buttons: bKash, EkPay, Janata, Dhaka, BRAC, MTB, Community, Shimanto, DBBL Nexus & Card, Over the counter, Pay order; all use the existing mock checkout until real adapters are written (phase I). Counter and pay-order payments are marked paid by an operator of the organisation that receives the fee (`payment.record_dscc`, `payment.record_police`).
+**Consequences.** Refunds are decided by the admin (police refunds off by default), with reconciliation and counter day-close in W3.2; revenue reports read payments, not invoices.
+
+### ADR-W-004 Request numbers (W5.1)
+
+**Context.** Fitness renewal, renewal fee, owner and vehicle data change, transfer, driver change and driver licence are separate requests after registration.
+**Decision.** Every request gets its own number `<TYPE>-YYYY-NNNNNN` and a `root_application_id` pointing to the original application; vehicle, owner and driver profiles list all numbers. The application number `APP-YYYY-NNNNNN` is allocated only when the form fee is paid or marked paid (paper forms sold before the system: permission `form.mark_legacy_paid`, remark required, flag `FORM_FEE_OUTSIDE_SYSTEM`).
+**Consequences.** The old rule that a number is issued at draft creation ends in W5.2.
+
+### ADR-W-005 Chassis approval by DSCC verification and CRO (W4.1–W4.2)
+
+**Context.** Chassis data was entered by DSCC staff. DSCC wants manufacturers to enter it and DSCC to verify it.
+**Decision.** A manufacturer is an organisation with a valid licence and allowed seat capacities (2 and/or 4). Manufacturer users add models and chassis (manual, Excel/CSV, images in a ZIP named by chassis number) and Submit a batch; a DSCC verification officer marks each row Verified, Returned or Rejected; verified rows go to the CRO who approves or disapproves. Only APPROVED, AVAILABLE chassis of manufacturers with a valid licence appear in Form-1. A reserved or used chassis can never be selected again. Misuse protection (`sold_to_nid_hash`, `claim_code_hash`) is kept in mind but not built.
+**Consequences.** The R3.1 staff-side import is reused for the manufacturer upload; seat capacity must now be given (SEAT_CAPACITY_DEFAULT retired in W0.2).
+
+### ADR-W-006 Handover by one-time code (W7.2)
+
+**Context.** A plate, card and Blue Book must reach the right owner.
+**Decision.** After issuance the registration is Ready for Collection. A collection-desk officer with `registration.handover` starts the handover; a one-time code goes to the owner's verified email or mobile (resend limits as for account OTP); after the owner says it the officer ticks the delivered items; items, officer, time, channel and attempts are logged. All first-issue documents are free. Citizens cannot download the card or Blue Book by default.
+**Consequences.** Reuses the OTP service built in W2.1.
+
+### ADR-W-007 Gazette forms as generated PDFs (W5.3, W6.2, W7.2)
+
+**Context.** The Gazette (S.R.O. 384-Law/2026 as amended by 392) defines Form-1 (Schedule I), Form-3 (Schedule III, plate sample) and Form-4 (Schedule IV, fitness certificate).
+**Decision.** Form-1 is generated after submission and regenerated with the fitness certificate attached; Form-4 carries the certificate number, date, registration number (blank until registration, then regenerated), chassis number, five checked items, fit-until date, inspector and countersigner blocks; Form-3 is a plate template option (white text on the zone colour, `[City]-[Area code]-[Number]`, "E-RICKSHAW") beside the DSCC yellow plate. All reuse the existing Bangla PDF engine.
+**Consequences.** Plate template choice becomes a DSCC setting.
+
+### ADR-W-008 Master settings split by organisation (W1.2)
+
+**Context.** One flat settings area cannot give police and DSCC their own masters.
+**Decision.** A settings registry (key, owner organisation, group, type, default, bn/en label and help, permission) drives the UI. Changes are versioned with an effective date and a reason, with history. Three areas: DSCC (fees, VAT flags, deadlines, straight-through, zone source, number format, plate and card, signatory, citizen visibility, notification matrix, areas, garages), Police (fitness fee and payee, divisions and ward map, places and slots, booking mode, task assignment, countersign rules, validity, re-inspection, checklist, offence types and fines, NID auto-check) and System (organisations, ports, adapters, retention, audit). Permissions `settings.dscc.<group>`, `settings.police.<group>`, `settings.system`.
+**Consequences.** `core_regulatory_rule` stays for Gazette values; operational choices move to the registry.
+
+### ADR-W-009 Notification matrix and adapters (W2.2)
+
+**Context.** DSCC wants every event to go to chosen recipients on chosen channels.
+**Decision.** An event catalogue (every emitted code must be registered; a test enforces it) and an admin-only matrix: event × recipient (applicant/owner, driver, role, organisation) × channel (SMS, email, in-app, mobile push) with bn/en templates. SMS is short, in Bangla (English while testing), sender masked "DSCC", through an adapter with mock now and BulkSMSBD / SendMySMS classes later. Email uses Mailpit, Gmail or SMTP. Push is stored as pending until the mobile app exists.
+**Consequences.** Replaces the audience-string rules of P3.6.
+
+### ADR-W-010 Two portal ports (W1.3)
+
+**Context.** Citizens and officers (DSCC, police, manufacturers) should not share one origin.
+**Decision.** One `docker compose up` serves the citizen portal on `CITIZEN_PORT` (default 8080) and the officer portal on `OFFICER_PORT` (default 8090); the API and Keycloak are reachable from both, and the Keycloak clients allow only their own origin. Branding comes from the user's organisation: DSCC always, police adds its logo and "বাংলাদেশ পুলিশ (ট্রাফিক) / Bangladesh Police (Traffic)".
+**Consequences.** More ports can be added later; the production Nginx template gets two server blocks.
+
+### ADR-W-011 Driver licence management (W9.2)
+
+**Context.** DSCC issues a City Corporation driver licence separate from the BRTA licence.
+**Decision.** `DL-YYYY-NNNNNN` with a validity setting (default 1 year) and a PDF; no fee now (the fee type exists at 0, inactive); the mandatory requirements are set in DSCC settings and none is mandatory by default. The driver profile lists every vehicle driven, cases and accidents.
+**Consequences.** Supersedes the DRIVER_CARD application type for new work.
+
+### ADR-W-012 Enforcement cases and accidents (W10.1–W10.2)
+
+**Context.** Police need to record Rule 19 offences and Rule 18 accidents; the old P6.x prompts are superseded.
+**Decision.** Police case officers file cases (offence types from Police settings, fines per offence, payee Government treasury) on a vehicle, driver or owner with evidence; statuses FILED → SETTLED, FORWARDED_TO_COURT or WITHDRAWN; fines are paid through the W3.1 channels. Accidents reach DSCC automatically through the notification matrix. Violation history shows on all three profiles. It is a web feature now; a Flutter mobile app (phase M) will use the same API.
+**Consequences.** Refunds and fine payment depend on W3.x.
+
+### ADR-W-013 Retirements and repo tidy before Revision W (W0.2)
+
+**Context.** Revision W makes some Revision R settings meaningless: QR codes no longer carry a signature, first-issue documents are free, seats come from the manufacturer's allowed capacities, and the dev-only senior role existed only to try escalation.
+**Decision.** Remove the `QR_SIGNING_PRIVATE_KEY` setting and the `fleet_qrtoken.signature` column; delete the rules `SEAT_CAPACITY_DEFAULT`, `FIRST_ISSUE_PRINT_FEES` and `RENEWAL_INCLUDES_PRINT_FEES` and the code that read them (seats must be given; the registration and renewal invoices carry no print lines; yearly renewals and first plate/card/Blue Book are free; a later reprint is still a paid, gated `PLATE_PRINT` / `CARD_PRINT` invoice from R5.2/R5.3); remove the dev role `senior_approver` and user `approver.senior` from the seeds (tests use a helper role ranked above `approver`); keep `GARAGE_LICENCE` in the enum but hide it from the UI. `claude-code-autopilot/` is untracked and git-ignored; `dist-release/` and `admin_credentials.md` were already git-ignored. Both migrations are reversible (`core/0010`, `fleet/0012`).
+**Consequences.** An application invoice is now form + registration fee (+ VAT). Existing `.env` files may still contain `QR_SIGNING_PRIVATE_KEY`; it is ignored. The dev database keeps its old `approver.senior` account until it is deleted by hand.

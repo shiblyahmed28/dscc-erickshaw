@@ -9,9 +9,8 @@ from django.test import override_settings
 from openpyxl import Workbook, load_workbook
 from rest_framework.test import APIClient
 
-from apps.core import rules
 from apps.core.exceptions import BusinessRuleError, ConflictError
-from apps.core.models import AuditLog, File, RegulatoryRule
+from apps.core.models import AuditLog, File
 from apps.fleet import chassis_import, chassis_selectors
 from apps.fleet import chassis_services as cs
 from apps.fleet.enums import ChassisStatus
@@ -33,6 +32,7 @@ def maker2(actor):
 
 
 def add(actor, maker, chassis="CH-1", motor="MT-1", **kw):
+    kw.setdefault("seat_capacity", 3)  # W0.2: no default seat count any more
     return cs.create_chassis(
         actor=actor, manufacturer_id=maker.pk, chassis_no=chassis, motor_no=motor, **kw
     )
@@ -98,13 +98,10 @@ def test_missing_numbers_and_inactive_makers_are_refused(actor, maker):
     assert e.value.code == "MANUFACTURER_NOT_FOUND"
 
 
-def test_seat_capacity_defaults_from_the_rule_and_is_bounded(actor, maker):
-    assert add(actor, maker).seat_capacity == 3 == rules.int_("SEAT_CAPACITY_DEFAULT")
-    RegulatoryRule.objects.filter(code="SEAT_CAPACITY_DEFAULT").update(value=4)
-    rules.bump_version()
-    assert add(actor, maker, "CH-2", "MT-2").seat_capacity == 4
+def test_seat_capacity_is_required_and_bounded(actor, maker):
+    """W0.2: SEAT_CAPACITY_DEFAULT is retired, so a record without seats is refused."""
     assert add(actor, maker, "CH-3", "MT-3", seat_capacity=2).seat_capacity == 2
-    for bad in (0, 13, "x"):
+    for bad in (None, "", 0, 13, "x"):
         with pytest.raises(BusinessRuleError) as e:
             add(actor, maker, "CH-4", "MT-4", seat_capacity=bad)
         assert e.value.code == "CHASSIS_SEATS_INVALID"
@@ -309,7 +306,9 @@ def test_apply_creates_every_record_with_its_battery_and_one_batch(actor, maker,
 
 
 def test_errors_are_listed_by_row_and_block_the_apply(actor, maker):
-    cs.create_chassis(actor=actor, manufacturer_id=maker.pk, chassis_no="OLD", motor_no="OLDM")
+    cs.create_chassis(
+        actor=actor, manufacturer_id=maker.pk, chassis_no="OLD", motor_no="OLDM", seat_capacity=3
+    )
     make_row_vehicle(chassis_no="VEH", motor_no="VEHM")
     rows = [
         row(chassis="N1", motor="NM1"),
@@ -470,7 +469,12 @@ def test_the_permission_matrix(staff, actor, maker):
         staff("chassis.view", "chassis.manage"),
         staff("chassis.view", "chassis.import"),
     )
-    body = {"manufacturer": str(maker.pk), "chassis_no": "N-1", "motor_no": "NM-1"}
+    body = {
+        "manufacturer": str(maker.pk),
+        "chassis_no": "N-1",
+        "motor_no": "NM-1",
+        "seat_capacity": 3,
+    }
     assert api(nobody).get(URL).status_code == 403
     assert api(viewer).get(URL).status_code == 200
     assert api(viewer).get(f"{URL}{c.pk}/").status_code == 200
@@ -497,6 +501,7 @@ def test_the_crud_block_and_search_api(staff, actor, maker):
         "manufacturer": str(maker.pk),
         "chassis_no": "api-1",
         "motor_no": "api-m1",
+        "seat_capacity": 3,
         "model": "Rider",
         "battery": {"type": "LITHIUM_ION", "capacity_ah": "100.00", "count": 2},
     }

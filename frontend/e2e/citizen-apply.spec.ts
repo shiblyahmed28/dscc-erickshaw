@@ -151,8 +151,8 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await confirm.click()
   await expect(page).toHaveURL(new RegExp(`/citizen/apply/${appId}/pay$`), { timeout: 30_000 })
   await expect(page.getByText(/পরীক্ষামূলক/)).toBeVisible()
-  // application invoice: form + registration + print fees + 15% VAT (R4.1) = 11,845
-  await expect(page.getByLabel('পরিমাণ')).toContainText('১১,৮৪৫')
+  // application invoice: form 100 + registration 10,000 + 15% VAT = 11,615 (no print fees since W0.2)
+  await expect(page.getByLabel('পরিমাণ')).toContainText('১১,৬১৫')
   await noOverflow()
   await page.getByRole('button', { name: 'এখন পরিশোধ করুন' }).click()
   await expect(page).toHaveURL(new RegExp(`/citizen/applications/${appId}$`), { timeout: 30_000 })

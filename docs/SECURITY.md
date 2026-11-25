@@ -1,5 +1,7 @@
 # SECURITY.md
 
+> **Revision W (2026-11-25) wins** where it changes security: see **§11**. §2 (Authentication) describes the passwordless citizen login that W2.1 replaces.
+
 ## 1. Data classification
 
 > A person may exist without a NID (`nid_hash`, `nid_encrypted`, `nid_last4` all empty); everything that is stored is still encrypted, hashed and shown masked as before, and reveal/verify refuse a person who has none.
@@ -37,7 +39,7 @@ Fail closed: every view declares its permission map; zone scope enforced in quer
 | File upload | allow-list MIME (pdf, jpg, png), magic-byte check, max 5 MB, SHA-256, random object keys, presigned GET ≤ 5 min, optional ClamAV in P7.1 |
 | Enumeration | UUIDs; public verify uses random 22-char token; throttling |
 | Payment fraud | gateway signature/IPN validation; amount & invoice match; idempotency; status re-query before marking paid |
-| QR links (R2.2, ADR-R-004) | The QR holds `{PUBLIC_BASE_URL}/q/{token}`: 22 random characters (128 bits), **no data and no signature in the link**. Nothing is shown without a sign-in (staff login + TOTP): `/api/v1/qr/{token}/resolve/` needs a bearer token, returns ids and a path only, treats unknown and revoked tokens identically (404) for everyone who may scan; a signed-in citizen or a staff member without `profile.view_via_qr` can tell a live token from a dead one (neutral 200/403) but gets no data, which at 128 bits and 60 requests/min is not exploitable; gives citizens no data, is limited to 60 requests/min/user and logs every attempt in `ops_qr_resolution`. A re-issue revokes the old token, so a copied plate stops resolving. The old public verify page/API and the key endpoint answer 410. `QR_SIGNING_PRIVATE_KEY` is no longer used by the QR. The QR image and link are shown only to staff who may print the plate. |
+| QR links (R2.2, ADR-R-004) | The QR holds `{PUBLIC_BASE_URL}/q/{token}`: 22 random characters (128 bits), **no data and no signature in the link**. Nothing is shown without a sign-in (staff login + TOTP): `/api/v1/qr/{token}/resolve/` needs a bearer token, returns ids and a path only, treats unknown and revoked tokens identically (404) for everyone who may scan; a signed-in citizen or a staff member without `profile.view_via_qr` can tell a live token from a dead one (neutral 200/403) but gets no data, which at 128 bits and 60 requests/min is not exploitable; gives citizens no data, is limited to 60 requests/min/user and logs every attempt in `ops_qr_resolution`. A re-issue revokes the old token, so a copied plate stops resolving. The old public verify page/API and the key endpoint answer 410. The signing key setting was removed in W0.2. The QR image and link are shown only to staff who may print the plate. |
 | Replay/duplicates | `Idempotency-Key`, `client_uuid` on scans |
 | Documents and photos (R2.3) | Shown inline in the app through 5-minute signed links created after the access check (`files.can_access`); no public file URL exists. Staff with `document.view` (all staff roles) may open person documents, vehicle photos and application documents in any zone (R-D40); citizens only their own uploads; staff photos/signatures stay restricted (R2.1). |
 | Chassis search (R3.2) | Open to the counter wizard and to citizens so they can pick their chassis; needs 4+ characters, returns at most 10 rows with manufacturer, model, year, colour and status only (no battery, photos or remarks), throttled to 60 a minute per user, so the master cannot be listed. The vehicle's numbers and master-filled fields are copied on the server, never trusted from the client; edits are audited. |
@@ -97,3 +99,15 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - **Documents/photos (R2.3):** visible to all logged-in staff incl. police in any zone (R-D40); presigned links stay short-lived and are created after the access check.
 - **Demo data purge (R0.1):** `purge_demo_data --yes` deletes data and MinIO objects; it refuses unless `DEBUG` and `ALLOW_PURGE=true` are set, so it cannot run in production (`DEBUG=False`).
 - **VAT / Mushak (R4.x):** BIN and rates are settings changed with a reason and audited; the Mushak serial is gap-free.
+
+## 11. Revision W changes (design; applies from the sub-phase in brackets)
+
+- **Organisation isolation (W1.1, ADR-W-001):** every organisation-owned query filters by organisation as well as zone or division; a police or manufacturer admin can neither read nor change another organisation's users, roles or settings. A missing filter is a security bug (hard rule 3 extended).
+- **Citizen accounts (W2.1):** signup by email or mobile with a one-time code (6 digits, stored hashed, 5 minutes, 5 attempts, resend after 60 seconds, at most 5 per hour per target and per IP), then a password in Keycloak with brute-force protection; one account per NID; a second link attempt gets a neutral refusal; officers may relink with a reason (audited). Disposable-domain emails are refused.
+- **Counter-created accounts (W2.1):** no OTP; the owner gets a one-time set-password link valid 24 hours.
+- **Handover code (W7.2, ADR-W-006):** a one-time code to the owner's verified email or mobile before documents are handed over; attempts and items are logged.
+- **Payments (W3.x):** each payee has its own BIN and Mushak serial; counter and pay-order payments are recorded only by an operator of the receiving organisation; refunds need a different person from the requester and an admin decision.
+- **SMS (W2.2):** sender masked "DSCC"; provider credentials only in `.env`; messages contain no NID and no full names beyond what the template needs.
+- **Two origins (W1.3):** citizen and officer portals have separate origins; each Keycloak client allows only its own redirect origin and CORS/CSP are set per origin.
+- **Retired (W0.2):** the signing key setting `QR_SIGNING_PRIVATE_KEY` no longer exists; QR links are opaque and login-only (R2.2).
+- **Not built, kept in mind:** chassis misuse protection (`sold_to_nid_hash` / `claim_code_hash`, a one-time claim code on the sale invoice).

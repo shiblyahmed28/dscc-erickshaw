@@ -64,7 +64,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "password": True,
         "rbac": ("approver", "OP_ZONE", "Z1"),
     },
-    # approval chain users (P3.2), all in operating zone Z3; the senior approver holds a custom role
+    # approval chain users (P3.2), all in operating zone Z3
     # ranked above `approver` so escalation can be tried
     *[
         {
@@ -82,7 +82,6 @@ DEV_USERS: list[dict[str, Any]] = [
             ("inspector", "DSCC Inspector", "inspector"),
             ("traffic", "DSCC Traffic Countersigner", "traffic_countersigner"),
             ("approver", "DSCC Approver", "approver"),
-            ("approver.senior", "DSCC Senior Approver", "senior_approver"),
         )
     ],
     {
@@ -136,24 +135,6 @@ class Command(BaseCommand):
             assignment.save(update_fields=["scope_type", "scope_ids", "updated_at"])
         access.bump_user_version(user.pk)
 
-    @staticmethod
-    def _ensure_senior_role() -> None:
-        """A dev-only role ranked above `approver` (same permissions) to try escalation."""
-        from apps.iam.models import RolePermission
-
-        approver = Role.objects.get(code="approver")
-        role, _ = Role.objects.get_or_create(
-            code="senior_approver",
-            defaults={
-                "name_bn": "জ্যেষ্ঠ অনুমোদনকারী",
-                "name_en": "Senior approver",
-                "rank": approver.rank + 10,
-                "is_system": False,
-            },
-        )
-        for rp in RolePermission.objects.filter(role=approver):
-            RolePermission.objects.get_or_create(role=role, permission=rp.permission)
-
     def handle(self, *args: Any, **options: Any) -> None:
         if not settings.DEBUG:
             raise CommandError("seed_dev_users only runs with DJANGO_DEBUG=true.")
@@ -164,7 +145,6 @@ class Command(BaseCommand):
         for name in ("seed_geo", "seed_permissions", "seed_roles", "seed_offices"):
             call_command(name, stdout=self.stdout)  # roles must exist before they are assigned
 
-        self._ensure_senior_role()
         for spec in DEV_USERS:
             email = spec["email"]
             try:

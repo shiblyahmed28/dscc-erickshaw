@@ -53,3 +53,6 @@ dscc-erickshaw-*.zip
 # Large national boundary downloads kept locally for validation only (docs/geo/README.md)
 docs/geo/source/bdg_admin_boundaries.geojson/
 .tools/
+
+# not part of the product (W0.2)
+claude-code-autopilot/

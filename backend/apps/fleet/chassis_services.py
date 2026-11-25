@@ -14,7 +14,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import audit, rules
+from apps.core import audit
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
@@ -69,10 +69,6 @@ LOCKED = (ChassisStatus.RESERVED, ChassisStatus.USED)
 
 def _err(code: str, **fmt: Any) -> BusinessRuleError:
     return BusinessRuleError.from_code(code, **fmt)
-
-
-def default_seats() -> int:
-    return rules.int_("SEAT_CAPACITY_DEFAULT")
 
 
 def _seats(value: Any) -> int:
@@ -172,8 +168,8 @@ def create_chassis(
         raise _err("MANUFACTURER_NOT_FOUND")
     chassis_norm, chassis_raw = _serial(chassis_no, "chassis")
     motor_norm, motor_raw = _serial(motor_no, "motor")
-    seats = fields.get("seat_capacity")
-    fields["seat_capacity"] = _seats(default_seats() if seats in (None, "") else seats)
+    # W0.2: no default seat count any more (rule SEAT_CAPACITY_DEFAULT retired): it must be given
+    fields["seat_capacity"] = _seats(fields.get("seat_capacity"))
     with transaction.atomic():
         check_numbers_free(chassis_no=chassis_norm, motor_no=motor_norm, vehicle=for_vehicle)
         obj = ChassisMaster(

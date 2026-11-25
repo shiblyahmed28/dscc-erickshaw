@@ -12,7 +12,4 @@ S3_SECRET_KEY=$(r 32 32)
 DJANGO_SECRET_KEY=$(r 64 64)
 PII_ENCRYPTION_KEY=$(openssl rand -base64 32)
 PII_HASH_PEPPER=$(r 48 48)
-# QR_SIGNING_PRIVATE_KEY: Ed25519 seed. Generate once and keep it forever (changing it invalidates
-# every printed QR code); back it up with the PII keys.
-QR_SIGNING_PRIVATE_KEY=$(openssl rand -base64 32)
 OUT

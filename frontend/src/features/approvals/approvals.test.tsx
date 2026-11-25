@@ -237,7 +237,7 @@ describe('Decision panel', () => {
           user_id: 'u9',
           name_bn: 'জ্যেষ্ঠ',
           name_en: 'Senior',
-          role_code: 'senior_approver',
+          role_code: 'approver_higher_rank',
           role_name_bn: 'জ্যেষ্ঠ অনুমোদনকারী',
           role_name_en: 'Senior approver',
           rank: 60,

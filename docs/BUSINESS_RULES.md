@@ -2,6 +2,8 @@
 
 Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/2026 (1 Nov 2026). The Bangla text prevails. Every rule below names its source and the place it is implemented. Values marked **(config)** come from `core_regulatory_rule` or `finance_fee_type`; never hard-code them.
 
+> **Revision W (2026-11-25) wins.** `docs/REVISION_W.md` redesigned the workflow and the fee timing. Where §3 "When charged", §4.1 and §6 below describe the old flow (form and registration fee paid with the application; the four-step internal chain; `AWAITING_PAYMENT`), read **§11 Revision W rules** instead. Rules marked "(superseded by W)" stay in the code until the W sub-phase named there replaces them.
+
 ## 1. Gazette → system map
 
 | Rule | Requirement | System behaviour | Where |
@@ -57,13 +59,11 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `ACTIVE_WINDOW_DAYS` | 7 | KPI definition |
 | `INSURANCE_REQUIRED` | false | Rule 4(14) |
 | `FITNESS_FEE_BEFORE_INSPECTION` | true | DSCC practice (P4.1) |
-| `REFUND_WINDOW_DAYS_AFTER_PAYMENT` | 30 | DSCC decision pending (P4.3) |
-| `REFUND_REQUIRES_TWO_PEOPLE` | true | internal control (P4.3) |
-| `REFUNDABLE_FEE_CODES` | `["REG_2P","REG_4P","RENEW_2P","RENEW_4P"]` | DSCC decision pending (P4.3) |
+| `REFUND_WINDOW_DAYS_AFTER_PAYMENT` | 30 | DSCC decision pending (W3.2; P4.3 is superseded) |
+| `REFUND_REQUIRES_TWO_PEOPLE` | true | internal control (W3.2) |
+| `REFUNDABLE_FEE_CODES` | `["REG_2P","REG_4P","RENEW_2P","RENEW_4P"]` | DSCC decision pending (W3.2) |
 | `NID_VERIFY_MODE` | `"manual"` | DSCC decision (optional EC check) |
-| `FIRST_ISSUE_PRINT_FEES` | true | DSCC decision (R4.1): the registration (application) invoice also carries `PLATE_PRINT` and `CARD_PRINT` |
-| `RENEWAL_INCLUDES_PRINT_FEES` | true | DSCC decision (R4.1): each yearly renewal invoice also carries `PLATE_PRINT` and `CARD_PRINT` (a new plate and card every year) |
-| `SEAT_CAPACITY_DEFAULT` | 3 | DSCC decision (Revision R, R-D25c): passenger seats on a chassis record when none is given |
+| *(retired in W0.2)* | | `FIRST_ISSUE_PRINT_FEES`, `RENEWAL_INCLUDES_PRINT_FEES` and `SEAT_CAPACITY_DEFAULT` no longer exist: first plate, card and Blue Book are free, renewals carry no print fees, and seats must be given (2 or 4) |
 
 ## 3. Fee seed (`finance_fee_type`, Schedule II)
 
@@ -72,11 +72,11 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | Code | Amount (Tk) | When charged |
 | --- | --- | --- |
 | `FORM` | 100 | application form (DSCC notice, in effect from 2026-11-03) |
-| `REG_2P` / `REG_4P` | 8,000 / 10,000 | once, paid **with the application** (receipt required by Rule 4(2)(c)); refundable on rejection only by decision (P4.3) |
+| `REG_2P` / `REG_4P` | 8,000 / 10,000 | once; **superseded by W (W7.1):** paid after the fitness certificate is countersigned, not with the application; refunds decided by the admin (W3.2) |
 | `RENEW_2P` / `RENEW_4P` | 4,000 / 5,000 | each year from the 1st anniversary (cycles 2–12) |
 | `FITNESS` | 1,000 | each inspection; paid before the inspection is completed when `FITNESS_FEE_BEFORE_INSPECTION` is on |
 | `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL` | DSCC decision | inactive until set |
-| `PLATE_PRINT`, `CARD_PRINT` | 100 each | **R4.1**: number plate and registration card print; added to the registration invoice and to each renewal invoice (the two settings above) |
+| `PLATE_PRINT`, `CARD_PRINT` | 100 each | **R4.1, changed in W0.2:** charged only for a later reprint (R5.2/R5.3 gate); never on the registration or renewal invoice |
 | `OWNER_INFO_CHANGE` | 1,000 | **R4.1**: owner information change (billed from R6.1) |
 
 **VAT and Tax (R4.1, ADR-R-008, ADR-R-018).** Every amount above is the fee *before* VAT. On each invoice line: `vat = round(base x vat_rate / 100)`, Tax = `round(base x rate / 100)` or `round(value x qty)` (fixed), `line total = base + vat + tax`, rounded half-up to whole taka. VAT is 15 % and Tax is 0 by default (no legal basis for a 15 % tax was found; DSCC finance must confirm); both are versioned from a date in Settings → VAT and Tax. Each fee type has `vat_applicable` / `tax_applicable` (default yes). The rates and labels used are copied onto every invoice line, so a later change never alters an issued invoice. A refund includes its share of VAT and Tax (`finance.tax.refund_breakdown`).
@@ -89,7 +89,7 @@ Registration and renewal fees are DSCC revenue (Sch. II note). Plate (QR) and Bl
 
 ## 4. State machines
 
-### 4.1 Application
+### 4.1 Application (old flow; **superseded by W §11 from W5.1**)
 ```
 DRAFT ──submit (form fee paid or COUNTER)──► SUBMITTED ──first task opened──► IN_REVIEW
 IN_REVIEW ──return──► RETURNED ──resubmit──► SUBMITTED (restarts at the returning step)
@@ -232,3 +232,31 @@ A plate is printed on request, not at issuance. It needs (1) an ACTIVE registrat
 ## Registration card print (R5.3, R-D15, R-D19, R-D24, R-D27b)
 
 One card per vehicle, printed on request with the same gate as the plate (ACTIVE registration, current-cycle invoices paid, one unused paid invoice carrying a `CARD_PRINT` line; a reprint in the same year needs a new print-fee invoice). One renewal invoice that carries both `PLATE_PRINT` and `CARD_PRINT` pays for one plate and one card. The card is two pages in one PDF (front, back) in A6 or CR80 portrait. The front shows the owner photo of the application (printing is refused without one, `CARD_NO_PHOTO`), the **full NID** (no audit, R-D19), ward, address, expiry dates in both calendars, the owner QR (opens the owner profile after login) and the signatory. CR80 uses a compact layout: smaller type and names/addresses cut with an ellipsis. The back prints `CARD_RULES_BN` (allowed tags `ol ul li p b strong i em br` only); the default text is a **DRAFT** from S.R.O. 384-Law/2026 with a rule number on every rule and must be confirmed by DSCC. Citizens download only the latest printed card of their own vehicle.
+
+## 11. Revision W rules (current; each applies from the sub-phase that builds it)
+
+Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee types, never constants in code.
+
+**Status path (W5.1):** DRAFT → FORM_BOUGHT → FITNESS_FEE_DUE → FITNESS_FEE_PAID → INSPECTION_SCHEDULED → (FITNESS_FAILED) / AWAITING_COUNTERSIGN → FITNESS_COMPLETED → REGISTRATION_FEE_DUE → REGISTRATION_FEE_PAID → UNDER_DSCC_VERIFICATION → AWAITING_FINAL_APPROVAL → REGISTERED → READY_FOR_COLLECTION → COLLECTED; RETURNED, REJECTED and APPEALED branch off. Return goes back to the citizen, who resubmits to the step that returned it.
+
+| Rule | Value / source |
+| --- | --- |
+| Form fee | `FORM` 100, **VAT off by default**, any channel; the application number is issued when it is paid or marked paid; paper forms: `form.mark_legacy_paid` with a remark, flag `FORM_FEE_OUTSIDE_SYSTEM` (W5.2) |
+| Fitness fee | `FITNESS` 1,000 + 15 % VAT, payee **Government treasury**, paid before booking; routed to the police division of the garage's ward (W6.1) |
+| Registration fee | `REG_2P` 8,000 / `REG_4P` 10,000 by the chassis seats, + VAT, payee DSCC, paid after the fitness certificate is countersigned (W7.1) |
+| 30-working-day clock | Rule 4(3): starts when the registration fee is paid (`formally_received_on`); warnings at 15, 7 and 5 working days left (`DECISION_WARN_DAYS`); escalation by setting |
+| Verification and decision | verification officer ticks documents and NID, may change the garage, may return or reject; straight-through to the CRO is a setting (off); the CRO approves, returns or rejects |
+| Reject / appeal | letter within 7 working days (`REJECTION_NOTICE_WD`), appeal within 10 (`APPEAL_WINDOW_WD`); refund decided by the admin |
+| Fitness fail | re-inspection only if Police settings allow (off by default; attempts and fee-again configurable) |
+| Fitness renewal | before expiry (60/30/7 days) pay the fitness fee, book, same inspection and countersign, new Form-4; validity from Police settings (default 12 months); expired fitness = not legal to operate |
+| Renewal fee | yearly from year 2 (year 1 is covered by the registration fee): `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT; no print fees (W8.2) |
+| First issue | registration number, plate (DSCC yellow or Gazette Form-3), registration card, Blue Book and QR are free; handover by one-time code (W7.2) |
+| Services | owner data change, vehicle data change (battery; never the chassis), ownership transfer, driver change: fee per service in DSCC settings (default 500 + VAT); apply → pay → DSCC verification → done (no police, no CRO) (W8.1) |
+| Suspend / cancel | DSCC admin, with a reason; notified by the matrix (W8.2) |
+| Chassis | selectable only if APPROVED, AVAILABLE and from a manufacturer with a valid licence; a reserved or used chassis is never selectable again (W4.x) |
+| Operating zone | the garage's zone (Rule 9(2)); setting `ZONE_SOURCE` = GARAGE (default) or owner's address (W9.1) |
+| Per-NID limit | still 5 (`NID_LIMIT_*` rules) |
+| Counter applications | follow the same flow; the citizen account is created or reused from NID and mobile without an OTP, and a notification is sent (W2.1) |
+| Payments | payee per fee; counter and pay-order payments marked paid by an operator of the receiving organisation (W3.1) |
+| Citizen visibility | own Form-1, Form-4 and uploads (settings); no officer names or internal remarks; no card or Blue Book download by default |
+| Enforcement | Rule 19 offences, fines from Police settings, payee Government treasury; accidents (Rule 18) reach DSCC (W10.x) |

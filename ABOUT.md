@@ -1,6 +1,8 @@
 # ABOUT — what this system is
 
-> For DSCC staff and the project owner. Plain language. **Kept up to date by every Revision R sub-phase** (marked *planned [Rn.m]* until built). Technical detail: `README.md`, `docs/`. The change request behind the new items: `docs/REVISION_R.md`.
+> For DSCC staff and the project owner. Plain language. **Kept up to date by every sub-phase** (marked *planned [Wn.m]* until built). Technical detail: `README.md`, `docs/`. The change requests behind the items: `docs/REVISION_R.md` and, current since 25 Nov 2026, **`docs/REVISION_W.md`** (the workflow redesign; it wins).
+
+> **Revision W in one paragraph.** The registration flow changes: the citizen creates an account (email or mobile, one-time code, password), buys the form (BDT 100), fills Form-1, pays the fitness fee (to the Government treasury), books an inspection; Bangladesh Police (Traffic) inspect and countersign; the citizen pays the registration fee to DSCC; a DSCC verification officer and the CRO decide; the system issues the number, plate, card and Blue Book (free at first issue); the owner collects them with a one-time code. Manufacturers enter and submit chassis lists that DSCC verifies and the CRO approves. Organisations (DSCC, Police, Manufacturers) have their own users, roles and master settings. Citizen and officer portals run on two ports.
 
 ## Purpose
 
@@ -10,8 +12,8 @@ A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** 
 
 | Portal | Who | What |
 | --- | --- | --- |
-| Officer portal `/officer/` | DSCC staff, police | applications, approvals, profiles, fitness, fees, dashboards, map, reports, settings |
-| Citizen portal `/citizen/` | owners | apply, track, pay, see own vehicles and dues (email one-time code login) |
+| Officer portal `/officer/` | DSCC staff, police, manufacturers (W1.x) | applications, approvals, profiles, fitness, fees, dashboards, map, reports, settings |
+| Citizen portal `/citizen/` | owners | apply, track, pay, see own vehicles and dues (email one-time code login today; **email or mobile + password from W2.1**; own port from W1.3) |
 | Field app `/field/` | inspectors, police | scan a QR or type a plate, see the result (QR needs login: *planned [R2.2]*) |
 | Verify page | — | the public verify page is being **retired**: a QR now asks staff to sign in *planned [R2.2]* |
 | Mock NID portal | demo only | a separate service with its own admin login and synthetic NIDs *planned [R3.3]* |
@@ -44,7 +46,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Show administrative zones on the map | on/off tick box | map controls | planned [R1.3] |
 | Signatory (name, designation, signature image) | empty | Settings → Signatory | planned [R2.1] |
 | Police session length | 30 days | Settings → Access | planned [R2.2] |
-| Manufacturers and chassis records, battery data, default seat capacity 3 | empty | Settings → Chassis information | planned [R3.1] |
+| Manufacturers and chassis records, battery data (seat count must be given: 2 or 4; the default-3 rule was retired in W0.2) | empty | Settings → Chassis information | built [R3.1] |
 | Allow editing fields filled from the chassis master | off | Settings → Chassis information | planned [R3.2] |
 | Mock NID records | synthetic | mock portal admin | planned [R3.3] |
 | VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT and Tax | built [R4.1] |
@@ -54,8 +56,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Number label on the card | "ই-রিকশা নিবন্ধন নম্বর" | Settings → Registration number | planned [R5.1] |
 | Plate background colour, plate size, which dates to show, calendars (English/Bangla) | yellow, per DSCC layout | Settings → Plate & card | planned [R5.2] |
 | Card size (A6 / CR80), back-side rules text (Bangla, editable) | A6, drafted from S.R.O. 384 | Settings → Plate & card | planned [R5.3] |
-| Plate print fee, card print fee | BDT 100 + VAT each | Settings → Fees | planned [R5.2, R5.3] |
-| Owner information change fee | BDT 1,000 + VAT | Settings → Fees | planned [R6.1] |
+| Plate print fee, card print fee | BDT 100 + VAT each, **only for a reprint** (first issue and renewals are free since W0.2) | Settings → Fees | built [R5.2, R5.3] |
+| Owner information change fee | replaced by the service fees below | — | superseded by W8.1 |
 
 ## Demo data
 
@@ -84,3 +86,13 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 - **Test mode:** the built-in test payment page is used while `PAYMENT_MODE=mock`. Production refuses test mode unless a demo install says so explicitly.
 - **Not yet available:** real merchant accounts (no real channel is connected: DSCC must supply accounts and the providers' documentation), reconciliation with provider statements, refunds, counter day closing (P4.3). The Rocket route is undecided.
 - **Open for R07:** any change to who may pay, how much, in what instalments, which channels are offered, deadlines and refunds. Nothing in this list is fixed by law in the Gazette; the amounts come from the fee table.
+
+## Revision W: configurable items to come (REVISION_W §7)
+
+| Owner | Items (all versioned with a date and reason) | Status |
+| --- | --- | --- |
+| DSCC admin | fees (form, registration, renewal, services), VAT flags, input language (Bangla only by default), registration-fee deadline, reminders and auto-cancel, straight-through to the CRO (off), zone source for the plate (garage or owner address), number format, plate template (DSCC yellow or Gazette Form-3), card and rules text, signatory, form expiry (off), 30-day clock warnings and escalation, what citizens may see or download, service list, driver licence requirements, areas per ward, garages, notification matrix | planned [W1.2 and the sub-phase of each item] |
+| Police admin | fitness fee, VAT and treasury payee details, divisions and ward map, inspection places and slots, booking mode, task assignment (shared queue or least busy), escalation, countersign rules, fitness validity, re-inspection, checklist, offence types and fines, NID auto-check, whether the citizen sees Form-4 | planned [W1.2, W6.x, W10.1] |
+| System (super admin) | organisations, ports and URLs, adapters on/off, retention, audit | planned [W1.2, W1.3] |
+
+**Removed in W0.2:** the signing key for QR codes, the "default seats" rule and the two print-fee rules (first plate, card and Blue Book are free). Retired dev role `senior_approver`.

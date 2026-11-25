@@ -267,7 +267,7 @@ Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are
 **Production** (`docker-compose.prod.yml`, one command; the full guide is `DEPLOY.md`: zip, scp, SSH tunnel, unzip, deploy): copy `.env.prod.example` to `.env.prod`, fill the secrets (`infra/scripts/gen-secrets.sh` prints them), set the public address and the first administrator, then
 `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`.
 It migrates, seeds the masters (rules, fees, roles, zones), creates the first administrator, configures Keycloak and starts everything behind one port. The first administrator signs in at `/officer/` with the temporary password and is asked for a new one and TOTP.
-**Back up and keep safe:** the database volumes, and the three secrets `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `QR_SIGNING_PRIVATE_KEY` (losing them makes NIDs unreadable and printed QR codes invalid).
+**Back up and keep safe:** the database volumes, and the two secrets `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` (losing them makes stored NIDs unreadable; printed QR codes hold only a random token and do not depend on a key).
 
 ---
 

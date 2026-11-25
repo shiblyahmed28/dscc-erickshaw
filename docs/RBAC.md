@@ -1,5 +1,7 @@
 # RBAC.md — roles, permissions, scopes, approvals
 
+> **Revision W (2026-11-25) wins.** Users, roles and scopes gain an **organisation** axis (DSCC, Police, Treasury, Manufacturer, Citizen). The default roles of §4 and the approval chains of §5 are replaced by the organisation roles in **§9** from W1.1; until then the old roles keep working. Every page, action, approval step and settings group is a permission, and who may act on a step is decided in Roles and permissions.
+
 Keycloak proves *who* the user is (SSO, MFA). Django decides *what* they can do: **roles** hold **permissions**, and each role assignment carries a **scope**.
 
 ## 1. Model
@@ -143,3 +145,25 @@ Staff profile rule (R-D29): staff edit only basic changeable fields of their own
 **As built (R1.2):** `geo.area_manage` (admin, super_admin) edits areas, the per-ward text box, imports and overrides an area's colour zone; `geo.area_add_unlisted` (admin, approver, reviewer, super_admin) works the "Unlisted areas" queue. Both are zone/ward-scoped like the other geography permissions; import and batch rollback need the permission for all of DSCC. The catalogue now has 83 codes.
 
 **Administrators act on every approval task (2026-11-24, ADR-R-022).** `admin` and `super_admin` can decide any open approval task of any step, zone and named assignee (`engine.can_act`, `approval_selectors._role_q`); only the task's `excluded_user` rule still applies. Audit rows record who acted.
+
+## 9. Revision W: organisations and roles (design; built in W1.1 unless stated)
+
+Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
+
+| Organisation | Default roles (editable) | Receives money |
+| --- | --- | --- |
+| DSCC | `dscc_admin`, `data_entry_operator`, `verification_officer`, `cro`, `finance_officer`, `collection_desk`, `report_viewer`, `auditor` | form, registration, renewal and service fees |
+| Bangladesh Police (Traffic) | `police_admin`, `police_inspector`, `police_countersigner`, `police_operator`, `case_officer`, `police_viewer` | nothing directly |
+| Government treasury | payee only, no users | fitness fees, fines, VAT on them |
+| Manufacturer (one organisation per company) | `manufacturer_admin`, `manufacturer_user` | nothing |
+| Citizen | implicit (own account, one per NID) | pays |
+| System | `super_admin` (seeded from `.env`) | n/a |
+
+- **Mapping of today's roles:** `reviewer` → `verification_officer`, `approver` → `cro`, `operator` → `data_entry_operator`; `inspector`, `traffic_countersigner` and `police` move to the Police organisation.
+- **Kind rule:** a role carries `organisation_kind` and can be granted only to users of that kind (database check + service check); `is_org_admin` marks the organisation's admin role.
+- **Delegation:** an organisation admin creates, edits and deactivates users and assigns roles only inside its own organisation and only roles of its kind (`org.user_manage`); super admin acts everywhere. Users are created by admins; only citizens register themselves.
+- **Scopes:** `ALL`, `OP_ZONE`, `WARD`, `OFFICE` plus `POLICE_DIVISION` and `MANUFACTURER`. Organisation-owned data (manufacturer chassis, police tasks) is filtered by organisation as well as by scope.
+- **New permission codes (names fixed by the prompts):** `org.user_manage` (W1.1); `settings.dscc.<group>`, `settings.police.<group>`, `settings.system` (W1.2); `notification.manage` (W2.2); `payment.record_dscc`, `payment.record_police` (W3.1); `form.mark_legacy_paid` (W5.2); `registration.handover` (W7.2). Others (chassis verify/approve, booking, countersign, cases, reports) are named in their sub-phase and added to `apps/iam/registry.py`.
+- **Header box:** name, role(s), designation/rank (`rank_bn/en`), zone or division, organisation (`/api/v1/iam/me/`).
+- **Audit:** every create/update/delete in the admin services writes `core_audit_log`; a test walks all admin services (W1.1).
+- **`admin` today** holds every permission (ADR-R-020); W1.1 replaces it with `dscc_admin` (DSCC groups only) and `police_admin` (Police groups only); `super_admin` keeps everything.

@@ -10,7 +10,6 @@ from typing import Any
 
 from django.utils import timezone
 
-from apps.core import rules
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.finance.models import Invoice
@@ -48,11 +47,8 @@ def application_lines(app: Application) -> list[tuple[str, int]]:
     """Fee lines due now: the form fee and the registration fee, each only when it is active."""
     today = timezone.localdate()
     codes = ["FORM", invoices.registration_code(_capacity(app))]
-    lines = [(code, 1) for code in codes if invoices.billable(code, on=today)]
-    if lines and rules.get("FIRST_ISSUE_PRINT_FEES", today):
-        # R4.1: the first plate and card are paid on the registration invoice (never on their own)
-        lines += [(c, 1) for c in ("PLATE_PRINT", "CARD_PRINT") if invoices.billable(c, on=today)]
-    return lines
+    # W0.2: the first plate, card and Blue Book are free; no print lines on the registration invoice
+    return [(code, 1) for code in codes if invoices.billable(code, on=today)]
 
 
 def fee_due(app: Application) -> bool:

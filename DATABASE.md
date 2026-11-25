@@ -1,8 +1,14 @@
 # DATABASE.md — schema specification
 
-PostgreSQL 16 + PostGIS 3. One database (`dscc_erickshaw`). Django manages all tables; views and special constraints are added with `RunSQL` migrations.
+PostgreSQL 16 + PostGIS 3. One main database (`dscc_erickshaw`) plus the separate mock NID database (`nidmock`). Django manages all tables; views and special constraints are added with `RunSQL` migrations.
 
-This document is the contract. A model that differs from it is a bug in one of the two — fix the model or update this file in the same commit, with the reason in `CHANGELOG.md`.
+This document is the contract. A model that differs from it is a bug in one of the two: fix the model or update this file in the same commit, with the reason in `CHANGELOG.md`.
+
+**How to read it (rewritten in W0.2 from the code, `docs/reports/SYSTEM_INVENTORY.md` §5):**
+- **§1 Conventions** and **§2 Planned-before-W tables that were not built** are short.
+- **§3 As built** lists every table with its **real name** (Django joins app and model: `geo_opzone`, `fleet_chassismaster`, not `geo_op_zone`). 96 tables; `makemigrations --check` clean.
+- **§4 Revision W design** lists the tables, columns and statuses that W sub-phases add or change. Every item is marked **`[W<id>]`** with the sub-phase that builds it; nothing in §4 exists in the code until that sub-phase is done. `docs/REVISION_W.md` is the source of truth and wins on any conflict.
+- **§5 Retired in W0.2** lists what was removed from the code.
 
 ## 1. Conventions
 
@@ -24,647 +30,366 @@ This document is the contract. A model that differs from it is a bug in one of t
 
 Required extensions (migration `core/0001`): `postgis`, `btree_gist`, `pg_trgm` (name search), `unaccent`.
 
-## 2. Entity overview
+Required extensions (migration `core/0001`): `postgis`, `btree_gist`, `pg_trgm`, `unaccent`.
 
-```
-iam_user ──< iam_user_role >── iam_role ──< iam_role_permission >── iam_permission
-    │
-    └── posting → iam_office
+## 2. Planned before Revision W and not built
 
-person_person (NID) ─┬─ person_owner_profile
-                     ├─ person_driver_profile ──< person_training_record
-                     └─< person_person_document
+These tables appeared in the pre-W design. They are either replaced by a W design (§4) or dropped (superseded prompts, `docs/REVISION_W.md` §9).
 
-fleet_vehicle ──< fleet_vehicle_ownership >── person_person
-     │  └──< fleet_vehicle_photo
-     ├──< fleet_registration ── geo_op_zone
-     │        ├──< fleet_registration_status_history
-     │        ├──< fleet_qr_token
-     │        ├──< fleet_blue_book
-     │        └──< compliance_annual_cycle ── finance_invoice
-     ├──< fleet_vehicle_garage >── geo_garage
-     ├──< fleet_driver_assignment >── person_person (driver)
-     ├──< compliance_inspection ── compliance_fitness_certificate
-     └──< ops_field_scan, ops_violation
-
-workflow_application ──< workflow_application_document / _event / approval_task / clarification
-     └── approval via workflow_approval_policy ──< workflow_approval_step
-
-finance_invoice ──< finance_invoice_line ; finance_invoice ──< finance_payment ── finance_receipt
-
-geo_op_zone ──< geo_ward ; geo_op_zone ──< geo_route ; geo_ward ──< geo_garage
-```
-
-## 3. `core` — framework tables
-
-### core_regulatory_rule
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | uuid PK | |
-| code | varchar(64) | e.g. `MAX_REG_PER_NID` |
-| value | jsonb | e.g. `{"limit": 5, "mode": "WARN"}` |
-| description_bn / description_en | text | |
-| gazette_ref | varchar(120) | e.g. `S.R.O. 384-Law/2026, Rule 4(8)` |
-| effective_from | date | |
-| effective_to | date NULL | |
-
-Constraint: `EXCLUDE USING gist (code WITH =, daterange(effective_from, effective_to, '[)') WITH &&)`.
-Seed values: see `docs/BUSINESS_RULES.md` §2. `value` is validated against a JSON schema per code (`apps/core/rule_schemas.py`) on every save. A change of a value is a **new row** (close the old one with `effective_to`), never an update: `REG_VALIDITY_YEARS` is seeded as two rows (5 until 2026-11-01, 12 from then). Read only through `apps.core.rules` (`get`, `int_`, `bool_`, `nid_limit`), which caches per code and date.
-
-### core_event_log (P3.2)
-`id bigint`, `code varchar(80)`, `payload jsonb` (no PII), `actor_user_id NULL`, `at`. Every domain event emitted by `core.events`; index `(code, at)`.
-
-### core_working_day
-`date date PK`, `is_working_day bool`, `note_bn`, `note_en`. Holds **exceptions only** (holidays, special working days); any date without a row follows the default rule: Sun–Thu working, Fri–Sat off. Past dates are not editable except by `super_admin` with a reason (P1.4): deadlines already computed must not shift. A setting equal to the default week rule deletes the exception row instead of storing a redundant one.
-
-### core_number_sequence
-`key varchar(64) PK` (e.g. `APP-2026`, `PLATE-KA`), `next_value bigint`, `updated_at`. Accessed only through `numbering.next_value(key)` / `numbering.next_number(key, fmt=…)` (plus helpers such as `application_no`, `registration_no`, `plate_serial`), inside `transaction.atomic()` with `SELECT … FOR UPDATE`; calling outside a transaction raises.
-
-### core_file
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | uuid PK | |
-| bucket, object_key | varchar | MinIO location; key = `<app>/<yyyy>/<mm>/<uuid>.<ext>` |
-| original_name | varchar(255) | |
-| mime_type | varchar(100) | validated on upload |
-| size_bytes | bigint | |
-| sha256 | char(64) | index |
-| purpose | varchar(20) FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, EVIDENCE, GENERATED_PDF, IMPORT, REPORT_EXPORT, OTHER |
-| uploaded_by_id | FK iam_user NULL | NULL for system-generated files |
-
-Type is detected from magic bytes (PDF, JPEG, PNG, WebP; CSV/XLSX only for `IMPORT`), not from the extension or client MIME type. `object_key` is unique. Download only through a presigned URL (default 300 s).
-
-### core_audit_log (append-only, BIGINT PK, partitioned monthly in P7.2)
-`id bigint`, `at timestamptz`, `actor_user_id uuid NULL`, `actor_type` (USER/CITIZEN/SYSTEM), `action` (CREATE/UPDATE/DELETE/APPROVE/REJECT/VIEW_SENSITIVE/LOGIN/EXPORT/…), `entity varchar(64)`, `entity_id varchar(64)`, `before jsonb NULL`, `after jsonb NULL` (PII fields redacted), `ip inet NULL`, `user_agent text`, `request_id varchar(64)` (the `X-Request-ID` value, not always a UUID). Indexes: `(entity, entity_id)`, `(actor_user_id, at)`, `(at)`.
-The ORM refuses update/delete (`AppendOnlyError`; the queryset blocks `update`, `delete`, `bulk_update`). DB grant: application role has INSERT/SELECT only (no UPDATE/DELETE) — set in P7.1.
-
-## 4. `iam` — users, roles, permissions
-
-### iam_user (AUTH_USER_MODEL)
-> P0.2 creates the table with every column below **except** `posting_office_id` (added in P1.2), `person_id` and `person_link_verified` (added in P2.1, as nullable columns). `is_staff` (Django admin access only) and `created_at`/`updated_at` are also present.
-
-| Column | Type | Notes |
-| --- | --- | --- |
-| id | uuid PK | |
-| keycloak_sub | varchar(64) UNIQUE | OIDC `sub` |
-| user_type | enum UserType | STAFF / CITIZEN |
-| email | varchar(254) UNIQUE | required for STAFF and CITIZEN (login + OTP) |
-| phone | varchar(20) NULL | E.164 `+8801…`; optional contact |
-| full_name_bn, full_name_en | varchar(150) | |
-| job_role | varchar(100) | free text, e.g. "Revenue Officer" |
-| designation_bn, designation_en | varchar(150) | |
-| posting_office_id | FK iam_office NULL | |
-| person_id | FK person_person NULL UNIQUE | citizen ↔ their person record |
-| person_link_verified | bool default false | set false when a citizen links an existing person (P3.1); the reviewer sets it true after checking the NID copy (P3.2) |
-| preferred_language | enum (BN/EN) default BN | |
-| preferred_theme | enum (DSCC/LIGHT/DARK) default DSCC | |
-| is_active | bool | mirrors Keycloak enabled |
-| last_login | timestamptz NULL | |
-
-### iam_office
-`code varchar(30) UNIQUE`, `name_bn/en`, `office_type` (HQ/ZONAL/WARD/COUNTER/INSPECTION), `is_sample`, `op_zone_id FK NULL` and `admin_zone_id FK NULL` (added in P1.3; zonal offices are linked by `seed_offices`), `address_bn/en`, `phone`, `is_active`.
-
-### iam_role
-`code varchar(50) UNIQUE` (snake_case), `name_bn/en`, `description`, `rank smallint` (seniority for escalation; RBAC.md §5), `is_system bool` (system roles: cannot delete or rename code), `is_active`.
-
-### iam_permission (seeded from code; read-only in UI)
-`code varchar(80) UNIQUE` (e.g. `registration.approve_final`), `module varchar(40)`, `kind` (PAGE/ACTION/FIELD/REPORT), `name_bn/en`, `description`, `is_active` (false when removed from the code registry; never deleted). Catalogue in `docs/RBAC.md`.
-
-### iam_role_permission
-`role_id`, `permission_id`, UNIQUE(role_id, permission_id). Models inherit `BaseModel`; `iam_role` also has `description_bn/en`.
-
-### iam_user_role
-| Column | Type | Notes |
-| --- | --- | --- |
-| user_id | FK | |
-| role_id | FK | |
-| scope_type | enum ScopeType | ALL / OP_ZONE / WARD / OFFICE |
-| scope_ids | uuid[] | empty when ALL |
-| valid_from, valid_to | date, date NULL | acting/temporary roles |
-| granted_by_id | FK iam_user | |
-
-Check constraints: `scope_type = 'ALL'` ⇔ `cardinality(scope_ids) = 0`; `valid_to >= valid_from`. Assignments are never deleted: ending one sets `valid_to` to yesterday. Zone, ward and office ids are not foreign keys (validated by `scoping.validate_ids`, completed in P1.3).
-
-### iam_login_event
-`user_id NULL`, `at`, `ip`, `user_agent`, `result` (SUCCESS/FAILURE/LOCKED/MFA_FAILED), `source` (KEYCLOAK_EVENT/API), `kc_event_id varchar(64) UNIQUE NULL` (P0.4: Keycloak events have no id of their own, so this is a SHA-256 fingerprint of time, type, user, client, IP and details; it makes the minute-by-minute sync idempotent). Indexes `(user_id, at)`, `(at)`. `user_agent` stays blank for Keycloak events (not provided).
-
-## 5. `geo` — zones, wards, places
-
-### geo_op_zone (the 4 e-rickshaw operating zones)
-| Column | Type | Notes |
-| --- | --- | --- |
-| code | varchar(10) UNIQUE | `Z1`…`Z4` |
-| area_code_bn | varchar(4) UNIQUE | `ক`, `খ`, `গ`, `ঘ` (plate) |
-| area_code_en | varchar(4) UNIQUE | `KA`, `KHA`, `GA`, `GHA` |
-| name_bn, name_en | varchar(100) | |
-| colour_name_bn, colour_name_en | varchar(50) | |
-| colour_hex | char(7) | `#1F6FD1` |
-| colour_print_code | varchar(30) | Pantone/CMYK for plates |
-| boundary | MultiPolygon 4326 | GiST; **derived** = union of its wards (ADR-016), never edited directly |
-| quota | int NULL | NULL = not yet set |
-| quota_approval_ref | varchar(120) | Rule 3 approval |
-| effective_from, effective_to | date | |
-| is_active | bool | |
-
-### geo_admin_zone
-`number int UNIQUE`, `name_bn/en`, `boundary MultiPolygon NULL`.
-
-### geo_ward
-`number smallint UNIQUE` (check 1–75, constant `WARD_COUNT`), `name_bn/en`, `admin_zone_id FK NULL` (until DSCC supplies the official list), `op_zone_id FK NOT NULL`, `boundary MultiPolygon NULL`, `boundary_source` (OFFICIAL/OSM/SAMPLE), `is_active`.
-
-`boundary_source` also exists on `geo_admin_zone`, `geo_route`, `geo_restricted_road`, `geo_slow_area`. Wards, administrative zones and colour zones are DSCC's real structure since R1.1 (wards `DSCC_MAP_TRACED` from the zone-map PDF; replace with `import_ward_boundaries`, `import_admin_zones`, the Settings → Geography screens); routes, restricted roads and slow areas are still `SAMPLE`. `geo_op_zone.boundary` is derived (union of the zone's active wards, recomputed on ward move / boundary / active change, never edited); `geo_op_zone.is_sample` marks names/colours not yet decided by DSCC; all geometries are SRID 4326 with GiST indexes and must lie inside the setting `GEO_DSCC_BBOX` (default `90.33,23.65,90.53,23.80`). Layer rows (`geo_route`, `geo_restricted_road`, `geo_slow_area`) inherit `MasterModel` (`is_active`, audit columns).
-
-### geo_route
-`op_zone_id`, `code UNIQUE`, `name_bn/en`, `geom MultiLineString`, `status` (DRAFT/APPROVED/SUSPENDED), `approval_ref`, `valid_from`, `valid_to NULL`.
-
-### geo_restricted_road
-`name_bn/en`, `reason` (NATIONAL_HIGHWAY/EXPRESSWAY/ELEVATED_EXPRESSWAY/BRT_CORRIDOR/MAIN_BUS_ROUTE/DECLARED), `geom MultiLineString`, `authority_ref`, `valid_from`, `valid_to NULL`.
-
-### geo_slow_area
-`name_bn/en`, `kind` (SCHOOL/HOSPITAL/WORSHIP/CROWDED), `geom MultiPolygon`, `speed_limit_kmh int` (default from rule `SLOW_AREA_SPEED_KMH`).
-
-### geo_garage
-| Column | Type | Notes |
-| --- | --- | --- |
-| garage_no | varchar(20) UNIQUE | `GAR-000123` |
-| name_bn, name_en | varchar(150) | |
-| owner_person_id | FK person_person NULL | enables "garage owner = vehicle owner" |
-| address_bn, address_en | text | |
-| ward_id | FK geo_ward | |
-| location | Point | |
-| capacity | int | |
-| has_charging | bool | |
-| uses_solar | bool | Rule 11(2) |
-| charging_licence_no | varchar(50) NULL | |
-| charging_licence_valid_to | date NULL | |
-| status | enum (PENDING/APPROVED/SUSPENDED/CLOSED) | |
-
-### geo_charging_point, geo_parking_area
-`name_bn/en`, `ward_id`, `location Point`, `capacity`, `licence_no`, `licence_valid_to`, `operator_name`, `status`.
-
-
-**As built (P2.2):** `geo_garage`, `geo_charging_point` and `geo_parking_area` inherit `MasterModel` (`is_active`, audit columns) and add `is_sample` (the seeded demo rows); all three have a GiST-indexed `location` Point (SRID 4326, inside `GEO_DSCC_BBOX`) and a `ward_id` detected from the pin by `ward_for_point` (an override is audited with its reason); `geo_garage.owner_person_id` is a string FK to `person_person` (geo sits below person); `garage_no` comes from `numbering.garage_no()`. Migration `geo/0002_garage_charging_parking`.
-## 6. `person` — owners and drivers
-
-### person_person
-| Column | Type | Notes |
-| --- | --- | --- |
-| nid_hash | char(64) UNIQUE NULL | HMAC-SHA256(normalised NID, pepper); NID = 10, 13 or 17 ASCII digits after normalisation. **NULL for a person registered without a NID** (several NULLs are allowed; migration `person/0003_nid_optional`) |
-| nid_encrypted | bytea NULL | AES-256-GCM; NULL together with `nid_hash` |
-| nid_last4 | char(4) | display/search; empty together with `nid_hash` (the model refuses half a NID) |
-| name_bn, name_en | varchar(150) | `name_en` block letters per Schedule I |
-| father_name, mother_name, spouse_name | varchar(150) | spouse NULL |
-| date_of_birth | date | age ≥ rule `MIN_AGE` for owners |
-| gender | enum (MALE/FEMALE/THIRD_GENDER) | |
-| mobile | varchar(20) | indexed, not unique (shared phones) |
-| email | varchar(254) NULL | |
-| occupation | varchar(100) | |
-| education | enum Education | |
-| marital_status | enum (SINGLE/MARRIED/WIDOWED/DIVORCED/SEPARATED) | "family status" |
-| dependants_count | smallint NULL | "family status" |
-| present_address, permanent_address | text | |
-| present_ward_id | FK geo_ward NULL | |
-| photo_file_id | FK core_file NULL | |
-| nid_verify_status | enum (UNVERIFIED/MANUAL_VERIFIED/API_VERIFIED/FAILED) | |
-| nid_verified_by_id, nid_verified_at | | |
-
-Indexes: trigram GIN on `name_bn`, `name_en` (`person_name_bn_trgm`, `person_name_en_trgm`); btree on `mobile`, `nid_last4`; UNIQUE `nid_hash`. **As built (P2.1):** `nid_encrypted` blob = key id ‖ nonce ‖ ciphertext ‖ tag (ADR-007); `nid_hash` is a 64-character hex HMAC; there is no plain-NID column or property; unset text fields are `''`, not NULL; `present_ward_id` and `photo_file_id` reference `geo_ward` / `core_file`; `iam_user.person_id` (nullable, unique) and `person_link_verified` now exist (migration `iam/0005`).
-
-### person_owner_profile
-`person_id UNIQUE`, `owner_no UNIQUE` (`OWN-2026-000001`), `declared_regs_other_cc smallint default 0` (self-declared registrations in other City Corporations), `over_limit_flag bool`, `over_limit_flagged_at` (set and cleared by the nightly scan `workflow.nid_limit_scan`; owners with a NID only).
-
-### person_driver_profile
-`person_id UNIQUE`, `driver_no UNIQUE` (`DSCC-DRV-2026-000001`, generated on create), `blood_group`, `brta_licence_no NULL`, `brta_licence_expiry NULL`, `training_status` (NONE/ENROLLED/COMPLETED), `card_no NULL UNIQUE`, `card_issued_on NULL`, `card_status` (NOT_ISSUED/ACTIVE/LOST/REVOKED).
-
-### person_driver_card
-History of issued driver ID cards (P2.4). `driver_profile_id`, `card_no` (= the driver number), `version` (UNIQUE with driver_profile), `issued_on`, `status` (ACTIVE/LOST/REVOKED), `status_reason`, `file_id NULL` (the PDF, `core_file` purpose GENERATED_PDF). Partial UNIQUE (`driver_profile_id`) WHERE `status = 'ACTIVE'`: one active card per driver. `person_driver_profile.card_*` mirror the current card. Never deleted.
-
-### person_person_document
-`person_id`, `doc_type` (NID_COPY/PHOTO/TRAINING_CERT/MEDICAL/OTHER), `file_id`, `status` (PENDING/VERIFIED/REJECTED), `verified_by_id`, `verified_at`, `remarks`.
-
-### person_training_record
-`person_id`, `provider`, `course`, `completed_on`, `certificate_no`, `file_id NULL`.
-
-## 7. `fleet` — vehicles and registration
-
-### fleet_manufacturer
-`code` (optional, unique ignoring case, used in the manufacturers' Excel files), `name_bn/en`, `phone`, `email`, `contact_person`, `address`, `status`. **As built (R3.1, `fleet/0007`):** manufacturers have no licence in this system (R-D26c); `licence_no` / `licence_valid_to` stay as optional columns, hidden in the UI, kept for later.
-
-### fleet_chassis_master, fleet_battery, fleet_chassis_photo, fleet_vehicle_battery, fleet_chassis_import_batch (R3.1)
-- `fleet_chassismaster`: `manufacturer_id`, `chassis_no` / `motor_no` (**normalised, each UNIQUE**: upper case, Bangla digits to ASCII, spaces and dashes removed; the typed text is kept in `*_raw`), `model`, `manufacture_year`, `colour`, `seat_capacity` (CHECK 1-12; empty on input = rule `SEAT_CAPACITY_DEFAULT`, 3), `body_type`, `length_mm/width_mm/height_mm`, `status` AVAILABLE / RESERVED / USED / BLOCKED, `blocked_reason`, `reserved_by_application_id` (plain UUID: fleet sits below workflow), `used_by_vehicle_id`, `import_batch_id`, `remarks`. CHECKs: BLOCKED needs a reason; USED needs a vehicle; RESERVED needs an application. A USED record stays for ever (a chassis is never reused, R-D27). R3.2: `reserved_by_application_id` is set when an application is submitted with the chassis and cleared on rejection or withdrawal; `used_by_vehicle_id` is set in the issuance transaction (or when the approver adds a manually entered chassis).
-- `fleet_battery`: `chassis_id` (one-to-one, the *initial* battery) or NULL for a replacement, `type` (LEAD_ACID / LITHIUM_ION / LIFEPO4 / OTHER), `capacity_ah`, `voltage_v`, `brand`, `serial_no`, `purchase_date`, `weight_kg`, `count` (batteries in the set), `remarks`.
-- `fleet_vehiclebattery`: `vehicle_id`, `battery_id`, `installed_on`, `removed_on NULL`, `reason`; partial UNIQUE (one current set per vehicle: `removed_on IS NULL`), CHECK `removed_on >= installed_on`. History is kept.
-- `fleet_chassisphoto`: `chassis_id`, `view` (FRONT/BACK/LEFT/RIGHT/CHASSIS_PLATE/OTHER), `file_id` (a `VEHICLE_PHOTO` file), `is_current`; a new photo of a view keeps the old row with `is_current=false`.
-- `fleet_chassisimportbatch`: `file_name`, `rows`, `created_count`, `status` (APPLIED/ROLLED_BACK), `rolled_back_at`, `created_makers` (manufacturers the import created). Migration `fleet/0007_r31_chassis_master`.
-
-### fleet_approved_model
-`manufacturer_id`, `model_name`, `passenger_capacity smallint CHECK (passenger_capacity IN (2,4))`, `buet_ref`, `approved_on`, `status` (APPROVED/WITHDRAWN). UNIQUE(manufacturer_id, model_name).
-
-### fleet_vehicle
-| Column | Type | Notes |
-| --- | --- | --- |
-| chassis_no | varchar(50) UNIQUE | normalised: upper-case, no spaces |
-| motor_no | varchar(50) UNIQUE | normalised |
-| controller_no | varchar(50) NULL | |
-| chassis_no_raw, motor_no_raw | varchar(60) NULL | original text when it differed from the normalised value |
-| op_zone_id | FK geo_op_zone NULL | requested/assigned operating zone (set by application, then registration); used for scoping |
-| model_id | FK fleet_approved_model NULL | NULL allowed for regularisation until approved |
-| manufacturer_name_text | varchar(150) | Schedule I item 12 as written |
-| passenger_capacity | smallint CHECK IN (2,4) | drives fee |
-| body_colour | varchar(50) | |
-| manufacture_year | smallint NULL | |
-| insurance_policy_no | varchar(60) NULL | Rule 4(14) |
-| battery_type, battery_count | varchar, smallint NULL | |
-| status | enum VehicleStatus | DRAFT/REGISTERED/SUSPENDED/CANCELLED/END_OF_LIFE |
-
-### fleet_vehicle_photo
-`vehicle_id`, `view` (FRONT/BACK/LEFT/RIGHT/CHASSIS_NO/MOTOR_NO), `file_id`, `taken_at`, `is_current bool`. Partial UNIQUE(vehicle_id, view) WHERE is_current (old photos kept as history).
-
-### fleet_vehicle_ownership
-`vehicle_id`, `person_id`, `period daterange`, `acquired_by` (NEW/TRANSFER/INHERITANCE/MIGRATION), `application_id NULL`.
-`EXCLUDE USING gist (vehicle_id WITH =, period WITH &&)` → one owner at a time. **As built:** the constraints of §7 are raw SQL in `fleet/0003_period_exclusions` (reversible): `fleet_ownership_no_overlap`, `fleet_primary_garage_no_overlap` (WHERE is_primary), `fleet_assignment_vehicle_shift_no_overlap`, `fleet_assignment_driver_shift_no_overlap`. `period` is a half-open `daterange`; ending an assignment or a primary garage on the day it started leaves an empty range (the row is kept as history). `fleet_vehicle` also has CHECK capacity IN (2,4), `chassis_no_raw`/`motor_no_raw` (empty string when equal to the normalised value), nullable `op_zone_id` and `model_id`; `fleet_approvedmodel` and `fleet_manufacturer` carry `is_sample`; `fleet_vehiclephoto` has the partial unique index `fleet_photo_one_current_per_view`. Migrations `fleet/0001_fleet_models`, `0002_fleet_relations`.
-
-### fleet_registration
-| Column | Type | Notes |
-| --- | --- | --- |
-| registration_no | varchar(30) UNIQUE | `DSCC-ER-2026-000001` (legal reg/licence no.) |
-| vehicle_id | FK | |
-| owner_person_id | FK person_person | denormalised current owner at issue |
-| op_zone_id | FK geo_op_zone | |
-| application_id | FK workflow_application | the approving application |
-| area_code_bn | varchar(4) | copy of zone code at issue |
-| plate_serial | int | per area code |
-| plate_no_bn | varchar(40) UNIQUE | `ঢাকা দক্ষিণ-ক-০০০১` |
-| plate_no_en | varchar(40) UNIQUE | `Dhaka South-KA-0001` |
-| first_registered_on | date | |
-| valid_from | date | |
-| valid_until | date | valid_from + `REG_VALIDITY_YEARS` (12) − 1 day |
-| economic_life_end | date | first_registered_on + `ECONOMIC_LIFE_YEARS` (12) − 1 day |
-| status | enum RegistrationStatus | ACTIVE/SUSPENDED/CANCELLED/EXPIRED |
-| status_reason | text | |
-
-Constraints:
-- `UNIQUE (area_code_bn, plate_serial)`
-- partial unique index: `UNIQUE (vehicle_id) WHERE status IN ('ACTIVE','SUSPENDED')`
-- `CHECK (valid_until > valid_from)`
-
-**As built (P3.4):** also `area_code_en` (copy of the zone code, for the English plate); `application_id` is a plain UUID (fleet sits below workflow); `owner_person_id` is the owner at issue. Constraints: `fleet_registration_plate_unique` (area_code_bn, plate_serial), `fleet_registration_one_live_per_vehicle` (partial: ACTIVE/SUSPENDED), `fleet_registration_valid_range`.
-
-### fleet_registration_status_history (append-only)
-`registration_id`, `from_status`, `to_status`, `reason`, `case_id NULL`, `actor_id`, `at`.
-
-### fleet_qr_token
-`registration_id`, `token varchar(32) UNIQUE` (random, URL-safe), `signature text` (Ed25519 over `token|registration_no|issued_at`), `issued_at`, `revoked_at NULL`, `revoke_reason`. One non-revoked token per registration (partial unique).
-
-### fleet_blue_book
-`registration_id`, `blue_book_no UNIQUE`, `garage_id NULL`, `snapshot jsonb` (vehicle, owner with masked NID/mobile, zone, garage, charging, drivers at issue), `issued_on`, `file_id`, `superseded_by_id NULL`. **As built (R5.2: no longer written; the plate is printed on request, see `fleet_document_print`):** also `plate_file_id`, `plate_sheet_file_id` (the old plate PDFs hang off the current Blue Book row).
-
-### fleet_document_print (R5.2)
-`registration_id`, `doc_type` (`PLATE` or `CARD`), `cycle_no`, `invoice_id NULL` (the paid invoice carrying the `PLATE_PRINT` / `CARD_PRINT` line that this print used; partial unique on `(invoice_id, doc_type)`, so one renewal invoice pays for one plate and one card), `file_id`, `settings_snapshot jsonb` (colour, size, label, dates shown), `printed_at`, created/updated by. Append-only. Migrations `fleet/0010_r52_document_print`, `fleet/0011_r53_print_once_per_type` (the reverse fails if an invoice already paid both a plate and a card).
-
-### fleet_vehicle_garage
-`vehicle_id`, `garage_id`, `period daterange`, `is_primary bool`.
-`EXCLUDE USING gist (vehicle_id WITH =, period WITH &&) WHERE (is_primary)`.
-
-### fleet_driver_assignment
-`vehicle_id`, `driver_person_id`, `shift` (DAY/NIGHT/FULL), `period daterange`, `assigned_by_id`, `ended_reason`.
-- `EXCLUDE (vehicle_id WITH =, shift WITH =, period WITH &&)` — one driver per vehicle per shift
-- `EXCLUDE (driver_person_id WITH =, shift WITH =, period WITH &&)` — a driver can't drive two vehicles in the same shift
-- service rule: FULL conflicts with DAY and NIGHT (checked in service).
-
-## 8. `compliance` — inspection, fitness, annual cycle
-
-### compliance_inspection_centre
-`name_bn/en`, `kind` (DSCC/PARTNER/BUET), `address`, `location Point NULL`, `is_active`.
-
-### compliance_checklist / compliance_checklist_item
-Checklist: `version varchar(20)`, `effective_from`, `effective_to NULL`, `approved_ref`.
-Item: `checklist_id`, `code`, `name_bn/en`, `criteria_bn/en`, `is_mandatory`, `sort_order`, `measure_unit NULL` (e.g. `dB`, `km/h`).
-Seed v1 items (10): BRAKES, LIGHTS, HORN (≤ `HORN_MAX_DB`), SPEED_CONTROLLER (≤ `MAX_SPEED_KMH`), CHASSIS_BODY, SPEEDOMETER_ODOMETER, BATTERY_MOUNTING, TYRES (optional), PASSENGER_CAPACITY_MATCHES, NO_ILLEGAL_MODIFICATION. **As built:** item column `limit_rule` names the regulatory rule that gives a measured item's limit; a new version closes the previous one (`effective_to`) and applies only to inspections started after it.
-
-### compliance_inspection
-**As built:** also `completed_at` (open until complete), `needs_reinspection`, `defect_file_id` (defect notice PDF); `application_id` is a plain UUID (compliance cannot import workflow). `inspection_no UNIQUE`, `vehicle_id`, `centre_id`, `inspector_id FK iam_user`, `checklist_id`, `kind` (INITIAL/ANNUAL/REINSPECTION/DEFECT_CHECK), `inspected_at`, `result` (PASS/FAIL), `defects_summary`, `application_id NULL`.
-
-### compliance_inspection_result
-`inspection_id`, `item_id`, `passed bool`, `measured_value numeric NULL`, `limit_value numeric NULL` (rule value at inspection time, set when the inspection is completed; never rewritten), `remarks`, `photo_file_id NULL`. UNIQUE(inspection_id, item_id).
-
-### compliance_fitness_certificate
-| Column | Type | Notes |
-| --- | --- | --- |
-| cert_no | varchar(30) UNIQUE | `FIT-2026-000001` |
-| vehicle_id | FK | |
-| inspection_id | FK UNIQUE | must be PASS |
-| issued_on | date | |
-| valid_until | date | issued_on + 1 year − 1 day (rule `FITNESS_VALIDITY_MONTHS`=12) |
-| status | enum | PENDING_COUNTERSIGN/VALID/EXPIRED/REVOKED |
-| countersigned_by_id | FK iam_user NULL | Traffic Division role |
-| countersigned_at | timestamptz NULL | |
-| file_id | FK core_file NULL | generated PDF (regenerated on countersign) |
-| fee_status | varchar | placeholder until P4 (`PENDING`) |
-| refusal_reason, revoked_at/by, revoke_reason | | refusal or revocation; both end `REVOKED` and flag the inspection for re-inspection |
-
-A certificate counts as valid only when `status='VALID'` and today ≤ `valid_until`.
-
-### compliance_annual_cycle
-| Column | Type | Notes |
-| --- | --- | --- |
-| registration_id | FK | |
-| cycle_no | smallint | 1…12 |
-| period_start, period_end | date | anniversary year |
-| renewal_due_on | date | = period_start for cycle ≥ 2 |
-| fitness_certificate_id | FK NULL | |
-| invoice_id | FK finance_invoice NULL | renewal invoice (cycle ≥ 2); also `reminders_sent` json, `overdue_notified`, `waive_reason` (P4.1) |
-| status | enum CycleStatus | UPCOMING/OPEN/COMPLIANT/OVERDUE/WAIVED |
-
-UNIQUE(registration_id, cycle_no), CHECK period_end > period_start. **As built (P3.4):** `invoice_id` is a plain UUID until finance exists (P4); model + cycle 1 created at issuance (status COMPLIANT when a valid certificate covers `period_start`, else OPEN); later cycles generated in P4.1. Cycle 1 is covered by the registration fee + initial fitness; cycles 2–12 need renewal fee + fitness. Generated by a Celery beat job 60 days before `period_start`.
-
-## 9. `workflow` — applications and approvals
-
-### workflow_application
-| Column | Type | Notes |
-| --- | --- | --- |
-| application_no | varchar(30) UNIQUE | `APP-2026-000001` |
-| type | enum ApplicationType | NEW/REGULARISE/TRANSFER/DUPLICATE_PLATE/DUPLICATE_BLUE_BOOK/CANCEL/DRIVER_CARD/GARAGE_LICENCE |
-| channel | enum | ONLINE/COUNTER |
-| applicant_person_id | FK person_person | |
-| vehicle_id | FK NULL | created as DRAFT vehicle for NEW/REGULARISE |
-| registration_id | FK NULL | for TRANSFER/DUPLICATE/CANCEL |
-| op_zone_id | FK geo_op_zone | requested zone |
-| form_data | jsonb | Schedule I snapshot as submitted |
-| state | enum ApplicationState | see BUSINESS_RULES §4 |
-| flags | varchar[] | OVER_NID_LIMIT, DUPLICATE_CHASSIS, QUOTA_FULL, AGE_CHECK, NID_UNVERIFIED |
-| submitted_at | timestamptz NULL | |
-| sla_due_on | date NULL | submitted + 30 working days |
-| decided_at | timestamptz NULL | |
-| decision | enum NULL | APPROVED/REJECTED |
-| decision_reason_bn, decision_reason_en | text | mandatory on REJECTED (min 20 chars each) |
-| rejection_letter_file_id | FK core_file NULL | P3.5 |
-| rejection_notice_due_on | date NULL | decision + 7 WD |
-| rejection_letter_issued_at | timestamptz NULL | |
-| assisted_by_id | FK iam_user NULL | counter operator |
-| policy_id | FK workflow_approval_policy NULL | chain used (added in P3.2; models from P2.3) |
-
-Indexes: `(state, op_zone_id)`, `(applicant_person_id)`, `(sla_due_on) WHERE state IN ('SUBMITTED','IN_REVIEW')`.
-
-**As built (P2.3, migration `workflow/0001_application_models`):** `applicant_person_id`, `vehicle_id` and `op_zone_id` are **nullable** because a counter draft creates no person, vehicle or garage until it is submitted (the zone is set as soon as it is chosen in the wizard); `registration_id` is a plain nullable UUID until `fleet_registration` exists (P3.4); `policy_id` is added in P3.2; `flags` is a varchar[] (`DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS`); `form_data` holds the wizard state per step (`owner, vehicle, zone_garage, drivers, documents, declaration`, `valid` map, `schema_version` 1). A new person's NID is stored there only as `nid_encrypted` (base64 AES-GCM) + `nid_hash` + `nid_last4` and is dropped at submit, when the person exists. `workflow_application_document` also has `subtype` (e.g. `SIGNED_FORM` for `OTHER`) and `reference` (the counter receipt number; `file_id` may be NULL for a receipt-number-only fee receipt). `workflow_application_event` is append-only (no updates, no deletes).
-
-### workflow_application_document
-`application_id`, `doc_type` (NID_COPY/PHOTO/FEE_RECEIPT/FITNESS_CERT/BUET_CLEARANCE/INSURANCE/OWNERSHIP_PROOF/OTHER), `file_id`, `status`, `verified_by_id`, `remarks`.
-
-### workflow_application_event (append-only timeline)
-`application_id`, `event` (CREATED/SUBMITTED/STEP_APPROVED/RETURNED/CLARIFICATION_REQUESTED/CLARIFIED/ESCALATED/APPROVED/REJECTED/ISSUED/APPEALED/WITHDRAWN/COMMENT), `actor_id NULL`, `actor_type`, `data jsonb`, `at`.
-
-### workflow_approval_policy
-`application_type`, `op_zone_id NULL` (NULL = all zones), `version int`, `is_active`, `name_bn/en`. One active policy per (type, zone) — partial unique.
-
-### workflow_approval_step
-| Column | Type | Notes |
-| --- | --- | --- |
-| policy_id | FK | |
-| step_no | smallint | order; same step_no = parallel |
-| name_bn, name_en | varchar | |
-| role_id | FK iam_role | who can act |
-| mode | enum | ANY_ONE / ALL / MIN_N |
-| min_approvals | smallint | for MIN_N |
-| sla_working_days | smallint | |
-| gate | varchar[] | DOCS_VERIFIED, INSPECTION_PASSED, FITNESS_COUNTERSIGNED, FEE_PAID — all must be true before approving (registry in `workflow/gates.py`) |
-| allow_reject | bool | reject allowed at this step (default: only final step) |
-
-### workflow_application_step (P3.2)
-Snapshot of the policy steps copied at submission (`application_id`, `step_no`, `name_bn/en`, `role_id`, `mode`, `min_approvals`, `sla_working_days`, `gates`, `allow_reject`, `status`), so policy edits never affect running applications.
-
-### workflow_approval_task
-`application_id`, `step_id` (→ application_step), `assignee_user_id NULL`, `assignee_role_id NULL`, `status` (PENDING/APPROVED/REJECTED/RETURNED/SKIPPED/ESCALATED/CANCELLED), `due_on`, `claimed_by_id`, `claimed_until`, `paused_at`, `paused_days`, `sla_state` (GREEN/AMBER/RED), `decided_by_id`, `decided_at`, `comment`, `limit_warning_acknowledged bool`.
-
-**As built (P3.2, migrations `workflow/0002_approval_engine`, `core/0008_event_log`):** `workflow_application_step` (snapshot with `is_final`, `status`, `activated_on`), `workflow_approval_task` gains the claim/pause/SLA fields exactly as above (tasks of an ALL step are one per snapshotted person), `workflow_approval_step.gates` is a varchar[] and `allow_reject` exists, `workflow_application.policy_id` and `restart_step_no`. One active policy per (type, zone): two partial unique constraints (zone NULL and zone set). `core_event_log(id bigint, code, payload jsonb, actor_id, at)`.
-
-### workflow_escalation
-`application_id`, `task_id`, `from_user_id`, `to_user_id`, `reason`, `at`.
-
-### workflow_clarification
-`application_id`, `asked_by_id`, `question`, `asked_at`, `answer`, `answered_at`, `answer_files uuid[]`.
-
-### workflow_appeal
-**As built (P3.5):** also `application_id` (one-to-one: one appeal per application), `rejected_by_id` (whose rank the decider must exceed), `filed_by_user_id` (counter), `file_ids` jsonb, `letter_file_id`. Original design: `appeal_no UNIQUE`, `subject_type` (APPLICATION/CASE), `subject_id uuid`, `filed_by_person_id`, `filed_on`, `deadline_on` (+10 working days from decision notice), `grounds`, `decision` (UPHELD/OVERTURNED/NULL), `decided_by_id`, `decided_at`, `decision_note`.
-
-## 10. `finance` — fees, invoices, payments
-
-### finance_fee_type
-| Column | Type | Notes |
-| --- | --- | --- |
-| code | varchar(30) | FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE (fixed enum) |
-| vat_applicable, tax_applicable | bool, default true | **R4.1:** does VAT / Tax go on top of this fee (all fees, fines and late fees too) |
-| is_active | bool | inactive fees cannot be billed (DSCC-pending fees) |
-| note_bn, note_en | text | |
-| name_bn, name_en | varchar | |
-| amount | numeric(12,2) | |
-| passenger_capacity | smallint NULL | |
-| gazette_ref | varchar(120) | |
-| effective_from, effective_to | date | |
-
-`EXCLUDE (code WITH =, daterange(effective_from, effective_to) WITH &&)` (migration `finance/0002`, reversible). Versions are changed by closing the one in effect and inserting a new one (ADR-017); `amount` has a CHECK ≥ 0, `passenger_capacity` is 2, 4 or NULL (REG_2P/RENEW_2P = 2, REG_4P/RENEW_4P = 4). Seed from Schedule II: REG_2P 8,000; REG_4P 10,000; RENEW_2P 4,000; RENEW_4P 5,000; FITNESS 1,000; FORM 100 (DSCC). DUP_*, TRANSFER, LATE_RENEWAL = DSCC decision (seed 0, `is_active = false`, note "pending DSCC decision"); `FORM` starts 2026-11-03 (DSCC notice), the others 2026-10-29.
-
-### finance_invoice
-**As built (P4.1, migrations `finance/0003_invoices`, `0004_backfill_application_invoices`).** `invoice_no UNIQUE` (`INV-2026-000001`), `kind` (APPLICATION/FITNESS/RENEWAL/REQUEST/MANUAL/FINE), `payer_person_id NULL`, `application_id NULL`, `registration_id NULL`, `case_id uuid NULL` (plain UUID until P6.2), `issue_date`, `due_date`, `subtotal`, `penalty`, `discount`, `total`, `paid_total`, `status` (UNPAID/PARTIAL/PAID/CANCELLED/REFUNDED), `paid_channel` (MOCK/COUNTER until P4.2), `paid_ref`, `paid_at`, `cancel_reason`, `note`, `pdf_id`. CHECK `total = subtotal + penalty - discount`, non-negative amounts. There is no `annual_cycle_id` or `inspection_id` column: `compliance_annual_cycle.invoice_id` and `compliance_inspection.invoice_id` (FKs from compliance, which sits above finance) point at the invoice. Migration 0004 gives every paid dev application (mock-paid form fee or counter receipt) a PAID invoice (note "backfilled by P4.1"); it reverses.
-
-### Registration number settings (R5.1)
-
-No new table. `core_setting` group `number_format`: `FORMAT` (JSON: `use_city_prefix`, `city_prefix_bn/en`, `zone_part_mode`, `zone_fixed_bn/en`, `separator`, `serial_digits`) and `REG_NUMBER_LABEL_BN`. The serial is the `core_number_sequence` key `REG-SERIAL` (one for all zones). `fleet_registration.plate_no_bn/en` keep the number as issued, so a format change never touches old registrations. Capacity: migration `fleet/0009` replaced the 2-or-4 check of vehicles by `passenger_capacity >= 1`.
-
-### finance_mushak63 (R4.2)
-
-One Mushak-6.3 tax invoice per paid invoice that carries VAT. `invoice_id` (one-to-one, PROTECT), `serial` (unique, `৬.৩-২০২৬-২৭-০০০০০০১`), `fiscal_year` (`2026-27`, 1 July to 30 June, Asia/Dhaka), `seq` (from `core_number_sequence` key `MUSHAK63-<fy>`, taken in the transaction that marks the invoice paid, so there are no gaps; UNIQUE with `fiscal_year`), `issued_at`, `status` (ISSUED, CANCELLED), `cancel_reason`, `cancelled_at/by`, amounts copied at issue (`base_amount`, `vat_amount`, `tax_amount`, `total_amount`; CHECK total = base + vat + tax), `op_zone_id` (for zone scoping), `supplier_bin` (the BIN printed on the latest PDF), `pdf_id` → `core_file`, `pdf_generated_at`. Rows are never deleted. The BIN and supplier name/address are `core_setting` rows (group `mushak`: `DSCC_BIN`, `MUSHAK_SUPPLIER_*`), empty BIN = "BIN pending" watermark.
-
-### finance_tax_setting (R4.1)
-VAT and Tax, one effective-dated version at a time (`finance/0005_r41_vat_tax`, `0006_r41_tax_exclusion` raw-SQL `EXCLUDE` against overlap, `0007_r41_default_tax_setting` seeds VAT 15 %, Tax 0 from 2026-10-29). `code` is always `TAX`; `vat_rate numeric(5,2)` (0-100), `vat_label_bn/en`, `tax_mode` PERCENT/FIXED, `tax_value numeric(12,2)` (a percentage, or taka per unit when FIXED), `tax_label_bn/en`, `show_tax_when_zero`, `gazette_ref`, `effective_from/to`. A change closes the version in effect and opens a new one (ADR-017); only super admins back-date.
-
-### finance_invoice_line
-`invoice_id`, `fee_type_id`, `code`, `description_bn/en` (copied at issue), `quantity`, `unit_amount`, **R4.1 snapshot:** `vat_rate`, `vat_amount`, `tax_mode`, `tax_rate` (percent, or taka per unit), `tax_amount`, `vat_label_bn/en`, `tax_label_bn/en`; `line_total` (CHECK = unit × quantity + vat_amount + tax_amount). `finance_invoice` gains `vat_total`, `tax_total`, `show_tax` and its CHECK is `total = subtotal + vat_total + tax_total + penalty - discount` (`subtotal` stays the fees before VAT and Tax). Lines are never changed after issue, so a later fee change does not alter an issued invoice.
-
-### finance_payment
-| Column | Type | Notes |
-| --- | --- | --- |
-| payment_no | varchar(30) UNIQUE | `PAY-YYYY-NNNNNN`; the merchant reference sent to the provider |
-| invoice_id | FK | |
-| payer_person_id | FK NULL | the invoice's payer |
-| channel | enum | BKASH/NAGAD/ROCKET/SSLCOMMERZ/BANK/COUNTER/MOCK |
-| amount, currency | numeric(12,2), char(3) | full invoice balance; BDT |
-| status | enum | INITIATED/PENDING/SUCCESS/FAILED/CANCELLED/REVERSED |
-| gateway_txn_id | varchar(100) NULL | UNIQUE(channel, gateway_txn_id) where not null |
-| reference, idempotency_key | varchar | paper receipt / slip number; partial UNIQUE when set |
-| redirect_url, return_url, instructions | text | |
-| failure_code, failure_reason | varchar | AMOUNT_MISMATCH, CURRENCY_MISMATCH, REFERENCE_MISMATCH, OVERPAYMENT, EXPIRED, SUPERSEDED, SLIP_REJECTED … |
-| paid_at, last_queried_at | timestamptz NULL | |
-| raw_request, raw_response | jsonb | secrets and tokens stripped (`integrations.payments.scrub`) |
-| bank_name, bank_branch, slip_no, slip_date, slip_file_id | | bank deposit slip |
-| verified_by_id/at, reversed_by_id/at, reverse_reason | | verification and reversal |
-
-Constraints: `finance_payment_txn_unique`, `finance_payment_one_active_online` (one INITIATED/PENDING
-online payment per invoice), `finance_payment_idempotency_unique`, `amount > 0`. Indexes
-`(status, paid_at)`, `(channel, paid_at)`. Migration `finance/0009_p42_payment_receipt`. **Not built
-here (P4.3):** `gateway_ref`, `reconciled`, reconciliation and refund tables.
-
-### finance_receipt
-`payment_id UNIQUE`, `receipt_no UNIQUE` (`RCP-YYYY-NNNNNN`, from `core_number_sequence`), `token UNIQUE`
-(what the receipt QR and `/public/receipts/{token}/` carry), `issued_at`, `file_id`.
-
-### finance_reconciliation_batch / finance_reconciliation_item
-Batch: `channel`, `statement_date`, `statement_file_id`, `status`, `matched_count`, `unmatched_count`. Item: `batch_id`, `gateway_txn_id`, `amount`, `payment_id NULL`, `match_status` (MATCHED/MISSING_IN_SYSTEM/MISSING_IN_STATEMENT/AMOUNT_MISMATCH).
-
-### finance_refund_decision
-`payment_id`, `application_id`, `decision` (PENDING/REFUND/FORFEIT), `amount`, `method` (SAME_CHANNEL/BANK_TRANSFER/CASH), `reference`, `decided_by_id`, `decided_at`, `reason`, `recorded_by_id`, `refunded_at`.
-
-### finance_counter_day (P4.3)
-`office_id`, `operator_id`, `date`, `cash_total_system`, `cash_counted`, `difference`, `status` (OPEN/CLOSED/VERIFIED), `notes`, `verified_by_id`, `verified_at`. UNIQUE(operator_id, date).
-
-## 11. Business number formats
-
-| Entity | Format | Sequence key |
-| --- | --- | --- |
-| Application | `APP-{YYYY}-{6}` | `APP-{YYYY}` |
-| Registration | `DSCC-ER-{YYYY}-{6}` | `REG-{YYYY}` |
-| Plate (bn) | `ঢাকা দক্ষিণ-{area_bn}-{4 Bangla digits}` | `PLATE-{area_en}` |
-| Plate (en) | `Dhaka South-{area_en}-{4}` | same serial |
-| Owner | `OWN-{YYYY}-{6}` | `OWN-{YYYY}` |
-| Driver | `DSCC-DRV-{YYYY}-{6}` | `DRV-{YYYY}` |
-| Fitness cert | `FIT-{YYYY}-{6}` | `FIT-{YYYY}` |
-| Inspection | `INS-{YYYY}-{6}` | |
-| Invoice / Payment / Receipt | `INV-` / `PAY-` / `RCP-{YYYY}-{6}` | |
-| Blue Book | `BB-{YYYY}-{6}` | |
-| Case / Appeal / Complaint | `CASE-` / `APL-` / `CMP-{YYYY}-{6}` | |
-| Garage | `GAR-{6}` | |
-
-Plate serials are never reused, even after cancellation.
-
-## 12. Enums (summary)
-
-| Enum | Values |
+| Planned table | Fate |
 | --- | --- |
-| UserType | STAFF, CITIZEN |
-| ScopeType | ALL, OP_ZONE, WARD, OFFICE |
-| Education | NONE, PRIMARY, JSC, SSC, HSC, DIPLOMA, BACHELOR, MASTERS, OTHER |
-| VehicleStatus | DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE |
-| RegistrationStatus | ACTIVE, SUSPENDED, CANCELLED, EXPIRED |
-| ApplicationState | DRAFT, AWAITING_PAYMENT, SUBMITTED, IN_REVIEW, RETURNED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN |
-| CycleStatus | UPCOMING, OPEN, COMPLIANT, OVERDUE, WAIVED |
-| PaymentChannel | BKASH, NAGAD, ROCKET, SSLCOMMERZ, BANK, COUNTER, MOCK |
-| Shift | DAY, NIGHT, FULL |
-| ScanResult | OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR |
+| `ops_violation*`, `ops_case*`, `ops_evidence*` | replaced by the W10.1 enforcement design (§4) |
+| `ops_complaint*`, `ops_accident*` | accidents: W10.2 (§4); complaints dropped |
+| `telematics_*` (GPS) | optional future phase, not planned |
+| `finance_refund*`, `finance_reconciliation*` | W3.2 (§4) |
+| `finance_mushak_challan` | not planned |
+| `core_import_batch` | replaced by per-app `*_importbatch` tables |
+| `person_address` | replaced by inline address columns + `geo_area` |
+| `fleet_print_job` | replaced by `fleet_document_print` |
+| `fleet_number_format` (versioned) | the number format lives in `core_setting` (group `FORMAT`); W1.2 moves it to the versioned settings registry |
 
-## 13. `ops`, `notify`, `reports`, later phases
+## 3. As built (2026-11-25, after W0.1)
 
-### ops_field_scan (BIGINT PK; monthly partitions in P7.2)
-Created in **P5.1** (scanning UI/API in P6.1). `registration_id NULL`, `qr_token NULL`, `scanned_by_id NULL`, `source` (FIELD_APP/CHECKPOINT/DEMO), `scanned_at`, `location Point`, `op_zone_id_at_location NULL` (computed by `ST_Contains`), `on_restricted_road bool` (within 20 m of an active restricted road), `accuracy_m numeric NULL` (P6.1), `checkpoint_id NULL` (P6.1), `result` (ScanResult), `flags varchar[]` (e.g. NO_LOCATION), `note`, `client_uuid UNIQUE` (offline de-duplication).
+Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (BaseModel; `iam_user` is the exception); masters carry `is_active`; paired `*_bn/*_en` columns; money `NUMERIC(12,2)`; ranges as `DateRangeField` with exclusion constraints (raw SQL); PII only as `nid_encrypted` (AES-256-GCM) + `nid_hash` (HMAC-SHA256) + `nid_last4`. In the lists below `→table` is a foreign key, `(U)` unique, `[a|b]` choices; audit columns and `id` are omitted. Exclusion constraints on date ranges (`fleet_vehicleownership`, `fleet_vehiclegarage`, `fleet_driverassignment`) are raw SQL and not listed by the ORM.
 
-### ops_checkpoint (P6.1)
-`name_bn/en`, `location Point`, `op_zone_id`, `is_active`. Indexes: `(scanned_at)`, `(registration_id, scanned_at)`, GiST(location).
+### 3.1 Tables by app
 
-### ops_violation_rule
-`code`, `name_bn/en`, `rule_ref` (Rule 19 list + Rule 7/8), `penalty_amount numeric NULL`, `penalty_note`, `effective_from/to`.
-Seed (Rule 19): NO_REGISTRATION, OVER_SPEED, OVER_CAPACITY, UNAUTHORISED_BATTERY, ILLEGAL_MODIFICATION, PROHIBITED_AREA, DANGEROUS_DRIVING, GOODS_TRANSPORT, SIGNAL_VIOLATION, HIT_AND_RUN; plus OUT_OF_ZONE (Rule 9(2)), FOOTPATH (7(2)), MOBILE_PHONE (7(4)), LANE_VIOLATION (7(3),(5)), LOUD_HORN (8(3)).
+### App `core`
 
-### ops_violation, ops_evidence
-Violation: `violation_no`, `registration_id NULL`, `vehicle_id NULL`, `driver_person_id NULL`, `rule_id`, `occurred_at`, `location Point`, `recorded_by_id`, `scan_id NULL`, `status` (RECORDED/CONFIRMED/DISMISSED). Evidence: `violation_id`, `file_id`, `sha256`, `captured_at`, `location`.
+- **core_audit_log** (AuditLog): at:DateTimeField; actor_user→iam_user; actor_type:CharField[USER|CITIZEN|SYSTEM]; action:CharField[CREATE|UPDATE|DELETE|APPROVE|REJECT|RETURN|ESCALATE|SUBMIT|ISSUE|CANCEL|SUSPEND|REINSTATE|PAYMENT|REFUND|VIEW_SENSITIVE|EXPORT|LOGIN|LOGOUT|CONFIG_CHANGE|IMPORT]; entity:CharField; entity_id:CharField; before:JSONField; after:JSONField; ip:GenericIPAddressField; user_agent:TextField; request_id:CharField
+  - indexes: core_audit_entity_idx, core_audit_actor_at_idx, core_audit_at_idx
+- **core_eventlog** (EventLog): code:CharField; payload:JSONField; actor→iam_user; at:DateTimeField
+- **core_file** (File): bucket:CharField; object_key:CharField(U); original_name:CharField; mime_type:CharField; size_bytes:BigIntegerField; sha256:CharField; purpose:CharField[PERSON_DOC|APPLICATION_DOC|VEHICLE_PHOTO|EVIDENCE|STAFF_PHOTO|STAFF_SIGNATURE|GENERATED_PDF|IMPORT|REPORT_EXPORT|OTHER]; uploaded_by→iam_user
+- **core_number_sequence** (NumberSequence): next_value:BigIntegerField
+- **core_regulatory_rule** (RegulatoryRule): code:CharField; value:JSONField; description_bn:TextField; description_en:TextField; gazette_ref:CharField; effective_from:DateField; effective_to:DateField
+  - constraints: Check:core_rule_period_valid
+  - indexes: core_rule_code_from_idx
+- **core_setting** (Setting): group:CharField; code:CharField(U); value:JSONField
+- **core_working_day** (WorkingDay): is_working_day:BooleanField; note_bn:CharField; note_en:CharField
 
-### ops_enforcement_case, ops_case_action
-Case: `case_no`, `violation_ids uuid[]` (or M2M), `registration_id`, `owner_person_id`, `status` (OPEN/ACTION_TAKEN/APPEALED/CLOSED), `opened_by_id`. Action: `case_id`, `action` (WARNING/FINE/SUSPEND/SEIZE/RELEASE/CANCEL_REGISTRATION), `amount NULL`, `invoice_id NULL`, `effective_from/to`, `legal_ref`, `actor_id`, `at`, `document_file_id`.
+### App `iam`
 
-### ops_evidence_log, ops_seizure (P6.2)
-Evidence log: `evidence_id`, `actor_id`, `action` (VIEW/DOWNLOAD), `at`. Seizure: `case_id`, `vehicle_id`, `seized_at`, `impound_location`, `items`, `released_at`, `released_by_id`, `release_reason`. Cases add `external_ref` (mobile court/GD no.); actions add `legal_ref`, `effective_from/to`, `invoice_id`. Fee code `FINE` (variable amount) added to `finance_fee_type`.
+- **iam_loginevent** (LoginEvent): user→iam_user; at:DateTimeField; ip:GenericIPAddressField; user_agent:TextField; result:CharField[SUCCESS|FAILURE|LOCKED|MFA_FAILED]; source:CharField[KEYCLOAK_EVENT|API]; kc_event_id:CharField(U)
+  - indexes: iam_loginev_user_id_000cc1_idx, iam_loginev_at_b9100e_idx
+- **iam_office** (Office): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; office_type:CharField[HQ|ZONAL|WARD|COUNTER|INSPECTION]; address_bn:TextField; address_en:TextField; phone:CharField; op_zone→geo_opzone; admin_zone→geo_adminzone; is_sample:BooleanField
+- **iam_permission** (Permission): code:CharField(U); module:CharField; kind:CharField[PAGE|ACTION|FIELD|REPORT]; name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; is_active:BooleanField
+- **iam_posting** (Posting): user→iam_user; office→iam_office; designation_bn:CharField; designation_en:CharField; from_date:DateField; to_date:DateField; order_no:CharField
+  - constraints: Check:iam_posting_period_valid
+- **iam_role** (Role): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; rank:SmallIntegerField; is_system:BooleanField
+- **iam_rolepermission** (RolePermission): role→iam_role; permission→iam_permission
+  - constraints: Unique:iam_role_permission_uniq
+- **iam_staffprofile** (StaffProfile): user→iam_user(U); employee_id:CharField; joining_date:DateField; blood_group:CharField; emergency_contact_name:CharField; emergency_contact_phone:CharField; photo_file→core_file; signature_file→core_file; nid_encrypted:BinaryField; nid_hash:CharField; nid_last4:CharField; present_area→geo_area; present_area_other_text:CharField; present_ward→geo_ward; present_ward_overridden:BooleanField; present_op_zone→geo_opzone; present_address_line:CharField; present_address:TextField
+  - constraints: Unique:iam_staffprofile_employee_id_unique, Unique:iam_staffprofile_nid_hash_unique
+- **iam_user** (User): password:CharField; last_login:DateTimeField; is_superuser:BooleanField; keycloak_sub:CharField(U); user_type:CharField[STAFF|CITIZEN]; email:CharField(U); phone:CharField; full_name_bn:CharField; full_name_en:CharField; job_role:CharField; designation_bn:CharField; designation_en:CharField; preferred_language:CharField[BN|EN]; preferred_theme:CharField[DSCC|LIGHT|DARK]; posting_office→iam_office; person→person_person(U); person_link_verified:BooleanField; is_active:BooleanField; is_staff:BooleanField
+- **iam_userrole** (UserRole): user→iam_user; role→iam_role; scope_type:CharField[ALL|OP_ZONE|WARD|OFFICE]; scope_ids:ArrayField; valid_from:DateField; valid_to:DateField; granted_by→iam_user
+  - constraints: Check:iam_user_role_scope_consistent, Check:iam_user_role_valid_period
+  - indexes: iam_userrol_user_id_15625d_idx, iam_userrol_role_id_43db3c_idx
 
-### ops_complaint, ops_accident
-Complaint: `complaint_no`, `complainant_name`, `email`, `mobile NULL`, `language`, `consent_at`, `public_token`, `plate_text NULL`, `registration_id NULL`, `kind`, `description`, `occurred_at`, `location Point NULL`, `landmark`, `op_zone_id NULL` (NULL = HQ queue), `status` (NEW/ASSIGNED/IN_PROGRESS/RESOLVED/REJECTED/CLOSED), `assigned_to_id`, `sla_due_on`, `duplicate_of_id`, `closed_at`, `reopened bool`. Messages: `ops_complaint_message` (complaint_id, kind PUBLIC_REPLY/INTERNAL_NOTE, body, author_id, at). Verification: `ops_complaint_verification` (email, code_hash, expires_at, attempts). (P6.3) Accident (Rule 18): `accident_no`, `occurred_at`, `location`, `landmark`, `registration_id NULL`, `driver_person_id NULL`, `injuries`, `fatalities`, `police_station`, `police_report_no`, `assistance_given bool`, `assistance_notes`, `driver_fled bool`, `description`, `status` (REPORTED/UNDER_REVIEW/CLOSED), `case_id NULL`, `recorded_by_id`.
+### App `geo`
 
-### notify_template, notify_event_rule, notify_message
-**As built (P3.6, migration `notify/0001_notification_models`).** Template: `event_code`, `channel` (EMAIL/SMS/IN_APP), `subject_bn/en`, `body_bn/en` (restricted Django template syntax: text, variables, `if`), `is_active`; UNIQUE(event_code, channel). Event rule: `event_code`, `audience` (see ARCHITECTURE §5b), `channels` (JSON list), `is_active`; UNIQUE(event_code, audience). Message: `event_id` (→ core_event_log), `event_code`, `recipient_user_id NULL`, `recipient_person_id NULL`, `channel`, `to_address` (masked in UI), `language`, `subject`, `body`, `status` (QUEUED/SENT/FAILED), `attempts`, `next_attempt_at`, `provider_ref`, `error`, `sent_at`, `read_at` (IN_APP). UNIQUE(event_id, `recipient_key`, channel) (`notify_message_dedup`); `recipient_key` is `user:<id>` or `person:<id>`. Partial indexes `notify_inbox` (unread in-app per user) and `notify_due` (QUEUED by `next_attempt_at`). Messages are never deleted.
+- **geo_adminzone** (AdminZone): is_active:BooleanField; number:PositiveIntegerField(U); name_bn:CharField; name_en:CharField; boundary:MultiPolygonField; boundary_source:CharField[OFFICIAL|OSM|DSCC_MAP_TRACED|SAMPLE]
+- **geo_area** (Area): is_active:BooleanField; ward→geo_ward; name_en:CharField; name_bn:CharField; aliases:ArrayField; op_zone_override→geo_opzone; location:PointField; source:CharField[MAP_EXTRACT|MANUAL|IMPORT|OFFICER_ADDED]; import_batch→geo_areaimportbatch; search_text:TextField
+  - constraints: Unique:geo_area_ward_name_en_uniq, Unique:geo_area_ward_name_bn_only_uniq, Check:geo_area_has_a_name
+  - indexes: geo_area_ward_active
+- **geo_areaimportbatch** (AreaImportBatch): file_name:CharField; rows:PositiveIntegerField; created_count:PositiveIntegerField; updated_count:PositiveIntegerField; status:CharField[APPLIED|ROLLED_BACK]; rolled_back_at:DateTimeField; changes:JSONField
+- **geo_chargingpoint** (ChargingPoint): is_active:BooleanField; name_bn:CharField; name_en:CharField; ward→geo_ward; location:PointField; capacity:PositiveIntegerField; licence_no:CharField; licence_valid_to:DateField; operator_name:CharField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField
+- **geo_garage** (Garage): is_active:BooleanField; garage_no:CharField(U); name_bn:CharField; name_en:CharField; owner_person→person_person; address_bn:TextField; address_en:TextField; area→geo_area; area_other_text:CharField; address_line:CharField; ward→geo_ward; location:PointField; capacity:PositiveIntegerField; has_charging:BooleanField; uses_solar:BooleanField; charging_licence_no:CharField; charging_licence_valid_to:DateField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField
+- **geo_opzone** (OpZone): is_active:BooleanField; code:CharField(U); zone_number:PositiveSmallIntegerField(U); area_code_bn:CharField(U); area_code_en:CharField(U); name_bn:CharField; name_en:CharField; colour_name_bn:CharField; colour_name_en:CharField; colour_hex:CharField; colour_print_code:CharField; boundary:MultiPolygonField; quota:PositiveIntegerField; quota_approval_ref:CharField; effective_from:DateField; effective_to:DateField; is_sample:BooleanField
+- **geo_parkingarea** (ParkingArea): is_active:BooleanField; name_bn:CharField; name_en:CharField; ward→geo_ward; location:PointField; capacity:PositiveIntegerField; licence_no:CharField; licence_valid_to:DateField; operator_name:CharField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField
+- **geo_restrictedroad** (RestrictedRoad): is_active:BooleanField; name_bn:CharField; name_en:CharField; reason:CharField[NATIONAL_HIGHWAY|EXPRESSWAY|ELEVATED_EXPRESSWAY|BRT_CORRIDOR|MAIN_BUS_ROUTE|DECLARED]; geom:MultiLineStringField; authority_ref:CharField; valid_from:DateField; valid_to:DateField; boundary_source:CharField[OFFICIAL|OSM|DSCC_MAP_TRACED|SAMPLE]
+- **geo_route** (Route): is_active:BooleanField; op_zone→geo_opzone; code:CharField(U); name_bn:CharField; name_en:CharField; geom:MultiLineStringField; status:CharField[DRAFT|APPROVED|SUSPENDED]; approval_ref:CharField; valid_from:DateField; valid_to:DateField; boundary_source:CharField[OFFICIAL|OSM|DSCC_MAP_TRACED|SAMPLE]
+- **geo_slowarea** (SlowArea): is_active:BooleanField; name_bn:CharField; name_en:CharField; kind:CharField[SCHOOL|HOSPITAL|WORSHIP|CROWDED]; geom:MultiPolygonField; speed_limit_kmh:PositiveSmallIntegerField; boundary_source:CharField[OFFICIAL|OSM|DSCC_MAP_TRACED|SAMPLE]
+- **geo_unlistedarea** (UnlistedArea): ward→geo_ward; text:CharField; source_ref:CharField; status:CharField[PENDING|ADDED|DISMISSED]; area→geo_area; resolved_at:DateTimeField
+- **geo_ward** (Ward): is_active:BooleanField; number:PositiveSmallIntegerField(U); name_bn:CharField; name_en:CharField; admin_zone→geo_adminzone; op_zone→geo_opzone; assignment_source:CharField[MAP_JUDGEMENT|CONFIRMED|MANUAL]; boundary:MultiPolygonField; boundary_source:CharField[OFFICIAL|OSM|DSCC_MAP_TRACED|SAMPLE]
+  - constraints: Check:geo_ward_number_range
 
-### reports_saved_report, reports_scheduled_export, reports_job (P5.4)
-Saved: `owner_id`, `name`, `report_code`, `params jsonb`, `is_shared`, `shared_role_ids uuid[]`. Scheduled: `saved_report_id`, `preset` (DAILY_0700/WEEKLY_SUN_0700/MONTHLY_1ST_0700/CUSTOM_CRON), `cron NULL`, `format` (PDF/XLSX/CSV), `recipient_user_ids uuid[]`, `period_mode`, `is_active`, `last_run_at`, `last_status`. Job: `code`, `params`, `format`, `requested_by_id`, `state` (QUEUED/RUNNING/DONE/FAILED), `rows`, `file_id NULL`, `error`, `started_at`, `finished_at`. Export files use `core_file.purpose = REPORT_EXPORT` and expire after 7 days.
+### App `person`
 
-### Phase 8 — `assistant_*`
-`assistant_conversation (user_id, started_at)`, `assistant_message (conversation_id, role, content, at)`, `assistant_tool_call (message_id, tool, params jsonb, result_summary, duration_ms)`.
+- **person_drivercard** (DriverCard): driver_profile→person_driverprofile; card_no:CharField; version:PositiveSmallIntegerField; issued_on:DateField; status:CharField[NOT_ISSUED|ACTIVE|LOST|REVOKED]; status_reason:CharField; file→core_file
+  - constraints: Unique:person_one_active_card_per_driver, Unique:person_card_version_unique
+- **person_driverprofile** (DriverProfile): person→person_person(U); driver_no:CharField(U); blood_group:CharField[A+|A-|B+|B-|AB+|AB-|O+|O-]; brta_licence_no:CharField; brta_licence_expiry:DateField; training_status:CharField[NONE|ENROLLED|COMPLETED]; card_no:CharField(U); card_issued_on:DateField; card_status:CharField[NOT_ISSUED|ACTIVE|LOST|REVOKED]
+- **person_nid_check** (NidCheck): person→person_person; application_id:UUIDField; result:CharField[VERIFIED|PARTIAL|NOT_FOUND|BLOCKED]; matched:JSONField; mismatched:JSONField; provider:CharField; checked_by→iam_user; checked_at:DateTimeField
+- **person_ownerprofile** (OwnerProfile): person→person_person(U); owner_no:CharField(U); declared_regs_other_cc:PositiveSmallIntegerField; over_limit_flag:BooleanField; over_limit_flagged_at:DateTimeField
+- **person_person** (Person): nid_hash:CharField(U); nid_encrypted:BinaryField; nid_last4:CharField; name_bn:CharField; name_en:CharField; father_name:CharField; mother_name:CharField; spouse_name:CharField; date_of_birth:DateField; gender:CharField[MALE|FEMALE|THIRD_GENDER]; mobile:CharField; email:CharField; occupation:CharField; education:CharField[NONE|PRIMARY|JSC|SSC|HSC|DIPLOMA|BACHELOR|MASTERS|OTHER]; marital_status:CharField[SINGLE|MARRIED|WIDOWED|DIVORCED|SEPARATED]; dependants_count:PositiveSmallIntegerField; present_address:TextField; permanent_address:TextField; present_ward→geo_ward; present_area→geo_area; present_area_other_text:CharField; present_ward_overridden:BooleanField; present_op_zone→geo_opzone; present_address_line:CharField; permanent_area→geo_area; permanent_area_other_text:CharField; permanent_ward→geo_ward; permanent_ward_overridden:BooleanField; permanent_op_zone→geo_opzone; permanent_address_line:CharField; permanent_is_outside_dscc:BooleanField; permanent_outside_text:CharField; photo_file→core_file; nid_verify_status:CharField[UNVERIFIED|MANUAL_VERIFIED|API_VERIFIED|FAILED]; nid_verified_by→iam_user; nid_verified_at:DateTimeField
+  - indexes: person_name_bn_trgm, person_name_en_trgm
+- **person_persondocument** (PersonDocument): person→person_person; doc_type:CharField[NID_COPY|PHOTO|TRAINING_CERT|MEDICAL|OTHER]; file→core_file; status:CharField[PENDING|VERIFIED|REJECTED]; verified_by→iam_user; verified_at:DateTimeField; remarks:TextField
+- **person_trainingrecord** (TrainingRecord): person→person_person; provider:CharField; course:CharField; completed_on:DateField; certificate_no:CharField; file→core_file
 
-### Phase 9 — `telematics_*` (optional, `GPS_ENABLED`)
-`telematics_device (imei UNIQUE, vehicle_id, sim_no, model, protocol, token_hash, installed_on, removed_on, last_seen_at, battery_pct, status)`, `telematics_gps_point (BIGINT, device_id, vehicle_id, recorded_at, location Point, speed_kmh, heading, accuracy_m, flags)` partitioned monthly with downsampling after 30 days, `telematics_last_position (vehicle_id PK, device_id, recorded_at, location, speed_kmh)`, `telematics_geofence_event (vehicle_id, registration_id, device_id, kind OUT_OF_ZONE/OUTSIDE_DSCC/RESTRICTED_ROAD/OVER_SPEED/SLOW_AREA_SPEEDING/DEVICE_SILENT/TAMPER, started_at, ended_at, max_distance_m, max_speed_kmh, duration_s, status, violation_id)`.
+### App `fleet`
 
-### Phase 9 — inter-CC (P9.3)
-`person_person.nid_xhash char(64)` = HMAC(`INTERCC_EXCHANGE_KEY`, NID), shared only as a hash with participating City Corporations. `intercc_external_count (cc_code, xhash, count, as_of, batch_id)`, `intercc_import_batch`, `intercc_export_batch` (signed file metadata).
+- **fleet_approvedmodel** (ApprovedModel): manufacturer→fleet_manufacturer; model_name:CharField; passenger_capacity:PositiveSmallIntegerField; buet_ref:CharField; approved_on:DateField; status:CharField[APPROVED|WITHDRAWN]; is_sample:BooleanField
+  - constraints: Check:fleet_model_capacity_2_or_4, Unique:fleet_model_unique_per_maker
+- **fleet_battery** (Battery): chassis→fleet_chassismaster(U); type:CharField[LEAD_ACID|LITHIUM_ION|LIFEPO4|OTHER]; capacity_ah:DecimalField; voltage_v:DecimalField; brand:CharField; serial_no:CharField; purchase_date:DateField; weight_kg:DecimalField; count:PositiveSmallIntegerField; remarks:TextField
+- **fleet_bluebook** (BlueBook): registration→fleet_registration; blue_book_no:CharField(U); garage→geo_garage; snapshot:JSONField; issued_on:DateField; file→core_file; plate_file→core_file; plate_sheet_file→core_file; superseded_by→fleet_bluebook
+- **fleet_chassisimportbatch** (ChassisImportBatch): file_name:CharField; rows:PositiveIntegerField; created_count:PositiveIntegerField; status:CharField[APPLIED|ROLLED_BACK]; rolled_back_at:DateTimeField; created_makers:JSONField
+- **fleet_chassismaster** (ChassisMaster): manufacturer→fleet_manufacturer; chassis_no:CharField(U); motor_no:CharField(U); chassis_no_raw:CharField; motor_no_raw:CharField; model:CharField; manufacture_year:PositiveSmallIntegerField; colour:CharField; seat_capacity:PositiveSmallIntegerField; body_type:CharField; length_mm:PositiveIntegerField; width_mm:PositiveIntegerField; height_mm:PositiveIntegerField; status:CharField[AVAILABLE|RESERVED|USED|BLOCKED]; blocked_reason:TextField; reserved_by_application_id:UUIDField; used_by_vehicle→fleet_vehicle; import_batch→fleet_chassisimportbatch; remarks:TextField
+  - constraints: Check:fleet_chassis_seats_1_to_12, Check:fleet_chassis_blocked_has_reason, Check:fleet_chassis_used_has_vehicle, Check:fleet_chassis_reserved_has_application
+  - indexes: fleet_chassis_maker_status
+- **fleet_chassisphoto** (ChassisPhoto): chassis→fleet_chassismaster; view:CharField[FRONT|BACK|LEFT|RIGHT|CHASSIS_PLATE|OTHER]; file→core_file; is_current:BooleanField
+- **fleet_document_print** (DocumentPrint): registration→fleet_registration; doc_type:CharField[PLATE|CARD]; cycle_no:PositiveSmallIntegerField; invoice→finance_invoice; file→core_file; settings_snapshot:JSONField; printed_at:DateTimeField
+  - constraints: Unique:fleet_document_print_invoice_once
+- **fleet_driverassignment** (DriverAssignment): vehicle→fleet_vehicle; driver_person→person_person; shift:CharField[DAY|NIGHT|FULL]; period:DateRangeField; assigned_by→iam_user; ended_reason:CharField
+- **fleet_manufacturer** (Manufacturer): is_active:BooleanField; code:CharField; name_bn:CharField; name_en:CharField; phone:CharField; email:CharField; contact_person:CharField; licence_no:CharField; licence_valid_to:DateField; address:TextField; status:CharField[ACTIVE|SUSPENDED]; is_sample:BooleanField
+  - constraints: Unique:fleet_manufacturer_code_uniq
+- **fleet_qrtoken** (QrToken): registration→fleet_registration; target_type:CharField[VEHICLE|OWNER]; target_id:UUIDField; token:CharField(U); issued_at:DateTimeField; revoked_at:DateTimeField; revoke_reason:CharField
+  - constraints: Unique:fleet_qr_one_live_per_registration, Unique:fleet_qr_one_live_per_target
+- **fleet_registration** (Registration): registration_no:CharField(U); vehicle→fleet_vehicle; owner_person→person_person; op_zone→geo_opzone; application_id:UUIDField; area_code_bn:CharField; area_code_en:CharField; plate_serial:PositiveIntegerField; plate_no_bn:CharField(U); plate_no_en:CharField(U); first_registered_on:DateField; valid_from:DateField; valid_until:DateField; economic_life_end:DateField; status:CharField[ACTIVE|SUSPENDED|CANCELLED|EXPIRED]; status_reason:TextField
+  - constraints: Unique:fleet_registration_plate_unique, Unique:fleet_registration_one_live_per_vehicle, Check:fleet_registration_valid_range
+- **fleet_registrationstatushistory** (RegistrationStatusHistory): registration→fleet_registration; from_status:CharField; to_status:CharField[ACTIVE|SUSPENDED|CANCELLED|EXPIRED]; reason:TextField; case_id:UUIDField; actor→iam_user; at:DateTimeField
+- **fleet_vehicle** (Vehicle): chassis_no:CharField(U); motor_no:CharField(U); controller_no:CharField; chassis_no_raw:CharField; motor_no_raw:CharField; op_zone→geo_opzone; model→fleet_approvedmodel; manufacturer_name_text:CharField; passenger_capacity:PositiveSmallIntegerField; body_colour:CharField; manufacture_year:PositiveSmallIntegerField; insurance_policy_no:CharField; battery_type:CharField; battery_count:PositiveSmallIntegerField; status:CharField[DRAFT|REGISTERED|SUSPENDED|CANCELLED|END_OF_LIFE]; chassis_master→fleet_chassismaster; chassis_source:CharField[MASTER|MANUAL]; fields_edited_from_master:JSONField
+  - constraints: Check:fleet_vehicle_capacity_positive
+- **fleet_vehiclebattery** (VehicleBattery): vehicle→fleet_vehicle; battery→fleet_battery; installed_on:DateField; removed_on:DateField; reason:CharField
+  - constraints: Unique:fleet_vehicle_one_current_battery, Check:fleet_vehicle_battery_period_ok
+- **fleet_vehiclegarage** (VehicleGarage): vehicle→fleet_vehicle; garage→geo_garage; period:DateRangeField; is_primary:BooleanField
+- **fleet_vehicleownership** (VehicleOwnership): vehicle→fleet_vehicle; person→person_person; period:DateRangeField; acquired_by:CharField[NEW|TRANSFER|INHERITANCE|MIGRATION]; application_id:UUIDField
+- **fleet_vehiclephoto** (VehiclePhoto): vehicle→fleet_vehicle; view:CharField[FRONT|BACK|LEFT|RIGHT|CHASSIS_NO|MOTOR_NO]; file→core_file; taken_at:DateTimeField; is_current:BooleanField
+  - constraints: Unique:fleet_photo_one_current_per_view
 
-## 14. Reporting views
+### App `compliance`
 
-**As built (P5.1, migrations `ops/0001_field_scan`, `ops/0002_registration_last_seen`, `reports/0001_reporting_views`, `reports/0002_state_models`).** `ops_field_scan` has `registration_id NULL`, `qr_token`, `scanned_by_id NULL`, `source`, `scanned_at`, `location Point NULL`, `op_zone_at_location_id NULL`, `on_restricted_road`, `accuracy_m`, `checkpoint_id` (plain UUID until P6.1), `result` (OK / NOT_ELIGIBLE / OUT_OF_ZONE / REVOKED_QR / UNKNOWN_QR), `flags[]`, `note`, `client_uuid UNIQUE`; indexes on `scanned_at`, `(registration, -scanned_at)`, `(result, scanned_at)` and GiST on `location`. `ops_registration_last_seen` (one row per registration, kept by `record_scan`, never moves backwards) lets the views show "last seen" without searching all scans.
+- **compliance_annualcycle** (AnnualCycle): registration→fleet_registration; cycle_no:PositiveSmallIntegerField; period_start:DateField; period_end:DateField; renewal_due_on:DateField; fitness_certificate→compliance_fitnesscertificate; invoice→finance_invoice; reminders_sent:JSONField; overdue_notified:BooleanField; waive_reason:TextField; status:CharField[UPCOMING|OPEN|COMPLIANT|OVERDUE|WAIVED]
+  - constraints: Unique:compliance_cycle_unique, Check:compliance_cycle_range
+- **compliance_checklist** (Checklist): version:CharField(U); effective_from:DateField; effective_to:DateField; approved_ref:CharField
+- **compliance_checklistitem** (ChecklistItem): checklist→compliance_checklist; code:CharField; name_bn:CharField; name_en:CharField; criteria_bn:TextField; criteria_en:TextField; is_mandatory:BooleanField; sort_order:PositiveSmallIntegerField; measure_unit:CharField; limit_rule:CharField
+  - constraints: Unique:compliance_item_unique
+- **compliance_fitnesscertificate** (FitnessCertificate): cert_no:CharField(U); vehicle→fleet_vehicle; inspection→compliance_inspection(U); status:CharField[PENDING_COUNTERSIGN|VALID|EXPIRED|REVOKED]; issued_on:DateField; valid_until:DateField; countersigned_by→iam_user; countersigned_at:DateTimeField; refusal_reason:TextField; revoked_at:DateTimeField; revoked_by→iam_user; revoke_reason:TextField; file→core_file; fee_status:CharField
+  - constraints: Check:compliance_valid_cert_has_dates
+  - indexes: compliance_cert_vehicle
+- **compliance_inspection** (Inspection): inspection_no:CharField(U); vehicle→fleet_vehicle; centre→compliance_inspectioncentre; inspector→iam_user; checklist→compliance_checklist; kind:CharField[INITIAL|ANNUAL|REINSPECTION|DEFECT_CHECK]; inspected_at:DateTimeField; completed_at:DateTimeField; result:CharField[PASS|FAIL]; defects_summary:TextField; application_id:UUIDField; needs_reinspection:BooleanField; invoice→finance_invoice; defect_file→core_file
+  - indexes: compliance_insp_vehicle
+- **compliance_inspectioncentre** (InspectionCentre): is_active:BooleanField; name_bn:CharField; name_en:CharField; kind:CharField[DSCC|PARTNER|BUET]; address:CharField; location:PointField; is_sample:BooleanField
+- **compliance_inspectionresult** (InspectionResult): inspection→compliance_inspection; item→compliance_checklistitem; passed:BooleanField; measured_value:DecimalField; limit_value:DecimalField; remarks:CharField; photo_file→core_file
+  - constraints: Unique:compliance_result_unique
 
-### rpt_current_ownership, rpt_vehicle_status (views; unmanaged model `reports.VehicleStatus`)
-One row per registration that is ACTIVE or SUSPENDED: `registration_id, vehicle_id, registration_no, plate_no_bn/en, op_zone_id, capacity, ward_id` (primary garage ward, else the owner's present ward), `owner_person_id`, `registration_status`, `valid_from/until`, `economic_life_end`, `registration_ok`, `fitness_ok`, `fitness_valid_until`, `overdue_cycles`, `dues_ok`, `arrears`, `legally_eligible`, `owner_vehicle_count`, `current_driver_count`, `last_seen_at`, `last_seen_result`. "Today" inside the view is `timezone('Asia/Dhaka', now())::date` (the same day as Python's `localdate()`); no rule values are in the view. `legally_eligible` repeats `compliance.eligibility` in SQL; `reports/tests/test_reports.py` compares both for every failing condition. The view joins pre-aggregated sets (hash joins; unused ones are dropped by the planner) rather than a subquery per row.
+### App `workflow`
 
-### rpt_kpi_daily (materialised view, refreshed every 15 min by `reports.refresh_kpi_daily`; unmanaged model `reports.KpiDaily`)
-Flow metrics only, per `day` (Dhaka) × `op_zone_id` (the nil UUID means "no zone"): `apps_submitted`, `apps_approved`, `apps_rejected`, `sla_breaches` (dated by the due day), `revenue_total`, `revenue_by_channel`, `revenue_by_fee`, `scans`, `out_of_zone_scans`; unique index on `key` (`day:zone`), index `(day, op_zone_id)`; refreshed `CONCURRENTLY`. **Deviation from the first draft:** stock numbers (registered, eligible, overdue, suspended) and observed/active are never stored here; they are computed live from the status view and `ops_field_scan` with the window sizes read from `core.rules`. **Revenue is interim**: paid amounts on invoices until `finance_payment` exists (P4.2); `revenue_by_fee` uses the lines of fully PAID invoices.
+- **workflow_appeal** (Appeal): appeal_no:CharField(U); subject_type:CharField[APPLICATION|CASE]; subject_id:UUIDField; application→workflow_application(U); filed_by_person→person_person; filed_by_user→iam_user; rejected_by→iam_user; filed_on:DateField; deadline_on:DateField; grounds:TextField; file_ids:JSONField; decision:CharField[UPHELD|OVERTURNED]; decided_by→iam_user; decided_at:DateTimeField; decision_note:TextField; letter_file→core_file
+- **workflow_application** (Application): application_no:CharField(U); type:CharField[NEW|REGULARISE|TRANSFER|DUPLICATE_PLATE|DUPLICATE_BLUE_BOOK|CANCEL|DRIVER_CARD|GARAGE_LICENCE]; channel:CharField[ONLINE|COUNTER]; applicant_person→person_person; vehicle→fleet_vehicle; registration_id:UUIDField; op_zone→geo_opzone; registration_area→geo_area; registration_ward→geo_ward; registration_ward_overridden:BooleanField; form_data:JSONField; state:CharField[DRAFT|AWAITING_PAYMENT|SUBMITTED|IN_REVIEW|RETURNED|APPROVED|REJECTED|ISSUED|APPEALED|WITHDRAWN]; flags:ArrayField; submitted_at:DateTimeField; sla_due_on:DateField; decided_at:DateTimeField; decision:CharField[APPROVED|REJECTED]; decision_reason_bn:TextField; decision_reason_en:TextField; chassis_decision:CharField[ADD_TO_MASTER|KEEP_MANUAL]; chassis_decision_reason:TextField; rejection_letter_file→core_file; rejection_notice_due_on:DateField; rejection_letter_issued_at:DateTimeField; assisted_by→iam_user; policy→workflow_approvalpolicy; restart_step_no:PositiveSmallIntegerField
+  - indexes: workflow_app_state_zone, workflow_app_applicant, workflow_app_sla_open
+- **workflow_applicationdocument** (ApplicationDocument): application→workflow_application; doc_type:CharField[NID_COPY|PHOTO|FEE_RECEIPT|FITNESS_CERT|BUET_CLEARANCE|INSURANCE|OWNERSHIP_PROOF|OTHER]; subtype:CharField; file→core_file; reference:CharField; status:CharField[PENDING|VERIFIED|REJECTED]; verified_by→iam_user; verified_at:DateTimeField; remarks:TextField
+- **workflow_applicationevent** (ApplicationEvent): application→workflow_application; event:CharField[CREATED|SUBMITTED|STEP_APPROVED|RETURNED|CLARIFICATION_REQUESTED|CLARIFIED|ESCALATED|APPROVED|REJECTED|ISSUED|APPEALED|APPEAL_DECIDED|WITHDRAWN|COMMENT]; actor→iam_user; actor_type:CharField; data:JSONField; at:DateTimeField
+  - indexes: workflow_event_app_at
+- **workflow_applicationstep** (ApplicationStep): application→workflow_application; step_no:PositiveSmallIntegerField; name_bn:CharField; name_en:CharField; role→iam_role; mode:CharField[ANY_ONE|ALL|MIN_N]; min_approvals:PositiveSmallIntegerField; sla_working_days:PositiveSmallIntegerField; gates:ArrayField; allow_reject:BooleanField; is_final:BooleanField; status:CharField[PENDING|ACTIVE|DONE|CANCELLED]; activated_on:DateField; completed_at:DateTimeField
+  - indexes: workflow_astep_app_no
+- **workflow_approvalpolicy** (ApprovalPolicy): application_type:CharField[NEW|REGULARISE|TRANSFER|DUPLICATE_PLATE|DUPLICATE_BLUE_BOOK|CANCEL|DRIVER_CARD|GARAGE_LICENCE]; op_zone→geo_opzone; version:PositiveIntegerField; is_active:BooleanField; name_bn:CharField; name_en:CharField
+  - constraints: Unique:workflow_policy_one_active_all_zones, Unique:workflow_policy_one_active_per_zone
+- **workflow_approvalstep** (ApprovalStep): policy→workflow_approvalpolicy; step_no:PositiveSmallIntegerField; name_bn:CharField; name_en:CharField; role→iam_role; mode:CharField[ANY_ONE|ALL|MIN_N]; min_approvals:PositiveSmallIntegerField; sla_working_days:PositiveSmallIntegerField; gates:ArrayField; allow_reject:BooleanField
+- **workflow_approvaltask** (ApprovalTask): application→workflow_application; step→workflow_applicationstep; assignee_user→iam_user; assignee_role→iam_role; status:CharField[PENDING|APPROVED|REJECTED|RETURNED|SKIPPED|ESCALATED|CANCELLED]; activated_on:DateField; due_on:DateField; claimed_by→iam_user; claimed_until:DateTimeField; paused_at:DateTimeField; paused_days:PositiveSmallIntegerField; sla_state:CharField[GREEN|AMBER|RED]; decided_by→iam_user; decided_at:DateTimeField; comment:TextField; limit_warning_acknowledged:BooleanField; excluded_user→iam_user
+  - indexes: workflow_task_status_due, workflow_task_app_status
+- **workflow_clarification** (Clarification): application→workflow_application; task→workflow_approvaltask; asked_by→iam_user; question:TextField; answer:TextField; answered_at:DateTimeField; answered_by→iam_user; answer_files:ArrayField
+- **workflow_escalation** (Escalation): application→workflow_application; task→workflow_approvaltask; from_user→iam_user; to_user→iam_user; reason:TextField
 
-## 15. Index & performance checklist (verified in P7.2)
+### App `finance`
 
-- FK columns indexed (Django default) — keep.
-- `workflow_application (state, op_zone_id)`, `(sla_due_on)` partial.
-- `finance_payment (status, paid_at)`, `(channel, paid_at)`.
-- `ops_field_scan (scanned_at)` BRIN after partitioning.
-- `person_person` trigram indexes for search.
-- Target: officer list endpoints < 300 ms p95 and dashboard < 2 s with 50,000 vehicles and 5 M scans.
+- **finance_fee_type** (FeeType): code:CharField[FORM|REG_2P|REG_4P|RENEW_2P|RENEW_4P|FITNESS|DUP_PLATE|DUP_BLUE_BOOK|TRANSFER|LATE_RENEWAL|PLATE_PRINT|CARD_PRINT|OWNER_INFO_CHANGE]; name_bn:CharField; name_en:CharField; amount:DecimalField; passenger_capacity:PositiveSmallIntegerField; gazette_ref:CharField; is_active:BooleanField; note_bn:TextField; note_en:TextField; vat_applicable:BooleanField; tax_applicable:BooleanField; effective_from:DateField; effective_to:DateField
+  - constraints: Check:finance_fee_amount_nonneg, Check:finance_fee_period_valid, Check:finance_fee_capacity_valid
+  - indexes: finance_fee_code_from_idx
+- **finance_invoice** (Invoice): invoice_no:CharField(U); kind:CharField[APPLICATION|FITNESS|RENEWAL|REQUEST|MANUAL|FINE]; payer_person→person_person; application→workflow_application; registration→fleet_registration; case_id:UUIDField; issue_date:DateField; due_date:DateField; subtotal:DecimalField; vat_total:DecimalField; tax_total:DecimalField; show_tax:BooleanField; penalty:DecimalField; discount:DecimalField; total:DecimalField; paid_total:DecimalField; status:CharField[UNPAID|PARTIAL|PAID|CANCELLED|REFUNDED]; paid_channel:CharField[MOCK|COUNTER|BKASH|NAGAD|ROCKET|SSLCOMMERZ|BANK]; paid_ref:CharField; paid_at:DateTimeField; cancel_reason:TextField; note:CharField; pdf→core_file
+  - constraints: Check:finance_invoice_total_check, Check:finance_invoice_amounts_nonneg
+  - indexes: finance_invoice_status_due, finance_invoice_payer, finance_invoice_registration
+- **finance_invoice_line** (InvoiceLine): invoice→finance_invoice; fee_type→finance_fee_type; code:CharField; description_bn:CharField; description_en:CharField; quantity:PositiveSmallIntegerField; unit_amount:DecimalField; vat_rate:DecimalField; vat_amount:DecimalField; tax_mode:CharField[PERCENT|FIXED]; tax_rate:DecimalField; tax_amount:DecimalField; vat_label_bn:CharField; vat_label_en:CharField; tax_label_bn:CharField; tax_label_en:CharField; line_total:DecimalField
+  - constraints: Check:finance_invoice_line_total_check
+- **finance_mushak63** (Mushak63): invoice→finance_invoice(U); serial:CharField(U); fiscal_year:CharField; seq:PositiveIntegerField; issued_at:DateTimeField; status:CharField[ISSUED|CANCELLED]; cancel_reason:TextField; cancelled_at:DateTimeField; cancelled_by→iam_user; base_amount:DecimalField; vat_amount:DecimalField; tax_amount:DecimalField; total_amount:DecimalField; op_zone→geo_opzone; supplier_bin:CharField; pdf→core_file; pdf_generated_at:DateTimeField
+  - constraints: Unique:finance_mushak_fy_seq, Check:finance_mushak_total_check
+  - indexes: finance_mushak_issued
+- **finance_payment** (Payment): payment_no:CharField(U); invoice→finance_invoice; payer_person→person_person; channel:CharField[MOCK|COUNTER|BKASH|NAGAD|ROCKET|SSLCOMMERZ|BANK]; amount:DecimalField; currency:CharField; status:CharField[INITIATED|PENDING|SUCCESS|FAILED|CANCELLED|REVERSED]; gateway_txn_id:CharField; reference:CharField; idempotency_key:CharField; redirect_url:TextField; return_url:TextField; instructions:TextField; failure_code:CharField; failure_reason:CharField; paid_at:DateTimeField; last_queried_at:DateTimeField; raw_request:JSONField; raw_response:JSONField; bank_name:CharField; bank_branch:CharField; slip_no:CharField; slip_date:DateField; slip_file→core_file; verified_by→iam_user; verified_at:DateTimeField; reversed_by→iam_user; reversed_at:DateTimeField; reverse_reason:CharField
+  - constraints: Unique:finance_payment_txn_unique, Unique:finance_payment_one_active_online, Unique:finance_payment_idempotency_unique, Check:finance_payment_amount_positive
+  - indexes: finance_payment_status_paid, finance_payment_channel_paid
+- **finance_receipt** (Receipt): payment→finance_payment(U); receipt_no:CharField(U); token:CharField(U); issued_at:DateTimeField; file→core_file
+- **finance_tax_setting** (TaxSetting): code:CharField; vat_rate:DecimalField; vat_label_bn:CharField; vat_label_en:CharField; tax_mode:CharField[PERCENT|FIXED]; tax_value:DecimalField; tax_label_bn:CharField; tax_label_en:CharField; show_tax_when_zero:BooleanField; gazette_ref:CharField; effective_from:DateField; effective_to:DateField
+  - constraints: Check:finance_tax_vat_range, Check:finance_tax_value_nonneg, Check:finance_tax_period_valid, Check:finance_tax_percent_range
 
-## 16. Migrations and seed order
+### App `ops`
 
-1. `core` (extensions, rules, calendar, sequence, file, audit)
-2. `geo` (op zones, admin zones, wards — boundaries loaded from `backend/apps/geo/fixtures/*.geojson`)
-3. `iam` (user, office, role, permission) — **AUTH_USER_MODEL must exist before the first `migrate`**
-4. `person`, `fleet`, `compliance`, `workflow`, `finance`, `ops`, `notify`, `reports`
-5. RunSQL: exclusion constraints, partial indexes, views
+- **ops_field_scan** (FieldScan): registration→fleet_registration; qr_token:CharField; scanned_by→iam_user; source:CharField[FIELD_APP|CHECKPOINT|DEMO]; scanned_at:DateTimeField; location:PointField; op_zone_at_location→geo_opzone; on_restricted_road:BooleanField; accuracy_m:DecimalField; checkpoint_id:UUIDField; result:CharField[OK|NOT_ELIGIBLE|OUT_OF_ZONE|REVOKED_QR|UNKNOWN_QR]; flags:ArrayField; note:CharField; client_uuid:UUIDField(U)
+  - indexes: ops_scan_at, ops_scan_reg_at, ops_scan_result_at
+- **ops_qr_resolution** (QrResolution): at:DateTimeField; user→iam_user; token:CharField; target_type:CharField; result:CharField; ip:GenericIPAddressField; user_agent:CharField
+  - indexes: ops_qr_res_token_at
+- **ops_registration_last_seen** (RegistrationLastSeen): scanned_at:DateTimeField; result:CharField[OK|NOT_ELIGIBLE|OUT_OF_ZONE|REVOKED_QR|UNKNOWN_QR]
 
-Seed commands: `seed_rules`, `seed_calendar --year 2026`, `seed_geo`, `seed_fees`, `seed_permissions`, `seed_roles`, `seed_checklist`, `seed_violation_rules`, `seed_templates`, `seed_policies`; `seed_demo` (P5.5) only in dev/demo.
+### App `notify`
 
-## 16b. Provenance & imports (P7.4)
+- **notify_eventrule** (EventRule): event_code:CharField; audience:CharField; channels:JSONField; is_active:BooleanField
+  - constraints: Unique:notify_rule_unique
+- **notify_message** (Message): event→core_eventlog; event_code:CharField; recipient_user→iam_user; recipient_person→person_person; recipient_key:CharField; channel:CharField[EMAIL|SMS|IN_APP]; to_address:CharField; language:CharField; subject:CharField; body:TextField; link:CharField; status:CharField[QUEUED|SENT|FAILED]; attempts:PositiveSmallIntegerField; next_attempt_at:DateTimeField; provider_ref:CharField; error:TextField; sent_at:DateTimeField; read_at:DateTimeField
+  - constraints: Unique:notify_message_dedup
+  - indexes: notify_inbox, notify_due
+- **notify_template** (Template): event_code:CharField; channel:CharField[EMAIL|SMS|IN_APP]; subject_bn:CharField; subject_en:CharField; body_bn:TextField; body_en:TextField; is_active:BooleanField
+  - constraints: Unique:notify_template_unique
 
-`source` (APP/MIGRATION), `import_batch_id NULL`, `legacy_ref NULL` on `person_person`, `fleet_vehicle`, `geo_garage`, `fleet_registration`, `finance_payment`. `core_import_batch`: `type`, `file_id`, `status` (UPLOADED/VALIDATED/COMMITTED/ROLLED_BACK/FAILED), `rows_total`, `rows_valid`, `rows_error`, `report_file_id`, `created_by_id`, `committed_at`, `rolled_back_at`.
+### App `reports`
 
-## 17. Data protection notes
+- **rpt_kpi_daily** (KpiDaily): day:DateField; op_zone_id:UUIDField; apps_submitted:IntegerField; apps_approved:IntegerField; apps_rejected:IntegerField; sla_breaches:IntegerField; revenue_total:DecimalField; revenue_by_channel:JSONField; revenue_by_fee:JSONField; scans:IntegerField; out_of_zone_scans:IntegerField
+- **rpt_vehicle_status** (VehicleStatus): vehicle_id:UUIDField; registration_no:CharField; plate_no_bn:CharField; plate_no_en:CharField; op_zone_id:UUIDField; ward_id:UUIDField; capacity:SmallIntegerField; owner_person_id:UUIDField; registration_status:CharField; valid_from:DateField; valid_until:DateField; economic_life_end:DateField; registration_ok:BooleanField; fitness_ok:BooleanField; fitness_valid_until:DateField; overdue_cycles:IntegerField; dues_ok:BooleanField; arrears:DecimalField; legally_eligible:BooleanField; owner_vehicle_count:IntegerField; current_driver_count:IntegerField; last_seen_at:DateTimeField; last_seen_result:CharField
 
-- `person_person.nid_encrypted`, `mobile`, addresses: PII. Excluded from `core_audit_log.after` snapshots (replaced by `"<redacted>"`).
-- Demo data must be synthetic. Never load real NIDs into dev or demo databases.
-- Backups are encrypted at rest (P7.3).
-- Runtime DB role `dscc_app` has INSERT/SELECT only on append-only tables (`core_audit_log`, `core_event_log`, `ops_evidence`, `ops_evidence_log`, `fleet_registration_status_history`, `workflow_application_event`); migrations run as `dscc_owner` (P7.1).
-- High-volume tables (`core_audit_log`, `core_event_log`, `ops_field_scan`) are range-partitioned by month (P7.2); retention detaches and archives old partitions.
+### Database views
 
----
+Not Django-managed tables (created by `RunSQL`): `rpt_vehicle_status` (view, one row per vehicle, SQL-Python parity-tested) and `rpt_kpi_daily` (materialised view, refreshed every 15 min).
 
-## 18. Revision R — new and changed tables (design; built by the sub-phase in brackets)
+### 3.2 Enums / status values (all `TextChoices`, `apps/*/enums.py`)
 
-> Source: `docs/REVISION_R.md`, ADR-R001…R012. **Where this section conflicts with §1–17, this section wins** from the sub-phase that builds it. Nothing here exists until that sub-phase is done. All tables inherit `BaseModel`; masters add `is_active`.
+- **workflow:** ApplicationType `NEW, REGULARISE, TRANSFER, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL, DRIVER_CARD, GARAGE_LICENCE` · Channel `ONLINE, COUNTER` · ApplicationState `DRAFT, AWAITING_PAYMENT, SUBMITTED, IN_REVIEW, RETURNED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN` · Flag `DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, NID_MISSING, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS, CITIZEN_LINK_UNVERIFIED, FEE_PENDING_DSCC, CHASSIS_NOT_IN_MASTER, CHASSIS_UNAVAILABLE` · StepMode `ANY_ONE, ALL, MIN_N` · StepStatus `PENDING, ACTIVE, DONE, CANCELLED` · TaskStatus `PENDING, APPROVED, REJECTED, RETURNED, SKIPPED, ESCALATED, CANCELLED` · SlaState `GREEN, AMBER, RED` · EventType `CREATED, SUBMITTED, STEP_APPROVED, RETURNED, CLARIFICATION_REQUESTED, CLARIFIED, ESCALATED, APPROVED, REJECTED, ISSUED, APPEALED, APPEAL_DECIDED, WITHDRAWN, COMMENT` · DocType `NID_COPY, PHOTO, FEE_RECEIPT, FITNESS_CERT, BUET_CLEARANCE, INSURANCE, OWNERSHIP_PROOF, OTHER` · AppealDecision `UPHELD, OVERTURNED` · ChassisDecision `ADD_TO_MASTER, KEEP_MANUAL`. The new statuses and request types of Revision W are in §4.
+- **fleet:** VehicleStatus `DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE` · RegistrationStatus `ACTIVE, SUSPENDED, CANCELLED, EXPIRED` · ChassisStatus `AVAILABLE, RESERVED, USED, BLOCKED` · ChassisSource `MASTER, MANUAL` · Shift `DAY, NIGHT, FULL` · AcquiredBy `NEW, TRANSFER, INHERITANCE, MIGRATION` · BatteryType `LEAD_ACID, LITHIUM_ION, LIFEPO4, OTHER` · QrTargetType `VEHICLE, OWNER` · DocumentPrintType `PLATE, CARD` · ModelStatus `APPROVED, WITHDRAWN` · ManufacturerStatus `ACTIVE, SUSPENDED`.
+- **compliance:** InspectionKind `INITIAL, ANNUAL, REINSPECTION, DEFECT_CHECK` · Result `PASS, FAIL` · CertStatus `PENDING_COUNTERSIGN, VALID, EXPIRED, REVOKED` · CycleStatus `UPCOMING, OPEN, COMPLIANT, OVERDUE, WAIVED` · CentreKind `DSCC, PARTNER, BUET`.
+- **finance:** InvoiceKind `APPLICATION, FITNESS, RENEWAL, REQUEST, MANUAL, FINE` · InvoiceStatus `UNPAID, PARTIAL, PAID, CANCELLED, REFUNDED` · PayChannel `MOCK, COUNTER, BKASH, NAGAD, ROCKET, SSLCOMMERZ, BANK` · PaymentStatus `INITIATED, PENDING, SUCCESS, FAILED, CANCELLED, REVERSED` · TaxMode `PERCENT, FIXED` · MushakStatus `ISSUED, CANCELLED` · FeeCode `FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE`.
+- **geo:** GarageStatus `PENDING, APPROVED, SUSPENDED, CLOSED` · RouteStatus `DRAFT, APPROVED, SUSPENDED` · RestrictedReason `NATIONAL_HIGHWAY, EXPRESSWAY, ELEVATED_EXPRESSWAY, BRT_CORRIDOR, MAIN_BUS_ROUTE, DECLARED` · SlowAreaKind `SCHOOL, HOSPITAL, WORSHIP, CROWDED` · BoundarySource `OFFICIAL, OSM, DSCC_MAP_TRACED, SAMPLE` · AreaSource `MAP_EXTRACT, MANUAL, IMPORT, OFFICER_ADDED` · UnlistedStatus `PENDING, ADDED, DISMISSED`.
+- **person:** Gender `MALE, FEMALE, THIRD_GENDER` · Education `NONE, PRIMARY, JSC, SSC, HSC, DIPLOMA, BACHELOR, MASTERS, OTHER` (dropdown exists) · MaritalStatus · NidVerifyStatus `UNVERIFIED, MANUAL_VERIFIED, API_VERIFIED, FAILED` · NidCheckResult `VERIFIED, PARTIAL, NOT_FOUND, BLOCKED` · BloodGroup · CardStatus `NOT_ISSUED, ACTIVE, LOST, REVOKED`.
+- **iam:** UserType `STAFF, CITIZEN` · ScopeType `ALL, OP_ZONE, WARD, OFFICE` · OfficeType `HQ, ZONAL, WARD, COUNTER, INSPECTION` · PermissionKind `PAGE, ACTION, FIELD, REPORT`.
+- **notify:** Channel `EMAIL, SMS, IN_APP` · MessageStatus `QUEUED, SENT, FAILED`. **ops:** ScanResult `OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR`. **core:** AuditAction (20 values), FilePurpose (10 values).
 
-| Table / change | Fields and constraints | Built in |
-| --- | --- | --- |
-| `geo_op_zone` (changed) | the 4 colour zones (Purple, Green, Blue, Orange; codes Z1–Z4): `name_bn/en`, `colour_hex`, `colour_name_bn/en`, `area_code_bn/en` (ক/খ/গ/ঘ), **`zone_number` smallint 1–4 unique NULL** (Purple 1, Green 2, Blue 3, Orange 4); `is_sample` cleared. **As built (R1.1):** migration `geo/0003_colour_zones_ward_sources` | `[R1.1]` |
-| `geo_admin_zone` (changed) | Zone 01–10; `boundary` = union of its wards (derived by `rebuild_zone_geometry`); shown with a map tick box. **As built (R1.1):** no `default_op_zone_id`: the ward → default colour zone mapping lives in `apps/geo/fixtures/dscc_geography.json` (Purple = 01+03, Green = 02+06+07, Blue = 04+05, Orange = 08+09+10) and is applied per ward | `[R1.1]` |
-| `geo_ward` (changed) | 75 wards with a traced `boundary` (`boundary_source = DSCC_MAP_TRACED`), `admin_zone_id`, `op_zone_id` = the ward's **default** colour zone, **`assignment_source` varchar(20)** (`MAP_JUDGEMENT` / `CONFIRMED` / `MANUAL`; a move through `assign_wards` sets `MANUAL`). `boundary_source` is now varchar(20) on all geo tables and gains `DSCC_MAP_TRACED`. `ward_no` 2 digits for the number comes in R5.1 | `[R1.1]` |
-| `geo_area` (new) | **As built (R1.2, migration `geo/0004_areas`):** `ward_id`, `name_en` (may be empty), `name_bn` (empty until filled; at least one name), `aliases text[]`, `op_zone_override_id NULL` (override of the ward's default colour zone), `location Point NULL`, `source` (`MAP_EXTRACT`/`MANUAL`/`IMPORT`/`OFFICER_ADDED`), `import_batch_id NULL`, `search_text` (normalised names + aliases, maintained by the service), `is_active`; UNIQUE(ward, lower(name_en)) where name_en ≠ '' and UNIQUE(ward, name_bn) for Bangla-only rows. The *effective* colour zone is not stored: it is `coalesce(op_zone_override_id, ward.op_zone_id)` (annotated by `area_services.areas_qs`), so it can never go stale when a ward moves. There is no "Other" row: unlisted texts live in `geo_unlistedarea` (`ward_id NULL`, `text`, `source_ref`, `status` PENDING/ADDED/DISMISSED, `area_id`, `resolved_at`) and `geo_areaimportbatch` (`file_name`, counts, `status` APPLIED/ROLLED_BACK, `changes` JSON for rollback) | `[R1.2]` |
-| `person_person` / `person_address` (changed) | structured present and permanent address: `division`, `district`, `upazila_or_thana`, `ward_id NULL`, `area_id NULL`, `ward_changed_manually bool`, `address_line_bn/en`, `outside_dscc bool` (permanent only); the zone of an address comes from its area | `[R1.3]` |
-| `workflow_application` (changed) | **As built (R1.3, `workflow/0006`):** `registration_area_id`, `registration_ward_id`, `registration_ward_overridden` snapshotted from the owner's present address (R-D9); `op_zone_id` follows the area's effective zone. Also (planned) `present_area_id`, `present_ward_id`, `op_zone_id` snapshotted at submit (R-D9); `application_no` also printed on plate/card (R-D13); new type `OWNER_INFO_CHANGE` with `changes jsonb` (before/after, PII redacted in audit) | `[R1.3]` `[R6.1]` |
-| `iam_user` (changed) | staff profile: `employee_id`, `signature_file_id NULL`, `is_signatory bool`, self-editable fields (address, mobile, email) vs admin-only fields; `police` role; session lifetime per role (30 days for police) | `[R2.1]` `[R2.2]` |
-| `compliance_inspection` / `fitness_certificate` (changed) | `inspected_by_id` and `countersigned_by_id` names shown on screens and PDFs | `[R2.1]` |
-| `core_file` (changed) | inline-viewable document/photo access rule for all logged-in staff incl. police (R-D40), profile photo purpose | `[R2.3]` |
-| `fleet_chassis` (superseded: built as `fleet_chassis_master`, see §7) | `id`, `manufacturer_id`, `chassis_no_raw`, `chassis_no_norm UNIQUE` (never reused), `model_id NULL`, `motor_no`, `seat_capacity default 3`, `status` (AVAILABLE/RESERVED/USED), `reserved_by_application_id NULL`, `used_by_vehicle_id NULL`, specification fields, photos | `[R3.1]` |
-| `fleet_chassis_battery` (superseded: built as `fleet_battery` + `fleet_vehicle_battery`, see §7) | `chassis_id`/`vehicle_id`, `type`, `capacity_kwh`, `brand`, `purchase_date`, `weight_kg`, `valid_from`, `valid_to` (history: replaced batteries keep their row) | `[R3.1]` |
-| `fleet_manufacturer` (changed) | no licence fields (R-D26c); chassis grouped by manufacturer; **built in R3.1** (licence kept optional, contact fields and `code` added) | `[R3.1]` |
-| `fleet_vehicle` (changed) | **Built in R3.2** (`fleet/0008_r32_vehicle_chassis_link`): `chassis_master_id NULL` (PROTECT), `chassis_source` (MASTER / MANUAL / empty for older vehicles), `fields_edited_from_master jsonb` (`[{field, master, value}]`, audited). The manual-entry flag is `chassis_source = MANUAL` plus the application flag `CHASSIS_NOT_IN_MASTER`; the approver's answer is on `workflow_application` (`chassis_decision` ADD_TO_MASTER / KEEP_MANUAL, `chassis_decision_reason`, `workflow/0007_r32_chassis_decision`) | `[R3.2]` |
-| `nid_mock_record` (new, **separate service / schema of the mock portal**; built as `records_nidrecord` in the `nidmock` database, see `nidmock/README.md`) | `nid`, `name_bn/en`, `father`, `mother`, `date_of_birth`, `address`, no photo; all NIDs start with 999; own admin login | `[R3.3]` |
-| `person_nid_check` (new) | **Built in R3.3** (`person/0005_r33_nid_check`): `person_id`, `application_id NULL` (plain id), `result` (VERIFIED / PARTIAL / NOT_FOUND / BLOCKED), `matched jsonb` and `mismatched jsonb` (**field names only**, never values), `provider`, `checked_by_id`, `checked_at`; history, one row per press of the button | `[R3.3]` |
-| `finance_invoice` / `_line` (changed) | per line: `base_amount`, `vat_rate`, `vat_amount`, `tax_rate`, `tax_amount NULL`, `line_total` (whole taka); invoice totals; rules `VAT_RATE`, `TAX_RATE`/`TAX_FIXED` versioned in `core_regulatory_rule` | `[R4.1]` |
-| `finance_mushak_challan` (new) | `payment_id`, `serial` (gap-free via `numbering`), `bin`, `issued_at`, `file_id`; UNIQUE(serial) | `[R4.2]` |
-| `fleet_registration` (changed) | `registration_no` built from the number-format setting; `serial_no integer` unique across DSCC (1–99999), `ward_no_part`, `zone_part`; `plate_no_bn/en`; ward digits can change, serial never | `[R5.1]` |
-| `core_number_sequence` (use) | key `REG_SERIAL` (global, 5-digit); the per-zone `plate_serial` keys of P3.4 are no longer used | `[R5.1]` |
-| `fleet_print_job` (new) | `registration_id`, `kind` (PLATE/CARD), `cycle_no`, `fee_invoice_id`, `file_id`, `printed_by_id`, `printed_at`; one per vehicle per kind per cycle | `[R5.2]` `[R5.3]` |
-| settings (rules/config rows) | number format (prefix on/off, separator, zone part style), plate colour, calendar dates shown, print sizes (A6, CR80), card back-side rules text (bn), card number label, chassis-field edit switch, print fee, change fee, VAT, Tax, BIN, signatory | see `ABOUT.md` |
+### 3.3 Number sequences (`core_number_sequence`, dev DB)
 
-Seed/purge: `purge_demo_data` (R0.1) truncates the transactional tables and keeps masters; after R1.1 the seeded SAMPLE geography is replaced.
+`APP-2026` (application no. `APP-2026-000007`, issued **at draft creation**), `OWN-2026`, `DRV-2026`, `INS-2026` (inspection), `FIT-2026` (certificate), `REG-SERIAL` (global 5-digit registration serial), `REG-2026`, `BB-2026` (Blue Book), `INV-2026`, `PAY-2026`, `RCP-2026` (receipt `RCP-YYYY-NNNNNN`), `MUSHAK63-2026-27` (per fiscal year, gap-free). Plate/registration number = format from `core_setting.FORMAT` + `REG-SERIAL`.
+
+### 3.4 Files / storage
+
+MinIO bucket `dscc-er`, private, keys `<app>/<yyyy>/<mm>/<uuid>.<ext>`, row in `core_file` (sha256, mime, size, purpose); access only through 5-minute presigned links after `files.can_access`. Generated PDFs (plate, card, Blue Book, fitness certificate, invoice, receipt, Mushak-6.3, rejection/appeal letters, driver card, defect notice) are `core_file` rows with purpose `GENERATED_PDF`. Upload limits: pdf/jpg/png, magic-byte check, 5 MB.
 
 
-**As built (R1.3):** `person_person` gains `present_area_id`, `present_area_other_text`, `present_ward_overridden`, `present_op_zone_id`, `present_address_line` and the same `permanent_*` block (+ `permanent_ward_id`, `permanent_is_outside_dscc`, `permanent_outside_text`) in `person/0004`; `geo_garage` gains `area_id`, `area_other_text`, `address_line` in `geo/0005`; `workflow/0006` above. `present_address` / `permanent_address` / `address_bn|en` stay as computed display text. No back-fill (data was purged).
+### 3.5 ER diagram (main tables)
 
+```mermaid
+erDiagram
+    IAM_USER ||--o{ IAM_USERROLE : has
+    IAM_ROLE ||--o{ IAM_USERROLE : grants
+    IAM_ROLE ||--o{ IAM_ROLEPERMISSION : holds
+    IAM_PERMISSION ||--o{ IAM_ROLEPERMISSION : in
+    IAM_USER ||--o| IAM_STAFFPROFILE : profile
+    IAM_USER }o--o| PERSON_PERSON : "citizen link"
+    IAM_USER }o--o| IAM_OFFICE : posting
+    GEO_ADMINZONE ||--o{ GEO_WARD : contains
+    GEO_OPZONE ||--o{ GEO_WARD : "default colour zone"
+    GEO_WARD ||--o{ GEO_AREA : lists
+    GEO_OPZONE ||--o{ GEO_AREA : "override"
+    GEO_WARD ||--o{ GEO_GARAGE : in
+    GEO_AREA ||--o{ GEO_GARAGE : in
+    PERSON_PERSON ||--o| PERSON_OWNERPROFILE : is
+    PERSON_PERSON ||--o| PERSON_DRIVERPROFILE : is
+    PERSON_PERSON }o--o| GEO_AREA : "present/permanent area"
+    PERSON_PERSON ||--o{ PERSON_NID_CHECK : checked
+    FLEET_MANUFACTURER ||--o{ FLEET_CHASSISMASTER : makes
+    FLEET_MANUFACTURER ||--o{ FLEET_APPROVEDMODEL : models
+    FLEET_CHASSISMASTER ||--o| FLEET_BATTERY : fitted
+    FLEET_CHASSISMASTER ||--o{ FLEET_CHASSISPHOTO : photos
+    FLEET_CHASSISMASTER |o--o| FLEET_VEHICLE : "used by"
+    FLEET_VEHICLE ||--o{ FLEET_VEHICLEOWNERSHIP : "owned (period)"
+    PERSON_PERSON ||--o{ FLEET_VEHICLEOWNERSHIP : owns
+    FLEET_VEHICLE ||--o{ FLEET_VEHICLEGARAGE : "garaged (period)"
+    GEO_GARAGE ||--o{ FLEET_VEHICLEGARAGE : hosts
+    FLEET_VEHICLE ||--o{ FLEET_DRIVERASSIGNMENT : "driven (period, shift)"
+    PERSON_PERSON ||--o{ FLEET_DRIVERASSIGNMENT : drives
+    FLEET_VEHICLE ||--o{ FLEET_VEHICLEBATTERY : battery_history
+    WORKFLOW_APPLICATION }o--|| PERSON_PERSON : applicant
+    WORKFLOW_APPLICATION }o--o| FLEET_VEHICLE : vehicle
+    WORKFLOW_APPLICATION }o--o| GEO_OPZONE : zone
+    WORKFLOW_APPLICATION ||--o{ WORKFLOW_APPLICATIONDOCUMENT : documents
+    WORKFLOW_APPLICATION ||--o{ WORKFLOW_APPLICATIONEVENT : timeline
+    WORKFLOW_APPLICATION ||--o{ WORKFLOW_APPLICATIONSTEP : "policy snapshot"
+    WORKFLOW_APPLICATIONSTEP ||--o{ WORKFLOW_APPROVALTASK : tasks
+    WORKFLOW_APPROVALPOLICY ||--o{ WORKFLOW_APPROVALSTEP : steps
+    WORKFLOW_APPLICATION ||--o| WORKFLOW_APPEAL : appeal
+    FLEET_VEHICLE ||--o{ COMPLIANCE_INSPECTION : inspected
+    COMPLIANCE_INSPECTION ||--o| COMPLIANCE_FITNESSCERTIFICATE : certifies
+    COMPLIANCE_INSPECTION ||--o{ COMPLIANCE_INSPECTIONRESULT : items
+    FLEET_REGISTRATION ||--|| FLEET_VEHICLE : registers
+    FLEET_REGISTRATION }o--|| PERSON_PERSON : owner
+    FLEET_REGISTRATION }o--|| GEO_OPZONE : zone
+    FLEET_REGISTRATION ||--o{ FLEET_QRTOKEN : qr
+    FLEET_REGISTRATION ||--o{ FLEET_BLUEBOOK : bluebook
+    FLEET_REGISTRATION ||--o{ COMPLIANCE_ANNUALCYCLE : cycles
+    FLEET_REGISTRATION ||--o{ FLEET_DOCUMENT_PRINT : prints
+    FINANCE_FEE_TYPE ||--o{ FINANCE_INVOICE_LINE : priced
+    FINANCE_INVOICE ||--o{ FINANCE_INVOICE_LINE : lines
+    FINANCE_INVOICE }o--o| WORKFLOW_APPLICATION : for
+    FINANCE_INVOICE }o--o| FLEET_REGISTRATION : for
+    FINANCE_INVOICE ||--o{ FINANCE_PAYMENT : paid_by
+    FINANCE_PAYMENT ||--o| FINANCE_RECEIPT : receipt
+    FINANCE_INVOICE ||--o| FINANCE_MUSHAK63 : "VAT invoice"
+    COMPLIANCE_ANNUALCYCLE }o--o| FINANCE_INVOICE : renewal
+    OPS_FIELD_SCAN }o--|| FLEET_REGISTRATION : scans
+    NOTIFY_EVENTRULE }o--|| NOTIFY_TEMPLATE : "by event_code"
+    NOTIFY_MESSAGE }o--|| CORE_EVENTLOG : from
+```
 
-**As built (R2.1, migrations `core/0009_r21_staff_profile`, `iam/0007_r21_staff_profile`):** `iam_staffprofile` (1:1 `user`, `employee_id` unique when not empty, `joining_date`, `blood_group`, emergency contact, `photo_file_id`, `signature_file_id`, optional protected NID `nid_encrypted`/`nid_hash`/`nid_last4`, structured present address `present_area/ward/op_zone/…` + computed `present_address`) instead of columns on `iam_user` (name, mobile `phone`, email, `designation_*`, `posting_office` stay on the user); `iam_posting` (user, office, designation bn/en, `from_date`, `to_date NULL`, `order_no`; period check); `core_setting` (`group`, unique `code`, JSON `value`) holds the signatory group; `core_file.purpose` gains `STAFF_PHOTO`, `STAFF_SIGNATURE`.
+## 4. Revision W design (planned: nothing here exists until its sub-phase is done)
+
+Source: `docs/REVISION_W.md` and the `docs/prompts/W*.md` prompt of each ID. Existing tables keep their §3 names; "+" means a new column. All new tables follow the §1 conventions and are created by reversible migrations. Demo data is wiped in W0.1, so no back-fill is needed unless stated.
+
+### 4.1 Organisations, roles, settings (W1.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W1.1] | **iam_organisation**: `code`(U), `kind` [DSCC\|POLICE\|TREASURY\|MANUFACTURER\|CITIZEN], `name_bn/en`, `logo_file→core_file`, `header_text_bn/en`, `parent→iam_organisation`, `is_active`. Seeds DSCC, POLICE, TREASURY, CITIZEN; one MANUFACTURER row per manufacturer (W4.1) |
+| [W1.1] | **iam_user** + `organisation→iam_organisation` (required for staff; citizens belong to CITIZEN), `rank_bn`, `rank_en` |
+| [W1.1] | **iam_role** + `organisation_kind`, `is_org_admin`; a role is granted only to users of its kind (DB check + service check). Default roles: DSCC `dscc_admin, data_entry_operator, verification_officer, cro, finance_officer, collection_desk, report_viewer, auditor`; Police `police_admin, police_inspector, police_countersigner, police_operator, case_officer, police_viewer`; Manufacturer `manufacturer_admin, manufacturer_user`; system `super_admin`. Existing roles map: reviewer→verification_officer, approver→cro, operator→data_entry_operator |
+| [W1.1] | **iam_userrole.scope_type** + `POLICE_DIVISION`, `MANUFACTURER`; organisation-owned data (manufacturer data, police tasks) is also filtered by organisation |
+| [W1.2] | **core_setting** becomes the versioned settings store behind `core/settings_registry.py` (key, owner organisation, group, type, default, labels, permission): + `effective_from`, `reason`; `get_setting(key, on=date)`. Seeded DSCC keys: `INPUT_LANGUAGE`, `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS`, `REG_FEE_AUTO_CANCEL`, `STRAIGHT_THROUGH_TO_CRO`, `ZONE_SOURCE`, `FORM_EXPIRY_DAYS`, `DECISION_WARN_DAYS`, `CITIZEN_CAN_SEE_FORM4`, `CITIZEN_CAN_DOWNLOAD_CARD`, …; Police keys in W6.x; permissions `settings.dscc.<group>`, `settings.police.<group>`, `settings.system` |
+| [W1.3] | branding comes from `iam_organisation`; `CITIZEN_PORT` (8080) and `OFFICER_PORT` (8090) in `.env` (no table) |
+
+### 4.2 Citizens, notifications (W2.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W2.1] | **iam_user** citizens: `username` = normalised mobile or email, password login in Keycloak; `person` unique per citizen (one account per NID) |
+| [W2.1] | **iam_otp**: `target` (mobile/email), `purpose` [SIGNUP\|HANDOVER\|…], `code_hash`, `expires_at` (5 min), `attempts` (≤5), `sent_at`, `ip`, `used_at` |
+| [W2.2] | **notify_event** (catalogue: `code`(U), `module`, `name_bn/en`; a test fails when an emitted code is missing); **notify_eventrule** becomes the matrix: event × recipient kind [APPLICANT\|DRIVER\|ROLE\|ORGANISATION] × channel [EMAIL\|SMS\|IN_APP\|PUSH]; **notify_message.channel** + `PUSH` and status `PENDING_DEVICE`; SMS adapter interface `send(to, text, sender)` with mock, BulkSMSBD and SendMySMS classes |
+
+### 4.3 Payments (W3.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W3.1] | **finance_payee**: `code`(U) [DSCC\|GOB_TREASURY], `name_bn/en`, `bin`, `address`, `is_active`. **finance_fee_type** + `payee→finance_payee` (FORM, REG_*, RENEW_*, services → DSCC; FITNESS, FINE → GOB_TREASURY); **finance_invoice** + `payee` (one payee per invoice); **finance_mushak63** serial per payee and fiscal year |
+| [W3.1] | **finance_payment_channel**: `code`(U), `name_bn/en`, `kind` [ONLINE\|COUNTER\|PAY_ORDER], `logo`, `is_active`, `sort`. Channels: bKash, EkPay, Janata, Dhaka, BRAC, MTB, Community, Shimanto, DBBL Nexus & Card, Over the counter, Pay order. **finance_payment** + pay-order fields (`number`, bank, branch, date, scan), `channel→finance_payment_channel` |
+| [W3.2] | **finance_refund** (request → admin decision → payout; maker ≠ checker; VAT included); **finance_reconciliation_run** and **finance_reconciliation_row** (import per channel, auto-match by txn id/amount, mismatch queue); **finance_day_close** (per counter operator per day, totals by payee and channel). Revenue reads SUCCESS payments minus refunds |
+
+### 4.4 Manufacturers and chassis (W4.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W4.1] | **fleet_manufacturer** + `organisation→iam_organisation`, licence number and `licence_valid_to` required, status `SUSPENDED` by the expiry job, `allowed_capacities` (2 and/or 4). **fleet_approvedmodel** capacity must be an allowed one (CHECK 2 or 4 also on chassis and vehicle) |
+| [W4.1] | **fleet_chassismaster** + `controller_no`, `speed_limiter_kmh` (≤25), `horn_db` (≤40), `speedometer_fitted`, `batch→fleet_chassisbatch`, `approval_status`, nullable `sold_to_nid_hash` and `claim_code_hash` (kept empty; misuse protection later) |
+| [W4.1] | **fleet_chassisbatch**: `manufacturer`, `status` [DRAFT\|SUBMITTED\|…], `submitted_at`, source file; images by ZIP matched on `<chassis_no>_<view>.jpg` |
+| [W4.2] | `approval_status` per row [DRAFT\|SUBMITTED\|VERIFIED\|RETURNED\|REJECTED\|APPROVED\|DISAPPROVED] with who/when/remarks; only APPROVED + AVAILABLE rows of a manufacturer with a valid licence are searchable in Form-1 |
+
+### 4.5 Application workflow (W5.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W5.1] | **workflow_application.state** replaced by `DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE, FITNESS_FEE_PAID, INSPECTION_SCHEDULED, FITNESS_FAILED, AWAITING_COUNTERSIGN, FITNESS_COMPLETED, REGISTRATION_FEE_DUE, REGISTRATION_FEE_PAID, UNDER_DSCC_VERIFICATION, RETURNED, AWAITING_FINAL_APPROVAL, REJECTED, APPEALED, REGISTERED, READY_FOR_COLLECTION, COLLECTED, …` (AWAITING_PAYMENT removed). Stage kinds: PAYMENT (waits for `invoice.paid` of its fee), BOOKING, SYSTEM, TASK (role + organisation) |
+| [W5.1] | **workflow_application** + `root_application_id→workflow_application` (request numbers `<TYPE>-YYYY-NNNNNN` linked to the original), `formally_received_on` (registration-fee paid date), `legal_due_on` (+30 working days). **workflow_check_result** (check code, outcome, detail, run at submit; officer ticks separate) |
+| [W5.2] | **workflow_application** number `APP-YYYY-NNNNNN` allocated only when the form fee is paid or marked paid; flag `FORM_FEE_OUTSIDE_SYSTEM` and zero-amount payment `source=LEGACY` for paper forms (permission `form.mark_legacy_paid`, remark required) |
+| [W5.3] | Form-1 data in `form_data` (Schedule I items 1–17); education dropdown None, PSC, JSC, SSC, HSC, Diploma, Honours, Masters, PhD, Other (+ text); uploads NID copy, 2 photos, signature; `INPUT_LANGUAGE=BN_ONLY` validation |
+
+### 4.6 Police fitness (W6.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W6.1] | **police_division** (Motijheel, Wari, Lalbagh, Ramna seeded; editable); **police_division_ward** (ward → division map, seeded by judgement, marked for police review); **police_inspection_place** and **police_inspection_slot** (date, time, capacity, place); **police_booking** (application, slot or up to 3 proposed dates, status, confirmed by); settings `BOOKING_MODE`, `TASK_ASSIGNMENT` |
+| [W6.2] | **compliance_inspection** + comparison snapshot (chassis master vs applicant data), inspector notes; settings `COUNTERSIGN_SAME_OFFICER_ALLOWED`, `COUNTERSIGN_SAME_DIVISION_ONLY`, `FITNESS_VALIDITY_MONTHS`; **compliance_fitnesscertificate** is the Form-4 record (registration number blank until registration, then regenerated) |
+| [W6.3] | renewal reminders 60/30/7 days before expiry; police views filtered by division scope |
+
+### 4.7 Registration, services, renewals (W7.x–W8.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W7.1] | fees `REG_2P` 8,000 / `REG_4P` 10,000 + VAT chosen by chassis seats; no print fees; warnings at 15/7/5 working days; rejection letter ≤7 working days, appeal ≤10, refund request for admin decision |
+| [W7.2] | **fleet_handover**: `registration`, `officer`, `channel` [EMAIL\|SMS], `items` (plate, card, Blue Book, …), `otp_id→iam_otp`, `attempts`, `delivered_at`; Form-3 plate template (white text on the zone colour, `[City]-[Area code]-[Number]`, "E-RICKSHAW", QR); permission `registration.handover`; citizens cannot download the card or Blue Book by default |
+| [W8.1] | **workflow_application.type** + `OWNER_CHANGE, VEHICLE_CHANGE, TRANSFER, DRIVER_CHANGE` (default 500 + VAT each, DSCC settings); a ward change re-formats the registration number with the same serial and keeps the old number in history |
+| [W8.2] | `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT from year 2; overdue = flag + notification (no auto-suspend); manual suspend/cancel with reason (`fleet_registrationstatushistory`) |
+
+### 4.8 Garages, driver licences, enforcement, reports (W9.x–W11.x)
+
+| Marker | Table / change |
+| --- | --- |
+| [W9.1] | **geo_garage** + approval number, photos, solar, charging points link, capacity warning (setting to block, off); only APPROVED garages listed; vehicle operating zone = garage zone (setting `ZONE_SOURCE`) |
+| [W9.2] | **person_driverlicence**: `licence_no` `DL-YYYY-NNNNNN`(U), `driver_profile`, `issued_on`, `valid_until` (setting, default 1 year), `file→core_file`, status; fee type exists at 0 and inactive; mandatory requirements set in DSCC settings (none by default) |
+| [W10.1] | **ops_offence_type** (Rule 19 list: no registration, over speed, too many passengers, unauthorised battery, modified motor/structure, prohibited area, dangerous driving, carrying goods, ignoring signals, fleeing after accident; fine in Police settings, payee GOB_TREASURY); **ops_case** (subject vehicle/driver/owner, status FILED → SETTLED \| FORWARDED_TO_COURT \| WITHDRAWN, fine invoice of kind `FINE`); **ops_case_evidence** (files) |
+| [W10.2] | **ops_accident** (Rule 18; event `accident.recorded` → DSCC roles per the notification matrix); violation history on vehicle, owner and driver profiles |
+| [W11.1] | report dataset registry and saved reports (visibility by permission + organisation scope); exports delivered as links, never attachments |
+
+## 5. Retired in W0.2
+
+- **Setting** `QR_SIGNING_PRIVATE_KEY` and column **`fleet_qrtoken.signature`** (migration `fleet/0012_w02_drop_qrtoken_signature`; the QR holds only an opaque token since R2.2).
+- **Regulatory rules** `SEAT_CAPACITY_DEFAULT`, `FIRST_ISSUE_PRINT_FEES`, `RENEWAL_INCLUDES_PRINT_FEES` (data migration `core/0010_w02_retire_rules`, reversible): seats must be given (2 or 4); the first plate, card and Blue Book are free and renewals carry no print fees.
+- Dev role **`senior_approver`** and user `approver.senior` (tests use a helper role ranked above `approver`).
+- Application type **`GARAGE_LICENCE`** stays in the enum but is hidden from the UI (garage licensing comes later, phase G).

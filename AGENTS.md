@@ -102,10 +102,11 @@ Sessions are cleared often; these two files are the project's memory.
 - **Stopping with unfinished work** (context long, human ends the day, blocked): fill the "In progress" section of `STATUS.md` (done so far, remaining, whether tests are red) and mark the sub-phase `[~]` in `TODO.md`. Commit this only if tests are green; otherwise leave it uncommitted and say so.
 - **End of a phase:** set the phase row to done with its tag.
 - **Gaps, bugs and manual tests are always recorded.** At the end of every sub-phase and phase, `TODO.md` (under the sub-phase) and `CHANGELOG.md` (in its entry) list: **Gaps** (what is missing or deferred, and why), **Bugs** (found and fixed, or open), **Manual tests** (what the human must check and, once done, the result). Update any other `.md` file whose facts changed.
+- **Revision W (current):** `docs/REVISION_W.md` is the source of truth for the redesigned workflow and wins over REVISION_R and older prompts; W prompts are `docs/prompts/W*.md`.
 - **Revision R:** `docs/REVISION_R.md` is the source of truth for the DSCC change request; R prompts and the "Amendments from Revision R" sections of original prompts override older text.
 - **Every final report starts with:**
   ```
-  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · overall <x>/41)
+  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · overall <x>/41; for W sub-phases: `Revision W <done>/28`)
   ➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>)
   📋 Next to-do: 1) … 2) … 3) …
   ⚠️ Needs you: … (human checks, inputs from DSCC)

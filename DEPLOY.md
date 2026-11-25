@@ -116,7 +116,7 @@ DJANGO_SECURE_COOKIES=true
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator and a temporary password of 12+ characters |
 | `SEED_ADMIN_EMAILS` | Optional. Comma-separated emails that are created as administrators on every `docker compose up` (role `admin`, every permission, all zones, plus the approval-chain roles). Leave it unset to get `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`; set it empty (`SEED_ADMIN_EMAILS=`) for none. No password is needed here (see §6) |
 | `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_KEY`, `DJANGO_SECRET_KEY` | From `gen-secrets.sh` |
-| `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `QR_SIGNING_PRIVATE_KEY` | From `gen-secrets.sh`. **Back them up now** (§7): losing the first two makes stored NIDs unreadable (since R2.2 `QR_SIGNING_PRIVATE_KEY` no longer affects printed QR codes: they hold only a random token) |
+| `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER` | From `gen-secrets.sh`. **Back them up now** (§7): losing them makes stored NIDs unreadable (`QR_SIGNING_PRIVATE_KEY` was retired in W0.2: remove it from `.env.prod`; QR codes hold only a random token) |
 | `EMAIL_MODE=gmail`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | The sending Gmail/Workspace account and its **app password** (login codes for citizens are emailed). `mailpit` is refused in production |
 | `PAYMENT_MODE` (`live` by default), `PAYMENT_ALLOW_MOCK` | The built-in **mock** payment gateway lets anyone mark an invoice paid, so production refuses to start with `PAYMENT_MODE=mock`. For a **demo** install without real payment channels set both `PAYMENT_MODE=mock` and `PAYMENT_ALLOW_MOCK=true`. Real channels need their `PAYMENT_<CHANNEL>_*` credentials and the go-live checklist in `docs/integrations/PAYMENTS.md` |
 | `VITE_MAP_TILE_URL` | Map tiles. The default is OpenStreetMap's public server (light use only); use your own tile server for go-live |
@@ -227,7 +227,7 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db sh -c 
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T keycloak-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > ~/backups/kc_$(date +%F).sql.gz
 docker run --rm -v dscc-prod_miniodata:/data -v ~/backups:/b alpine tar czf /b/files_$(date +%F).tgz -C /data .
 ```
-Copy the backups to your computer with `scp -i ~/.ssh/cbrm -P 2222 spector@36.255.69.107:backups/* ./backups/`, and store **`.env.prod`** (especially `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `QR_SIGNING_PRIVATE_KEY`) somewhere safe and separate from the data backups (`scp -i ~/.ssh/cbrm -P 2222 spector@36.255.69.107:/opt/dscc/.env.prod .`). Encrypted scheduled backups and a restore drill are planned in P7.3.
+Copy the backups to your computer with `scp -i ~/.ssh/cbrm -P 2222 spector@36.255.69.107:backups/* ./backups/`, and store **`.env.prod`** (especially `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER`) somewhere safe and separate from the data backups (`scp -i ~/.ssh/cbrm -P 2222 spector@36.255.69.107:/opt/dscc/.env.prod .`). Encrypted scheduled backups and a restore drill are planned in P7.3.
 
 ## 8. Optional: a real domain and certificate
 
@@ -260,7 +260,7 @@ For nginx, proxy to `http://127.0.0.1:8080` with `proxy_set_header Host $host; p
 | Map is grey | The tile server is unreachable from the user's browser; layers still draw. Set `VITE_MAP_TILE_URL` to a reachable tile server and rebuild |
 | Build fails: disk full | `docker system df`; free space (`docker image prune`) — **do not** prune volumes |
 | Approvals inbox is empty (Mine/Unclaimed), requests only under All | The admin has no role for the task's step: run the role script in §6 ("Give an admin full access…"), then sign out and in |
-| Registration step fails with 500 / encryption error | `PII_ENCRYPTION_KEY` or `QR_SIGNING_PRIVATE_KEY` in `.env.prod` lost its trailing `=` padding (base64). Restore the exact generated value, then `up -d` to recreate backend, worker and beat |
+| Registration step fails with 500 / encryption error | `PII_ENCRYPTION_KEY` or `PII_HASH_PEPPER` in `.env.prod` lost its trailing `=` padding (base64). Restore the exact generated value, then `up -d` to recreate backend, worker and beat |
 | Email codes do not arrive | Check the Gmail app password and `EMAIL_MODE=gmail`; `run --rm keycloak-config`, then `logs backend` |
 
 ## 10. What is not covered yet
@@ -361,7 +361,7 @@ DJANGO_CORS_ALLOWED_ORIGINS=https://36.255.69.107:9443
 DJANGO_SECURE_SSL_REDIRECT=false
 DJANGO_SECURE_COOKIES=true
 ```
-`PUBLIC_BASE_URL` must now include **`:9443`** and match the address typed in the browser exactly (Keycloak's redirect addresses, the file links and the certificate are built from it). Back up the new `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER` and `QR_SIGNING_PRIVATE_KEY` as in §7.
+`PUBLIC_BASE_URL` must now include **`:9443`** and match the address typed in the browser exactly (Keycloak's redirect addresses, the file links and the certificate are built from it). Back up the new `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` as in §7.
 
 ### 11.7 Deploy
 

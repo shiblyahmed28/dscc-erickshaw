@@ -85,12 +85,9 @@ def test_cycle_two_is_in_sight_then_opens_sixty_days_ahead_with_a_renewal_invoic
     cycles.ensure_cycles(registration=reg, today=start - timedelta(days=60))
     c2.refresh_from_db()
     assert c2.status == CycleStatus.OPEN and c2.invoice is not None
-    assert c2.invoice.kind == "RENEWAL" and c2.invoice.total == 5980  # (5,000 + 200 print) + VAT
-    assert [line.code for line in c2.invoice.lines.all()] == [
-        "RENEW_4P",
-        "PLATE_PRINT",
-        "CARD_PRINT",
-    ]
+    # 5,000 + 15 % VAT; no print fees since W0.2
+    assert c2.invoice.kind == "RENEWAL" and c2.invoice.total == 5750
+    assert [line.code for line in c2.invoice.lines.all()] == ["RENEW_4P"]
     assert c2.invoice.registration == reg and c2.invoice.due_date == start
     c3 = AnnualCycle.objects.get(registration=reg, cycle_no=3)
     assert c3.status == CycleStatus.UPCOMING  # the next one is kept in sight
@@ -192,21 +189,12 @@ def test_a_late_renewal_fee_is_added_only_when_active_and_late_at_invoice_time(i
     cycles.ensure_cycles(registration=reg, today=start + timedelta(days=30))  # job ran late
     cycle = _cycle2(reg)
     assert cycle.invoice is not None
-    assert [line.code for line in cycle.invoice.lines.all()] == [
-        "RENEW_4P",
-        "PLATE_PRINT",
-        "CARD_PRINT",
-        "LATE_RENEWAL",
-    ]
-    assert cycle.invoice.total == 6555  # (5,000 + 200 + 500) + 15 % VAT
+    assert [line.code for line in cycle.invoice.lines.all()] == ["RENEW_4P", "LATE_RENEWAL"]
+    assert cycle.invoice.total == 6325  # (5,000 + 500) + 15 % VAT, no print fees (W0.2)
 
 
-def test_the_renewal_invoice_drops_the_print_fees_when_the_setting_is_off(issued):
-    from apps.core import rules
-    from apps.core.models import RegulatoryRule
-
-    RegulatoryRule.objects.filter(code="RENEWAL_INCLUDES_PRINT_FEES").update(value=False)
-    rules.bump_version()
+def test_the_renewal_invoice_never_carries_print_fees(issued):
+    """W0.2: RENEWAL_INCLUDES_PRINT_FEES is retired; a yearly renewal is the renewal fee only."""
     reg = issued["reg"]
     start = cycles.period_of(reg.valid_from, 2)[0]
     cycles.ensure_cycles(registration=reg, today=start - timedelta(days=60))

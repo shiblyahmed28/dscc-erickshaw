@@ -63,3 +63,18 @@ Use these exact terms in UI strings, PDFs, notifications and code comments. Code
 | Report | রিপোর্ট | report | |
 | Working day | কার্যদিবস | working_day | |
 | Theme: DSCC / Light / Dark | থিম: ডিএসসিসি / লাইট / ডার্ক | skin | |
+
+## Revision W terms (added in W0.2)
+
+| Term | Meaning |
+| --- | --- |
+| Organisation | DSCC, Bangladesh Police (Traffic), Government treasury (payee only), a Manufacturer, or the Citizen group; users, roles and settings belong to one |
+| Payee | who receives a fee: DSCC or the Government treasury; one payee per invoice |
+| Buy Form | the first paid step: BDT 100, issues the application number |
+| Form-1 / Form-3 / Form-4 | Gazette Schedule I (application), Schedule III (number plate sample), Schedule IV (fitness certificate) |
+| Countersign | the second police signature that makes the fitness certificate valid |
+| CRO | the DSCC officer who takes the final decision on a registration and approves chassis lists |
+| Request number | the own number of every later request (renewal, service change, driver licence) linked to the original application |
+| Handover | giving the plate, card and Blue Book to the owner after a one-time code check |
+| Batch | a manufacturer's submitted list of chassis records |
+| Division | a police traffic division; wards map to divisions for routing inspections |

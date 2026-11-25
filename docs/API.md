@@ -1,5 +1,7 @@
 # API.md — conventions and endpoint catalogue
 
+> **Revision W (2026-11-25) wins.** Endpoints below describe what is built plus Revision R. Revision W adds or changes endpoints in the sub-phases of **§14**; the citizen account endpoints (`/public/citizen-signup/`, OTP, password login), the application states and the Revision R "registration fee" notes are replaced there. `GET /api/v1/iam/me/` also returns organisation, rank/designation and zone or division from W1.1.
+
 Base path `/api/v1/`. OpenAPI at `/api/docs/` (Swagger) and `/api/schema/` (YAML). Frontend types generated with `make api-types`.
 
 ## 1. Conventions
@@ -406,3 +408,23 @@ The API is token-based (Keycloak bearer JWT), so a mobile app needs no change: K
 ## Structured addresses (R1.3)
 
 Person (`present_*`, `permanent_*`), garage and application carry: `*_area` (id), `*_area_other_text`, `*_ward`, `*_ward_overridden`, `*_op_zone` (derived), `*_address_line`; the permanent address also `permanent_is_outside_dscc` + `permanent_outside_text`. The old `present_address` / `permanent_address` text columns stay as the **computed display string**. Writes send the structured keys; legacy free-text keys still work for imports. Rules (`geo.address.resolve_address`): area → ward = the area's ward, zone = the area's effective zone; another ward sets `*_ward_overridden` and keeps the area's zone (R-D3); "Other" text needs a ward and is queued in the unlisted-areas list; outside DSCC is allowed for the permanent address only; the owner's present address must be inside DSCC. Errors: `ADDRESS_AREA_UNKNOWN`, `ADDRESS_WARD_REQUIRED`, `ADDRESS_AREA_REQUIRED`, `ADDRESS_MUST_BE_INSIDE`, `ADDRESS_OUTSIDE_NOT_ALLOWED`, `ADDRESS_OUTSIDE_TEXT_REQUIRED`. Applications expose `registration_area`, `registration_ward`, `registration_ward_overridden` (+ names).
+
+## 14. Revision W endpoints (design; built by the sub-phase in brackets)
+
+Same conventions as §1 (snake_case JSON, pagination, error envelope, permission and organisation/zone scope on every call, audit on every write). Paths are indicative; the sub-phase prompt fixes them.
+
+| Area | Endpoints |
+| --- | --- |
+| Organisations (W1.1) | `/iam/organisations/`, org-limited `/iam/users/` and `/iam/roles/`, `/iam/me/` (organisation, rank, division) |
+| Settings (W1.2) | `/core/settings/registry/`, `/core/settings/<key>/` (versioned, with history and reason), per-organisation groups |
+| Citizen accounts (W2.1) | signup by email or mobile → OTP → password; link NID (neutral refusal when already linked); counter-created accounts with a 24-hour set-password link |
+| Notifications (W2.2) | `/notify/events/`, `/notify/matrix/` (admin only), dev SMS outbox |
+| Payments (W3.1–W3.2) | `/finance/payees/`, `/finance/channels/`, pay-order recording, `/finance/refunds/`, `/finance/reconciliation/`, `/finance/day-close/` |
+| Manufacturers (W4.1–W4.2) | `/fleet/manufacturers/` (licence, capacities), `/fleet/chassis-batches/` (submit, verify, return, reject, approve, disapprove, ZIP images) |
+| Applications (W5.x) | buy form, Form-1 steps and PDF, status tracker with next action, checks, request numbers (`root_application_id`) |
+| Police (W6.x) | `/police/divisions/`, `/police/places/`, `/police/slots/`, `/police/bookings/`, inspection comparison, countersign, Form-4 PDF |
+| Registration (W7.x) | fee invoices, DSCC verification, CRO decision, handover OTP (`start`, `verify`, items) |
+| Services (W8.x) | one request type per service, renewals, suspend/cancel with reason |
+| Garages, licences (W9.x) | garage admin and approval, `/person/driver-licences/` |
+| Enforcement (W10.x) | `/ops/offence-types/`, `/ops/cases/`, evidence, accidents; web now, the same API serves the mobile app (phase M) |
+| Reports (W11.1) | dataset registry, report builder, exports as links |

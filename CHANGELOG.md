@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [W0.2] — 2026-11-25 — Re-baseline the docs to Revision W
+**Added:** ADR-W-001…013; `DATABASE.md` §3 (as built, real table names) and §4 (W design tables marked `[W<id>]`); Revision W sections in BUSINESS_RULES §11, RBAC §9, API §14, SECURITY §11, WORKPLAN, GLOSSARY, ABOUT; the W sub-phase list in TODO.md; migrations `core/0010_w02_retire_rules` and `fleet/0012_w02_drop_qrtoken_signature` (both reversible).
+**Changed:** superseded markers on R6.1, R7.1, P4.3, P5.4, P5.5, P6.x, P8.x, P9.x; AGENTS.md gets the Revision W line; chassis records now require a seat count (2–… as before, 1–12 check; manufacturers' 2/4 in W4.1); the application invoice is form + registration fee only (11,615 with VAT for 4 passengers) and a yearly renewal is the renewal fee only (5,750); e2e specs follow.
+**Removed:** `QR_SIGNING_PRIVATE_KEY` (settings, compose, `.env` examples, `gen-secrets.sh`, docs) and `fleet_qrtoken.signature`; rules `SEAT_CAPACITY_DEFAULT`, `FIRST_ISSUE_PRINT_FEES`, `RENEWAL_INCLUDES_PRINT_FEES` (rows, schemas, fixture, code); dev role `senior_approver` and user `approver.senior` from `seed_dev_users`; `claude-code-autopilot/` and `_merge/` from git.
+**Fixed:** none in product code beyond the retirements.
+**Verification:** `make ci` green (backend 1432 passed, 4 skipped, coverage 94.91 %; frontend 525 passed; lint, migrations check, build); migrations reversed and re-applied (`migrate fleet 0011`, `migrate core 0009`); e2e billing, citizen-apply and approvals pass after restarting worker and beat; the full e2e suite was not re-run (still intermittent, see W0.1).
+**Gaps:** old sections of the changed docs are kept as history until their sub-phase rewrites them; the dev DB still has the old senior role; e2e is intermittently red (W0.1); `claude-code-autopilot/`, `dist-release/`, `admin_credentials.md` should be moved out of the project folder by hand.
+**Bugs:** found and fixed: `seed_dev_users` decorator slip; the Celery worker must be restarted after this change (it held the deleted rules in memory). None open.
+**Manual tests (human):** read ABOUT.md and the ADR list and confirm they match the decisions. Result: pending.
+
 ## [W0.1] — 2026-11-25 — Clean baseline, data reset, area list
 **Added:** `make setup-dev` (pre-commit in `.tools/`, git-ignored); `import_areas` management command (`--dry-run`, `--skip-invalid`) and `skip_errors` in the area import service; e2e: global setup waits for the sign-in token and fails loudly; ADR-W-000.
 **Changed:** `purge_demo_data` removes every garage, the SAMPLE manufacturers/models/chassis/batteries and restarts all number series; also handles NID checks and staff photo/signature files; Playwright runs with one worker (the specs share one officer, inbox and bell); e2e specs updated to the current behaviour: print fees and 15 % VAT in the application invoice (11,845) and the fitness fee (1,150), `paid_ref` is the payment number, mock checkout path built from the payment number, full NID shown to holders of `person.view_full_nid` (R2.2), admin holds every permission (ADR-R-020), chassis list first with a manual-entry button and the approver's chassis decision (R3.2), area required for every new person (R1.3).

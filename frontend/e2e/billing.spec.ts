@@ -36,8 +36,8 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
     const invoice = list.results.find((i) => i.application_no === app.no)
     expect(invoice, 'the application invoice').toBeTruthy()
     expect(invoice?.kind).toBe('APPLICATION')
-    // form 100 + registration 10,000 + plate print 100 + card print 100 = 10,300, + 15% VAT (R4.1 print fees)
-    expect(invoice?.total).toBe('11845.00')
+    // form 100 + registration 10,000 = 10,100, + 15% VAT (no print fees since W0.2)
+    expect(invoice?.total).toBe('11615.00')
     expect(invoice?.status).toBe('PAID')
     expect(invoice?.paid_channel).toBe('COUNTER')
     // P4.2: paid_ref is the payment number; the paper receipt number is the payment's reference

@@ -143,7 +143,7 @@ def test_return_and_clarify_through_the_api(case):
 
 def test_escalation_targets_and_the_move(case, person, senior_role):
     approver = case["users"]["approver"]
-    senior = person("senior_approver")
+    senior = person("approver_higher_rank")
     # run the chain to the approver's step
     for role in ("reviewer", "inspector", "traffic_countersigner"):
         if role == "reviewer":
@@ -158,7 +158,7 @@ def test_escalation_targets_and_the_move(case, person, senior_role):
     task = open_task(case["app"], "approver")
     targets = api(approver).get(f"{T}{task.pk}/escalation-targets/").json()
     assert [t["user_id"] for t in targets] == [str(senior.pk)] and targets[0]["rank"] == 60
-    assert targets[0]["role_code"] == "senior_approver" and targets[0]["name_en"]
+    assert targets[0]["role_code"] == "approver_higher_rank" and targets[0]["name_en"]
     assert (
         api(case["users"]["reviewer"]).get(f"{T}{task.pk}/escalation-targets/").status_code == 403
     )

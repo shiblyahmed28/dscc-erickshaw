@@ -28,12 +28,10 @@ def test_a_counter_submission_raises_the_invoice_and_the_receipt_marks_it_paid(w
     app = submitted(world)
     invoice = billing.application_invoice(app)
     assert invoice is not None and invoice.kind == InvoiceKind.APPLICATION
-    # R4.1: 15 % VAT on every line, and the first plate and card print fees on the same invoice
+    # R4.1: 15 % VAT on every line; W0.2: the first plate and card are free (no print lines)
     assert [(line.code, line.line_total) for line in invoice.lines.all()] == [
         ("FORM", 115),
         ("REG_4P", 11500),
-        ("PLATE_PRINT", 115),
-        ("CARD_PRINT", 115),
     ]
     assert invoice.status == InvoiceStatus.PAID and invoice.paid_channel == "COUNTER"
     assert invoice.payments.get().reference == "R-1001"  # the paper receipt (P4.2)
@@ -50,12 +48,7 @@ def test_a_two_passenger_vehicle_pays_the_two_passenger_registration_fee(world, 
     }
     app.form_data = form
     app.save()
-    assert [c for c, _ in billing.application_lines(app)] == [
-        "FORM",
-        "REG_2P",
-        "PLATE_PRINT",
-        "CARD_PRINT",
-    ]
+    assert [c for c, _ in billing.application_lines(app)] == ["FORM", "REG_2P"]
 
 
 def test_only_active_fees_are_billed(world):
@@ -65,7 +58,7 @@ def test_only_active_fees_are_billed(world):
 
     cache.clear()
     app = world.fill(world.draft("NEW"))
-    assert [c for c, _ in billing.application_lines(app)] == ["REG_4P", "PLATE_PRINT", "CARD_PRINT"]
+    assert [c for c, _ in billing.application_lines(app)] == ["REG_4P"]
 
 
 def test_the_invoice_is_not_duplicated(world, fees_on, person):
@@ -126,28 +119,16 @@ def test_a_scanned_receipt_without_a_number_still_records_the_counter_payment(wo
     assert app.state == "SUBMITTED"
 
 
-def _rule(code, value):
-    from apps.core import rules
-    from apps.core.models import RegulatoryRule
-
-    RegulatoryRule.objects.filter(code=code).update(value=value)
-    rules.bump_version()
-
-
-def test_the_first_plate_and_card_print_fees_follow_the_setting(world, fees_on):
+def test_the_first_plate_and_card_are_free_so_the_invoice_has_no_print_lines(world, fees_on):
+    """W0.2: FIRST_ISSUE_PRINT_FEES is retired; print fees are only for a later reprint."""
     app = world.fill(world.draft("NEW"))
-    assert [c for c, _ in billing.application_lines(app)][-2:] == ["PLATE_PRINT", "CARD_PRINT"]
-    _rule("FIRST_ISSUE_PRINT_FEES", False)
     assert [c for c, _ in billing.application_lines(app)] == ["FORM", "REG_4P"]
 
 
-def test_print_fees_never_stand_alone_and_an_inactive_one_is_skipped(world, fees_on):
+def test_nothing_is_due_when_every_application_fee_is_inactive(world, fees_on):
     from django.core.cache import cache
 
     app = world.fill(world.draft("NEW"))
-    FeeType.objects.filter(code="CARD_PRINT").update(is_active=False)
-    cache.clear()
-    assert [c for c, _ in billing.application_lines(app)] == ["FORM", "REG_4P", "PLATE_PRINT"]
     FeeType.objects.filter(code__in=["FORM", "REG_4P", "REG_2P"]).update(is_active=False)
     cache.clear()
     assert billing.application_lines(app) == [] and not billing.fee_due(app)

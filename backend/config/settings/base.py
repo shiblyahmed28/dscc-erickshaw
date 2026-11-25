@@ -240,12 +240,6 @@ NIDMOCK_URL = env.str("NIDMOCK_URL", default="http://nidmock:8000")
 NIDMOCK_API_KEY = env.str("NIDMOCK_API_KEY", default="")  # a secret in any shared setup
 NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
 
-# --- Registration QR and plate (P3.4) ---
-# QR_SIGNING_PRIVATE_KEY: base64 of the 32-byte Ed25519 seed (infra/scripts/gen-secrets.sh). Keep it
-# forever: changing it invalidates every printed QR code. Empty is allowed only while DEBUG (a fixed
-# development key is then used and a warning is logged); production refuses to start without it.
-QR_SIGNING_PRIVATE_KEY = env.str("QR_SIGNING_PRIVATE_KEY", default="")
-
 # --- Notifications (P3.6) ---
 # Gmail free accounts stop at ~500 mails a day: stay well under (docs/SECURITY.md §2).
 EMAIL_MAX_PER_MINUTE = env.int("EMAIL_MAX_PER_MINUTE", default=20)

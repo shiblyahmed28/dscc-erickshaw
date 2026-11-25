@@ -1,5 +1,7 @@
 # ARCHITECTURE.md
 
+> **Revision W (2026-11-25):** the system gains an organisation axis (DSCC, Police, Treasury, Manufacturer, Citizen) and the citizen and officer portals run on two ports from one `docker compose up` (W1.1–W1.3, ADR-W-001, ADR-W-010). Everything else below stays as built.
+
 ## 1. Shape
 
 A **modular monolith**: one Django project (apps = modules), one React codebase with four entry points, one PostgreSQL/PostGIS database. Keycloak authenticates; Django authorises. Slow work runs in Celery.

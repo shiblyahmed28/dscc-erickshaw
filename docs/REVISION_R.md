@@ -1,5 +1,7 @@
 # Revision R — DSCC change request (November 2026)
 
+> **Superseded in part by Revision W (2026-11-25), see `docs/REVISION_W.md`.** Still valid: geography, areas, colour zones, login-only QR, chassis master, mock NID, VAT/Tax and Mushak, number format, plate and card layouts. Replaced: the owner information change (R6.1 → W8.1), the registration-fee timing (R7.1 → W7.1), the seat default (retired in W0.2) and print fees on first issue and renewals (free from W0.2).
+
 DSCC asked for new features after Phases 0–4.1 and 5.1–5.2 were built. This file is the **source of truth** for the change. Every R prompt (`docs/prompts/R*.md`) and every amended original prompt follows it. Where it conflicts with older docs, this file wins; R0.1 updates the older docs.
 
 The whole system is a **demonstration**. All existing data is demo data and is removed in R0.1. Nothing needs backward compatibility.

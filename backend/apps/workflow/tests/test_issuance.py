@@ -109,7 +109,7 @@ def test_approval_issues_the_registration_with_every_part(
     token = QrToken.objects.get(registration=reg)
     assert token.revoked_at is None and len(token.token) == 22
     assert token.target_type == "VEHICLE" and token.target_id == reg.vehicle_id
-    assert token.signature == ""  # R2.2: no signature in the link
+    assert not hasattr(token, "signature")  # R2.2/W0.2: no signature in the link or the table
     book = BlueBook.objects.get(registration=reg)
     assert (
         book.blue_book_no.startswith("BB-")

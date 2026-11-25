@@ -72,7 +72,9 @@ def person(django_user_model, world):
 def senior_role(db):
     """A role ranked above `approver` with the same permissions (as the dev `approver.senior`)."""
     approver = Role.objects.get(code="approver")
-    role = Role.objects.create(code="senior_approver", name_bn="জ্যেষ্ঠ", name_en="Senior", rank=60)
+    role = Role.objects.create(
+        code="approver_higher_rank", name_bn="জ্যেষ্ঠ", name_en="Senior", rank=60
+    )
     for rp in approver.role_permissions.all():
         role.role_permissions.create(permission=rp.permission)
     return role
@@ -219,7 +221,9 @@ def test_the_final_step_also_refuses_while_the_application_invoice_is_unpaid(wor
     app = submitted(world)
     call_command("seed_fees", verbosity=0)
     invoice = billing.ensure_application_invoice(actor=a, app=app, payer=app.applicant_person)
-    assert invoice is not None and invoice.total == 11845  # (10,100 + 200 print) + 15 % VAT
+    assert (
+        invoice is not None and invoice.total == 11615
+    )  # 10,100 + 15 % VAT (no print fees since W0.2)
     with pytest.raises(BusinessRuleError) as e:
         approvals.approve(actor=a, task=open_task(app))
     assert e.value.code == "GATE_FAILED" and e.value.data["gates"] == ["FEE_PAID"]
@@ -494,8 +498,8 @@ def test_claiming_locks_the_task_for_two_hours(world, person):
 
 def test_escalation_lists_only_higher_ranked_people_covering_the_zone(world, person, senior_role):
     a = person("approver")
-    senior = person("senior_approver", scope=ScopeType.ALL)
-    other_zone_senior = person("senior_approver", zone=make_zone("Z1", "ক", "KA"))
+    senior = person("approver_higher_rank", scope=ScopeType.ALL)
+    other_zone_senior = person("approver_higher_rank", zone=make_zone("Z1", "ক", "KA"))
     peer = person("approver")
     custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, [], False)])
     app = submitted(world)
@@ -513,7 +517,7 @@ def test_escalation_lists_only_higher_ranked_people_covering_the_zone(world, per
 
 def test_an_escalated_task_moves_and_both_people_see_it_in_the_history(world, person, senior_role):
     a = person("approver")
-    senior = person("senior_approver")
+    senior = person("approver_higher_rank")
     custom_policy("NEW", [(1, "approver", "ANY_ONE", 1, 5, [], False)])
     app = submitted(world)
     old = open_task(app)

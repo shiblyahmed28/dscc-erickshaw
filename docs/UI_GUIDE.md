@@ -1,5 +1,7 @@
 # UI_GUIDE.md — look, language, pages
 
+> **Revision W (2026-11-25):** header box (name, role, designation/rank, zone or division, organisation), police branding beside the DSCC branding, a step tracker with the next action for citizens, and bn/en strings for every new item (W1.3, W5.1). Bangla input only by default (setting `INPUT_LANGUAGE`).
+
 The approved reference is the dashboard mockup (`docs/design/dscc-dashboard.html`). Match its layout, tokens and behaviour.
 
 ## 1. Themes

@@ -291,7 +291,6 @@ class QrToken(BaseModel):
     )
     target_id = models.UUIDField(null=True, db_index=True)
     token = models.CharField(max_length=32, unique=True)
-    signature = models.TextField(blank=True, default="")  # retired in R2.2, kept for old rows
     issued_at = models.DateTimeField(default=timezone.now)
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoke_reason = models.CharField(max_length=300, blank=True)
