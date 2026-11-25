@@ -96,6 +96,14 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [ ] Optional: Content-Security-Policy header for both origins (P7.1 hardening)
 
 
+#### Follow-ups from the Phase W2 audit (2026-11-26)
+- [ ] e2e for W2.1: sign in a second time by typing `01…`, the second account for the same NID refused, the counter set-password link end to end (the specs written in W2.1 have never run; run `make e2e` first)
+- [ ] W2.1: when the delivery task has exhausted its retries the counter set-password link is not re-sent automatically (a counter officer can file again or the citizen uses "Forgot password"); add a "send the link again" action if DSCC wants it
+- [ ] W2.2: seed short Bangla SMS and push texts for the existing events (today they are copied from the in-app text on the first toggle); decide the wording with DSCC
+- [ ] W2.2: purge job for `notify_smsoutbox` (development only table; grows without limit with the mock provider)
+- [ ] W7.2: the handover code adds the purpose `HANDOVER` to `iam_otp`
+
+
 > **Phase W2 closed 2026-11-26 (tag `phase-W2`).** Phase gaps and pending manual tests are in CHANGELOG.md `[Phase W2 complete]`.
 
 #### [x] W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★ (done 2026-11-26)

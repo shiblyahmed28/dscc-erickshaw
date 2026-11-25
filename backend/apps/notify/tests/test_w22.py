@@ -103,6 +103,28 @@ def test_every_code_that_is_emitted_is_registered_and_named():
         assert row.name_bn.strip() and row.name_en.strip() and row.module
 
 
+def test_emits_with_a_variable_code_are_known_and_their_codes_registered():
+    """The scan above reads only literal codes; a file that emits a code held in a variable must be
+    listed in ``DYNAMIC_EMITS`` with the codes it can emit (and those must be registered)."""
+    from apps.notify.event_names import DYNAMIC_EMITS
+
+    root = Path(__file__).resolve().parents[2]
+    dynamic: set[str] = set()
+    for path in root.rglob("*.py"):
+        if "tests" in path.parts or "migrations" in path.parts or path.name == "events.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"\bevents\.emit\(\s*[A-Za-z_]", text):
+            dynamic.add(str(path.relative_to(root)))
+    assert dynamic == set(DYNAMIC_EMITS), (
+        f"emit calls with a variable code in {sorted(dynamic ^ set(DYNAMIC_EMITS))}: "
+        "list them in event_names.DYNAMIC_EMITS"
+    )
+    registered = set(registration.all_codes())
+    for codes in DYNAMIC_EMITS.values():
+        assert codes <= registered, sorted(codes - registered)
+
+
 def test_an_event_that_left_the_code_is_switched_off_not_deleted():
     Event.objects.create(code="old.event", module="old", name_bn="পুরনো", name_en="Old")
     registration.sync_events()

@@ -54,6 +54,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "issuance.documents_failed": ("ইস্যুর কাগজ তৈরি ব্যর্থ", "Issuance documents failed"),
     "rejection.letter_failed": ("প্রত্যাখ্যানের চিঠি তৈরি ব্যর্থ", "Rejection letter failed"),
     "scan.recorded": ("স্ক্যান নথিভুক্ত", "Scan recorded"),
+    "fitness.refused": ("ফিটনেস প্রত্যাখ্যাত", "Fitness refused"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
 }
 
@@ -62,6 +63,7 @@ INTERNAL = frozenset(
     {
         "appeal.letter_failed",
         "application.submit_after_payment_failed",
+        "fitness.refused",
         "invoice.cancelled",
         "invoice.paid",
         "issuance.documents_failed",
@@ -70,3 +72,11 @@ INTERNAL = frozenset(
         "scan.recorded",
     }
 )
+
+# Files that emit an event whose code is a variable, not a literal, and the codes they can emit.
+# The completeness test cannot read these from the source, so a new such file must be listed here
+# (and its codes registered above) or the test fails.
+DYNAMIC_EMITS: dict[str, frozenset[str]] = {
+    "workflow/engine.py": frozenset({"task.sla_amber", "task.sla_breached"}),
+    "compliance/services.py": frozenset({"fitness.revoked", "fitness.refused"}),
+}

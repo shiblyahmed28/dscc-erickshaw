@@ -343,7 +343,7 @@ Source: `docs/REVISION_W.md` and the `docs/prompts/W*.md` prompt of each ID. Exi
 | Marker | Table / change |
 | --- | --- |
 | [W2.1] | **iam_user** citizens: `username` = normalised mobile or email, password login in Keycloak; `person` unique per citizen (one account per NID) |
-| [W2.1] | **iam_otp**: `target` (mobile/email), `purpose` [SIGNUP\|HANDOVER\|…], `code_hash`, `expires_at` (5 min), `attempts` (≤5), `sent_at`, `ip`, `used_at` |
+| [W2.1] | **iam_otp** (built, see section `iam`): `target_hash` + masked `target_hint` (no plain contact), `purpose` [SIGNUP\|RESET\|ADD_CONTACT\|SET_PASSWORD; W7.2 adds HANDOVER], `code_hash`, `expires_at` (5 min), `attempts` (≤5), `ip`, `consumed_at`, `created_at` |
 | [W2.2] | **notify_event** (catalogue: `code`(U), `module`, `name_bn/en`; a test fails when an emitted code is missing); **notify_eventrule** becomes the matrix: event × recipient kind [APPLICANT\|DRIVER\|ROLE\|ORGANISATION] × channel [EMAIL\|SMS\|IN_APP\|PUSH]; **notify_message.channel** + `PUSH` and status `PENDING_DEVICE`; SMS adapter interface `send(to, text, sender)` with mock, BulkSMSBD and SendMySMS classes |
 
 ### 4.3 Payments (W3.x)

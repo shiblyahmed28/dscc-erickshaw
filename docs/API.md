@@ -360,7 +360,7 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
 | `/public/citizen-signup/` | POST | **REMOVED in W2.1** (see the four endpoints below) | P0.4 |
-| `/public/citizen/code/` | POST | `{contact, purpose: SIGNUP\|RESET, lang?}` → always `202 {contact_hint}`; a mobile (01XXXXXXXXX, +880…, Bangla digits) or an email; a code is sent only when it makes sense; `422 CONTACT_INVALID \| EMAIL_DISPOSABLE \| OTP_TOO_SOON \| OTP_RATE_LIMIT`; 20 / h per IP | W2.1 |
+| `/public/citizen/code/` | POST | `{contact, purpose: SIGNUP\|RESET, lang?}` → always `202 {contact_hint}`; a mobile (01XXXXXXXXX, +880…, Bangla digits) or an email; a code is sent only when it makes sense; `422 CONTACT_INVALID \| EMAIL_DISPOSABLE \| OTP_TOO_SOON \| OTP_RATE_LIMIT`; 60 / h per IP (setting `SignupIPThrottle`); the code limits per contact and per address are in `OTP_*` | W2.1 |
 | `/public/citizen/signup/` | POST | `{contact, code, password, full_name_bn, full_name_en?}` → `201 {login}`; `422 OTP_INVALID \| PASSWORD_POLICY`, `409 ACCOUNT_EXISTS`, `503` when Keycloak is down (nothing is kept) | W2.1 |
 | `/public/citizen/password-reset/` | POST | `{contact, code, password}` → `200`; ends every session | W2.1 |
 | `/public/citizen/set-password/` | POST | `{token, password}` (the one-time link of a counter-made account, 24 h) → `200`; `422 SET_PASSWORD_LINK_INVALID` | W2.1 |
