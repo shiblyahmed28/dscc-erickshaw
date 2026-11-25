@@ -334,6 +334,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Record a cash or bank payment at the counter",
     ),
     _p(
+        "payment.record_dscc",
+        "finance",
+        ACTION,
+        "ডিএসসিসির ফি কাউন্টারে গ্রহণ",
+        "Record DSCC payments",
+        "Record counter and pay-order payments of DSCC's own fees (W3.1)",
+    ),
+    _p(
+        "payment.record_police",
+        "finance",
+        ACTION,
+        "সরকারি কোষাগারের ফি গ্রহণ",
+        "Record treasury payments",
+        "Record counter and pay-order payments of the fees the Government treasury receives (W3.1)",
+    ),
+    _p(
         "payment.reverse",
         "finance",
         ACTION,
@@ -1013,6 +1029,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "invoice.create",
             "invoice.cancel",
             "payment.record_counter",
+            "payment.record_dscc",
             "payment.reverse",
             "reconciliation.manage",
             "finance.refund_decide",
@@ -1085,6 +1102,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "vehicle.manage",
             "page.revenue",
             "payment.record_counter",
+            "payment.record_dscc",
         },
     ),
     _role(
@@ -1134,6 +1152,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.print_plate",
             "registration.print_card",
             "payment.record_counter",
+            "payment.record_dscc",
             "page.revenue",
         },
     ),
@@ -1155,6 +1174,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Police data entry and counter",
         _BASE
         | {
+            "page.revenue",
+            "payment.record_counter",
+            "payment.record_police",
             "chassis.view",
             "page.owners",
             "page.vehicles",

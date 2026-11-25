@@ -82,13 +82,13 @@ def test_fiscal_year_runs_from_july_to_june():
 
 
 def test_paying_an_invoice_creates_one_mushak_with_the_next_serial(actor):
-    first, second = pay(actor), pay(actor, "REG_2P")
+    first, second = pay(actor, "REG_2P"), pay(actor, "REG_4P")  # DSCC's fees: DSCC's sequence
     fy = mushak.fiscal_year(timezone.localdate())
     assert serial_of(first) == mushak.format_serial(fy, 1)
     assert serial_of(second) == mushak.format_serial(fy, 2)
     row = Mushak63.objects.get(invoice=first)
     assert (row.base_amount, row.vat_amount, row.tax_amount, row.total_amount) == (
-        D("1000.00"), D("150.00"), D("0.00"), D("1150.00"),
+        D("8000.00"), D("1200.00"), D("0.00"), D("9200.00"),
     )  # fmt: skip
     assert row.status == MushakStatus.ISSUED and row.fiscal_year == fy and row.seq == 1
     assert AuditLog.objects.filter(entity="finance.mushak63", action="CREATE").count() == 2
@@ -121,7 +121,7 @@ def test_the_serial_is_taken_in_the_paid_transaction_so_a_rollback_gives_it_back
         raise RuntimeError("the payment is rolled back")
     inv.refresh_from_db()
     assert inv.status == "UNPAID" and not Mushak63.objects.exists()
-    nxt = pay(actor, "FORM")
+    nxt = pay(actor, "FITNESS")  # the same payee again: its sequence gave the serial back
     assert Mushak63.objects.get(invoice=nxt).seq == 1  # nothing was skipped
 
 
@@ -132,7 +132,7 @@ def test_parallel_payments_get_consecutive_serials_without_gaps_or_duplicates(dj
         "p@dscc.local", "pw-12345-test", user_type="STAFF"
     )
     ids = [
-        invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)]).pk
+        invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("PLATE_PRINT", 1)]).pk
         for _ in range(8)
     ]
     errors: list[str] = []
@@ -160,13 +160,13 @@ def test_parallel_payments_get_consecutive_serials_without_gaps_or_duplicates(dj
 
 def test_the_sequence_restarts_in_a_new_fiscal_year_and_not_before(actor):
     with time_machine.travel(datetime(2027, 6, 30, 12, 0, tzinfo=DHAKA), tick=False):
-        a = pay(actor)
+        a = pay(actor, "REG_2P")
     with time_machine.travel(datetime(2027, 6, 30, 23, 30, tzinfo=DHAKA), tick=False):
-        b = pay(actor)  # still 30 June in Dhaka
+        b = pay(actor, "REG_2P")  # still 30 June in Dhaka
     with time_machine.travel(datetime(2027, 7, 1, 0, 30, tzinfo=DHAKA), tick=False):
-        c = pay(actor)  # 1 July Dhaka (still 30 June in UTC): a new year
+        c = pay(actor, "REG_2P")  # 1 July Dhaka (still 30 June in UTC): a new year
     with time_machine.travel(datetime(2027, 7, 1, 9, 0, tzinfo=DHAKA), tick=False):
-        d = pay(actor)
+        d = pay(actor, "REG_2P")
     assert [serial_of(x) for x in (a, b, c, d)] == [
         mushak.format_serial("2026-27", 1),
         mushak.format_serial("2026-27", 2),
@@ -179,7 +179,7 @@ def test_the_sequence_restarts_in_a_new_fiscal_year_and_not_before(actor):
 
 
 def test_cancelling_keeps_the_serial_and_the_sequence_unbroken(actor):
-    a, b = pay(actor), pay(actor, "FORM")
+    a, b = pay(actor, "REG_2P"), pay(actor, "PLATE_PRINT")  # both DSCC: one sequence
     ma = Mushak63.objects.get(invoice=a)
     with pytest.raises(BusinessRuleError) as e:
         mushak.cancel(actor=actor, mushak=ma, reason="  ")
@@ -322,7 +322,7 @@ def test_the_register_is_scoped_by_zone_and_filtered(world, django_user_model, g
 def test_vat_summary_counts_quantities_and_leaves_refunds_at_zero_until_p4_3(
     actor, django_user_model, grant
 ):
-    pay(actor, "FORM", qty=3)
+    pay(actor, "PLATE_PRINT", qty=3)
     user = staff(django_user_model, grant, "finance.mushak_view")
     s = api(user).get(F + "vat-summary/").json()
     assert s["base"] == f"{sum(i.subtotal for i in Invoice.objects.all()):.2f}"
@@ -464,7 +464,7 @@ def test_a_citizen_downloads_only_their_own_valid_mushak(django_user_model, acto
 
 def test_the_dev_helper_pays_the_last_invoice_and_refuses_outside_dev(actor):
     out = io.StringIO()
-    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("PLATE_PRINT", 1)])
     with pytest.raises(Exception, match="dev only"):
         call_command("test_pay_invoice", "--last", stdout=out)
     with override_settings(DEBUG=True, PAYMENT_MODE="mock"):
@@ -474,3 +474,26 @@ def test_the_dev_helper_pays_the_last_invoice_and_refuses_outside_dev(actor):
             call_command("test_pay_invoice", "--last", stdout=out)
     inv.refresh_from_db()
     assert inv.status == "PAID" and serial_of(inv) in text and "BIN PENDING" in text
+
+
+def test_each_payee_has_its_own_serial_sequence_and_supplier(actor):
+    """W3.1: DSCC and the treasury number their Mushaks separately; the treasury's serial carries
+    its code so the two never collide, and the supplier printed is the payee."""
+    fy = mushak.fiscal_year(timezone.localdate())
+    d1, t1 = pay(actor, "REG_2P"), pay(actor, "FITNESS")
+    d2, t2 = pay(actor, "REG_4P"), pay(actor, "FITNESS")
+    rows = {x.pk: Mushak63.objects.get(invoice=x) for x in (d1, t1, d2, t2)}
+    assert [(rows[x.pk].payee.code, rows[x.pk].seq) for x in (d1, t1, d2, t2)] == [
+        ("DSCC", 1),
+        ("GOB_TREASURY", 1),
+        ("DSCC", 2),
+        ("GOB_TREASURY", 2),
+    ]
+    assert serial_of(d1) == mushak.format_serial(fy, 1)
+    assert serial_of(t1) == mushak.format_serial(fy, 1, "GOB_TREASURY") != serial_of(d1)
+    assert "GOB_TREASURY" in serial_of(t1) and "GOB_TREASURY" not in serial_of(d1)
+    supplier = mushak.supplier_for(rows[t1.pk].payee)
+    assert supplier["supplier_name_en"] == "Government of Bangladesh treasury"
+    assert (
+        mushak.supplier_for(rows[d1.pk].payee)["supplier_name_en"] == "Dhaka South City Corporation"
+    )

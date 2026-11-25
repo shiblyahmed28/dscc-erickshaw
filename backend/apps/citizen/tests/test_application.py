@@ -137,7 +137,7 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     fee = body["form_fee"]
     assert body["state"] == "AWAITING_PAYMENT" and (fee["status"], fee["amount"], fee["ref"]) == (
         "DUE",
-        "11615.00",  # form 100 + registration 10,000, plus 15 % VAT (no print fees since W0.2)
+        "11600.00",  # form 100 (VAT-free) + registration 10,000 + 15 % VAT on it (W3.1)
         None,
     )
     assert fee["invoice_no"].startswith("INV-") and fee["invoice_id"]

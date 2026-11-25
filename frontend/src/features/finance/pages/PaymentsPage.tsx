@@ -24,7 +24,24 @@ import {
 } from '../api/paymentApi'
 import { PaymentChip } from '../components/PaymentChips'
 
-const CHANNELS = ['BKASH', 'NAGAD', 'ROCKET', 'SSLCOMMERZ', 'BANK', 'COUNTER', 'MOCK']
+const CHANNELS = [
+  'BKASH',
+  'EKPAY',
+  'JANATA',
+  'DHAKA_BANK',
+  'BRAC',
+  'MTB',
+  'COMMUNITY',
+  'SHIMANTO',
+  'DBBL_NEXUS',
+  'NAGAD',
+  'ROCKET',
+  'SSLCOMMERZ',
+  'BANK',
+  'COUNTER',
+  'PAY_ORDER',
+  'MOCK',
+]
 const STATUSES = ['INITIATED', 'PENDING', 'SUCCESS', 'FAILED', 'CANCELLED', 'REVERSED']
 
 function Row({ p }: { p: StaffPayment }) {

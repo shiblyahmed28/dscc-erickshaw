@@ -23,13 +23,14 @@ from apps.core.enums import AuditAction
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.iam.models import User
 
-from . import payments, receipts, selectors
+from . import channels, payees, payments, receipts, selectors
 from .enums import ONLINE_CHANNELS, PayChannel
 from .models import Invoice, Payment, Receipt
 from .payment_serializers import (
     BankDepositSerializer,
     CashRequestSerializer,
     PaymentSerializer,
+    PayOrderSerializer,
     PayRequestSerializer,
     ReasonSerializer,
     VerifySerializer,
@@ -80,6 +81,7 @@ class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         "verify": (PAY_COUNTER, RECON),
         "counter": PAY_COUNTER,
         "bank_deposit": PAY_COUNTER,
+        "pay_order": PAY_COUNTER,
     }
     serializer_class = PaymentSerializer
 
@@ -161,7 +163,7 @@ class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         body = CashRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         d = body.validated_data
-        self._invoice(request, d["invoice_id"])
+        payees.assert_may_record(_user(request), self._invoice(request, d["invoice_id"]))
         payment = payments.record_cash(
             actor=_user(request),
             invoice_id=d["invoice_id"],
@@ -180,7 +182,7 @@ class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         d = body.validated_data
         if not d.get("invoice_id"):
             raise NotFound()
-        self._invoice(request, d["invoice_id"])
+        payees.assert_may_record(_user(request), self._invoice(request, d["invoice_id"]))
         payment = payments.submit_bank_deposit(
             actor=_user(request),
             invoice_id=d["invoice_id"],
@@ -194,11 +196,72 @@ class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         )
         return Response(self.get_serializer(payment_queryset().get(pk=payment.pk)).data, status=201)
 
+    @extend_schema(request=PayOrderSerializer, responses={201: PaymentSerializer})
+    @action(detail=False, methods=["post"], url_path="pay-order")
+    def pay_order(self, request: Request) -> Response:
+        """An operator of the payee records a pay order (number, bank, branch, date, scan): the
+        exact balance is paid at once. DSCC fees need ``payment.record_dscc``, the treasury's
+        ``payment.record_police``."""
+        body = PayOrderSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        self._invoice(request, d["invoice_id"])
+        payment = payments.record_pay_order(
+            actor=_user(request),
+            invoice_id=d["invoice_id"],
+            order_no=d["order_no"],
+            bank_name=d["bank_name"],
+            bank_branch=d["bank_branch"],
+            order_date=d["order_date"],
+            amount=d["amount"],
+            scan_file_id=d["scan_file_id"],
+            request=request,
+        )
+        return Response(self.get_serializer(payment_queryset().get(pk=payment.pk)).data, status=201)
+
     def _invoice(self, request: Request, pk: Any) -> Invoice:
         invoice = selectors.visible_invoices(_user(request)).filter(pk=pk).first()
         if invoice is None:
             raise NotFound()
         return invoice
+
+
+class ChannelsView(APIView):
+    """``GET /finance/channels/``: the buttons of the payment page for staff (``page.revenue``)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": REVENUE}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response({"channels": channels.listing()})
+
+
+class PayeesView(APIView):
+    """``GET /finance/payees/``: the payees and which of them the user may record payments for."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": REVENUE}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from .models import Payee
+
+        user = _user(request)
+        return Response(
+            {
+                "payees": [
+                    {
+                        "code": p.code,
+                        "name_bn": p.name_bn,
+                        "name_en": p.name_en,
+                        "bin": p.bin_number,
+                        "may_record": payees.may_record(user, p),
+                    }
+                    for p in Payee.objects.filter(is_active=True)
+                ]
+            }
+        )
 
 
 class InvoicePayView(APIView):

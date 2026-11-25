@@ -79,6 +79,18 @@ class BankDepositSerializer(s.Serializer[None]):
     slip_file_id = s.UUIDField(required=False, allow_null=True, default=None)
 
 
+class PayOrderSerializer(s.Serializer[None]):
+    """A pay order handed in at the counter (W3.1): its number, bank, branch, date and a scan."""
+
+    invoice_id = s.UUIDField()
+    order_no = s.CharField(max_length=60)
+    bank_name = s.CharField(max_length=100)
+    bank_branch = s.CharField(max_length=100)
+    order_date = s.DateField()
+    amount = s.DecimalField(max_digits=12, decimal_places=2)
+    scan_file_id = s.UUIDField(required=False, allow_null=True, default=None)
+
+
 class VerifySerializer(s.Serializer[None]):
     approve = s.BooleanField()
     reason = s.CharField(max_length=300, required=False, allow_blank=True, default="")

@@ -87,6 +87,8 @@ def render_invoice(invoice: Invoice, *, actor: Any) -> File:
     app = invoice.application
     context = {
         "invoice_no": invoice.invoice_no,
+        "payee_bn": invoice.payee.name_bn,
+        "payee_en": invoice.payee.name_en,
         "status": invoice.status,
         "issue_bn": date_bn(invoice.issue_date),
         "issue_en": date_en(invoice.issue_date),

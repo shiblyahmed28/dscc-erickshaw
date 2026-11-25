@@ -18,7 +18,7 @@ from apps.core import audit, events, numbering
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from . import fees, tax
+from . import fees, payees, tax
 from .enums import (
     OPEN_INVOICE_STATUSES,
     FeeCode,
@@ -89,8 +89,14 @@ def create_invoice(
     with transaction.atomic():
         subtotal = quote.base
         total = subtotal + quote.vat + quote.tax + Decimal(penalty) - Decimal(discount)
+        fee_types = list(
+            FeeType.objects.select_related("payee").filter(
+                pk__in=[c.fee_type_id for c in quote.lines]
+            )
+        )
         invoice = Invoice(
             invoice_no=numbering.invoice_no(issue.year),
+            payee=payees.of_fee_types(fee_types),  # one payee per invoice (W3.1)
             kind=kind,
             payer_person=payer_person,
             application=application,
@@ -109,10 +115,7 @@ def create_invoice(
         )
         invoice.stamp(actor)
         invoice.save()
-        types = {
-            str(t.pk): t
-            for t in FeeType.objects.filter(pk__in=[c.fee_type_id for c in quote.lines])
-        }
+        types = {str(t.pk): t for t in fee_types}
         for computed in quote.lines:
             fee_type = types[str(computed.fee_type_id)]
             line = InvoiceLine(
@@ -134,6 +137,7 @@ def create_invoice(
             after={
                 "invoice_no": invoice.invoice_no,
                 "kind": kind,
+                "payee": invoice.payee.code,
                 "total": str(total),
                 "vat_total": str(quote.vat),
                 "tax_total": str(quote.tax),
@@ -273,6 +277,7 @@ def record_counter_payment(
         amount=Decimal(invoice.balance),
         reference=receipt_no.strip(),
         request=request,
+        enforce_payee=False,  # filing at the counter: the application flow, not an API recording
     )
     return Invoice.objects.get(pk=invoice.pk)
 

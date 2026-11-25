@@ -9,6 +9,8 @@ router.register("mushak", views.MushakViewSet, basename="finance-mushak")
 router.register("payments", payment_views.PaymentViewSet, basename="finance-payment")
 
 urlpatterns = [
+    path("channels/", payment_views.ChannelsView.as_view(), name="finance-channels"),
+    path("payees/", payment_views.PayeesView.as_view(), name="finance-payees"),
     path(
         "invoices/<uuid:pk>/pay/",
         payment_views.InvoicePayView.as_view(),

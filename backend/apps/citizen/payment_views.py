@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 
 from apps.core import links
 from apps.core.permissions import IsCitizenUser
-from apps.finance import payments
+from apps.finance import channels, payments
 from apps.finance import selectors as finance_selectors
 from apps.finance.enums import ONLINE_CHANNELS, OPEN_PAYMENT_STATUSES
 from apps.finance.models import Invoice, Payment
@@ -61,6 +61,7 @@ class PayChannelsView(_CitizenView):
         return Response(
             {
                 "online": available_online_channels(),
+                "channels": channels.listing(),  # the buttons with name, logo and how they work
                 "bank_deposit": True,
                 "mock": settings.PAYMENT_MODE == "mock",
             }

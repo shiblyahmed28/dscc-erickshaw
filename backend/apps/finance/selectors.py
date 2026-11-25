@@ -4,16 +4,16 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import DecimalField, F, Q, QuerySet, Sum, Value
+from django.db.models import DecimalField, F, Model, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
-from apps.iam.models import ScopeType
+from apps.iam.models import ScopeType, organisation_kind_of
 from apps.iam.selectors import effective_access
 
-from .enums import OPEN_INVOICE_STATUSES
+from .enums import OPEN_INVOICE_STATUSES, PayeeCode
 from .models import Invoice
 
 REVENUE_PAGE = "page.revenue"
@@ -22,7 +22,7 @@ _ZERO = Value(Decimal("0"), output_field=DecimalField(max_digits=14, decimal_pla
 
 def invoice_queryset() -> QuerySet[Invoice]:
     return Invoice.objects.select_related(
-        "payer_person", "registration", "registration__vehicle", "application", "mushak"
+        "payer_person", "registration", "registration__vehicle", "application", "mushak", "payee"
     ).prefetch_related("lines")
 
 
@@ -50,10 +50,19 @@ def person_dues(person: Any) -> dict[str, Any]:
     }
 
 
+def payee_scope[M: Model](user: Any, qs: QuerySet[M], lookup: str = "payee__code") -> QuerySet[M]:
+    """Users of the Police organisation see only the Government treasury's money (W3.1); nobody
+    else is narrowed by this. ``lookup`` is the path to the payee code from the queryset's model."""
+    if organisation_kind_of(user) == "POLICE":
+        return qs.filter(**{lookup: PayeeCode.GOB_TREASURY})
+    return qs
+
+
 def visible_invoices(user: Any) -> QuerySet[Invoice]:
     """Invoices a staff user may see through ``page.revenue``: those of vehicles in their scope
     (registration or application); a user with scope ALL also sees manual invoices without one."""
     qs = invoice_queryset()
+    qs = payee_scope(user, qs)
     scopes = effective_access(user).scopes_for(REVENUE_PAGE)
     if not scopes:
         return qs.none()

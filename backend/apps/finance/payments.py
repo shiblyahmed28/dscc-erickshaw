@@ -35,6 +35,7 @@ from integrations.payments import (
 )
 from integrations.payments.scrub import scrub
 
+from . import channels, payees
 from . import invoices as invoice_services
 from .enums import (
     ONLINE_CHANNELS,
@@ -148,7 +149,7 @@ def start_online_payment(
         again = _replay(key, invoice_id)
         if again is not None:
             return again
-    if channel not in available_online_channels():
+    if not channels.offered(channel):
         raise _err("PAYMENT_CHANNEL_UNAVAILABLE", channel=channel)
     gateway = get_gateway(channel)
     for old_id in list(
@@ -533,9 +534,19 @@ def record_success_direct(
 
 
 def record_cash(
-    *, actor: Any, invoice_id: Any, amount: Decimal, reference: str = "", request: Any = None
+    *,
+    actor: Any,
+    invoice_id: Any,
+    amount: Decimal,
+    reference: str = "",
+    request: Any = None,
+    enforce_payee: bool = True,
 ) -> Payment:
-    """The counter took the exact balance in cash (``payment.record_counter``)."""
+    """The counter took the exact balance in cash (``payment.record_counter``). The operator must
+    work for the invoice's payee (W3.1); ``enforce_payee=False`` is for the system recording a
+    counter submission, never for an API call."""
+    if enforce_payee:
+        payees.assert_may_record(actor, _open_invoice_payee(invoice_id))
     return record_success_direct(
         actor=actor,
         invoice_id=invoice_id,
@@ -544,6 +555,87 @@ def record_cash(
         reference=reference,
         request=request,
     )
+
+
+def _open_invoice_payee(invoice_id: Any) -> Invoice:
+    invoice = Invoice.objects.select_related("payee").filter(pk=invoice_id).first()
+    if invoice is None:
+        raise _err("PAYMENT_NOT_FOUND")
+    return invoice
+
+
+def record_pay_order(
+    *,
+    actor: Any,
+    invoice_id: Any,
+    order_no: str,
+    bank_name: str,
+    bank_branch: str,
+    order_date: date,
+    amount: Decimal,
+    scan_file_id: Any = None,
+    request: Any = None,
+) -> Payment:
+    """An operator of the payee records a pay order the payer handed in (W3.1): number, bank,
+    branch, date and a scan. The exact balance is paid at once. DSCC's fees are recorded by a
+    DSCC operator (``payment.record_dscc``), the treasury's by a police operator
+    (``payment.record_police``). One pay order is recorded once."""
+    number, bank, branch = order_no.strip(), bank_name.strip(), bank_branch.strip()
+    if not number or not bank or not branch:
+        raise _err("PAY_ORDER_INCOMPLETE")
+    if order_date > timezone.localdate():
+        raise _err("PAY_ORDER_DATE_INVALID")
+    try:
+        return _record_pay_order(
+            actor=actor,
+            invoice_id=invoice_id,
+            number=number,
+            bank=bank,
+            branch=branch,
+            order_date=order_date,
+            amount=amount,
+            scan_file_id=scan_file_id,
+            request=request,
+        )
+    except IntegrityError as exc:  # two requests with the same pay order at the same moment
+        raise _err("PAY_ORDER_DUPLICATE") from exc
+
+
+def _record_pay_order(
+    *,
+    actor: Any,
+    invoice_id: Any,
+    number: str,
+    bank: str,
+    branch: str,
+    order_date: date,
+    amount: Decimal,
+    scan_file_id: Any,
+    request: Any,
+) -> Payment:
+    with transaction.atomic():
+        invoice = _open_invoice(invoice_id)
+        payees.assert_may_record(actor, invoice)
+        if Decimal(amount) != invoice.balance:
+            raise _err("PAYMENT_AMOUNT_MISMATCH", expected=str(invoice.balance))
+        txn = f"PO:{bank.upper()}:{number}"[:100]
+        if Payment.objects.filter(channel=PayChannel.PAY_ORDER, gateway_txn_id=txn).exists():
+            raise _err("PAY_ORDER_DUPLICATE")
+        payment = _new_payment(
+            invoice=invoice,
+            channel=PayChannel.PAY_ORDER,
+            amount=invoice.balance,
+            actor=actor,
+            status=PaymentStatus.SUCCESS,
+            gateway_txn_id=txn,
+            reference=number[:60],
+            bank_name=bank[:100],
+            bank_branch=branch[:100],
+            slip_no=number[:60],
+            slip_date=order_date,
+            slip_file_id=_own_slip_file(actor, scan_file_id),
+        )
+        return apply_success(payment, txn_id=txn, paid_at=None, actor=actor, request=request)
 
 
 def submit_bank_deposit(
@@ -615,9 +707,12 @@ def verify_bank_deposit(
 ) -> Payment:
     """A tax officer checks the slip against the bank: SUCCESS (the invoice is paid) or FAILED."""
     with transaction.atomic():
-        payment = Payment.objects.select_for_update().get(pk=payment_id)
+        payment = (
+            Payment.objects.select_for_update().select_related("invoice__payee").get(pk=payment_id)
+        )
         if payment.channel != PayChannel.BANK or payment.status != PaymentStatus.PENDING:
             raise _err("BANK_DEPOSIT_NOT_PENDING")
+        payees.assert_may_record(actor, payment.invoice)  # only the payee's people verify its slips
         if payment.created_by_id is not None and payment.created_by_id == getattr(
             actor, "pk", None
         ):
@@ -651,7 +746,10 @@ def reverse_payment(*, actor: Any, payment_id: Any, reason: str, request: Any = 
         payment = Payment.objects.select_for_update().get(pk=payment_id)
         if payment.status != PaymentStatus.SUCCESS:
             raise _err("PAYMENT_NOT_REVERSIBLE")
-        invoice = Invoice.objects.select_for_update().get(pk=payment.invoice_id)
+        invoice = (
+            Invoice.objects.select_for_update().select_related("payee").get(pk=payment.invoice_id)
+        )
+        payees.assert_may_record(actor, invoice)  # only the payee's people reverse its money
         before = {"status": payment.status}
         if payment.failure_code != "OVERPAYMENT":  # an overpayment never touched the invoice
             invoice_services.unsettle(

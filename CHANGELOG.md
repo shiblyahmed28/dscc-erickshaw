@@ -20,6 +20,12 @@ Entry template:
 **Bugs:** none open (review fixes of W2.1 and test-code bugs of W2.2 fixed).
 **Manual tests pending (human):** W2.1 sign-up/sign-in/reset/counter link/second contact; W2.2 matrix → SMS in the outbox (see each entry).
 
+## [W3.1] — 2026-11-26 — Payees and payment channels
+**Added:** `finance_payee` (DSCC, Government treasury) on fee types, invoices and Mushaks; `finance_channel` master and the 11 payment buttons (bKash, EkPay, Janata, Dhaka, BRAC, MTB, Community, Shimanto, DBBL Nexus and Card, counter, pay order); pay-order recording (`/finance/payments/pay-order/`); `/finance/channels/` and `/finance/payees/`; permissions `payment.record_dscc` and `payment.record_police`; per-payee Mushak sequence and supplier; payee on receipts and invoice PDFs; payment page with payee, breakdown and channel grid; pay-order form on the counter page; ADR-W-018.
+**Changed:** counter, bank-slip, pay-order, verify, reverse and mock-pay need the payee's permission; the Police organisation sees only the treasury's invoices, payments, Mushaks and revenue; the form fee is not subject to VAT by default (the version in force); `/citizen/pay/channels/` also returns the buttons; `seed_fees` seeds payees and channels.
+**Gaps:** real adapters for the new channels (phase I); channel logos and the treasury BIN (DSCC data); dashboard feed not payee-scoped; no FINE fee code yet; e2e not run.
+**Manual tests:** see TODO W3.1. Result: not done yet. After updating run `seed_permissions` and `seed_roles --add-missing`.
+
 ## [W2.2] — 2026-11-26 — Notification matrix, SMS adapter, push placeholder
 **Added:** `notify_event` catalogue (auto-registered, completeness test); the notification matrix (API, page, permission `notification.manage`); audiences `ROLE:<code>` and `ORGANISATION:<code>`; SMS provider interface with mock, BulkSMSBD and SendMySMS classes (stubs raise `NotConfigured`); setting `SMS_SENDER_NAME`; `SMS_PROVIDER` / `SMS_TEST_ENGLISH`; mock outbox table and page `/dev/sms-outbox`; PUSH channel, status `PENDING_DEVICE`, `notify_device` and its API; ADR-W-017.
 **Changed:** the SMS sender signature is `send(to, text, sender)` (one-time codes and event SMS go through it); a failed provider keeps the message queued with the reason; `/notify/meta/` lists four channels.

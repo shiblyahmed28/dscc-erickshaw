@@ -120,6 +120,11 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args: Any, **options: Any) -> None:
+        from apps.finance import channels, payees
+
+        for code in payees.DEFAULTS:  # the payees and the payment-page buttons (W3.1)
+            payees.get(code)
+        channels.ensure_master()
         created = 0
         for code, (name_bn, name_en, amount, ref, start, active) in FEES.items():
             _, was_created = FeeType.objects.get_or_create(
@@ -130,6 +135,8 @@ class Command(BaseCommand):
                     "name_en": name_en,
                     "amount": Decimal(amount),
                     "passenger_capacity": CAPACITY_OF.get(code),
+                    "vat_applicable": code
+                    != FeeCode.FORM,  # the form fee is a service charge (W3.1)
                     "gazette_ref": ref,
                     "is_active": active,
                     "note_bn": "" if active else PENDING_BN,

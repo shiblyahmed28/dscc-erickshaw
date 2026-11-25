@@ -27,7 +27,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
 from apps.person.models import Person
 
-from . import documents, fees, invoices, mushak, selectors, services, tax, tax_services
+from . import documents, fees, invoices, mushak, payees, selectors, services, tax, tax_services
 from .enums import OPEN_INVOICE_STATUSES, FeeCode, InvoiceKind
 from .models import FeeType, Invoice, Mushak63, TaxSetting
 from .serializers import (
@@ -439,10 +439,9 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         invoice = self.get_object()
         if settings.PAYMENT_MODE != "mock":
             raise NotFound()
-        if (
-            not user_has_permission(request.user, PAY_COUNTER)
-            and invoice.kind != InvoiceKind.FITNESS
-        ):
+        if user_has_permission(request.user, PAY_COUNTER):
+            payees.assert_may_record(request.user, invoice)  # the payee's operators only (W3.1)
+        elif invoice.kind != InvoiceKind.FITNESS:
             raise PermissionDenied()
         paid = invoices.mock_pay(actor=request.user, invoice_id=invoice.pk, request=request)
         return Response(InvoiceSerializer(selectors.invoice_queryset().get(pk=paid.pk)).data)

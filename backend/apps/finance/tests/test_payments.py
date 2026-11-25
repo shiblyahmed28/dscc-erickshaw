@@ -33,6 +33,8 @@ from integrations.payments.scrub import scrub
 pytestmark = pytest.mark.django_db
 F = "/api/v1/finance/"
 ONLINE = ["BKASH", "NAGAD", "ROCKET", "SSLCOMMERZ"]
+# W3.1: the other payment-page buttons, each the labelled mock
+NEW_ONLINE = ["EKPAY", "JANATA", "DHAKA_BANK", "BRAC", "MTB", "COMMUNITY", "SHIMANTO", "DBBL_NEXUS"]
 
 
 @pytest.fixture(autouse=True)
@@ -320,7 +322,14 @@ def test_a_payment_after_the_invoice_was_paid_elsewhere_is_kept_for_refund(actor
 def test_counter_cash_needs_the_exact_balance_and_makes_a_receipt(
     django_user_model, grant, invoice
 ):
-    clerk = staff(django_user_model, grant, "payment.record_counter", "page.revenue")
+    clerk = staff(
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "page.revenue",
+    )
     c = api(clerk)
     wrong = c.post(
         f"{F}payments/counter/", {"invoice_id": str(invoice.pk), "amount": "1.00"}, format="json"
@@ -342,9 +351,22 @@ def test_counter_cash_needs_the_exact_balance_and_makes_a_receipt(
 
 
 def test_a_bank_slip_waits_for_a_tax_officer(django_user_model, grant, invoice, actor):
-    clerk = staff(django_user_model, grant, "payment.record_counter", "page.revenue")
+    clerk = staff(
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "page.revenue",
+    )
     officer = staff(
-        django_user_model, grant, "payment.record_counter", "reconciliation.manage", "page.revenue"
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "reconciliation.manage",
+        "page.revenue",
     )
     body = {
         "invoice_id": str(invoice.pk),
@@ -376,9 +398,22 @@ def test_a_bank_slip_waits_for_a_tax_officer(django_user_model, grant, invoice, 
 def test_a_rejected_slip_fails_with_its_reason_and_can_be_corrected(
     django_user_model, grant, invoice
 ):
-    clerk = staff(django_user_model, grant, "payment.record_counter", "page.revenue")
+    clerk = staff(
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "page.revenue",
+    )
     officer = staff(
-        django_user_model, grant, "payment.record_counter", "reconciliation.manage", "page.revenue"
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "reconciliation.manage",
+        "page.revenue",
     )
 
     def submit(slip_no="X-9"):
@@ -406,7 +441,13 @@ def test_a_rejected_slip_fails_with_its_reason_and_can_be_corrected(
 
 def test_nobody_verifies_the_slip_they_recorded_themselves(django_user_model, grant, invoice):
     both = staff(
-        django_user_model, grant, "payment.record_counter", "reconciliation.manage", "page.revenue"
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "reconciliation.manage",
+        "page.revenue",
     )
     p = payments.submit_bank_deposit(
         actor=both,
@@ -427,7 +468,14 @@ def test_nobody_verifies_the_slip_they_recorded_themselves(django_user_model, gr
 def test_a_slip_image_must_be_a_file_the_recorder_uploaded(django_user_model, grant, invoice):
     from apps.core.models import File
 
-    clerk = staff(django_user_model, grant, "payment.record_counter", "page.revenue")
+    clerk = staff(
+        django_user_model,
+        grant,
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        "page.revenue",
+    )
     other = django_user_model.objects.create_user(
         "o@dscc.local", "pw-12345-test", user_type="STAFF"
     )
@@ -453,7 +501,10 @@ def test_reversal_returns_the_invoice_to_unpaid_and_cancels_the_mushak(
     invoices.register_reversed_hook(lambda inv: seen.append(inv.status))
     p = through_checkout(start(actor, invoice), "SUCCESS")
     assert Mushak63.objects.filter(invoice=invoice, status="ISSUED").exists()
-    boss = staff(django_user_model, grant, "payment.reverse", "page.revenue")
+    # W3.1: the one who reverses works for the payee of the invoice (a fitness fee: the treasury)
+    boss = staff(
+        django_user_model, grant, "payment.reverse", "page.revenue", "payment.record_police"
+    )
     r = api(boss).post(f"{F}payments/{p.pk}/reverse/", {"reason": ""}, format="json")
     assert r.status_code in (400, 422)
     r = api(boss).post(
@@ -512,7 +563,7 @@ def test_receipts_are_numbered_in_order_with_a_bilingual_pdf_and_a_masked_public
     assert public["status"] == "VALID" and public["amount"] == f"{p.amount:.2f}"
     assert set(public) == {
         "receipt_no", "issued_on", "amount", "currency", "channel", "invoice_no", "status",
-        "payer_masked",
+        "payer_masked", "payee",
     }  # fmt: skip
     assert api().get("/api/v1/public/receipts/nope/").status_code == 404
 
@@ -629,7 +680,11 @@ def test_a_citizen_pays_follows_and_downloads_their_own_receipt_only(citizens, i
     mine, other = citizens
     c = api(mine)
     chans = c.get("/api/v1/citizen/pay/channels/").json()
-    assert chans["online"] == ONLINE and chans["bank_deposit"] is True
+    assert chans["online"] == ONLINE + NEW_ONLINE and chans["bank_deposit"] is True
+    assert [c["code"] for c in chans["channels"]] == [
+        "BKASH", "EKPAY", "JANATA", "DHAKA_BANK", "BRAC", "MTB", "COMMUNITY", "SHIMANTO",
+        "DBBL_NEXUS", "COUNTER", "PAY_ORDER",
+    ]  # fmt: skip
     pay_url = f"/api/v1/citizen/invoices/{invoice.pk}/pay/"
     assert api(other).post(pay_url, {"channel": "BKASH"}, format="json").status_code == 404
     started = c.post(pay_url, {"channel": "BKASH"}, format="json", HTTP_IDEMPOTENCY_KEY="k-1")
@@ -817,8 +872,16 @@ def test_a_zone_scoped_user_cannot_see_or_act_on_payments_out_of_scope(
     p = through_checkout(start(actor, invoice), "SUCCESS")
     zone = make_zone("Z7", "ক", "KA")
     user = django_user_model.objects.create_user("z@dscc.local", "pw-12345-test", user_type="STAFF")
-    grant(user, "page.revenue", "payment.reverse", "payment.record_counter",
-          scope_type=ScopeType.OP_ZONE, scope_ids=[zone.pk])  # fmt: skip
+    grant(
+        user,
+        "page.revenue",
+        "payment.reverse",
+        "payment.record_counter",
+        "payment.record_dscc",
+        "payment.record_police",
+        scope_type=ScopeType.OP_ZONE,
+        scope_ids=[zone.pk],
+    )
     c = api(user)
     assert c.get(f"{F}payments/").json()["results"] == []
     assert c.get(f"{F}payments/{p.pk}/").status_code == 404

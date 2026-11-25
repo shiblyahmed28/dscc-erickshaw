@@ -1197,6 +1197,29 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ব্যক্তি আগেই অন্য অ্যাকাউন্টের সাথে যুক্ত।",
         "This person is already linked to another account.",
     ),
+    # ---- W3.1 payees and channels
+    "PAYEE_NOT_FOUND": ("প্রাপক (পেয়ি) পাওয়া যায়নি।", "The payee was not found."),
+    "INVOICE_MIXED_PAYEES": (
+        "এক চালানে দুই প্রাপকের ফি রাখা যায় না।",
+        "Fees of two different payees cannot be on one invoice.",
+    ),
+    "PAYEE_OPERATOR_REQUIRED": (
+        "এই চালানের টাকা শুধু প্রাপকের নিজস্ব অপারেটর নথিভুক্ত করতে পারেন।",
+        "Only an operator of the payee can record a payment for this invoice.",
+    ),
+    "PAY_ORDER_INCOMPLETE": (
+        "পে অর্ডারের নম্বর, ব্যাংক, শাখা ও তারিখ দিন।",
+        "Give the pay order number, bank, branch and date.",
+    ),
+    "PAY_ORDER_DATE_INVALID": (
+        "পে অর্ডারের তারিখ আজকের পরের হতে পারে না।",
+        "The pay order date cannot be in the future.",
+    ),
+    "PAY_ORDER_DUPLICATE": (
+        "এই পে অর্ডার আগেই নথিভুক্ত করা হয়েছে।",
+        "This pay order has already been recorded.",
+    ),
+    "CHANNEL_UNKNOWN": ("অজানা পেমেন্ট মাধ্যম।", "Unknown payment channel."),
 }
 
 

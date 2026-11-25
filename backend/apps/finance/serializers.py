@@ -104,12 +104,14 @@ class InvoiceSerializer(s.ModelSerializer[Invoice]):
     balance = s.SerializerMethodField()
     is_overdue = s.SerializerMethodField()
     can_mock_pay = s.SerializerMethodField()
+    payee = s.SerializerMethodField()
 
     class Meta:
         model = Invoice
         fields = [
             "id",
             "invoice_no",
+            "payee",
             "kind",
             "status",
             "payer",
@@ -142,6 +144,12 @@ class InvoiceSerializer(s.ModelSerializer[Invoice]):
         read_only_fields = fields
 
     mushak_serial = s.SerializerMethodField()
+
+    @extend_schema_field(s.DictField())
+    def get_payee(self, obj: Invoice) -> dict[str, str]:
+        """Who the money goes to (W3.1): shown on the payment page and the receipts."""
+        p = obj.payee
+        return {"code": p.code, "name_bn": p.name_bn, "name_en": p.name_en}
 
     @extend_schema_field(s.CharField(allow_null=True))
     def get_mushak_serial(self, obj: Invoice) -> str | None:

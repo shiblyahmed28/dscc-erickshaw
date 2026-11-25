@@ -208,3 +208,21 @@ export async function downloadMushak(f: MushakFilters, as: 'csv' | 'xlsx'): Prom
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** The payees and which of them the signed-in user may record counter and pay-order payments for. */
+export function usePayees() {
+  return useQuery({
+    queryKey: ['finance', 'payees'],
+    queryFn: () =>
+      apiFetch<{
+        payees: Array<{
+          code: string
+          name_bn: string
+          name_en: string
+          bin: string
+          may_record: boolean
+        }>
+      }>('/finance/payees/'),
+    staleTime: 5 * 60_000,
+  })
+}

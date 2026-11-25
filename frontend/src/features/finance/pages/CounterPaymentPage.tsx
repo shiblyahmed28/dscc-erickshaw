@@ -3,12 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
+import { FileUpload } from '@/shared/files/FileUpload'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useInvoices } from '../api/financeApi'
-import { type StaffPayment, staffReceipt, useCounterBank, useCounterCash } from '../api/paymentApi'
+import {
+  type StaffPayment,
+  staffReceipt,
+  useCounterBank,
+  useCounterCash,
+  usePayOrder,
+} from '../api/paymentApi'
+import { usePayees } from '../api/financeApi'
 
 /** Counter payment: find the invoice, then take cash (receipt at once) or record a bank slip. */
 export default function CounterPaymentPage() {
@@ -16,9 +24,12 @@ export default function CounterPaymentPage() {
   const lang = useLang()
   const apiError = useApiError()
   const [search, setSearch] = useState('')
-  const [chosen, setChosen] = useState<{ id: string; invoice_no: string; balance: string } | null>(
-    null,
-  )
+  const [chosen, setChosen] = useState<{
+    id: string
+    invoice_no: string
+    balance: string
+    payee: string
+  } | null>(null)
   const [reference, setReference] = useState('')
   const [slip, setSlip] = useState({
     bank_name: '',
@@ -26,11 +37,24 @@ export default function CounterPaymentPage() {
     slip_no: '',
     slip_date: new Date().toISOString().slice(0, 10),
   })
+  const [order, setOrder] = useState({
+    order_no: '',
+    bank_name: '',
+    bank_branch: '',
+    order_date: new Date().toISOString().slice(0, 10),
+  })
+  const [scan, setScan] = useState<string | null>(null)
   const [done, setDone] = useState<StaffPayment | null>(null)
   const found = useInvoices({ search, status: 'UNPAID', kind: '', page: 1 })
   const cash = useCounterCash()
   const bank = useCounterBank()
+  const payOrder = usePayOrder()
+  const payees = usePayees()
   const list = search.trim().length >= 3 ? (found.data?.results ?? []) : []
+  // may this user record payments for the payee of the chosen invoice? (the API enforces it)
+  const mayRecord = chosen
+    ? payees.data?.payees.find((p) => p.code === chosen.payee)?.may_record
+    : undefined
   return (
     <div className="grid gap-4">
       <PageHeader title={t('counter.title')} subtitle={t('counter.subtitle')} />
@@ -51,7 +75,12 @@ export default function CounterPaymentPage() {
                 variant="outline"
                 className="min-h-12 w-full justify-between"
                 onClick={() =>
-                  setChosen({ id: inv.id, invoice_no: inv.invoice_no, balance: inv.balance })
+                  setChosen({
+                    id: inv.id,
+                    invoice_no: inv.invoice_no,
+                    balance: inv.balance,
+                    payee: inv.payee.code,
+                  })
                 }
               >
                 <span className="font-mono">{inv.invoice_no}</span>
@@ -66,6 +95,11 @@ export default function CounterPaymentPage() {
           <p className="m-0 text-lg font-semibold">
             {chosen.invoice_no} · {formatMoney(chosen.balance, lang)}
           </p>
+          {mayRecord === false ? (
+            <p role="alert" className="m-0 text-sm text-bad">
+              {t('payOrder.notYours')}
+            </p>
+          ) : null}
           <div className="grid gap-3">
             <h3 className="m-0 text-base font-semibold">{t('counter.cash')}</h3>
             <TextField
@@ -75,7 +109,7 @@ export default function CounterPaymentPage() {
             />
             <Button
               className="min-h-11 justify-self-start"
-              disabled={cash.isPending}
+              disabled={cash.isPending || mayRecord === false}
               onClick={() =>
                 cash
                   .mutateAsync({ invoice_id: chosen.id, amount: chosen.balance, reference })
@@ -84,6 +118,60 @@ export default function CounterPaymentPage() {
               }
             >
               {t('counter.take')}
+            </Button>
+          </div>
+          <div className="grid gap-3 border-t border-line pt-4">
+            <h3 className="m-0 text-base font-semibold">{t('payOrder.title')}</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField
+                label={t('payOrder.orderNo')}
+                value={order.order_no}
+                onChange={(e) => setOrder({ ...order, order_no: e.target.value })}
+              />
+              <TextField
+                label={t('payOrder.bank')}
+                value={order.bank_name}
+                onChange={(e) => setOrder({ ...order, bank_name: e.target.value })}
+              />
+              <TextField
+                label={t('payOrder.branch')}
+                value={order.bank_branch}
+                onChange={(e) => setOrder({ ...order, bank_branch: e.target.value })}
+              />
+              <TextField
+                label={t('payOrder.date')}
+                type="date"
+                value={order.order_date}
+                onChange={(e) => setOrder({ ...order, order_date: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-1">
+              <span className="text-sm">{t('payOrder.scan')}</span>
+              <FileUpload purpose="EVIDENCE" onUploaded={(f) => setScan(f.id)} />
+            </div>
+            <Button
+              variant="outline"
+              className="min-h-11 justify-self-start"
+              disabled={
+                payOrder.isPending ||
+                mayRecord === false ||
+                !order.order_no.trim() ||
+                !order.bank_name.trim() ||
+                !order.bank_branch.trim()
+              }
+              onClick={() =>
+                payOrder
+                  .mutateAsync({
+                    ...order,
+                    invoice_id: chosen.id,
+                    amount: chosen.balance,
+                    scan_file_id: scan,
+                  })
+                  .then((p) => setDone(p))
+                  .catch((e: unknown) => toast.error(apiError(e)))
+              }
+            >
+              {t('payOrder.submit')}
             </Button>
           </div>
           <div className="grid gap-3 border-t border-line pt-4">

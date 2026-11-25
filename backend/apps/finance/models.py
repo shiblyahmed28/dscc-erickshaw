@@ -10,6 +10,7 @@ from apps.core.models import BaseModel
 
 from .enums import (
     ONLINE_CHANNELS,
+    ChannelKind,
     FeeCode,
     InvoiceKind,
     InvoiceStatus,
@@ -18,6 +19,49 @@ from .enums import (
     PaymentStatus,
     TaxMode,
 )
+
+
+class Payee(BaseModel):
+    """Who a fee is paid to (W3.1): DSCC or the Government treasury. Every fee type and every
+    invoice has exactly one payee; the Mushak-6.3 supplier and its serial sequence follow it, and
+    the counter and pay-order recording is limited to the payee's organisation."""
+
+    code = models.CharField(max_length=20, unique=True)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    bin_number = models.CharField(max_length=40, blank=True)  # the BIN printed as the supplier's
+    organisation = models.ForeignKey(
+        "iam.Organisation", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "finance_payee"
+        ordering = ["code"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class PaymentChannel(BaseModel):
+    """A button of the payment page (W3.1): its name, kind, logo, order and whether it is on.
+    The code is a ``PayChannel`` value; an online one goes through the gateway of that code."""
+
+    code = models.CharField(max_length=12, unique=True)
+    name_bn = models.CharField(max_length=100)
+    name_en = models.CharField(max_length=100)
+    kind = models.CharField(max_length=10, choices=ChannelKind.choices)
+    logo = models.CharField(max_length=60, blank=True)  # a file name under the frontend assets
+    is_online = models.BooleanField(default=True)  # paid through a gateway checkout
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        db_table = "finance_channel"
+        ordering = ["sort_order", "code"]
+
+    def __str__(self) -> str:
+        return self.code
 
 
 class FeeType(BaseModel):
@@ -42,6 +86,7 @@ class FeeType(BaseModel):
     tax_applicable = models.BooleanField(default=True)
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
+    payee = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="fee_types")
 
     class Meta:
         db_table = "finance_fee_type"
@@ -70,6 +115,10 @@ class FeeType(BaseModel):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.amount = Decimal(self.amount).quantize(Decimal("0.01"))
+        if self.payee_id is None:  # a new version made without a payee keeps the usual one (W3.1)
+            from . import payees
+
+            self.payee = payees.default_for_fee(self.code)
         super().save(*args, **kwargs)
 
 
@@ -124,6 +173,7 @@ class Invoice(BaseModel):
 
     invoice_no = models.CharField(max_length=30, unique=True)
     kind = models.CharField(max_length=12, choices=InvoiceKind.choices)
+    payee = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="invoices")
     payer_person = models.ForeignKey(
         "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="invoices"
     )
@@ -243,6 +293,7 @@ class Mushak63(BaseModel):
     sequence has no gaps; a row is never deleted: a cancelled one stays with its reason."""
 
     invoice = models.OneToOneField(Invoice, on_delete=models.PROTECT, related_name="mushak")
+    payee = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="mushaks")
     serial = models.CharField(max_length=40, unique=True)  # ৬.৩-২০২৬-২৭-০০০০০০১
     fiscal_year = models.CharField(max_length=7)  # 2026-27 (1 July to 30 June)
     seq = models.PositiveIntegerField()
@@ -274,7 +325,9 @@ class Mushak63(BaseModel):
         db_table = "finance_mushak63"
         ordering = ["-issued_at", "-seq"]
         constraints = [
-            models.UniqueConstraint(fields=["fiscal_year", "seq"], name="finance_mushak_fy_seq"),
+            models.UniqueConstraint(
+                fields=["payee", "fiscal_year", "seq"], name="finance_mushak_payee_fy_seq"
+            ),
             models.CheckConstraint(
                 condition=Q(total_amount=F("base_amount") + F("vat_amount") + F("tax_amount")),
                 name="finance_mushak_total_check",

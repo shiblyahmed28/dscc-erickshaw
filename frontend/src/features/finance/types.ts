@@ -15,8 +15,15 @@ export interface InvoiceLine {
 export interface Invoice {
   id: string
   invoice_no: string
+  payee: { code: string; name_bn: string; name_en: string }
   kind: InvoiceKind
   status: InvoiceStatus
+  subtotal: string
+  vat_total: string
+  tax_total: string
+  show_tax: boolean
+  penalty: string
+  discount: string
   payer: { id: string; name_bn: string; name_en: string } | null
   registration_id: string | null
   registration_no: string | null

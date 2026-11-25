@@ -7,19 +7,22 @@ import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
-import { formatMoney } from '@/shared/i18n/format'
+import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCitizenDues } from '../api/financeApi'
 import {
+  type ChannelButton,
   type PayChannel,
   useCitizenBankDeposit,
   usePayChannels,
   useStartPayment,
 } from '../api/paymentApi'
 
-const ALL: PayChannel[] = ['BKASH', 'NAGAD', 'ROCKET', 'SSLCOMMERZ']
-
-/** Citizen Pay page: one card per enabled channel (mock mode: all of them) and a bank deposit slip. */
+/**
+ * Citizen Pay page (W3.1): who gets the money, the amount broken down, one button per channel (the
+ * online ones open the hosted checkout; the counter and the pay order are recorded by an operator
+ * of the payee) and the bank deposit slip.
+ */
 export default function PayInvoicePage() {
   const { invoiceId = '' } = useParams()
   const { t } = useTranslation('finance')
@@ -36,12 +39,14 @@ export default function PayInvoicePage() {
     slip_date: new Date().toISOString().slice(0, 10),
   })
   const [sent, setSent] = useState(false)
+  const [info, setInfo] = useState<ChannelButton | null>(null)
   if (dues.isLoading || channels.isLoading) return <LoadingState />
   if (dues.isError || !dues.data || channels.isError || !channels.data)
     return <ErrorState message={apiError(dues.error ?? channels.error)} />
   const invoice = dues.data.items.find((i) => i.id === invoiceId)
   if (!invoice) return <ErrorState message={t('pay.notPayable')} />
-  const enabled = ALL.filter((c) => channels.data.online.includes(c))
+  const buttons = channels.data.channels
+  const name = (x: { name_bn: string; name_en: string }) => (lang === 'bn' ? x.name_bn : x.name_en)
   const go = (channel: PayChannel) =>
     start
       .mutateAsync(channel)
@@ -55,6 +60,54 @@ export default function PayInvoicePage() {
       <p className="m-0 text-sm">
         <span className="font-mono">{invoice.invoice_no}</span> · {t(`kind.${invoice.kind}`)}
       </p>
+      <p className="m-0 text-sm" data-testid="payee">
+        {t('pay.payee')}: <strong>{name(invoice.payee)}</strong>
+      </p>
+      <section aria-label={t('pay.breakdown.title')} className="rounded-xl border border-line p-3">
+        <table className="w-full text-sm">
+          <tbody>
+            {invoice.lines.map((l, i) => (
+              <tr key={`${l.code}-${i}`}>
+                <td className="py-0.5">
+                  {lang === 'bn' ? l.description_bn : l.description_en}
+                  {l.quantity > 1 ? ` × ${formatNumber(l.quantity, lang)}` : ''}
+                </td>
+                <td className="py-0.5 text-right">
+                  {formatMoney((Number(l.unit_amount) * l.quantity).toFixed(2), lang)}
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <td className="py-0.5 text-muted">{t('pay.breakdown.vat')}</td>
+              <td className="py-0.5 text-right">{formatMoney(invoice.vat_total, lang)}</td>
+            </tr>
+            {Number(invoice.tax_total) > 0 || invoice.show_tax ? (
+              <tr>
+                <td className="py-0.5 text-muted">{t('pay.breakdown.tax')}</td>
+                <td className="py-0.5 text-right">{formatMoney(invoice.tax_total, lang)}</td>
+              </tr>
+            ) : null}
+            {Number(invoice.penalty) > 0 ? (
+              <tr>
+                <td className="py-0.5 text-muted">{t('pay.breakdown.penalty')}</td>
+                <td className="py-0.5 text-right">{formatMoney(invoice.penalty, lang)}</td>
+              </tr>
+            ) : null}
+            {Number(invoice.discount) > 0 ? (
+              <tr>
+                <td className="py-0.5 text-muted">{t('pay.breakdown.discount')}</td>
+                <td className="py-0.5 text-right">−{formatMoney(invoice.discount, lang)}</td>
+              </tr>
+            ) : null}
+            {Number(invoice.paid_total) > 0 ? (
+              <tr>
+                <td className="py-0.5 text-muted">{t('pay.breakdown.paid')}</td>
+                <td className="py-0.5 text-right">−{formatMoney(invoice.paid_total, lang)}</td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </section>
       <p className="m-0 text-3xl font-semibold" aria-label={t('pay.amount')}>
         {formatMoney(invoice.balance, lang)}
       </p>
@@ -63,21 +116,37 @@ export default function PayInvoicePage() {
           {t('citizen.mock')}
         </p>
       ) : null}
-      {enabled.length === 0 ? <p className="m-0 text-sm">{t('pay.noChannel')}</p> : null}
+      {buttons.length === 0 ? <p className="m-0 text-sm">{t('pay.noChannel')}</p> : null}
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2" aria-label={t('pay.channels')}>
-        {enabled.map((c) => (
-          <li key={c}>
+        {buttons.map((c) => (
+          <li key={c.code}>
             <Button
               variant="outline"
-              className="min-h-14 w-full justify-start text-base"
+              data-logo={c.logo}
+              aria-pressed={info?.code === c.code}
+              className="min-h-14 w-full justify-start gap-3 text-base"
               disabled={start.isPending}
-              onClick={() => void go(c)}
+              onClick={() => (c.mode === 'CHECKOUT' ? void go(c.code) : setInfo(c))}
             >
-              {t(`pay.channel.${c}`)}
+              <span
+                aria-hidden
+                className="grid size-9 flex-none place-items-center rounded-lg bg-soft text-sm font-bold"
+              >
+                {name(c).slice(0, 2)}
+              </span>
+              {name(c)}
             </Button>
           </li>
         ))}
       </ul>
+      {info ? (
+        <p role="status" className="m-0 rounded-xl border border-line bg-soft p-3 text-sm">
+          {t(info.mode === 'COUNTER' ? 'pay.mode.counter' : 'pay.mode.payOrder', {
+            payee: name(invoice.payee),
+            invoice: invoice.invoice_no,
+          })}
+        </p>
+      ) : null}
       {channels.data.bank_deposit ? (
         <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
           <h3 className="m-0 text-base font-semibold">{t('pay.bank.title')}</h3>

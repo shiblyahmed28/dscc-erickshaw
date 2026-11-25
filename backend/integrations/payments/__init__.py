@@ -22,7 +22,21 @@ from .nagad import NagadGateway
 from .rocket import RocketGateway
 from .sslcommerz import SslcommerzGateway
 
-ONLINE = ("BKASH", "NAGAD", "ROCKET", "SSLCOMMERZ")
+ONLINE = (
+    "BKASH",
+    "NAGAD",
+    "ROCKET",
+    "SSLCOMMERZ",
+    # W3.1: more buttons; each is the labelled mock until its real adapter exists (phase I)
+    "EKPAY",
+    "JANATA",
+    "DHAKA_BANK",
+    "BRAC",
+    "MTB",
+    "COMMUNITY",
+    "SHIMANTO",
+    "DBBL_NEXUS",
+)
 _REAL = {
     "BKASH": BkashGateway,
     "NAGAD": NagadGateway,
@@ -64,7 +78,7 @@ def available_online_channels() -> list[str]:
     """The online channels a payer may choose now: all four in mock mode, otherwise the enabled."""
     if settings.PAYMENT_MODE == "mock":
         return list(ONLINE)
-    return [c for c in ONLINE if _REAL[c]().enabled()]
+    return [c for c in ONLINE if c in _REAL and _REAL[c]().enabled()]
 
 
 __all__ = [

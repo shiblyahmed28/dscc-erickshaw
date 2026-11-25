@@ -2,7 +2,19 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiFetch } from '@/shared/api/client'
 import type { Paged } from '../types'
 
-export type PayChannel = 'BKASH' | 'NAGAD' | 'ROCKET' | 'SSLCOMMERZ'
+/** A channel code (BKASH, EKPAY, JANATA, DHAKA_BANK, BRAC, MTB, COMMUNITY, SHIMANTO, DBBL_NEXUS, COUNTER, PAY_ORDER …). */
+export type PayChannel = string
+
+/** One button of the payment page (W3.1): how it is paid is `mode`. */
+export interface ChannelButton {
+  code: string
+  name_bn: string
+  name_en: string
+  kind: 'WALLET' | 'BANK' | 'CARD' | 'COUNTER' | 'PAY_ORDER'
+  logo: string
+  mode: 'CHECKOUT' | 'COUNTER' | 'PAY_ORDER'
+  sort_order: number
+}
 export type PaymentStatus =
   'INITIATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'REVERSED'
 
@@ -64,9 +76,12 @@ export function usePayChannels() {
   return useQuery({
     queryKey: ['citizen', 'pay', 'channels'],
     queryFn: () =>
-      apiFetch<{ online: PayChannel[]; bank_deposit: boolean; mock: boolean }>(
-        '/citizen/pay/channels/',
-      ),
+      apiFetch<{
+        online: PayChannel[]
+        channels: ChannelButton[]
+        bank_deposit: boolean
+        mock: boolean
+      }>('/citizen/pay/channels/'),
   })
 }
 
@@ -202,4 +217,26 @@ export function useCounterBank() {
 export async function staffReceipt(receiptId: string): Promise<void> {
   const link = await apiFetch<{ url: string }>(`/finance/receipts/${receiptId}/pdf/`)
   window.open(link.url, '_blank', 'noopener')
+}
+
+/** An operator of the payee records a pay order handed in at the counter (W3.1). */
+export interface PayOrderBody {
+  invoice_id: string
+  order_no: string
+  bank_name: string
+  bank_branch: string
+  order_date: string
+  amount: string
+  scan_file_id?: string | null
+}
+
+export function usePayOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: PayOrderBody) =>
+      apiFetch<StaffPayment>('/finance/payments/pay-order/', { method: 'POST', body: b }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['finance'] })
+    },
+  })
 }

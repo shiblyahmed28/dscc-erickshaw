@@ -181,7 +181,11 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/finance/invoices/{id}/pay/` | POST | `payment.record_counter`: staff start an online payment `{channel}` for an invoice in scope; `Idempotency-Key` honoured; 422 `INVOICE_ALREADY_PAID`, `PAYMENT_CHANNEL_UNAVAILABLE` | P4.2 |
 | `/finance/payments/` `{id}/` | R | `page.revenue` (scoped like invoices); filters `channel`, `status`, `invoice`, `zone`, `from`, `to`, `search`, `awaiting_verification=1`; `raw` (provider payloads, secrets stripped) only with `reconciliation.manage` | P4.2 |
 | `/finance/payments/counter/` | POST | `payment.record_counter`: `{invoice_id, amount, reference?}` exact balance, SUCCESS + receipt | P4.2 |
-| `/finance/payments/bank-deposit/` | POST | `payment.record_counter`: slip details, PENDING | P4.2 |
+| `/finance/payments/bank-deposit/` | POST | `payment.record_counter` and the payee's recording permission (below): slip details, PENDING | P4.2 |
+| `/finance/payments/pay-order/` | POST | `payment.record_counter` + `payment.record_dscc` (DSCC fees) or `payment.record_police` (treasury fees); `{invoice_id, order_no, bank_name, bank_branch, order_date, amount, scan_file_id?}` → SUCCESS at once with a receipt; `403 PAYEE_OPERATOR_REQUIRED`, `422 PAY_ORDER_INCOMPLETE \| PAY_ORDER_DUPLICATE \| PAYMENT_AMOUNT_MISMATCH`, `404` for an invoice the user may not see | W3.1 |
+| `/finance/channels/` | GET | `page.revenue`: `{channels[{code, name_bn/en, kind, logo, mode: CHECKOUT\|COUNTER\|PAY_ORDER, sort_order}]}` — the payment-page buttons in order (online ones only when a gateway is available) | W3.1 |
+| `/finance/payees/` | GET | `page.revenue`: `{payees[{code, name_bn/en, bin, may_record}]}` — which payees the user may record payments for | W3.1 |
+| (all invoice endpoints) | | every invoice carries `payee {code, name_bn, name_en}`; the counter-cash endpoint also needs the payee's recording permission; users of the Police organisation see only the treasury's invoices and payments | W3.1 |
 | `/finance/payments/{id}/verify/` | POST | needs `payment.record_counter` **and** `reconciliation.manage`: `{approve, reason?}` | P4.2 |
 | `/finance/payments/{id}/requery/` | POST | ask the provider again | P4.2 |
 | `/finance/payments/{id}/reverse/` | POST | `payment.reverse`: `{reason}` | P4.2 |

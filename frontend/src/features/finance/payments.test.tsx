@@ -36,6 +36,28 @@ const invoice = {
   status: 'UNPAID',
   balance: '1150.00',
   total: '1150.00',
+  subtotal: '1000.00',
+  vat_total: '150.00',
+  tax_total: '0.00',
+  show_tax: false,
+  penalty: '0.00',
+  discount: '0.00',
+  paid_total: '0.00',
+  payee: {
+    code: 'DSCC',
+    name_bn: 'ঢাকা দক্ষিণ সিটি কর্পোরেশন',
+    name_en: 'Dhaka South City Corporation',
+  },
+  lines: [
+    {
+      code: 'REG_2P',
+      description_bn: 'নিবন্ধন ফি',
+      description_en: 'Registration fee',
+      quantity: 1,
+      unit_amount: '1000.00',
+      line_total: '1150.00',
+    },
+  ],
   is_overdue: false,
   due_date: '2026-12-01',
   can_mock_pay: true,
@@ -75,12 +97,56 @@ beforeEach(() => {
   as(['page.revenue'])
 })
 
+const BUTTONS = [
+  {
+    code: 'BKASH',
+    name_bn: 'বিকাশ',
+    name_en: 'bKash',
+    kind: 'WALLET',
+    logo: 'bkash',
+    mode: 'CHECKOUT',
+    sort_order: 10,
+  },
+  {
+    code: 'JANATA',
+    name_bn: 'জনতা ব্যাংক',
+    name_en: 'Janata Bank',
+    kind: 'BANK',
+    logo: 'janata',
+    mode: 'CHECKOUT',
+    sort_order: 30,
+  },
+  {
+    code: 'COUNTER',
+    name_bn: 'কাউন্টারে',
+    name_en: 'Over the counter',
+    kind: 'COUNTER',
+    logo: 'counter',
+    mode: 'COUNTER',
+    sort_order: 100,
+  },
+  {
+    code: 'PAY_ORDER',
+    name_bn: 'পে অর্ডার',
+    name_en: 'Pay order',
+    kind: 'PAY_ORDER',
+    logo: 'pay-order',
+    mode: 'PAY_ORDER',
+    sort_order: 110,
+  },
+]
+
 describe('Citizen Pay page', () => {
-  function serve(online: string[]) {
+  function serve(channels: typeof BUTTONS) {
     mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
       if (url === '/citizen/dues/') return Promise.resolve({ summary: {}, items: [invoice] })
       if (url === '/citizen/pay/channels/')
-        return Promise.resolve({ online, bank_deposit: true, mock: true })
+        return Promise.resolve({
+          online: channels.filter((c) => c.mode === 'CHECKOUT').map((c) => c.code),
+          channels,
+          bank_deposit: true,
+          mock: true,
+        })
       if (init?.method === 'POST' && url.endsWith('/pay/'))
         return Promise.resolve({ payment_no: 'PAY-1', redirect_url: 'http://x/checkout/' })
       return Promise.resolve({})
@@ -94,24 +160,41 @@ describe('Citizen Pay page', () => {
       { route: '/dues/inv1/pay' },
     )
 
-  it('offers only the enabled channels and starts the chosen one', async () => {
-    serve(['BKASH', 'NAGAD'])
+  it('shows who is paid, the breakdown and one button per channel, and starts the chosen one', async () => {
+    serve(BUTTONS)
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign })
     page()
-    expect(await screen.findByRole('button', { name: 'বিকাশ' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'নগদ' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /রকেট/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'বিকাশ' }))
+    expect(await screen.findByRole('button', { name: /বিকাশ/ })).toBeInTheDocument()
+    expect(screen.getByTestId('payee')).toHaveTextContent('ঢাকা দক্ষিণ সিটি কর্পোরেশন')
+    expect(screen.getByText('নিবন্ধন ফি')).toBeInTheDocument()
+    expect(screen.getByText(finance.pay.breakdown.vat)).toBeInTheDocument()
+    for (const name of [/জনতা ব্যাংক/, /কাউন্টারে/, /পে অর্ডার/])
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /জনতা ব্যাংক/ }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('http://x/checkout/'))
     expect(mocks.apiFetch).toHaveBeenCalledWith(
       '/citizen/invoices/inv1/pay/',
-      expect.objectContaining({ method: 'POST', body: { channel: 'BKASH' } }),
+      expect.objectContaining({ method: 'POST', body: { channel: 'JANATA' } }),
     )
     vi.unstubAllGlobals()
   })
 
-  it('says so when no online channel is available and still offers the bank slip', async () => {
+  it('explains the counter and the pay order instead of opening a checkout', async () => {
+    serve(BUTTONS)
+    page()
+    await userEvent.click(await screen.findByRole('button', { name: /কাউন্টারে/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('INV-2026-000001')
+    expect(screen.getByRole('status')).toHaveTextContent('ঢাকা দক্ষিণ সিটি কর্পোরেশন')
+    await userEvent.click(screen.getByRole('button', { name: /পে অর্ডার/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('পে অর্ডার')
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith(
+      '/citizen/invoices/inv1/pay/',
+      expect.anything(),
+    )
+  })
+
+  it('says so when no channel is available and still offers the bank slip', async () => {
     serve([])
     page()
     expect(await screen.findByText(finance.pay.noChannel)).toBeInTheDocument()
@@ -215,10 +298,18 @@ describe('Payments list', () => {
   })
 })
 
+const PAYEES = {
+  payees: [
+    { code: 'DSCC', name_bn: 'ডিএসসিসি', name_en: 'DSCC', bin: '', may_record: true },
+    { code: 'GOB_TREASURY', name_bn: 'কোষাগার', name_en: 'Treasury', bin: '', may_record: false },
+  ],
+}
+
 describe('Counter payment', () => {
   it('finds an invoice, takes the exact balance and offers the receipt', async () => {
-    as(['page.revenue', 'payment.record_counter'])
-    mocks.apiFetch.mockImplementation((_url: string, init?: { method?: string }) => {
+    as(['page.revenue', 'payment.record_counter', 'payment.record_dscc'])
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url === '/finance/payees/') return Promise.resolve(PAYEES)
       if (init?.method === 'POST') return Promise.resolve(payment({ channel: 'COUNTER' }))
       return Promise.resolve({ count: 1, results: [invoice] })
     })
@@ -237,5 +328,60 @@ describe('Counter payment', () => {
     )
     expect(await screen.findByText(finance.counter.paid)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /RCP-2026-000001/ })).toBeInTheDocument()
+  })
+
+  it('records a pay order with its number, bank, branch and date', async () => {
+    as(['page.revenue', 'payment.record_counter', 'payment.record_dscc'])
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url === '/finance/payees/') return Promise.resolve(PAYEES)
+      if (init?.method === 'POST') return Promise.resolve(payment({ channel: 'PAY_ORDER' }))
+      return Promise.resolve({ count: 1, results: [invoice] })
+    })
+    renderWithProviders(<CounterPaymentPage />)
+    await userEvent.type(screen.getByRole('textbox', { name: finance.counter.find }), 'INV-2026')
+    await userEvent.click(await screen.findByRole('button', { name: /INV-2026-000001/ }))
+    await userEvent.type(screen.getByLabelText(finance.payOrder.orderNo), 'PO-778')
+    await userEvent.type(
+      screen.getAllByLabelText(finance.payOrder.bank)[0] as HTMLElement,
+      'সোনালী ব্যাংক',
+    )
+    await userEvent.type(
+      screen.getAllByLabelText(finance.payOrder.branch)[0] as HTMLElement,
+      'গুলশান',
+    )
+    await userEvent.click(screen.getByRole('button', { name: finance.payOrder.submit }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/finance/payments/pay-order/',
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.objectContaining({
+            invoice_id: 'inv1',
+            order_no: 'PO-778',
+            bank_name: 'সোনালী ব্যাংক',
+            bank_branch: 'গুলশান',
+            amount: '1150.00',
+          }),
+        }),
+      ),
+    )
+  })
+
+  it('switches recording off for an invoice of a payee the user does not work for', async () => {
+    as(['page.revenue', 'payment.record_counter', 'payment.record_dscc'])
+    const treasury = {
+      ...invoice,
+      payee: { code: 'GOB_TREASURY', name_bn: 'কোষাগার', name_en: 'Treasury' },
+    }
+    mocks.apiFetch.mockImplementation((url: string) => {
+      if (url === '/finance/payees/') return Promise.resolve(PAYEES)
+      return Promise.resolve({ count: 1, results: [treasury] })
+    })
+    renderWithProviders(<CounterPaymentPage />)
+    await userEvent.type(screen.getByRole('textbox', { name: finance.counter.find }), 'INV-2026')
+    await userEvent.click(await screen.findByRole('button', { name: /INV-2026-000001/ }))
+    expect(await screen.findByText(finance.payOrder.notYours)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: finance.counter.take })).toBeDisabled()
+    expect(screen.getByRole('button', { name: finance.payOrder.submit })).toBeDisabled()
   })
 })

@@ -153,7 +153,16 @@
       "SSLCOMMERZ": "Cards and other wallets (SSLCommerz)",
       "BANK": "Bank deposit",
       "COUNTER": "Counter (cash)",
-      "MOCK": "Test payment"
+      "MOCK": "Test payment",
+      "EKPAY": "EkPay",
+      "JANATA": "Janata Bank",
+      "DHAKA_BANK": "Dhaka Bank",
+      "BRAC": "BRAC Bank",
+      "MTB": "Mutual Trust Bank",
+      "COMMUNITY": "Community Bank",
+      "SHIMANTO": "Shimanto Bank",
+      "DBBL_NEXUS": "DBBL Nexus and Card",
+      "PAY_ORDER": "Pay order"
     },
     "status": {
       "INITIATED": "Started",
@@ -200,6 +209,19 @@
         "title": "Payment reversed",
         "text": "This payment was reversed by DSCC."
       }
+    },
+    "payee": "Paid to",
+    "breakdown": {
+      "title": "Amount",
+      "vat": "VAT",
+      "tax": "Tax",
+      "penalty": "Penalty",
+      "discount": "Discount",
+      "paid": "Already paid"
+    },
+    "mode": {
+      "counter": "Pay at the counter: tell the {{payee}} counter the invoice number {{invoice}}. The officer records your payment and gives a receipt.",
+      "payOrder": "Pay by pay order: hand the pay order (made out to {{payee}}) to the counter with invoice number {{invoice}}. The officer records it and gives a receipt."
     }
   },
   "payments": {
@@ -238,5 +260,16 @@
     "paid": "Paid. Receipt issued.",
     "slipWaiting": "Slip recorded. A tax officer will verify it.",
     "printReceipt": "Print receipt"
+  },
+  "payOrder": {
+    "title": "Record a pay order",
+    "orderNo": "Pay order number",
+    "bank": "Bank",
+    "branch": "Branch",
+    "date": "Pay order date",
+    "scan": "Scan of the pay order",
+    "submit": "Record the payment",
+    "done": "Pay order recorded and the invoice paid.",
+    "notYours": "You cannot record payments for this payee."
   }
 }

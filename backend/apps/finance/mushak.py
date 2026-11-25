@@ -30,7 +30,7 @@ from apps.core.models import File
 from apps.iam import signatory
 from apps.iam.scoping import scope_queryset
 
-from . import documents
+from . import documents, selectors
 from .enums import InvoiceStatus, MushakStatus
 from .models import Invoice, Mushak63
 
@@ -122,8 +122,29 @@ def bn(value: Any) -> str:
     return str(value).translate(_BN)
 
 
-def format_serial(fy: str, seq: int) -> str:
-    return f"৬.৩-{bn(fy)}-{bn(f'{seq:07d}')}"
+def format_serial(fy: str, seq: int, payee_code: str = "DSCC") -> str:
+    """DSCC's serial keeps its format; another payee's carries its code so serials never repeat."""
+    mark = "" if payee_code == "DSCC" else f"{payee_code}-"
+    return f"৬.৩-{mark}{bn(fy)}-{bn(f'{seq:07d}')}"
+
+
+def sequence_key(payee_code: str, fy: str) -> str:
+    """One number sequence per payee and fiscal year (DSCC's keeps the key it always had)."""
+    return f"MUSHAK63-{fy}" if payee_code == "DSCC" else f"MUSHAK63-{payee_code}-{fy}"
+
+
+def supplier_for(payee: Any) -> dict[str, str]:
+    """The supplier printed on a Mushak: DSCC from the VAT and Tax settings, any other payee from
+    its own row (its BIN is pending until DSCC gives it)."""
+    if payee.code == "DSCC":
+        return get_settings()
+    return {
+        "bin": payee.bin_number,
+        "supplier_name_bn": payee.name_bn,
+        "supplier_name_en": payee.name_en,
+        "supplier_address_bn": "",
+        "supplier_address_en": "",
+    }
 
 
 # --------------------------------------------------------- issue (inside the paid transaction)
@@ -162,10 +183,12 @@ def issue(invoice: Invoice, *, actor: Any = None) -> Mushak63:
         return existing
     now = timezone.now()
     fy = fiscal_year(timezone.localdate(now))
-    seq = numbering.next_value(f"MUSHAK63-{fy}")
+    payee = invoice.payee
+    seq = numbering.next_value(sequence_key(payee.code, fy))
     row = Mushak63(
         invoice=invoice,
-        serial=format_serial(fy, seq),
+        payee=payee,
+        serial=format_serial(fy, seq, payee.code),
         fiscal_year=fy,
         seq=seq,
         issued_at=now,
@@ -184,7 +207,12 @@ def issue(invoice: Invoice, *, actor: Any = None) -> Mushak63:
         action=AuditAction.CREATE,
         entity="finance.mushak63",
         entity_id=row.pk,
-        after={"serial": row.serial, "invoice_no": invoice.invoice_no, "vat": str(row.vat_amount)},
+        after={
+            "serial": row.serial,
+            "payee": payee.code,
+            "invoice_no": invoice.invoice_no,
+            "vat": str(row.vat_amount),
+        },
     )
     transaction.on_commit(lambda: _pdf_after_commit(row.pk))
     return row
@@ -314,7 +342,7 @@ def _context(mushak: Mushak63, cfg: dict[str, str]) -> dict[str, Any]:
 def generate_pdf(mushak: Mushak63, *, actor: Any = None) -> Mushak63:
     """(Re)make the PDF from the stored amounts and the settings now in force; the serial and the
     amounts never change. The latest BIN is recorded on the row."""
-    cfg = get_settings()
+    cfg = supplier_for(mushak.payee)
     row = Mushak63.objects.select_related(
         "invoice", "invoice__payer_person", "invoice__registration", "invoice__application"
     ).get(pk=mushak.pk)
@@ -337,7 +365,7 @@ def pdf_link(
 ) -> dict[str, Any]:
     """A short-lived link to the PDF (made now if it is missing or the BIN has changed)."""
     row = mushak
-    if row.pdf_id is None or (remake and row.supplier_bin != get_settings()["bin"]):
+    if row.pdf_id is None or (remake and row.supplier_bin != supplier_for(row.payee)["bin"]):
         row = generate_pdf(row, actor=actor)
     file = row.pdf
     assert file is not None  # noqa: S101 (generate_pdf just set it)
@@ -364,6 +392,7 @@ def register_queryset(
         "invoice", "invoice__payer_person", "op_zone", "cancelled_by"
     ).prefetch_related("invoice__lines")
     qs = scope_queryset(qs, user, permission, scope_field="op_zone_id")
+    qs = selectors.payee_scope(user, qs)  # the Police organisation sees the treasury's only
     if params.get("date_from"):
         qs = qs.filter(issued_at__date__gte=date.fromisoformat(params["date_from"]))
     if params.get("date_to"):

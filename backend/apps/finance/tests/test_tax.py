@@ -210,16 +210,16 @@ def test_the_database_refuses_totals_that_do_not_add_up(actor):
 
 
 def test_a_fee_without_vat_or_tax_is_billed_at_its_amount(actor):
-    fee = FeeType.objects.get(code="FITNESS")
+    fee = FeeType.objects.get(code="REG_2P")
     fee.vat_applicable = False
     fee.save()
     inv = invoices.create_invoice(
-        actor=actor, kind=InvoiceKind.MANUAL, lines=[("FITNESS", 1), ("FORM", 1)]
+        actor=actor, kind=InvoiceKind.MANUAL, lines=[("REG_2P", 1), ("PLATE_PRINT", 1)]
     )
     by_code = {x.code: x for x in inv.lines.all()}
-    assert by_code["FITNESS"].vat_amount == 0 and by_code["FITNESS"].line_total == D("1000.00")
-    assert by_code["FORM"].vat_amount == D("15.00")
-    assert inv.vat_total == D("15.00") and inv.total == D("1115.00")
+    assert by_code["REG_2P"].vat_amount == 0 and by_code["REG_2P"].line_total == D("8000.00")
+    assert by_code["PLATE_PRINT"].vat_amount == D("15.00")
+    assert inv.vat_total == D("15.00") and inv.total == D("8115.00")
 
 
 # ------------------------------------------------------------------ versions and the service

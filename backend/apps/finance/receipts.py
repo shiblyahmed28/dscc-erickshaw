@@ -18,6 +18,7 @@ from apps.core.models import File
 from apps.fleet import qr as fleet_qr
 
 from . import documents as inv_docs
+from . import mushak
 from .models import Payment, Receipt
 from .words import amount_in_words_bn, amount_in_words_en
 
@@ -31,6 +32,16 @@ CHANNEL_LABELS = {
     "BANK": ("ব্যাংক জমা", "Bank deposit"),
     "COUNTER": ("কাউন্টার (নগদ)", "Counter (cash)"),
     "MOCK": ("পরীক্ষামূলক", "Test payment"),
+    # W3.1: the buttons of the payment page
+    "EKPAY": ("ইকপে", "EkPay"),
+    "JANATA": ("জনতা ব্যাংক", "Janata Bank"),
+    "DHAKA_BANK": ("ঢাকা ব্যাংক", "Dhaka Bank"),
+    "BRAC": ("ব্র্যাক ব্যাংক", "BRAC Bank"),
+    "MTB": ("মিউচুয়াল ট্রাস্ট ব্যাংক", "Mutual Trust Bank"),
+    "COMMUNITY": ("কমিউনিটি ব্যাংক", "Community Bank"),
+    "SHIMANTO": ("সীমান্ত ব্যাংক", "Shimanto Bank"),
+    "DBBL_NEXUS": ("ডিবিবিএল নেক্সাস ও কার্ড", "DBBL Nexus and Card"),
+    "PAY_ORDER": ("পে অর্ডার", "Pay order"),
 }
 
 
@@ -84,6 +95,9 @@ def render_pdf(receipt: Receipt, *, actor: Any = None) -> File:
         "payer_en": payer.name_en if payer else "",
         "nid_masked": f"••••{payer.nid_last4}" if payer and payer.nid_last4 else "",
         "invoice_no": invoice.invoice_no,
+        "payee_bn": invoice.payee.name_bn,
+        "payee_en": invoice.payee.name_en,
+        "payee_bin": mushak.supplier_for(invoice.payee)["bin"],
         "payment_no": payment.payment_no,
         "channel_bn": label_bn,
         "channel_en": label_en,
@@ -142,6 +156,7 @@ def public_summary(token: str) -> dict[str, Any] | None:
         "amount": f"{payment.amount:.2f}",
         "currency": payment.currency,
         "channel": payment.channel,
+        "payee": payment.invoice.payee.code,
         "invoice_no": payment.invoice.invoice_no,
         "status": "REVERSED" if payment.status == "REVERSED" else "VALID",
         "payer_masked": masked,

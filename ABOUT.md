@@ -39,6 +39,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Working days and holidays | Fri/Sat weekend | Settings → Calendar | built |
 | Approval chains | seeded | Settings → Policies | built |
 | Notification templates and rules | seeded | Settings → Notifications | built |
+| Payment channel buttons (on/off, order, name) | 11 seeded | database table `finance_channel` (a Settings page comes later) | built in W3.1 |
+| Payees (DSCC, Government treasury) and the treasury's BIN | 2 seeded, BIN pending | database table `finance_payee`; DSCC's BIN in Settings → VAT and Tax | built in W3.1 |
 | Who is told about each event, by which channel (matrix) | seeded | Settings → Notification matrix (super admin, DSCC admin) | built in W2.2 |
 | SMS sender name (masked), SMS provider | `DSCC`, mock | System setting `SMS_SENDER_NAME`; `.env` `SMS_PROVIDER` | built in W2.2 |
 | Inspection checklist, inspection centres | seeded | Settings → Fitness | built |

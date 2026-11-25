@@ -12,6 +12,7 @@ from typing import Any
 from django.db.models import DecimalField, F, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 
+from apps.finance import selectors as finance_selectors
 from apps.finance.enums import InvoiceStatus
 from apps.finance.models import Invoice, InvoiceLine
 from apps.reports.filters import Filters
@@ -31,6 +32,7 @@ def paid_invoices(user: Any, f: Filters) -> QuerySet[Invoice]:
     qs = Invoice.objects.filter(
         status__in=PAID, paid_at__gte=f.start_dt, paid_at__lt=f.end_dt
     ).select_related("registration", "application")
+    qs = finance_selectors.payee_scope(user, qs)  # police: the treasury's money only (W3.1)
     allowed = zone_scope(user)
     zone_q = Q(registration__op_zone_id__in=f.op_zones) | Q(application__op_zone_id__in=f.op_zones)
     if f.op_zones:

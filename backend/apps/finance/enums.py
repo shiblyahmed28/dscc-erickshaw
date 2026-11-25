@@ -63,6 +63,16 @@ class PayChannel(models.TextChoices):
     ROCKET = "ROCKET", _("Rocket")
     SSLCOMMERZ = "SSLCOMMERZ", _("SSLCommerz (cards and other wallets)")
     BANK = "BANK", _("Bank deposit")
+    # W3.1: the channel buttons of the payment page
+    EKPAY = "EKPAY", _("EkPay")
+    JANATA = "JANATA", _("Janata Bank")
+    DHAKA_BANK = "DHAKA_BANK", _("Dhaka Bank")
+    BRAC = "BRAC", _("BRAC Bank")
+    MTB = "MTB", _("Mutual Trust Bank")
+    COMMUNITY = "COMMUNITY", _("Community Bank")
+    SHIMANTO = "SHIMANTO", _("Shimanto Bank")
+    DBBL_NEXUS = "DBBL_NEXUS", _("DBBL Nexus and Card")
+    PAY_ORDER = "PAY_ORDER", _("Pay order")
 
 
 # channels that go through a gateway redirect (one active attempt per invoice)
@@ -72,7 +82,36 @@ ONLINE_CHANNELS = (
     PayChannel.ROCKET,
     PayChannel.SSLCOMMERZ,
     PayChannel.MOCK,
+    PayChannel.EKPAY,
+    PayChannel.JANATA,
+    PayChannel.DHAKA_BANK,
+    PayChannel.BRAC,
+    PayChannel.MTB,
+    PayChannel.COMMUNITY,
+    PayChannel.SHIMANTO,
+    PayChannel.DBBL_NEXUS,
 )
+
+
+class ChannelKind(models.TextChoices):
+    """What a payment-page button does (W3.1)."""
+
+    WALLET = "WALLET", _("Mobile wallet")
+    BANK = "BANK", _("Bank")
+    CARD = "CARD", _("Card")
+    COUNTER = "COUNTER", _("Over the counter")
+    PAY_ORDER = "PAY_ORDER", _("Pay order")
+
+
+class PayeeCode(models.TextChoices):
+    """Who a fee is paid to. The treasury receives the fees the Government keeps."""
+
+    DSCC = "DSCC", _("Dhaka South City Corporation")
+    GOB_TREASURY = "GOB_TREASURY", _("Government of Bangladesh treasury")
+
+
+# fee code -> payee when a fee type is created without one; everything else is DSCC's
+TREASURY_FEES = frozenset({FeeCode.FITNESS})
 
 
 class PaymentStatus(models.TextChoices):

@@ -1340,6 +1340,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/channels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/channels/``: the buttons of the payment page for staff (``page.revenue``). */
+        get: operations["finance_channels_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/fee-types/": {
         parameters: {
             query?: never;
@@ -1663,6 +1680,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/payees/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/payees/``: the payees and which of them the user may record payments for. */
+        get: operations["finance_payees_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/payments/": {
         parameters: {
             query?: never;
@@ -1779,6 +1813,27 @@ export interface paths {
         put?: never;
         /** @description The counter takes the exact balance in cash: SUCCESS at once, receipt made. */
         post: operations["finance_payments_counter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payments/pay-order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description An operator of the payee records a pay order (number, bank, branch, date, scan): the
+         *     exact balance is paid at once. DSCC fees need ``payment.record_dscc``, the treasury's
+         *     ``payment.record_police``.
+         */
+        post: operations["finance_payments_pay_order_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6704,6 +6759,12 @@ export interface components {
          */
         Channel23fEnum: "EMAIL" | "SMS" | "IN_APP" | "PUSH";
         /**
+         * @description * `ONLINE` - Online
+         *     * `COUNTER` - Counter
+         * @enum {string}
+         */
+        Channel890Enum: "ONLINE" | "COUNTER";
+        /**
          * @description * `MOCK` - Test payment
          *     * `COUNTER` - Counter receipt
          *     * `BKASH` - bKash
@@ -6711,15 +6772,18 @@ export interface components {
          *     * `ROCKET` - Rocket
          *     * `SSLCOMMERZ` - SSLCommerz (cards and other wallets)
          *     * `BANK` - Bank deposit
+         *     * `EKPAY` - EkPay
+         *     * `JANATA` - Janata Bank
+         *     * `DHAKA_BANK` - Dhaka Bank
+         *     * `BRAC` - BRAC Bank
+         *     * `MTB` - Mutual Trust Bank
+         *     * `COMMUNITY` - Community Bank
+         *     * `SHIMANTO` - Shimanto Bank
+         *     * `DBBL_NEXUS` - DBBL Nexus and Card
+         *     * `PAY_ORDER` - Pay order
          * @enum {string}
          */
-        Channel32dEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK";
-        /**
-         * @description * `ONLINE` - Online
-         *     * `COUNTER` - Counter
-         * @enum {string}
-         */
-        Channel890Enum: "ONLINE" | "COUNTER";
+        ChannelBeaEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK" | "EKPAY" | "JANATA" | "DHAKA_BANK" | "BRAC" | "MTB" | "COMMUNITY" | "SHIMANTO" | "DBBL_NEXUS" | "PAY_ORDER";
         /**
          * @description * `EMAIL` - Email
          *     * `SMS` - SMS
@@ -7023,7 +7087,7 @@ export interface components {
         CitizenPayment: {
             readonly payment_no: string;
             readonly invoice_no: string;
-            readonly channel: components["schemas"]["Channel32dEnum"];
+            readonly channel: components["schemas"]["ChannelBeaEnum"];
             /** Format: decimal */
             readonly amount: string;
             readonly currency: string;
@@ -7582,6 +7646,9 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly invoice_no: string;
+            readonly payee: {
+                [key: string]: unknown;
+            };
             readonly kind: components["schemas"]["InvoiceKindEnum"];
             readonly status: components["schemas"]["InvoiceStatusEnum"];
             readonly payer: {
@@ -8452,9 +8519,18 @@ export interface components {
          *     * `ROCKET` - Rocket
          *     * `SSLCOMMERZ` - SSLCommerz (cards and other wallets)
          *     * `BANK` - Bank deposit
+         *     * `EKPAY` - EkPay
+         *     * `JANATA` - Janata Bank
+         *     * `DHAKA_BANK` - Dhaka Bank
+         *     * `BRAC` - BRAC Bank
+         *     * `MTB` - Mutual Trust Bank
+         *     * `COMMUNITY` - Community Bank
+         *     * `SHIMANTO` - Shimanto Bank
+         *     * `DBBL_NEXUS` - DBBL Nexus and Card
+         *     * `PAY_ORDER` - Pay order
          * @enum {string}
          */
-        PaidChannelEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK";
+        PaidChannelEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK" | "EKPAY" | "JANATA" | "DHAKA_BANK" | "BRAC" | "MTB" | "COMMUNITY" | "SHIMANTO" | "DBBL_NEXUS" | "PAY_ORDER";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         ParkingArea: {
             /** Format: uuid */
@@ -8833,6 +8909,20 @@ export interface components {
             is_active?: boolean;
             boundary?: unknown;
         };
+        /** @description A pay order handed in at the counter (W3.1): its number, bank, branch, date and a scan. */
+        PayOrder: {
+            /** Format: uuid */
+            invoice_id: string;
+            order_no: string;
+            bank_name: string;
+            bank_branch: string;
+            /** Format: date */
+            order_date: string;
+            /** Format: decimal */
+            amount: string;
+            /** Format: uuid */
+            scan_file_id?: string | null;
+        };
         PayRequest: {
             channel: components["schemas"]["PayRequestChannelEnum"];
         };
@@ -8854,7 +8944,7 @@ export interface components {
             readonly payer: {
                 [key: string]: string;
             } | null;
-            readonly channel: components["schemas"]["Channel32dEnum"];
+            readonly channel: components["schemas"]["ChannelBeaEnum"];
             /** Format: decimal */
             readonly amount: string;
             readonly currency: string;
@@ -12589,6 +12679,27 @@ export interface operations {
             };
         };
     };
+    finance_channels_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     finance_fee_types_retrieve: {
         parameters: {
             query?: never;
@@ -13150,6 +13261,27 @@ export interface operations {
             };
         };
     };
+    finance_payees_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     finance_payments_list: {
         parameters: {
             query?: {
@@ -13315,6 +13447,31 @@ export interface operations {
                 "application/json": components["schemas"]["CashRequest"];
                 "application/x-www-form-urlencoded": components["schemas"]["CashRequest"];
                 "multipart/form-data": components["schemas"]["CashRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    finance_payments_pay_order_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayOrder"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayOrder"];
+                "multipart/form-data": components["schemas"]["PayOrder"];
             };
         };
         responses: {

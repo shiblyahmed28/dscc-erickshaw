@@ -65,15 +65,16 @@ def test_invoice_lines_come_from_the_fee_table_and_total_adds_up(seeded, actor):
         actor=actor, kind=InvoiceKind.APPLICATION, lines=[("FORM", 1), ("REG_4P", 1)]
     )
     assert inv.invoice_no.startswith(f"INV-{date.today().year}-")
-    # R4.1: each line carries 15 % VAT on top (Tax is 0 by default and so is not charged)
+    # R4.1/W3.1: a line carries 15 % VAT on top unless its fee is VAT-free (the form fee is);
+    # Tax is 0 by default and so is not charged
     assert [
         (line.code, line.unit_amount, line.vat_amount, line.line_total) for line in inv.lines.all()
     ] == [
-        ("FORM", Decimal("100.00"), Decimal("15.00"), Decimal("115.00")),
+        ("FORM", Decimal("100.00"), Decimal("0.00"), Decimal("100.00")),
         ("REG_4P", Decimal("10000.00"), Decimal("1500.00"), Decimal("11500.00")),
     ]
-    assert inv.subtotal == Decimal("10100.00") and inv.vat_total == Decimal("1515.00")
-    assert inv.tax_total == 0 and inv.total == Decimal("11615.00")
+    assert inv.subtotal == Decimal("10100.00") and inv.vat_total == Decimal("1500.00")
+    assert inv.tax_total == 0 and inv.total == Decimal("11600.00")
     assert inv.status == InvoiceStatus.UNPAID
     assert inv.due_date > inv.issue_date
 
@@ -117,7 +118,7 @@ def test_mock_pay_settles_once_and_refuses_when_switched_off(seeded, actor, sett
     assert off.value.code == "MOCK_PAY_OFF"
     settings.PAYMENT_MODE = "mock"
     paid = invoices.mock_pay(actor=actor, invoice_id=inv.pk)
-    assert paid.status == InvoiceStatus.PAID and paid.paid_total == Decimal("115.00")
+    assert paid.status == InvoiceStatus.PAID and paid.paid_total == Decimal("100.00")
     assert paid.paid_channel == "MOCK" and paid.paid_ref.startswith("PAY-")
     pay = paid.payments.get()  # P4.2: every settlement has a payment row and a receipt
     assert pay.channel == "MOCK" and pay.status == "SUCCESS" and pay.payment_no == paid.paid_ref
@@ -167,9 +168,9 @@ def test_invoice_pdf_has_the_total_in_words(seeded, actor, monkeypatch):
         actor=actor, kind=InvoiceKind.APPLICATION, lines=[("FORM", 1), ("REG_4P", 1)]
     )
     file = render_invoice(inv, actor=actor)
-    assert file.pk and seen["words_bn"] == "এগারো হাজার ছয়শত পনেরো টাকা মাত্র"
-    assert seen["total_bn"] == "৳ ১১,৬১৫.০০" and seen["words_en"].startswith(
-        "Eleven thousand six hundred fifteen"
+    assert file.pk and seen["words_bn"] == "এগারো হাজার ছয়শত টাকা মাত্র"
+    assert seen["total_bn"] == "৳ ১১,৬০০.০০" and seen["words_en"].startswith(
+        "Eleven thousand six hundred"
     )
-    assert seen["summary"]["base_bn"] == "৳ ১০,১০০.০০" and seen["summary"]["vat_bn"] == "৳ ১,৫১৫.০০"
+    assert seen["summary"]["base_bn"] == "৳ ১০,১০০.০০" and seen["summary"]["vat_bn"] == "৳ ১,৫০০.০০"
     assert seen["summary"]["show_tax"] is False  # Tax is 0: the row is hidden

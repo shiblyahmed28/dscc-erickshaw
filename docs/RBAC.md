@@ -35,7 +35,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `person.view_full_nid` (FIELD), `person.view_mobile` (FIELD), `driver.issue_card` |
 | Garage | `page.garages`, `garage.manage` |
 | Fitness | `page.fitness`, `inspection.record`, `fitness.countersign` |
-| Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
+| Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.record_dscc`, `payment.record_police`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
 | Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.action_suspend`, `case.action_fine`, `appeal.decide` |
 | Reports | `page.reports`, `report.operations`, `report.revenue`, `report.export`, `report.schedule` |
 | Notifications | `notification.templates_manage`, `notification.log_view` |

@@ -28,9 +28,10 @@ def test_a_counter_submission_raises_the_invoice_and_the_receipt_marks_it_paid(w
     app = submitted(world)
     invoice = billing.application_invoice(app)
     assert invoice is not None and invoice.kind == InvoiceKind.APPLICATION
-    # R4.1: 15 % VAT on every line; W0.2: the first plate and card are free (no print lines)
+    # R4.1: 15 % VAT on every line except the VAT-free form fee (W3.1); W0.2: the first plate and
+    # card are free (no print lines)
     assert [(line.code, line.line_total) for line in invoice.lines.all()] == [
-        ("FORM", 115),
+        ("FORM", 100),
         ("REG_4P", 11500),
     ]
     assert invoice.status == InvoiceStatus.PAID and invoice.paid_channel == "COUNTER"
