@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase W2 complete] — 2026-11-26 — Accounts & notifications (tag `phase-W2`)
+**Delivered:** W2.1 citizen accounts by mobile or email with one-time codes, passwords, reset, second contact, counter-made accounts and officer relink (ADR-W-016); W2.2 the notification matrix, the `notify_event` catalogue, the SMS provider interface with mock outbox and provider stubs, and the push placeholder with devices (ADR-W-017).
+**Exit check:** `make ci` green (1574 backend, coverage 94.87 %; 551 frontend); `makemigrations --check` clean; both portal ports healthy. The independent review of W2.1 (high and medium findings) is closed.
+**Gaps (phase):** signing in by a second contact only works for an email; citizens made before W2.1 must use "Forgot password"; real SMS and push providers (phases I and M); the counter contact is unproven so the NID link stays unverified; the unique-phone index needs a duplicate check on real data; no e2e run for W2.1 or W2.2 (the citizen sign-in specs were rewritten and have never run); a matrix column added in the page is stored only once a cell in it is on.
+**Bugs:** none open (review fixes of W2.1 and test-code bugs of W2.2 fixed).
+**Manual tests pending (human):** W2.1 sign-up/sign-in/reset/counter link/second contact; W2.2 matrix → SMS in the outbox (see each entry).
+
 ## [W2.2] — 2026-11-26 — Notification matrix, SMS adapter, push placeholder
 **Added:** `notify_event` catalogue (auto-registered, completeness test); the notification matrix (API, page, permission `notification.manage`); audiences `ROLE:<code>` and `ORGANISATION:<code>`; SMS provider interface with mock, BulkSMSBD and SendMySMS classes (stubs raise `NotConfigured`); setting `SMS_SENDER_NAME`; `SMS_PROVIDER` / `SMS_TEST_ENGLISH`; mock outbox table and page `/dev/sms-outbox`; PUSH channel, status `PENDING_DEVICE`, `notify_device` and its API; ADR-W-017.
 **Changed:** the SMS sender signature is `send(to, text, sender)` (one-time codes and event SMS go through it); a failed provider keeps the message queued with the reason; `/notify/meta/` lists four channels.

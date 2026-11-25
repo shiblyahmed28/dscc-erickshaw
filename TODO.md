@@ -96,6 +96,8 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [ ] Optional: Content-Security-Policy header for both origins (P7.1 hardening)
 
 
+> **Phase W2 closed 2026-11-26 (tag `phase-W2`).** Phase gaps and pending manual tests are in CHANGELOG.md `[Phase W2 complete]`.
+
 #### [x] W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★ (done 2026-11-26)
 - [x] `iam_otp` (hashed codes and link tokens), contact validators (mobile `01[3-9]…` → `+880…`, email, disposable-domain list file), OTP rules from settings (6 digits, 5 min, 5 tries, 60 s resend per purpose, 5 an hour per contact and per address)
 - [x] APIs: `/public/citizen/code|signup|password-reset|set-password/`, `/iam/me/contact/code|confirm/`, `/person/persons/{id}/relink-account/`; old `/public/citizen-signup/` removed

@@ -88,7 +88,8 @@
 | 3 Applications & approval | done (6/6) | `phase-3` |
 | W0 Baseline (Revision W) | done (2/2: W0.1, W0.2) | — |
 | W1 Organisations & access | **done 3/3, audited 2026-11-26** | `phase-W1`, `phase-W1-audited` |
-| W2–W12 (Revision W) | not started (24 sub-phases) | — |
+| W2 Accounts & notifications | **done 2/2** (W2.1 citizen accounts, W2.2 notification matrix and SMS adapter) | `phase-W2` |
+| W3–W12 (Revision W) | not started (22 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
 | R2 Users, access, documents | done (3/3) | `phase-R2` |
@@ -162,6 +163,7 @@
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
 | 2026-11-26 | Audit W1 | Phase W1 audited (report `docs/reports/audit-phase-W1.md`): PASS WITH DEFERRED ITEMS; fixes `a8c7db4`; `make ci` green (1554 / 545); e2e not run. |
+| 2026-11-26 | W2 closed | Phase W2 exit: `make ci` green at acc171f (1574 backend, 551 frontend), migrations consistent, both ports healthy. Tagged `phase-W2`. |
 | 2026-11-26 | W2.2 | Notification matrix, SMS adapter (mock outbox + stubs), push placeholder and devices built; permission `notification.manage`; `make ci` run before commit. |
 | 2026-11-26 | W2.1 | Citizen accounts built (OTP, sign-up by mobile or email, password reset, second contact, counter account, relink), reviewer fixes applied; Phase W1 audit in progress alongside (W1.2/W1.3 fixes committed `a8c7db4`). |
 | 2026-11-25 | W1 closed | Phase W1 exit: `make ci` green at dfda86c (1504 backend, 537 frontend), e2e 39 passed, nginx -t dev+prod, both ports healthy. Tagged `phase-W1`. |
