@@ -1,6 +1,6 @@
 ---
 description: Build one DSCC sub-phase end to end on master (plan, build, verify, review, track, commit)
-argument-hint: <sub-phase, e.g. P0.2 | 0.2 | 02 | R1.1 | next>
+argument-hint: <sub-phase, e.g. W1.1 | P7.1 | R1.1 | next>
 ---
 
 # Run sub-phase: $ARGUMENTS
@@ -9,8 +9,8 @@ You are running one whole sub-phase of the DSCC E-Rickshaw project **without ste
 
 ## 0. Work out which sub-phase
 
-- Turn the argument into an ID: `P0.2`, `0.2`, `02` → **P0.2**; `13` → **P1.3**; `R1.1`, `r11` → **R1.1** (Revision R); `next` or empty → the "Next sub-phase" in `STATUS.md` (follow the execution order in `docs/REVISION_R.md`).
-- Prompt file: `docs/prompts/<ID>-*.md`. For original prompts, apply their section 0 "Amendments from Revision R" first; for R prompts, `docs/REVISION_R.md` is the source of truth.
+- Turn the argument into an ID: `P0.2`, `0.2`, `02` → **P0.2**; `13` → **P1.3**; `R1.1`, `r11` → **R1.1** (Revision R); `W1.1`, `w11`, `W10.1` → **W…** (Revision W, current); `next` or empty → the "Next sub-phase" in `STATUS.md` (follow the execution order in `docs/REVISION_W.md` §9).
+- Prompt file: `docs/prompts/<ID>-*.md`. For original prompts, apply their section 0 "Amendments from Revision R" first; for R prompts, `docs/REVISION_R.md`; for W prompts, `docs/REVISION_W.md` (wins over everything older). Never build a prompt marked "Superseded by Revision W".
 - If the result does not exist in `docs/prompts/CLAUDE_CODE_PLAYBOOK.md` Part C, or the argument is ambiguous, ask the human (one question) and stop.
 
 ## 1. Load context (no output to the human yet)

@@ -90,3 +90,41 @@ Read [`../REVISION_R.md`](../REVISION_R.md) first. Order: P5.3 → R0.1 → R1.1
 | R7.1 | [Seat capacity 2/4 and the "Registration fee due" stage before final approval](R7.1-seat-capacity-registration-fee-stage.md) |
 
 Amended originals (see their section 0): P3.2, P4.1, P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1.
+
+
+## Revision W (25 Nov 2026 workflow redesign) — current
+
+Read [`../REVISION_W.md`](../REVISION_W.md) first. Run in this order; ★ = strongest model + review.
+
+| ID | Prompt | ★ |
+| --- | --- | --- |
+| W0.1 | [Clean baseline, data reset, area list](W0.1-clean-baseline-reset.md) |  |
+| W0.2 | [Re-baseline the docs to Revision W](W0.2-rebaseline-docs.md) |  |
+| W1.1 | [Organisations, organisation-scoped roles and admins](W1.1-organisations-scoped-roles.md) | ★ |
+| W1.2 | [Master settings split: DSCC, Police, System](W1.2-settings-split.md) |  |
+| W1.3 | [Police branding, header user box, two portal ports](W1.3-branding-header-two-ports.md) |  |
+| W2.1 | [Citizen accounts: email or mobile, OTP, password, one per NID](W2.1-citizen-accounts.md) | ★ |
+| W2.2 | [Notification matrix, SMS adapter, push placeholder](W2.2-notification-matrix-sms.md) |  |
+| W3.1 | [Payees and payment channels](W3.1-payees-channels.md) | ★ |
+| W3.2 | [Refunds, reconciliation, day-close, revenue from payments](W3.2-finance-operations.md) | ★ |
+| W4.1 | [Manufacturer portal: licence, capacities, models, chassis batches](W4.1-manufacturer-portal.md) |  |
+| W4.2 | [Chassis approval: DSCC verification, CRO approval](W4.2-chassis-approval.md) |  |
+| W5.1 | [Workflow engine for the new flow: statuses, stages, tracker, checks, routing](W5.1-workflow-engine-new-flow.md) | ★ |
+| W5.2 | [Buy Form: online, counter, pay order, legacy](W5.2-buy-form.md) |  |
+| W5.3 | [Form-1 (Schedule I) application and Bangla PDF](W5.3-form1-application.md) |  |
+| W6.1 | [Police divisions, routing, inspection slots and booking](W6.1-police-routing-booking.md) |  |
+| W6.2 | [Inspection, countersign and Form-4 PDF](W6.2-inspection-countersign-form4.md) | ★ |
+| W6.3 | [Fitness renewal, police dashboard and map](W6.3-fitness-renewal-police-views.md) |  |
+| W7.1 | [Registration fee, DSCC verification and CRO decision](W7.1-registration-fee-dscc-decision.md) | ★ |
+| W7.2 | [Issuance, Form-3 plate template and OTP handover](W7.2-issuance-collection-otp.md) |  |
+| W8.1 | [Services: owner data, vehicle data, transfer, driver change](W8.1-services-after-registration.md) |  |
+| W8.2 | [Yearly renewal fee, dues on profiles, suspend/cancel](W8.2-renewals-registration-actions.md) |  |
+| W9.1 | [Garage management (admin)](W9.1-garage-management.md) |  |
+| W9.2 | [Driver licence management](W9.2-driver-licence-management.md) |  |
+| W10.1 | [Enforcement: Rule 19 cases, evidence, fines](W10.1-enforcement-cases.md) | ★ |
+| W10.2 | [Accidents to DSCC, violation history on profiles](W10.2-accidents-violation-history.md) |  |
+| W11.1 | [Reports and dynamic report builder](W11.1-reports-builder.md) |  |
+| W12.1 | [New demo data and demo script](W12.1-demo-data.md) |  |
+| W12.2 | [Full end-to-end check and audit](W12.2-full-e2e-audit.md) |  |
+
+Superseded (do not build): R6.1, R7.1, P4.3, P5.4, P5.5, P6.1–P6.3, P8.x, P9.x.

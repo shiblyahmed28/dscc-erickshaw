@@ -176,7 +176,9 @@ Decision: <your answer>. Record it in docs/DECISIONS.md as a new ADR and continu
 
 "Needs done" = committed on `master` with Verify green.
 
-**Execution order (Revision R, Nov 2026):** P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → R7.1 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2 (future). The sections below are grouped by phase, not by this order. Prompts P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1 have an "Amendments from Revision R" section 0.
+**Execution order (Revision W, 25 Nov 2026):** W0.1 → W0.2 → W1.1 → W1.2 → W1.3 → W2.1 → W2.2 → W3.1 → W3.2 → W4.1 → W4.2 → W5.1 → W5.2 → W5.3 → W6.1 → W6.2 → W6.3 → W7.1 → W7.2 → W8.1 → W8.2 → W9.1 → W9.2 → W10.1 → W10.2 → W11.1 → W12.1 → W12.2 → Phase 7. Superseded: R6.1, R7.1, P4.3, P5.4, P5.5, P6.x, P8.x, P9.x.
+
+_Previous order (Revision R, historical):_ P5.3 → R0.1 → R1.1 → R1.2 → R1.3 → R2.1 → R2.2 → R2.3 → R3.1 → R3.2 → R3.3 → R4.1 → R4.2 → P4.2 → R7.1 → P4.3 → R5.1 → R5.2 → R5.3 → R6.1 → P5.4 → P6.1 → P5.5 → P6.2 → P6.3 → P7.1 → P7.2 → P7.3 → P7.4 → P8.1 → P8.2 → P8.3 → P9.3 → (P9.1 → P9.2 if GPS) → F1 → F2 (future). The sections below are grouped by phase, not by this order. Prompts P4.2, P4.3, P5.4, P5.5, P6.1, P6.2, P7.1, P8.1 have an "Amendments from Revision R" section 0.
 
 
 ### Phase 0 — Foundation
@@ -1335,6 +1337,599 @@ make ci
 ```
 
 In Messages 1–5 use `R7.1`. Commit footer `Refs: R7.1`.
+
+
+### Phase W — Revision W — workflow redesign (Nov 2026)
+
+Workflow redesign. Source of truth: `docs/REVISION_W.md`. Order: W0.1 → … → W12.2, then Phase 7. Close with `/phase-done W1`, audit with `/audit-phase W1`.
+
+#### 58. W0.1 — Clean baseline, data reset, area list
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W0.1-clean-baseline-reset.md` |
+| Model | Sonnet |
+| Needs done | SYSTEM_INVENTORY.md committed |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W0.1`. Commit footer `Refs: W0.1`.
+
+#### 59. W0.2 — Re-baseline the docs to Revision W
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W0.2-rebaseline-docs.md` |
+| Model | Sonnet |
+| Needs done | W0.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W0.2`. Commit footer `Refs: W0.2`.
+
+#### 60. W1.1 — Organisations, organisation-scoped roles and admins ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W1.1-organisations-scoped-roles.md` |
+| Model | Opus if available |
+| Needs done | W0.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W1.1`. Commit footer `Refs: W1.1`.
+
+#### 61. W1.2 — Master settings split: DSCC, Police, System
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W1.2-settings-split.md` |
+| Model | Sonnet |
+| Needs done | W1.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W1.2`. Commit footer `Refs: W1.2`.
+
+#### 62. W1.3 — Police branding, header user box, two portal ports
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W1.3-branding-header-two-ports.md` |
+| Model | Sonnet |
+| Needs done | W1.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W1.3`. Commit footer `Refs: W1.3`.
+
+#### 63. W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W2.1-citizen-accounts.md` |
+| Model | Opus if available |
+| Needs done | W1.3 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W2.1`. Commit footer `Refs: W2.1`.
+
+#### 64. W2.2 — Notification matrix, SMS adapter, push placeholder
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W2.2-notification-matrix-sms.md` |
+| Model | Sonnet |
+| Needs done | W2.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W2.2`. Commit footer `Refs: W2.2`.
+
+#### 65. W3.1 — Payees and payment channels ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W3.1-payees-channels.md` |
+| Model | Opus if available |
+| Needs done | W2.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W3.1`. Commit footer `Refs: W3.1`.
+
+#### 66. W3.2 — Refunds, reconciliation, day-close, revenue from payments ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W3.2-finance-operations.md` |
+| Model | Opus if available |
+| Needs done | W3.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W3.2`. Commit footer `Refs: W3.2`.
+
+#### 67. W4.1 — Manufacturer portal: licence, capacities, models, chassis batches
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W4.1-manufacturer-portal.md` |
+| Model | Sonnet |
+| Needs done | W3.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W4.1`. Commit footer `Refs: W4.1`.
+
+#### 68. W4.2 — Chassis approval: DSCC verification, CRO approval
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W4.2-chassis-approval.md` |
+| Model | Sonnet |
+| Needs done | W4.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W4.2`. Commit footer `Refs: W4.2`.
+
+#### 69. W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W5.1-workflow-engine-new-flow.md` |
+| Model | Opus if available |
+| Needs done | W4.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W5.1`. Commit footer `Refs: W5.1`.
+
+#### 70. W5.2 — Buy Form: online, counter, pay order, legacy
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W5.2-buy-form.md` |
+| Model | Sonnet |
+| Needs done | W5.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W5.2`. Commit footer `Refs: W5.2`.
+
+#### 71. W5.3 — Form-1 (Schedule I) application and Bangla PDF
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W5.3-form1-application.md` |
+| Model | Sonnet |
+| Needs done | W5.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W5.3`. Commit footer `Refs: W5.3`.
+
+#### 72. W6.1 — Police divisions, routing, inspection slots and booking
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W6.1-police-routing-booking.md` |
+| Model | Sonnet |
+| Needs done | W5.3 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W6.1`. Commit footer `Refs: W6.1`.
+
+#### 73. W6.2 — Inspection, countersign and Form-4 PDF ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W6.2-inspection-countersign-form4.md` |
+| Model | Opus if available |
+| Needs done | W6.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W6.2`. Commit footer `Refs: W6.2`.
+
+#### 74. W6.3 — Fitness renewal, police dashboard and map
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W6.3-fitness-renewal-police-views.md` |
+| Model | Sonnet |
+| Needs done | W6.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W6.3`. Commit footer `Refs: W6.3`.
+
+#### 75. W7.1 — Registration fee, DSCC verification and CRO decision ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W7.1-registration-fee-dscc-decision.md` |
+| Model | Opus if available |
+| Needs done | W6.3 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W7.1`. Commit footer `Refs: W7.1`.
+
+#### 76. W7.2 — Issuance, Form-3 plate template and OTP handover
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W7.2-issuance-collection-otp.md` |
+| Model | Sonnet |
+| Needs done | W7.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W7.2`. Commit footer `Refs: W7.2`.
+
+#### 77. W8.1 — Services: owner data, vehicle data, transfer, driver change
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W8.1-services-after-registration.md` |
+| Model | Sonnet |
+| Needs done | W7.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W8.1`. Commit footer `Refs: W8.1`.
+
+#### 78. W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W8.2-renewals-registration-actions.md` |
+| Model | Sonnet |
+| Needs done | W8.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W8.2`. Commit footer `Refs: W8.2`.
+
+#### 79. W9.1 — Garage management (admin)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W9.1-garage-management.md` |
+| Model | Sonnet |
+| Needs done | W8.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W9.1`. Commit footer `Refs: W9.1`.
+
+#### 80. W9.2 — Driver licence management
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W9.2-driver-licence-management.md` |
+| Model | Sonnet |
+| Needs done | W9.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W9.2`. Commit footer `Refs: W9.2`.
+
+#### 81. W10.1 — Enforcement: Rule 19 cases, evidence, fines ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W10.1-enforcement-cases.md` |
+| Model | Opus if available |
+| Needs done | W9.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W10.1`. Commit footer `Refs: W10.1`.
+
+#### 82. W10.2 — Accidents to DSCC, violation history on profiles
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W10.2-accidents-violation-history.md` |
+| Model | Sonnet |
+| Needs done | W10.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W10.2`. Commit footer `Refs: W10.2`.
+
+#### 83. W11.1 — Reports and dynamic report builder
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W11.1-reports-builder.md` |
+| Model | Sonnet |
+| Needs done | W10.2 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W11.1`. Commit footer `Refs: W11.1`.
+
+#### 84. W12.1 — New demo data and demo script
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W12.1-demo-data.md` |
+| Model | Sonnet |
+| Needs done | W11.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W12.1`. Commit footer `Refs: W12.1`.
+
+#### 85. W12.2 — Full end-to-end check and audit
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/W12.2-full-e2e-audit.md` |
+| Model | Sonnet |
+| Needs done | W12.1 |
+| Extra instruction | Follow docs/REVISION_W.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded fees; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+
+```bash
+# commands you can run yourself after Message 3
+make migrate
+make test-be && make test-fe
+make e2e
+make ci
+```
+
+In Messages 1–5 use `W12.2`. Commit footer `Refs: W12.2`.
 
 
 ---

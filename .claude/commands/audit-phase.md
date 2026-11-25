@@ -1,6 +1,6 @@
 ---
 description: Audit a finished DSCC phase against its prompts, sub-phase by sub-phase; build missing parts and fix bugs on master
-argument-hint: <phase: 0-9 or R0-R6>
+argument-hint: <phase: W0-W12, R0-R6 or 0-9>
 ---
 
 # Audit Phase $ARGUMENTS
@@ -10,7 +10,7 @@ Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and wo
 ## 0. Setup
 
 1. Read `STATUS.md`, `TODO.md`, `CLAUDE.md`, `AGENTS.md`, `docs/WORKPLAN.md` (Phase $ARGUMENTS), and the Phase $ARGUMENTS exit check and "Extra review points" in `docs/prompts/HOW_TO_USE.md`.
-2. List the sub-phase prompts: for a number `n` → `ls docs/prompts/P$ARGUMENTS.*.md`; for a revision phase like `R1` → `ls docs/prompts/$ARGUMENTS.*.md`; in numeric order. Read `docs/REVISION_R.md` and apply each original prompt's section 0 "Amendments from Revision R" when judging it (the amended behaviour is the requirement). Skip a sub-phase only if `TODO.md`/`STATUS.md` mark it "skipped" with a reason (e.g. P9.1/P9.2 when GPS is not adopted) — list it as skipped in the report.
+2. List the sub-phase prompts: for a number `n` → `ls docs/prompts/P$ARGUMENTS.*.md`; for a revision phase like `R1` or `W1` → `ls docs/prompts/$ARGUMENTS.*.md`; in numeric order. Read `docs/REVISION_W.md` (and `docs/REVISION_R.md` for R phases) and apply each original prompt's section 0 "Amendments from Revision R" when judging it (the amended behaviour is the requirement). Skip a sub-phase only if `TODO.md`/`STATUS.md` mark it "skipped" with a reason (e.g. P9.1/P9.2 when GPS is not adopted) — list it as skipped in the report.
 3. Pre-flight: on `master`, `git status` clean (if not, show the changes and ask). Start the stack (`make up`, `make migrate`, seeds as the prompts require) and run the full suite once (`make ci`, `make e2e` if it exists) to get a **baseline**: note every failing test.
 4. Create `docs/reports/audit-phase-$ARGUMENTS.md` with a table: Sub-phase | Items checked | Gaps | Bugs | Fixed | Deferred (waiting on DSCC/human) | Result. Update it as you go — it is also your resume point if the session runs out of context.
 
