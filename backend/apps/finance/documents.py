@@ -4,10 +4,9 @@ from decimal import Decimal
 from typing import Any
 
 import segno
-from django.conf import settings
 
 from apps.compliance.documents import date_bn, date_en
-from apps.core import pdf
+from apps.core import links, pdf
 from apps.core.models import File
 
 from . import tax
@@ -42,7 +41,7 @@ def money_bn(amount: Decimal) -> str:
 
 
 def pay_url(invoice: Invoice) -> str:
-    return f"{str(settings.PUBLIC_BASE_URL).rstrip('/')}/citizen/dues"
+    return f"{links.citizen_base()}/citizen/dues"
 
 
 def _qr(invoice: Invoice) -> str:

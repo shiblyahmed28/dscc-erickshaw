@@ -217,6 +217,9 @@ KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-
 KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="")
 # DEV ONLY: create staff accounts on first valid token. Production must keep this False.
 PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8080")
+# W1.3: the two portals have their own origins (two ports); empty = the same as PUBLIC_BASE_URL
+CITIZEN_BASE_URL = env.str("CITIZEN_BASE_URL", default="")
+OFFICER_BASE_URL = env.str("OFFICER_BASE_URL", default="")
 KEYCLOAK_AUTOPROVISION_STAFF = env.bool("KEYCLOAK_AUTOPROVISION_STAFF", default=False)
 KEYCLOAK_JWKS_CACHE_SECONDS = 600
 # Password for `manage.py seed_dev_users` (only usable when DEBUG=True).

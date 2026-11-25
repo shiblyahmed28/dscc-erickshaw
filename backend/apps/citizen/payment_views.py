@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core import links
 from apps.core.permissions import IsCitizenUser
 from apps.finance import payments
 from apps.finance import selectors as finance_selectors
@@ -75,7 +76,7 @@ class InvoicePayView(_CitizenView):
         body = PayRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         invoice = _own_invoice(request, pk)
-        base = str(settings.PUBLIC_BASE_URL).rstrip("/")
+        base = links.citizen_base()
         payment = payments.start_online_payment(
             actor=_user(request),
             invoice_id=invoice.pk,

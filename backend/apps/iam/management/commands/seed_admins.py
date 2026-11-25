@@ -17,7 +17,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
-from apps.core import audit
+from apps.core import audit, links
 from apps.core.enums import AuditAction
 from apps.iam import access, keycloak_admin
 from apps.iam.enums import UserType
@@ -77,7 +77,7 @@ class Command(BaseCommand):
                 kc_id,
                 ["UPDATE_PASSWORD", "CONFIGURE_TOTP"],
                 client_id=settings.KEYCLOAK_OFFICER_CLIENT_ID,
-                redirect_uri=f"{settings.PUBLIC_BASE_URL}/officer/",
+                redirect_uri=f"{links.officer_base()}/officer/",
             )
             self.stdout.write(f"emailed  {email}: link to set a password and enrol TOTP")
         except (KeycloakAdminError, OSError) as exc:

@@ -42,8 +42,8 @@ make config                          # validate docker-compose.yml
 make up                              # starts infra, plus backend/worker/beat when COMPOSE_PROFILES includes "backend"
 make migrate                         # apply migrations (needs the backend profile)
 make seed-dev-users                  # dev users in Keycloak + Django (see "Signing in (development)")
-make createsuperuser                 # optional: email-based Django admin user -> http://localhost:8080/admin/
-make smoke                           # prove the stack works (API docs: http://localhost:8080/api/docs/)
+make createsuperuser                 # optional: email-based Django admin user -> http://localhost:8090/admin/
+make smoke                           # prove the stack works (API docs: http://localhost:8090/api/docs/)
 # Later phases:
 make seed                            # masters: regulatory rules + working calendar so far (zones, wards, fees, roles come with P1.2–P1.4); safe to repeat
 # `make seed-demo` is removed until W12.1 builds the `seed_demo` command
@@ -82,7 +82,7 @@ Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). Aft
 
 ### Frontend (React shell, P0.3)
 
-With `frontend` in `COMPOSE_PROFILES`, `make up` also starts the Vite dev server behind Nginx on **http://localhost:8080** (hot reload works through port 8080):
+With `frontend` in `COMPOSE_PROFILES`, `make up` also starts the Vite dev server behind Nginx on **http://localhost:8080** (citizen) and **http://localhost:8090** (officer) (hot reload works through port 8080):
 
 | URL | App |
 | --- | --- |
@@ -104,11 +104,11 @@ Gmail limits daily sending (roughly 500 recipients/day on free Gmail); fine for 
 
 | URL (local) | What |
 | --- | --- |
-| http://localhost:8080/officer/ | Officer Portal |
-| http://localhost:8080/citizen/ | Citizen Portal |
-| http://localhost:8080/field/ | Field app (PWA) |
-| http://localhost:8080/verify/<token> | Public QR verify |
-| http://localhost:8080/api/docs/ | OpenAPI docs |
+| http://localhost:8090/officer/ | Officer Portal (officer port, `OFFICER_PORT`) |
+| http://localhost:8080/citizen/ | Citizen Portal (citizen port, `CITIZEN_PORT`) |
+| http://localhost:8090/field/ | Field app (PWA, officer port) |
+| http://localhost:8090/q/<token> | QR link (officer port; asks for the login) |
+| http://localhost:8080/api/docs/ | OpenAPI docs (both ports reach the API) |
 | http://localhost:8081/ | Keycloak admin console |
 | http://localhost:8025/ | Mailpit (catches all outgoing email in dev, incl. login OTP codes) |
 | http://localhost:9001/ | MinIO console |
@@ -166,7 +166,8 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `KC_` | `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` |
 | `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
 | `PII_` | `PII_ENCRYPTION_KEY` (base64 of 32 bytes, AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search), optional `PII_KEY_ID` (default 1) and `PII_OLD_KEYS` (`id:base64,…` for rotation). Generate with `infra/scripts/gen-secrets.sh`; **back them up**: lost keys mean stored NIDs cannot be read. Production refuses to start without the first two |
-| `PUBLIC_BASE_URL` / QR | The QR on a plate or card encodes `PUBLIC_BASE_URL/q/<token>`, an opaque login-only link (R2.2). For a phone scan on the LAN set `PUBLIC_BASE_URL=http://<LAN-IP>:8080` with `BIND_HOST=0.0.0.0`. (`QR_SIGNING_PRIVATE_KEY` was retired in W0.2; remove it from your `.env`.) |
+| `CITIZEN_PORT`, `OFFICER_PORT`, `CITIZEN_BASE_URL`, `OFFICER_BASE_URL` | Two portal origins (W1.3): the citizen portal on 8080, the officer portal on 8090 by default. Portal links in emails and SMS use the matching base URL; empty = `PUBLIC_BASE_URL` (one origin). QR links use the officer one. Keycloak clients allow only their own origin (`make up` re-runs `keycloak-config`). |
+| `PUBLIC_BASE_URL` / QR | The QR on a plate or card encodes `OFFICER_BASE_URL/q/<token>` (`PUBLIC_BASE_URL` when unset), an opaque login-only link (R2.2). For a phone scan on the LAN set `PUBLIC_BASE_URL=http://<LAN-IP>:8080` with `BIND_HOST=0.0.0.0`. (`QR_SIGNING_PRIVATE_KEY` was retired in W0.2; remove it from your `.env`.) |
 | `MINIO_` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` (MinIO admin; the app uses the limited `S3_*` user) |
 | `S3_` | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
 | `PAYMENT_` | `PAYMENT_MODE=mock|live` (default `mock`: every online channel button opens the built-in mock checkout with Success / Fail / Cancel / Delay; `live` offers only channels with `PAYMENT_<CHANNEL>_ENABLED=true` and credentials), `PAYMENT_BKASH_*`, `PAYMENT_NAGAD_*`, `PAYMENT_SSLCOMMERZ_*`, `PAYMENT_ROCKET_*`, `PAYMENT_CALLBACK_ALLOWED_IPS` (names in `.env.example`; see `docs/integrations/PAYMENTS.md`) |
@@ -237,4 +238,4 @@ Zone colours, names and quotas are edited in **Settings → Geography** (a colou
 
 ### Managing rules, fees and the calendar (P1.4)
 
-Sign in to the Officer Portal and open **Settings & rules** (`http://localhost:8080/officer/settings`). **Rules** (regulated values), **Fees** (Schedule II and DSCC fees) and the **NID-limit** card change *from a date you choose*: the version in effect is closed and a new one starts, so history is kept. Each change needs a Gazette/approval reference and a reason, shows a preview of what will change, and is recorded in the audit log. A version that started today can be changed from tomorrow; only a super administrator can change the past. The **Working calendar** marks holidays and special working days (past dates are locked) and imports a CSV (`date,is_working_day,note_bn,note_en`; nothing is saved until every line is valid). The four fees DSCC has not decided (duplicate plate, duplicate Blue Book, transfer, late renewal) are inactive until you set an amount and activate them. Developers read amounts only through `apps.finance.fees.get_fee()` and rules through `apps.core.rules`.
+Sign in to the Officer Portal and open **Settings & rules** (`http://localhost:8090/officer/settings`). **Rules** (regulated values), **Fees** (Schedule II and DSCC fees) and the **NID-limit** card change *from a date you choose*: the version in effect is closed and a new one starts, so history is kept. Each change needs a Gazette/approval reference and a reason, shows a preview of what will change, and is recorded in the audit log. A version that started today can be changed from tomorrow; only a super administrator can change the past. The **Working calendar** marks holidays and special working days (past dates are locked) and imports a CSV (`date,is_working_day,note_bn,note_en`; nothing is saved until every line is valid). The four fees DSCC has not decided (duplicate plate, duplicate Blue Book, transfer, late renewal) are inactive until you set an amount and activate them. Developers read amounts only through `apps.finance.fees.get_fee()` and rules through `apps.core.rules`.

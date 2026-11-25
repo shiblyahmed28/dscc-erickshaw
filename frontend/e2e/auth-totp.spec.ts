@@ -11,7 +11,7 @@ test('staff must enrol TOTP at first login, then every login asks for the code',
   const email = `totp.${randomBytes(4).toString('hex')}@dscc.local`
   const password = `Pw-${randomBytes(6).toString('hex')}-Aa1`
   const userId = await createStaffUser(email, password, ['CONFIGURE_TOTP'])
-  const fresh = () => browser.newContext({ baseURL: 'http://localhost:8080' })
+  const fresh = () => browser.newContext({ baseURL: 'http://localhost:8090' })
   try {
     // 1) first login: password, then forced enrolment (QR / manual key)
     const ctx1 = await fresh()
@@ -32,7 +32,7 @@ test('staff must enrol TOTP at first login, then every login asks for the code',
     await page.locator('#userLabel').fill('e2e')
     await page.locator('#saveTOTPBtn').click()
 
-    await page.waitForURL(/localhost:8080\/officer\//)
+    await page.waitForURL(/localhost:8090\/officer\//)
     // a new account has no roles yet, so its menu is empty by design: the user name proves sign-in
     await expect(page.getByTestId('user-name')).not.toBeEmpty()
     await ctx1.close()
@@ -46,12 +46,12 @@ test('staff must enrol TOTP at first login, then every login asks for the code',
     await page2.locator('input[name=password]').fill(password)
     await page2.locator('#kc-login').click()
     await expect(page2.locator('input[name=otp]')).toBeVisible({ timeout: 15000 })
-    await expect(page2).not.toHaveURL(/localhost:8080/)
+    await expect(page2).not.toHaveURL(/localhost:8090/)
     // wait for the next 30 s window so the same code is not rejected as already used
     await page2.waitForTimeout(31_000)
     await page2.locator('input[name=otp]').fill(totp(secret))
     await page2.locator('#kc-login').click()
-    await page2.waitForURL(/localhost:8080\/officer\//)
+    await page2.waitForURL(/localhost:8090\/officer\//)
     await ctx2.close()
   } finally {
     await deleteKeycloakUser(userId)

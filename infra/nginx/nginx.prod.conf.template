@@ -43,11 +43,7 @@ server {
   gzip on;
   gzip_types text/css application/javascript application/json image/svg+xml;
 
-  location = /healthz {
-    access_log off;
-    default_type text/plain;
-    return 200 "ok";
-  }
+  include /etc/nginx/conf.d/common.inc;
 
   # R2.2: a scanned QR code opens /q/<token>; the officer app asks for the login and resolves it
   location ~ ^/q/(?<qtoken>[A-Za-z0-9_-]+)/?$ {
@@ -58,52 +54,6 @@ server {
     return 302 /officer/;
   }
 
-  # Test mail catcher (compose profile "mailtest"): Mailpit UI behind its own basic-auth login.
-  location /mailpit/ {
-    set $mp http://mailpit:8025;
-    proxy_pass $mp;
-    include /etc/nginx/proxy_params.conf;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $connection_upgrade;
-  }
-
-  location /api/ {
-    set $be http://backend:8000;
-    proxy_pass $be;
-    include /etc/nginx/proxy_params.conf;
-  }
-
-  location /admin/ {
-    set $be http://backend:8000;
-    proxy_pass $be;
-    include /etc/nginx/proxy_params.conf;
-  }
-
-  location /static/ {
-    set $be http://backend:8000;
-    proxy_pass $be;
-    include /etc/nginx/proxy_params.conf;
-  }
-
-  # Keycloak (KC_HTTP_RELATIVE_PATH=/auth); the browser talks to it through this origin.
-  location /auth/ {
-    set $kc http://keycloak:8080;
-    proxy_pass $kc;
-    include /etc/nginx/proxy_params.conf;
-    proxy_buffer_size 16k;
-    proxy_buffers 8 16k;
-  }
-
-  # File downloads and uploads: presigned URLs are signed for this host and this exact path, so the
-  # request is passed to MinIO unchanged (no prefix, Host kept).
-  location /${WEB_S3_BUCKET}/ {
-    set $s3 http://minio:9000;
-    proxy_pass $s3;
-    include /etc/nginx/proxy_params.conf;
-    client_max_body_size 20m;
-    proxy_request_buffering off;
-  }
-
   # Built frontend: hashed assets cache for a year, each app falls back to its own index.html.
   location /assets/ {
     root /usr/share/nginx/html;
@@ -112,6 +62,62 @@ server {
   }
 
   location ~ ^/(officer|citizen|field)(/|$) {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri $uri/ /$1/index.html;
+  }
+
+  location / {
+    root /usr/share/nginx/html;
+    try_files $uri =404;
+  }
+}
+
+# --- the officer origin (W1.3): the officer portal, the field app and QR links on their own port.
+# Used when OFFICER_BASE_URL points here (two ports or two host names); the first server above keeps
+# serving every app, so a single-origin installation works exactly as before. /citizen/ here is sent
+# to the citizen origin (WEB_CITIZEN_URL).
+server {
+  listen 8090;
+  listen 8453 ssl;
+  ssl_certificate /etc/nginx/certs/tls.crt;
+  ssl_certificate_key /etc/nginx/certs/tls.key;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  if ($force_https) { return 301 https://$host:${WEB_OFFICER_HTTPS_PORT}$request_uri; }
+  server_name _;
+  server_tokens off;
+  client_max_body_size 10m;
+  absolute_redirect off;
+  resolver 127.0.0.11 valid=10s ipv6=off;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header X-Frame-Options SAMEORIGIN always;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  include /etc/nginx/conf.d/common.inc;
+
+  location ~ ^/q/(?<qtoken>[A-Za-z0-9_-]+)/?$ {
+    return 302 /officer/q/$qtoken;
+  }
+
+  location = / {
+    return 302 /officer/;
+  }
+
+  location ^~ /citizen/ {
+    return 302 ${WEB_CITIZEN_URL}$request_uri;
+  }
+
+  location /assets/ {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    try_files $uri =404;
+  }
+
+  location ~ ^/(officer|field)(/|$) {
     root /usr/share/nginx/html;
     add_header Cache-Control "no-cache" always;
     try_files $uri $uri/ /$1/index.html;

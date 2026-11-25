@@ -12,7 +12,7 @@ from typing import Any
 from django.conf import settings
 from django.db import IntegrityError, transaction
 
-from apps.core import audit, pii, storage
+from apps.core import audit, links, pii, storage
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
@@ -101,7 +101,7 @@ def _change_email(user: User, email: str) -> None:
             user.keycloak_sub,
             ["VERIFY_EMAIL"],
             client_id=settings.KEYCLOAK_OFFICER_CLIENT_ID,
-            redirect_uri=f"{settings.PUBLIC_BASE_URL}/officer/",
+            redirect_uri=f"{links.officer_base()}/officer/",
         )
     user.email = email
 

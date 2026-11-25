@@ -12,8 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from django.conf import settings
-
+from apps.core import links
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration, Vehicle
 from apps.geo.models import OpZone
@@ -94,7 +93,7 @@ def variables_of(code: str) -> dict[str, tuple[str, str]]:
 
 
 def absolute(path: str) -> str:
-    return f"{str(settings.PUBLIC_BASE_URL).rstrip('/')}{path}" if path else ""
+    return f"{links.portal_base(path)}{path}" if path else ""
 
 
 # ------------------------------------------------------------------ builders

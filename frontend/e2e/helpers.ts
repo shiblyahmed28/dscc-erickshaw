@@ -2,6 +2,9 @@ import { createHmac } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
+/** The two portal origins (W1.3): officer on :8090 (the default base URL), citizen on :8080. */
+export const OFFICER_URL = process.env.E2E_BASE_URL ?? 'http://localhost:8090'
+export const CITIZEN_URL = process.env.E2E_CITIZEN_URL ?? 'http://localhost:8080'
 export const E2E_OFFICER = 'e2e.officer@dscc.local'
 export const E2E_PASSWORD = process.env.DEV_SEED_PASSWORD ?? ''
 
@@ -13,7 +16,7 @@ export async function loginAsOfficer(page: Page, path = '/officer/') {
   await page.locator('input[name=username]').fill(E2E_OFFICER)
   await page.locator('input[name=password]').fill(E2E_PASSWORD)
   await page.locator('#kc-login').click()
-  await page.waitForURL(/localhost:8080\/officer\//)
+  await page.waitForURL(/localhost:8090\/officer\//)
   await expect(page.getByRole('navigation')).toBeVisible()
 }
 

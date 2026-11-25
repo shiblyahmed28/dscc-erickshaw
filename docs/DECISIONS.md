@@ -339,7 +339,7 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 **Context.** Citizens and officers (DSCC, police, manufacturers) should not share one origin.
 **Decision.** One `docker compose up` serves the citizen portal on `CITIZEN_PORT` (default 8080) and the officer portal on `OFFICER_PORT` (default 8090); the API and Keycloak are reachable from both, and the Keycloak clients allow only their own origin. Branding comes from the user's organisation: DSCC always, police adds its logo and "বাংলাদেশ পুলিশ (ট্রাফিক) / Bangladesh Police (Traffic)".
-**Consequences.** More ports can be added later; the production Nginx template gets two server blocks.
+**Consequences.** More ports can be added later; the production Nginx template gets two server blocks. Built in W1.3: `apps/core/links.py` (`CITIZEN_BASE_URL`, `OFFICER_BASE_URL`, default `PUBLIC_BASE_URL`); `PUBLIC_BASE_URL` stays the API and payment-callback origin. Production keeps the first server block serving every app (one origin works as before) and adds the officer origin on its own port; switching a real server to two origins needs the Keycloak and file-storage origins checked (a gap).
 
 ### ADR-W-011 Driver licence management (W9.2)
 

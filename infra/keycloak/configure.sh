@@ -8,6 +8,9 @@ KCADM=/opt/keycloak/bin/kcadm.sh
 SERVER="${KC_SERVER_URL:-http://keycloak:8080}"
 REALM="${KEYCLOAK_REALM:-dscc}"
 PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-http://localhost:8080}"
+# W1.3: the citizen client allows only the citizen origin, the officer clients only the officer origin
+CITIZEN_BASE_URL="${CITIZEN_BASE_URL:-$PUBLIC_BASE_URL}"
+OFFICER_BASE_URL="${OFFICER_BASE_URL:-$PUBLIC_BASE_URL}"
 EMAIL_MODE="${EMAIL_MODE:-mailpit}"
 ADMIN_CLIENT_ID="${KEYCLOAK_ADMIN_CLIENT_ID:-backend-admin}"
 export HOME="${HOME:-/tmp}"
@@ -91,7 +94,7 @@ JSON
     $KCADM create clients -r "$REALM" -f "$TMP/new-client.json"
   fi
 }
-ensure_client officer-long "Officer Portal (long session, police)" true "$PUBLIC_BASE_URL/officer/*"
+ensure_client officer-long "Officer Portal (long session, police)" true "$OFFICER_BASE_URL/officer/*"
 ensure_client officer-mobile "Officer mobile app (future)" false "bd.gov.dscc.erickshaw://callback"
 for CID in officer-long officer-mobile; do # also repairs a client created without the flow binding
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
@@ -104,14 +107,16 @@ for CAP in officer-portal:36000 citizen-portal:7200 field-app:36000; do # client
     -s "attributes.\"client.session.max.lifespan\"=${CAP##*:}"
 done
 
-# --- redirect URIs / web origins / post-logout URIs from PUBLIC_BASE_URL ---
+# --- redirect URIs / web origins / post-logout URIs: officer clients on the officer origin, the
+# citizen client on the citizen origin ---
 for CID in officer-portal officer-long citizen-portal field-app; do
   APP="${CID%-portal}"; APP="${APP%-app}"; APP="${APP%-long}"
+  case "$CID" in citizen-portal) ORIGIN="$CITIZEN_BASE_URL";; *) ORIGIN="$OFFICER_BASE_URL";; esac
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
   cat > "$TMP/client.json" <<JSON
-{"rootUrl": "$PUBLIC_BASE_URL", "baseUrl": "/$APP/",
- "redirectUris": ["$PUBLIC_BASE_URL/$APP/*"], "webOrigins": ["$PUBLIC_BASE_URL"],
- "attributes": {"post.logout.redirect.uris": "$PUBLIC_BASE_URL/$APP/*"}}
+{"rootUrl": "$ORIGIN", "baseUrl": "/$APP/",
+ "redirectUris": ["$ORIGIN/$APP/*"], "webOrigins": ["$ORIGIN"],
+ "attributes": {"post.logout.redirect.uris": "$ORIGIN/$APP/*"}}
 JSON
   $KCADM update "clients/$ID" -r "$REALM" -f "$TMP/client.json"
 done
@@ -130,4 +135,6 @@ esac
 echo "keycloak-config: realm '$REALM' configured"
 echo "  smtp:           $SMTP_DESC"
 echo "  public base:    $PUBLIC_BASE_URL"
+echo "  citizen origin: $CITIZEN_BASE_URL"
+echo "  officer origin: $OFFICER_BASE_URL"
 echo "  backend-admin:  secret $( [ -n "${KEYCLOAK_ADMIN_CLIENT_SECRET:-}" ] && echo set || echo 'NOT set (left as generated)')"

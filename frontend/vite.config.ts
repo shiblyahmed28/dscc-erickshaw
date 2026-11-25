@@ -41,8 +41,9 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
-    // Browser talks to Nginx on 8080; HMR websocket must use that port too.
-    hmr: { clientPort: 8080, path: '/__hmr' },
+    // The browser talks to Nginx on the citizen (8080) or the officer (8090) port: the HMR websocket
+    // follows the page's own port (W1.3), through the same Nginx path.
+    hmr: { path: '/__hmr' },
   },
   build: {
     rollupOptions: {

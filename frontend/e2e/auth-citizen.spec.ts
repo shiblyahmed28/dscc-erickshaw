@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { readEmailedCode } from './helpers'
+import { readEmailedCode, CITIZEN_URL } from './helpers'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -8,7 +8,7 @@ test('citizen registers, gets an emailed code (Bangla subject), and lands on /ci
   page,
 }) => {
   const email = `citizen.${randomBytes(4).toString('hex')}@example.com`
-  await page.goto('/citizen/')
+  await page.goto(`${CITIZEN_URL}/citizen/`)
   await expect(page.getByRole('heading', { name: 'নাগরিক পোর্টালে স্বাগতম' })).toBeVisible()
 
   await page.getByRole('link', { name: 'নিবন্ধন করুন' }).click()
@@ -37,7 +37,7 @@ test('citizen registers, gets an emailed code (Bangla subject), and lands on /ci
 test('registering the same address again reveals nothing new', async ({ page }) => {
   const email = `again.${randomBytes(4).toString('hex')}@example.com`
   for (let i = 0; i < 2; i++) {
-    await page.goto('/citizen/register')
+    await page.goto(`${CITIZEN_URL}/citizen/register`)
     await page.getByLabel('ইমেইল ঠিকানা').fill(email)
     await page.getByLabel('নাম (বাংলায়)').fill('পুনরায়')
     await page.getByRole('button', { name: 'নিবন্ধন করে কোড নিন' }).click()

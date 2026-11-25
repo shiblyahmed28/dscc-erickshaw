@@ -14,7 +14,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, links
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
@@ -102,7 +102,7 @@ def _send_setup_email(kc_id: str, actions: list[str]) -> None:
         kc_id,
         actions,
         client_id=settings.KEYCLOAK_OFFICER_CLIENT_ID,
-        redirect_uri=f"{settings.PUBLIC_BASE_URL}/officer/",
+        redirect_uri=f"{links.officer_base()}/officer/",
     )
 
 

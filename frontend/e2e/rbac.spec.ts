@@ -56,7 +56,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
   try {
     // 3) the new user signs in: forced password change, then authenticator enrolment
     const ctx = await browser.newContext({
-      baseURL: 'http://localhost:8080',
+      baseURL: 'http://localhost:8090',
       storageState: { cookies: [], origins: [] },
     })
     const clerk = await ctx.newPage()
@@ -66,9 +66,9 @@ test('admin creates a role and a user; the user sees only what the role allows',
     await clerk.locator('input[name=password]').fill(temporary)
     await clerk.locator('#kc-login').click()
     // Keycloak asks for the required actions in its own order: handle whichever page comes
-    for (let step = 0; step < 4 && !clerk.url().startsWith('http://localhost:8080'); step++) {
+    for (let step = 0; step < 4 && !clerk.url().startsWith('http://localhost:8090'); step++) {
       await Promise.race([
-        clerk.waitForURL(/localhost:8080\/officer\//),
+        clerk.waitForURL(/localhost:8090\/officer\//),
         clerk.locator('#password-new, #mode-manual').first().waitFor(),
       ]).catch(() => undefined)
       if (await clerk.locator('#password-new').isVisible()) {
@@ -83,7 +83,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
         await clerk.locator('#saveTOTPBtn').click()
       }
     }
-    await clerk.waitForURL(/localhost:8080\/officer\//)
+    await clerk.waitForURL(/localhost:8090\/officer\//)
 
     // only the permitted menu entries, nothing administrative
     const nav = clerk.getByRole('navigation')

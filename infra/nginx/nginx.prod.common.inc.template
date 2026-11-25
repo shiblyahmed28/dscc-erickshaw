@@ -1,0 +1,56 @@
+# Locations shared by both prod servers (W1.3): health, mail catcher, API, admin, static, Keycloak
+# and the file bucket. Rendered by envsubst (WEB_* only) into conf.d/common.inc, which nginx.conf's
+# `include conf.d/*.conf` does not pick up; the servers include it explicitly.
+
+location = /healthz {
+  access_log off;
+  default_type text/plain;
+  return 200 "ok";
+}
+
+
+# Test mail catcher (compose profile "mailtest"): Mailpit UI behind its own basic-auth login.
+location /mailpit/ {
+  set $mp http://mailpit:8025;
+  proxy_pass $mp;
+  include /etc/nginx/proxy_params.conf;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $connection_upgrade;
+}
+
+location /api/ {
+  set $be http://backend:8000;
+  proxy_pass $be;
+  include /etc/nginx/proxy_params.conf;
+}
+
+location /admin/ {
+  set $be http://backend:8000;
+  proxy_pass $be;
+  include /etc/nginx/proxy_params.conf;
+}
+
+location /static/ {
+  set $be http://backend:8000;
+  proxy_pass $be;
+  include /etc/nginx/proxy_params.conf;
+}
+
+# Keycloak (KC_HTTP_RELATIVE_PATH=/auth); the browser talks to it through this origin.
+location /auth/ {
+  set $kc http://keycloak:8080;
+  proxy_pass $kc;
+  include /etc/nginx/proxy_params.conf;
+  proxy_buffer_size 16k;
+  proxy_buffers 8 16k;
+}
+
+# File downloads and uploads: presigned URLs are signed for this host and this exact path, so the
+# request is passed to MinIO unchanged (no prefix, Host kept).
+location /${WEB_S3_BUCKET}/ {
+  set $s3 http://minio:9000;
+  proxy_pass $s3;
+  include /etc/nginx/proxy_params.conf;
+  client_max_body_size 20m;
+  proxy_request_buffering off;
+}

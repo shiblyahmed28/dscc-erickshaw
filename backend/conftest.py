@@ -4,6 +4,14 @@ from rest_framework.test import APIClient
 
 
 @pytest.fixture(autouse=True)
+def _single_origin_links(settings):
+    """Tests run on one origin (PUBLIC_BASE_URL); the two portal origins of a dev stack (W1.3) come
+    from the container environment and must not leak in. Tests of the split set them explicitly."""
+    settings.CITIZEN_BASE_URL = ""
+    settings.OFFICER_BASE_URL = ""
+
+
+@pytest.fixture(autouse=True)
 def _clean_cache():
     """Rules, calendar and JWKS caches must never leak between tests."""
     cache.clear()

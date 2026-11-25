@@ -7,6 +7,24 @@ export interface Me {
   email: string
   full_name_bn: string
   full_name_en: string
+  designation_bn?: string
+  designation_en?: string
+  /** The real rank (e.g. inspector); roles decide access, this is what the person is. */
+  rank_bn?: string
+  rank_en?: string
+  /** Header data (W1.1): who the user works for, the roles in force, the posting zone or office. */
+  organisation?: {
+    id: string
+    code: string
+    kind: 'DSCC' | 'POLICE' | 'TREASURY' | 'MANUFACTURER' | 'CITIZEN'
+    name_bn: string
+    name_en: string
+    header_text_bn: string
+    header_text_en: string
+    logo_url: string | null
+  } | null
+  roles?: { code: string; name_bn: string; name_en: string }[]
+  unit?: { type: string; name_bn: string; name_en: string } | null
   user_type: 'STAFF' | 'CITIZEN'
   preferred_language: 'BN' | 'EN'
   preferred_theme: 'DSCC' | 'LIGHT' | 'DARK'

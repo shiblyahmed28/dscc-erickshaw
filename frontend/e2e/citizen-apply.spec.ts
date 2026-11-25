@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { apiJson, pickE2eArea, readEmailedCode } from './helpers'
+import { apiJson, pickE2eArea, readEmailedCode, CITIZEN_URL } from './helpers'
 
 // E4 (P3.1): a citizen signs up with an emailed code, sets up the profile from a NID, applies
 // online on a phone-sized screen, pays the (mock) form fee and sees SUBMITTED with the decision
@@ -19,7 +19,7 @@ const toBn = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫�
 const OFFICER_STATE = process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json'
 
 async function signUp(page: Page, email: string, nameBn: string) {
-  await page.goto('/citizen/register')
+  await page.goto(`${CITIZEN_URL}/citizen/register`)
   await page.getByLabel('ইমেইল ঠিকানা').fill(email)
   await page.getByLabel('নাম (বাংলায়)').fill(nameBn)
   await page.getByRole('button', { name: 'নিবন্ধন করে কোড নিন' }).click()
@@ -33,7 +33,7 @@ async function signUp(page: Page, email: string, nameBn: string) {
 }
 
 async function setUpProfile(page: Page, nidValue: string, nameBn: string, dob: string) {
-  await page.goto('/citizen/profile')
+  await page.goto(`${CITIZEN_URL}/citizen/profile`)
   await page.getByLabel('এনআইডি নম্বর').fill(nidValue)
   await page.getByRole('button', { name: 'এগিয়ে যান' }).click()
   await page.getByLabel('নাম (বাংলা)').fill(nameBn)
@@ -163,7 +163,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await expect(status).toContainText('সিদ্ধান্ত আশা করা যায়')
   await expect(status).toContainText('পরিশোধিত')
   await expect(page.getByRole('list', { name: 'অগ্রগতি' })).toContainText('আবেদন জমা হয়েছে')
-  await page.goto('/citizen/vehicles')
+  await page.goto(`${CITIZEN_URL}/citizen/vehicles`)
   await expect(page.getByText(`E4CH${tag.toUpperCase()}`)).toBeVisible()
   await expect(page.getByText('এখনও নিবন্ধিত নয়।')).toBeVisible()
 

@@ -18,7 +18,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.core import audit, storage
+from apps.core import audit, links, storage
 from apps.core.enums import AuditAction
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.iam.models import User
@@ -219,7 +219,7 @@ class InvoicePayView(APIView):
             actor=_user(request),
             invoice_id=invoice.pk,
             channel=body.validated_data["channel"],
-            return_url=f"{str(settings.PUBLIC_BASE_URL).rstrip('/')}/officer/payments",
+            return_url=f"{links.officer_base()}/officer/payments",
             idempotency_key=request.headers.get("Idempotency-Key", ""),
             request=request,
         )
@@ -314,17 +314,19 @@ class BrowserReturnView(APIView):
 
 def _safe_return(payment: Payment) -> str:
     """The page the payer started from, only ever on our own host: an absolute URL must be on
-    ``PUBLIC_BASE_URL``'s host, a relative one a plain ``/path`` (no ``//``, no backslash, no
+    one of our portal origins, a relative one a plain ``/path`` (no ``//``, no backslash, no
     whitespace or control characters)."""
-    base = str(settings.PUBLIC_BASE_URL).rstrip("/")
-    fallback = f"{base}/citizen/payments/return"
+    fallback = f"{links.citizen_base()}/citizen/payments/return"
     target = payment.return_url or fallback
     if any(ch in target for ch in "\\") or any(ord(ch) < 33 or ord(ch) == 127 for ch in target):
         target = fallback
     else:
-        parts, own = urlsplit(target), urlsplit(base)
+        parts = urlsplit(target)
         relative_ok = not parts.scheme and not parts.netloc and target.startswith("/")
-        absolute_ok = (parts.scheme, parts.netloc) == (own.scheme, own.netloc)
+        absolute_ok = any(
+            (parts.scheme, parts.netloc) == (urlsplit(o).scheme, urlsplit(o).netloc)
+            for o in links.allowed_origins()
+        )
         if target.startswith("//") or not (relative_ok or absolute_ok):
             target = fallback
     sep = "&" if "?" in target else "?"

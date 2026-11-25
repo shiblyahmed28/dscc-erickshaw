@@ -23,8 +23,9 @@ FROM nginx:1.27-alpine
 ENV NGINX_ENVSUBST_FILTER=^WEB_
 RUN apk add --no-cache openssl
 COPY infra/nginx/nginx.prod.conf.template /etc/nginx/templates/default.conf.template
+COPY infra/nginx/nginx.prod.common.inc.template /etc/nginx/templates/common.inc.template
 COPY infra/nginx/proxy_params.conf /etc/nginx/proxy_params.conf
 COPY infra/nginx/25-selfsigned-cert.sh /docker-entrypoint.d/25-selfsigned-cert.sh
 COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80 443
+EXPOSE 80 443 8090 8453
 HEALTHCHECK --interval=10s --timeout=3s --retries=10 CMD wget -q -O- http://127.0.0.1/healthz | grep -q ok

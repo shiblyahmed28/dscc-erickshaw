@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W1.3 — Police branding, header user box, two portal ports** (W0.1, W0.2, W1.1 and W1.2 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W2.1 ★ — Citizen accounts: email or mobile, OTP, password, one per NID** (W0.1, W0.2, W1.1, W1.2 and W1.3 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -74,10 +74,17 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [x] W1.2 gap: the registration number format has an **effective date** (Settings → Registration number): `settings_store.schedule`, `save_format(effective_from)`, `get_format(on)`, scheduled version shown, tests
 - **Not solvable now (still open):** Bangla names for areas (need DSCC data); `POLICE_DIVISION` scopes (W6.1); fees and the notification matrix in the registry (W3.1, W2.2); plate and card pages have no date picker (same pattern as the number format, add when DSCC asks); moving `claude-code-autopilot/`, `dist-release/`, `admin_credentials.md` out of the project folder (outside the repo: you do it); your `.env` may still hold `QR_SIGNING_PRIVATE_KEY` (ignored)
 
-#### [ ] W1.3 — Police branding, header user box, two portal ports
-- [ ] Organisation-aware branding
-- [ ] Header user box
-- [ ] Nginx two listeners (dev and prod), env vars, Keycloak redirect URIs/web origins, CSP/CORS per origin, docs
+#### [x] W1.3 — Police branding, header user box, two portal ports (done 2026-11-25)
+- [x] Organisation-aware branding: police users see the DSCC brand plus the police logo and "বাংলাদেশ পুলিশ (ট্রাফিক) / Bangladesh Police (Traffic)" (`OrgBrand`); DSCC staff and citizens see nothing extra; manufacturers show their name
+- [x] Header user box: name (link to the profile), roles, rank or designation, zone or office, organisation (`headerDetails`, from `/iam/me/`)
+- [x] Nginx two listeners: dev citizen `:8080`, officer `:8090` (`dev.conf.template`, `dev_common.conf`; envsubst of the two ports); each portal sends the other's paths across; `/q/<token>` on the officer port; API, Keycloak, files reachable from both
+- [x] Prod template: second server block (officer origin on `8090`/`8453`), shared locations in `nginx.prod.common.inc.template`; the first block still serves every app, so one origin keeps working
+- [x] `CITIZEN_BASE_URL` / `OFFICER_BASE_URL` (`apps/core/links.py`): emails and SMS, QR codes, setup-email redirects, payment return URLs; payment return validation accepts both portal origins
+- [x] Keycloak: citizen client allows only the citizen origin, officer clients only the officer origin; dev CORS/CSRF for both ports; HMR websocket follows the page's port
+- [x] `make nginx-test` (`nginx -t` for dev and prod); e2e on two origins (`two-ports.spec.ts`, citizen specs on `E2E_CITIZEN_URL`)
+- **Gaps:** (1) production with two origins is configured but not tried on a server: Keycloak's issuer stays `PUBLIC_BASE_URL/auth` and file links are signed for `PUBLIC_BASE_URL`, so the officer origin calls them cross-origin (check CORS on MinIO and Keycloak web origins when you switch a real server to two origins; the default stays one origin); (2) a police logo is a built-in file for the POLICE kind, uploaded organisation logos (`logo_url`) arrive with W4.1; (3) the field app and CSP headers: there is no CSP header today, so nothing per-origin to change; (4) the header box shows the zone or office only, police divisions arrive with W6.1.
+- **Bugs:** none open. Found and fixed: tests broke when the container env set the two portal URLs (tests now run single-origin by default, `conftest.py`).
+- **Manual tests (you do, record the result here):** (1) open `http://localhost:8080` (citizen) and `http://localhost:8090` (officer) on laptop and phone (`BIND_HOST=0.0.0.0`, your LAN address); (2) sign in as a police user and check the logo and header text; (3) as a DSCC officer open `http://localhost:8080/officer/` and see the jump to port 8090; (4) scan a QR code: it opens on port 8090; (5) request a password setup email and check the link points at port 8090. Result: not done yet.
 
 #### [ ] W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★
 - [ ] `iam_otp`

@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [W1.3] — 2026-11-25 — Police branding, header user box, two portal ports
+**Added:** two portal origins (dev: citizen `:8080`, officer `:8090`; `CITIZEN_PORT`, `OFFICER_PORT`, `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`); `apps/core/links.py`; dev Nginx `dev.conf.template` + `dev_common.conf`; prod second server block and `nginx.prod.common.inc.template`; `make nginx-test`; `OrgBrand` (police logo and header text), header user box (`headerDetails`); e2e `two-ports.spec.ts`.
+**Changed:** QR links, notification links, setup-email redirects and payment return URLs use the portal's own origin; payment return validation accepts both portal origins; Keycloak clients per origin (`configure.sh`); dev CORS/CSRF for both ports; Vite HMR follows the page's port; e2e officer specs on `:8090`, citizen specs on `:8080`; README URLs and config table.
+**Fixed:** tests no longer depend on the container's portal URLs.
+**Gaps:** two-origin production untried on a server (Keycloak issuer and file links stay on `PUBLIC_BASE_URL`); uploaded organisation logos come with W4.1; police divisions in the header with W6.1; no CSP header exists today.
+**Manual tests:** open both ports on laptop and phone, police user sees the logo, `/officer/` on the citizen port jumps to the officer port, a QR code opens on the officer port, a setup email links to the officer port. Result: not done yet.
+
 ## [Gap fixes W0.1–W1.2] — 2026-11-25
 **Fixed:** wizard saves race (overlapping saves from quick uploads were sent in parallel and an older reply discarded newer edits; now one at a time, newer local edits kept; test); granting a role now applies the permission ceiling; offices are listed to DSCC users and the super admin only.
 **Added:** `import_areas --min-confidence`; an effective date for the registration number format (`settings_store.schedule`, `save_format(effective_from)`, `get_format(on)`, date field and scheduled notice on the page).

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { setServerPreferences } from './helpers'
+import { setServerPreferences, CITIZEN_URL } from './helpers'
 
 async function resetPrefs(page: Page) {
   await page.goto('/officer/')
@@ -56,7 +56,7 @@ test.describe('officer shell', () => {
 
 test.describe('other apps', () => {
   test('citizen layout', async ({ page }) => {
-    await page.goto('/citizen/')
+    await page.goto(`${CITIZEN_URL}/citizen/`)
     await expect(page.getByRole('heading', { name: 'নাগরিক পোর্টাল', level: 1 })).toBeVisible()
   })
 

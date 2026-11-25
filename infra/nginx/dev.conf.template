@@ -1,0 +1,66 @@
+# Development portals (W1.3, ADR-W-010): one container, two origins. envsubst fills in
+# ${CITIZEN_PORT} and ${OFFICER_PORT} (the PUBLISHED ports) so one portal can send the browser to
+# the other. Nothing else in this file is a template variable.
+
+# --- citizen portal: container port 80, published as CITIZEN_PORT (default 8080)
+server {
+  listen 80;
+  server_name _;
+  client_max_body_size 10m;
+  # relative Location headers keep the published port
+  absolute_redirect off;
+  resolver 127.0.0.11 valid=10s ipv6=off;
+
+  location = / {
+    return 302 /citizen/;
+  }
+
+  # the officer portal, the field app and QR links live on the officer origin
+  location ^~ /officer/ {
+    return 302 $scheme://$host_only:${OFFICER_PORT}$request_uri;
+  }
+  location ^~ /field/ {
+    return 302 $scheme://$host_only:${OFFICER_PORT}$request_uri;
+  }
+  location ^~ /q/ {
+    return 302 $scheme://$host_only:${OFFICER_PORT}$request_uri;
+  }
+
+  include /etc/nginx/dev_common.conf;
+
+  location ~ ^/citizen(/|$) {
+    set $fe http://frontend:5173;
+    proxy_pass $fe;
+    include /etc/nginx/proxy_params_ws.conf;
+  }
+}
+
+# --- officer portal: container port 8090, published as OFFICER_PORT (default 8090)
+server {
+  listen 8090;
+  server_name _;
+  client_max_body_size 10m;
+  absolute_redirect off;
+  resolver 127.0.0.11 valid=10s ipv6=off;
+
+  location = / {
+    return 302 /officer/;
+  }
+
+  # R2.2: a scanned QR code opens /q/<token>; the officer app asks for the login and resolves it
+  location ~ ^/q/(?<qtoken>[A-Za-z0-9_-]+)/?$ {
+    return 302 /officer/q/$qtoken;
+  }
+
+  location ^~ /citizen/ {
+    return 302 $scheme://$host_only:${CITIZEN_PORT}$request_uri;
+  }
+
+  include /etc/nginx/dev_common.conf;
+
+  location ~ ^/(officer|field)(/|$) {
+    set $fe http://frontend:5173;
+    proxy_pass $fe;
+    include /etc/nginx/proxy_params_ws.conf;
+  }
+}

@@ -7764,6 +7764,8 @@ export interface components {
             separator?: components["schemas"]["SeparatorEnum"] | components["schemas"]["BlankEnum"];
             serial_digits?: number;
             label_bn?: string;
+            /** Format: date */
+            effective_from?: string;
         };
         Office: {
             /** Format: uuid */
@@ -8927,6 +8929,8 @@ export interface components {
             separator?: components["schemas"]["SeparatorEnum"] | components["schemas"]["BlankEnum"];
             serial_digits?: number;
             label_bn?: string;
+            /** Format: date */
+            effective_from?: string;
             /** @default ক */
             zone_letter_bn: string;
             /** @default KA */
@@ -16704,7 +16708,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this office. */
                 id: string;
             };
             cookie?: never;
@@ -16726,7 +16729,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this office. */
                 id: string;
             };
             cookie?: never;
@@ -16754,7 +16756,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this office. */
                 id: string;
             };
             cookie?: never;

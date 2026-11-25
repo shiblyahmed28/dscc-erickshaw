@@ -27,7 +27,7 @@ for (const [lang, message] of [
       await page.locator('input[name=password]').fill(password)
       await page.locator('#kc-login').click()
       await expect(page.getByText(message)).toBeVisible()
-      await expect(page).not.toHaveURL(/localhost:8080/)
+      await expect(page).not.toHaveURL(/localhost:80[89]0/)
     } finally {
       await deleteKeycloakUser(userId)
     }
