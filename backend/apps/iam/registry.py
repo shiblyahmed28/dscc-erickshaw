@@ -444,6 +444,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Edit message templates",
     ),
     _p(
+        "notification.manage",
+        "notifications",
+        ACTION,
+        "বিজ্ঞপ্তি ম্যাট্রিক্স",
+        "Manage the notification matrix",
+        "Choose who is told about each event and through which channel",
+    ),
+    _p(
         "notification.log_view",
         "notifications",
         ACTION,

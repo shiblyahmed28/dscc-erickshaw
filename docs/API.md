@@ -48,6 +48,11 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/notify/event-rules/` | R C U | same permission; audience and channels validated; audited | P3.6 |
 | `/notify/meta/` | GET | events with their variables, audiences, channels (either notification permission) | P3.6 |
 | `/notify/messages/` | R, `{id}/resend/` | `notification.log_view`; filters `event_code`, `channel`, `status`, `recipient`; addresses masked; resend refused (422) for IN_APP | P3.6 |
+| `/notify/matrix/` | GET | `notification.manage` (super admin, DSCC admin): `{channels, events[{code, module, name_bn/en, has_context}], columns[{audience, label}], cells{"event\|audience": {channels, rule_id}}, templates[], add_options{roles, organisations}}` | W2.2 |
+| `/notify/matrix/cell/` | PUT | `{event_code, audience, channels[]}` (empty = off); audience `APPLICANT\|OWNER\|NEW_OWNER\|DRIVERS\|…\|ROLE:<code>\|ORGANISATION:<code>`; a channel switched on gets a text copied from the event's in-app text; `422 NOTIFY_EVENT_UNKNOWN \| NOTIFY_AUDIENCE_UNKNOWN` (internal events have no text); audited | W2.2 |
+| `/notify/dev/sms-outbox/` | GET | `notification.log_view`; the last 100 SMS of the mock provider; **404 unless `SMS_PROVIDER=mock`** | W2.2 |
+| `/notify/me/devices/` | POST | any signed-in user: `{platform: ANDROID\|IOS\|WEB, token, name?}` → `201 {id}`; the token is kept only as a SHA-256 hash; nothing is sent yet | W2.2 |
+| `/notify/me/devices/remove/` | POST | `{platform, token}` → `{removed}` | W2.2 |
 | `/notify/me/` | GET, `unread-count/`, `{id}/read/`, `read-all/` | own in-app notifications for any signed-in user; someone else's id is 404 | P3.6 |
 | `/citizen/notifications/` | GET, `{id}/read/` (`all` marks all) | the citizen's own only | P3.6 |
 

@@ -3,10 +3,12 @@ the delivery log `notification.log_view`; a signed-in user always reads their ow
 
 from typing import Any, cast
 
+from django.conf import settings
 from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -18,12 +20,13 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 
-from . import catalogue, rendering, services
+from . import catalogue, matrix, rendering, services
 from . import serializers as ser
 from .enums import AUDIENCES, Channel
-from .models import EventRule, Message, Template
+from .models import EventRule, Message, SmsOutbox, Template
 
 MANAGE = "notification.templates_manage"
+MATRIX = "notification.manage"  # the matrix: super admin and DSCC admin (W2.2)
 LOG = "notification.log_view"
 
 
@@ -132,6 +135,67 @@ class EventRuleViewSet(_AuditedModelViewSet):
     entity = "notify.event_rule"
 
 
+class MatrixView(APIView):
+    """``GET /notify/matrix/``: events x recipient kinds, with the channels of every cell."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": MATRIX}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response(matrix.build())
+
+
+class MatrixCellView(APIView):
+    """``PUT /notify/matrix/cell/``: set the channels of one cell (empty list = off)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"put": MATRIX}
+
+    @extend_schema(request=ser.MatrixCellSerializer, responses={200: dict})
+    def put(self, request: Request) -> Response:
+        body = ser.MatrixCellSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        return Response(
+            matrix.set_cell(
+                actor=_user(request),
+                event_code=data["event_code"],
+                audience=data["audience"],
+                channels=list(data["channels"]),
+                request=request,
+            )
+        )
+
+
+class DevSmsOutboxView(APIView):
+    """``GET /notify/dev/sms-outbox/``: what the mock SMS provider "sent" (development and demos
+    only; 404 once a real provider is chosen)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": LOG}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        if str(settings.SMS_PROVIDER).lower() != "mock":
+            raise NotFound()
+        rows = SmsOutbox.objects.all()[:100]
+        return Response(
+            {
+                "results": [
+                    {
+                        "id": r.pk,
+                        "to": r.to,
+                        "sender": r.sender,
+                        "text": r.text,
+                        "created_at": r.created_at,
+                    }
+                    for r in rows
+                ]
+            }
+        )
+
+
 class MetaView(APIView):
     """What the editors need: events with their variables, audiences and channels."""
 
@@ -220,6 +284,26 @@ class MeViewSet(viewsets.ViewSet):
             return Response(status=status.HTTP_404_NOT_FOUND)
         services.mark_read(_user(request), pk)
         return Response({"unread": services.unread_count(_user(request))})
+
+    @extend_schema(request=ser.DeviceSerializer, responses={201: dict})
+    @action(detail=False, methods=["post"], url_path="devices")
+    def register_device(self, request: Request) -> Response:
+        """The app registers the phone for push messages (stored; nothing is sent yet)."""
+        body = ser.DeviceSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        device = services.register_device(
+            user=_user(request), platform=d["platform"], token=d["token"], label=d["name"]
+        )
+        return Response({"id": str(device.pk)}, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=ser.DeviceSerializer, responses={200: dict})
+    @action(detail=False, methods=["post"], url_path="devices/remove")
+    def remove_device(self, request: Request) -> Response:
+        body = ser.DeviceSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        done = services.unregister_device(user=_user(request), token=body.validated_data["token"])
+        return Response({"removed": done})
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=False, methods=["post"], url_path="read-all")

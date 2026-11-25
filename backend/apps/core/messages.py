@@ -1070,6 +1070,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "DSCC has not decided the fee for this application yet; it will be billed later.",
     ),
     "NOTIFY_EVENT_UNKNOWN": ("অজানা ইভেন্ট।", "Unknown event."),
+    "NOTIFY_AUDIENCE_UNKNOWN": ("অজানা প্রাপক।", "Unknown recipient."),
+    "NOTIFY_DEV_ONLY": (
+        "এই পাতা শুধু পরীক্ষামূলক এসএমএস ব্যবস্থায় পাওয়া যায়।",
+        "This page exists only while the mock SMS provider is used.",
+    ),
     "NOTIFY_NOT_RESENDABLE": (
         "অ্যাপের ভেতরের বিজ্ঞপ্তি আবার পাঠানো যায় না।",
         "In-app notifications cannot be resent.",

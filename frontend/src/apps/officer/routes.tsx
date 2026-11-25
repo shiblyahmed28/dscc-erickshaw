@@ -49,6 +49,8 @@ const AppealDecisionPage = lazy(() => import('@/features/appeals/pages/AppealDec
 const RevenuePage = lazy(() => import('@/features/finance/pages/RevenuePage'))
 const MushakPage = lazy(() => import('@/features/finance/pages/MushakPage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
+const NotificationMatrixPage = lazy(() => import('@/features/notify/pages/NotificationMatrixPage'))
+const SmsOutboxPage = lazy(() => import('@/features/notify/pages/SmsOutboxPage'))
 const NotificationSettingsPage = lazy(
   () => import('@/features/notify/pages/NotificationSettingsPage'),
 )
@@ -163,6 +165,13 @@ export const routes: RouteObject[] = [
         <NotificationSettingsPage />,
         'notify:settings.title',
       ),
+      guarded(
+        'settings/notifications/matrix',
+        'notification.manage',
+        <NotificationMatrixPage />,
+        'notify:matrix.title',
+      ),
+      guarded('dev/sms-outbox', 'notification.log_view', <SmsOutboxPage />, 'notify:outbox.title'),
       guarded('settings/rules', 'page.settings', <RulesPage />, 'settings:rules.title'),
       guarded('settings/fees', 'page.settings', <FeesPage />, 'settings:fees.title'),
       guarded('settings/tax', 'page.settings', <TaxPage />, 'settings:tax.title'),

@@ -8,12 +8,14 @@ class Channel(models.TextChoices):
     EMAIL = "EMAIL", _("Email")
     SMS = "SMS", _("SMS")
     IN_APP = "IN_APP", _("In-app")
+    PUSH = "PUSH", _("Mobile push")  # stored PENDING_DEVICE until the app registers devices (W2.2)
 
 
 class MessageStatus(models.TextChoices):
     QUEUED = "QUEUED", _("Queued")
     SENT = "SENT", _("Sent")
     FAILED = "FAILED", _("Failed")
+    PENDING_DEVICE = "PENDING_DEVICE", _("Waiting for a device")  # PUSH, no provider yet
 
 
 # fixed audience names; ZONE_ROLE:<role>, USER:<id> and PERMISSION:<code> take a suffix
@@ -27,4 +29,4 @@ AUDIENCES = (
     "ESCALATION_TARGET",
     "ESCALATION_SOURCE",
 )
-AUDIENCE_PREFIXES = ("ZONE_ROLE:", "USER:", "PERMISSION:")
+AUDIENCE_PREFIXES = ("ZONE_ROLE:", "ROLE:", "ORGANISATION:", "USER:", "PERMISSION:")

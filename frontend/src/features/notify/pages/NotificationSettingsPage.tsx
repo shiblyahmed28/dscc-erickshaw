@@ -25,7 +25,7 @@ import {
 } from '../api/notifyApi'
 import type { Channel, EventRule, Meta, NotifyTemplate } from '../types'
 
-const CHANNELS: Channel[] = ['EMAIL', 'IN_APP', 'SMS']
+const CHANNELS: Channel[] = ['EMAIL', 'IN_APP', 'SMS', 'PUSH']
 type Lang = 'bn' | 'en'
 
 function TemplatesTab({ meta }: { meta: Meta }) {

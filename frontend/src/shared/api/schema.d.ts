@@ -4119,6 +4119,26 @@ export interface paths {
         patch: operations["iam_users_roles_partial_update"];
         trace?: never;
     };
+    "/api/v1/notify/dev/sms-outbox/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /notify/dev/sms-outbox/``: what the mock SMS provider "sent" (development and demos
+         *     only; 404 once a real provider is chosen).
+         */
+        get: operations["notify_dev_sms_outbox_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notify/event-rules/": {
         parameters: {
             query?: never;
@@ -4156,6 +4176,40 @@ export interface paths {
         patch: operations["notify_event_rules_partial_update"];
         trace?: never;
     };
+    "/api/v1/notify/matrix/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /notify/matrix/``: events x recipient kinds, with the channels of every cell. */
+        get: operations["notify_matrix_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/matrix/cell/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``PUT /notify/matrix/cell/``: set the channels of one cell (empty list = off). */
+        put: operations["notify_matrix_cell_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notify/me/": {
         parameters: {
             query?: never;
@@ -4182,6 +4236,39 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["notify_me_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/me/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The app registers the phone for push messages (stored; nothing is sent yet). */
+        post: operations["notify_me_devices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/me/devices/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notify_me_devices_remove_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6609,6 +6696,14 @@ export interface components {
          */
         CertificateStatusEnum: "PENDING_COUNTERSIGN" | "VALID" | "EXPIRED" | "REVOKED";
         /**
+         * @description * `EMAIL` - Email
+         *     * `SMS` - SMS
+         *     * `IN_APP` - In-app
+         *     * `PUSH` - Mobile push
+         * @enum {string}
+         */
+        Channel23fEnum: "EMAIL" | "SMS" | "IN_APP" | "PUSH";
+        /**
          * @description * `MOCK` - Test payment
          *     * `COUNTER` - Counter receipt
          *     * `BKASH` - bKash
@@ -6620,18 +6715,19 @@ export interface components {
          */
         Channel32dEnum: "MOCK" | "COUNTER" | "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "BANK";
         /**
-         * @description * `EMAIL` - Email
-         *     * `SMS` - SMS
-         *     * `IN_APP` - In-app
-         * @enum {string}
-         */
-        Channel454Enum: "EMAIL" | "SMS" | "IN_APP";
-        /**
          * @description * `ONLINE` - Online
          *     * `COUNTER` - Counter
          * @enum {string}
          */
         Channel890Enum: "ONLINE" | "COUNTER";
+        /**
+         * @description * `EMAIL` - Email
+         *     * `SMS` - SMS
+         *     * `IN_APP` - In-app
+         *     * `PUSH` - Mobile push
+         * @enum {string}
+         */
+        ChannelsEnum: "EMAIL" | "SMS" | "IN_APP" | "PUSH";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         ChargingPoint: {
             /** Format: uuid */
@@ -7014,6 +7110,12 @@ export interface components {
          * @enum {string}
          */
         DecideDecisionEnum: "UPHELD" | "OVERTURNED";
+        Device: {
+            platform: components["schemas"]["PlatformEnum"];
+            token: string;
+            /** @default  */
+            name: string;
+        };
         Disable: {
             reason: string;
         };
@@ -7733,6 +7835,11 @@ export interface components {
          * @enum {string}
          */
         MaritalStatusEnum: "SINGLE" | "MARRIED" | "WIDOWED" | "DIVORCED" | "SEPARATED";
+        MatrixCell: {
+            event_code: string;
+            audience: string;
+            channels: components["schemas"]["ChannelsEnum"][];
+        };
         Me: {
             /** Format: uuid */
             readonly id: string;
@@ -7772,7 +7879,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             event_code: string;
-            channel: components["schemas"]["Channel454Enum"];
+            channel: components["schemas"]["Channel23fEnum"];
             readonly to_address: string;
             readonly recipient_name: string;
             language?: string;
@@ -7794,9 +7901,10 @@ export interface components {
          * @description * `QUEUED` - Queued
          *     * `SENT` - Sent
          *     * `FAILED` - Failed
+         *     * `PENDING_DEVICE` - Waiting for a device
          * @enum {string}
          */
-        MessageStatusEnum: "QUEUED" | "SENT" | "FAILED";
+        MessageStatusEnum: "QUEUED" | "SENT" | "FAILED" | "PENDING_DEVICE";
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -8679,7 +8787,7 @@ export interface components {
             /** Format: uuid */
             readonly id?: string;
             event_code?: string;
-            channel?: components["schemas"]["Channel454Enum"];
+            channel?: components["schemas"]["Channel23fEnum"];
             subject_bn?: string;
             subject_en?: string;
             body_bn?: string;
@@ -8963,6 +9071,13 @@ export interface components {
          * @enum {string}
          */
         PlateSettingsSizeEnum: "A5" | "A4" | "CUSTOM";
+        /**
+         * @description * `ANDROID` - ANDROID
+         *     * `IOS` - IOS
+         *     * `WEB` - WEB
+         * @enum {string}
+         */
+        PlatformEnum: "ANDROID" | "IOS" | "WEB";
         Policy: {
             /** Format: uuid */
             readonly id: string;
@@ -9908,7 +10023,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             event_code: string;
-            channel: components["schemas"]["Channel454Enum"];
+            channel: components["schemas"]["Channel23fEnum"];
             subject_bn?: string;
             subject_en?: string;
             body_bn: string;
@@ -17869,6 +17984,27 @@ export interface operations {
             };
         };
     };
+    notify_dev_sms_outbox_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     notify_event_rules_list: {
         parameters: {
             query?: {
@@ -17996,6 +18132,54 @@ export interface operations {
             };
         };
     };
+    notify_matrix_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_matrix_cell_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatrixCell"];
+                "application/x-www-form-urlencoded": components["schemas"]["MatrixCell"];
+                "multipart/form-data": components["schemas"]["MatrixCell"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     notify_me_retrieve: {
         parameters: {
             query?: never;
@@ -18027,6 +18211,60 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_me_devices_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Device"];
+                "application/x-www-form-urlencoded": components["schemas"]["Device"];
+                "multipart/form-data": components["schemas"]["Device"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    notify_me_devices_remove_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Device"];
+                "application/x-www-form-urlencoded": components["schemas"]["Device"];
+                "multipart/form-data": components["schemas"]["Device"];
+            };
+        };
         responses: {
             200: {
                 headers: {

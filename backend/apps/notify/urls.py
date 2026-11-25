@@ -13,5 +13,8 @@ router.register("me", views.MeViewSet, basename="notify-me")
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("meta/", views.MetaView.as_view(), name="notify-meta"),
+    path("matrix/", views.MatrixView.as_view(), name="notify-matrix"),
+    path("matrix/cell/", views.MatrixCellView.as_view(), name="notify-matrix-cell"),
+    path("dev/sms-outbox/", views.DevSmsOutboxView.as_view(), name="notify-sms-outbox"),
     path("", include(router.urls)),
 ]

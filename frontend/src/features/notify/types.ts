@@ -1,5 +1,5 @@
-export type Channel = 'EMAIL' | 'SMS' | 'IN_APP'
-export type MessageStatus = 'QUEUED' | 'SENT' | 'FAILED'
+export type Channel = 'EMAIL' | 'SMS' | 'IN_APP' | 'PUSH'
+export type MessageStatus = 'QUEUED' | 'SENT' | 'FAILED' | 'PENDING_DEVICE'
 export type Portal = 'officer' | 'citizen'
 
 export interface InboxItem {
@@ -74,4 +74,36 @@ export interface Preview {
   length?: number
   sms_too_long?: boolean
   problems?: Array<{ field: string; code: string; detail: string }>
+}
+
+/** The notification matrix (W2.2): events x recipient kinds, each cell a set of channels. */
+export interface MatrixEvent {
+  code: string
+  module: string
+  name_bn: string
+  name_en: string
+  has_context: boolean
+}
+export interface MatrixColumn {
+  audience: string
+  label: { bn: string; en: string }
+}
+export interface Matrix {
+  channels: Channel[]
+  events: MatrixEvent[]
+  columns: MatrixColumn[]
+  cells: Record<string, { channels: Channel[]; rule_id: string }>
+  templates: string[]
+  add_options: {
+    roles: Array<{ code: string; name_bn: string; name_en: string }>
+    organisations: Array<{ code: string; name_bn: string; name_en: string }>
+  }
+}
+
+export interface SmsOutboxRow {
+  id: number
+  to: string
+  sender: string
+  text: string
+  created_at: string
 }

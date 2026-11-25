@@ -13,6 +13,12 @@ Entry template:
 ### Known gaps
 ```
 
+## [W2.2] — 2026-11-26 — Notification matrix, SMS adapter, push placeholder
+**Added:** `notify_event` catalogue (auto-registered, completeness test); the notification matrix (API, page, permission `notification.manage`); audiences `ROLE:<code>` and `ORGANISATION:<code>`; SMS provider interface with mock, BulkSMSBD and SendMySMS classes (stubs raise `NotConfigured`); setting `SMS_SENDER_NAME`; `SMS_PROVIDER` / `SMS_TEST_ENGLISH`; mock outbox table and page `/dev/sms-outbox`; PUSH channel, status `PENDING_DEVICE`, `notify_device` and its API; ADR-W-017.
+**Changed:** the SMS sender signature is `send(to, text, sender)` (one-time codes and event SMS go through it); a failed provider keeps the message queued with the reason; `/notify/meta/` lists four channels.
+**Gaps:** real SMS and push providers (phases I, M); no e2e run for W2.2; a matrix column added in the page is not stored until a cell in it is on; SMS texts copied from in-app text may be long.
+**Manual tests:** see TODO W2.2. Result: not done yet.
+
 ## [W2.1] — 2026-11-26 — Citizen accounts: email or mobile, OTP, password, one per NID
 **Added:** `iam_otp`; contact validators and a disposable-domain list; public APIs for code, sign-up, password reset and the counter set-password link; add the second contact (`/iam/me/contact/…`, `contacts` on `/iam/me/`); officer relink of a citizen account (`person.verify_nid`, reason, audit, sessions ended); account for the owner of a counter application (task `iam.create_counter_account`, setting `COUNTER_ACCOUNTS_ENABLED`); worker task `iam.deliver_message`; citizen pages: register, forgot password, set password, add contact; ADR-W-016.
 **Changed:** the citizen client signs in with username and password (no emailed login code); Keycloak sign-in labels; realm `registrationEmailAsUsername` off; `iam_user.phone` unique among citizens; throttle 60/h per address.

@@ -362,6 +362,17 @@ _DEFS: list[SettingDef] = [
     ),
     _d("ADAPTER_SMS_ENABLED", "SYSTEM", "system", BOOL, True, "এসএমএস অ্যাডাপ্টার চালু", "SMS adapter on"),
     _d(
+        "SMS_SENDER_NAME",
+        "SYSTEM",
+        "system",
+        TEXT,
+        "DSCC",
+        "এসএমএস প্রেরকের নাম (মাস্ক)",
+        "SMS sender name (masked)",
+        help_bn="ফোনে যে নামে বার্তা দেখা যায়; প্রদানকারীর অনুমোদিত নাম হতে হবে।",
+        help_en="The name shown on the phone; it must be approved by the provider.",
+    ),
+    _d(
         "ADAPTER_EMAIL_ENABLED",
         "SYSTEM",
         "system",

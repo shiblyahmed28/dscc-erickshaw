@@ -86,7 +86,7 @@ class EventRuleSerializer(s.ModelSerializer[EventRule]):
 
     def validate_channels(self, value: list[str]) -> list[str]:
         if not value or any(c not in Channel.values for c in value):
-            raise s.ValidationError("Choose one or more of EMAIL, SMS, IN_APP.")
+            raise s.ValidationError("Choose one or more of EMAIL, SMS, IN_APP, PUSH.")
         return sorted(set(value))
 
 
@@ -139,6 +139,18 @@ class InboxSerializer(s.ModelSerializer[Message]):
     class Meta:
         model = Message
         fields = ["id", "event_code", "subject", "body", "link", "created_at", "read_at"]
+
+
+class MatrixCellSerializer(s.Serializer[None]):
+    event_code = s.CharField(max_length=60)
+    audience = s.CharField(max_length=80)
+    channels = s.ListField(child=s.ChoiceField(choices=Channel.choices), allow_empty=True)
+
+
+class DeviceSerializer(s.Serializer[None]):
+    platform = s.ChoiceField(choices=["ANDROID", "IOS", "WEB"])
+    token = s.CharField(max_length=4096, write_only=True)
+    name = s.CharField(max_length=80, required=False, allow_blank=True, default="")
 
 
 class PreviewSerializer(s.Serializer[None]):

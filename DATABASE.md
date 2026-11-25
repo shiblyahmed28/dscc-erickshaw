@@ -215,12 +215,16 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 
 ### App `notify`
 
-- **notify_eventrule** (EventRule): event_code:CharField; audience:CharField; channels:JSONField; is_active:BooleanField
+- **notify_event** (Event, W2.2): code:CharField(U); module:CharField; name_bn:CharField; name_en:CharField; has_context:BooleanField; is_active:BooleanField (registered from the code by `seed_templates` and the matrix; a test fails when an emitted code is missing)
+- **notify_device** (Device, W2.2): user→iam_user; platform:CharField[ANDROID|IOS|WEB]; token_hash:CharField (SHA-256); label; is_active; last_seen_at
+  - constraints: Unique:notify_device_unique (user, token_hash)
+- **notify_smsoutbox** (SmsOutbox, W2.2): to:CharField; sender:CharField; text:TextField; created_at (what the mock SMS provider "sent"; development and demos)
+- **notify_eventrule** (EventRule): (the matrix: one row per event and recipient kind, W2.2) event_code:CharField; audience:CharField; channels:JSONField; is_active:BooleanField
   - constraints: Unique:notify_rule_unique
-- **notify_message** (Message): event→core_eventlog; event_code:CharField; recipient_user→iam_user; recipient_person→person_person; recipient_key:CharField; channel:CharField[EMAIL|SMS|IN_APP]; to_address:CharField; language:CharField; subject:CharField; body:TextField; link:CharField; status:CharField[QUEUED|SENT|FAILED]; attempts:PositiveSmallIntegerField; next_attempt_at:DateTimeField; provider_ref:CharField; error:TextField; sent_at:DateTimeField; read_at:DateTimeField
+- **notify_message** (Message): event→core_eventlog; event_code:CharField; recipient_user→iam_user; recipient_person→person_person; recipient_key:CharField; channel:CharField[EMAIL|SMS|IN_APP|PUSH]; to_address:CharField; language:CharField; subject:CharField; body:TextField; link:CharField; status:CharField[QUEUED|SENT|FAILED|PENDING_DEVICE]; attempts:PositiveSmallIntegerField; next_attempt_at:DateTimeField; provider_ref:CharField; error:TextField; sent_at:DateTimeField; read_at:DateTimeField
   - constraints: Unique:notify_message_dedup
   - indexes: notify_inbox, notify_due
-- **notify_template** (Template): event_code:CharField; channel:CharField[EMAIL|SMS|IN_APP]; subject_bn:CharField; subject_en:CharField; body_bn:TextField; body_en:TextField; is_active:BooleanField
+- **notify_template** (Template): event_code:CharField; channel:CharField[EMAIL|SMS|IN_APP|PUSH]; subject_bn:CharField; subject_en:CharField; body_bn:TextField; body_en:TextField; is_active:BooleanField
   - constraints: Unique:notify_template_unique
 
 ### App `reports`

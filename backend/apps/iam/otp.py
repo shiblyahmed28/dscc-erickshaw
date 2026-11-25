@@ -18,7 +18,7 @@ from django.utils import timezone
 from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from integrations.sms import get_sender
+from integrations.sms import get_sender, sender_name
 
 from . import contact
 from .enums import OtpChannel, OtpPurpose
@@ -83,7 +83,7 @@ def deliver(channel: str, target: str, text_bn: str, text_en: str, *, lang: str 
             recipient_list=[target],
         )
     else:
-        get_sender().send(target, text, lang)
+        get_sender().send(target, text, sender_name())
 
 
 def _check_limits(*, thash: str, purpose: str, ip: str | None, now) -> None:

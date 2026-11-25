@@ -170,6 +170,12 @@ function DsccCards() {
           summary={tn('hub.summary')}
         />
         <HubCard
+          to="/settings/notifications/matrix"
+          icon={Bell}
+          title={tn('matrix.hub')}
+          summary={tn('matrix.hubSummary')}
+        />
+        <HubCard
           to="/settings/signatory"
           icon={PenLine}
           title={ti('signatory.hub')}

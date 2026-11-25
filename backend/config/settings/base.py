@@ -217,6 +217,10 @@ KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-
 KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="")
 # DEV ONLY: create staff accounts on first valid token. Production must keep this False.
 PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8080")
+# W2.2: which SMS provider sends (mock | bulksmsbd | sendmysms); the sender name is a setting
+SMS_PROVIDER = env.str("SMS_PROVIDER", default="mock")
+# tests and demos: write every SMS in English (Bangla needs Unicode and costs more per message)
+SMS_TEST_ENGLISH = env.bool("SMS_TEST_ENGLISH", default=False)
 # W2.1 citizen one-time codes (docs/REVISION_W.md): 6 digits, 5 minutes, 5 tries, resend after 60 s,
 # at most 5 codes an hour per contact and per address; the set-password link of a counter account
 # lives 24 hours

@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
-import type { EventRule, Inbox, LogRow, Meta, NotifyTemplate, Portal, Preview } from '../types'
+import type {
+  Channel,
+  EventRule,
+  Inbox,
+  LogRow,
+  Matrix,
+  Meta,
+  NotifyTemplate,
+  Portal,
+  Preview,
+  SmsOutboxRow,
+} from '../types'
 
 const base = (portal: Portal) => (portal === 'citizen' ? '/citizen/notifications' : '/notify/me')
 
@@ -114,5 +125,37 @@ export function useResend() {
     mutationFn: (id: string) =>
       apiFetch<LogRow>(`${ROOT}/messages/${id}/resend/`, { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['notify', 'log'] }),
+  })
+}
+
+export function useMatrix() {
+  return useQuery({
+    queryKey: ['notify', 'matrix'],
+    queryFn: () => apiFetch<Matrix>(`${ROOT}/matrix/`),
+  })
+}
+
+export function useSetCell() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { event_code: string; audience: string; channels: Channel[] }) =>
+      apiFetch<{ rule_id: string; channels: Channel[] }>(`${ROOT}/matrix/cell/`, {
+        method: 'PUT',
+        body: b,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['notify', 'matrix'] })
+      void qc.invalidateQueries({ queryKey: ['notify', 'rules'] })
+      void qc.invalidateQueries({ queryKey: ['notify', 'templates'] })
+    },
+  })
+}
+
+/** What the mock SMS provider "sent" (development and demos only). */
+export function useSmsOutbox() {
+  return useQuery({
+    queryKey: ['notify', 'sms-outbox'],
+    queryFn: () => apiFetch<{ results: SmsOutboxRow[] }>(`${ROOT}/dev/sms-outbox/`),
+    retry: false,
   })
 }

@@ -24,12 +24,14 @@
   "channel": {
     "EMAIL": "Email",
     "IN_APP": "In-app",
-    "SMS": "SMS"
+    "SMS": "SMS",
+    "PUSH": "Mobile push"
   },
   "status": {
     "QUEUED": "Queued",
     "SENT": "Sent",
-    "FAILED": "Failed"
+    "FAILED": "Failed",
+    "PENDING_DEVICE": "Waiting for a device"
   },
   "templates": {
     "event": "Event",
@@ -70,5 +72,30 @@
     "retry": "Attempt {{n}} failed; next try {{at}}",
     "resend": "Resend",
     "resent": "Queued again"
+  },
+  "matrix": {
+    "title": "Notification matrix",
+    "subtitle": "For every event, choose who is told and by which channel.",
+    "hub": "Notification matrix",
+    "hubSummary": "Events by recipient and channel (SMS, email, in-app, push).",
+    "legend": "Channels:",
+    "editTexts": "Edit the message texts",
+    "addColumn": "Add a recipient column",
+    "roles": "Roles",
+    "organisations": "Organisations",
+    "add": "Add",
+    "event": "Event",
+    "internal": "Internal (no message)",
+    "error": "The matrix could not be loaded."
+  },
+  "outbox": {
+    "title": "SMS outbox (test)",
+    "subtitle": "The SMS the test provider \"sent\": codes, links and notifications. Only while the mock provider is used.",
+    "refresh": "Refresh",
+    "empty": "No SMS yet.",
+    "to": "To",
+    "sender": "sender",
+    "unavailable": "The SMS outbox is not available",
+    "unavailableHelp": "It exists only while the mock SMS provider is used."
   }
 }

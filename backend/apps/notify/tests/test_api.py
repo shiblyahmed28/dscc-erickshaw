@@ -173,7 +173,12 @@ def test_meta_lists_events_variables_audiences_and_channels(admin):
         v["name"] for v in approved["variables"]
     }
     assert "nid" not in {v["name"] for e in meta["events"] for v in e["variables"]}
-    assert "APPLICANT" in meta["audiences"] and meta["channels"] == ["EMAIL", "SMS", "IN_APP"]
+    assert "APPLICANT" in meta["audiences"] and meta["channels"] == [
+        "EMAIL",
+        "SMS",
+        "IN_APP",
+        "PUSH",
+    ]  # PUSH since W2.2
 
 
 def test_the_delivery_log_filters_masks_addresses_and_resends(world, admin):

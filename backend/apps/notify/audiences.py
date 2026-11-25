@@ -78,6 +78,25 @@ def users_with_role(code: str, zone: Any) -> list[User]:
     return list(seen.values())
 
 
+def users_holding_role(code: str) -> list[User]:
+    """Everyone who holds the role now, whatever its zone scope."""
+    role = Role.objects.filter(code=code, is_active=True).first()
+    if role is None:
+        return []
+    seen: dict[Any, User] = {}
+    for a in engine.role_assignments(role):
+        seen.setdefault(a.user_id, a.user)
+    return list(seen.values())
+
+
+def users_of_organisation(code: str) -> list[User]:
+    return list(
+        User.objects.filter(organisation__code=code, organisation__is_active=True, is_active=True)
+        .select_related("person")
+        .order_by("email")
+    )
+
+
 def users_with_permission(code: str, zone: Any) -> list[User]:
     seen: dict[Any, User] = {}
     for role in Role.objects.filter(is_active=True, role_permissions__permission__code=code):
@@ -118,6 +137,10 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
         out = [for_user(ctx.from_user)] if ctx.from_user else []
     elif audience.startswith("ZONE_ROLE:"):
         out = [for_user(u) for u in users_with_role(audience.split(":", 1)[1], ctx.zone)]
+    elif audience.startswith("ROLE:"):  # everyone who holds the role, in any zone (W2.2)
+        out = [for_user(u) for u in users_holding_role(audience.split(":", 1)[1])]
+    elif audience.startswith("ORGANISATION:"):  # every active user of the organisation (W2.2)
+        out = [for_user(u) for u in users_of_organisation(audience.split(":", 1)[1])]
     elif audience.startswith("PERMISSION:"):
         out = [for_user(u) for u in users_with_permission(audience.split(":", 1)[1], ctx.zone)]
     elif audience.startswith("USER:"):

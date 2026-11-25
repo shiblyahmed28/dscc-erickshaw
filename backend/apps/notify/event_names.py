@@ -1,0 +1,72 @@
+"""Names of the events that can notify (W2.2), in both languages: ``code → (bn, en)``.
+
+Every code that is emitted (``events.emit``) or has a context builder must be listed here (or in
+``INTERNAL``); a test fails when one is missing, so the matrix never shows a bare code. A later
+sub-phase adds its events here and in ``catalogue`` (one line each)."""
+
+NAMES: dict[str, tuple[str, str]] = {
+    "application.submitted": ("আবেদন জমা হয়েছে", "Application submitted"),
+    "application.in_review": ("আবেদন পর্যালোচনায়", "Application in review"),
+    "application.returned": ("আবেদন সংশোধনের জন্য ফেরত", "Application returned for correction"),
+    "application.clarification_requested": ("ব্যাখ্যা চাওয়া হয়েছে", "Clarification requested"),
+    "application.clarified": ("ব্যাখ্যা দেওয়া হয়েছে", "Clarification given"),
+    "application.approved": ("আবেদন অনুমোদিত", "Application approved"),
+    "application.rejected": ("আবেদন প্রত্যাখ্যাত", "Application rejected"),
+    "application.withdrawn": ("আবেদন প্রত্যাহার", "Application withdrawn"),
+    "application.appealed": ("আপিল করা হয়েছে", "Appeal filed"),
+    "appeal.decided": ("আপিলের সিদ্ধান্ত", "Appeal decided"),
+    "appeal.letter_failed": ("আপিলের চিঠি তৈরি ব্যর্থ", "Appeal letter could not be made"),
+    "task.assigned": ("কাজ বরাদ্দ", "Task assigned"),
+    "task.claimed": ("কাজ গ্রহণ", "Task claimed"),
+    "task.approved": ("কাজ অনুমোদিত", "Task approved"),
+    "task.reassigned": ("কাজ পুনঃবরাদ্দ", "Task reassigned"),
+    "task.escalated": ("কাজ ঊর্ধ্বতনের কাছে", "Task escalated"),
+    "task.sla_amber": ("সময়সীমা প্রায় শেষ", "Deadline near"),
+    "task.sla_breached": ("সময়সীমা পেরিয়েছে", "Deadline missed"),
+    "registration.issued": ("নিবন্ধন ইস্যু", "Registration issued"),
+    "registration.transferred": ("নিবন্ধন হস্তান্তর", "Registration transferred"),
+    "registration.cancelled": ("নিবন্ধন বাতিল", "Registration cancelled"),
+    "registration.qr_reissued": ("কিউআর পুনরায় ইস্যু", "QR code re-issued"),
+    "registration.life_ending": ("নিবন্ধনের মেয়াদ শেষ হচ্ছে", "Registration life ending"),
+    "registration.documents_needed": ("নিবন্ধনের কাগজ প্রয়োজন", "Registration documents needed"),
+    "issuance.failed": ("ইস্যু ব্যর্থ", "Issuance failed"),
+    "fitness.inspected": ("ফিটনেস পরিদর্শন হয়েছে", "Fitness inspected"),
+    "fitness.passed": ("ফিটনেস উত্তীর্ণ", "Fitness passed"),
+    "fitness.failed": ("ফিটনেস অনুত্তীর্ণ", "Fitness failed"),
+    "fitness.countersigned": ("ফিটনেস প্রতিস্বাক্ষর", "Fitness countersigned"),
+    "fitness.revoked": ("ফিটনেস বাতিল", "Fitness revoked"),
+    "fitness.expired": ("ফিটনেসের মেয়াদ শেষ", "Fitness expired"),
+    "invoice.created": ("চালান তৈরি", "Invoice created"),
+    "invoice.cancelled": ("চালান বাতিল", "Invoice cancelled"),
+    "payment.received": ("পেমেন্ট গৃহীত", "Payment received"),
+    "payment.failed": ("পেমেন্ট ব্যর্থ", "Payment failed"),
+    "payment.reversed": ("পেমেন্ট ফেরত", "Payment reversed"),
+    "payment.mismatch": ("পেমেন্টে অমিল", "Payment mismatch"),
+    "renewal.due": ("নবায়নের সময় হয়েছে", "Renewal due"),
+    "renewal.overdue": ("নবায়ন বিলম্বিত", "Renewal overdue"),
+    "nid_limit.flagged": ("এনআইডি সীমা অতিক্রম", "NID limit exceeded"),
+    "nid_limit.owner_flagged": ("মালিকের এনআইডি সীমা অতিক্রম", "Owner over the NID limit"),
+    "application.submit_after_payment_failed": (
+        "পেমেন্টের পর জমা দেওয়া ব্যর্থ",
+        "Submit after payment failed",
+    ),
+    "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
+    "issuance.documents_failed": ("ইস্যুর কাগজ তৈরি ব্যর্থ", "Issuance documents failed"),
+    "rejection.letter_failed": ("প্রত্যাখ্যানের চিঠি তৈরি ব্যর্থ", "Rejection letter failed"),
+    "scan.recorded": ("স্ক্যান নথিভুক্ত", "Scan recorded"),
+    "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
+}
+
+# emitted for the audit trail and for other code; no message text is built from them
+INTERNAL = frozenset(
+    {
+        "appeal.letter_failed",
+        "application.submit_after_payment_failed",
+        "invoice.cancelled",
+        "invoice.paid",
+        "issuance.documents_failed",
+        "registration.documents_needed",
+        "rejection.letter_failed",
+        "scan.recorded",
+    }
+)

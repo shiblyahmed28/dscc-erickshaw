@@ -47,4 +47,9 @@ class Command(BaseCommand):
                         setattr(tpl, k, v)
                     tpl.is_active = True
                     tpl.save()
-        self.stdout.write(f"seed_templates: {made_t} templates, {made_r} rules created")
+        from apps.notify.registration import sync_events
+
+        events_made = sync_events()
+        self.stdout.write(
+            f"seed_templates: {made_t} templates, {made_r} rules, {events_made} events created"
+        )

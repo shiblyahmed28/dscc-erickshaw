@@ -63,6 +63,7 @@ x-backend-env: &backend-env
   PII_OLD_KEYS: ${PII_OLD_KEYS:-}
   PAYMENT_MODE: ${PAYMENT_MODE}
   SMS_PROVIDER: ${SMS_PROVIDER}
+  SMS_TEST_ENGLISH: ${SMS_TEST_ENGLISH:-false}
   NID_VERIFY_MODE: ${NID_VERIFY_MODE}
   NID_MOCK_DELAY_SECONDS: ${NID_MOCK_DELAY_SECONDS:-0.3}
   # R3.3: the mock NID portal the "Verify NID" check calls (dev/demo only; synthetic data)

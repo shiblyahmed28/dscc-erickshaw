@@ -18,7 +18,7 @@ from django.utils.html import linebreaks
 from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.models import EventLog
-from integrations.sms import get_sender
+from integrations.sms import get_sender, sender_name
 
 from . import audiences, catalogue, guard, rendering
 from .enums import Channel, MessageStatus
@@ -43,7 +43,8 @@ def _address(rec: audiences.Recipient, channel: str) -> str | None:
         return rec.email or None
     if channel == Channel.SMS:
         return rec.mobile or None
-    return "" if rec.user is not None else None  # in-app needs an account
+    # in-app and push need an account (push also a registered device, later)
+    return "" if rec.user is not None else None
 
 
 def queue_message(
@@ -60,6 +61,8 @@ def queue_message(
         return None
     values = _recipient_values(ctx, rec)
     lang = rec.lang if rec.lang in ("bn", "en") else "bn"
+    if channel == Channel.SMS and getattr(settings, "SMS_TEST_ENGLISH", False):
+        lang = "en"  # tests and demos: English SMS (Bangla needs Unicode and costs more)
     subject_src = template.subject_bn if lang == "bn" else template.subject_en
     body_src = template.body_bn if lang == "bn" else template.body_en
     subject = rendering.render_subject(subject_src or template.subject_bn, values, lang)
@@ -68,6 +71,7 @@ def queue_message(
         logger.warning("SMS for %s is %s characters (limit %s)", event.code, len(body), 160)
     now = timezone.now()
     in_app = channel == Channel.IN_APP
+    push = channel == Channel.PUSH
     defaults = {
         "event_code": event.code,
         "recipient_user": rec.user,
@@ -77,7 +81,13 @@ def queue_message(
         "subject": subject,
         "body": body,
         "link": values["link"],
-        "status": MessageStatus.SENT if in_app else MessageStatus.QUEUED,
+        "status": (
+            MessageStatus.SENT
+            if in_app
+            else MessageStatus.PENDING_DEVICE
+            if push
+            else MessageStatus.QUEUED
+        ),
         "sent_at": now if in_app else None,
         "next_attempt_at": now,
     }
@@ -124,7 +134,7 @@ def handle_event(log_id: int) -> int:
                 if result is None or not result[1]:
                     continue
                 created_count += 1
-                if channel != Channel.IN_APP:
+                if channel not in (Channel.IN_APP, Channel.PUSH):
                     new_ids.append(result[0].pk)
     if new_ids:
         from .tasks import send_message
@@ -191,9 +201,9 @@ def send(message_id: Any) -> str:
             if message.channel == Channel.EMAIL:
                 message.provider_ref = _deliver_email(message)
             elif message.channel == Channel.SMS:
-                get_sender().send(message.to_address, message.body, message.language)
-                message.provider_ref = "mock-sms"
-            else:  # in-app messages are born SENT; nothing to deliver
+                get_sender().send(message.to_address, message.body, sender_name())
+                message.provider_ref = f"sms-{settings.SMS_PROVIDER}"
+            else:  # in-app messages are born SENT, push waits for a device: nothing to deliver
                 return str(message.status)
         except Exception as exc:
             logger.warning("sending %s failed: %s", message.pk, exc)
@@ -210,15 +220,18 @@ def due_ids(limit: int = 200) -> list[str]:
     now = timezone.now()
     rows = Message.objects.filter(status=MessageStatus.QUEUED, next_attempt_at__lte=now)
     return [
-        str(pk) for pk in rows.exclude(channel=Channel.IN_APP).values_list("pk", flat=True)[:limit]
+        str(pk)
+        for pk in rows.exclude(channel__in=(Channel.IN_APP, Channel.PUSH)).values_list(
+            "pk", flat=True
+        )[:limit]
     ]
 
 
 def resend(*, actor: Any, message: Message) -> Message:
     """Queue an email or SMS again (a FAILED one, or a SENT one the recipient did not get). The same
     row is reused, so there is never a duplicate."""
-    if message.channel == Channel.IN_APP:
-        raise ValueError("in-app messages are not resent")
+    if message.channel in (Channel.IN_APP, Channel.PUSH):
+        raise ValueError("in-app and push messages are not resent")
     with transaction.atomic():
         row = Message.objects.select_for_update().get(pk=message.pk)
         before = row.status
@@ -263,3 +276,58 @@ def mark_read(user: Any, message_id: Any) -> bool:
 def mark_all_read(user: Any) -> int:
     now = timezone.now()
     return int(inbox(user).filter(read_at__isnull=True).update(read_at=now, updated_at=now))
+
+
+# ------------------------------------------------------------------ push devices (W2.2)
+
+
+def _token_hash(token: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def register_device(*, user: Any, platform: str, token: str, label: str = "") -> Any:
+    """Remember a device of the signed-in user (the app calls this after sign-in). The push token is
+    kept only as a hash for now; the provider (a later phase) will need the token itself and gets a
+    column then. Registering again refreshes ``last_seen_at`` and switches the device back on."""
+    from .models import Device
+
+    digest = _token_hash(token)
+    now = timezone.now()
+    device, created = Device.objects.get_or_create(
+        user=user,
+        token_hash=digest,
+        defaults={"platform": platform, "label": label[:80], "last_seen_at": now},
+    )
+    if not created:
+        device.platform, device.label = platform, label[:80]
+        device.is_active, device.last_seen_at = True, now
+        device.save(update_fields=["platform", "label", "is_active", "last_seen_at", "updated_at"])
+    if created:
+        audit.record(
+            actor=user,
+            action=AuditAction.CREATE,
+            entity="notify.device",
+            entity_id=device.pk,
+            after={"platform": platform},
+        )
+    return device
+
+
+def unregister_device(*, user: Any, token: str) -> bool:
+    """Switch a device off (sign-out on that phone). Rows are kept."""
+    from .models import Device
+
+    changed = Device.objects.filter(
+        user=user, token_hash=_token_hash(token), is_active=True
+    ).update(is_active=False, updated_at=timezone.now())
+    if changed:
+        audit.record(
+            actor=user,
+            action=AuditAction.UPDATE,
+            entity="notify.device",
+            entity_id=_token_hash(token)[:12],
+            after={"is_active": False},
+        )
+    return bool(changed)
