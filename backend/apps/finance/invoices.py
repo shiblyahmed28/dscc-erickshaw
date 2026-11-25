@@ -267,10 +267,12 @@ def record_counter_payment(
     *, actor: Any, invoice: Invoice, receipt_no: str, request: Any = None
 ) -> Invoice:
     """The counter took the money and wrote a receipt number (the invoice is paid in full)."""
-    from . import payments
+    from . import counter_day, payments
 
     if not receipt_no.strip():
         raise BusinessRuleError.from_code("RECEIPT_REQUIRED")
+    if getattr(actor, "pk", None) is not None:
+        counter_day.assert_open(actor)  # a closed counter day takes no more cash (W3.2)
     payments.record_cash(
         actor=actor,
         invoice_id=invoice.pk,

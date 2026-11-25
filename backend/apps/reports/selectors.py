@@ -336,7 +336,8 @@ def answer_questions(user: Any, f: Filters) -> dict[str, Any]:
                 "by_channel": rev["by_channel"],
                 "by_zone": rev["by_zone"],
                 "source": rev["source"],
-                "interim": True,
+                "gross": rev["gross"],
+                "refunded": rev["refunded"],
                 "period": {"from": f.start.isoformat(), "to": f.end.isoformat()},
             }
             if rev
@@ -533,7 +534,6 @@ def trends(user: Any, metric: str, f: Filters, group: str = "day") -> dict[str, 
         "metric": metric,
         "group": group,
         "filters": f.as_dict(),
-        "interim": metric == "revenue",
         "points": [
             {"bucket": b, "value": f"{v:.2f}" if metric == "revenue" else int(v)}
             for b, v in buckets.items()

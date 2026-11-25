@@ -1,0 +1,183 @@
+"""Refunds (W3.2, ADR-W-019): ask → an administrator decides → the payout is recorded.
+
+A refund gives back part or all of one SUCCESS payment, VAT and Tax included in proportion
+(``tax.refund_breakdown``); the Mushak-6.3 stays issued. Three steps, three people when
+``REFUND_REQUIRES_TWO_PEOPLE`` is on: the one who asks (an operator of the payee), the administrator
+who decides (``finance.refund_decide``), the one who records the payout. The treasury's fees are
+refunded only when ``REFUND_ENABLED_TREASURY`` is on."""
+
+from decimal import Decimal
+from typing import Any
+
+from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from apps.core import audit, numbering, settings_store
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+
+from . import payees, tax
+from .enums import InvoiceStatus, PayeeCode, PaymentStatus, RefundMethod, RefundStatus
+from .models import Invoice, Payment, Refund
+
+COUNTING = (RefundStatus.REQUESTED, RefundStatus.APPROVED, RefundStatus.PAID_OUT)
+
+
+def _setting(code: str) -> Any:
+    return settings_store.get_value(code)
+
+
+def refunded_so_far(payment: Payment) -> Decimal:
+    """What refunds already asked for, approved or paid out take from the payment."""
+    total = Refund.objects.filter(payment=payment, status__in=COUNTING).aggregate(t=Sum("amount"))[
+        "t"
+    ]
+    return Decimal(total or 0)
+
+
+def refundable(payment: Payment) -> Decimal:
+    return Decimal(payment.amount) - refunded_so_far(payment)
+
+
+def _audit(actor: Any, refund: Refund, before: Any, after: dict[str, Any], request: Any) -> None:
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE if before is not None else AuditAction.CREATE,
+        entity="finance.refund",
+        entity_id=refund.pk,
+        before=before,
+        after={"refund_no": refund.refund_no, "status": refund.status, **after},
+        request=request,
+    )
+
+
+def _check_payee_allowed(payee: Any) -> None:
+    if payee.code == PayeeCode.GOB_TREASURY and not _setting("REFUND_ENABLED_TREASURY"):
+        raise BusinessRuleError.from_code("REFUND_DISABLED_TREASURY")
+
+
+@transaction.atomic
+def request_refund(
+    *,
+    actor: Any,
+    payment_id: Any,
+    amount: Decimal | None,
+    reason: str,
+    request: Any = None,
+) -> Refund:
+    """Ask to give money back for a SUCCESS payment (the whole of what is left when ``amount`` is
+    None). Needs an operator of the invoice's payee; one open request at a time per payment is not
+    enforced, but the sum of all requests can never exceed the payment."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    payment = (
+        Payment.objects.select_for_update().select_related("invoice__payee").get(pk=payment_id)
+    )
+    invoice = payment.invoice
+    payees.assert_may_record(actor, invoice)
+    if payment.status != PaymentStatus.SUCCESS or invoice.status == InvoiceStatus.CANCELLED:
+        raise BusinessRuleError.from_code("REFUND_NOT_ALLOWED")
+    _check_payee_allowed(invoice.payee)
+    left = refundable(payment)
+    value = left if amount is None else Decimal(amount).quantize(Decimal("0.01"))
+    if value <= 0 or value > left:
+        raise BusinessRuleError.from_code("REFUND_AMOUNT_INVALID")
+    parts = tax.refund_breakdown(invoice, value)
+    refund = Refund(
+        refund_no=numbering.refund_no(timezone.localdate().year),
+        payment=payment,
+        invoice=invoice,
+        payee=invoice.payee,
+        amount=value,
+        base_amount=parts["base"],
+        vat_amount=parts["vat"],
+        tax_amount=parts["tax"],
+        reason=reason.strip()[:1000],
+        requested_by=actor,
+    )
+    refund.stamp(actor)
+    refund.save()
+    _audit(actor, refund, None, {"amount": str(value), "payment_no": payment.payment_no}, request)
+    return refund
+
+
+def _assert_payment_still_paid(refund: Refund) -> None:
+    """Money cannot go out for a payment that was reversed in the meantime."""
+    status = (
+        Payment.objects.select_for_update()
+        .values_list("status", flat=True)
+        .get(pk=refund.payment_id)
+    )
+    if status != PaymentStatus.SUCCESS:
+        raise BusinessRuleError.from_code("REFUND_NOT_ALLOWED")
+
+
+@transaction.atomic
+def decide(
+    *, actor: Any, refund_id: Any, approve: bool, note: str = "", request: Any = None
+) -> Refund:
+    """The administrator approves or denies. Not the person who asked; a denial needs a note."""
+    refund = Refund.objects.select_for_update().select_related("invoice__payee").get(pk=refund_id)
+    if refund.status != RefundStatus.REQUESTED:
+        raise BusinessRuleError.from_code("REFUND_NOT_PENDING")
+    payees.assert_may_record(actor, refund.invoice)
+    _assert_payment_still_paid(refund)
+    if refund.requested_by_id is not None and refund.requested_by_id == getattr(actor, "pk", None):
+        raise BusinessRuleError.from_code("REFUND_SAME_PERSON")
+    if approve:
+        _check_payee_allowed(refund.payee)
+    elif not note.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    before = {"status": refund.status}
+    refund.status = RefundStatus.APPROVED if approve else RefundStatus.DENIED
+    refund.decided_by = actor
+    refund.decided_at = timezone.now()
+    refund.decision_note = note.strip()[:500]
+    refund.stamp(actor)
+    refund.save()
+    _audit(actor, refund, before, {"approve": approve}, request)
+    return refund
+
+
+@transaction.atomic
+def record_payout(
+    *,
+    actor: Any,
+    refund_id: Any,
+    method: str,
+    reference: str,
+    request: Any = None,
+) -> Refund:
+    """The money has been given back: recorded once, by someone other than the decider when two
+    people are required. A refund of the whole invoice makes it REFUNDED."""
+    refund = Refund.objects.select_for_update().select_related("invoice__payee").get(pk=refund_id)
+    if refund.status != RefundStatus.APPROVED:
+        raise BusinessRuleError.from_code("REFUND_NOT_APPROVED")
+    payees.assert_may_record(actor, refund.invoice)
+    _assert_payment_still_paid(refund)
+    if method not in RefundMethod.values or not reference.strip():
+        raise BusinessRuleError.from_code("REFUND_METHOD_REQUIRED")
+    if _setting("REFUND_REQUIRES_TWO_PEOPLE") and getattr(actor, "pk", None) in (
+        refund.decided_by_id,
+        refund.requested_by_id,
+    ):
+        raise BusinessRuleError.from_code("REFUND_SAME_PERSON")
+    before = {"status": refund.status}
+    refund.status = RefundStatus.PAID_OUT
+    refund.payout_method = method
+    refund.payout_ref = reference.strip()[:80]
+    refund.paid_out_by = actor
+    refund.paid_out_at = timezone.now()
+    refund.stamp(actor)
+    refund.save()
+    invoice = Invoice.objects.select_for_update().get(pk=refund.invoice_id)
+    paid_back = Refund.objects.filter(invoice=invoice, status=RefundStatus.PAID_OUT).aggregate(
+        t=Sum("amount")
+    )["t"]
+    if Decimal(paid_back or 0) >= Decimal(invoice.paid_total) > 0:
+        invoice.status = InvoiceStatus.REFUNDED
+        invoice.stamp(actor)
+        invoice.save(update_fields=["status", "updated_at", "updated_by"])
+    _audit(actor, refund, before, {"method": method, "reference": refund.payout_ref}, request)
+    return refund

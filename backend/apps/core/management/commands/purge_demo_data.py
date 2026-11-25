@@ -57,6 +57,10 @@ TRANSACTIONAL_MODELS = (
     compliance.InspectionResult,
     compliance.FitnessCertificate,
     compliance.AnnualCycle,
+    finance.ReconLine,  # W3.2: money operations on the payments
+    finance.ReconBatch,
+    finance.Refund,
+    finance.CounterDay,
     finance.Mushak63,
     finance.Receipt,
     finance.Payment,

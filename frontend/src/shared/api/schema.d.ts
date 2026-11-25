@@ -1357,6 +1357,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/counter-days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /finance/counter-days/``: ``?scope=mine`` today's own day, otherwise (with
+         *     ``reconciliation.manage``) the closed days waiting for a supervisor, newest first.
+         */
+        get: operations["finance_counter_days_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/counter-days/{id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finance_counter_days_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/counter-days/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finance_counter_days_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/fee-types/": {
         parameters: {
             query?: never;
@@ -1871,6 +1923,125 @@ export interface paths {
         get: operations["finance_receipts_pdf_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reconciliations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/reconciliations/`` the batches; ``POST`` imports a statement (CSV text). */
+        get: operations["finance_reconciliations_retrieve"];
+        put?: never;
+        /** @description ``GET /finance/reconciliations/`` the batches; ``POST`` imports a statement (CSV text). */
+        post: operations["finance_reconciliations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reconciliations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finance_reconciliations_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/reconciliations/lines/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finance_reconciliations_lines_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/refunds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /finance/refunds/``: refunds the user may see, newest first (``?status=``). */
+        get: operations["finance_refunds_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/refunds/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finance_refunds_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/refunds/{id}/payout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finance_refunds_payout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/refunds/request/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /finance/refunds/request/``: ask to give money back for a payment of a payee the
+         *     user works for.
+         */
+        post: operations["finance_refunds_request_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6091,7 +6262,7 @@ export interface components {
          *     * `IMPORT` - Import
          * @enum {string}
          */
-        ActionEnum: "CREATE" | "UPDATE" | "DELETE" | "APPROVE" | "REJECT" | "RETURN" | "ESCALATE" | "SUBMIT" | "ISSUE" | "CANCEL" | "SUSPEND" | "REINSTATE" | "PAYMENT" | "REFUND" | "VIEW_SENSITIVE" | "EXPORT" | "LOGIN" | "LOGOUT" | "CONFIG_CHANGE" | "IMPORT";
+        Action3c1Enum: "CREATE" | "UPDATE" | "DELETE" | "APPROVE" | "REJECT" | "RETURN" | "ESCALATE" | "SUBMIT" | "ISSUE" | "CANCEL" | "SUSPEND" | "REINSTATE" | "PAYMENT" | "REFUND" | "VIEW_SENSITIVE" | "EXPORT" | "LOGIN" | "LOGOUT" | "CONFIG_CHANGE" | "IMPORT";
         ActiveChange: {
             /** @default  */
             reason: string;
@@ -6529,7 +6700,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             readonly actor_type: components["schemas"]["ActorTypeEnum"];
-            readonly action: components["schemas"]["ActionEnum"];
+            readonly action: components["schemas"]["Action3c1Enum"];
             readonly entity: string;
             readonly entity_id: string;
             readonly ip: string | null;
@@ -6543,7 +6714,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             readonly actor_type: components["schemas"]["ActorTypeEnum"];
-            readonly action: components["schemas"]["ActionEnum"];
+            readonly action: components["schemas"]["Action3c1Enum"];
             readonly entity: string;
             readonly entity_id: string;
             readonly ip: string | null;
@@ -7163,6 +7334,12 @@ export interface components {
             /** @default false */
             limit_acknowledged: boolean;
             chassis_decision?: components["schemas"]["ChassisDecision"];
+        };
+        CounterClose: {
+            /** Format: decimal */
+            cash_counted: string;
+            /** @default  */
+            note: string;
         };
         Decide: {
             decision: components["schemas"]["DecideDecisionEnum"];
@@ -7972,6 +8149,13 @@ export interface components {
          * @enum {string}
          */
         MessageStatusEnum: "QUEUED" | "SENT" | "FAILED" | "PENDING_DEVICE";
+        /**
+         * @description * `SAME_CHANNEL` - Back through the same channel
+         *     * `BANK_TRANSFER` - Bank transfer
+         *     * `CASH` - Cash
+         * @enum {string}
+         */
+        MethodEnum: "SAME_CHANNEL" | "BANK_TRANSFER" | "CASH";
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -9540,6 +9724,41 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "NATIONAL_HIGHWAY" | "EXPRESSWAY" | "ELEVATED_EXPRESSWAY" | "BRT_CORRIDOR" | "MAIN_BUS_ROUTE" | "DECLARED";
+        ReconImport: {
+            channel: string;
+            /** Format: date */
+            statement_date: string;
+            csv: string;
+        };
+        ReconResolve: {
+            action: components["schemas"]["ReconResolveActionEnum"];
+            /** Format: uuid */
+            payment_id?: string | null;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `link` - link
+         *     * `explain` - explain
+         * @enum {string}
+         */
+        ReconResolveActionEnum: "link" | "explain";
+        RefundDecide: {
+            approve: boolean;
+            /** @default  */
+            note: string;
+        };
+        RefundPayout: {
+            method: components["schemas"]["MethodEnum"];
+            reference: string;
+        };
+        RefundRequest: {
+            /** Format: uuid */
+            payment_id: string;
+            /** Format: decimal */
+            amount?: string | null;
+            reason: string;
+        };
         Registration: {
             /** Format: uuid */
             readonly id: string;
@@ -12700,6 +12919,77 @@ export interface operations {
             };
         };
     };
+    finance_counter_days_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_counter_days_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_counter_days_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterClose"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterClose"];
+                "multipart/form-data": components["schemas"]["CounterClose"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     finance_fee_types_retrieve: {
         parameters: {
             query?: never;
@@ -13524,6 +13814,212 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_reconciliations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_reconciliations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconImport"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReconImport"];
+                "multipart/form-data": components["schemas"]["ReconImport"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_reconciliations_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_reconciliations_lines_resolve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconResolve"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReconResolve"];
+                "multipart/form-data": components["schemas"]["ReconResolve"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_refunds_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_refunds_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundDecide"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefundDecide"];
+                "multipart/form-data": components["schemas"]["RefundDecide"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_refunds_payout_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundPayout"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefundPayout"];
+                "multipart/form-data": components["schemas"]["RefundPayout"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    finance_refunds_request_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["RefundRequest"];
+                "multipart/form-data": components["schemas"]["RefundRequest"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

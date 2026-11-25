@@ -7,6 +7,9 @@ import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
 import { ALL_MENU_ITEMS, SETTINGS_ANY } from './menu'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
+const RefundsPage = lazy(() => import('@/features/finance/pages/RefundsPage'))
+const ReconciliationPage = lazy(() => import('@/features/finance/pages/ReconciliationPage'))
+const CounterDayPage = lazy(() => import('@/features/finance/pages/CounterDayPage'))
 const PaymentsPage = lazy(() => import('@/features/finance/pages/PaymentsPage'))
 const CounterPaymentPage = lazy(() => import('@/features/finance/pages/CounterPaymentPage'))
 const MapPage = lazy(() => import('@/features/map/pages/MapPage'))
@@ -146,6 +149,14 @@ export const routes: RouteObject[] = [
       guarded('dashboard/list/:kpi', 'page.dashboard', <DrilldownListPage />, 'dashboard:title'),
       guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
       guarded('payments', 'page.revenue', <PaymentsPage />, 'finance:payments.title'),
+      guarded('refunds', 'page.revenue', <RefundsPage />, 'finance:refunds.title'),
+      guarded(
+        'reconciliation',
+        'reconciliation.manage',
+        <ReconciliationPage />,
+        'finance:recon.title',
+      ),
+      guarded('counter-day', 'payment.record_counter', <CounterDayPage />, 'finance:day.title'),
       guarded(
         'payments/counter',
         'payment.record_counter',

@@ -24,7 +24,8 @@ export interface RevenueSummary {
   by_fee: Record<string, string>
   by_zone: Record<string, string>
   source: { bn: string; en: string }
-  interim: boolean
+  gross?: string
+  refunded?: string
 }
 
 export interface Kpis {
@@ -79,7 +80,6 @@ export interface TrendPoint {
 export interface Trend {
   metric: string
   group: string
-  interim: boolean
   points: TrendPoint[]
 }
 

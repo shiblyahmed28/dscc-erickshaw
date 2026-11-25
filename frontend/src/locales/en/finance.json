@@ -271,5 +271,95 @@
     "submit": "Record the payment",
     "done": "Pay order recorded and the invoice paid.",
     "notYours": "You cannot record payments for this payee."
+  },
+  "refunds": {
+    "title": "Refunds",
+    "subtitle": "Money given back for a payment: asked for, decided by an administrator, then paid out.",
+    "filter": "Show",
+    "none": "No refunds.",
+    "parts": "Fee {{base}} · VAT {{vat}} · Tax {{tax}}",
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved": "Refund approved.",
+    "denied": "Refund denied.",
+    "denyTitle": "Deny refund {{no}}",
+    "denyHelp": "Say why the refund is denied.",
+    "method": "Payout method",
+    "reference": "Payout reference",
+    "recordPayout": "Record the payout",
+    "paidOut": "Payout recorded.",
+    "ask": "Ask a refund",
+    "askTitle": "Ask a refund for {{no}}",
+    "askHelp": "The whole payment is given back, with its VAT. An administrator decides.",
+    "asked": "Refund asked.",
+    "status": {
+      "REQUESTED": "Waiting for a decision",
+      "APPROVED": "Approved, to be paid out",
+      "DENIED": "Denied",
+      "PAID_OUT": "Paid out"
+    },
+    "methods": {
+      "BANK_TRANSFER": "Bank transfer",
+      "SAME_CHANNEL": "Back through the same channel",
+      "CASH": "Cash"
+    }
+  },
+  "recon": {
+    "title": "Reconciliation",
+    "subtitle": "Match a channel statement with the payments we recorded.",
+    "channel": "Channel",
+    "date": "Statement date",
+    "file": "Statement file (CSV: txn_id, amount, date, reference)",
+    "imported": "Statement read.",
+    "none": "No statements yet.",
+    "batches": "Statements",
+    "show": "Show lines",
+    "hide": "Hide lines",
+    "lines": "Statement lines",
+    "unresolved": "{{n}} not yet resolved",
+    "note": "Note",
+    "explain": "Explain",
+    "explained": "Line explained.",
+    "status": {
+      "OPEN": "Open",
+      "RECONCILED": "Reconciled"
+    },
+    "resolution": {
+      "LINKED": "linked to a payment",
+      "EXPLAINED": "explained"
+    },
+    "line": {
+      "MATCHED": "Matched",
+      "MISSING_IN_SYSTEM": "In the statement, not in the system",
+      "MISSING_IN_STATEMENT": "In the system, not in the statement",
+      "AMOUNT_MISMATCH": "Amount differs",
+      "DUPLICATE_IN_STATEMENT": "Listed twice in the statement"
+    }
+  },
+  "day": {
+    "title": "Counter day",
+    "subtitle": "Count the cash you took today and close the day. A supervisor then verifies it.",
+    "totals": "Recorded today",
+    "nothing": "Nothing recorded today.",
+    "cashSystem": "Cash expected",
+    "counted": "Cash counted",
+    "note": "Note (needed if it differs)",
+    "differs": "The cash differs from the system by {{amount}}.",
+    "close": "Close the day",
+    "closed": "Day closed.",
+    "difference": "Difference",
+    "toVerify": "Closed days to verify",
+    "noneToVerify": "No closed days wait for you.",
+    "verify": "Verify",
+    "verified": "Day verified.",
+    "status": {
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "VERIFIED": "Verified"
+    },
+    "payee": {
+      "DSCC": "DSCC",
+      "GOB_TREASURY": "Treasury"
+    }
   }
 }

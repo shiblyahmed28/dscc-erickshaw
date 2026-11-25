@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import payment_views, views
+from . import ops_views, payment_views, views
 
 router = SimpleRouter()
 router.register("invoices", views.InvoiceViewSet, basename="finance-invoice")
@@ -10,6 +10,34 @@ router.register("payments", payment_views.PaymentViewSet, basename="finance-paym
 
 urlpatterns = [
     path("channels/", payment_views.ChannelsView.as_view(), name="finance-channels"),
+    path("refunds/", ops_views.RefundsView.as_view(), name="finance-refunds"),
+    path("refunds/request/", ops_views.RefundRequestView.as_view(), name="finance-refund-request"),
+    path(
+        "refunds/<uuid:pk>/decide/",
+        ops_views.RefundDecideView.as_view(),
+        name="finance-refund-decide",
+    ),
+    path(
+        "refunds/<uuid:pk>/payout/",
+        ops_views.RefundPayoutView.as_view(),
+        name="finance-refund-payout",
+    ),
+    path("reconciliations/", ops_views.ReconBatchesView.as_view(), name="finance-recon"),
+    path(
+        "reconciliations/<uuid:pk>/", ops_views.ReconBatchView.as_view(), name="finance-recon-batch"
+    ),
+    path(
+        "reconciliations/lines/<uuid:pk>/resolve/",
+        ops_views.ReconResolveView.as_view(),
+        name="finance-recon-resolve",
+    ),
+    path("counter-days/", ops_views.CounterDaysView.as_view(), name="finance-counter-days"),
+    path("counter-days/close/", ops_views.CounterCloseView.as_view(), name="finance-counter-close"),
+    path(
+        "counter-days/<uuid:pk>/verify/",
+        ops_views.CounterVerifyView.as_view(),
+        name="finance-counter-verify",
+    ),
     path("payees/", payment_views.PayeesView.as_view(), name="finance-payees"),
     path(
         "invoices/<uuid:pk>/pay/",

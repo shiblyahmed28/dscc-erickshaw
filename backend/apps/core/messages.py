@@ -1220,6 +1220,59 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "This pay order has already been recorded.",
     ),
     "CHANNEL_UNKNOWN": ("অজানা পেমেন্ট মাধ্যম।", "Unknown payment channel."),
+    # ---- W3.2 refunds, reconciliation, counter day
+    "REFUND_NOT_ALLOWED": (
+        "এই পরিশোধের ফেরত চাওয়া যায় না।",
+        "A refund cannot be asked for this payment.",
+    ),
+    "REFUND_DISABLED_TREASURY": (
+        "সরকারি কোষাগারের ফি ফেরত এখন বন্ধ আছে।",
+        "Refunds of the Government treasury's fees are switched off.",
+    ),
+    "REFUND_NOT_PENDING": (
+        "এই ফেরতের অনুরোধের সিদ্ধান্ত আগেই হয়ে গেছে।",
+        "This refund request has already been decided.",
+    ),
+    "REFUND_NOT_APPROVED": (
+        "ফেরত অনুমোদিত না হলে টাকা ফেরত নথিভুক্ত করা যায় না।",
+        "A refund can be paid out only after it is approved.",
+    ),
+    "REFUND_SAME_PERSON": (
+        "যিনি অনুরোধ করেছেন বা সিদ্ধান্ত দিয়েছেন তিনি এই ধাপটি করতে পারবেন না।",
+        "The person who asked for or decided a refund cannot do this step.",
+    ),
+    "REFUND_METHOD_REQUIRED": (
+        "ফেরতের পদ্ধতি ও রেফারেন্স দিন।",
+        "Give the payout method and its reference.",
+    ),
+    "STATEMENT_INVALID": (
+        "স্টেটমেন্ট ফাইলটি পড়া যায়নি। কলামগুলো txn_id, amount, date, reference হতে হবে।",
+        "The statement could not be read. It needs the columns txn_id, amount, date, reference.",
+    ),
+    "RECON_LINE_RESOLVED": (
+        "এই লাইনটি আগেই নিষ্পত্তি হয়েছে।",
+        "This line is already resolved.",
+    ),
+    "RECON_LINK_INVALID": (
+        "এই লাইনের সাথে ওই পরিশোধ মেলানো যাবে না।",
+        "That payment cannot be linked to this line.",
+    ),
+    "COUNTER_DAY_CLOSED": (
+        "আপনার আজকের কাউন্টার হিসাব বন্ধ হয়ে গেছে। আর নগদ নেওয়া যাবে না।",
+        "Your counter day is closed. No more cash can be taken today.",
+    ),
+    "COUNTER_DAY_NOTE_REQUIRED": (
+        "গণনা করা নগদ হিসাবের সাথে না মিললে কারণ লিখুন।",
+        "Give a note when the counted cash differs from the system.",
+    ),
+    "COUNTER_DAY_NOT_CLOSED": (
+        "যাচাইয়ের আগে দিনটি বন্ধ করতে হবে।",
+        "The day must be closed before it can be verified.",
+    ),
+    "COUNTER_DAY_SAME_PERSON": (
+        "নিজের কাউন্টার দিন নিজে যাচাই করা যায় না।",
+        "You cannot verify your own counter day.",
+    ),
 }
 
 

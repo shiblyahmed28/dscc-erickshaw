@@ -35,7 +35,7 @@ from integrations.payments import (
 )
 from integrations.payments.scrub import scrub
 
-from . import channels, payees
+from . import channels, counter_day, payees
 from . import invoices as invoice_services
 from .enums import (
     ONLINE_CHANNELS,
@@ -547,6 +547,7 @@ def record_cash(
     counter submission, never for an API call."""
     if enforce_payee:
         payees.assert_may_record(actor, _open_invoice_payee(invoice_id))
+        counter_day.assert_open(actor)  # a closed day takes no more cash
     return record_success_direct(
         actor=actor,
         invoice_id=invoice_id,
@@ -613,6 +614,7 @@ def _record_pay_order(
     scan_file_id: Any,
     request: Any,
 ) -> Payment:
+    counter_day.assert_open(actor)
     with transaction.atomic():
         invoice = _open_invoice(invoice_id)
         payees.assert_may_record(actor, invoice)
@@ -745,6 +747,10 @@ def reverse_payment(*, actor: Any, payment_id: Any, reason: str, request: Any = 
     with transaction.atomic():
         payment = Payment.objects.select_for_update().get(pk=payment_id)
         if payment.status != PaymentStatus.SUCCESS:
+            raise _err("PAYMENT_NOT_REVERSIBLE")
+        if payment.refunds.filter(
+            status__in=("REQUESTED", "APPROVED", "PAID_OUT")
+        ).exists():  # a refund asked, approved or paid: settle that first (W3.2)
             raise _err("PAYMENT_NOT_REVERSIBLE")
         invoice = (
             Invoice.objects.select_for_update().select_related("payee").get(pk=payment.invoice_id)

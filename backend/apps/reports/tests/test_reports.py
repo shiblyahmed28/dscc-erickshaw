@@ -134,13 +134,13 @@ def test_q10_suspended_now_and_no_cases_yet(full, admin):
     assert q10["value"] == 1 and q10["detail"]["penalised"] is None
 
 
-def test_q11_revenue_is_interim_and_labelled(full, admin):
+def test_q11_revenue_is_read_from_payments_and_not_labelled_interim(full, admin):
     q11 = answers(admin)["Q11"]
-    assert q11["value"] == "5750.00" and q11["detail"]["interim"] is True
+    assert q11["value"] == "5750.00" and "interim" not in q11["detail"]  # W3.2
     assert q11["detail"]["by_fee"] == {"FITNESS": "1150.00", "RENEW_2P": "4600.00"}
     assert q11["detail"]["by_channel"] == {"MOCK": "1150.00", "COUNTER": "4600.00"}
     assert q11["detail"]["by_zone"] == {str(full.a.pk): "1150.00", str(full.b.pk): "4600.00"}
-    assert "interim" in q11["detail"]["source"]["en"].lower()
+    assert "payments" in q11["detail"]["source"]["en"].lower()
 
 
 def test_q12_highest_concentration(full, admin):
@@ -364,7 +364,7 @@ def test_trends_merge_history_from_the_view_with_today_live(full, admin):
     month = selectors.trends(admin, "applications", f(period="month"), "month")
     assert month["points"][-1]["value"] == 5 and month["group"] == "month"
     rev = selectors.trends(admin, "revenue", f(period="7d"), "day")
-    assert rev["interim"] is True and rev["points"][-1]["value"] == "5750.00"
+    assert "interim" not in rev and rev["points"][-1]["value"] == "5750.00"
     regs = selectors.trends(admin, "registrations", f(period="today"), "day")
     assert regs["points"][-1]["value"] >= 6
     with pytest.raises(ValueError):

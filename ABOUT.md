@@ -39,6 +39,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Working days and holidays | Fri/Sat weekend | Settings → Calendar | built |
 | Approval chains | seeded | Settings → Policies | built |
 | Notification templates and rules | seeded | Settings → Notifications | built |
+| Refunds of the treasury's fees on/off; two people for a refund | off / on | Settings → DSCC settings (`REFUND_ENABLED_TREASURY`, `REFUND_REQUIRES_TWO_PEOPLE`) | built in W3.2 |
 | Payment channel buttons (on/off, order, name) | 11 seeded | database table `finance_channel` (a Settings page comes later) | built in W3.1 |
 | Payees (DSCC, Government treasury) and the treasury's BIN | 2 seeded, BIN pending | database table `finance_payee`; DSCC's BIN in Settings → VAT and Tax | built in W3.1 |
 | Who is told about each event, by which channel (matrix) | seeded | Settings → Notification matrix (super admin, DSCC admin) | built in W2.2 |

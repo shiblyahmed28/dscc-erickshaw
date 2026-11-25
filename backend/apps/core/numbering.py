@@ -78,6 +78,10 @@ def payment_no(year: int) -> str:
     return _yearly("PAY", "PAY", year)
 
 
+def refund_no(year: int) -> str:
+    return _yearly("REF", "REF", year)
+
+
 def receipt_no(year: int) -> str:
     return _yearly("RCP", "RCP", year)
 

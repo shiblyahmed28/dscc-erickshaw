@@ -88,8 +88,7 @@ const KPIS: Kpis = {
     by_channel: { COUNTER: '533300.00', MOCK: '30300.00' },
     by_fee: { REG_4P: '550000.00' },
     by_zone: { z1: '563600.00' },
-    source: { bn: 'অন্তর্বর্তী', en: 'interim' },
-    interim: true,
+    source: { bn: 'পেমেন্ট', en: 'payments' },
   },
 }
 
@@ -150,7 +149,6 @@ function api(over: Record<string, unknown> = {}) {
       return Promise.resolve({
         metric: 'x',
         group: 'day',
-        interim: false,
         points: [{ bucket: '2026-11-20', value: 5 }],
       })
     if (path === '/reports/pipeline/')
@@ -315,7 +313,7 @@ describe('KpiRow', () => {
 })
 
 describe('Dashboard', () => {
-  it('shows the API numbers, the headline and the interim label', async () => {
+  it('shows the API numbers and the headline, with no "interim" label on revenue', async () => {
     dashboard()
     expect(
       await screen.findByRole('heading', { name: /৯৪% চলাচলের আইনগত যোগ্য/ }),
@@ -324,7 +322,7 @@ describe('Dashboard', () => {
     expect(within(tiles).getByRole('button', { name: /নিবন্ধিত গাড়ি/ })).toHaveTextContent('২০০')
     expect(within(tiles).getByRole('button', { name: /আইনত যোগ্য/ })).toHaveTextContent('১৮৮')
     expect(within(tiles).getByRole('button', { name: /পর্যবেক্ষিত/ })).toHaveTextContent('গত ২ ঘণ্টায়')
-    expect(within(tiles).getByRole('button', { name: /রাজস্ব/ })).toHaveTextContent('অন্তর্বর্তী')
+    expect(within(tiles).getByRole('button', { name: /রাজস্ব/ })).not.toHaveTextContent('অন্তর্বর্তী')
     expect(screen.getAllByTestId('echart')).toHaveLength(4)
   })
 

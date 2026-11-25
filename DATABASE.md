@@ -204,6 +204,10 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
   - constraints: Unique:finance_payment_txn_unique, Unique:finance_payment_one_active_online, Unique:finance_payment_idempotency_unique, Check:finance_payment_amount_positive
   - indexes: finance_payment_status_paid, finance_payment_channel_paid
 - **finance_receipt** (Receipt): payment→finance_payment(U); receipt_no:CharField(U); token:CharField(U); issued_at:DateTimeField; file→core_file
+- **finance_refund** (Refund, W3.2): refund_no:CharField(U); payment→finance_payment; invoice→finance_invoice; payee→finance_payee; amount:DecimalField (= base + VAT + Tax, CHECK); base_amount; vat_amount; tax_amount; reason:TextField; status:CharField[REQUESTED|APPROVED|DENIED|PAID_OUT]; requested_by→iam_user; decided_by→iam_user; decided_at; decision_note; payout_method:CharField[SAME_CHANNEL|BANK_TRANSFER|CASH]; payout_ref; paid_out_by→iam_user; paid_out_at
+- **finance_recon_batch** (ReconBatch, W3.2): channel; statement_date; file→core_file; status[OPEN|RECONCILED]; line_count; closed_at
+- **finance_recon_line** (ReconLine, W3.2): batch→finance_recon_batch; row_no (0 = a payment the statement lacks); txn_id; amount; reference; status[MATCHED|MISSING_IN_SYSTEM|MISSING_IN_STATEMENT|AMOUNT_MISMATCH|DUPLICATE_IN_STATEMENT]; payment→finance_payment; resolution[NONE|LINKED|EXPLAINED]; note; resolved_by→iam_user; resolved_at
+- **finance_counter_day** (CounterDay, W3.2): operator→iam_user; day (unique with operator); status[OPEN|CLOSED|VERIFIED]; cash_system; cash_counted; difference; totals:JSON (by payee and channel); note; closed_at; verified_by→iam_user; verified_at
 - **finance_tax_setting** (TaxSetting): code:CharField; vat_rate:DecimalField; vat_label_bn:CharField; vat_label_en:CharField; tax_mode:CharField[PERCENT|FIXED]; tax_value:DecimalField; tax_label_bn:CharField; tax_label_en:CharField; show_tax_when_zero:BooleanField; gazette_ref:CharField; effective_from:DateField; effective_to:DateField
   - constraints: Check:finance_tax_vat_range, Check:finance_tax_value_nonneg, Check:finance_tax_period_valid, Check:finance_tax_percent_range
 

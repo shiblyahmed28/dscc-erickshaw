@@ -183,6 +183,16 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/finance/payments/counter/` | POST | `payment.record_counter`: `{invoice_id, amount, reference?}` exact balance, SUCCESS + receipt | P4.2 |
 | `/finance/payments/bank-deposit/` | POST | `payment.record_counter` and the payee's recording permission (below): slip details, PENDING | P4.2 |
 | `/finance/payments/pay-order/` | POST | `payment.record_counter` + `payment.record_dscc` (DSCC fees) or `payment.record_police` (treasury fees); `{invoice_id, order_no, bank_name, bank_branch, order_date, amount, scan_file_id?}` → SUCCESS at once with a receipt; `403 PAYEE_OPERATOR_REQUIRED`, `422 PAY_ORDER_INCOMPLETE \| PAY_ORDER_DUPLICATE \| PAYMENT_AMOUNT_MISMATCH`, `404` for an invoice the user may not see | W3.1 |
+| `/finance/refunds/` | GET | `page.revenue`: `?status=`; the refunds of the invoices the user may see (the Police organisation: the treasury's only) | W3.2 |
+| `/finance/refunds/request/` | POST | `payment.record_counter` + the payee's permission: `{payment_id, amount?, reason}` (whole remainder when `amount` is absent); VAT and Tax in proportion; `422 REFUND_AMOUNT_INVALID \| REFUND_NOT_ALLOWED \| REFUND_DISABLED_TREASURY` | W3.2 |
+| `/finance/refunds/{id}/decide/` | POST | `finance.refund_decide`: `{approve, note?}`; not the person who asked (`REFUND_SAME_PERSON`); a denial needs a note | W3.2 |
+| `/finance/refunds/{id}/payout/` | POST | `reconciliation.manage`: `{method, reference}`; not the decider or the requester while `REFUND_REQUIRES_TWO_PEOPLE` is on; a refund of the whole paid amount makes the invoice REFUNDED | W3.2 |
+| `/finance/reconciliations/` | GET, POST | `reconciliation.manage`: batches; POST `{channel, statement_date, csv}` imports a statement (columns txn_id, amount, date, reference) and matches it → `201` with counts per status; `422 STATEMENT_INVALID` | W3.2 |
+| `/finance/reconciliations/{id}/` | GET | batch with its lines | W3.2 |
+| `/finance/reconciliations/lines/{id}/resolve/` | POST | `reconciliation.manage`: `{action: link\|explain, payment_id?, note}`; the batch becomes RECONCILED when nothing is left | W3.2 |
+| `/finance/counter-days/` | GET | `payment.record_counter`: `?scope=mine` today's own day with totals by payee and channel; otherwise (`reconciliation.manage`) `?status=CLOSED` the days to verify | W3.2 |
+| `/finance/counter-days/close/` | POST | `{cash_counted, note?}`; a difference needs a note; afterwards no cash or pay order is taken from that operator that day (`COUNTER_DAY_CLOSED`) | W3.2 |
+| `/finance/counter-days/{id}/verify/` | POST | `reconciliation.manage`, never the operator | W3.2 |
 | `/finance/channels/` | GET | `page.revenue`: `{channels[{code, name_bn/en, kind, logo, mode: CHECKOUT\|COUNTER\|PAY_ORDER, sort_order}]}` — the payment-page buttons in order (online ones only when a gateway is available) | W3.1 |
 | `/finance/payees/` | GET | `page.revenue`: `{payees[{code, name_bn/en, bin, may_record}]}` — which payees the user may record payments for | W3.1 |
 | (all invoice endpoints) | | every invoice carries `payee {code, name_bn, name_en}`; the counter-cash endpoint also needs the payee's recording permission; users of the Police organisation see only the treasury's invoices and payments | W3.1 |

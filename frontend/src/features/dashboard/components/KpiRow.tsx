@@ -39,7 +39,6 @@ export function KpiRow({ k, onOpen }: { k: Kpis; onOpen: (kpi: DrilldownKpi) => 
         <KpiTile
           label={t('kpi.revenue')}
           value={formatMoney(k.revenue.total, lang, { compact: true })}
-          tag={t('interim')}
           onClick={() => onOpen('revenue')}
         />
       ) : null}

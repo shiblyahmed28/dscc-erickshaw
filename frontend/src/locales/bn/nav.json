@@ -29,6 +29,9 @@
     "appeals": "আপিল",
     "chassis": "চেসিস তথ্য",
     "mushak": "মূসক-৬.৩ ও ভ্যাট",
-    "payments": "পরিশোধ"
+    "payments": "পরিশোধ",
+    "refunds": "ফেরত",
+    "reconciliation": "মিলকরণ",
+    "counterDay": "কাউন্টারের দিন"
   }
 }

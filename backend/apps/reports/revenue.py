@@ -1,82 +1,134 @@
-"""Revenue for the reports (Q11). **Interim (P4.2 is not built yet):** there are no payment rows, so
-revenue is read from paid invoices: the total is the sum of ``paid_total`` by ``paid_at`` day, by
-channel the invoice's ``paid_channel``, by fee the lines of fully PAID invoices (the part-paid
-remainder shows as ``UNALLOCATED``), by zone the zone of its registration or application. When
-P4.2 adds ``finance_payment`` only this module changes (and the revenue columns of
-``rpt_kpi_daily``)."""
+"""Revenue for the reports (Q11), from payments (W3.2): the SUCCESS payments of the period minus
+the refunds paid out in it, by day (Dhaka), channel, fee and zone. A payment is split over the fees
+of its invoice in proportion to the lines, so a part payment shows as that share of each fee. The
+Police organisation sees the treasury's money only; zone scope follows the invoice's registration
+or application."""
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from django.db.models import DecimalField, F, Q, QuerySet, Sum, Value
+from django.db.models import DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 
 from apps.finance import selectors as finance_selectors
-from apps.finance.enums import InvoiceStatus
-from apps.finance.models import Invoice, InvoiceLine
+from apps.finance.enums import InvoiceStatus, PaymentStatus, RefundStatus
+from apps.finance.models import Invoice, Payment, Refund
 from apps.reports.filters import Filters
 
 from .scope import zone_scope
 
 SOURCE = {
-    "bn": "চালানের পরিশোধিত অঙ্ক (অন্তর্বর্তী: পেমেন্ট চ্যানেল তৈরি হওয়া পর্যন্ত)",
-    "en": "Paid amounts on invoices (interim until payment channels exist, P4.2)",
+    "bn": "সফল পেমেন্ট থেকে ফেরত বাদ দিয়ে (ফেরত দেওয়ার তারিখে)",
+    "en": "Successful payments minus refunds paid out (by their own dates)",
 }
+CENT = Decimal("0.01")
 _ZERO = Value(Decimal("0"), output_field=DecimalField(max_digits=14, decimal_places=2))
 PAID = (InvoiceStatus.PAID, InvoiceStatus.PARTIAL)
 
 
-def paid_invoices(user: Any, f: Filters) -> QuerySet[Invoice]:
-    """Invoices paid in the period inside the user's zones (and the filters' zones)."""
-    qs = Invoice.objects.filter(
-        status__in=PAID, paid_at__gte=f.start_dt, paid_at__lt=f.end_dt
-    ).select_related("registration", "application")
-    qs = finance_selectors.payee_scope(user, qs)  # police: the treasury's money only (W3.1)
-    allowed = zone_scope(user)
-    zone_q = Q(registration__op_zone_id__in=f.op_zones) | Q(application__op_zone_id__in=f.op_zones)
+def _in_scope(qs: QuerySet[Any], user: Any, f: Filters, prefix: str) -> QuerySet[Any]:
+    """Zone and payee scope on a queryset whose invoice is reached through ``prefix``."""
+    reg, app = f"{prefix}registration__op_zone_id", f"{prefix}application__op_zone_id"
     if f.op_zones:
-        qs = qs.filter(zone_q)
+        qs = qs.filter(Q(**{f"{reg}__in": f.op_zones}) | Q(**{f"{app}__in": f.op_zones}))
+    allowed = zone_scope(user)
     if allowed is not None:
-        qs = qs.filter(
-            Q(registration__op_zone_id__in=allowed) | Q(application__op_zone_id__in=allowed)
+        qs = qs.filter(Q(**{f"{reg}__in": allowed}) | Q(**{f"{app}__in": allowed}))
+    return finance_selectors.payee_scope(user, qs, f"{prefix}payee__code")
+
+
+def payments_in(user: Any, f: Filters) -> QuerySet[Payment]:
+    """SUCCESS payments made in the period inside the user's scope."""
+    qs = Payment.objects.filter(
+        status=PaymentStatus.SUCCESS, paid_at__gte=f.start_dt, paid_at__lt=f.end_dt
+    ).select_related("invoice__registration", "invoice__application")
+    return _in_scope(qs, user, f, "invoice__")
+
+
+def refunds_in(user: Any, f: Filters) -> QuerySet[Refund]:
+    """Refunds paid out in the period inside the user's scope."""
+    qs = Refund.objects.filter(
+        status=RefundStatus.PAID_OUT, paid_out_at__gte=f.start_dt, paid_out_at__lt=f.end_dt
+    ).select_related("invoice__registration", "invoice__application", "payment")
+    return _in_scope(qs, user, f, "invoice__")
+
+
+def _zone(invoice: Invoice) -> str:
+    reg, app = invoice.registration, invoice.application
+    zone = (reg.op_zone_id if reg else None) or (app.op_zone_id if app else None)
+    return str(zone) if zone else "NONE"
+
+
+def _add(bucket: dict[str, Decimal], key: str, value: Decimal) -> None:
+    bucket[key] = bucket.get(key, Decimal("0")) + value
+
+
+def _split_by_fee(invoice: Invoice, amount: Decimal) -> dict[str, Decimal]:
+    """``amount`` of a payment over the invoice's fee lines in proportion to their totals; the last
+    line takes the rounding rest. An invoice without lines books it as UNALLOCATED."""
+    lines = list(invoice.lines.all())
+    total = sum((Decimal(x.line_total) for x in lines), Decimal("0"))
+    if not lines or total == 0:
+        return {"UNALLOCATED": amount}
+    out: dict[str, Decimal] = {}
+    left = amount
+    for i, line in enumerate(lines):
+        part = (
+            left
+            if i == len(lines) - 1
+            else (amount * Decimal(line.line_total) / total).quantize(CENT, rounding=ROUND_HALF_UP)
         )
-    return qs
+        _add(out, line.code, part)
+        left -= part
+    return out
 
 
 def summary(user: Any, f: Filters) -> dict[str, Any]:
-    qs = paid_invoices(user, f)
-    total = qs.aggregate(t=Coalesce(Sum("paid_total"), _ZERO))["t"]
-    by_channel = {
-        (row["paid_channel"] or "UNKNOWN"): f"{row['t']:.2f}"
-        for row in qs.values("paid_channel").annotate(t=Sum("paid_total"))
-    }
-    lines = (
-        InvoiceLine.objects.filter(invoice__in=qs.filter(status=InvoiceStatus.PAID))
-        .values("code")
-        .annotate(t=Sum("line_total"))
-    )
-    by_fee = {row["code"]: f"{row['t']:.2f}" for row in lines}
-    allocated = sum((Decimal(v) for v in by_fee.values()), Decimal("0"))
-    rest = Decimal(total) - allocated
-    if rest:
-        by_fee["UNALLOCATED"] = f"{rest:.2f}"
-    zone_rows = (
-        qs.annotate(zone=Coalesce(F("registration__op_zone_id"), F("application__op_zone_id")))
-        .values("zone")
-        .annotate(t=Sum("paid_total"))
-    )
-    by_zone = {str(r["zone"]) if r["zone"] else "NONE": f"{r['t']:.2f}" for r in zone_rows}
+    by_channel: dict[str, Decimal] = {}
+    by_fee: dict[str, Decimal] = {}
+    by_zone: dict[str, Decimal] = {}
+    total = Decimal("0")
+    payments = payments_in(user, f).prefetch_related("invoice__lines")
+    for p in payments:
+        amount = Decimal(p.amount)
+        total += amount
+        _add(by_channel, p.channel, amount)
+        _add(by_zone, _zone(p.invoice), amount)
+        for code, part in _split_by_fee(p.invoice, amount).items():
+            _add(by_fee, code, part)
+    refunded = Decimal("0")
+    for r in refunds_in(user, f).prefetch_related("invoice__lines"):
+        amount = Decimal(r.amount)
+        refunded += amount
+        _add(by_channel, r.payment.channel, -amount)
+        _add(by_zone, _zone(r.invoice), -amount)
+        for code, part in _split_by_fee(r.invoice, amount).items():
+            _add(by_fee, code, -part)
+    fmt = lambda d: {k: f"{v:.2f}" for k, v in d.items()}  # noqa: E731
     return {
-        "total": f"{Decimal(total):.2f}",
-        "by_channel": by_channel,
-        "by_fee": by_fee,
-        "by_zone": by_zone,
+        "total": f"{total - refunded:.2f}",
+        "gross": f"{total:.2f}",
+        "refunded": f"{refunded:.2f}",
+        "by_channel": fmt(by_channel),
+        "by_fee": fmt(by_fee),
+        "by_zone": fmt(by_zone),
         "source": SOURCE,
-        "interim": True,
     }
 
 
 def day_total(user: Any, day: date) -> Decimal:
     f = Filters(period="custom", start=day, end=day)
-    return Decimal(paid_invoices(user, f).aggregate(t=Coalesce(Sum("paid_total"), _ZERO))["t"])
+    paid = payments_in(user, f).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]
+    back = refunds_in(user, f).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]
+    return Decimal(paid) - Decimal(back)
+
+
+def paid_invoices(user: Any, f: Filters) -> QuerySet[Invoice]:
+    """Invoices that took a payment in the period: the rows behind a revenue figure (drill-down)."""
+    ids = payments_in(user, f).values("invoice_id")
+    return (
+        Invoice.objects.filter(pk__in=ids)
+        .select_related("registration", "application")
+        .order_by("-paid_at")
+    )

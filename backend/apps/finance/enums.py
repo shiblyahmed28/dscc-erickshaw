@@ -134,3 +134,43 @@ class TaxMode(models.TextChoices):
 class MushakStatus(models.TextChoices):
     ISSUED = "ISSUED", _("Issued")
     CANCELLED = "CANCELLED", _("Cancelled")
+
+
+class RefundStatus(models.TextChoices):
+    """A refund is asked for, decided by an administrator, then paid out and recorded (W3.2)."""
+
+    REQUESTED = "REQUESTED", _("Waiting for the decision")
+    APPROVED = "APPROVED", _("Approved, to be paid out")
+    DENIED = "DENIED", _("Denied")
+    PAID_OUT = "PAID_OUT", _("Paid out")
+
+
+class RefundMethod(models.TextChoices):
+    SAME_CHANNEL = "SAME_CHANNEL", _("Back through the same channel")
+    BANK_TRANSFER = "BANK_TRANSFER", _("Bank transfer")
+    CASH = "CASH", _("Cash")
+
+
+class ReconStatus(models.TextChoices):
+    OPEN = "OPEN", _("Open")
+    RECONCILED = "RECONCILED", _("Reconciled")
+
+
+class LineStatus(models.TextChoices):
+    MATCHED = "MATCHED", _("Matched")
+    MISSING_IN_SYSTEM = "MISSING_IN_SYSTEM", _("In the statement, not in the system")
+    MISSING_IN_STATEMENT = "MISSING_IN_STATEMENT", _("In the system, not in the statement")
+    AMOUNT_MISMATCH = "AMOUNT_MISMATCH", _("Amount differs")
+    DUPLICATE_IN_STATEMENT = "DUPLICATE_IN_STATEMENT", _("Listed twice in the statement")
+
+
+class LineResolution(models.TextChoices):
+    NONE = "NONE", _("Not resolved")
+    LINKED = "LINKED", _("Linked to a payment")
+    EXPLAINED = "EXPLAINED", _("Explained")
+
+
+class DayStatus(models.TextChoices):
+    OPEN = "OPEN", _("Open")
+    CLOSED = "CLOSED", _("Closed by the operator")
+    VERIFIED = "VERIFIED", _("Verified by a supervisor")

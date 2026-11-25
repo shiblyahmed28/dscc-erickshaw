@@ -20,6 +20,12 @@ Entry template:
 **Bugs:** none open (review fixes of W2.1 and test-code bugs of W2.2 fixed).
 **Manual tests pending (human):** W2.1 sign-up/sign-in/reset/counter link/second contact; W2.2 matrix → SMS in the outbox (see each entry).
 
+## [W3.2] — 2026-11-26 — Refunds, reconciliation, day-close, revenue from payments
+**Added:** refunds (`finance_refund`; ask, decide, pay out; VAT included; maker-checker; `REFUND_ENABLED_TREASURY`, `REFUND_REQUIRES_TWO_PEOPLE`); statement reconciliation (`finance_recon_batch/line`, CSV import, matching, exceptions, `make mock-statement`); counter day (`finance_counter_day`, close, verify, lockout); screens Refunds, Reconciliation, Counter day and "Ask a refund" on payments; ADR-W-019.
+**Changed:** revenue (Q11, trends, KPI, day totals) is read from SUCCESS payments minus refunds paid out and no longer carries the "interim" label or flag; a payment with a live refund cannot be reversed.
+**Gaps:** real statement formats (phase I); refunds are recorded, not sent to a gateway; partial refunds only by API; same statement importable twice; cash refunds not in the drawer total; no pagination on the new lists; no e2e for W3.2.
+**Manual tests:** see TODO W3.2. Result: not done yet.
+
 ## [W3.1] — 2026-11-26 — Payees and payment channels
 **Added:** `finance_payee` (DSCC, Government treasury) on fee types, invoices and Mushaks; `finance_channel` master and the 11 payment buttons (bKash, EkPay, Janata, Dhaka, BRAC, MTB, Community, Shimanto, DBBL Nexus and Card, counter, pay order); pay-order recording (`/finance/payments/pay-order/`); `/finance/channels/` and `/finance/payees/`; permissions `payment.record_dscc` and `payment.record_police`; per-payee Mushak sequence and supplier; payee on receipts and invoice PDFs; payment page with payee, breakdown and channel grid; pay-order form on the counter page; ADR-W-018.
 **Changed:** counter, bank-slip, pay-order, verify, reverse and mock-pay need the payee's permission; the Police organisation sees only the treasury's invoices, payments, Mushaks and revenue; the form fee is not subject to VAT by default (the version in force); `/citizen/pay/channels/` also returns the buttons; `seed_fees` seeds payees and channels.

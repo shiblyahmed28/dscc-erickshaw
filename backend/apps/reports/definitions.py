@@ -60,9 +60,9 @@ QUESTIONS: dict[str, dict[str, Any]] = {
         "source": "fleet_registration; ops_enforcement_case (P6.2)",
     },
     "Q11": {
-        "bn": "আদায়কৃত রাজস্ব (অন্তর্বর্তী): চালানে পরিশোধিত অঙ্ক, ফি, মাধ্যম ও অঞ্চলভিত্তিক; অর্থবছর জুলাই–জুন।",
-        "en": "Revenue collected (interim): paid amounts on invoices by fee, channel and zone; financial year July to June. Payment rows replace this in P4.2.",
-        "source": "finance_invoice (interim until finance_payment exists)",
+        "bn": "আদায়কৃত রাজস্ব: সফল পেমেন্ট থেকে ফেরত বাদ দিয়ে, ফি, মাধ্যম ও অঞ্চলভিত্তিক; অর্থবছর জুলাই–জুন।",
+        "en": "Revenue collected: successful payments minus refunds paid out, by fee, channel and zone; financial year July to June.",
+        "source": "finance_payment minus finance_refund",
     },
     "Q12": {
         "bn": "সর্বোচ্চ ঘনত্ব: অঞ্চল ও ওয়ার্ডভিত্তিক Q1; অঞ্চলভিত্তিক স্ক্যান।",
@@ -88,5 +88,5 @@ KPIS: dict[str, dict[str, str]] = {
     "out_of_zone": {"bn": "অঞ্চলের বাইরে স্ক্যান", "en": "Out-of-zone scans"},
     "in_review": {"bn": "পর্যালোচনায় আবেদন", "en": "Applications in review"},
     "sla_breached": {"bn": "সময়সীমা অতিক্রান্ত আবেদন", "en": "Applications past their deadline"},
-    "revenue": {"bn": "রাজস্ব (অন্তর্বর্তী)", "en": "Revenue (interim)"},
+    "revenue": {"bn": "রাজস্ব", "en": "Revenue"},
 }

@@ -22,6 +22,7 @@ import {
   useReverse,
   useVerifyDeposit,
 } from '../api/paymentApi'
+import { useRequestRefund } from '../api/opsApi'
 import { PaymentChip } from '../components/PaymentChips'
 
 const CHANNELS = [
@@ -51,7 +52,9 @@ function Row({ p }: { p: StaffPayment }) {
   const requery = useRequery()
   const reverse = useReverse()
   const verify = useVerifyDeposit()
+  const ask = useRequestRefund()
   const [dialog, setDialog] = useState<'reverse' | 'reject' | null>(null)
+  const [askOpen, setAskOpen] = useState(false)
   const [raw, setRaw] = useState(false)
   const waitingSlip = p.channel === 'BANK' && p.status === 'PENDING'
   const run = (promise: Promise<unknown>, ok: string) =>
@@ -128,6 +131,18 @@ function Row({ p }: { p: StaffPayment }) {
           </Can>
         ) : null}
         {p.status === 'SUCCESS' ? (
+          <Can perm="payment.record_counter">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              onClick={() => setAskOpen(true)}
+            >
+              {t('refunds.ask')}
+            </Button>
+          </Can>
+        ) : null}
+        {p.status === 'SUCCESS' ? (
           <Can perm="payment.reverse">
             <Button
               variant="outline"
@@ -149,6 +164,20 @@ function Row({ p }: { p: StaffPayment }) {
         <pre className="m-0 max-h-60 overflow-auto rounded-lg bg-muted/20 p-2 text-xs" dir="ltr">
           {JSON.stringify(p.raw, null, 2)}
         </pre>
+      ) : null}
+      {askOpen ? (
+        <ConfirmDialog
+          open
+          requireReason
+          title={t('refunds.askTitle', { no: p.payment_no })}
+          description={t('refunds.askHelp')}
+          confirmLabel={t('refunds.ask')}
+          onCancel={() => setAskOpen(false)}
+          onConfirm={(reason) => {
+            setAskOpen(false)
+            void run(ask.mutateAsync({ payment_id: p.id, reason }), t('refunds.asked'))
+          }}
+        />
       ) : null}
       {dialog ? (
         <ConfirmDialog

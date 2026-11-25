@@ -3,7 +3,6 @@
   "subtitle": "The state of e-rickshaws in DSCC.",
   "headline": "{{pct}}% of registered e-rickshaws are legally eligible to operate",
   "asof": "As of {{time}}",
-  "interim": "Interim",
   "period": {
     "today": "Today",
     "7d": "Last 7 days",

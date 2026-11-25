@@ -17,7 +17,7 @@ function useTokens() {
 
 const num = (v: number | string) => Number(v)
 
-/** Daily revenue (bars): the interim, invoice-based figure. */
+/** Daily revenue (bars): successful payments minus refunds. */
 export function RevenueChart({ trend }: { trend: Trend | undefined }) {
   const { t } = useTranslation('dashboard')
   const lang = useLang()
@@ -37,7 +37,6 @@ export function RevenueChart({ trend }: { trend: Trend | undefined }) {
   return (
     <ChartCard
       title={t('chart.revenue')}
-      note={t('interim')}
       empty={pts.length === 0}
       summary={
         top
@@ -72,7 +71,6 @@ export function ChannelChart({ revenue }: { revenue: RevenueSummary | null }) {
   return (
     <ChartCard
       title={t('chart.channel')}
-      note={t('interim')}
       empty={rows.length === 0}
       summary={
         rows[0]

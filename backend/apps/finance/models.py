@@ -11,12 +11,18 @@ from apps.core.models import BaseModel
 from .enums import (
     ONLINE_CHANNELS,
     ChannelKind,
+    DayStatus,
     FeeCode,
     InvoiceKind,
     InvoiceStatus,
+    LineResolution,
+    LineStatus,
     MushakStatus,
     PayChannel,
     PaymentStatus,
+    ReconStatus,
+    RefundMethod,
+    RefundStatus,
     TaxMode,
 )
 
@@ -438,3 +444,133 @@ class Receipt(BaseModel):
 
     def __str__(self) -> str:
         return self.receipt_no
+
+
+class Refund(BaseModel):
+    """Money given back for a payment (W3.2). Asked for by a counter operator of the payee, decided
+    by an administrator (``finance.refund_decide``, never the same person), paid out and recorded by
+    a third step. The amount includes its share of VAT and Tax; the Mushak-6.3 stays issued."""
+
+    refund_no = models.CharField(max_length=30, unique=True)
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refunds")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="refunds")
+    payee = models.ForeignKey(Payee, on_delete=models.PROTECT, related_name="refunds")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    base_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    vat_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    reason = models.TextField()
+    status = models.CharField(
+        max_length=10, choices=RefundStatus.choices, default=RefundStatus.REQUESTED
+    )
+    requested_by = models.ForeignKey(
+        "iam.User", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    decided_by = models.ForeignKey(
+        "iam.User", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+    payout_method = models.CharField(max_length=14, choices=RefundMethod.choices, blank=True)
+    payout_ref = models.CharField(max_length=80, blank=True)
+    paid_out_by = models.ForeignKey(
+        "iam.User", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    paid_out_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "finance_refund"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="finance_refund_amount_pos"),
+            models.CheckConstraint(
+                condition=Q(amount=F("base_amount") + F("vat_amount") + F("tax_amount")),
+                name="finance_refund_parts_add_up",
+            ),
+        ]
+        indexes = [models.Index(fields=["status", "created_at"], name="finance_refund_status")]
+
+    def __str__(self) -> str:
+        return self.refund_no
+
+
+class ReconBatch(BaseModel):
+    """One imported channel statement (W3.2), matched against the payments of that channel."""
+
+    channel = models.CharField(max_length=12, choices=PayChannel.choices)
+    statement_date = models.DateField()
+    file = models.ForeignKey(
+        "core.File", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    organisation = models.ForeignKey(
+        "iam.Organisation", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )  # whose batch it is: DSCC's and the Police's statements are kept apart
+    status = models.CharField(max_length=10, choices=ReconStatus.choices, default=ReconStatus.OPEN)
+    line_count = models.PositiveIntegerField(default=0)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "finance_recon_batch"
+        ordering = ["-statement_date", "-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.channel} {self.statement_date}"
+
+
+class ReconLine(BaseModel):
+    """A line of a statement, or a system payment the statement lacks, with how it matched."""
+
+    batch = models.ForeignKey(ReconBatch, on_delete=models.PROTECT, related_name="lines")
+    row_no = models.PositiveIntegerField(default=0)  # 0 for a payment the statement lacks
+    txn_id = models.CharField(max_length=100, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reference = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=24, choices=LineStatus.choices)
+    payment = models.ForeignKey(
+        Payment, on_delete=models.PROTECT, related_name="recon_lines", null=True, blank=True
+    )
+    resolution = models.CharField(
+        max_length=10, choices=LineResolution.choices, default=LineResolution.NONE
+    )
+    note = models.CharField(max_length=300, blank=True)
+    resolved_by = models.ForeignKey(
+        "iam.User", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "finance_recon_line"
+        ordering = ["batch", "row_no", "created_at"]
+        indexes = [models.Index(fields=["batch", "status"], name="finance_recon_line_status")]
+
+    def __str__(self) -> str:
+        return f"{self.batch_id} {self.txn_id} {self.status}"
+
+
+class CounterDay(BaseModel):
+    """A counter operator's cash day (W3.2): the system's totals, the cash counted, the difference
+    and the supervisor's check. A closed day takes no more cash from that operator."""
+
+    operator = models.ForeignKey("iam.User", on_delete=models.PROTECT, related_name="+")
+    day = models.DateField()
+    status = models.CharField(max_length=10, choices=DayStatus.choices, default=DayStatus.OPEN)
+    cash_system = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cash_counted = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    difference = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    totals = models.JSONField(default=dict, blank=True)  # by payee and channel
+    note = models.CharField(max_length=300, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        "iam.User", on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "finance_counter_day"
+        ordering = ["-day", "operator"]
+        constraints = [
+            models.UniqueConstraint(fields=["operator", "day"], name="finance_counter_day_unique")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.operator_id} {self.day} {self.status}"

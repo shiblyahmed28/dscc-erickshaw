@@ -1,0 +1,194 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { useApiError } from '@/shared/api/useApiError'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
+import { formatDate, formatMoney } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import {
+  type ReconLine,
+  useBatch,
+  useBatches,
+  useImportStatement,
+  useResolveLine,
+} from '../api/opsApi'
+
+const CHANNELS = [
+  'BKASH',
+  'EKPAY',
+  'JANATA',
+  'DHAKA_BANK',
+  'BRAC',
+  'MTB',
+  'COMMUNITY',
+  'SHIMANTO',
+  'DBBL_NEXUS',
+]
+
+function Line({ line }: { line: ReconLine }) {
+  const { t } = useTranslation('finance')
+  const lang = useLang()
+  const apiError = useApiError()
+  const resolve = useResolveLine()
+  const [note, setNote] = useState('')
+  const open = line.status !== 'MATCHED' && line.resolution === 'NONE'
+  return (
+    <li
+      className="grid gap-2 rounded-xl border border-line bg-surface p-3"
+      data-testid="recon-line"
+    >
+      <div className="flex flex-wrap justify-between gap-2 text-sm">
+        <span className="font-mono">{line.txn_id || '—'}</span>
+        <span>{formatMoney(line.amount, lang)}</span>
+      </div>
+      <p className="m-0 text-sm">
+        {t(`recon.line.${line.status}`)}
+        {line.payment_no ? ` · ${line.payment_no}` : ''}
+        {line.resolution !== 'NONE' ? ` · ${t(`recon.resolution.${line.resolution}`)}` : ''}
+        {line.note ? ` · ${line.note}` : ''}
+      </p>
+      {open ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <TextField
+            label={t('recon.note')}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={resolve.isPending || !note.trim()}
+            onClick={() =>
+              void resolve
+                .mutateAsync({ id: line.id, action: 'explain', note })
+                .then(() => toast.success(t('recon.explained')))
+                .catch((e: unknown) => toast.error(apiError(e)))
+            }
+          >
+            {t('recon.explain')}
+          </Button>
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+function Detail({ id }: { id: string }) {
+  const { t } = useTranslation('finance')
+  const q = useBatch(id)
+  if (q.isLoading) return <LoadingState />
+  if (!q.data) return null
+  return (
+    <section className="grid gap-3" aria-label={t('recon.lines')}>
+      <p className="m-0 text-sm">
+        {t('recon.unresolved', { n: q.data.unresolved })} · {t(`recon.status.${q.data.status}`)}
+      </p>
+      <ul className="m-0 grid list-none gap-2 p-0">
+        {q.data.lines.map((l) => (
+          <Line key={l.id} line={l} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Statement reconciliation (W3.2): import a channel statement, see what matched, work the rest. */
+export default function ReconciliationPage() {
+  const { t } = useTranslation('finance')
+  const lang = useLang()
+  const apiError = useApiError()
+  const batches = useBatches()
+  const importer = useImportStatement()
+  const [form, setForm] = useState({
+    channel: 'BKASH',
+    statement_date: new Date().toISOString().slice(0, 10),
+  })
+  const [open, setOpen] = useState<string | null>(null)
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const batch = await importer.mutateAsync({ ...form, csv: await file.text() })
+      setOpen(batch.id)
+      toast.success(t('recon.imported'))
+    } catch (e) {
+      toast.error(apiError(e))
+    }
+  }
+  return (
+    <div className="grid gap-4">
+      <PageHeader title={t('recon.title')} subtitle={t('recon.subtitle')} />
+      <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-3">
+        <label className="grid gap-1 text-sm">
+          {t('recon.channel')}
+          <select
+            className={selectClass}
+            value={form.channel}
+            onChange={(e) => setForm({ ...form, channel: e.target.value })}
+          >
+            {CHANNELS.map((c) => (
+              <option key={c} value={c}>
+                {t(`pay.channel.${c}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <TextField
+          label={t('recon.date')}
+          type="date"
+          value={form.statement_date}
+          onChange={(e) => setForm({ ...form, statement_date: e.target.value })}
+        />
+        <Field label={t('recon.file')}>
+          {(id) => (
+            <input
+              id={id}
+              type="file"
+              accept=".csv,text/csv"
+              disabled={importer.isPending}
+              onChange={(e) => void upload(e.target.files?.[0])}
+            />
+          )}
+        </Field>
+      </section>
+      {batches.isLoading ? (
+        <LoadingState />
+      ) : (batches.data?.results ?? []).length === 0 ? (
+        <EmptyState title={t('recon.none')} />
+      ) : (
+        <ul className="m-0 grid list-none gap-3 p-0" aria-label={t('recon.batches')}>
+          {(batches.data?.results ?? []).map((b) => (
+            <li key={b.id} className="grid gap-2 rounded-2xl border border-line bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>
+                  {t(`pay.channel.${b.channel}`, { defaultValue: b.channel })} ·{' '}
+                  {formatDate(b.statement_date, lang)}
+                </strong>
+                <span className="rounded-full bg-soft px-3 py-1 text-sm">
+                  {t(`recon.status.${b.status}`)}
+                </span>
+              </div>
+              <p className="m-0 text-sm">
+                {Object.entries(b.counts)
+                  .map(([k, n]) => `${t(`recon.line.${k}`)}: ${n}`)
+                  .join(' · ')}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11 justify-self-start"
+                onClick={() => setOpen(open === b.id ? null : b.id)}
+              >
+                {open === b.id ? t('recon.hide') : t('recon.show')}
+              </Button>
+              {open === b.id ? <Detail id={b.id} /> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
