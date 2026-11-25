@@ -20,9 +20,7 @@ from ..exceptions import (
     AccountDisabled,
     AccountNotProvisioned,
     AccountTypeMismatch,
-    ServiceUnavailable,
 )
-from ..keycloak_admin import KeycloakAdminError
 from ..models import LoginEvent, User
 
 logger = logging.getLogger(__name__)
@@ -149,45 +147,6 @@ def update_preferences(*, user: User, language: str | None, theme: str | None) -
         fields.append("preferred_theme")
     user.save(update_fields=fields)
     return user
-
-
-def signup_citizen(*, email: str, full_name_bn: str, full_name_en: str = "") -> None:
-    """Create (or find) the Keycloak and Django citizen records. Idempotent and silent about
-    whether the account already existed (the caller always answers 202).
-
-    Keycloak is the source of the identity; the emailed code at login proves mailbox ownership.
-    """
-    email = email.strip().lower()
-    try:
-        kc_user = keycloak_admin.find_user_by_email(email)
-        if kc_user is None:
-            kc_id = keycloak_admin.create_user(
-                email=email,
-                first_name=full_name_en or full_name_bn,
-                email_verified=False,
-            )
-        else:
-            kc_id = str(kc_user["id"])
-    except KeycloakAdminError as exc:
-        logger.warning("citizen signup: Keycloak unavailable")
-        raise ServiceUnavailable() from exc
-
-    with transaction.atomic():
-        user = User.objects.filter(email__iexact=email).first()
-        if user is None:
-            try:
-                user = User(
-                    email=email,
-                    keycloak_sub=kc_id,
-                    user_type=UserType.CITIZEN,
-                    full_name_bn=full_name_bn[:150],
-                    full_name_en=full_name_en[:150],
-                )
-                user.set_unusable_password()
-                user.save()
-            except IntegrityError:
-                return  # a concurrent signup created it
-        # Existing rows (incl. staff addresses) are left untouched: no overwrite, no info leak.
 
 
 # ---------------------------------------------------------------- login events

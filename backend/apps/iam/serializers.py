@@ -13,6 +13,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
     organisation = serializers.SerializerMethodField()
     roles = serializers.SerializerMethodField()
     unit = serializers.SerializerMethodField()
+    contacts = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -28,6 +29,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "organisation",
             "roles",
             "unit",
+            "contacts",
             "user_type",
             "preferred_language",
             "preferred_theme",
@@ -69,6 +71,13 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "header_text_en": org.header_text_en,
             "logo_url": f"/api/v1/core/files/{org.logo_file_id}/url/" if org.logo_file_id else None,
         }
+
+    def get_contacts(self, obj: User) -> dict[str, bool]:
+        """Which contacts the account has (never the values): drives the "add your mobile / email"
+        card of the citizen portal."""
+        from .contact import has_real_email
+
+        return {"email": has_real_email(obj.email), "mobile": bool(obj.phone)}
 
     def get_roles(self, obj: User) -> list[dict[str, str]]:
         """The roles in force today (code and names), highest rank first."""
@@ -121,12 +130,43 @@ class PreferencesSerializer(serializers.Serializer[User]):
         return attrs
 
 
+class CitizenCodeRequestSerializer(serializers.Serializer[None]):
+    """Ask for a sign-up or password-reset code: a mobile number or an email address."""
+
+    contact = serializers.CharField(max_length=254)
+    purpose = serializers.ChoiceField(choices=["SIGNUP", "RESET"])
+    lang = serializers.ChoiceField(choices=["bn", "en"], required=False, default="bn")
+
+
 class CitizenSignupSerializer(serializers.Serializer[None]):
-    email = serializers.EmailField(max_length=254)
+    contact = serializers.CharField(max_length=254)
+    code = serializers.CharField(max_length=12)
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
     full_name_bn = serializers.CharField(max_length=150)
     full_name_en = serializers.CharField(
         max_length=150, required=False, allow_blank=True, default=""
     )
+
+
+class CitizenPasswordResetSerializer(serializers.Serializer[None]):
+    contact = serializers.CharField(max_length=254)
+    code = serializers.CharField(max_length=12)
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+
+
+class SetPasswordLinkSerializer(serializers.Serializer[None]):
+    token = serializers.CharField(max_length=100)
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+
+
+class AddContactRequestSerializer(serializers.Serializer[None]):
+    contact = serializers.CharField(max_length=254)
+    lang = serializers.ChoiceField(choices=["bn", "en"], required=False, default="bn")
+
+
+class AddContactConfirmSerializer(serializers.Serializer[None]):
+    contact = serializers.CharField(max_length=254)
+    code = serializers.CharField(max_length=12)
 
 
 # ---------------------------------------------------------------- administration (P1.2)

@@ -10,6 +10,8 @@ import { NotFoundPage } from '@/shared/pages/ErrorPages'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'))
 const HomePage = lazy(() => import('./pages/HomePage'))
 const ProfilePage = lazy(() => import('@/features/citizen/pages/ProfilePage'))
 const ApplyPage = lazy(() => import('@/features/citizen/pages/ApplyPage'))
@@ -40,6 +42,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <LandingPage /> },
       { path: 'register', element: <RegisterPage /> },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'set-password', element: <SetPasswordPage /> },
       { path: 'auth/callback', element: <CallbackPage fallback="/home" /> },
       { path: 'signed-out', element: <SignedOutPage /> },
       {

@@ -354,7 +354,14 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/public/citizen-signup/` | POST | `{email, full_name_bn, full_name_en?}` → always `202 {login_hint}` (no account-exists leak); throttled 3 / 10 min per email, 20 / h per IP; Keycloak down → 503 envelope | P0.4 |
+| `/public/citizen-signup/` | POST | **REMOVED in W2.1** (see the four endpoints below) | P0.4 |
+| `/public/citizen/code/` | POST | `{contact, purpose: SIGNUP\|RESET, lang?}` → always `202 {contact_hint}`; a mobile (01XXXXXXXXX, +880…, Bangla digits) or an email; a code is sent only when it makes sense; `422 CONTACT_INVALID \| EMAIL_DISPOSABLE \| OTP_TOO_SOON \| OTP_RATE_LIMIT`; 20 / h per IP | W2.1 |
+| `/public/citizen/signup/` | POST | `{contact, code, password, full_name_bn, full_name_en?}` → `201 {login}`; `422 OTP_INVALID \| PASSWORD_POLICY`, `409 ACCOUNT_EXISTS`, `503` when Keycloak is down (nothing is kept) | W2.1 |
+| `/public/citizen/password-reset/` | POST | `{contact, code, password}` → `200`; ends every session | W2.1 |
+| `/public/citizen/set-password/` | POST | `{token, password}` (the one-time link of a counter-made account, 24 h) → `200`; `422 SET_PASSWORD_LINK_INVALID` | W2.1 |
+| `/iam/me/contact/code/` | POST | citizen only: `{contact, lang?}` → `202 {contact_hint}` (the missing kind: email or mobile); `422 CONTACT_ALREADY_SET`; a contact of another account gets no code and the same answer | W2.1 |
+| `/iam/me/contact/confirm/` | POST | citizen only: `{contact, code}` → the new `/iam/me/` (adds `contacts: {email, mobile}`) | W2.1 |
+| `/person/persons/{id}/relink-account/` | POST | `person.verify_nid`: `{user_id, reason}` moves a citizen account to this person; `422 RELINK_REASON_REQUIRED \| RELINK_TARGET_TAKEN`; audited with the old link | W2.1 |
 | `/public/verify/{token}/?s=` | GET | **RETIRED in R2.2: now 410 (see below).** Was: **P3.4 (API; the page is P6.1).** `{status: VALID\|NOT_ELIGIBLE\|SUSPENDED\|CANCELLED\|REVOKED\|UNKNOWN, signature_valid, plate_no_bn/en, zone{code,name,colour_hex}, valid_until, owner_initials, checked_at}`; a bad signature or unknown token returns only `{status: UNKNOWN, signature_valid: false}`; throttle 60/min per IP | P3.4 |
 | `/public/qr-public-key/` | GET | `{algorithm: Ed25519, public_key}` (base64url, for the offline field app) | P3.4 |
 | `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |

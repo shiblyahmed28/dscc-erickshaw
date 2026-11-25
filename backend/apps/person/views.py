@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -73,6 +74,7 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         "similar": (*READ, "person.create"),
         "reveal_nid": "person.view_full_nid",
         "verify_nid": "person.verify_nid",
+        "relink_account": "person.verify_nid",
         "nid_check": "person.nid_verify",
         "nid_checks": READ,
         "profiles": "person.edit",
@@ -172,6 +174,29 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
             actor=_user(request), person=self.get_object(), request=request
         )
         return Response(_person_data(request, person))
+
+    @extend_schema(request=serializers.RelinkAccountSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="relink-account")
+    def relink_account(self, request: Request, pk: str) -> Response:
+        """W2.1: move a citizen account to this person (wrong NID at set-up). Needs a reason."""
+        from apps.iam.services import citizen_accounts
+
+        body = serializers.RelinkAccountSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        account = get_object_or_404(User, pk=body.validated_data["user_id"], user_type="CITIZEN")
+        if account.person_id and not (
+            self.filter_queryset(self.get_queryset()).filter(pk=account.person_id).exists()
+        ):
+            # the account belongs to a person outside this officer's scope
+            raise NotFound()
+        citizen_accounts.relink_person(
+            actor=_user(request),
+            user=account,
+            person=self.get_object(),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response({"user_id": str(account.pk), "person_id": str(pk)})
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=True, methods=["post"], url_path="nid-check")

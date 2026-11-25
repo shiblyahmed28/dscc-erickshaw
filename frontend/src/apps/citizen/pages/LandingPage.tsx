@@ -7,7 +7,7 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { loginExtraParams } from '@/shared/auth/oidcConfig'
 import { useLang } from '@/shared/i18n/useLang'
 
-/** Public landing page: Sign in (email code via Keycloak) or Register. */
+/** Public landing page: Sign in (mobile or email + password via Keycloak), Register, Forgot password. */
 export default function LandingPage() {
   const { t } = useTranslation('auth')
   const auth = useAuth()
@@ -33,6 +33,9 @@ export default function LandingPage() {
               {t('signIn')}
             </Button>
           </div>
+          <p className="m-0 text-sm">
+            <Link to="/forgot-password">{t('forgot.link')}</Link>
+          </p>
         </section>
         <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-5">
           <p className="m-0 text-muted">{t('landing.registerHint')}</p>

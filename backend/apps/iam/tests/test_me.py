@@ -43,6 +43,7 @@ def test_me_shape(staff):
         },
         "roles": [],
         "unit": None,
+        "contacts": {"email": True, "mobile": False},  # W2.1
         "user_type": "STAFF",
         "preferred_language": "BN",
         "preferred_theme": "DSCC",

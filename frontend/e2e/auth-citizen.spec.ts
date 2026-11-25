@@ -1,47 +1,88 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { readEmailedCode, CITIZEN_URL } from './helpers'
+import {
+  CITIZEN_PASSWORD,
+  CITIZEN_URL,
+  lastMessageId,
+  readCode,
+  registerCitizen,
+  signInWithPassword,
+} from './helpers'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-test('citizen registers, gets an emailed code (Bangla subject), and lands on /citizen/home', async ({
+// W2.1: citizens sign up with an email address or a mobile number, confirm a code, set a password
+// and sign in with that contact and the password (no emailed login code any more).
+const mobile = () => `01${randomInt(3, 10)}${String(randomInt(0, 99_999_999)).padStart(8, '0')}`
+
+test('sign up with an email, the code comes in Bangla, sign in with the password', async ({
   page,
 }) => {
   const email = `citizen.${randomBytes(4).toString('hex')}@example.com`
   await page.goto(`${CITIZEN_URL}/citizen/`)
   await expect(page.getByRole('heading', { name: 'নাগরিক পোর্টালে স্বাগতম' })).toBeVisible()
-
   await page.getByRole('link', { name: 'নিবন্ধন করুন' }).click()
-  await page.getByLabel('ইমেইল ঠিকানা').fill(email)
+  await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
   await page.getByLabel('নাম (বাংলায়)').fill('রহিম উদ্দিন')
-  await page.getByLabel('নাম (ইংরেজিতে)').fill('Rahim Uddin')
-  await page.getByRole('button', { name: 'নিবন্ধন করে কোড নিন' }).click()
-
-  // Keycloak: username form (email prefilled by login_hint), no password anywhere
-  await page.waitForURL(/localhost:8081\/realms\/dscc/)
-  await expect(page.locator('input[name=password]')).toHaveCount(0)
-  await page.locator('#kc-login').click()
-
-  await expect(page.locator('input[name=emailCode]')).toBeVisible({ timeout: 15000 })
-  const { code, subject } = await readEmailedCode(email)
-  expect(subject).toContain('লগইন কোড')
-  await page.locator('input[name=emailCode]').fill(code)
-  await page.locator('input[name=login]').click()
-
-  await page.waitForURL(/localhost:8080\/citizen\/home/)
+  await page.getByLabel(/নাম \(ইংরেজিতে\)/).fill('Rahim Uddin')
+  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  const { code } = await readCode(email)
+  await page.getByLabel('৬ সংখ্যার কোড').fill(code)
+  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
+  await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(CITIZEN_PASSWORD)
+  await page.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }).click()
+  // Keycloak: the username is filled in; only the password is asked
+  await signInWithPassword(page, CITIZEN_PASSWORD)
   await expect(
     page.getByRole('heading', { name: /স্বাগতম, Rahim Uddin|স্বাগতম, রহিম উদ্দিন/ }),
   ).toBeVisible()
+  // the account has no mobile yet: the portal offers to add one
+  await expect(page.getByTestId('add-contact')).toBeVisible()
 })
 
-test('registering the same address again reveals nothing new', async ({ page }) => {
-  const email = `again.${randomBytes(4).toString('hex')}@example.com`
-  for (let i = 0; i < 2; i++) {
-    await page.goto(`${CITIZEN_URL}/citizen/register`)
-    await page.getByLabel('ইমেইল ঠিকানা').fill(email)
-    await page.getByLabel('নাম (বাংলায়)').fill('পুনরায়')
-    await page.getByRole('button', { name: 'নিবন্ধন করে কোড নিন' }).click()
-    await page.waitForURL(/localhost:8081\/realms\/dscc/) // same outcome both times
-    await expect(page.locator('input[name=username]')).toHaveValue(email)
-  }
+test('sign up with a mobile number (mock SMS), then add an email and sign in again', async ({
+  page,
+}) => {
+  const phone = mobile()
+  await registerCitizen(page, phone, 'মোবাইল ব্যবহারকারী')
+  await expect(page.getByText('আপনার ইমেইল ঠিকানা যোগ করুন')).toBeVisible()
+  const email = `second.${randomBytes(4).toString('hex')}@example.com`
+  await page.getByLabel('ইমেইল ঠিকানা').fill(email)
+  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  const { code } = await readCode(email)
+  await page.getByLabel('৬ সংখ্যার কোড').fill(code)
+  await page.getByRole('button', { name: 'নিশ্চিত করুন' }).click()
+  await expect(page.getByTestId('add-contact')).toHaveCount(0) // both contacts are set now
+})
+
+test('forgot password: a code resets it and the new password works', async ({ page }) => {
+  const email = `forgot.${randomBytes(4).toString('hex')}@example.com`
+  await registerCitizen(page, email, 'ভুলে গেছি')
+  await page.context().clearCookies()
+  await page.evaluate(() => sessionStorage.clear())
+  const before = await lastMessageId(email)
+  await page.goto(`${CITIZEN_URL}/citizen/forgot-password`)
+  await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
+  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  const { code } = await readCode(email, before)
+  const fresh = `Nw-${randomBytes(6).toString('hex')}-Bb2`
+  await page.getByLabel('৬ সংখ্যার কোড').fill(code)
+  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(fresh)
+  await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(fresh)
+  await page.getByRole('button', { name: 'নতুন পাসওয়ার্ড সংরক্ষণ করুন' }).click()
+  await signInWithPassword(page, fresh)
+})
+
+test('a wrong code is refused and creates no account', async ({ page }) => {
+  const email = `wrong.${randomBytes(4).toString('hex')}@example.com`
+  await page.goto(`${CITIZEN_URL}/citizen/register`)
+  await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
+  await page.getByLabel('নাম (বাংলায়)').fill('ভুল কোড')
+  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  await page.getByLabel('৬ সংখ্যার কোড').fill('000000')
+  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
+  await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(CITIZEN_PASSWORD)
+  await page.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page).toHaveURL(/\/citizen\/register/)
 })

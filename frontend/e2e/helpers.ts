@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 
 export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
@@ -36,6 +36,80 @@ export async function setServerPreferences(
       body: JSON.stringify(body),
     })
   }, prefs)
+}
+
+/** The Mailpit search for a contact: an email address gets mail, a mobile number gets the mock SMS
+ * (an email with the subject "SMS to +880…"). */
+function mailQuery(contact: string): string {
+  return contact.includes('@') ? `to:${contact}` : `subject:"SMS to ${toInternational(contact)}"`
+}
+
+export function toInternational(mobile: string): string {
+  return `+880${mobile.replace(/^\+?880|^0/, '')}`
+}
+
+/** The newest 6-digit code sent to a mobile number or email after `afterId` (Mailpit message id). */
+export async function readCode(
+  contact: string,
+  afterId = '',
+): Promise<{ code: string; subject: string; id: string }> {
+  for (let i = 0; i < 40; i++) {
+    const list = (await (
+      await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(mailQuery(contact))}`)
+    ).json()) as { messages: { ID: string; Subject: string }[] }
+    const m = list.messages[0]
+    if (m && m.ID !== afterId) {
+      const full = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as {
+        Text: string
+      }
+      const code = /\b(\d{6})\b/.exec(full.Text)?.[1]
+      if (code) return { code, subject: m.Subject, id: m.ID }
+    }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  throw new Error(`no code arrived for ${contact}`)
+}
+
+/** The id of the newest message for a contact now (so the next `readCode` waits for a new one). */
+export async function lastMessageId(contact: string): Promise<string> {
+  const list = (await (
+    await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(mailQuery(contact))}`)
+  ).json()) as { messages: { ID: string }[] }
+  return list.messages[0]?.ID ?? ''
+}
+
+// a fresh random password per run (12+ characters with upper, lower and a digit)
+export const CITIZEN_PASSWORD = `Cz-${randomBytes(6).toString('hex')}-Aa1`
+
+/** Signs a citizen up through the real pages (code by email or mock SMS), then signs in with the
+ * password at Keycloak and waits for the citizen home. */
+export async function registerCitizen(
+  page: Page,
+  contact: string,
+  nameBn: string,
+  opts: { nameEn?: string; password?: string } = {},
+) {
+  const password = opts.password ?? CITIZEN_PASSWORD
+  await page.goto(`${CITIZEN_URL}/citizen/register`)
+  await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(contact)
+  await page.getByLabel('নাম (বাংলায়)').fill(nameBn)
+  if (opts.nameEn) await page.getByLabel(/নাম \(ইংরেজিতে\)/).fill(opts.nameEn)
+  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  const { code } = await readCode(contact)
+  await page.getByLabel('৬ সংখ্যার কোড').fill(code)
+  await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password)
+  await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(password)
+  await page.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }).click()
+  await signInWithPassword(page, password)
+}
+
+/** On the Keycloak sign-in page: the username is prefilled (login hint); type the password. */
+export async function signInWithPassword(page: Page, password: string, username?: string) {
+  await page.waitForURL(/localhost:8081\/realms\/dscc/)
+  if (username) await page.locator('input[name=username]').fill(username)
+  await page.locator('input[name=password]').fill(password)
+  await page.locator('#kc-login').click()
+  await page.waitForURL(/\/citizen\/home/)
 }
 
 /** Reads the newest 6-digit code mailed to `email` from the Mailpit API. */

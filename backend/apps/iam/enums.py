@@ -74,3 +74,15 @@ class RoleKind(models.TextChoices):
     POLICE = "POLICE", _("Police")
     MANUFACTURER = "MANUFACTURER", _("Manufacturer")
     SYSTEM = "SYSTEM", _("System")
+
+
+class OtpPurpose(models.TextChoices):
+    SIGNUP = "SIGNUP", _("Sign-up")
+    RESET = "RESET", _("Password reset")
+    ADD_CONTACT = "ADD_CONTACT", _("Add a contact")
+    SET_PASSWORD = "SET_PASSWORD", _("Set password link")
+
+
+class OtpChannel(models.TextChoices):
+    EMAIL = "EMAIL", _("Email")
+    SMS = "SMS", _("SMS")

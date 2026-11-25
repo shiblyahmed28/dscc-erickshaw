@@ -11,6 +11,8 @@ router.register("organisations", admin_views.OrganisationViewSet, basename="iam-
 
 urlpatterns = [
     path("me/", views.MeView.as_view(), name="iam-me"),
+    path("me/contact/code/", views.AddContactRequestView.as_view(), name="iam-contact-code"),
+    path("me/contact/confirm/", views.AddContactConfirmView.as_view(), name="iam-contact-confirm"),
     path("me/preferences/", views.PreferencesView.as_view(), name="iam-me-preferences"),
     path("me/profile/", profile_views.MyProfileView.as_view(), name="iam-my-profile"),
     path("me/profile/photo/", profile_views.MyPhotoView.as_view(), name="iam-my-photo"),

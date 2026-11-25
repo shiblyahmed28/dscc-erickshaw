@@ -3665,6 +3665,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/me/contact/code/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /iam/me/contact/code/``: a code to the second contact (email or mobile). */
+        post: operations["iam_me_contact_code_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/me/contact/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["iam_me_contact_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/me/preferences/": {
         parameters: {
             query?: never;
@@ -4549,6 +4582,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/person/persons/{id}/relink-account/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description W2.1: move a citizen account to this person (wrong NID at set-up). Needs a reason. */
+        post: operations["person_persons_relink_account_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/person/persons/{id}/reveal-nid/": {
         parameters: {
             query?: never;
@@ -4654,7 +4704,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/citizen-signup/": {
+    "/api/v1/public/citizen/code/": {
         parameters: {
             query?: never;
             header?: never;
@@ -4663,7 +4713,60 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Public sign-up. Always 202 for valid input, whether or not the address already existed. */
+        /**
+         * @description ``POST /public/citizen/code/``: send a sign-up or reset code to a mobile number or email.
+         *     Always 202 with the masked contact, whether or not an account exists.
+         */
+        post: operations["public_citizen_code_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/citizen/password-reset/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["public_citizen_password_reset_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/citizen/set-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /public/citizen/set-password/``: the one-time link of a counter-made account. */
+        post: operations["public_citizen_set_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/citizen/signup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /public/citizen/signup/``: code + password + name → the account is made. */
         post: operations["public_citizen_signup_create"];
         delete?: never;
         options?: never;
@@ -5858,6 +5961,15 @@ export interface components {
          * @enum {string}
          */
         ActorTypeEnum: "USER" | "CITIZEN" | "SYSTEM";
+        AddContactConfirm: {
+            contact: string;
+            code: string;
+        };
+        AddContactRequest: {
+            contact: string;
+            /** @default bn */
+            lang: components["schemas"]["LangEnum"];
+        };
         AddDocument: {
             doc_type: components["schemas"]["AddDocumentDocTypeEnum"];
             /** Format: uuid */
@@ -6794,6 +6906,24 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        /** @description Ask for a sign-up or password-reset code: a mobile number or an email address. */
+        CitizenCodeRequest: {
+            contact: string;
+            purpose: components["schemas"]["CitizenCodeRequestPurposeEnum"];
+            /** @default bn */
+            lang: components["schemas"]["LangEnum"];
+        };
+        /**
+         * @description * `SIGNUP` - SIGNUP
+         *     * `RESET` - RESET
+         * @enum {string}
+         */
+        CitizenCodeRequestPurposeEnum: "SIGNUP" | "RESET";
+        CitizenPasswordReset: {
+            contact: string;
+            code: string;
+            password: string;
+        };
         CitizenPayment: {
             readonly payment_no: string;
             readonly invoice_no: string;
@@ -6811,8 +6941,9 @@ export interface components {
             readonly receipt_id: string | null;
         };
         CitizenSignup: {
-            /** Format: email */
-            email: string;
+            contact: string;
+            code: string;
+            password: string;
             full_name_bn: string;
             /** @default  */
             full_name_en: string;
@@ -7492,6 +7623,12 @@ export interface components {
          */
         KindDbfEnum: "SCHOOL" | "HOSPITAL" | "WORSHIP" | "CROWDED";
         /**
+         * @description * `bn` - bn
+         *     * `en` - en
+         * @enum {string}
+         */
+        LangEnum: "bn" | "en";
+        /**
          * @description * `OK` - OK
          *     * `AT_LIMIT` - AT_LIMIT
          *     * `OVER` - OVER
@@ -7616,6 +7753,13 @@ export interface components {
             readonly unit: {
                 [key: string]: string;
             } | null;
+            /**
+             * @description Which contacts the account has (never the values): drives the "add your mobile / email"
+             *     card of the citizen portal.
+             */
+            readonly contacts: {
+                [key: string]: boolean;
+            };
             readonly user_type: components["schemas"]["UserTypeEnum"];
             readonly preferred_language: components["schemas"]["PreferredLanguageEnum"];
             readonly preferred_theme: components["schemas"]["PreferredThemeEnum"];
@@ -9253,6 +9397,11 @@ export interface components {
             reason_bn: string;
             reason_en: string;
         };
+        RelinkAccount: {
+            /** Format: uuid */
+            user_id: string;
+            reason: string;
+        };
         ReplaceBattery: {
             type?: components["schemas"]["TypeAa1Enum"];
             /** Format: decimal */
@@ -9499,6 +9648,10 @@ export interface components {
          * @enum {string}
          */
         SeparatorEnum: "-" | "/" | " " | ".";
+        SetPasswordLink: {
+            token: string;
+            password: string;
+        };
         SettingChange: {
             value: unknown;
             /** Format: date */
@@ -9869,9 +10022,11 @@ export interface components {
             readonly id: string;
             /** Format: email */
             readonly email: string;
+            /** @default STAFF */
             readonly user_type: components["schemas"]["UserTypeEnum"];
             readonly full_name_bn: string;
             readonly full_name_en: string;
+            /** @default  */
             readonly phone: string;
             readonly job_role: string;
             readonly designation_bn: string;
@@ -16560,6 +16715,58 @@ export interface operations {
             };
         };
     };
+    iam_me_contact_code_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddContactRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AddContactRequest"];
+                "multipart/form-data": components["schemas"]["AddContactRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_me_contact_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddContactConfirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["AddContactConfirm"];
+                "multipart/form-data": components["schemas"]["AddContactConfirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
     iam_me_preferences_partial_update: {
         parameters: {
             query?: never;
@@ -18591,6 +18798,36 @@ export interface operations {
             };
         };
     };
+    person_persons_relink_account_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelinkAccount"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelinkAccount"];
+                "multipart/form-data": components["schemas"]["RelinkAccount"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     person_persons_reveal_nid_create: {
         parameters: {
             query?: never;
@@ -18776,6 +19013,87 @@ export interface operations {
             };
         };
     };
+    public_citizen_code_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitizenCodeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CitizenCodeRequest"];
+                "multipart/form-data": components["schemas"]["CitizenCodeRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    public_citizen_password_reset_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitizenPasswordReset"];
+                "application/x-www-form-urlencoded": components["schemas"]["CitizenPasswordReset"];
+                "multipart/form-data": components["schemas"]["CitizenPasswordReset"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    public_citizen_set_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPasswordLink"];
+                "application/x-www-form-urlencoded": components["schemas"]["SetPasswordLink"];
+                "multipart/form-data": components["schemas"]["SetPasswordLink"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     public_citizen_signup_create: {
         parameters: {
             query?: never;
@@ -18791,7 +19109,7 @@ export interface operations {
             };
         };
         responses: {
-            202: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

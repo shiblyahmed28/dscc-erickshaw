@@ -7,6 +7,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { useLang } from '@/shared/i18n/useLang'
+import { AddContactCard } from '../components/AddContactCard'
 
 /** Protected citizen home: profile prompt, the new-application button and recent applications. */
 export default function HomePage() {
@@ -22,6 +23,7 @@ export default function HomePage() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('auth:home.welcome', { name })} subtitle={t('auth:home.intro')} />
+      <AddContactCard />
       {complete ? (
         <Button asChild size="lg" className="min-h-12 w-full">
           <Link to="/apply">{t('citizen:home.newApplication')}</Link>

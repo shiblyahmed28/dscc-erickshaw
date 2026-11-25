@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W2.1 ★ — Citizen accounts: email or mobile, OTP, password, one per NID** (W0.1, W0.2, W1.1, W1.2 and W1.3 done 2026-11-25; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W2.2 — Notification matrix, SMS adapter, push placeholder** (W0.1, W0.2, W1.1, W1.2, W1.3 and W2.1 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -88,16 +88,26 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found and fixed: tests broke when the container env set the two portal URLs (tests now run single-origin by default, `conftest.py`).
 - **Manual tests (you do, record the result here):** (1) open `http://localhost:8080` (citizen) and `http://localhost:8090` (officer) on laptop and phone (`BIND_HOST=0.0.0.0`, your LAN address); (2) sign in as a police user and check the logo and header text; (3) as a DSCC officer open `http://localhost:8080/officer/` and see the jump to port 8090; (4) scan a QR code: it opens on port 8090; (5) request a password setup email and check the link points at port 8090. Result: not done yet.
 
-#### [ ] W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★
-- [ ] `iam_otp`
-- [ ] Signup/OTP/password APIs in Django
-- [ ] Keycloak citizen flow → username+password (email or mobile as username/alias)
-- [ ] Add second contact
-- [ ] Password reset by OTP
-- [ ] NID link uniqueness
-- [ ] Counter auto-account
-- [ ] UI pages
-- [ ] Rate limits
+#### Follow-ups from the Phase W1 audit (2026-11-26)
+- [ ] W6.x: `FITNESS_VALIDITY_MONTHS` is both a settings-registry key (W1.2) and a regulatory rule (`core/rule_schemas.py`): read one, remove the other (ADR-W-015)
+- [ ] `settings_store.ensure_base` has no test for two simultaneous first writes (the constraints would reject the second with a 500, not corrupt data)
+- [ ] Receipt verify link `PUBLIC_BASE_URL/receipt/<token>` (`finance/receipts.py`) has no route in Nginx or the frontend; decide where the public receipt page lives (before W3.x payments)
+- [ ] A full-flow e2e of a QR scan landing on the officer port (the redirect itself is tested)
+- [ ] Optional: Content-Security-Policy header for both origins (P7.1 hardening)
+
+
+#### [x] W2.1 — Citizen accounts: email or mobile, OTP, password, one per NID ★ (done 2026-11-26)
+- [x] `iam_otp` (hashed codes and link tokens), contact validators (mobile `01[3-9]…` → `+880…`, email, disposable-domain list file), OTP rules from settings (6 digits, 5 min, 5 tries, 60 s resend per purpose, 5 an hour per contact and per address)
+- [x] APIs: `/public/citizen/code|signup|password-reset|set-password/`, `/iam/me/contact/code|confirm/`, `/person/persons/{id}/relink-account/`; old `/public/citizen-signup/` removed
+- [x] Keycloak: users made by Django with the password (username = `01XXXXXXXXX` or email); citizen client uses the username/password flow; labels "Mobile number or email address"; realm no longer forces username = email
+- [x] One per NID (existing neutral refusal + one-to-one `person`), one citizen account per mobile (partial unique index), officer relink with reason (audited, ends sessions)
+- [x] Counter path: account for the owner after a counter submit (task, no code), one-time set-password link 24 h by SMS or email, never over a contact that belongs to another account
+- [x] UI: register (contact → code → password), forgot password, set-password link page, add the second contact card; bn + en
+- [x] Tests: backend 53 new/changed (validators, limits, expiry, tries, neutral answers, Keycloak failures, add contact, counter, relink); frontend 8; e2e specs rewritten (not run, see Manual tests)
+- **Review (phase-reviewer, 2026-11-26): PASS WITH FIXES.** Fixed: counter link no longer marks the NID link verified; mobile username is the form people type; one conditional update for the try counter + lockout audit; delivery through a worker task (no timing oracle); Keycloak first when adding an email; a lost set-password link is re-sent on retry and a Keycloak orphan adopted; relink scope + session logout; 409 → `ACCOUNT_EXISTS`; placeholder domain refused; inactive account refused at the link; token removed from the address bar; throttle 60/h per address.
+- **Gaps:** (1) signing in by the *second* contact works only for an email (Keycloak signs in by username or email); a mobile added to an email account is for messages only; (2) citizens made before W2.1 have no password and must use "Forgot password" (no automatic notice); (3) the real SMS provider is W2.2 (the mock sends a mail "SMS to +880…" to Mailpit); (4) no automated e2e of a *second* sign-in by typing `01…` and none of the counter link end to end (the e2e specs were written but not run); (5) the counter contact is unproven: the account link stays unverified until an officer checks the NID copy; (6) the OTP code travels in the worker queue (Redis, internal) for a few seconds; (7) a relink test for an out-of-scope account is missing (the check is in the view); (8) the migration adds a unique index on citizen phones: check production data for duplicates first.
+- **Bugs:** none open. Found and fixed in review: see above.
+- **Manual tests (you do, record the result here):** (1) sign up with a mobile number: read the code in Mailpit (`SMS to +880…`), set a password, sign in with `01…` and the password; (2) sign up with an email, sign in; (3) try the same mobile again: neutral answer, no second account; (4) forgot password for both; (5) at the counter, file an application for an owner with a mobile number: the SMS (Mailpit) holds a link, open it, set the password, sign in; (6) add the second contact on the home page. Result: not done yet.
 
 #### [ ] W2.2 — Notification matrix, SMS adapter, push placeholder
 - [ ] `notify_event` catalogue (auto-registered from code), matrix UI, recipient kinds, PUSH channel (stored pending), `notify_device`, SMS adapter with provider interface + mock outbox page, masked sender setting, per-channel templates

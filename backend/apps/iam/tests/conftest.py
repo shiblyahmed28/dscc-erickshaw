@@ -126,6 +126,7 @@ def kc(monkeypatch):
         "update_user",
         "change_email",
         "set_enabled",
+        "set_email",
         "logout_user",
         "reset_password",
         "execute_actions_email",

@@ -1151,6 +1151,47 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A checklist needs at least one item, each with names.",
     ),
     "server_error": ("সার্ভারে একটি ত্রুটি ঘটেছে।", "An unexpected server error occurred."),
+    # ---- W2.1 citizen accounts
+    "CONTACT_INVALID": (
+        "মোবাইল নম্বর (01XXXXXXXXX) বা ইমেইল ঠিকানা সঠিক নয়।",
+        "Enter a valid mobile number (01XXXXXXXXX) or email address.",
+    ),
+    "EMAIL_DISPOSABLE": (
+        "এই ইমেইল ঠিকানাটি গ্রহণযোগ্য নয়। স্থায়ী ইমেইল বা মোবাইল নম্বর ব্যবহার করুন।",
+        "This email address is not accepted. Use a permanent email or a mobile number.",
+    ),
+    "OTP_INVALID": (
+        "কোডটি সঠিক নয়, মেয়াদ শেষ হয়েছে বা ব্যবহার করা হয়েছে। নতুন কোড নিন।",
+        "The code is wrong, expired or already used. Request a new code.",
+    ),
+    "OTP_TOO_SOON": (
+        "নতুন কোডের জন্য {seconds} সেকেন্ড অপেক্ষা করুন।",
+        "Wait {seconds} seconds before requesting a new code.",
+    ),
+    "OTP_RATE_LIMIT": (
+        "এক ঘণ্টায় অনেক বেশি কোড চাওয়া হয়েছে। পরে আবার চেষ্টা করুন।",
+        "Too many codes were requested in the last hour. Try again later.",
+    ),
+    "ACCOUNT_EXISTS": (
+        "এই তথ্যে আগেই অ্যাকাউন্ট আছে। লগইন করুন অথবা পাসওয়ার্ড ভুলে গেলে রিসেট করুন।",
+        "An account already exists for this contact. Sign in, or reset the password.",
+    ),
+    "CONTACT_ALREADY_SET": (
+        "আপনার অ্যাকাউন্টে এই ধরনের যোগাযোগের তথ্য আগেই আছে।",
+        "Your account already has this kind of contact.",
+    ),
+    "SET_PASSWORD_LINK_INVALID": (
+        "লিংকটির মেয়াদ শেষ হয়েছে বা আগেই ব্যবহার করা হয়েছে। কাউন্টারে নতুন লিংক চান।",
+        "This link has expired or was already used. Ask the counter for a new one.",
+    ),
+    "RELINK_REASON_REQUIRED": (
+        "পুনঃসংযোগের কারণ লিখুন।",
+        "Give a reason for relinking the account.",
+    ),
+    "RELINK_TARGET_TAKEN": (
+        "এই ব্যক্তি আগেই অন্য অ্যাকাউন্টের সাথে যুক্ত।",
+        "This person is already linked to another account.",
+    ),
 }
 
 

@@ -217,6 +217,17 @@ KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-
 KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="")
 # DEV ONLY: create staff accounts on first valid token. Production must keep this False.
 PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8080")
+# W2.1 citizen one-time codes (docs/REVISION_W.md): 6 digits, 5 minutes, 5 tries, resend after 60 s,
+# at most 5 codes an hour per contact and per address; the set-password link of a counter account
+# lives 24 hours
+# the account made for an applicant at the counter (needs Keycloak); off in tests
+COUNTER_ACCOUNTS_ENABLED = env.bool("COUNTER_ACCOUNTS_ENABLED", default=True)
+OTP_LENGTH = 6
+OTP_TTL_SECONDS = 300
+OTP_MAX_ATTEMPTS = 5
+OTP_RESEND_SECONDS = 60
+OTP_MAX_PER_HOUR = 5
+SET_PASSWORD_LINK_HOURS = 24
 # W1.3: the two portals have their own origins (two ports); empty = the same as PUBLIC_BASE_URL
 CITIZEN_BASE_URL = env.str("CITIZEN_BASE_URL", default="")
 OFFICER_BASE_URL = env.str("OFFICER_BASE_URL", default="")

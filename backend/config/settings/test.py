@@ -30,3 +30,5 @@ NID_VERIFY_PROVIDER = "mock"
 NIDMOCK_URL = "http://nidmock.test"
 NIDMOCK_API_KEY = "test-key"
 NIDMOCK_TIMEOUT_SECONDS = 1
+
+COUNTER_ACCOUNTS_ENABLED = False  # tests of the counter account turn it on

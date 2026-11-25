@@ -23,6 +23,7 @@ export interface Me {
     header_text_en: string
     logo_url: string | null
   } | null
+  contacts?: { email: boolean; mobile: boolean }
   roles?: { code: string; name_bn: string; name_en: string }[]
   unit?: { type: string; name_bn: string; name_en: string } | null
   user_type: 'STAFF' | 'CITIZEN'

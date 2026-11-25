@@ -1,0 +1,231 @@
+"""One-time codes and links for citizens (W2.1, ADR-W-016).
+
+A code is 6 digits, valid 5 minutes, 5 tries, one resend a minute, 5 codes an hour per contact
+and per address (all from settings). Only HMAC hashes are stored (``iam_otp``). Delivery goes
+through the email backend or the ``SmsSender`` adapter (the mock until a real provider arrives).
+"""
+
+import hashlib
+import hmac
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db.models import F
+from django.utils import timezone
+
+from apps.core import audit
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from integrations.sms import get_sender
+
+from . import contact
+from .enums import OtpChannel, OtpPurpose
+from .models import Otp, User
+
+_TEXT = {
+    OtpPurpose.SIGNUP: (
+        "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: আপনার নিবন্ধনের কোড {code}। "
+        "কোডটি {minutes} মিনিট চলবে। কাউকে জানাবেন না।",
+        "DSCC e-rickshaw: your sign-up code is {code}. "
+        "It is valid for {minutes} minutes. Do not share it.",
+    ),
+    OtpPurpose.RESET: (
+        "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: পাসওয়ার্ড রিসেটের কোড {code}। "
+        "কোডটি {minutes} মিনিট চলবে। কাউকে জানাবেন না।",
+        "DSCC e-rickshaw: your password reset code is {code}. "
+        "It is valid for {minutes} minutes. Do not share it.",
+    ),
+    OtpPurpose.ADD_CONTACT: (
+        "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: যোগাযোগের তথ্য যাচাইয়ের কোড {code}। "
+        "কোডটি {minutes} মিনিট চলবে।",
+        "DSCC e-rickshaw: your code to confirm this contact is {code}. "
+        "It is valid for {minutes} minutes.",
+    ),
+}
+_LINK_TEXT = (
+    "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: আপনার অ্যাকাউন্ট তৈরি হয়েছে। পাসওয়ার্ড দিতে এই লিংকে যান "
+    "(২৪ ঘণ্টা চলবে): {url}",
+    "DSCC e-rickshaw: your account was created. Set your password here (valid 24 hours): {url}",
+)
+
+
+def _digest(*parts: str) -> str:
+    key = settings.PII_HASH_PEPPER.encode("utf-8")
+    return hmac.new(key, "\x1f".join(parts).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def target_hash(channel: str, normalised: str) -> str:
+    return _digest("target", channel, normalised)
+
+
+def _code_hash(otp_id: object, code: str) -> str:
+    return _digest("code", str(otp_id), code)
+
+
+def _dispatch(channel: str, target: str, text_bn: str, text_en: str, lang: str) -> None:
+    """Hand the message to a worker so the answer takes the same time whether or not anything is
+    sent (no account-existence timing oracle) and a mail or SMS failure never reaches the caller."""
+    from .tasks import deliver_message  # local: tasks imports this module
+
+    deliver_message.delay(channel, target, text_bn, text_en, lang)
+
+
+def deliver(channel: str, target: str, text_bn: str, text_en: str, *, lang: str = "bn") -> None:
+    """Send a message by email or SMS. Never logs the target or the text."""
+    text = text_en if lang == "en" else text_bn
+    if channel == OtpChannel.EMAIL:
+        send_mail(
+            subject=("DSCC e-rickshaw" if lang == "en" else "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা"),
+            message=text,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[target],
+        )
+    else:
+        get_sender().send(target, text, lang)
+
+
+def _check_limits(*, thash: str, purpose: str, ip: str | None, now) -> None:
+    hour_ago = now - timedelta(hours=1)
+    mine = Otp.objects.filter(target_hash=thash, created_at__gte=hour_ago)
+    latest = mine.filter(purpose=purpose).order_by("-created_at").first()  # resend: per purpose
+    if latest is not None:
+        wait = settings.OTP_RESEND_SECONDS - int((now - latest.created_at).total_seconds())
+        if wait > 0:
+            raise BusinessRuleError.from_code("OTP_TOO_SOON", seconds=wait)
+    if mine.count() >= settings.OTP_MAX_PER_HOUR:
+        raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
+    if (
+        ip
+        and Otp.objects.filter(ip=ip, created_at__gte=hour_ago).count() >= settings.OTP_MAX_PER_HOUR
+    ):
+        raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
+
+
+def issue(
+    *,
+    purpose: str,
+    channel: str,
+    target: str,
+    ip: str | None = None,
+    user: User | None = None,
+    send: bool = True,
+    lang: str = "bn",
+) -> Otp:
+    """Create a code and send it. ``send=False`` still counts against the limits (used when the
+    answer must look the same whether or not the account exists)."""
+    now = timezone.now()
+    thash = target_hash(channel, target)
+    _check_limits(thash=thash, purpose=purpose, ip=ip, now=now)
+    code = "".join(str(secrets.randbelow(10)) for _ in range(settings.OTP_LENGTH))
+    otp = Otp(
+        purpose=purpose,
+        channel=channel,
+        target_hash=thash,
+        target_hint=contact.mask(channel, target),
+        user=user,
+        ip=ip or None,
+        expires_at=now + timedelta(seconds=settings.OTP_TTL_SECONDS),
+    )
+    otp.code_hash = _code_hash(otp.pk, code)
+    otp.save()
+    if send:
+        bn, en = _TEXT[OtpPurpose(purpose)]
+        minutes = settings.OTP_TTL_SECONDS // 60
+        _dispatch(
+            channel,
+            target,
+            bn.format(code=code, minutes=minutes),
+            en.format(code=code, minutes=minutes),
+            lang,
+        )
+    return otp
+
+
+def verify(*, purpose: str, channel: str, target: str, code: str) -> Otp:
+    """Check a code against the newest open one for this contact and purpose, and use it up.
+
+    Every wrong try is counted (and kept even though the request then fails); after the allowed
+    tries the code is dead. One neutral error for wrong, expired, used and exhausted codes."""
+    now = timezone.now()
+    thash = target_hash(channel, target)
+    otp = (
+        Otp.objects.filter(
+            purpose=purpose,
+            target_hash=thash,
+            consumed_at__isnull=True,
+            expires_at__gt=now,
+            attempts__lt=settings.OTP_MAX_ATTEMPTS,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if otp is None:
+        raise BusinessRuleError.from_code("OTP_INVALID")
+    # one conditional update: parallel guesses cannot each read "0 tries so far"
+    counted = Otp.objects.filter(
+        pk=otp.pk, consumed_at__isnull=True, attempts__lt=settings.OTP_MAX_ATTEMPTS
+    ).update(attempts=F("attempts") + 1)
+    if counted != 1:
+        raise BusinessRuleError.from_code("OTP_INVALID")
+    good = hmac.compare_digest(otp.code_hash, _code_hash(otp.pk, str(code).strip()))
+    if not good:
+        if otp.attempts + 1 >= settings.OTP_MAX_ATTEMPTS:
+            audit.record(
+                actor=otp.user,
+                action=AuditAction.UPDATE,
+                entity="iam.otp",
+                entity_id=otp.pk,
+                after={"action": "otp_locked", "purpose": purpose, "contact": otp.target_hint},
+            )
+        raise BusinessRuleError.from_code("OTP_INVALID")
+    used = Otp.objects.filter(pk=otp.pk, consumed_at__isnull=True).update(consumed_at=now)
+    if used != 1:  # a parallel request used it first
+        raise BusinessRuleError.from_code("OTP_INVALID")
+    return otp
+
+
+# ---------------------------------------------------------------- set-password links (counter)
+
+
+def issue_set_password_link(*, user: User, channel: str, target: str, lang: str = "bn") -> Otp:
+    """A one-time link for an account made at the counter (24 hours). The token is random and kept
+    only as a hash; the link text goes to the citizen's mobile or email."""
+    now = timezone.now()
+    token = secrets.token_urlsafe(32)
+    otp = Otp(
+        purpose=OtpPurpose.SET_PASSWORD,
+        channel=channel,
+        target_hash=target_hash(channel, target),
+        target_hint=contact.mask(channel, target),
+        user=user,
+        expires_at=now + timedelta(hours=settings.SET_PASSWORD_LINK_HOURS),
+    )
+    otp.code_hash = _digest("link", token)
+    otp.save()
+    from apps.core import links  # local: links needs settings only
+
+    url = f"{links.citizen_base()}/citizen/set-password?token={token}"
+    _dispatch(channel, target, _LINK_TEXT[0].format(url=url), _LINK_TEXT[1].format(url=url), lang)
+    return otp
+
+
+def redeem_set_password_link(token: str) -> Otp:
+    now = timezone.now()
+    otp = (
+        Otp.objects.filter(
+            purpose=OtpPurpose.SET_PASSWORD,
+            code_hash=_digest("link", str(token)),
+            consumed_at__isnull=True,
+            expires_at__gt=now,
+        )
+        .select_related("user")
+        .first()
+    )
+    if otp is None or otp.user is None:
+        raise BusinessRuleError.from_code("SET_PASSWORD_LINK_INVALID")
+    used = Otp.objects.filter(pk=otp.pk, consumed_at__isnull=True).update(consumed_at=now)
+    if used != 1:
+        raise BusinessRuleError.from_code("SET_PASSWORD_LINK_INVALID")
+    return otp

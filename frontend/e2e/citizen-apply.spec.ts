@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { apiJson, pickE2eArea, readEmailedCode, CITIZEN_URL } from './helpers'
+import { apiJson, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
 
 // E4 (P3.1): a citizen signs up with an emailed code, sets up the profile from a NID, applies
 // online on a phone-sized screen, pays the (mock) form fee and sees SUBMITTED with the decision
@@ -19,17 +19,7 @@ const toBn = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫�
 const OFFICER_STATE = process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json'
 
 async function signUp(page: Page, email: string, nameBn: string) {
-  await page.goto(`${CITIZEN_URL}/citizen/register`)
-  await page.getByLabel('ইমেইল ঠিকানা').fill(email)
-  await page.getByLabel('নাম (বাংলায়)').fill(nameBn)
-  await page.getByRole('button', { name: 'নিবন্ধন করে কোড নিন' }).click()
-  await page.waitForURL(/localhost:8081\/realms\/dscc/)
-  await page.locator('#kc-login').click()
-  await expect(page.locator('input[name=emailCode]')).toBeVisible({ timeout: 15_000 })
-  const { code } = await readEmailedCode(email)
-  await page.locator('input[name=emailCode]').fill(code)
-  await page.locator('input[name=login]').click()
-  await page.waitForURL(/localhost:8080\/citizen\/home/)
+  await registerCitizen(page, email, nameBn)
 }
 
 async function setUpProfile(page: Page, nidValue: string, nameBn: string, dob: string) {

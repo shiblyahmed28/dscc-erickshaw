@@ -72,6 +72,9 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 
 - **iam_loginevent** (LoginEvent): user→iam_user; at:DateTimeField; ip:GenericIPAddressField; user_agent:TextField; result:CharField[SUCCESS|FAILURE|LOCKED|MFA_FAILED]; source:CharField[KEYCLOAK_EVENT|API]; kc_event_id:CharField(U)
   - indexes: iam_loginev_user_id_000cc1_idx, iam_loginev_at_b9100e_idx
+- **iam_otp** (Otp, W2.1): id:UUID; purpose:CharField[SIGNUP|RESET|ADD_CONTACT|SET_PASSWORD]; channel:CharField[EMAIL|SMS]; target_hash:CharField (HMAC of the normalised contact; the contact itself is not stored); target_hint:CharField (masked); code_hash:CharField (HMAC; for SET_PASSWORD the hash of the link token); user→iam_user (null); ip; expires_at; attempts:SmallInt; consumed_at; created_at. Rows are never deleted (rate limits and trail).
+  - indexes: iam_otp_target (target_hash, created_at), iam_otp_ip (ip, created_at)
+  - iam_user: `iam_user_citizen_phone_unique` (unique `phone` among citizens when not empty)
 - **iam_organisation** (Organisation, W1.1): is_active:BooleanField; code:CharField(U); kind:CharField[DSCC|POLICE|TREASURY|MANUFACTURER|CITIZEN]; name_bn:CharField; name_en:CharField; logo_file→core_file; header_text_bn:CharField; header_text_en:CharField; parent→iam_organisation
   - indexes: iam_org_kind_idx
 - **iam_office** (Office): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; office_type:CharField[HQ|ZONAL|WARD|COUNTER|INSPECTION]; address_bn:TextField; address_en:TextField; phone:CharField; op_zone→geo_opzone; admin_zone→geo_adminzone; is_sample:BooleanField

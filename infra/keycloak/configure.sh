@@ -96,7 +96,10 @@ JSON
 }
 ensure_client officer-long "Officer Portal (long session, police)" true "$OFFICER_BASE_URL/officer/*"
 ensure_client officer-mobile "Officer mobile app (future)" false "bd.gov.dscc.erickshaw://callback"
-for CID in officer-long officer-mobile; do # also repairs a client created without the flow binding
+# W2.1 (ADR-W-016): citizens sign in with username (mobile number or email) + password through the
+# same form flow as staff; the role-conditional TOTP step never applies to them (they hold no role).
+# The email-code flow `dscc-citizen-email-otp` stays in the realm and the provider stays in the image.
+for CID in officer-long officer-mobile citizen-portal; do # also repairs a client created without the flow binding
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
   $KCADM update "clients/$ID" -r "$REALM" -s "authenticationFlowBindingOverrides.browser=$BROWSER_FLOW"
 done
@@ -106,6 +109,10 @@ for CAP in officer-portal:36000 citizen-portal:7200 field-app:36000; do # client
   $KCADM update "clients/$ID" -r "$REALM" -s 'attributes."client.session.idle.timeout"=1800' \
     -s "attributes.\"client.session.max.lifespan\"=${CAP##*:}"
 done
+
+# W2.1: a mobile-number citizen has the number as username and no email, so the username must not
+# be forced to equal the email (it would also be overwritten when an email is added later).
+$KCADM update "realms/$REALM" -s registrationEmailAsUsername=false
 
 # --- redirect URIs / web origins / post-logout URIs: officer clients on the officer origin, the
 # citizen client on the citizen origin ---

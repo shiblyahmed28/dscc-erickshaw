@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from datetime import date
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -626,4 +627,18 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             },
             actor=actor,
         )
+        _schedule_counter_account(app, owner, actor)
     return app
+
+
+def _schedule_counter_account(app: Application, owner: Person, actor: Any) -> None:
+    """W2.1: a counter application gives its owner a citizen account (no code) and a one-time
+    link to choose a password. Runs after the commit, off the request (Keycloak and SMS), and a
+    failure there never undoes the application."""
+    if app.channel != Channel.COUNTER or not settings.COUNTER_ACCOUNTS_ENABLED:
+        return
+    from apps.iam.tasks import create_counter_account  # local: iam imports workflow lazily
+
+    person_id = str(owner.pk)
+    actor_id = str(actor.pk) if getattr(actor, "pk", None) else None
+    transaction.on_commit(lambda: create_counter_account.delay(person_id, actor_id))

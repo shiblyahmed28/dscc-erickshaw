@@ -1,13 +1,14 @@
 """Phase W1 audit: the migrations of W1.1 and W1.2 run backwards and forwards again (AGENTS.md §4).
 
-Uses a real migrate on the test database (``transaction=True``), then leaves it at the latest state
-so the tests after this one see the normal schema."""
+Runs inside the test's own transaction (PostgreSQL has transactional DDL), so everything is rolled
+back afterwards. ``transaction=True`` must not be used here: it flushes the data the migrations
+seed (organisations, roles) and breaks every test after it."""
 
 import pytest
 from django.core.management import call_command
 from django.db import connection
 
-pytestmark = pytest.mark.django_db(transaction=True)
+pytestmark = pytest.mark.django_db
 
 
 def _migrate(app: str, name: str) -> None:

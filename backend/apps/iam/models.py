@@ -16,6 +16,8 @@ from .enums import (
     LoginSource,
     OfficeType,
     OrganisationKind,
+    OtpChannel,
+    OtpPurpose,
     PermissionKind,
     RoleKind,
     ScopeType,
@@ -154,7 +156,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         constraints = [
             models.CheckConstraint(
                 condition=Q(organisation__isnull=False), name="iam_user_has_organisation"
-            )
+            ),
+            # W2.1: one citizen account per mobile number (staff phones are free text)
+            models.UniqueConstraint(
+                fields=["phone"],
+                condition=Q(user_type="CITIZEN") & ~Q(phone=""),
+                name="iam_user_citizen_phone_unique",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -232,6 +240,39 @@ class LoginEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.at:%Y-%m-%d %H:%M} {self.result} {self.user_id or '-'}"
+
+
+class Otp(models.Model):
+    """A one-time code or link token sent to a citizen contact (W2.1, DATABASE.md §4 ``iam_otp``).
+
+    Only hashes are stored: the target (so a code can be found without keeping the mobile number
+    or email here) and the code itself. A row is used once: ``consumed_at`` closes it; rows are
+    never deleted (they are the rate-limit and audit trail)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    purpose = models.CharField(max_length=12, choices=OtpPurpose.choices)
+    channel = models.CharField(max_length=5, choices=OtpChannel.choices)
+    target_hash = models.CharField(max_length=64)
+    target_hint = models.CharField(max_length=80, blank=True)  # masked, for screens and logs
+    code_hash = models.CharField(max_length=64)
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["target_hash", "created_at"], name="iam_otp_target"),
+            models.Index(fields=["ip", "created_at"], name="iam_otp_ip"),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.purpose} {self.target_hint}"
 
 
 class Role(MasterModel):

@@ -77,6 +77,12 @@ def _request(method: str, path: str, **kwargs: Any) -> requests.Response:
     raise KeycloakAdminError("Keycloak admin request failed.")  # pragma: no cover
 
 
+def find_user_by_username(username: str) -> dict[str, Any] | None:
+    resp = _request("GET", "/users", params={"username": username, "exact": "true", "max": 2})
+    users: list[dict[str, Any]] = resp.json()
+    return users[0] if users else None
+
+
 def find_user_by_email(email: str) -> dict[str, Any] | None:
     resp = _request("GET", "/users", params={"email": email, "exact": "true", "max": 2})
     users: list[dict[str, Any]] = resp.json()
@@ -85,7 +91,8 @@ def find_user_by_email(email: str) -> dict[str, Any] | None:
 
 def create_user(
     *,
-    email: str,
+    email: str = "",
+    username: str | None = None,
     first_name: str = "",
     last_name: str = "",
     enabled: bool = True,
@@ -98,15 +105,18 @@ def create_user(
 
     `password` is permanent; `temporary_password` forces a change at first login.
     """
+    if not (username or email):
+        raise KeycloakAdminError("A user needs a username or an email.")
     body: dict[str, Any] = {
-        "username": email,
-        "email": email,
+        "username": username or email,
         "firstName": first_name,
         "lastName": last_name,
         "enabled": enabled,
         "emailVerified": email_verified,
         "requiredActions": required_actions or [],
     }
+    if email:
+        body["email"] = email
     secret, temporary = (temporary_password, True) if temporary_password else (password, False)
     if secret:
         body["credentials"] = [{"type": "password", "value": secret, "temporary": temporary}]
@@ -138,6 +148,11 @@ def update_user(
     if enabled is not None:
         body["enabled"] = enabled
     _request("PUT", f"/users/{user_id}", json=body)
+
+
+def set_email(user_id: str, email: str, *, verified: bool = True) -> None:
+    """Add or change the email only; the username (a mobile number, say) stays."""
+    _request("PUT", f"/users/{user_id}", json={"email": email, "emailVerified": verified})
 
 
 def change_email(user_id: str, email: str) -> None:

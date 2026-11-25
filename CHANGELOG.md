@@ -13,6 +13,14 @@ Entry template:
 ### Known gaps
 ```
 
+## [W2.1] — 2026-11-26 — Citizen accounts: email or mobile, OTP, password, one per NID
+**Added:** `iam_otp`; contact validators and a disposable-domain list; public APIs for code, sign-up, password reset and the counter set-password link; add the second contact (`/iam/me/contact/…`, `contacts` on `/iam/me/`); officer relink of a citizen account (`person.verify_nid`, reason, audit, sessions ended); account for the owner of a counter application (task `iam.create_counter_account`, setting `COUNTER_ACCOUNTS_ENABLED`); worker task `iam.deliver_message`; citizen pages: register, forgot password, set password, add contact; ADR-W-016.
+**Changed:** the citizen client signs in with username and password (no emailed login code); Keycloak sign-in labels; realm `registrationEmailAsUsername` off; `iam_user.phone` unique among citizens; throttle 60/h per address.
+**Removed:** `/public/citizen-signup/` and its email-only tests (replaced by the new tests).
+**Fixed:** (review) try counter race, timing oracle, Keycloak/DB drift when adding an email, lost counter link, Keycloak 409, relink sessions, token in the address bar.
+**Gaps:** sign-in by a second contact only for email; older citizens use "Forgot password"; SMS stays the mock until W2.2; e2e written but not run; counter contact unproven (NID link unverified); unique-phone index needs a duplicate check on real data.
+**Manual tests:** see TODO W2.1. Result: not done yet.
+
 ## [Phase W1 complete] — 2026-11-25 — Organisations & access (tag `phase-W1`)
 **Delivered:** W1.1 organisations, organisation-scoped roles and delegated admins (DB triggers, ceiling, 18 roles); W1.2 versioned master settings split DSCC / Police / System; W1.3 police branding, header user box, two portal origins (citizen 8080, officer 8090).
 **Exit check:** `make ci` green (1504 backend, coverage 94.90 %; 537 frontend), e2e 39 passed, `make nginx-test` ok.
