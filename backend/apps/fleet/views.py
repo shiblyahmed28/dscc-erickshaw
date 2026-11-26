@@ -7,6 +7,7 @@ Vehicles: read ``page.vehicles``, write ``vehicle.manage`` (zone / ward / creato
 
 from typing import Any, cast
 
+from django.db import transaction
 from django.db.models import QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
@@ -85,13 +86,14 @@ class ManufacturerViewSet(
         data = dict(ser.validated_data)
         seats = data.pop("seats", None)
         current = self.get_object()
-        if seats is not None:
-            manufacturers.set_capacities(
-                actor=_user(request), manufacturer=current, seats=seats, request=request
+        with transaction.atomic():  # the seats and the rest change together or not at all
+            if seats is not None:
+                manufacturers.set_capacities(
+                    actor=_user(request), manufacturer=current, seats=seats, request=request
+                )
+            obj = services.update_manufacturer(
+                actor=_user(request), manufacturer=current, request=request, **data
             )
-        obj = services.update_manufacturer(
-            actor=_user(request), manufacturer=current, request=request, **data
-        )
         obj = self.get_queryset().get(pk=obj.pk)
         return Response(serializers.ManufacturerSerializer(obj).data)
 

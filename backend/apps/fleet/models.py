@@ -44,8 +44,9 @@ def open_period(start: date | None = None) -> Range[date]:
 
 
 class Manufacturer(MasterModel):
-    """R3.1: manufacturers have no licence in this system (R-D26c); the licence columns stay
-    optional and hidden in the UI, kept for later. ``code`` is what their Excel files use."""
+    """A chassis manufacturer. From W4.1 it has a licence (number and expiry, both required when
+    it is created through the admin API), allowed seat capacities and its own organisation; a
+    licence that has expired suspends it. ``code`` is what their Excel files use."""
 
     code = models.CharField(max_length=30, blank=True)
     name_bn = models.CharField(max_length=150)

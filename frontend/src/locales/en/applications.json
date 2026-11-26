@@ -158,7 +158,9 @@
       "reason": {
         "CHASSIS_RESERVED": "Already reserved by another application.",
         "CHASSIS_USED": "Already used by another vehicle.",
-        "CHASSIS_BLOCKED": "This chassis is blocked and cannot be used."
+        "CHASSIS_BLOCKED": "This chassis is blocked and cannot be used.",
+        "CHASSIS_NOT_APPROVED": "DSCC has not approved this chassis yet.",
+        "CHASSIS_LICENCE_INVALID": "The manufacturer's licence is not valid."
       },
       "details": "Chassis details (from the DSCC chassis list)",
       "info": {

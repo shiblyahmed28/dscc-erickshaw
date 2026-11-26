@@ -472,3 +472,33 @@ def test_a_manufacturer_user_with_the_staff_page_still_sees_only_their_own_chass
     rows = client(user).get("/api/v1/fleet/chassis/").json()
     assert [r["chassis_no"] for r in rows["results"]] == ["CH0900"]
     assert client(user).get(f"/api/v1/fleet/chassis/{theirs.pk}/").status_code == 404
+
+
+def test_a_manufacturer_cannot_attach_a_picture_another_organisation_uploaded(
+    user, acme, rider, admin, django_user_model, grant
+):
+    """An unguessable id is not an access check: the file must come from the same organisation."""
+    from apps.core import files
+    from apps.core.enums import FilePurpose
+
+    other = make_maker(admin, code="OTHR")
+    stranger = maker_user(django_user_model, grant, other)
+    foreign = files.upload(
+        actor=stranger,
+        uploaded_file=SimpleUploadedFile("x.jpg", jpeg()),
+        purpose=FilePurpose.VEHICLE_PHOTO,
+        app="fleet",
+    )
+    mine = files.upload(
+        actor=user,
+        uploaded_file=SimpleUploadedFile("y.jpg", jpeg()),
+        purpose=FilePurpose.VEHICLE_PHOTO,
+        app="fleet",
+    )
+    c = submissions.add_chassis(
+        actor=user, maker=acme, chassis_no="CH-0200", motor_no="MT-0200", model="Rider"
+    )
+    with pytest.raises(BusinessRuleError) as e:
+        submissions.set_photo(actor=user, chassis=c, view="FRONT", file_id=foreign.pk)
+    assert e.value.code == "PHOTO_FILE_INVALID"
+    assert submissions.set_photo(actor=user, chassis=c, view="FRONT", file_id=mine.pk)

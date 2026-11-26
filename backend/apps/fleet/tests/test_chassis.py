@@ -6,6 +6,7 @@ from datetime import date, timedelta
 import pytest
 from django.db import IntegrityError, transaction
 from django.test import override_settings
+from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 from rest_framework.test import APIClient
 
@@ -23,12 +24,24 @@ URL = "/api/v1/fleet/chassis/"
 
 @pytest.fixture
 def maker(actor):
-    return Manufacturer.objects.create(code="ACME", name_bn="একমি", name_en="Acme Motors")
+    return Manufacturer.objects.create(
+        code="ACME",
+        name_bn="একমি",
+        name_en="Acme Motors",
+        licence_no="L-ACME",  # W4.2: only a licensed maker's available chassis can be picked
+        licence_valid_to=timezone.localdate() + timedelta(days=200),
+    )
 
 
 @pytest.fixture
 def maker2(actor):
-    return Manufacturer.objects.create(code="BOLT", name_bn="বোল্ট", name_en="Bolt Autos")
+    return Manufacturer.objects.create(
+        code="BOLT",
+        name_bn="বোল্ট",
+        name_en="Bolt Autos",
+        licence_no="L-BOLT",
+        licence_valid_to=timezone.localdate() + timedelta(days=200),
+    )
 
 
 def add(actor, maker, chassis="CH-1", motor="MT-1", **kw):

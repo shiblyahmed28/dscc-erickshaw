@@ -20,6 +20,7 @@ from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
 
+from . import manufacturers
 from .enums import (
     BatteryType,
     ChassisApproval,
@@ -382,7 +383,7 @@ def reserve_chassis(
             locked.reserved_by_application_id
         ) == str(application_id):
             return locked
-        if locked.status != ChassisStatus.AVAILABLE:
+        if locked.status != ChassisStatus.AVAILABLE or _not_pickable(locked):
             raise _err("CHASSIS_NOT_AVAILABLE")
         return _change_status(
             actor=actor,
@@ -500,6 +501,18 @@ def passenger_capacity_of(chassis: ChassisMaster) -> int:
     return chassis.seat_capacity
 
 
+def _not_pickable(chassis: ChassisMaster) -> str:
+    """The W4.1/W4.2 rule for any pick, however the chassis was found (not only by the search): DSCC
+    must have approved it, and a new pick needs its manufacturer active with a valid licence."""
+    if chassis.approval_status != ChassisApproval.APPROVED:
+        return "CHASSIS_NOT_APPROVED"
+    if chassis.status == ChassisStatus.AVAILABLE and not manufacturers.licence_valid(
+        chassis.manufacturer
+    ):
+        return "CHASSIS_LICENCE_INVALID"
+    return ""
+
+
 def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> str:
     """Why an application cannot pick this chassis ("" when it can)."""
     held_by_me = (
@@ -509,7 +522,7 @@ def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> s
     )
     if chassis.status != ChassisStatus.AVAILABLE and not held_by_me:
         return f"CHASSIS_{chassis.status}"
-    return ""
+    return _not_pickable(chassis)
 
 
 def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 10) -> list[dict]:

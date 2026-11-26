@@ -262,6 +262,20 @@ def set_photo(
     *, actor: Any, chassis: ChassisMaster, view: str, file_id: Any, request: Any = None
 ) -> Any:
     _editable(chassis)
+    # a manufacturer may only attach a picture its own organisation uploaded
+    from apps.core.models import File
+
+    file = File.objects.filter(pk=file_id).select_related("created_by").first()
+    owner = file.created_by if file is not None else None
+    mine = getattr(actor, "organisation_id", None)
+    if file is not None and (
+        owner is None
+        or (
+            owner.pk != getattr(actor, "pk", None)
+            and (mine is None or owner.organisation_id != mine)
+        )
+    ):
+        raise _err("PHOTO_FILE_INVALID")
     return chassis_services.set_chassis_photo(
         actor=actor, chassis=chassis, view=view, file_id=file_id, request=request
     )

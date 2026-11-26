@@ -124,7 +124,7 @@ class ChassisReviewViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             {
                 "results": [
                     {
-                        "id": str(r["batch_id"]),
+                        "id": str(r["batch_id"]) if r["batch_id"] else None,
                         "batch_no": r["batch__batch_no"],
                         "submitted_at": r["batch__submitted_at"],
                         "manufacturer_code": r["manufacturer__code"],

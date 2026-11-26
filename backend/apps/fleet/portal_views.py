@@ -7,7 +7,7 @@ simply not found.
 
 from typing import Any, cast
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, QuerySet
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import mixins, status, viewsets
@@ -24,7 +24,6 @@ from apps.iam.models import User
 
 from . import chassis_selectors, manufacturers, submissions
 from . import chassis_serializers as cs
-from .enums import ChassisApproval
 from .models import ApprovedModel, ChassisBatch, ChassisMaster, Manufacturer
 
 PAGE = "page.manufacturer"
@@ -318,9 +317,7 @@ class PortalBatchViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     queryset = ChassisBatch.objects.none()
 
     def get_queryset(self) -> QuerySet[ChassisBatch]:
-        return ChassisBatch.objects.filter(manufacturer=_maker(self.request)).annotate(
-            _n=Count("chassis", filter=~Q(chassis__approval_status=ChassisApproval.DRAFT))
-        )
+        return ChassisBatch.objects.filter(manufacturer=_maker(self.request))
 
     @extend_schema(request={"multipart/form-data": PortalImportSerializer}, responses={200: dict})
     @action(

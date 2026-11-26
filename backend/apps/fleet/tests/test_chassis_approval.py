@@ -270,3 +270,76 @@ def test_the_review_roles_are_seeded_and_configurable(django_user_model):
     assert "chassis.approve" not in roles["verification_officer"]
     assert "chassis.verify" not in roles["cro"]
     assert "chassis.verify" not in roles["manufacturer_user"]
+
+
+def test_picking_by_id_is_refused_unless_approved_and_licensed_not_only_in_the_search(
+    user, acme, submitted, verifier, cro
+):
+    """The Form-1 step validates a chassis by its id, so the rule must hold there too."""
+    from apps.core.exceptions import BusinessRuleError
+    from apps.fleet.chassis_services import reserve_chassis, unselectable_reason
+
+    one = ChassisMaster.objects.get(chassis_no="CH0001")
+    assert unselectable_reason(one) == "CHASSIS_NOT_APPROVED"  # submitted
+    with pytest.raises(BusinessRuleError):
+        reserve_chassis(
+            actor=verifier, chassis=one, application_id="11111111-1111-1111-1111-111111111111"
+        )
+    client(verifier).post(
+        REVIEW + "verify/", {"decision": "VERIFIED", "batch": submitted}, format="json"
+    )
+    one.refresh_from_db()
+    assert unselectable_reason(one) == "CHASSIS_NOT_APPROVED"  # verified, not yet approved
+    client(cro).post(REVIEW + "decide/", {"approve": True, "batch": submitted}, format="json")
+    one.refresh_from_db()
+    assert unselectable_reason(one) == ""
+    acme.licence_valid_to = timezone.localdate() - timedelta(days=1)
+    acme.save()
+    one = ChassisMaster.objects.select_related("manufacturer").get(pk=one.pk)
+    assert unselectable_reason(one) == "CHASSIS_LICENCE_INVALID"
+    with pytest.raises(BusinessRuleError):
+        reserve_chassis(
+            actor=cro, chassis=one, application_id="11111111-1111-1111-1111-111111111111"
+        )
+
+
+def test_each_notification_reaches_the_right_people_with_the_decision(
+    user, acme, submitted, verifier, cro
+):
+    from apps.notify import audiences, catalogue
+
+    ctx = catalogue.build(
+        "chassis.batch_submitted", {"manufacturer": acme.pk, "batch": submitted, "count": 3}
+    )
+    assert ctx is not None
+    who = {r.user.pk for r in audiences.resolve("PERMISSION:chassis.verify", ctx) if r.user}
+    assert verifier.pk in who and cro.pk not in who and user.pk not in who
+    ctx = catalogue.build(
+        "chassis.batch_verified", {"manufacturer": acme.pk, "batch": submitted, "count": 3}
+    )
+    approvers = {r.user.pk for r in audiences.resolve("PERMISSION:chassis.approve", ctx) if r.user}
+    assert cro.pk in approvers and verifier.pk not in approvers
+    ctx = catalogue.build(
+        "chassis.batch_reviewed",
+        {
+            "manufacturer": acme.pk,
+            "batch": submitted,
+            "count": 1,
+            "decision": "RETURNED",
+            "note": "blurry",
+        },
+    )
+    assert ctx.values["decision"]["en"] == "Returned" and ctx.values["note"] == "blurry"
+    assert ctx.officer_path == "/manufacturer/chassis"
+    mine = {r.user.pk for r in audiences.resolve("EVENT_ORGANISATION", ctx) if r.user}
+    assert user.pk in mine and verifier.pk not in mine
+
+
+def test_two_reviewers_cannot_decide_the_same_rows_twice(user, acme, submitted, verifier, cro):
+    body = {"decision": "VERIFIED", "batch": submitted}
+    assert client(verifier).post(REVIEW + "verify/", body, format="json").status_code == 200
+    again = client(verifier).post(REVIEW + "verify/", body, format="json")
+    assert again.status_code in (400, 422)  # nothing is waiting any more
+    named = {"decision": "REJECTED", "chassis": ids("CH0001"), "note": "late"}
+    assert client(verifier).post(REVIEW + "verify/", named, format="json").status_code in (400, 422)
+    assert status_of("CH0001") == ChassisApproval.VERIFIED
