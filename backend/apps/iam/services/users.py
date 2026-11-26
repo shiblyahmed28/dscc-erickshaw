@@ -18,7 +18,7 @@ from apps.core import audit, links
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
-from .. import keycloak_admin, selectors
+from .. import keycloak_admin, selectors, super_admin
 from ..enums import UserType
 from ..models import Office, User, UserRole
 from . import _common as c
@@ -244,6 +244,8 @@ def set_active(*, actor: User, user: User, active: bool, reason: str = "") -> Us
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
         if not active:
+            if super_admin.is_designated(user):
+                raise ConflictError.from_code("SUPER_ADMIN_PROTECTED")
             if user.pk == actor.pk:
                 raise ConflictError.from_code("SELF_DISABLE")
             for code in c.protected_codes_held(user):
@@ -380,6 +382,10 @@ def update_assignment(*, actor: User, assignment: UserRole, changes: dict[str, A
             .select_related("role", "user")
             .get(pk=assignment.pk)
         )
+        if assignment.role.code == super_admin.SUPER_ADMIN_ROLE and super_admin.is_designated(
+            assignment.user
+        ):
+            raise ConflictError.from_code("SUPER_ADMIN_PROTECTED")
         before_access = selectors.effective_access(actor)
         before = _snapshot_assignment(assignment)
         assignment.scope_type = scope_type
@@ -420,6 +426,10 @@ def remove_assignment(*, actor: User, assignment: UserRole) -> UserRole:
             .select_related("role", "user")
             .get(pk=assignment.pk)
         )
+        if assignment.role.code == super_admin.SUPER_ADMIN_ROLE and super_admin.is_designated(
+            assignment.user
+        ):
+            raise ConflictError.from_code("SUPER_ADMIN_PROTECTED")
         before_access = selectors.effective_access(actor)
         for code in c.protected_codes_held(assignment.user, assignment=assignment):
             c.assert_not_last_holder(role_code=code, excluding_assignment=assignment.pk)

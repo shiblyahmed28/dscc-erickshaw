@@ -237,6 +237,8 @@ SMS_TEST_ENGLISH = env.bool("SMS_TEST_ENGLISH", default=False)
 # lives 24 hours
 # the account made for an applicant at the counter (needs Keycloak); off in tests
 COUNTER_ACCOUNTS_ENABLED = env.bool("COUNTER_ACCOUNTS_ENABLED", default=True)
+# the super administrator account (ADR-W-025): repaired after every migrate, cannot be disabled
+SUPER_ADMIN_EMAIL = env.str("SUPER_ADMIN_EMAIL", default="").strip().lower() or "admin@dscc.local"
 OTP_LENGTH = 6
 OTP_TTL_SECONDS = 300
 OTP_MAX_ATTEMPTS = 5

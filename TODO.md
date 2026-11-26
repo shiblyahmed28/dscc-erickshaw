@@ -32,6 +32,7 @@ One list for everything still open. Each sub-phase section below keeps its own G
 - [x] F10 (W2.1 gap 7, gap 8) missing test: relinking an out-of-scope account is refused; a command that lists duplicate citizen phone numbers before `iam 0011` is applied in production
 
 - [x] F11 (found while doing F6, fixed) manufacturer roles inherited `document.view`, which reads every person, application and vehicle document of DSCC: removed from `manufacturer_admin` and `manufacturer_user` (migration `fleet 0015` for seeded databases) and `files.can_access` now lets a manufacturer's people read only their own uploads and their own organisation's chassis pictures, whatever role they hold
+- [x] F12 (2026-11-27, requested) the super administrator `admin@dscc.local` can do everything — DSCC, Police, Manufacturer, Citizen (ADR-W-025): repaired after every `migrate` and `docker compose up` (`SUPER_ADMIN_EMAIL`, default `admin@dscc.local`), cannot be disabled or limited from the API, acts as a manufacturer (`X-Act-As-Manufacturer`) and as a citizen (`X-Act-As-Citizen`, also signs in on the citizen portal), every use audited; pickers in both portals. Open: whether Keycloak's citizen sign-in flow sends the super admin a code (test S6); the `admin@dscc.local` Keycloak user is created only when `SUPER_ADMIN_PASSWORD` is set in `.env`
 - Also done: F1 adds `finance 0014` (`content_hash` on the statement batch); F2 also refuses a cash refund after the day is closed; F6 lets a colleague of the same manufacturer see the pictures; F8 adds `licence_days_left` to `/fleet/portal/me/`
 
 ### B. Waiting for a decision, data or a later sub-phase (not fixable now)
@@ -42,20 +43,70 @@ One list for everything still open. Each sub-phase section below keeps its own G
 - Your own clean-up (outside the repo or destructive, so not done by me): move `admin_credentials.md`, `dist-release/`, `claude-code-autopilot/` out of the project folder; remove the old `QR_SIGNING_PRIVATE_KEY` from `.env`; the dev database still holds the retired `approver.senior` user and the junk roles `zone_clerk_*`, `senior_approver`; clean the imported areas in Settings → Geography → Areas; production keeps `bootstrap_admin` besides `SUPER_ADMIN_*`; check production phone numbers for duplicates before `iam 0011`; set a licence on every manufacturer made by the staff Excel import (their chassis cannot be picked without one).
 - e2e: `make e2e` has not been run since W2.1 (you declined); specs missing for W2.1 (second sign-in, counter link), W2.2, W3.2, W4.1, W4.2.
 
-### C. Manual tests — you do these (record the result in the sub-phase section)
-Before you start: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_fleet_masters`, `make seed-dev-users`; restart `worker` and `beat`.
-- [ ] W0.1: a counter application (pick an area: ward and zone fill in; garage can be created); Settings → Geography → Areas lists areas per ward
-- [ ] W0.2: read ABOUT.md and ADR-W-000…022 and confirm they match what you decided
-- [ ] W1.1: as the police admin create an inspector, a DSCC user is refused; sign in as the super admin from `.env`
-- [ ] W1.2: DSCC settings change from tomorrow (history kept, today unchanged); Police tab only for the police admin
-- [ ] W1.3: both ports on laptop and phone; police logo and header; jump to port 8090; QR opens on 8090; password link on 8090
-- [ ] W2.1: sign up by mobile (code in Mailpit), by email; same mobile again (neutral answer); forgot password; counter application link SMS; add a second contact
-- [ ] W2.2: notification matrix: SMS on/off for "Application approved" × "Applicant", check `/officer/dev/sms-outbox`; a clerk is refused
-- [ ] W3.1: pay an invoice with each of the nine online buttons; counter and pay order explanations; DSCC operator vs fitness invoice (refused); police operator pays a fitness pay order; two Mushaks with separate serials
-- [ ] W3.2: refund (ask, approve, pay out), mock statement and its two exceptions, counter day close and verify, dashboard revenue without "interim" (and, after F2/F3, a partial refund and a cash refund in the drawer)
-- [ ] W4.1: import the sample chassis with images, submit; expired licence refused; add a manufacturer
-- [ ] W4.2: verify, return one with a reason, reject one; the manufacturer fixes and resubmits; the CRO approves and disapproves; Form-1 search finds approved chassis only (and, after the audit, a chassis of an unlicensed or expired maker is not pickable)
-- [ ] W5.1: `seed_settings`, `seed_policies`, `seed_roles --add-missing`, restart worker/beat; `make simulate-application PAUSE=2` and watch the officer tracker; a citizen online application shows the tracker with the next action
+### C. Manual tests — the complete list (Revision W, W0.1 → W5.2, and the super admin), written 2026-11-27
+Do them in this order. Tick the box and write the result (date, what you saw, anything wrong) after each; a failed test becomes a bug line under its sub-phase. Older Revision R / Phase 0–5 manual tests stay in their sub-phase sections and in section D at the end of this file.
+
+**Before you start (once)**
+1. `git pull`, then `make up`, `make migrate`, `docker compose exec backend python manage.py seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`, `seed_templates`, `seed_fleet_masters`; `make seed-dev-users`; `docker compose restart worker beat`.
+2. Addresses: citizen portal `http://localhost:8080`, officer portal `http://localhost:8090/officer/`, Mailpit (login codes, SMS text) `http://localhost:8025`, Keycloak `http://localhost:8081`.
+3. Accounts (staff sign in at the officer address; the dev users use `DEV_SEED_PASSWORD` from your `.env`, nothing here prints it):
+
+| Who | Account | Role |
+| --- | --- | --- |
+| Super administrator | `admin@dscc.local` (password from `SUPER_ADMIN_PASSWORD` in `.env`) | `super_admin` |
+| DSCC administrators | `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com` | `dscc_admin` (+ CRO, operator) |
+| DSCC counter operator | `operator@dscc.local` | `data_entry_operator` |
+| DSCC verification officer | `reviewer@dscc.local` | `verification_officer` |
+| DSCC officer | `officer@dscc.local` | `officer` |
+| Police administrator | `police.admin@dscc.local` | `police_admin` |
+| Police countersigner | `traffic@dscc.local` | `police_countersigner` |
+| Police viewer | `police@dscc.local` | `police_viewer` |
+| Manufacturer administrator | `manufacturer.admin@dscc.local` (Sample Motors) | `manufacturer_admin` |
+| Citizen | one you sign up in W2.1 | citizen |
+
+**S. Super administrator `admin@dscc.local` can do everything (ADR-W-025)** — do these first
+- [ ] **S1 The account is guaranteed.** `docker compose up -d seed-admins`, then `docker compose logs seed-admins | tail`: it says `super admin admin@dscc.local: ok` (or `repaired`). Sign in at `http://localhost:8090/officer/` as `admin@dscc.local`: the header shows your name, every menu group is there, including the Manufacturer group (Models, Chassis, Import). Result: _pending_
+- [ ] **S2 DSCC and Police settings and users.** Settings shows the DSCC, Police and System tabs (a DSCC administrator sees no Police tab; check once as `shiblyahmed28@gmail.com`). Users → create a DSCC user, a police user and a manufacturer user (pick the organisation); all three are accepted. Result: _pending_
+- [ ] **S3 Acts on every task.** `make simulate-application PAUSE=0` (or file one by hand) and stop it at the police inspection: open the Inbox as `admin@dscc.local` and approve the inspection and the countersign tasks (police steps) and the DSCC verification and CRO tasks. Result: _pending_
+- [ ] **S4 Takes the money of both payees.** On Payments record a pay order for a DSCC invoice (it is paid) and for a fitness invoice (the treasury's; it is paid too). Result: _pending_
+- [ ] **S5 Acts as a manufacturer.** Open Manufacturer → My models: you are asked which manufacturer to act as; choose Sample Motors; a yellow banner says "You are acting as the manufacturer …". Add a model, open Chassis and Import chassis list (the pages work as the manufacturer's). Press "Stop acting as this account": the picker returns. Settings → Audit log shows the changes as `iam.act_as_manufacturer` under your name. Result: _pending_
+- [ ] **S6 Acts as a citizen.** First sign up a citizen (W2.1) so there is one. Open `http://localhost:8080`, sign in with `admin@dscc.local` (the code goes to Mailpit if Keycloak asks for one). After the sign-in the portal asks which citizen to act as: search by name or email, choose, and the banner "You are acting as the citizen …" shows. Open Profile, Apply (do the W5.2 Buy the form steps), Payments, Notifications: they are that citizen's. "Stop acting as this account" returns to the picker. The audit log has `iam.act_as_citizen` rows. Result: _pending_
+- [ ] **S7 Nobody else gets this.** As a DSCC administrator open `http://localhost:8090/officer/manufacturer/models`: the page says it is for manufacturer accounts (no menu entry either). A police administrator and the manufacturer administrator see no "act as" picker. A staff account on `http://localhost:8080` still gets "This account cannot be used for this portal". Result: _pending_
+- [ ] **S8 The account is protected.** As another administrator open Users → `admin@dscc.local`: Disable is refused with "designated super administrator account"; ending its `super_admin` role is refused too. Result: _pending_
+- [ ] **S9 Repair (dev only).** `docker compose exec backend python manage.py shell -c "from apps.iam.models import UserRole; import datetime; UserRole.objects.filter(user__email='admin@dscc.local', role__code='super_admin').update(valid_to=datetime.date.today()-datetime.timedelta(days=2))"`, check you lose access, then `docker compose up -d seed-admins` (or `make migrate`): access is back. Result: _pending_
+
+**W0 Baseline**
+- [ ] **W0.1-1** Counter application (New counter application → Sell the form → Form-1): in the owner step pick an area: the ward and zone fill in. **W0.1-2** Settings → Geography → Areas lists areas per ward. **W0.1-3** Create a garage inside a counter application. Result: _pending_
+- [ ] **W0.2** Read `ABOUT.md` and the ADR list (ADR-W-000 … ADR-W-025) and confirm they match what you decided. Result: _pending_
+
+**W1 Organisations and access**
+- [ ] **W1.1-1** Sign in as `police.admin@dscc.local`, create a police inspector: works. Try to create a DSCC user: refused. **W1.1-2** The super admin from `.env` signs in (see S1). Result: _pending_
+- [ ] **W1.2-1** As a DSCC administrator change a DSCC setting (for example "Decision deadline warnings") from tomorrow: today's value is unchanged and the history shows both. **W1.2-2** As `police.admin@dscc.local` Settings shows only the Police tab; change the booking mode. **W1.2-3** The DSCC administrator sees no Police tab. Result: _pending_
+- [ ] **W1.3** Open `http://localhost:8080` and `http://localhost:8090` on a laptop and a phone (`BIND_HOST=0.0.0.0`, your LAN address); a police user sees the police logo and header text; a DSCC officer opening `http://localhost:8080/officer/` is sent to port 8090; a plate QR opens on 8090; a password-setup email link points at 8090. Result: _pending_
+
+**W2 Accounts and notifications**
+- [ ] **W2.1-1** Sign up with a mobile number (read the code in Mailpit as "SMS to +880…"), set a password, sign in with `01…`. **-2** Sign up with an email and sign in. **-3** The same mobile again: a neutral answer, no second account. **-4** Forgot password for both. **-5** At the counter file an application for an owner with a mobile number: the SMS (Mailpit) holds a link, open it, set a password, sign in. **-6** Add a second contact on the home page. Result: _pending_
+- [ ] **W2.2** Settings → Notification matrix: switch SMS on for "Application approved" × "Applicant"; approve an application whose owner has a mobile: the text is in `/officer/dev/sms-outbox`; switch it off and approve another: no SMS; a clerk is refused the matrix page. Result: _pending_
+
+**W3 Money**
+- [ ] **W3.1** As a citizen pay an invoice with each of the nine online buttons (the mock checkout names the channel); "over the counter" and "pay order" explain the payee and the invoice number; a DSCC operator records a pay order for a DSCC invoice (paid, receipt names DSCC) and is refused for a fitness invoice; a police operator records one for a fitness invoice and does not see DSCC invoices; two Mushaks, one per payee, have separate serials. Result: _pending_
+- [ ] **W3.2** A counter operator pays a registration fee by bKash (mock) and asks a refund with a reason; an administrator approves it; a third person records the payout (invoice shows REFUNDED); `make mock-statement CHANNEL=bkash DATE=$(date +%F)`, upload it on Reconciliation: two exceptions, explain both, the batch is Reconciled; Counter day: count, close (note if different), verify as another person; cash after closing is refused; the dashboard revenue has no "interim" label; try a partial refund and a cash refund in the drawer. Result: _pending_
+
+**W4 Manufacturers and chassis**
+- [ ] **W4.1** `make_manufacturer_sample --manufacturer "Sample Motors" --out /tmp/mfr` and `docker compose cp backend:/tmp/mfr .`; as `manufacturer.admin@dscc.local` the Manufacturer menu has three pages; add model `SM-4P` if missing; Import chassis list with `chassis_list.xlsx` and `chassis_images.zip`: Check (10 rows, 50 pictures, no errors), Import, Submit the batch; as an administrator set the licence date of Sample Motors to yesterday (Settings → Manufacturers & models): the pages turn red and a new chassis is refused; add a new manufacturer with a licence and one seat count. Result: _pending_
+- [ ] **W4.2** A verification officer opens Chassis review: verify most rows, return one with a reason, reject one; the manufacturer sees the reason, fixes it and submits again; the CRO approves part of the batch and disapproves one with a reason; in Form-1 an approved chassis is found, a rejected or unreviewed one is not, and a chassis of an unlicensed or expired maker is not pickable. Result: _pending_
+
+**W5 Application lifecycle**
+- [ ] **W5.1-1** `make simulate-application PAUSE=2`: every status from FITNESS_FEE_DUE to COLLECTED is printed. **-2** Open the printed officer tracker address as a DSCC administrator and reload between steps. **-3** As a citizen file an online application and buy the form: the application page shows the tracker with "Pay the fitness fee" and a Pay link. **-4** Withdraw works until the fitness fee is paid. Result: _pending_
+- [ ] **W5.2-1 Online.** As a citizen: Apply → choose New e-rickshaw → the name and mobile are filled from the profile (change one) → "Continue to buy the form": the page shows the form fee (100, no VAT) and no application number yet. Press "Pay (test)": the number `APP-YYYY-NNNNNN` appears (in the notice and on the application page), Form-1 opens at the Vehicle step, and the status is "Form bought". Result: _pending_
+- [ ] **W5.2-2 Receipt.** On the application page press "Download the form receipt": one page in Bangla and English with the receipt number, the payer name, the payee (DSCC), the amount and the **application number**. Result: _pending_
+- [ ] **W5.2-3 Counter cash.** As `operator@dscc.local`: Applications → New counter application → type, name, mobile → "Cash at the counter" with a paper receipt number → "Take the fee and issue the number": the wizard opens and the application has a number. Leave the receipt number empty: refused. Result: _pending_
+- [ ] **W5.2-4 Pay order.** Same dialog with "Pay order" (number, date, bank, branch): the number is issued; use the same pay order number again: refused as a duplicate. Result: _pending_
+- [ ] **W5.2-5 Legacy paper form.** As a DSCC administrator choose "Paper form sold before the system", write a remark (at least 5 characters), "Mark as paid and issue the number": a number is issued, no payment or invoice exists (Payments and the dashboard revenue do not change). Without a remark: refused. As `operator@dscc.local` the option is not offered. Result: _pending_
+- [ ] **W5.2-6 Report.** Open Applications → "Forms outside the system" (or `/officer/applications/forms-outside-system`): the paper form is listed with remark, who marked it and when, the mobile masked; the cash and online forms are not. Result: _pending_
+- [ ] **W5.2-7 Form-1 needs the form.** In a second citizen account start an application and do not pay: opening `/apply/<id>/vehicle` goes back to the Buy the form page. Result: _pending_
+- [ ] **W5.2-8 Fee split.** Submit Form-1 of a bought form and run it with `make simulate-application`-style steps (or by hand) to "Registration fee due": the registration fee invoice (10,000 or 8,000 by seats, plus VAT) is created only now, and the 30-working-day clock starts when it is paid, not at submit. Result: _pending_
+- [ ] **W5.2-9 Validity.** Settings → DSCC → Registration: set "Form validity after purchase" to 1; buy a form: the application page says "Submit Form-1 by …". Two days later (or run `docker compose exec backend python manage.py shell -c "from apps.workflow import forms; import datetime; print(forms.expire_forms(datetime.date.today()+datetime.timedelta(days=3)))"`) the unsubmitted form is Cancelled; a submitted one is not. Set the setting back to 0. Result: _pending_
 
 ### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
 - [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it

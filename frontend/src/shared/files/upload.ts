@@ -1,4 +1,5 @@
 import { apiUrl, getAuthToken, newRequestId } from '@/shared/api/client'
+import { actAsHeaders } from '@/shared/api/actAs'
 import { apiErrorFromBody, ApiError, type ApiErrorBody } from '@/shared/api/errors'
 import type { FilePurpose } from './validation'
 
@@ -35,6 +36,8 @@ export async function uploadFile(opts: {
     xhr.setRequestHeader('Accept', 'application/json')
     xhr.setRequestHeader('X-Request-ID', requestId)
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    for (const [name, value] of Object.entries(actAsHeaders(opts.endpoint ?? '/core/files/')))
+      xhr.setRequestHeader(name, value)
     xhr.timeout = 60_000
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) opts.onProgress?.(e.loaded / e.total)

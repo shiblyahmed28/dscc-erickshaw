@@ -1,0 +1,57 @@
+// The super admin "acts as" a citizen or a manufacturer (ADR-W-025): the chosen id is kept for the
+// browser tab and sent as a header on that portal's API only. Nobody else's requests change.
+
+export type ActAsKind = 'citizen' | 'manufacturer'
+
+const KEY: Record<ActAsKind, string> = {
+  citizen: 'dscc.actAs.citizen',
+  manufacturer: 'dscc.actAs.manufacturer',
+}
+const HEADER: Record<ActAsKind, string> = {
+  citizen: 'X-Act-As-Citizen',
+  manufacturer: 'X-Act-As-Manufacturer',
+}
+const PREFIX: Record<ActAsKind, string> = {
+  citizen: '/citizen/',
+  manufacturer: '/fleet/portal/',
+}
+const EVENT = 'dscc:act-as-change'
+
+export interface ActAsChoice {
+  id: string
+  label: string
+}
+
+export function getActAs(kind: ActAsKind): ActAsChoice | null {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(KEY[kind])
+    return raw ? (JSON.parse(raw) as ActAsChoice) : null
+  } catch {
+    return null
+  }
+}
+
+export function setActAs(kind: ActAsKind, choice: ActAsChoice | null): void {
+  try {
+    if (choice) globalThis.sessionStorage?.setItem(KEY[kind], JSON.stringify(choice))
+    else globalThis.sessionStorage?.removeItem(KEY[kind])
+  } catch {
+    /* storage may be blocked: the choice then lasts until reload only */
+  }
+  globalThis.dispatchEvent?.(new Event(EVENT))
+}
+
+export function onActAsChange(listener: () => void): () => void {
+  globalThis.addEventListener?.(EVENT, listener)
+  return () => globalThis.removeEventListener?.(EVENT, listener)
+}
+
+/** The header(s) a request to `path` carries (only the two portal APIs, only when chosen). */
+export function actAsHeaders(path: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const kind of Object.keys(PREFIX) as ActAsKind[]) {
+    const choice = path.includes(PREFIX[kind]) ? getActAs(kind) : null
+    if (choice) out[HEADER[kind]] = choice.id
+  }
+  return out
+}

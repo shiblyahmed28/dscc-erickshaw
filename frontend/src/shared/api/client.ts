@@ -1,3 +1,4 @@
+import { actAsHeaders } from './actAs'
 import { ApiError, apiErrorFromBody, type ApiErrorBody } from './errors'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api/v1'
@@ -71,6 +72,7 @@ async function request<T>(path: string, init: ApiInit, allowRenew: boolean): Pro
   h.set('X-Request-ID', requestId)
   const token = await tokenGetter()
   if (token) h.set('Authorization', `Bearer ${token}`)
+  for (const [name, value] of Object.entries(actAsHeaders(path))) h.set(name, value)
 
   let payload: BodyInit | undefined
   if (body instanceof FormData) payload = body

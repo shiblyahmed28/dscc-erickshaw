@@ -29,6 +29,8 @@ x-backend-env: &backend-env
   CITIZEN_BASE_URL: ${CITIZEN_BASE_URL:-http://localhost:8080}
   OFFICER_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:8090}
   COUNTER_ACCOUNTS_ENABLED: ${COUNTER_ACCOUNTS_ENABLED:-true}
+  # ADR-W-025: the designated super admin (never the password): repaired after every migrate
+  SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@dscc.local}
   CITIZEN_PORT: ${CITIZEN_PORT:-8080}
   OFFICER_PORT: ${OFFICER_PORT:-8090}
   S3_ENDPOINT: ${S3_ENDPOINT}
@@ -342,7 +344,7 @@ services:
     environment:
       <<: *backend-env
       SEED_ADMIN_EMAILS: ${SEED_ADMIN_EMAILS-shiblyahmed28@gmail.com,sis.sumon@gmail.com}
-      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL-}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@dscc.local}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD-}
       SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME-}
     volumes:

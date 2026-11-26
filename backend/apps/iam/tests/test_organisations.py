@@ -591,14 +591,16 @@ def test_seed_super_admin_creates_and_updates_without_printing_the_password(monk
     assert secret not in audit_text and user.role_assignments.count() == 1
 
 
-def test_seed_super_admin_skips_without_settings_and_refuses_a_short_password(
+def test_seed_super_admin_creates_nothing_without_settings_and_refuses_a_short_password(
     monkeypatch, kc, rbac
 ):
     monkeypatch.delenv("SUPER_ADMIN_EMAIL", raising=False)
     monkeypatch.delenv("SUPER_ADMIN_PASSWORD", raising=False)
     out = StringIO()
     call_command("seed_super_admin", stdout=out)
-    assert "skipped" in out.getvalue() and not User.objects.filter(is_superuser=True).exists()
+    # W-025: without a password nothing is created (Keycloak is not touched), but the designated
+    # account would be repaired if it existed
+    assert "missing" in out.getvalue() and not User.objects.filter(is_superuser=True).exists()
     monkeypatch.setenv("SUPER_ADMIN_EMAIL", "a@example.com")
     monkeypatch.setenv("SUPER_ADMIN_PASSWORD", "short")
     from django.core.management.base import CommandError

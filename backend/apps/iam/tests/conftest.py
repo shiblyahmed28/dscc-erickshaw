@@ -70,9 +70,9 @@ def make_token(keypair):
 
 @pytest.fixture
 def auth_client():
-    def client_for(token: str) -> APIClient:
+    def client_for(token: str, **headers: str) -> APIClient:
         client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}", **headers)
         return client
 
     return client_for

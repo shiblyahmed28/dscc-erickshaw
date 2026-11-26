@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { Outlet, type RouteObject } from 'react-router'
+import { ActAsGate } from '@/shared/actAs/ActAs'
 import { CallbackPage } from '@/shared/auth/CallbackPage'
 import { PreferenceSync } from '@/shared/auth/PreferenceSync'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
@@ -30,7 +31,9 @@ function ProtectedArea() {
     <RequireAuth>
       <PreferenceSync />
       <CitizenNav />
-      <Outlet />
+      <ActAsGate kind="citizen">
+        <Outlet />
+      </ActAsGate>
     </RequireAuth>
   )
 }

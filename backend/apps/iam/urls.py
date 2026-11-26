@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import admin_views, profile_views, views
+from . import act_as_views, admin_views, profile_views, views
 
 router = SimpleRouter()
 router.register("users", admin_views.UserViewSet, basename="iam-user")
@@ -11,6 +11,12 @@ router.register("organisations", admin_views.OrganisationViewSet, basename="iam-
 
 urlpatterns = [
     path("me/", views.MeView.as_view(), name="iam-me"),
+    path("act-as/citizens/", act_as_views.ActAsCitizensView.as_view(), name="iam-act-as-citizens"),
+    path(
+        "act-as/manufacturers/",
+        act_as_views.ActAsManufacturersView.as_view(),
+        name="iam-act-as-manufacturers",
+    ),
     path("me/contact/code/", views.AddContactRequestView.as_view(), name="iam-contact-code"),
     path("me/contact/confirm/", views.AddContactConfirmView.as_view(), name="iam-contact-confirm"),
     path("me/preferences/", views.PreferencesView.as_view(), name="iam-me-preferences"),

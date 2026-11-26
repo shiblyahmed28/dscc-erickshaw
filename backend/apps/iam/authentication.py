@@ -2,19 +2,30 @@
 
 import logging
 from typing import Any
+from uuid import UUID
 
 import jwt
 import requests
 from django.conf import settings
 from rest_framework import authentication, exceptions
 
-from . import services
+from . import services, super_admin
+from .enums import UserType
 from .keycloak_jwks import get_jwks
 from .models import User
+from .selectors import is_super_admin
 
 logger = logging.getLogger(__name__)
 
 ALGORITHMS = ["RS256"]
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 def known_clients() -> set[str]:
@@ -91,4 +102,24 @@ class KeycloakJWTAuthentication(authentication.BaseAuthentication):
         claims = decode_token(token)
         user = services.resolve_user_from_claims(claims)
         request.auth_claims = claims
-        return user, claims
+        return self._act_as_citizen(request, user), claims
+
+    @staticmethod
+    def _act_as_citizen(request: Any, user: User) -> User:
+        """The super admin may use the Citizen Portal API as a citizen they name (header
+        ``X-Act-As-Citizen``): the request then runs as that citizen, audited. Anybody else sends
+        the header in vain."""
+        if not str(request.path).startswith("/api/v1/citizen/"):
+            return user
+        wanted = super_admin.requested(request, super_admin.HEADER_CITIZEN)
+        if not wanted or user.user_type != UserType.STAFF or not is_super_admin(user):
+            return user
+        target = (
+            User.objects.filter(pk=wanted, user_type=UserType.CITIZEN, is_active=True).first()
+            if _is_uuid(wanted)
+            else None
+        )
+        if target is None:
+            raise exceptions.PermissionDenied("Unknown citizen.")
+        super_admin.audit_act_as(user, request, kind="citizen", target_id=target.pk)
+        return target

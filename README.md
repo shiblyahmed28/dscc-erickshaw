@@ -68,7 +68,7 @@ Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). Aft
 
 **Reports (P5.1):** `make migrate` creates the views; `make refresh-kpis` refreshes the daily KPI view now (it also refreshes every 15 minutes through beat). `docker compose exec backend python manage.py kpi_benchmark --vehicles 10000 --scans 100000` times the report queries on synthetic data in a scratch database.
 
-**Super administrator (W1.1):** set `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` (12+ characters) in `.env`; `docker compose up` (the one-shot `seed-admins`) creates or updates that user with the `super_admin` role. The password is never printed. Leave them empty to skip.
+**Super administrator (W1.1, ADR-W-025):** `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`) is the designated account: after every `migrate` and `docker compose up` it is repaired (active, DSCC staff, `super_admin` role with no end date) and it cannot be disabled from the API. Set `SUPER_ADMIN_PASSWORD` (12+ characters) too and `docker compose up` (the one-shot `seed-admins`) creates the Keycloak user or resets its password; without a password only the database side is repaired. The password is never printed. The super admin can do everything, and acts as a manufacturer or a citizen from a picker in the Manufacturer and Citizen portals (audited).
 
 **Seeded administrators:** `docker compose up` runs the one-shot `seed-admins` (migrations, masters, then `seed_admins`): the emails in `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) become `admin` users (all permissions, all zones, plus the approval-chain roles). Keycloak emails them a link to set a password and TOTP (Mailpit in dev). `make seed-admins` repeats it.
 

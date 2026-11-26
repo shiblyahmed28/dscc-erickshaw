@@ -13,6 +13,14 @@ Entry template:
 ### Known gaps
 ```
 
+## [W-025] — 2026-11-27 — The super administrator can do everything
+**Added:** `iam/super_admin.py` (`ensure()` repair, act-as helpers); the account `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`) is repaired after every migrate (`post_migrate`), by `seed_super_admin` (also without a password) and so at every `docker compose up`; `SUPER_ADMIN_PROTECTED` (cannot disable it, end or narrow its role); the super admin acts as a manufacturer (`X-Act-As-Manufacturer`, `/fleet/portal/`) and as a citizen (`X-Act-As-Citizen`, `/citizen/`); the citizen client accepts a super admin; `GET /iam/act-as/citizens|manufacturers/`; "act as" pickers, banner and header injection in both portals (frontend `shared/actAs`); the manufacturer menu shows for the super admin; the complete manual test list in TODO.md section C (S1–S9 and W0.1–W5.2). ADR-W-025.
+**Changed:** `docker-compose.yml` and `docker-compose.prod.yml` default `SUPER_ADMIN_EMAIL` to `admin@dscc.local` and pass it to every backend container (never the password); `.env.example` documents it; `seed_super_admin` without a password now repairs the database side instead of skipping.
+**Checks:** `make ci` green (backend 1763 passed / 4 skipped, coverage 94.37 %; frontend 588); the repair hook skips backward migrations and runs in a savepoint (found by the reverse-migration test).
+**Tests:** `iam/tests/test_super_admin.py` (13: repair, protection, every permission at every scope, both payees, act-as manufacturer, act-as citizen through the real token path, pickers, other staff refused); frontend `actAs.test.tsx` and layout tests.
+**Gaps:** whether Keycloak's citizen flow sends the super admin an email code is untested (manual test S6); the Keycloak user `admin@dscc.local` exists only if `SUPER_ADMIN_PASSWORD` was set once; e2e not written for act-as.
+**Manual tests:** TODO.md section C, S1–S9. Result: not done yet.
+
 ## [W4.1-fix] — 2026-11-27 — Manufacturer portal shown to staff it is not for
 **Fixed:** a DSCC administrator (who holds every permission, including `page.manufacturer`) saw the three manufacturer portal pages, but the API answers 403 to anyone outside a manufacturer organisation, so the pages showed only "Something went wrong · Try again". The menu items now show only for users of a manufacturer organisation (`organisationKind` on the menu item), and the pages show "This page is for manufacturer accounts" (`PortalGate`) instead of the generic error. Tests added (layout, gate).
 **Checks:** frontend vitest, typecheck and lint green; no backend change.

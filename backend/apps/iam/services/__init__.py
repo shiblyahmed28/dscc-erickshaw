@@ -34,6 +34,11 @@ def _check_account(user: User, azp: str) -> None:
     if not user.is_active:
         raise AccountDisabled()
     if user.user_type != _user_type_for_client(azp):
+        if azp == settings.KEYCLOAK_CITIZEN_CLIENT_ID and user.user_type == UserType.STAFF:
+            from apps.iam.selectors import is_super_admin
+
+            if is_super_admin(user):  # the super admin enters every portal (ADR-W-025)
+                return
         # e.g. a staff SSO session reused by the citizen client (or the reverse)
         raise AccountTypeMismatch()
 

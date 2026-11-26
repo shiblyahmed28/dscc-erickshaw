@@ -16,7 +16,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.core import audit
 from apps.core.enums import AuditAction
-from apps.iam import access, keycloak_admin
+from apps.iam import access, keycloak_admin, super_admin
 from apps.iam.enums import OrganisationKind, UserType
 from apps.iam.keycloak_admin import KeycloakAdminError
 from apps.iam.models import Role, User, UserRole, organisation_of_kind
@@ -31,8 +31,16 @@ class Command(BaseCommand):
         email = os.environ.get("SUPER_ADMIN_EMAIL", "").strip().lower()
         password = os.environ.get("SUPER_ADMIN_PASSWORD", "")
         name = os.environ.get("SUPER_ADMIN_NAME", "").strip() or "Super administrator"
-        if not email and not password:
-            self.stdout.write("skipped  SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD are not set")
+        if not password:
+            # nothing to create in Keycloak, but the designated account (admin@dscc.local unless
+            # SUPER_ADMIN_EMAIL says otherwise) must always hold the role (ADR-W-025)
+            for seed in ("seed_permissions", "seed_roles"):
+                call_command(seed, stdout=self.stdout)
+            state = super_admin.ensure()
+            self.stdout.write(
+                f"super admin {super_admin.designated_email()}: {state} "
+                "(no SUPER_ADMIN_PASSWORD: Keycloak not touched)"
+            )
             return
         if "@" not in email:
             raise CommandError("Set SUPER_ADMIN_EMAIL to the super admin's email address.")
@@ -92,6 +100,7 @@ class Command(BaseCommand):
                 actor_type="SYSTEM",
             )
         access.bump_user_version(user.pk)
+        super_admin.ensure()  # also re-opens an ended role and re-activates the account
         self.stdout.write(
             f"super admin {email}: {'created' if created else 'exists'}; Keycloak {kc_state}"
         )

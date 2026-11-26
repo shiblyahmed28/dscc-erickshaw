@@ -1,7 +1,8 @@
 """Manufacturer portal API (W4.1, ``/api/v1/fleet/portal/…``).
 
 Every endpoint works for the one manufacturer the signed-in user's organisation belongs to;
-anybody else (DSCC staff, other organisations) gets 403. A chassis of another manufacturer is
+anybody else (DSCC staff, other organisations) gets 403, except the super admin, who acts as the
+manufacturer named in the header ``X-Act-As-Manufacturer``. A chassis of another manufacturer is
 simply not found.
 """
 
@@ -39,10 +40,39 @@ def _user(request: Request) -> User:
 
 
 def _maker(request: Request) -> Manufacturer:
-    maker = submissions.maker_for_user(request.user)
+    """The signed-in user's manufacturer; the super admin acts as the one named in the header
+    ``X-Act-As-Manufacturer`` (ADR-W-025, audited)."""
+    from apps.iam import selectors as iam_selectors
+    from apps.iam import super_admin
+
+    user = _user(request)
+    if iam_selectors.is_super_admin(user):
+        wanted = super_admin.requested(request, super_admin.HEADER_MANUFACTURER)
+        if not wanted:
+            raise BusinessRuleError.from_code("ACT_AS_MANUFACTURER_REQUIRED")
+        found = (
+            Manufacturer.objects.filter(pk=wanted, is_active=True).first()
+            if _uuid(wanted)
+            else None
+        )
+        if found is None:
+            raise BusinessRuleError.from_code("ACT_AS_MANUFACTURER_REQUIRED")
+        super_admin.audit_act_as(user, request, kind="manufacturer", target_id=found.pk)
+        return found
+    maker = submissions.maker_for_user(user)
     if maker is None:
         raise PermissionDenied()
     return maker
+
+
+def _uuid(value: str) -> bool:
+    from uuid import UUID
+
+    try:
+        UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _licence(maker: Manufacturer) -> dict[str, Any]:

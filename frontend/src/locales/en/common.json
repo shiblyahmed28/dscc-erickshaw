@@ -102,5 +102,20 @@
   "timeline": {
     "empty": "Nothing recorded yet.",
     "more": "Load more"
+  },
+  "actAs": {
+    "search": "Search by name, email or mobile",
+    "none": "Nobody found.",
+    "stop": "Stop acting as this account",
+    "citizen": {
+      "title": "Act as a citizen",
+      "help": "You are the super administrator. Choose the citizen whose account you want to use; everything you do is recorded under your name.",
+      "banner": "You are acting as the citizen {{who}}."
+    },
+    "manufacturer": {
+      "title": "Act as a manufacturer",
+      "help": "You are the super administrator. Choose the manufacturer whose portal you want to use; everything you do is recorded under your name.",
+      "banner": "You are acting as the manufacturer {{who}}."
+    }
   }
 }

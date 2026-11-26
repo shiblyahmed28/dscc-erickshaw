@@ -31,6 +31,7 @@ function visibleGroups(
   groups: MenuGroup[],
   has: (code: string) => boolean,
   organisationKind?: string,
+  superAdmin = false,
 ): MenuGroup[] {
   return groups
     .map((g) => ({
@@ -38,7 +39,7 @@ function visibleGroups(
       items: g.items.filter(
         (i) =>
           [i.permission].flat().some(has) &&
-          (!i.organisationKind || i.organisationKind === organisationKind),
+          (!i.organisationKind || superAdmin || i.organisationKind === organisationKind),
       ),
     }))
     .filter((g) => g.items.length > 0)
@@ -48,7 +49,12 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
   const { t } = useTranslation(['nav', 'common'])
   const access = useAccess()
   const me = useMe()
-  const groups = visibleGroups(allGroups, access.has, me.data?.organisation?.kind)
+  const groups = visibleGroups(
+    allGroups,
+    access.has,
+    me.data?.organisation?.kind,
+    me.data?.is_super_admin === true,
+  )
   return (
     <aside className="print:hidden sticky top-0 h-screen overflow-auto border-r border-line bg-side px-3 py-[18px] text-side-ink max-[820px]:static max-[820px]:h-auto max-[820px]:border-r-0">
       <Brand />

@@ -60,6 +60,18 @@ describe('OfficerLayout', () => {
     expect(within(nav).queryByRole('link', { name: /my models|আমার মডেল/i })).toBeNull()
   })
 
+  it('shows the manufacturer portal to the super admin, who acts as a manufacturer there', async () => {
+    mocks.me = {
+      data: { ...(meWith(ALL_CODES, 'DSCC').data as object), is_super_admin: true },
+      isError: false,
+    }
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    expect(within(nav).getAllByRole('link')).toHaveLength(
+      OFFICER_MENU.reduce((n, g) => n + g.items.length, 0),
+    )
+  })
+
   it('shows only permitted items and hides groups that end up empty', async () => {
     mocks.me = meWith(['page.dashboard', 'page.users'])
     renderAt('/')

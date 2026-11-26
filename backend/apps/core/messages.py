@@ -126,6 +126,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "শুধু সুপার অ্যাডমিন সুপার অ্যাডমিন রোল দিতে পারেন।",
         "Only a super administrator can grant the super administrator role.",
     ),
+    "SUPER_ADMIN_PROTECTED": (
+        "এটি নির্ধারিত সুপার অ্যাডমিন অ্যাকাউন্ট; এটি বন্ধ বা সীমিত করা যাবে না।",
+        "This is the designated super administrator account; it cannot be disabled or limited.",
+    ),
+    "ACT_AS_MANUFACTURER_REQUIRED": (
+        "কোন প্রস্তুতকারক হিসেবে কাজ করবেন তা বেছে নিন।",
+        "Choose the manufacturer you are acting as.",
+    ),
     "LAST_ADMIN": (
         "এটি শেষ সক্রিয় অ্যাডমিন; এই পরিবর্তন করা যাবে না।",
         "This is the last active holder of an administrator role; the change is not allowed.",
