@@ -32,7 +32,7 @@ pytestmark = pytest.mark.django_db
 
 
 def a_chassis(world, no="CS-1001", motor="CM-1001", **over):
-    values = {"seat_capacity": 5, "colour": "Green", "manufacture_year": 2026, "model": "S4"}
+    values = {"seat_capacity": 4, "colour": "Green", "manufacture_year": 2026, "model": "S4"}
     values.update(over)
     return cs.create_chassis(
         actor=world.actor,
@@ -69,7 +69,7 @@ def test_picking_a_chassis_fills_the_vehicle_and_ignores_typed_numbers(world):
     block = app.form_data["vehicle"]
     v = block["vehicle"]
     assert v["chassis_no"] == "CS-1001" and v["motor_no"] == "CM-1001"
-    assert v["passenger_capacity"] == 4 and v["body_colour"] == "Green"  # seats 5 = driver + 4
+    assert v["passenger_capacity"] == 4 and v["body_colour"] == "Green"  # 4 seats = 4 passengers
     assert v["manufacture_year"] == 2026 and v["manufacturer_name_text"] == "Sample Motors"
     assert v["battery_type"] == "LITHIUM_ION" and v["battery_count"] == 2
     assert v["model"] == str(world.model.pk)
@@ -423,7 +423,7 @@ def test_the_final_approver_must_decide_on_a_manual_chassis(
     assert app.state == "APPROVED" and app.chassis_decision == "ADD_TO_MASTER"
     chassis = ChassisMaster.objects.get(used_by_vehicle=app.vehicle)
     assert chassis.status == "USED" and chassis.manufacturer == world.maker
-    assert chassis.chassis_no == app.vehicle.chassis_no and chassis.seat_capacity == 5
+    assert chassis.chassis_no == app.vehicle.chassis_no and chassis.seat_capacity == 4
     app.vehicle.refresh_from_db()
     assert app.vehicle.chassis_master_id == chassis.pk
     issuance.issue_registration(application_id=app.pk)  # already USED by this vehicle: no error
@@ -538,10 +538,10 @@ def test_the_chassis_seats_win_over_an_approved_model_of_another_size(world):
     two = fleet_services.create_model(
         actor=world.actor, manufacturer_id=world.maker.pk, model_name="S2", passenger_capacity=2
     )
-    c = a_chassis(world, model="S2", seat_capacity=5)  # seats minus 1 = 4 passengers, model says 2
+    c = a_chassis(world, model="S2", seat_capacity=4)  # 4 seats, but the model says 2
     app = submit(world, pick(c))
     assert app.vehicle.passenger_capacity == 4 and app.vehicle.model_id is None
-    matching = a_chassis(world, "M-2", "MM-2", model="S2", seat_capacity=3)
+    matching = a_chassis(world, "M-2", "MM-2", model="S2", seat_capacity=2)
     ok = submit(world, pick(matching))
     assert ok.vehicle.model_id == two.pk and ok.vehicle.passenger_capacity == 2
 
@@ -577,7 +577,7 @@ def test_a_chassis_added_by_hand_in_settings_can_be_used_in_an_application(world
         "model": "H1",
         "manufacture_year": 2026,
         "colour": "Blue",
-        "seat_capacity": 5,
+        "seat_capacity": 4,
         "body_type": "",
         "length_mm": None,
         "width_mm": None,
@@ -602,34 +602,29 @@ def test_a_chassis_added_by_hand_in_settings_can_be_used_in_an_application(world
     assert app.vehicle.chassis_no == "HANDCH7" and app.vehicle.passenger_capacity == 4
 
 
-def test_any_seat_count_is_accepted_and_the_capacity_is_the_seats_minus_the_driver(world):
-    """Human decision 2026-11-24: no 2-or-4 restriction; the capacity comes from the chassis."""
+def test_only_two_or_four_seats_exist_and_the_seats_are_the_passengers(world):
+    """W4.1 (ADR-W-020): seats are passengers, 2 or 4; the driver is not counted."""
     from apps.finance import invoices
 
-    for n, (no, motor) in {
-        4: ("ODD-4", "ODM-4"),
-        6: ("ODD-6", "ODM-6"),
-        2: ("ODD-2", "ODM-2"),
-    }.items():
+    for n, (no, motor) in {4: ("ODD-4", "ODM-4"), 2: ("ODD-2", "ODM-2")}.items():
         c = a_chassis(world, no, motor, seat_capacity=n)
         _, result = services.save_step(
             actor=world.actor, application=world.draft(), step="vehicle", data=pick(c)
         )
         assert result.valid, result.errors
         found = cs.lookup_for_application(no.replace("-", ""))
-        assert found[0]["selectable"] is True and found[0]["passenger_capacity"] == n - 1
-    assert invoices.registration_code(2) != invoices.registration_code(3)  # two fee bands
-    assert invoices.registration_code(5) == invoices.registration_code(4)
+        assert found[0]["selectable"] is True and found[0]["passenger_capacity"] == n
+    assert invoices.registration_code(2) != invoices.registration_code(4)  # two fee bands
 
 
 def test_the_vehicle_step_carries_every_detail_of_the_picked_chassis(world):
-    c = a_chassis(world, "INFO-1", "INFOM-1", seat_capacity=5, colour="Green", model="S4")
+    c = a_chassis(world, "INFO-1", "INFOM-1", seat_capacity=4, colour="Green", model="S4")
     _, result = services.save_step(
         actor=world.actor, application=world.draft(), step="vehicle", data=pick(c)
     )
     info = result.data["chassis_info"]
     assert info["manufacturer_name_en"] == "Sample Motors" and info["model"] == "S4"
-    assert info["seat_capacity"] == 5 and info["passenger_capacity"] == 4
+    assert info["seat_capacity"] == 4 and info["passenger_capacity"] == 4
     assert info["colour"] == "Green" and info["manufacture_year"] == 2026
     assert info["chassis_no"] == "INFO-1" and info["motor_no"] == "INFOM-1"
     assert info["battery"]["type"] == "LITHIUM_ION" and info["battery"]["count"] == 2

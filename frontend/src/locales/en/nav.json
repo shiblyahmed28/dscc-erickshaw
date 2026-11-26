@@ -2,7 +2,8 @@
   "group": {
     "registration": "Registration",
     "revenueField": "Revenue & field",
-    "administration": "Administration"
+    "administration": "Administration",
+    "manufacturer": "Manufacturer"
   },
   "item": {
     "dashboard": "Dashboard",
@@ -32,6 +33,9 @@
     "payments": "Payments",
     "refunds": "Refunds",
     "reconciliation": "Reconciliation",
-    "counterDay": "Counter day"
+    "counterDay": "Counter day",
+    "modelsPortal": "My models",
+    "chassisPortal": "My chassis",
+    "importPortal": "Import chassis list"
   }
 }

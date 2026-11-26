@@ -133,6 +133,9 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
         out = [for_user(claimant)] if claimant else []
     elif audience == "ESCALATION_TARGET":
         out = [for_user(ctx.to_user)] if ctx.to_user else []
+    elif audience == "EVENT_ORGANISATION":
+        code = str(ctx.values.get("organisation_code") or "")
+        out = [for_user(u) for u in users_of_organisation(code)] if code else []
     elif audience == "ESCALATION_SOURCE":
         out = [for_user(ctx.from_user)] if ctx.from_user else []
     elif audience.startswith("ZONE_ROLE:"):

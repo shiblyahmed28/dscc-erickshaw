@@ -222,10 +222,10 @@ def _validate(
                 problems.append("year: not a valid year")
         seats = _text(row.get("seat_capacity"))
         if seats:
-            if seats.isdigit() and 1 <= int(seats) <= 12:
+            if seats.isdigit() and int(seats) in (2, 4):
                 fields["seat_capacity"] = int(seats)
             else:
-                problems.append("seat_capacity: use a number from 1 to 12")
+                problems.append("seat_capacity: use 2 or 4")
         battery: dict[str, Any] = {}
         type_text = _text(row.get("battery_type"))
         if type_text:
@@ -329,6 +329,7 @@ def _create_maker(actor: Any, row: _Row, request: Any) -> Manufacturer:
         code=row.maker_code,
         name_bn=row.maker_name,
         name_en=row.maker_name,
+        require_licence=False,  # made by a staff import: no licence, no portal until completed
     )
 
 
@@ -388,7 +389,7 @@ def template_xlsx() -> bytes:
             "Rider 3",
             2026,
             "Green",
-            3,
+            4,
             "LITHIUM_ION",
             100,
             48,
@@ -403,7 +404,7 @@ def template_xlsx() -> bytes:
         "One chassis per row. Save as .xlsx or .csv (UTF-8). Do not rename the header row.",
         "manufacturer_code or manufacturer_name: needed. The name may be English or Bangla.",
         "chassis_no and motor_no: needed and never repeated. Spaces, dashes and case are ignored.",
-        "year: four digits. seat_capacity: 1 to 12; empty means the DSCC default.",
+        "year: four digits. seat_capacity: 2 or 4 (needed).",
         "battery_type: LEAD_ACID, LITHIUM_ION, LIFEPO4 or OTHER. "
         "battery_count: batteries in the set.",
         "battery_purchase_date: YYYY-MM-DD.",

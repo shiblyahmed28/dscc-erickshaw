@@ -248,7 +248,12 @@
     "codeHint": "Short code used in the manufacturer's Excel files",
     "phone": "Phone",
     "email": "Email",
-    "contactPerson": "Contact person"
+    "contactPerson": "Contact person",
+    "allowedSeats": "Seats allowed",
+    "seatsOption": "{{n}} seats",
+    "reactivate": "Re-activate (the licence is valid again)",
+    "edit": "Edit",
+    "noLicence": "No licence recorded"
   },
   "hub": {
     "title": "Manufacturers & models",

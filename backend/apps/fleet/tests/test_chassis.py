@@ -32,7 +32,7 @@ def maker2(actor):
 
 
 def add(actor, maker, chassis="CH-1", motor="MT-1", **kw):
-    kw.setdefault("seat_capacity", 3)  # W0.2: no default seat count any more
+    kw.setdefault("seat_capacity", 4)  # W0.2: no default seat count any more
     return cs.create_chassis(
         actor=actor, manufacturer_id=maker.pk, chassis_no=chassis, motor_no=motor, **kw
     )
@@ -101,7 +101,7 @@ def test_missing_numbers_and_inactive_makers_are_refused(actor, maker):
 def test_seat_capacity_is_required_and_bounded(actor, maker):
     """W0.2: SEAT_CAPACITY_DEFAULT is retired, so a record without seats is refused."""
     assert add(actor, maker, "CH-3", "MT-3", seat_capacity=2).seat_capacity == 2
-    for bad in (None, "", 0, 13, "x"):
+    for bad in (None, "", 0, 1, 3, 5, 13, "x"):  # W4.1: only 2 or 4
         with pytest.raises(BusinessRuleError) as e:
             add(actor, maker, "CH-4", "MT-4", seat_capacity=bad)
         assert e.value.code == "CHASSIS_SEATS_INVALID"
@@ -263,7 +263,7 @@ def row(code="ACME", name="Acme Motors", chassis="C1", motor="M1", **over):
         "model": "Rider",
         "year": 2026,
         "colour": "Green",
-        "seat_capacity": 3,
+        "seat_capacity": 4,
         "battery_type": "lithium-ion",
         "battery_capacity_ah": 100,
         "battery_voltage_v": 48,
@@ -307,7 +307,7 @@ def test_apply_creates_every_record_with_its_battery_and_one_batch(actor, maker,
 
 def test_errors_are_listed_by_row_and_block_the_apply(actor, maker):
     cs.create_chassis(
-        actor=actor, manufacturer_id=maker.pk, chassis_no="OLD", motor_no="OLDM", seat_capacity=3
+        actor=actor, manufacturer_id=maker.pk, chassis_no="OLD", motor_no="OLDM", seat_capacity=4
     )
     make_row_vehicle(chassis_no="VEH", motor_no="VEHM")
     rows = [
@@ -317,7 +317,7 @@ def test_errors_are_listed_by_row_and_block_the_apply(actor, maker):
         row(chassis="N4", motor="veh-m"),  # motor already a vehicle
         row("NOPE", "Nope Ltd", "N5", "NM5"),  # unknown manufacturer
         row(chassis="", motor="NM6"),
-        row(chassis="N7", motor="NM7", year="19xx", seat_capacity=40, battery_type="steam"),
+        row(chassis="N7", motor="NM7", year="19xx", seat_capacity=3, battery_type="steam"),
         row(chassis="N8", motor="NM8", battery_capacity_ah="big", battery_purchase_date="soon"),
     ]
     report = do_import(actor, rows)
@@ -348,7 +348,7 @@ def test_an_unknown_manufacturer_can_be_created_by_the_import(actor):
 
 
 def test_a_csv_file_and_a_broken_file(actor, maker):
-    text = ",".join(chassis_import.TEMPLATE_COLUMNS) + "\nACME,,C9,M9,Rider,2026,Red,3,,,,,,,\n"
+    text = ",".join(chassis_import.TEMPLATE_COLUMNS) + "\nACME,,C9,M9,Rider,2026,Red,4,,,,,,,\n"
     report = chassis_import.import_chassis(
         actor=actor, file_name="x.csv", content=text.encode(), dry_run=False
     )
@@ -473,7 +473,7 @@ def test_the_permission_matrix(staff, actor, maker):
         "manufacturer": str(maker.pk),
         "chassis_no": "N-1",
         "motor_no": "NM-1",
-        "seat_capacity": 3,
+        "seat_capacity": 4,
     }
     assert api(nobody).get(URL).status_code == 403
     assert api(viewer).get(URL).status_code == 200
@@ -501,14 +501,14 @@ def test_the_crud_block_and_search_api(staff, actor, maker):
         "manufacturer": str(maker.pk),
         "chassis_no": "api-1",
         "motor_no": "api-m1",
-        "seat_capacity": 3,
+        "seat_capacity": 4,
         "model": "Rider",
         "battery": {"type": "LITHIUM_ION", "capacity_ah": "100.00", "count": 2},
     }
     made = mgr.post(URL, body, format="json")
     assert made.status_code == 201, made.json()
     d = made.json()
-    assert d["chassis_no"] == "API1" and d["seat_capacity"] == 3 and d["status"] == "AVAILABLE"
+    assert d["chassis_no"] == "API1" and d["seat_capacity"] == 4 and d["status"] == "AVAILABLE"
     assert d["battery"]["count"] == 2 and d["locked"] is False and d["manufacturer_code"] == "ACME"
     dup = mgr.post(URL, {**body, "chassis_no": "A-PI1", "motor_no": "z"}, format="json")
     assert dup.status_code == 409 and dup.json()["code"] == "CHASSIS_DUPLICATE"

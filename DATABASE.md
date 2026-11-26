@@ -6,7 +6,7 @@ This document is the contract. A model that differs from it is a bug in one of t
 
 **How to read it (rewritten in W0.2 from the code, `docs/reports/SYSTEM_INVENTORY.md` §5):**
 - **§1 Conventions** and **§2 Planned-before-W tables that were not built** are short.
-- **§3 As built** lists every table with its **real name** (Django joins app and model: `geo_opzone`, `fleet_chassismaster`, not `geo_op_zone`). 96 tables; `makemigrations --check` clean.
+- **§3 As built** lists every table with its **real name** (Django joins app and model: `geo_opzone`, `fleet_chassismaster`, not `geo_op_zone`). 98 tables; `makemigrations --check` clean.
 - **§4 Revision W design** lists the tables, columns and statuses that W sub-phases add or change. Every item is marked **`[W<id>]`** with the sub-phase that builds it; nothing in §4 exists in the code until that sub-phase is done. `docs/REVISION_W.md` is the source of truth and wins on any conflict.
 - **§5 Retired in W0.2** lists what was removed from the code.
 
@@ -127,15 +127,18 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
   - constraints: Check:fleet_model_capacity_2_or_4, Unique:fleet_model_unique_per_maker
 - **fleet_battery** (Battery): chassis→fleet_chassismaster(U); type:CharField[LEAD_ACID|LITHIUM_ION|LIFEPO4|OTHER]; capacity_ah:DecimalField; voltage_v:DecimalField; brand:CharField; serial_no:CharField; purchase_date:DateField; weight_kg:DecimalField; count:PositiveSmallIntegerField; remarks:TextField
 - **fleet_bluebook** (BlueBook): registration→fleet_registration; blue_book_no:CharField(U); garage→geo_garage; snapshot:JSONField; issued_on:DateField; file→core_file; plate_file→core_file; plate_sheet_file→core_file; superseded_by→fleet_bluebook
+- **fleet_chassis_batch** (ChassisBatch, W4.1): manufacturer→fleet_manufacturer; batch_no:CharField(U) (`CHB-<year>-<serial>`); source_file_name:CharField; status:CharField[DRAFT|SUBMITTED]; submitted_at:DateTimeField; submitted_by→iam_user
+- **fleet_manufacturer_capacity** (ManufacturerCapacity, W4.1): manufacturer→fleet_manufacturer; seats:PositiveSmallIntegerField[2|4]
+  - constraints: Check:fleet_mfr_capacity_2_or_4, Unique:fleet_mfr_capacity_unique (manufacturer, seats)
 - **fleet_chassisimportbatch** (ChassisImportBatch): file_name:CharField; rows:PositiveIntegerField; created_count:PositiveIntegerField; status:CharField[APPLIED|ROLLED_BACK]; rolled_back_at:DateTimeField; created_makers:JSONField
-- **fleet_chassismaster** (ChassisMaster): manufacturer→fleet_manufacturer; chassis_no:CharField(U); motor_no:CharField(U); chassis_no_raw:CharField; motor_no_raw:CharField; model:CharField; manufacture_year:PositiveSmallIntegerField; colour:CharField; seat_capacity:PositiveSmallIntegerField; body_type:CharField; length_mm:PositiveIntegerField; width_mm:PositiveIntegerField; height_mm:PositiveIntegerField; status:CharField[AVAILABLE|RESERVED|USED|BLOCKED]; blocked_reason:TextField; reserved_by_application_id:UUIDField; used_by_vehicle→fleet_vehicle; import_batch→fleet_chassisimportbatch; remarks:TextField
-  - constraints: Check:fleet_chassis_seats_1_to_12, Check:fleet_chassis_blocked_has_reason, Check:fleet_chassis_used_has_vehicle, Check:fleet_chassis_reserved_has_application
-  - indexes: fleet_chassis_maker_status
+- **fleet_chassismaster** (ChassisMaster): manufacturer→fleet_manufacturer; chassis_no:CharField(U); motor_no:CharField(U); chassis_no_raw:CharField; motor_no_raw:CharField; model:CharField; manufacture_year:PositiveSmallIntegerField; colour:CharField; seat_capacity:PositiveSmallIntegerField; body_type:CharField; length_mm:PositiveIntegerField; width_mm:PositiveIntegerField; height_mm:PositiveIntegerField; status:CharField[AVAILABLE|RESERVED|USED|BLOCKED]; blocked_reason:TextField; reserved_by_application_id:UUIDField; used_by_vehicle→fleet_vehicle; import_batch→fleet_chassisimportbatch; remarks:TextField; batch→fleet_chassis_batch; approval_status:CharField[DRAFT|SUBMITTED|VERIFIED|RETURNED|REJECTED|APPROVED] (default APPROVED: staff-added records); approved_model→fleet_approvedmodel; controller_no:CharField; speed_limiter_kmh:Decimal(5,1); horn_db:Decimal(5,1); speedometer_fitted:Boolean(null); sold_to_nid_hash, claim_code_hash:CharField(null, unused)
+  - constraints: Check:fleet_chassis_seats_2_or_4, Check:fleet_chassis_blocked_has_reason, Check:fleet_chassis_used_has_vehicle, Check:fleet_chassis_reserved_has_application
+  - indexes: fleet_chassis_maker_status, fleet_chassis_approval (approval_status, status)
 - **fleet_chassisphoto** (ChassisPhoto): chassis→fleet_chassismaster; view:CharField[FRONT|BACK|LEFT|RIGHT|CHASSIS_PLATE|OTHER]; file→core_file; is_current:BooleanField
 - **fleet_document_print** (DocumentPrint): registration→fleet_registration; doc_type:CharField[PLATE|CARD]; cycle_no:PositiveSmallIntegerField; invoice→finance_invoice; file→core_file; settings_snapshot:JSONField; printed_at:DateTimeField
   - constraints: Unique:fleet_document_print_invoice_once
 - **fleet_driverassignment** (DriverAssignment): vehicle→fleet_vehicle; driver_person→person_person; shift:CharField[DAY|NIGHT|FULL]; period:DateRangeField; assigned_by→iam_user; ended_reason:CharField
-- **fleet_manufacturer** (Manufacturer): is_active:BooleanField; code:CharField; name_bn:CharField; name_en:CharField; phone:CharField; email:CharField; contact_person:CharField; licence_no:CharField; licence_valid_to:DateField; address:TextField; status:CharField[ACTIVE|SUSPENDED]; is_sample:BooleanField
+- **fleet_manufacturer** (Manufacturer): is_active:BooleanField; code:CharField; name_bn:CharField; name_en:CharField; phone:CharField; email:CharField; contact_person:CharField; licence_no:CharField; licence_valid_to:DateField; address:TextField; status:CharField[ACTIVE|SUSPENDED]; is_sample:BooleanField; organisation→iam_organisation(U) (W4.1: one per manufacturer; licence number and date are required for portal manufacturers)
   - constraints: Unique:fleet_manufacturer_code_uniq
 - **fleet_qrtoken** (QrToken): registration→fleet_registration; target_type:CharField[VEHICLE|OWNER]; target_id:UUIDField; token:CharField(U); issued_at:DateTimeField; revoked_at:DateTimeField; revoke_reason:CharField
   - constraints: Unique:fleet_qr_one_live_per_registration, Unique:fleet_qr_one_live_per_target
@@ -143,7 +146,7 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
   - constraints: Unique:fleet_registration_plate_unique, Unique:fleet_registration_one_live_per_vehicle, Check:fleet_registration_valid_range
 - **fleet_registrationstatushistory** (RegistrationStatusHistory): registration→fleet_registration; from_status:CharField; to_status:CharField[ACTIVE|SUSPENDED|CANCELLED|EXPIRED]; reason:TextField; case_id:UUIDField; actor→iam_user; at:DateTimeField
 - **fleet_vehicle** (Vehicle): chassis_no:CharField(U); motor_no:CharField(U); controller_no:CharField; chassis_no_raw:CharField; motor_no_raw:CharField; op_zone→geo_opzone; model→fleet_approvedmodel; manufacturer_name_text:CharField; passenger_capacity:PositiveSmallIntegerField; body_colour:CharField; manufacture_year:PositiveSmallIntegerField; insurance_policy_no:CharField; battery_type:CharField; battery_count:PositiveSmallIntegerField; status:CharField[DRAFT|REGISTERED|SUSPENDED|CANCELLED|END_OF_LIFE]; chassis_master→fleet_chassismaster; chassis_source:CharField[MASTER|MANUAL]; fields_edited_from_master:JSONField
-  - constraints: Check:fleet_vehicle_capacity_positive
+  - constraints: Check:fleet_vehicle_capacity_2_or_4 (W4.1, ADR-W-020)
 - **fleet_vehiclebattery** (VehicleBattery): vehicle→fleet_vehicle; battery→fleet_battery; installed_on:DateField; removed_on:DateField; reason:CharField
   - constraints: Unique:fleet_vehicle_one_current_battery, Check:fleet_vehicle_battery_period_ok
 - **fleet_vehiclegarage** (VehicleGarage): vehicle→fleet_vehicle; garage→geo_garage; period:DateRangeField; is_primary:BooleanField

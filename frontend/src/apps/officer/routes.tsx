@@ -8,6 +8,15 @@ import { ALL_MENU_ITEMS, SETTINGS_ANY } from './menu'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
 const RefundsPage = lazy(() => import('@/features/finance/pages/RefundsPage'))
+const ManufacturerModelsPage = lazy(
+  () => import('@/features/manufacturer/pages/ManufacturerModelsPage'),
+)
+const ManufacturerChassisPage = lazy(
+  () => import('@/features/manufacturer/pages/ManufacturerChassisPage'),
+)
+const ManufacturerImportPage = lazy(
+  () => import('@/features/manufacturer/pages/ManufacturerImportPage'),
+)
 const ReconciliationPage = lazy(() => import('@/features/finance/pages/ReconciliationPage'))
 const CounterDayPage = lazy(() => import('@/features/finance/pages/CounterDayPage'))
 const PaymentsPage = lazy(() => import('@/features/finance/pages/PaymentsPage'))
@@ -150,6 +159,24 @@ export const routes: RouteObject[] = [
       guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
       guarded('payments', 'page.revenue', <PaymentsPage />, 'finance:payments.title'),
       guarded('refunds', 'page.revenue', <RefundsPage />, 'finance:refunds.title'),
+      guarded(
+        'manufacturer/models',
+        'page.manufacturer',
+        <ManufacturerModelsPage />,
+        'manufacturer:models.title',
+      ),
+      guarded(
+        'manufacturer/chassis',
+        'page.manufacturer',
+        <ManufacturerChassisPage />,
+        'manufacturer:chassis.title',
+      ),
+      guarded(
+        'manufacturer/import',
+        'page.manufacturer',
+        <ManufacturerImportPage />,
+        'manufacturer:import.title',
+      ),
       guarded(
         'reconciliation',
         'reconciliation.manage',

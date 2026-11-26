@@ -88,6 +88,23 @@ class ChassisBatchStatus(models.TextChoices):
     ROLLED_BACK = "ROLLED_BACK", _("Rolled back")
 
 
+class ChassisApproval(models.TextChoices):
+    """Where a manufacturer's chassis stands before it can be picked in Form-1 (W4.1, W4.2).
+    Records DSCC staff add themselves are APPROVED at once."""
+
+    DRAFT = "DRAFT", _("Draft")
+    SUBMITTED = "SUBMITTED", _("Submitted")
+    VERIFIED = "VERIFIED", _("Verified")
+    RETURNED = "RETURNED", _("Returned")
+    REJECTED = "REJECTED", _("Rejected")
+    APPROVED = "APPROVED", _("Approved")
+
+
+class SubmissionStatus(models.TextChoices):
+    DRAFT = "DRAFT", _("Draft")
+    SUBMITTED = "SUBMITTED", _("Submitted")
+
+
 class ChassisSource(models.TextChoices):
     MASTER = "MASTER", _("From the DSCC chassis master")
     MANUAL = "MANUAL", _("Entered manually")

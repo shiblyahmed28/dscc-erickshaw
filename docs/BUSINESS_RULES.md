@@ -247,6 +247,9 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | 30-working-day clock | Rule 4(3): starts when the registration fee is paid (`formally_received_on`); warnings at 15, 7 and 5 working days left (`DECISION_WARN_DAYS`); escalation by setting |
 | Verification and decision | verification officer ticks documents and NID, may change the garage, may return or reject; straight-through to the CRO is a setting (off); the CRO approves, returns or rejects |
 | Reject / appeal | letter within 7 working days (`REJECTION_NOTICE_WD`), appeal within 10 (`APPEAL_WINDOW_WD`); refund decided by the admin |
+| Manufacturer licence (W4.1) | licence number and expiry date required; chassis can be added and submitted only while valid and ACTIVE; an hourly job suspends expired ones and notifies; re-activation needs a valid new date |
+| Seat capacity (W4.1, ADR-W-020) | seats are passengers, 2 or 4, on chassis, vehicle and model; a manufacturer builds only the seats the admin allows; a chassis's seats are its model's |
+| Chassis ratings (W4.1) | speed limiter ≤ `CHASSIS_MAX_SPEED_LIMITER_KMH` (25), horn ≤ `CHASSIS_MAX_HORN_DB` (40); five pictures and every detail before a submit |
 | Fitness fail | re-inspection only if Police settings allow (off by default; attempts and fee-again configurable) |
 | Fitness renewal | before expiry (60/30/7 days) pay the fitness fee, book, same inspection and countersign, new Form-4; validity from Police settings (default 12 months); expired fitness = not legal to operate |
 | Renewal fee | yearly from year 2 (year 1 is covered by the registration fee): `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT; no print fees (W8.2) |

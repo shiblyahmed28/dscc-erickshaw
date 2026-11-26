@@ -15,10 +15,12 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission, user_has_permission
-from apps.iam.models import User
+from apps.iam.enums import OrganisationKind
+from apps.iam.models import User, organisation_kind_of
 
 from . import chassis_import, chassis_selectors, chassis_services
 from . import chassis_serializers as cs
+from .enums import ChassisApproval
 from .models import ChassisImportBatch, ChassisMaster
 
 VIEW = "chassis.view"
@@ -60,7 +62,15 @@ class ChassisViewSet(
     queryset = ChassisMaster.objects.all()
 
     def get_queryset(self) -> QuerySet[ChassisMaster]:
-        qs = chassis_selectors.chassis_queryset()
+        qs = chassis_selectors.chassis_queryset().exclude(
+            approval_status=ChassisApproval.DRAFT  # a manufacturer's drafts stay private (W4.1)
+        )
+        user = self.request.user
+        if organisation_kind_of(user) == OrganisationKind.MANUFACTURER:
+            # a manufacturer's user never reads other makers' records, whatever role they hold
+            qs = qs.filter(
+                manufacturer__organisation_id=getattr(user, "organisation_id", None) or ""
+            )
         if self.action == "list":
             p = self.request.query_params
             qs = chassis_selectors.chassis_search(

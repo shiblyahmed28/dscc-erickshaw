@@ -18,6 +18,7 @@ import bnRegistration from '@/locales/bn/registration.json'
 import bnAppeals from '@/locales/bn/appeals.json'
 import bnDashboard from '@/locales/bn/dashboard.json'
 import bnFinance from '@/locales/bn/finance.json'
+import bnManufacturer from '@/locales/bn/manufacturer.json'
 import bnMap from '@/locales/bn/map.json'
 import bnNotify from '@/locales/bn/notify.json'
 import bnValidation from '@/locales/bn/validation.json'
@@ -41,6 +42,7 @@ import enRegistration from '@/locales/en/registration.json'
 import enAppeals from '@/locales/en/appeals.json'
 import enDashboard from '@/locales/en/dashboard.json'
 import enFinance from '@/locales/en/finance.json'
+import enManufacturer from '@/locales/en/manufacturer.json'
 import enMap from '@/locales/en/map.json'
 import enNotify from '@/locales/en/notify.json'
 import enValidation from '@/locales/en/validation.json'
@@ -67,6 +69,7 @@ export const resources = {
     appeals: bnAppeals,
     notify: bnNotify,
     finance: bnFinance,
+    manufacturer: bnManufacturer,
     dashboard: bnDashboard,
     map: bnMap,
     iam: bnIam,
@@ -92,6 +95,7 @@ export const resources = {
     appeals: enAppeals,
     notify: enNotify,
     finance: enFinance,
+    manufacturer: enManufacturer,
     dashboard: enDashboard,
     map: enMap,
     iam: enIam,

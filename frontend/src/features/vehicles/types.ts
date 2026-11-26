@@ -103,6 +103,9 @@ export interface Manufacturer {
   status: 'ACTIVE' | 'SUSPENDED'
   is_active: boolean
   is_sample: boolean
+  seats: number[]
+  licence_valid: boolean
+  organisation_code: string | null
 }
 
 export interface ApprovedModel {

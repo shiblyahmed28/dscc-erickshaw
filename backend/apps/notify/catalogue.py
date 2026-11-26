@@ -429,7 +429,7 @@ _SAMPLES: dict[str, Any] = {
     "sent": "360",
     "cap": "400",
 }
-_SAMPLE_DATES = ("valid_until", "due_on", "deadline", "appeal_deadline")
+_SAMPLE_DATES = ("valid_until", "due_on", "deadline", "appeal_deadline", "valid_to")
 
 
 def sample_values(code: str) -> dict[str, Any]:
@@ -574,6 +574,44 @@ def _payment_mismatch(payload: dict[str, Any]) -> EventContext | None:
     if ctx is not None:
         ctx.values["reason"] = str(payload.get("code", ctx.values["reason"]))[:40]
     return ctx
+
+
+MANUFACTURER_VARS = {
+    "manufacturer": ("Manufacturer name", "প্রস্তুতকারকের নাম"),
+    "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
+    "valid_to": ("Licence valid until", "লাইসেন্সের মেয়াদ"),
+    "batch_no": ("Batch number", "ব্যাচ নম্বর"),
+    "count": ("Number of chassis", "চেসিসের সংখ্যা"),
+    "organisation_code": ("Organisation code", "প্রতিষ্ঠানের কোড"),
+}
+
+
+def _manufacturer_context(payload: dict[str, Any]) -> EventContext | None:
+    from apps.fleet.models import ChassisBatch, Manufacturer
+
+    maker = (
+        Manufacturer.objects.select_related("organisation")
+        .filter(pk=_id(payload, "manufacturer"))
+        .first()
+    )
+    if maker is None:
+        return None
+    values: dict[str, Any] = {
+        "manufacturer": {"bn": maker.name_bn, "en": maker.name_en or maker.name_bn},
+        "licence_no": maker.licence_no,
+        "valid_to": maker.licence_valid_to,
+        "organisation_code": maker.organisation.code if maker.organisation else "",
+        "batch_no": "",
+        "count": str(payload.get("count", "")),
+    }
+    if payload.get("batch"):
+        batch = ChassisBatch.objects.filter(pk=_id(payload, "batch")).first()
+        values["batch_no"] = batch.batch_no if batch else ""
+    return EventContext(values=values, officer_path="/settings/chassis")
+
+
+event("manufacturer.licence_expired", MANUFACTURER_VARS)(_manufacturer_context)
+event("chassis.batch_submitted", MANUFACTURER_VARS)(_manufacturer_context)
 
 
 def _cycle_context(payload: dict[str, Any]) -> EventContext | None:

@@ -24,7 +24,12 @@ def owner(actor):
 @pytest.fixture
 def maker(actor):
     return services.create_manufacturer(
-        actor=actor, name_bn="নমুনা মোটরস", name_en="Sample Motors", is_sample=True
+        actor=actor,
+        name_bn="নমুনা মোটরস",
+        name_en="Sample Motors",
+        is_sample=True,
+        licence_no="L-SAMPLE",
+        licence_valid_to=date.today() + timedelta(days=365),
     )
 
 
@@ -119,10 +124,15 @@ def test_a_failed_vehicle_creates_neither_ownership_nor_owner_profile(actor):
     assert not VehicleOwnership.objects.exists() and not hasattr(young, "owner_profile")
 
 
-def test_a_vehicle_may_have_any_capacity_from_its_chassis_seats(actor, owner):
-    """R3.2: seats minus the driver; only the approved-model master is limited to 2 or 4."""
-    assert vehicle(actor, owner, passenger_capacity=5).passenger_capacity == 5
-    assert vehicle(actor, owner, passenger_capacity=1).passenger_capacity == 1
+def test_a_vehicle_carries_two_or_four_passengers(actor, owner):
+    """W4.1 (ADR-W-020): seats are passengers, 2 or 4 (the driver is not counted)."""
+    assert vehicle(actor, owner, passenger_capacity=4).passenger_capacity == 4
+    for bad in (1, 3, 5):
+        with pytest.raises(BusinessRuleError) as e:
+            vehicle(
+                actor, owner, passenger_capacity=bad, chassis_no=f"BAD{bad}", motor_no=f"BM{bad}"
+            )
+        assert e.value.code == "CAPACITY_INVALID"
 
 
 def test_validation_of_required_inputs(actor, owner):

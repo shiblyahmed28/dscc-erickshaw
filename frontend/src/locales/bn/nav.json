@@ -2,7 +2,8 @@
   "group": {
     "registration": "নিবন্ধন",
     "revenueField": "রাজস্ব ও মাঠ",
-    "administration": "প্রশাসন"
+    "administration": "প্রশাসন",
+    "manufacturer": "প্রস্তুতকারক"
   },
   "item": {
     "dashboard": "ড্যাশবোর্ড",
@@ -32,6 +33,9 @@
     "payments": "পরিশোধ",
     "refunds": "ফেরত",
     "reconciliation": "মিলকরণ",
-    "counterDay": "কাউন্টারের দিন"
+    "counterDay": "কাউন্টারের দিন",
+    "modelsPortal": "আমার মডেল",
+    "chassisPortal": "আমার চেসিস",
+    "importPortal": "চেসিস তালিকা আমদানি"
   }
 }

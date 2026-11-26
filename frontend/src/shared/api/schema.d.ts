@@ -2482,6 +2482,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/portal/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_portal_batches_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/batches/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_portal_batches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/batches/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Check (``dry_run`` true, the default) or apply a list and its pictures ZIP. */
+        post: operations["fleet_portal_batches_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_portal_chassis_list"];
+        put?: never;
+        post: operations["fleet_portal_chassis_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_portal_chassis_retrieve"];
+        put: operations["fleet_portal_chassis_update"];
+        post?: never;
+        delete: operations["fleet_portal_chassis_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["fleet_portal_chassis_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/{id}/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_portal_chassis_photos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Submit the chosen draft chassis (``chassis``) or every draft of a ``batch``. */
+        post: operations["fleet_portal_chassis_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET portal/me/`` — the manufacturer, its licence and the seats it may build. */
+        get: operations["fleet_portal_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/models/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_portal_models_list"];
+        put?: never;
+        post: operations["fleet_portal_models_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/template/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET portal/me/`` — the manufacturer, its licence and the seats it may build. */
+        get: operations["fleet_portal_template_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/": {
         parameters: {
             query?: never;
@@ -6574,15 +6738,9 @@ export interface components {
             readonly buet_ref: string;
             /** Format: date */
             readonly approved_on: string | null;
-            readonly status: components["schemas"]["ApprovedModelStatusEnum"];
+            readonly status: components["schemas"]["Status218Enum"];
             readonly is_sample: boolean;
         };
-        /**
-         * @description * `APPROVED` - Approved
-         *     * `WITHDRAWN` - Withdrawn
-         * @enum {string}
-         */
-        ApprovedModelStatusEnum: "APPROVED" | "WITHDRAWN";
         Area: {
             /** Format: uuid */
             readonly id: string;
@@ -7007,6 +7165,17 @@ export interface components {
             readonly length_mm: number | null;
             readonly width_mm: number | null;
             readonly height_mm: number | null;
+            readonly controller_no: string;
+            /** Format: decimal */
+            readonly speed_limiter_kmh: string | null;
+            /** Format: decimal */
+            readonly horn_db: string | null;
+            readonly speedometer_fitted: boolean | null;
+            /** Format: uuid */
+            readonly approved_model: string | null;
+            readonly approval_status: components["schemas"]["ChassisApprovalEnum"];
+            /** Format: uuid */
+            readonly batch: string | null;
             readonly status: components["schemas"]["ChassisStatusEnum"];
             readonly blocked_reason: string;
             /** Format: uuid */
@@ -7024,6 +7193,16 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `SUBMITTED` - Submitted
+         *     * `VERIFIED` - Verified
+         *     * `RETURNED` - Returned
+         *     * `REJECTED` - Rejected
+         *     * `APPROVED` - Approved
+         * @enum {string}
+         */
+        ChassisApprovalEnum: "DRAFT" | "SUBMITTED" | "VERIFIED" | "RETURNED" | "REJECTED" | "APPROVED";
         ChassisBatch: {
             /** Format: uuid */
             readonly id: string;
@@ -8055,6 +8234,9 @@ export interface components {
             status?: components["schemas"]["Status2ecEnum"];
             is_active?: boolean;
             is_sample?: boolean;
+            readonly seats: number[];
+            readonly licence_valid: boolean;
+            readonly organisation_code: string;
         };
         ManufacturerWrite: {
             code?: string;
@@ -8069,6 +8251,7 @@ export interface components {
             address?: string;
             status?: components["schemas"]["Status2ecEnum"];
             is_active?: boolean;
+            seats?: number[];
         };
         /**
          * @description * `SINGLE` - Single
@@ -8650,6 +8833,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PersonList"][];
         };
+        PaginatedPortalBatchList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PortalBatch"][];
+        };
+        PaginatedPortalChassisList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PortalChassis"][];
+        };
         PaginatedRegistrationList: {
             /** @example 123 */
             count: number;
@@ -8867,6 +9080,7 @@ export interface components {
             address?: string;
             status?: components["schemas"]["Status2ecEnum"];
             is_active?: boolean;
+            seats?: number[];
         };
         PatchedOfficeUpdate: {
             name_bn?: string;
@@ -8959,6 +9173,25 @@ export interface components {
             /** Format: date */
             licence_valid_to?: string | null;
             operator_name?: string;
+        };
+        PatchedPortalChassisWrite: {
+            chassis_no?: string;
+            motor_no?: string;
+            model?: string;
+            manufacture_year?: number | null;
+            colour?: string;
+            body_type?: string;
+            length_mm?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            controller_no?: string;
+            /** Format: decimal */
+            speed_limiter_kmh?: string | null;
+            /** Format: decimal */
+            horn_db?: string | null;
+            speedometer_fitted?: boolean | null;
+            remarks?: string;
+            battery?: components["schemas"]["BatteryWrite"] | null;
         };
         PatchedPreferences: {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
@@ -9412,6 +9645,124 @@ export interface components {
         };
         PolicyValidateInput: {
             steps: components["schemas"]["PolicyStepInput"][];
+        };
+        PortalBatch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly batch_no: string;
+            readonly source_file_name: string;
+            readonly status: components["schemas"]["PortalBatchStatusEnum"];
+            /** Format: date-time */
+            readonly submitted_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly counts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `SUBMITTED` - Submitted
+         * @enum {string}
+         */
+        PortalBatchStatusEnum: "DRAFT" | "SUBMITTED";
+        /**
+         * @description The chassis as the manufacturer sees it: also what is still missing before it can be
+         *     submitted.
+         */
+        PortalChassis: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly manufacturer: string;
+            readonly manufacturer_name_bn: string;
+            readonly manufacturer_name_en: string;
+            readonly manufacturer_code: string;
+            readonly chassis_no: string;
+            readonly motor_no: string;
+            readonly chassis_no_raw: string;
+            readonly motor_no_raw: string;
+            readonly model: string;
+            readonly manufacture_year: number | null;
+            readonly colour: string;
+            readonly seat_capacity: number;
+            readonly body_type: string;
+            readonly length_mm: number | null;
+            readonly width_mm: number | null;
+            readonly height_mm: number | null;
+            readonly controller_no: string;
+            /** Format: decimal */
+            readonly speed_limiter_kmh: string | null;
+            /** Format: decimal */
+            readonly horn_db: string | null;
+            readonly speedometer_fitted: boolean | null;
+            /** Format: uuid */
+            readonly approved_model: string | null;
+            readonly approval_status: components["schemas"]["ChassisApprovalEnum"];
+            /** Format: uuid */
+            readonly batch: string | null;
+            readonly status: components["schemas"]["ChassisStatusEnum"];
+            readonly blocked_reason: string;
+            /** Format: uuid */
+            readonly reserved_by_application_id: string | null;
+            /** Format: uuid */
+            readonly used_by_vehicle: string | null;
+            /** Format: uuid */
+            readonly import_batch: string | null;
+            readonly remarks: string;
+            readonly locked: boolean;
+            readonly battery: components["schemas"]["Battery"] | null;
+            readonly photos: components["schemas"]["ChassisPhoto"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly missing: string[];
+        };
+        PortalChassisWrite: {
+            chassis_no: string;
+            motor_no: string;
+            model?: string;
+            manufacture_year?: number | null;
+            colour?: string;
+            body_type?: string;
+            length_mm?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            controller_no?: string;
+            /** Format: decimal */
+            speed_limiter_kmh?: string | null;
+            /** Format: decimal */
+            horn_db?: string | null;
+            speedometer_fitted?: boolean | null;
+            remarks?: string;
+            battery?: components["schemas"]["BatteryWrite"] | null;
+        };
+        PortalImport: {
+            /** Format: uri */
+            file: string;
+            /** Format: uri */
+            images?: string | null;
+            /** @default true */
+            dry_run: boolean;
+        };
+        PortalModel: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly model_name: string;
+            readonly seats: number;
+            readonly status: components["schemas"]["Status218Enum"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        PortalModelWrite: {
+            model_name: string;
+            seats: number;
+        };
+        PortalSubmit: {
+            chassis?: string[];
+            /** Format: uuid */
+            batch?: string;
         };
         Posting: {
             /** Format: uuid */
@@ -10193,6 +10544,12 @@ export interface components {
          * @enum {string}
          */
         StateEnum: "DRAFT" | "AWAITING_PAYMENT" | "SUBMITTED" | "IN_REVIEW" | "RETURNED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "WITHDRAWN";
+        /**
+         * @description * `APPROVED` - Approved
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        Status218Enum: "APPROVED" | "WITHDRAWN";
         /**
          * @description * `APPLIED` - Applied
          *     * `ROLLED_BACK` - Rolled back
@@ -14951,6 +15308,380 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    fleet_portal_batches_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPortalBatchList"];
+                };
+            };
+        };
+    };
+    fleet_portal_batches_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis batch. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalBatch"];
+                };
+            };
+        };
+    };
+    fleet_portal_batches_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PortalImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_list: {
+        parameters: {
+            query?: {
+                approval_status?: string;
+                batch?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                q?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPortalChassisList"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalChassisWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PortalChassisWrite"];
+                "multipart/form-data": components["schemas"]["PortalChassisWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChassis"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalChassisWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PortalChassisWrite"];
+                "multipart/form-data": components["schemas"]["PortalChassisWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleet_portal_chassis_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPortalChassisWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPortalChassisWrite"];
+                "multipart/form-data": components["schemas"]["PatchedPortalChassisWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_photos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisPhotoWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisPhotoWrite"];
+                "multipart/form-data": components["schemas"]["ChassisPhotoWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PortalSubmit"];
+                "application/x-www-form-urlencoded": components["schemas"]["PortalSubmit"];
+                "multipart/form-data": components["schemas"]["PortalSubmit"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_portal_me_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_portal_models_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalModel"][];
+                };
+            };
+        };
+    };
+    fleet_portal_models_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalModelWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["PortalModelWrite"];
+                "multipart/form-data": components["schemas"]["PortalModelWrite"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalModel"];
+                };
+            };
+        };
+    };
+    fleet_portal_template_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
         };

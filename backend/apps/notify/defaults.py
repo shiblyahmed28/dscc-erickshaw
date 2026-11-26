@@ -308,6 +308,40 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "manufacturer.licence_expired": (
+        [("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]), ("PERMISSION:chassis.manage", ["IN_APP"])],
+        {
+            "EMAIL": Text(
+                "লাইসেন্সের মেয়াদ শেষ: {{ manufacturer }}",
+                "Licence expired: {{ manufacturer }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} এর লাইসেন্স ({{ licence_no }}) {{ valid_to }} তারিখে শেষ হয়েছে। নতুন লাইসেন্সের তথ্য ঢাকা দক্ষিণ সিটি কর্পোরেশনকে জানানো না পর্যন্ত নতুন চেসিস যোগ বা জমা দেওয়া যাবে না।",
+                "Dear {{ recipient_name }},\n\nThe licence of {{ manufacturer }} ({{ licence_no }}) ended on {{ valid_to }}. Until the new licence is recorded by Dhaka South City Corporation, no new chassis can be added or submitted.",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্সের মেয়াদ শেষ: {{ manufacturer }}",
+                "Licence expired: {{ manufacturer }}",
+                "{{ licence_no }} · {{ valid_to }}",
+                "{{ licence_no }} · {{ valid_to }}",
+            ),
+        },
+    ),
+    "chassis.batch_submitted": (
+        [("PERMISSION:chassis.manage", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "চেসিস তালিকা জমা: {{ manufacturer }}",
+                "Chassis list submitted: {{ manufacturer }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} {{ count }}টি চেসিস জমা দিয়েছে (ব্যাচ {{ batch_no }})। যাচাই করুন।",
+                "Dear {{ recipient_name }},\n\n{{ manufacturer }} submitted {{ count }} chassis (batch {{ batch_no }}). Please review.",
+            ),
+            "IN_APP": Text(
+                "চেসিস তালিকা জমা: {{ manufacturer }}",
+                "Chassis list submitted: {{ manufacturer }}",
+                "{{ batch_no }} · {{ count }}",
+                "{{ batch_no }} · {{ count }}",
+            ),
+        },
+    ),
     "payment.reversed": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

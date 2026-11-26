@@ -5,12 +5,13 @@ with the real BUET-approved models and the real registries. Idempotent. Needs th
 (``seed_geo``).
 """
 
+from datetime import timedelta
 from typing import Any
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.fleet.enums import ModelStatus
+from apps.fleet.enums import ManufacturerStatus, ModelStatus
 from apps.fleet.models import ApprovedModel, Manufacturer
 from apps.geo import place_services
 from apps.geo.models import ChargingPoint, Garage, ParkingArea, Ward
@@ -45,6 +46,33 @@ MODELS: dict[str, Any] = {
 class Command(BaseCommand):
     help = "Seed SAMPLE manufacturers, models and map places (safe to run repeatedly)."
 
+    @staticmethod
+    def _licence(maker: Manufacturer) -> None:
+        """W4.1: a sample manufacturer gets a licence valid for a year, its organisation (the dev
+        manufacturer administrator belongs to MFR-SAMPLE) and both seat counts. Re-running renews
+        an expired sample licence so the portal can be tried again."""
+        from django.utils import timezone
+
+        from apps.fleet import manufacturers
+        from apps.iam.models import Organisation
+        from apps.iam.services import organisations
+
+        today = timezone.localdate()
+        if not maker.licence_no or (maker.licence_valid_to or today) < today:
+            maker.licence_no = maker.licence_no or f"SAMPLE-LIC-{maker.name_en[:6].upper()}"
+            maker.licence_valid_to = today + timedelta(days=365)
+            maker.status = ManufacturerStatus.ACTIVE
+        if maker.organisation_id is None:
+            org = Organisation.objects.filter(code="MFR-SAMPLE").first()
+            if org is None or Manufacturer.objects.filter(organisation=org).exists():
+                org = organisations.create_manufacturer_organisation(
+                    actor=None, code=maker.name_en, name_bn=maker.name_bn, name_en=maker.name_en
+                )
+            maker.organisation = org
+        maker.save()
+        if not maker.capacities.exists():
+            manufacturers.set_capacities(actor=None, manufacturer=maker, seats=(2, 4))
+
     def handle(self, *args: Any, **options: Any) -> None:
         makers = models = places = 0
         with transaction.atomic():
@@ -53,6 +81,7 @@ class Command(BaseCommand):
                     name_en=name_en, defaults={"name_bn": name_bn, "is_sample": True}
                 )
                 makers += int(made)
+                self._licence(maker)
                 for model_name, capacity in rows:
                     _, created = ApprovedModel.objects.get_or_create(
                         manufacturer=maker,

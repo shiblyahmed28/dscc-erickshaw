@@ -23,7 +23,7 @@ def sample_rows(per_maker: int = 100) -> list[list[Any]]:
                     "Sample 3",
                     2026,
                     "Green",
-                    3,
+                    4 if i % 3 else 2,
                     "LITHIUM_ION" if i % 2 else "LEAD_ACID",
                     100 if i % 2 else 150,
                     48,

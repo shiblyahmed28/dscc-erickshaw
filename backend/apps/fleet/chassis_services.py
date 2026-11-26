@@ -20,7 +20,7 @@ from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
 
-from .enums import BatteryType, ChassisPhotoView, ChassisSource, ChassisStatus
+from .enums import BatteryType, ChassisApproval, ChassisPhotoView, ChassisSource, ChassisStatus
 from .models import (
     ApprovedModel,
     Battery,
@@ -41,6 +41,11 @@ CHASSIS_FIELDS = (
     "length_mm",
     "width_mm",
     "height_mm",
+    "controller_no",
+    "speed_limiter_kmh",
+    "horn_db",
+    "speedometer_fitted",
+    "approved_model",
     "remarks",
 )
 BATTERY_FIELDS = (
@@ -62,7 +67,9 @@ _SNAPSHOT = (
     "blocked_reason",
     "used_by_vehicle_id",
     "reserved_by_application_id",
-    *CHASSIS_FIELDS,
+    "approval_status",
+    "batch_id",
+    *(f if f != "approved_model" else "approved_model_id" for f in CHASSIS_FIELDS),
 )
 LOCKED = (ChassisStatus.RESERVED, ChassisStatus.USED)
 
@@ -76,7 +83,7 @@ def _seats(value: Any) -> int:
         n = int(value)
     except TypeError, ValueError:
         raise _err("CHASSIS_SEATS_INVALID") from None
-    if not 1 <= n <= 12:
+    if n not in (2, 4):  # W4.1: a chassis has 2 or 4 seats
         raise _err("CHASSIS_SEATS_INVALID")
     return n
 
@@ -157,6 +164,8 @@ def create_chassis(
     battery: dict[str, Any] | None = None,
     import_batch: Any = None,
     for_vehicle: Vehicle | None = None,
+    approval_status: str = ChassisApproval.APPROVED,
+    batch: Any = None,
     request: Any = None,
     **fields: Any,
 ) -> ChassisMaster:
@@ -181,6 +190,8 @@ def create_chassis(
             chassis_no_raw=chassis_raw,
             motor_no_raw=motor_raw,
             import_batch=import_batch,
+            approval_status=approval_status,
+            batch=batch,
             **fields,
         )
         obj.stamp(actor)
@@ -477,9 +488,9 @@ def set_fields_editable(*, actor: Any, enabled: bool, request: Any = None) -> bo
 
 
 def passenger_capacity_of(chassis: ChassisMaster) -> int:
-    """Seats include the driver (ADR-R-016): the capacity is the seats minus the driver, whatever
-    the number (human decision 2026-11-24: no restriction to 2 or 4)."""
-    return max(chassis.seat_capacity - 1, 1)
+    """W4.1 (ADR-W-020): the seats of a chassis are its passengers, 2 or 4; the driver is not
+    counted. This replaces the earlier "seats include the driver" rule of ADR-R-016."""
+    return chassis.seat_capacity
 
 
 def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> str:
@@ -502,6 +513,7 @@ def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 1
         return []
     rows = (
         ChassisMaster.objects.filter(Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm))
+        .filter(approval_status=ChassisApproval.APPROVED)  # W4.1: only what DSCC approved
         .select_related("manufacturer")
         .order_by("chassis_no")[:limit]
     )
@@ -650,7 +662,7 @@ def add_manual_to_master(
             manufacturer_id=manufacturer_id,
             chassis_no=vehicle.chassis_no_raw or vehicle.chassis_no,
             motor_no=vehicle.motor_no_raw or vehicle.motor_no,
-            seat_capacity=vehicle.passenger_capacity + 1,
+            seat_capacity=vehicle.passenger_capacity,
             colour=vehicle.body_colour,
             manufacture_year=vehicle.manufacture_year,
             model=vehicle.model.model_name if vehicle.model else "",

@@ -1,0 +1,191 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { selectClass } from '@/features/iam/components/fields'
+import { useApiError } from '@/shared/api/useApiError'
+import { Can } from '@/shared/auth/Can'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
+import { uploadFile } from '@/shared/files/upload'
+import {
+  type Approval,
+  PHOTO_VIEWS,
+  type PhotoView,
+  type PortalChassis,
+  useAddPhoto,
+  useDeleteChassis,
+  usePortalChassis,
+  useSubmit,
+} from '../api/portalApi'
+import { ChassisDialog } from '../components/ChassisDialog'
+import { LicenceBanner } from '../components/LicenceBanner'
+
+const STATUSES: Approval[] = ['DRAFT', 'RETURNED', 'SUBMITTED', 'VERIFIED', 'APPROVED', 'REJECTED']
+const EDITABLE: Approval[] = ['DRAFT', 'RETURNED']
+
+function Photos({ c }: { c: PortalChassis }) {
+  const { t } = useTranslation('manufacturer')
+  const apiError = useApiError()
+  const add = useAddPhoto()
+  const have = new Set(c.photos.map((p) => p.view))
+  const pick = (view: PhotoView, file: File | undefined) => {
+    if (!file) return
+    void uploadFile({ file, purpose: 'VEHICLE_PHOTO' })
+      .then((u) => add.mutateAsync({ id: c.id, view, file: u.id }))
+      .then(() => toast.success(t('chassis.photoSaved')))
+      .catch((e: unknown) => toast.error(apiError(e)))
+  }
+  const editable = EDITABLE.includes(c.approval_status)
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-2 p-0 text-sm">
+      {PHOTO_VIEWS.map((v) => (
+        <li key={v} className="rounded-xl border border-line px-2 py-1">
+          <span>
+            {have.has(v) ? '✓ ' : ''}
+            {t(`photo.${v}`)}
+          </span>
+          {editable ? (
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              aria-label={`${t('chassis.uploadPhoto')}: ${t(`photo.${v}`)}`}
+              className="ms-2 max-w-48"
+              onChange={(e) => pick(v, e.target.files?.[0])}
+            />
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => void }) {
+  const { t } = useTranslation('manufacturer')
+  const apiError = useApiError()
+  const del = useDeleteChassis()
+  const submit = useSubmit()
+  const [confirm, setConfirm] = useState(false)
+  const editable = EDITABLE.includes(c.approval_status)
+  return (
+    <li className="grid gap-2 rounded-2xl border border-line bg-surface p-4" data-testid="chassis">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong className="font-mono">{c.chassis_no}</strong>
+        <span className="rounded-full bg-soft px-3 py-1 text-sm">
+          {t(`status.${c.approval_status}`)}
+        </span>
+      </div>
+      <p className="m-0 text-sm">
+        {c.motor_no} · {c.model || '—'} · {c.seat_capacity} {t('chassis.seats')}
+      </p>
+      {c.missing.length > 0 ? (
+        <p className="m-0 text-sm text-warn" data-testid="missing">
+          {t('chassis.missing')}: {c.missing.join(', ')}
+        </p>
+      ) : null}
+      <Photos c={c} />
+      {editable ? (
+        <Can perm="manufacturer.chassis_manage">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="min-h-11" onClick={() => onEdit(c)}>
+              {t('chassis.edit')}
+            </Button>
+            <Button
+              size="sm"
+              className="min-h-11"
+              disabled={c.missing.length > 0 || submit.isPending}
+              onClick={() =>
+                void submit
+                  .mutateAsync({ chassis: [c.id] })
+                  .then(() => toast.success(t('chassis.submitted')))
+                  .catch((e: unknown) => toast.error(apiError(e)))
+              }
+            >
+              {t('chassis.submit')}
+            </Button>
+            {c.approval_status === 'DRAFT' ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setConfirm(true)}
+              >
+                {t('chassis.delete')}
+              </Button>
+            ) : null}
+          </div>
+        </Can>
+      ) : null}
+      <ConfirmDialog
+        open={confirm}
+        destructive
+        onCancel={() => setConfirm(false)}
+        title={t('chassis.deleteTitle')}
+        description={t('chassis.deleteBody', { no: c.chassis_no })}
+        confirmLabel={t('chassis.delete')}
+        onConfirm={() => {
+          setConfirm(false)
+          void del
+            .mutateAsync(c.id)
+            .then(() => toast.success(t('chassis.deleted')))
+            .catch((e: unknown) => toast.error(apiError(e)))
+        }}
+      />
+    </li>
+  )
+}
+
+/** The manufacturer's chassis: drafts to complete and submit, and where the others stand. */
+export default function ManufacturerChassisPage() {
+  const { t } = useTranslation('manufacturer')
+  const [status, setStatus] = useState('')
+  const list = usePortalChassis(status)
+  const [editing, setEditing] = useState<PortalChassis | 'new' | null>(null)
+  if (list.isPending) return <LoadingState />
+  if (list.isError) return <ErrorState onRetry={() => void list.refetch()} />
+  return (
+    <div className="grid gap-4">
+      <PageHeader
+        title={t('chassis.title')}
+        subtitle={t('chassis.subtitle')}
+        actions={
+          <Can perm="manufacturer.chassis_manage">
+            <Button className="min-h-11" onClick={() => setEditing('new')}>
+              {t('chassis.add')}
+            </Button>
+          </Can>
+        }
+      />
+      <LicenceBanner />
+      <label className="grid max-w-xs gap-1 text-sm">
+        {t('chassis.filter')}
+        <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">{t('chassis.all')}</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t(`status.${s}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {list.data.results.length === 0 ? (
+        <EmptyState title={t('chassis.empty')} />
+      ) : (
+        <ul className="m-0 grid list-none gap-3 p-0">
+          {list.data.results.map((c) => (
+            <Row key={c.id} c={c} onEdit={setEditing} />
+          ))}
+        </ul>
+      )}
+      {editing ? (
+        <ChassisDialog
+          {...(editing === 'new' ? {} : { chassis: editing })}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+    </div>
+  )
+}

@@ -28,5 +28,6 @@ AUDIENCES = (
     "TASK_CLAIMANT",
     "ESCALATION_TARGET",
     "ESCALATION_SOURCE",
+    "EVENT_ORGANISATION",  # the users of the organisation the event is about (W4.1)
 )
 AUDIENCE_PREFIXES = ("ZONE_ROLE:", "ROLE:", "ORGANISATION:", "USER:", "PERMISSION:")

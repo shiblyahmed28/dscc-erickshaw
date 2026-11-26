@@ -78,6 +78,10 @@ def payment_no(year: int) -> str:
     return _yearly("PAY", "PAY", year)
 
 
+def chassis_batch_no(year: int) -> str:
+    return _yearly("CHB", "CHB", year)
+
+
 def refund_no(year: int) -> str:
     return _yearly("REF", "REF", year)
 

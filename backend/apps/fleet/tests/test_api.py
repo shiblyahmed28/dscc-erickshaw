@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from rest_framework.test import APIClient
@@ -336,7 +336,13 @@ def test_masters_api_and_permissions(staff):
     ca = api(admin)
     m = ca.post(
         F + "manufacturers/",
-        {"name_bn": "নমুনা", "name_en": "Sample Co", "is_active": True},
+        {
+            "name_bn": "নমুনা",
+            "name_en": "Sample Co",
+            "is_active": True,
+            "licence_no": "L-S1",  # W4.1: a licence is required
+            "licence_valid_to": str(date.today() + timedelta(days=100)),
+        },
         format="json",
     )
     assert m.status_code == 201 and m.json()["name_en"] == "Sample Co"

@@ -541,8 +541,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "That change is not allowed from the current status.",
     ),
     "CHASSIS_SEATS_INVALID": (
-        "আসন সংখ্যা ১ থেকে ১২ এর মধ্যে হতে হবে।",
-        "Seat capacity must be between 1 and 12.",
+        "আসন সংখ্যা দুই বা চার হতে হবে।",
+        "Seat capacity must be 2 or 4.",
     ),
     "CHASSIS_FILE_INVALID": (
         "ফাইলটি পড়া যায়নি; Excel (.xlsx) বা CSV ব্যবহার করুন।",
@@ -591,6 +591,55 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "MODEL_WITHDRAWN": (
         "এই মডেলের অনুমোদন প্রত্যাহার করা হয়েছে।",
         "The approval of this model has been withdrawn.",
+    ),
+    "MANUFACTURER_LICENCE_REQUIRED": (
+        "প্রস্তুতকারকের লাইসেন্স নম্বর ও মেয়াদ দিতে হবে।",
+        "The manufacturer's licence number and expiry date are required.",
+    ),
+    "MANUFACTURER_LICENCE_INVALID": (
+        "প্রস্তুতকারকের লাইসেন্সের মেয়াদ শেষ বা স্থগিত; চেসিস যোগ বা জমা দেওয়া যাবে না।",
+        "The manufacturer's licence has expired or is suspended; "
+        "chassis cannot be added or submitted.",
+    ),
+    "CAPACITY_IN_USE": (
+        "{seats} আসনের মডেল বা চেসিস আছে, তাই এটি বাদ দেওয়া যাবে না।",
+        "There are models or chassis with {seats} seats, so this capacity cannot be removed.",
+    ),
+    "SEATS_NOT_ALLOWED": (
+        "এই প্রস্তুতকারকের জন্য {seats} আসনের অনুমতি নেই।",
+        "This manufacturer is not allowed to build {seats}-seat vehicles.",
+    ),
+    "CHASSIS_MODEL_UNKNOWN": (
+        "মডেলটি আপনার প্রতিষ্ঠানের মডেল তালিকায় নেই; আগে মডেল যোগ করুন।",
+        "This model is not in your model list; add the model first.",
+    ),
+    "CHASSIS_SEATS_MISMATCH": (
+        "চেসিসের আসন সংখ্যা মডেলের আসন সংখ্যার সমান হতে হবে।",
+        "The chassis seats must equal the seats of its model.",
+    ),
+    "CHASSIS_RATING_TOO_HIGH": (
+        "{what_bn} সীমা {limit} ছাড়িয়ে গেছে।",
+        "The {what_en} is above the limit of {limit}.",
+    ),
+    "CHASSIS_NOT_EDITABLE": (
+        "জমা দেওয়া বা অনুমোদিত চেসিস বদলানো যায় না।",
+        "A submitted or approved chassis cannot be changed.",
+    ),
+    "CHASSIS_INCOMPLETE": (
+        "জমার আগে সব তথ্য দিতে হবে: {missing}",
+        "Complete everything before submitting: {missing}",
+    ),
+    "CHASSIS_PHOTOS_REQUIRED": (
+        "পাঁচটি ছবি লাগবে (সামনে, পেছনে, বাঁ, ডান, চেসিস প্লেট): {missing}",
+        "Five photos are needed (front, back, left, right, chassis plate): {missing}",
+    ),
+    "SUBMIT_NOTHING": (
+        "জমা দেওয়ার মতো খসড়া চেসিস নেই।",
+        "There is no draft chassis to submit.",
+    ),
+    "IMPORT_ZIP_INVALID": (
+        "ছবির ZIP ফাইলটি পড়া যায়নি বা সীমা ছাড়িয়েছে।",
+        "The images ZIP could not be read or is over the limit.",
     ),
     "MANUFACTURER_NOT_FOUND": ("প্রস্তুতকারক খুঁজে পাওয়া যায়নি।", "Manufacturer not found."),
     "PHOTO_FILE_INVALID": (

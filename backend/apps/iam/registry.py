@@ -678,6 +678,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Add, edit, block and unblock chassis records and their photos",
     ),
     _p(
+        "page.manufacturer",
+        "fleet",
+        PAGE,
+        "প্রস্তুতকারক পোর্টাল",
+        "Manufacturer portal",
+        "Open the manufacturer's own models, chassis and batches",
+    ),
+    _p(
+        "manufacturer.chassis_manage",
+        "fleet",
+        ACTION,
+        "চেসিস তৈরি ও জমা",
+        "Prepare and submit chassis",
+        "Add models and chassis, import a list with pictures and submit it for approval",
+    ),
+    _p(
         "chassis.import",
         "fleet",
         ACTION,
@@ -1189,6 +1205,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
 _POLICE_OPERATIONAL = frozenset().union(
     *(r.permissions for r in DEFAULT_ROLES if r.kind == "POLICE")
 )
+_MANUFACTURER = frozenset({"page.manufacturer", "manufacturer.chassis_manage"})
 _ORG_USER_ADMIN = frozenset(
     {
         "page.users",
@@ -1218,7 +1235,7 @@ DEFAULT_ROLES = (
         60,
         "প্রস্তুতকারক প্রতিষ্ঠানের ব্যবহারকারী ব্যবস্থাপনা",
         "Manages the users of one manufacturer",
-        _BASE | {"chassis.view"} | set(_ORG_USER_ADMIN),
+        _BASE | _MANUFACTURER | set(_ORG_USER_ADMIN),
     ),
     _role(
         "manufacturer_user",
@@ -1227,7 +1244,7 @@ DEFAULT_ROLES = (
         10,
         "চেসিস তালিকা তৈরি",
         "Prepares the chassis lists",
-        _BASE | {"chassis.view"},
+        _BASE | _MANUFACTURER,
     ),
 )
 

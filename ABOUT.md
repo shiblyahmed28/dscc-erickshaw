@@ -52,6 +52,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Signatory (name, designation, signature image) | empty | Settings → Signatory | planned [R2.1] |
 | Police session length | 30 days | Settings → Access | planned [R2.2] |
 | Manufacturers and chassis records, battery data (seat count must be given: 2 or 4; the default-3 rule was retired in W0.2) | empty | Settings → Chassis information | built [R3.1] |
+| Highest speed limiter rating (25 km/h) and horn rating (40 dB) a manufacturer may submit (`CHASSIS_MAX_SPEED_LIMITER_KMH`, `CHASSIS_MAX_HORN_DB`) | 25 / 40 | Settings → DSCC → Registration | built [W4.1] |
+| Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
 | Allow editing fields filled from the chassis master | off | Settings → Chassis information | planned [R3.2] |
 | Mock NID records | synthetic | mock portal admin | planned [R3.3] |
 | VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT and Tax | built [R4.1] |

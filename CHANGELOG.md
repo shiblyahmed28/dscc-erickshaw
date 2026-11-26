@@ -20,6 +20,12 @@ Entry template:
 **Bugs:** none open (review fixes of W2.1 and test-code bugs of W2.2 fixed).
 **Manual tests pending (human):** W2.1 sign-up/sign-in/reset/counter link/second contact; W2.2 matrix → SMS in the outbox (see each entry).
 
+## [W4.1] — 2026-11-26 — Manufacturer portal: licence, capacities, models, chassis batches
+**Added:** manufacturer licence rules and the hourly expiry job; allowed seats per manufacturer (`fleet_manufacturer_capacity`); one organisation per manufacturer; the portal (`/fleet/portal/…`): models, chassis drafts (by hand or Excel/CSV with a ZIP of pictures), batches (`fleet_chassis_batch`), submit; chassis fields controller no., speed limiter, horn, speedometer, approval status; settings `CHASSIS_MAX_SPEED_LIMITER_KMH` (25) and `CHASSIS_MAX_HORN_DB` (40); permissions `page.manufacturer`, `manufacturer.chassis_manage`; events `manufacturer.licence_expired`, `chassis.batch_submitted`; screens My models, My chassis, Import chassis list; `make_manufacturer_sample`; ADR-W-020, ADR-W-021.
+**Changed:** seats are passengers, 2 or 4, on chassis and vehicle (CHECK constraints; the earlier "seats include the driver" rule is retired); creating a manufacturer needs a licence number and date; Form-1 chassis search finds only APPROVED chassis; staff do not see manufacturers' drafts; manufacturer roles no longer hold `chassis.view`; nginx takes a 210 MB body on the import endpoint only.
+**Gaps:** first manufacturer users are made by hand; staff-imported manufacturers have no licence until edited; approval is W4.2; no photo preview; imports only add; no 30-day licence warning; e2e for W2.1 to W4.1 not written or run.
+**Manual tests:** see TODO W4.1. Result: not done yet.
+
 ## [W3.2] — 2026-11-26 — Refunds, reconciliation, day-close, revenue from payments
 **Added:** refunds (`finance_refund`; ask, decide, pay out; VAT included; maker-checker; `REFUND_ENABLED_TREASURY`, `REFUND_REQUIRES_TWO_PEOPLE`); statement reconciliation (`finance_recon_batch/line`, CSV import, matching, exceptions, `make mock-statement`); counter day (`finance_counter_day`, close, verify, lockout); screens Refunds, Reconciliation, Counter day and "Ask a refund" on payments; ADR-W-019.
 **Changed:** revenue (Q11, trends, KPI, day totals) is read from SUCCESS payments minus refunds paid out and no longer carries the "interim" label or flag; a payment with a live refund cannot be reversed.

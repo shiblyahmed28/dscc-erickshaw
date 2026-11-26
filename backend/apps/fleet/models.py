@@ -21,6 +21,7 @@ from .enums import (
     LIVE_REGISTRATION_STATUSES,
     AcquiredBy,
     BatteryType,
+    ChassisApproval,
     ChassisBatchStatus,
     ChassisPhotoView,
     ChassisSource,
@@ -32,6 +33,7 @@ from .enums import (
     QrTargetType,
     RegistrationStatus,
     Shift,
+    SubmissionStatus,
     VehicleStatus,
 )
 
@@ -58,6 +60,14 @@ class Manufacturer(MasterModel):
         max_length=10, choices=ManufacturerStatus.choices, default=ManufacturerStatus.ACTIVE
     )
     is_sample = models.BooleanField(default=False)
+    # W4.1: one organisation per manufacturer; its users (manufacturer admin/user) belong to it
+    organisation = models.OneToOneField(
+        "iam.Organisation",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="manufacturer",
+    )
 
     class Meta:
         ordering = ["name_en"]
@@ -71,6 +81,25 @@ class Manufacturer(MasterModel):
 
     def __str__(self) -> str:
         return self.name_en
+
+
+class ManufacturerCapacity(BaseModel):
+    """A seat count (2 or 4) the DSCC admin allows a manufacturer to build (W4.1)."""
+
+    manufacturer = models.ForeignKey(
+        Manufacturer, on_delete=models.PROTECT, related_name="capacities"
+    )
+    seats = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = "fleet_manufacturer_capacity"
+        ordering = ["manufacturer_id", "seats"]
+        constraints = [
+            models.CheckConstraint(condition=Q(seats__in=[2, 4]), name="fleet_mfr_capacity_2_or_4"),
+            models.UniqueConstraint(
+                fields=["manufacturer", "seats"], name="fleet_mfr_capacity_unique"
+            ),
+        ]
 
 
 class ApprovedModel(BaseModel):
@@ -140,7 +169,7 @@ class Vehicle(BaseModel):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(passenger_capacity__gte=1), name="fleet_vehicle_capacity_positive"
+                condition=Q(passenger_capacity__in=[2, 4]), name="fleet_vehicle_capacity_2_or_4"
             ),
         ]
 
@@ -394,6 +423,28 @@ class ChassisImportBatch(BaseModel):
         ordering = ["-created_at"]
 
 
+class ChassisBatch(BaseModel):
+    """A manufacturer's submission: chassis added by hand or imported together (W4.1). Rows carry
+    their own approval status; W4.2 reviews them one by one or as a batch."""
+
+    manufacturer = models.ForeignKey(
+        Manufacturer, on_delete=models.PROTECT, related_name="chassis_batches"
+    )
+    batch_no = models.CharField(max_length=30, unique=True)
+    source_file_name = models.CharField(max_length=200, blank=True)
+    status = models.CharField(
+        max_length=10, choices=SubmissionStatus.choices, default=SubmissionStatus.DRAFT
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    submitted_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "fleet_chassis_batch"
+        ordering = ["-created_at"]
+
+
 class ChassisMaster(BaseModel):
     """A chassis the manufacturer built, kept by DSCC staff. Numbers are stored normalised and
     never reused (R-D27): a USED record stays for ever."""
@@ -428,16 +479,33 @@ class ChassisMaster(BaseModel):
         related_name="chassis",
     )
     remarks = models.TextField(blank=True)
+    # W4.1 manufacturer submission
+    batch = models.ForeignKey(
+        ChassisBatch, null=True, blank=True, on_delete=models.PROTECT, related_name="chassis"
+    )
+    approval_status = models.CharField(
+        max_length=10, choices=ChassisApproval.choices, default=ChassisApproval.APPROVED
+    )
+    approved_model = models.ForeignKey(
+        ApprovedModel, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    controller_no = models.CharField(max_length=60, blank=True)
+    speed_limiter_kmh = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    horn_db = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    speedometer_fitted = models.BooleanField(null=True, blank=True)
+    # chassis-misuse protection (REVISION_W §3) is not built yet; the columns are ready and unused
+    sold_to_nid_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
+    claim_code_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
 
     class Meta:
         ordering = ["manufacturer__name_en", "chassis_no"]
         indexes = [
-            models.Index(fields=["manufacturer", "status"], name="fleet_chassis_maker_status")
+            models.Index(fields=["manufacturer", "status"], name="fleet_chassis_maker_status"),
+            models.Index(fields=["approval_status", "status"], name="fleet_chassis_approval"),
         ]
         constraints = [
             models.CheckConstraint(
-                condition=Q(seat_capacity__gte=1, seat_capacity__lte=12),
-                name="fleet_chassis_seats_1_to_12",
+                condition=Q(seat_capacity__in=[2, 4]), name="fleet_chassis_seats_2_or_4"
             ),
             models.CheckConstraint(
                 condition=~Q(status="BLOCKED") | ~Q(blocked_reason=""),

@@ -28,6 +28,7 @@ export const NAMESPACES = [
   'appeals',
   'notify',
   'finance',
+  'manufacturer',
   'dashboard',
   'map',
 ] as const

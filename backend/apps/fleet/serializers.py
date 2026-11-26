@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.core import pii
@@ -19,6 +20,20 @@ from .models import (
 
 
 class ManufacturerSerializer(s.ModelSerializer[Manufacturer]):
+    seats = s.SerializerMethodField()
+    licence_valid = s.SerializerMethodField()
+    organisation_code = s.CharField(source="organisation.code", read_only=True, default=None)
+
+    @extend_schema_field(s.ListField(child=s.IntegerField()))
+    def get_seats(self, obj: Manufacturer) -> list[int]:
+        return sorted(c.seats for c in obj.capacities.all())
+
+    @extend_schema_field(s.BooleanField())
+    def get_licence_valid(self, obj: Manufacturer) -> bool:
+        from .manufacturers import licence_valid
+
+        return licence_valid(obj)
+
     class Meta:
         model = Manufacturer
         fields = [
@@ -35,6 +50,9 @@ class ManufacturerSerializer(s.ModelSerializer[Manufacturer]):
             "status",
             "is_active",
             "is_sample",
+            "seats",
+            "licence_valid",
+            "organisation_code",
         ]
         read_only_fields = ["id"]
 
@@ -53,6 +71,7 @@ class ManufacturerWriteSerializer(s.Serializer[None]):
         choices=[("ACTIVE", "Active"), ("SUSPENDED", "Suspended")], required=False
     )
     is_active = s.BooleanField(required=False)
+    seats = s.ListField(child=s.IntegerField(), required=False, allow_empty=False)
 
 
 class ApprovedModelSerializer(s.ModelSerializer[ApprovedModel]):

@@ -80,6 +80,13 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
             "length_mm",
             "width_mm",
             "height_mm",
+            "controller_no",
+            "speed_limiter_kmh",
+            "horn_db",
+            "speedometer_fitted",
+            "approved_model",
+            "approval_status",
+            "batch",
             "status",
             "blocked_reason",
             "reserved_by_application_id",
@@ -118,7 +125,7 @@ class ChassisWriteSerializer(s.Serializer[None]):
         required=False, allow_null=True, min_value=1990, max_value=2100
     )
     colour = s.CharField(max_length=50, required=False, allow_blank=True)
-    seat_capacity = s.IntegerField(required=False, min_value=1, max_value=12)
+    seat_capacity = s.IntegerField(required=False, min_value=2, max_value=4)
     body_type = s.CharField(max_length=60, required=False, allow_blank=True)
     length_mm = s.IntegerField(required=False, allow_null=True, min_value=0)
     width_mm = s.IntegerField(required=False, allow_null=True, min_value=0)

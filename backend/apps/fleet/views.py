@@ -25,6 +25,7 @@ from . import (
     chassis_selectors,
     chassis_serializers,
     chassis_services,
+    manufacturers,
     selectors,
     serializers,
     services,
@@ -50,7 +51,11 @@ class ManufacturerViewSet(
         "create": WRITE_MASTERS,
         "partial_update": WRITE_MASTERS,
     }
-    queryset = Manufacturer.objects.order_by("name_en")
+    queryset = (
+        Manufacturer.objects.order_by("name_en")
+        .select_related("organisation")
+        .prefetch_related("capacities")
+    )
     serializer_class = serializers.ManufacturerSerializer
     pagination_class = None
 
@@ -62,7 +67,10 @@ class ManufacturerViewSet(
         ser = serializers.ManufacturerWriteSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         data = {k: v for k, v in ser.validated_data.items() if k not in ("status", "is_active")}
-        obj = services.create_manufacturer(actor=_user(request), request=request, **data)
+        seats = data.pop("seats", (2, 4))
+        obj = services.create_manufacturer(
+            actor=_user(request), request=request, seats=seats, **data
+        )
         return Response(
             serializers.ManufacturerSerializer(obj).data, status=status.HTTP_201_CREATED
         )
@@ -74,12 +82,17 @@ class ManufacturerViewSet(
     def partial_update(self, request: Request, pk: str) -> Response:
         ser = serializers.ManufacturerWriteSerializer(data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
+        data = dict(ser.validated_data)
+        seats = data.pop("seats", None)
+        current = self.get_object()
+        if seats is not None:
+            manufacturers.set_capacities(
+                actor=_user(request), manufacturer=current, seats=seats, request=request
+            )
         obj = services.update_manufacturer(
-            actor=_user(request),
-            manufacturer=self.get_object(),
-            request=request,
-            **ser.validated_data,
+            actor=_user(request), manufacturer=current, request=request, **data
         )
+        obj = self.get_queryset().get(pk=obj.pk)
         return Response(serializers.ManufacturerSerializer(obj).data)
 
     update = partial_update

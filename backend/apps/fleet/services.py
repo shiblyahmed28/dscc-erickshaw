@@ -147,15 +147,45 @@ def _check_code_free(code: str, *, exclude: Any = None) -> None:
         raise _err("MANUFACTURER_CODE_TAKEN")
 
 
-def create_manufacturer(*, actor: Any, request: Any = None, **fields: Any) -> Manufacturer:
+def create_manufacturer(
+    *,
+    actor: Any,
+    request: Any = None,
+    seats: Any = (2, 4),
+    require_licence: bool = True,
+    **fields: Any,
+) -> Manufacturer:
+    """W4.1: a manufacturer has a licence number and an expiry date, the seat counts it may
+    build (2 and/or 4), and its own organisation (for its portal users)."""
+    from apps.iam.services import organisations
+
+    from . import manufacturers
+
     unknown = set(fields) - set(MANUFACTURER_FIELDS)
     if unknown:
         raise TypeError(f"unknown manufacturer fields: {sorted(unknown)}")
+    if require_licence and (
+        not str(fields.get("licence_no", "")).strip() or not fields.get("licence_valid_to")
+    ):
+        raise _err("MANUFACTURER_LICENCE_REQUIRED")
+    wanted = manufacturers.clean_seats(seats) if require_licence else []
     _check_code_free(fields.get("code", ""))
     with transaction.atomic():
         obj = Manufacturer(**fields)
+        if require_licence:
+            org = organisations.create_manufacturer_organisation(
+                actor=actor,
+                code=obj.code or obj.name_en,
+                name_bn=obj.name_bn,
+                name_en=obj.name_en,
+            )
+            obj.organisation = org
         obj.stamp(actor)
         obj.save()
+        if wanted:
+            manufacturers.set_capacities(
+                actor=actor, manufacturer=obj, seats=wanted, request=request
+            )
         audit.record(
             actor=actor,
             action=AuditAction.CONFIG_CHANGE,
@@ -170,6 +200,8 @@ def create_manufacturer(*, actor: Any, request: Any = None, **fields: Any) -> Ma
 def update_manufacturer(
     *, actor: Any, manufacturer: Manufacturer, request: Any = None, **fields: Any
 ) -> Manufacturer:
+    from . import manufacturers
+
     allowed = {*MANUFACTURER_FIELDS, "status", "is_active"}
     unknown = set(fields) - allowed
     if unknown:
@@ -179,6 +211,29 @@ def update_manufacturer(
     _check_code_free(fields.get("code", ""), exclude=manufacturer.pk)
     with transaction.atomic():
         locked = Manufacturer.objects.select_for_update().get(pk=manufacturer.pk)
+        # a licence is never blanked, and an expired one cannot be re-activated without a new date
+        end = fields.get("licence_valid_to", locked.licence_valid_to)
+        number = fields.get("licence_no", locked.licence_no)
+        if locked.organisation_id and (not str(number).strip() or end is None):
+            raise _err("MANUFACTURER_LICENCE_REQUIRED")
+        if fields.get("status") == ManufacturerStatus.ACTIVE and (
+            end is None or end < timezone.localdate()
+        ):
+            raise _err("MANUFACTURER_LICENCE_INVALID")
+        if locked.organisation_id is None and str(number).strip() and end is not None:
+            from apps.iam.services import organisations
+
+            locked.organisation = organisations.create_manufacturer_organisation(
+                actor=actor,
+                code=fields.get("code") or locked.code or locked.name_en,
+                name_bn=fields.get("name_bn", locked.name_bn),
+                name_en=fields.get("name_en", locked.name_en),
+            )
+            locked.save(update_fields=["organisation", "updated_at"])
+            if not locked.capacities.exists():
+                manufacturers.set_capacities(
+                    actor=actor, manufacturer=locked, seats=(2, 4), request=request
+                )
         wanted = list(allowed)
         before = audit.snapshot(locked, wanted)
         for name, value in fields.items():
@@ -308,7 +363,7 @@ def create_vehicle(
         raise _err("PERSON_NOT_FOUND")
     model = _resolve_model(model_id) if model_id is not None else None
     capacity = model.passenger_capacity if model else passenger_capacity
-    if not capacity or capacity < 1:  # any seat count (R3.2); only the approved-model master is 2/4
+    if capacity not in (2, 4):  # W4.1: seats are passengers, 2 or 4 (ADR-W-020)
         raise _err("CAPACITY_INVALID")
     zone = _resolve_zone(op_zone_id) if op_zone_id is not None else None
     if model and not fields.get("manufacturer_name_text"):

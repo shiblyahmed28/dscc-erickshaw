@@ -2,6 +2,7 @@
 audited. A manufacturer's organisation is created with the manufacturer (W4.1)."""
 
 import re
+import uuid
 from typing import Any
 
 from django.db import transaction
@@ -69,6 +70,34 @@ def create_organisation(*, actor: User, data: dict[str, Any]) -> Organisation:
             header_text_bn=data.get("header_text_bn", ""),
             header_text_en=data.get("header_text_en", ""),
             parent_id=data.get("parent"),
+        )
+        org.stamp(actor)
+        org.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="iam.organisation",
+            entity_id=org.pk,
+            after=audit.snapshot(org, AUDIT_FIELDS),
+        )
+    return org
+
+
+def create_manufacturer_organisation(
+    *, actor: User | None, code: str, name_bn: str, name_en: str
+) -> Organisation:
+    """The organisation made together with a manufacturer (W4.1). Whoever may create the
+    manufacturer may call this; the code is derived from the manufacturer's and made unique."""
+    base = "MFR-" + re.sub(r"[^A-Z0-9]+", "-", code.upper()).strip("-")[:30]
+    if not CODE_RE.match(base):
+        base = "MFR-" + uuid.uuid4().hex[:8].upper()
+    candidate, n = base, 1
+    while Organisation.objects.filter(code=candidate).exists():
+        n += 1
+        candidate = f"{base[:36]}-{n}"
+    with transaction.atomic():
+        org = Organisation(
+            code=candidate, kind=OrganisationKind.MANUFACTURER, name_bn=name_bn, name_en=name_en
         )
         org.stamp(actor)
         org.save()

@@ -1,7 +1,7 @@
 """Inputs for the wizard steps, valid by default so a test changes only what it is about."""
 
 import itertools
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from apps.core.models import File
@@ -63,7 +63,7 @@ def vehicle_new(model_id: Any, **over: Any) -> dict[str, Any]:
         chassis_no=f"WCH{n:06d}",
         motor_no=f"WMT{n:06d}",
         model=model.model_name,
-        seat_capacity=model.passenger_capacity + 1,
+        seat_capacity=model.passenger_capacity,
     )
     return {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": dict(over)}
 
@@ -122,7 +122,11 @@ class World:
         self.zone = make_zone("Z9", "গ", "GA")
         self.ward = make_ward(1, self.zone)
         self.maker = fleet_services.create_manufacturer(
-            actor=actor, name_bn="নমুনা", name_en="Sample Motors"
+            actor=actor,
+            name_bn="নমুনা",
+            name_en="Sample Motors",
+            licence_no="L-SAMPLE",
+            licence_valid_to=date.today() + timedelta(days=365),
         )
         self.model = fleet_services.create_model(
             actor=actor, manufacturer_id=self.maker.pk, model_name="S4", passenger_capacity=4

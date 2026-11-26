@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { pickLang, toBnDigits } from '@/shared/i18n/format'
+import { formatDate, pickLang, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useManufacturers, useMasterActions, useModels } from '@/features/vehicles/api/vehicleApi'
@@ -33,24 +33,45 @@ function Sample({ show }: { show: boolean }) {
   return show ? <StatusChip variant="warning">{t('garages.sample')}</StatusChip> : null
 }
 
-function MakerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MakerDialog({
+  open,
+  onClose,
+  maker,
+}: {
+  open: boolean
+  onClose: () => void
+  maker?: Manufacturer | null
+}) {
   const { t } = useTranslation('fleet')
   const apiError = useApiError()
   const actions = useMasterActions()
   const [f, setF] = useState({
-    code: '',
-    name_bn: '',
-    name_en: '',
-    phone: '',
-    email: '',
-    contact_person: '',
-    address: '',
+    code: maker?.code ?? '',
+    name_bn: maker?.name_bn ?? '',
+    name_en: maker?.name_en ?? '',
+    phone: maker?.phone ?? '',
+    email: maker?.email ?? '',
+    contact_person: maker?.contact_person ?? '',
+    address: maker?.address ?? '',
+    licence_no: maker?.licence_no ?? '',
+    licence_valid_to: maker?.licence_valid_to ?? '',
   })
+  const [seats, setSeats] = useState<number[]>(maker?.seats?.length ? maker.seats : [2, 4])
+  const [reactivate, setReactivate] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const toggle = (n: number) =>
+    setSeats((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n].sort()))
   const save = async () => {
     setMessage(null)
     try {
-      await actions.createManufacturer.mutateAsync({ ...f })
+      if (maker) {
+        await actions.updateManufacturer.mutateAsync({
+          id: maker.id,
+          body: { ...f, seats, ...(reactivate ? { status: 'ACTIVE' } : {}) },
+        })
+      } else {
+        await actions.createManufacturer.mutateAsync({ ...f, seats })
+      }
       toast.success(t('masters.saved'))
       onClose()
     } catch (e) {
@@ -106,6 +127,36 @@ function MakerDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
               value={f.address}
               onChange={(e) => setF({ ...f, address: e.target.value })}
             />
+            <TextField
+              label={t('masters.licence')}
+              value={f.licence_no}
+              onChange={(e) => setF({ ...f, licence_no: e.target.value })}
+            />
+            <TextField
+              label={t('masters.licenceTo')}
+              type="date"
+              value={f.licence_valid_to}
+              onChange={(e) => setF({ ...f, licence_valid_to: e.target.value })}
+            />
+            <fieldset className="grid gap-1 border-0 p-0">
+              <legend className="text-sm font-medium">{t('masters.allowedSeats')}</legend>
+              {[2, 4].map((n) => (
+                <label key={n} className="flex min-h-11 items-center gap-2">
+                  <input type="checkbox" checked={seats.includes(n)} onChange={() => toggle(n)} />
+                  {t('masters.seatsOption', { n })}
+                </label>
+              ))}
+            </fieldset>
+            {maker && maker.status === 'SUSPENDED' ? (
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={reactivate}
+                  onChange={(e) => setReactivate(e.target.checked)}
+                />
+                {t('masters.reactivate')}
+              </label>
+            ) : null}
             {message ? (
               <p role="alert" className="m-0 text-sm text-bad">
                 {message}
@@ -116,7 +167,16 @@ function MakerDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
             <Button variant="outline" onClick={onClose}>
               {t('masters.cancel')}
             </Button>
-            <Button onClick={() => void save()} disabled={!f.name_bn.trim() || !f.name_en.trim()}>
+            <Button
+              onClick={() => void save()}
+              disabled={
+                !f.name_bn.trim() ||
+                !f.name_en.trim() ||
+                !f.licence_no.trim() ||
+                !f.licence_valid_to ||
+                seats.length === 0
+              }
+            >
               {t('masters.save')}
             </Button>
           </DialogFooter>
@@ -245,6 +305,7 @@ export default function FleetMastersPage() {
   const models = useModels()
   const actions = useMasterActions()
   const [makerOpen, setMakerOpen] = useState(false)
+  const [editing, setEditing] = useState<Manufacturer | null>(null)
   const [modelOpen, setModelOpen] = useState(false)
   const [withdrawing, setWithdrawing] = useState<string | null>(null)
   const digits = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
@@ -272,12 +333,38 @@ export default function FleetMastersPage() {
         [row.original.contact_person, row.original.phone].filter(Boolean).join(' · ') || '—',
     }),
     makerCol.display({
+      id: 'licence',
+      header: t('masters.licence'),
+      cell: ({ row }) => (
+        <span className="grid">
+          <span>{row.original.licence_no || '—'}</span>
+          <span className={row.original.licence_valid ? 'text-muted' : 'text-bad'}>
+            {row.original.licence_valid_to
+              ? formatDate(row.original.licence_valid_to, lang)
+              : t('masters.noLicence')}
+          </span>
+        </span>
+      ),
+    }),
+    makerCol.display({
+      id: 'seats',
+      header: t('masters.allowedSeats'),
+      cell: ({ row }) => (row.original.seats ?? []).map(digits).join(', ') || '—',
+    }),
+    makerCol.display({
       id: 'status',
       header: t('masters.status'),
       cell: ({ row }) => (
-        <StatusChip variant={row.original.status === 'ACTIVE' ? 'good' : 'warning'}>
-          {t(row.original.status === 'ACTIVE' ? 'masters.active' : 'masters.suspended')}
-        </StatusChip>
+        <span className="inline-flex items-center gap-2">
+          <StatusChip variant={row.original.status === 'ACTIVE' ? 'good' : 'warning'}>
+            {t(row.original.status === 'ACTIVE' ? 'masters.active' : 'masters.suspended')}
+          </StatusChip>
+          <Can perm="settings.fleet_masters_manage">
+            <Button size="sm" variant="ghost" onClick={() => setEditing(row.original)}>
+              {t('masters.edit')}
+            </Button>
+          </Can>
+        </span>
       ),
     }),
   ])
@@ -379,6 +466,12 @@ export default function FleetMastersPage() {
         </TabsContent>
       </Tabs>
       <MakerDialog open={makerOpen} onClose={() => setMakerOpen(false)} />
+      <MakerDialog
+        key={editing?.id ?? 'none'}
+        open={editing !== null}
+        maker={editing}
+        onClose={() => setEditing(null)}
+      />
       <ModelDialog
         open={modelOpen}
         onClose={() => setModelOpen(false)}

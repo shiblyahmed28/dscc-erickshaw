@@ -1,0 +1,198 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import manufacturer from '@/locales/bn/manufacturer.json'
+import { renderWithProviders } from '@/test/utils'
+import ManufacturerChassisPage from './pages/ManufacturerChassisPage'
+import ManufacturerImportPage from './pages/ManufacturerImportPage'
+import ManufacturerModelsPage from './pages/ManufacturerModelsPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+vi.mock('@/shared/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/shared/api/client')>()),
+  apiFetch: mocks.apiFetch,
+}))
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+const PERMS = ['page.manufacturer', 'manufacturer.chassis_manage']
+const ME = {
+  id: 'm1',
+  code: 'ACME',
+  name_bn: 'একমি',
+  name_en: 'Acme Motors',
+  licence_no: 'L-1',
+  licence_valid_to: '2027-06-30',
+  status: 'ACTIVE',
+  licence_valid: true,
+  seats: [2, 4],
+}
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+  mocks.me = {
+    data: { permissions: PERMS, scopes: {}, all_scope_codes: PERMS, is_super_admin: false },
+    isError: false,
+  }
+})
+
+function route(table: Record<string, unknown>) {
+  mocks.apiFetch.mockImplementation((url: string) => {
+    const hit = Object.keys(table).find((k) => url.startsWith(k))
+    return Promise.resolve(hit ? table[hit] : {})
+  })
+}
+
+const CHASSIS = (over: Record<string, unknown> = {}) => ({
+  id: 'c1',
+  chassis_no: 'CH0001',
+  motor_no: 'MT0001',
+  model: 'Rider',
+  seat_capacity: 4,
+  approval_status: 'DRAFT',
+  photos: [{ id: 'p1', view: 'FRONT', file: 'f1' }],
+  missing: ['colour', 'photo back'],
+  ...over,
+})
+
+describe('Models page', () => {
+  it('offers only the seats DSCC allowed and posts the new model', async () => {
+    route({
+      '/fleet/portal/me/': { ...ME, seats: [4] },
+      '/fleet/portal/models/': [{ id: 'x', model_name: 'Rider', seats: 4, status: 'APPROVED' }],
+    })
+    renderWithProviders(<ManufacturerModelsPage />)
+    expect(await screen.findByText('Rider')).toBeInTheDocument()
+    const seats = (await screen.findByRole('combobox')) as HTMLSelectElement
+    expect(Array.from(seats.options).map((o) => o.value)).toEqual(['4'])
+    await userEvent.type(screen.getByLabelText(manufacturer.models.name), 'City 4')
+    await userEvent.click(screen.getByRole('button', { name: manufacturer.models.add }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/portal/models/', {
+        method: 'POST',
+        body: { model_name: 'City 4', seats: 4 },
+      }),
+    )
+  })
+
+  it('says so when the licence has expired', async () => {
+    route({
+      '/fleet/portal/me/': { ...ME, licence_valid: false, status: 'SUSPENDED' },
+      '/fleet/portal/models/': [],
+    })
+    renderWithProviders(<ManufacturerModelsPage />)
+    expect(
+      await screen.findByText(new RegExp(manufacturer.licence.invalid.slice(0, 12))),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('Chassis page', () => {
+  it('shows what is missing and keeps Submit disabled until nothing is', async () => {
+    route({
+      '/fleet/portal/me/': ME,
+      '/fleet/portal/models/': [],
+      '/fleet/portal/chassis/': {
+        count: 2,
+        results: [CHASSIS(), CHASSIS({ id: 'c2', chassis_no: 'CH0002', missing: [] })],
+      },
+    })
+    renderWithProviders(<ManufacturerChassisPage />)
+    const rows = await screen.findAllByTestId('chassis')
+    expect(rows).toHaveLength(2)
+    expect(screen.getByTestId('missing')).toHaveTextContent('colour')
+    const submits = screen.getAllByRole('button', { name: manufacturer.chassis.submit })
+    expect(submits[0]).toBeDisabled()
+    expect(submits[1]).toBeEnabled()
+    await userEvent.click(submits[1]!)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/portal/chassis/submit/', {
+        method: 'POST',
+        body: { chassis: ['c2'] },
+      }),
+    )
+  })
+
+  it('a submitted chassis has no edit, delete or photo upload', async () => {
+    route({
+      '/fleet/portal/me/': ME,
+      '/fleet/portal/chassis/': {
+        count: 1,
+        results: [CHASSIS({ approval_status: 'SUBMITTED', missing: [] })],
+      },
+    })
+    renderWithProviders(<ManufacturerChassisPage />)
+    await screen.findByTestId('chassis')
+    expect(
+      screen.queryByRole('button', { name: manufacturer.chassis.edit }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: manufacturer.chassis.delete }),
+    ).not.toBeInTheDocument()
+  })
+})
+
+describe('Import page', () => {
+  const file = new File(['x'], 'list.xlsx')
+
+  it('lists the errors of a check and does not allow the import', async () => {
+    mocks.apiFetch.mockImplementation((url: string) => {
+      if (url.includes('batches/import')) {
+        return Promise.resolve({
+          rows: 2,
+          create: 1,
+          images: 5,
+          errors: [{ row: 3, problems: ['model: unknown'] }],
+          unmatched_images: ['x.jpg'],
+          batch_id: null,
+        })
+      }
+      return Promise.resolve(url.includes('batches') ? { count: 0, results: [] } : ME)
+    })
+    renderWithProviders(<ManufacturerImportPage />)
+    await userEvent.upload(await screen.findByLabelText(manufacturer.import.file), file)
+    await userEvent.click(screen.getByRole('button', { name: manufacturer.import.check }))
+    expect(await screen.findByTestId('report')).toHaveTextContent('model: unknown')
+    expect(screen.getByRole('button', { name: manufacturer.import.apply })).toBeDisabled()
+  })
+
+  it('imports as drafts once the check is clean, sending the files', async () => {
+    const clean = {
+      rows: 10,
+      create: 10,
+      images: 50,
+      errors: [],
+      unmatched_images: [],
+      batch_id: null,
+    }
+    mocks.apiFetch.mockImplementation((url: string, init?: { body?: unknown }) => {
+      if (url.includes('batches/import')) {
+        const dry = (init?.body as FormData).get('dry_run') === 'true'
+        return Promise.resolve({ ...clean, batch_id: dry ? null : 'b1' })
+      }
+      return Promise.resolve(url.includes('batches') ? { count: 0, results: [] } : ME)
+    })
+    renderWithProviders(<ManufacturerImportPage />)
+    await userEvent.upload(await screen.findByLabelText(manufacturer.import.file), file)
+    await userEvent.upload(
+      screen.getByLabelText(manufacturer.import.images),
+      new File(['z'], 'images.zip'),
+    )
+    await userEvent.click(screen.getByRole('button', { name: manufacturer.import.check }))
+    const apply = await screen.findByRole('button', { name: manufacturer.import.apply })
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await waitFor(() => {
+      const calls = mocks.apiFetch.mock.calls.filter((c) => String(c[0]).includes('batches/import'))
+      expect(calls).toHaveLength(2)
+      const sent = calls[1]![1].body as FormData
+      expect(sent.get('dry_run')).toBe('false')
+      expect((sent.get('images') as File).name).toBe('images.zip')
+    })
+  })
+})

@@ -155,14 +155,19 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open (review findings fixed).
 - **Manual tests (you do, record the result here):** (1) as a DSCC counter operator pay a registration fee through bKash (mock), then on the Payments page press "Ask a refund" with a reason; (2) as a DSCC administrator open Refunds and approve it; (3) as a third person with reconciliation rights record the payout (method + reference): the invoice shows REFUNDED; (4) run `make mock-statement CHANNEL=bkash DATE=$(date +%F)`, upload the CSV on Reconciliation: the two exceptions appear, explain both and the batch becomes Reconciled; (5) on Counter day count the cash, close (with a note if it differs) and, as another person, verify it; try to take cash afterwards: refused; (6) the dashboard revenue has no "interim" label and equals the payments minus refunds. Result: not done yet.
 
-#### [ ] W4.1 — Manufacturer portal: licence, capacities, models, chassis batches
-- [ ] Manufacturer licence rules
-- [ ] `fleet_manufacturer_capacity`
-- [ ] Manufacturer organisation + users
-- [ ] `fleet_chassis_batch`
-- [ ] Manual add, Excel/CSV + ZIP images import into DRAFT
-- [ ] Edit while DRAFT/RETURNED
-- [ ] Submit
+#### [x] W4.1 — Manufacturer portal: licence, capacities, models, chassis batches (done 2026-11-26)
+- [x] Manufacturer licence rules: licence no. + expiry required; chassis add/submit only while valid and ACTIVE; hourly `fleet.expire_licences` suspends and notifies (`manufacturer.licence_expired`); re-activation needs a valid date
+- [x] `fleet_manufacturer_capacity` (2 and/or 4, set by the admin on Settings → Manufacturers & models; cannot be removed while models or chassis use it)
+- [x] Manufacturer organisation made with the manufacturer (`MFR-<code>`); portal roles `page.manufacturer` + `manufacturer.chassis_manage` (no more staff `chassis.view`); every portal query scoped by the user's organisation
+- [x] `fleet_chassis_batch`; chassis `approval_status`, controller no., speed limiter, horn, speedometer, `approved_model`, `sold_to_nid_hash`/`claim_code_hash` (unused); seats 2 or 4 on chassis and vehicle (ADR-W-020)
+- [x] Manual add and Excel/CSV + ZIP images import into DRAFT (check first, all-or-nothing, template with this manufacturer's limits)
+- [x] Edit while DRAFT/RETURNED, delete a draft, five photos, Submit one chassis or a batch (all or nothing, lists what is missing)
+- [x] Screens: My models, My chassis, Import chassis list, licence banner; licence, date and seats on the DSCC manufacturer form; menu, routes, bn + en; `make_manufacturer_sample` command; nginx body limit for the import only
+- [x] Tests: backend 19 new (licence gate, capacities, model/seat/rating checks, import with ZIP, errors stop all, isolation, staff view scoping, roles, expiry job), reverse migration fleet 0013 → 0012; frontend 6 new; old seat-rule tests rewritten for 2 or 4
+- **Review (self, AGENTS §4–5):** scope, audit on every write, scoping, settings instead of constants, reversible migration, bn + en checked; found and fixed during build: manufacturer roles of an already-seeded database kept `chassis.view` (migration removes it, and the staff chassis list is scoped to the user's manufacturer anyway); staff Excel import must still create makers without a licence.
+- **Gaps:** (1) the first users of a manufacturer are made by the super admin in Users (organisation = the manufacturer's); no admin user is created with the manufacturer; (2) a manufacturer made by the staff Excel import has no licence or organisation until a licence is recorded on it; (3) review, return and approval are W4.2 (submitted rows wait; the "submitted" notice goes to holders of `chassis.manage` until W4.2 routes it); (4) the portal shows a tick per photo, not a preview; (5) an import only adds new rows (it cannot update drafts; a repeated chassis number is an error); (6) no "licence ends in 30 days" warning, only the expiry suspension; (7) pictures are JPEG or PNG; (8) the 2-or-4 rule moved demo vehicles with other capacities to 2 or 4 in migration 0013; (9) e2e for W2.1 to W4.1 was not written or run.
+- **Bugs:** none open.
+- **Manual tests (you do, record the result here):** (1) `seed_fleet_masters` and `seed_roles --add-missing` once, then `docker compose exec backend python manage.py make_manufacturer_sample --manufacturer "Sample Motors" --out /tmp/mfr` and copy the two files out (`docker compose cp backend:/tmp/mfr .`); (2) log in to the officer portal as `manufacturer.admin@dscc.local`: the Manufacturer menu shows three pages; on My models add `SM-4P` (4 seats) if it is not there; (3) Import chassis list: pick `chassis_list.xlsx` and `chassis_images.zip`, Check (10 rows, 50 pictures, no errors), Import, then Submit the batch; (4) as a DSCC administrator open Settings → Manufacturers & models, set the licence date of Sample Motors to yesterday: the manufacturer's pages turn red and a new chassis is refused; (5) as the administrator add a new manufacturer with a licence and one seat count. Result: not done yet.
 
 #### [ ] W4.2 — Chassis approval: DSCC verification, CRO approval
 - [ ] Approval policy `CHASSIS_BATCH` (verification_officer → cro)

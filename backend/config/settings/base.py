@@ -111,6 +111,7 @@ CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
     "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
+    "fleet-expire-licences": {"task": "fleet.expire_licences", "schedule": 3600.0},  # W4.1
     "finance-poll-payments": {"task": "finance.poll_payments", "schedule": 300.0},  # P4.2
     # P4.1 nightly compliance jobs (Asia/Dhaka)
     "compliance-generate-cycles": {
@@ -293,6 +294,12 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": r"/api/v1",
+    # two enums on a field called "status" with different choices would get a hash name
+    "ENUM_NAME_OVERRIDES": {
+        "ChassisStatusEnum": "apps.fleet.enums.ChassisStatus",
+        "ChassisApprovalEnum": "apps.fleet.enums.ChassisApproval",
+        "PortalBatchStatusEnum": "apps.fleet.enums.SubmissionStatus",
+    },
 }
 
 # GDAL 3.6 (Debian bookworm) cannot block network access in spatial references (gis.W001). We only

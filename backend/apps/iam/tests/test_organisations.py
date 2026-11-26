@@ -454,7 +454,7 @@ WRITE_SERVICES = {
         "remove_assignment",
     },
     role_svc: {"create_role", "update_role", "delete_role", "set_role_permissions"},
-    org_svc: {"create_organisation", "update_organisation"},
+    org_svc: {"create_organisation", "update_organisation", "create_manufacturer_organisation"},
     office_svc: {"create_office", "update_office"},
     # photo and signature need uploaded files: covered by test_staff_profile.py
     profile_svc: {
