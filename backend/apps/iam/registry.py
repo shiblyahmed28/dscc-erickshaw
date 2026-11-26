@@ -334,6 +334,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Record a cash or bank payment at the counter",
     ),
     _p(
+        "form.mark_legacy_paid",
+        "applications",
+        ACTION,
+        "কাগজের ফরম পরিশোধিত চিহ্নিত করা",
+        "Mark a legacy paper form as paid",
+        "Issue an application number for a paper form sold before the system, with a remark; "
+        "flagged FORM_FEE_OUTSIDE_SYSTEM (W5.2)",
+    ),
+    _p(
         "payment.record_dscc",
         "finance",
         ACTION,

@@ -28,6 +28,7 @@ from .enums import (
     DocStatus,
     DocType,
     EventType,
+    FormSource,
     SlaState,
     StageKind,
     StageOrganisation,
@@ -38,7 +39,8 @@ from .enums import (
 
 
 class Application(BaseModel):
-    application_no = models.CharField(max_length=30, unique=True)
+    # W5.2: empty until the form fee is paid or marked paid (unique when set)
+    application_no = models.CharField(max_length=30, blank=True, default="")
     type = models.CharField(max_length=20, choices=ApplicationType.choices)
     # W5.1: what it is for (the number prefix follows it) and, for a later request, the original
     # application of the vehicle
@@ -117,6 +119,13 @@ class Application(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application_no"],
+                condition=~Q(application_no=""),
+                name="workflow_app_no_unique",
+            )
+        ]
         indexes = [
             models.Index(fields=["state", "op_zone"], name="workflow_app_state_zone"),
             models.Index(fields=["applicant_person"], name="workflow_app_applicant"),
@@ -135,6 +144,30 @@ class Application(BaseModel):
 
     def __str__(self) -> str:
         return self.application_no
+
+
+class FormPurchase(BaseModel):
+    """How the form fee of an application was settled (W5.2): the source, the amount and the
+    invoice. A legacy (paper) form has no invoice and no money here: amount 0, a required remark."""
+
+    application = models.OneToOneField(
+        Application, on_delete=models.PROTECT, related_name="form_purchase"
+    )
+    source = models.CharField(max_length=10, choices=FormSource.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    invoice = models.ForeignKey(
+        "finance.Invoice", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    remark = models.TextField(blank=True)
+    bought_at = models.DateTimeField()
+    # the form is valid until this day when the setting FORM_VALID_DAYS is on
+    valid_until = models.DateField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["source", "bought_at"], name="workflow_formbuy_source")]
+
+    def __str__(self) -> str:
+        return f"{self.application_id} {self.source}"
 
 
 class ApplicationDocument(BaseModel):

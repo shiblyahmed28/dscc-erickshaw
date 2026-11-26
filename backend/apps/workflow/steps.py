@@ -686,7 +686,10 @@ def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
         if online and doc.key in ONLINE_NOT_NEEDED:
             continue  # paid online and declared on screen (P3.1)
         if doc.key == "fee_receipt":
-            if not receipt and have == 0:
+            # a registration application's form fee was recorded when the form was bought (W5.2)
+            if app.type not in (ApplicationType.NEW, ApplicationType.REGULARISE) and (
+                not receipt and have == 0
+            ):
                 errors.append(issue("RECEIPT_REQUIRED", "receipt_no"))
         elif doc.required and have < doc.count:
             errors.append(issue("DOCUMENT_MISSING", f"items.{doc.key}", doc=doc.key))

@@ -131,9 +131,44 @@ export interface ApplicationDetail extends ApplicationRow {
   can_edit: boolean
 }
 
+/** How the form fee was settled (W5.2). `legacy`: a paper form sold before the system. */
+export interface FormPurchase {
+  source: 'ONLINE' | 'COUNTER' | 'PAY_ORDER' | 'LEGACY'
+  amount: string
+  bought_at: string
+  valid_until: string | null
+  invoice_id: string | null
+  payment_no: string | null
+  receipt_id: string | null
+  receipt_no: string | null
+  legacy: boolean
+}
+
+export interface BasicDetails {
+  name_bn: string
+  name_en: string
+  mobile: string
+  email: string
+}
+
 export interface Draft extends ApplicationDetail {
   steps: Record<StepName, StepInfo>
   valid: boolean
+  basic: Partial<BasicDetails>
+  form_purchase: FormPurchase | null
+}
+
+export interface OutsideSystemRow {
+  application_id: string
+  application_no: string
+  state: string
+  type: string
+  buyer_name_bn: string
+  buyer_name_en: string
+  buyer_mobile: string
+  remark: string
+  marked_at: string
+  marked_by: string
 }
 
 export interface StepSaveResponse {

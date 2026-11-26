@@ -43,6 +43,11 @@ function setup(perms: string[]) {
     if (url.startsWith('/workflow/drafts/?mine'))
       return Promise.resolve([makeDraft(['owner'], { form_data: FULL_FORM })])
     if (url === '/workflow/drafts/' && init?.method === 'POST') return Promise.resolve(makeDraft())
+    if (
+      ['/workflow/drafts/d1/sell/', '/workflow/drafts/legacy/'].includes(url) &&
+      init?.method === 'POST'
+    )
+      return Promise.resolve(makeDraft())
     return Promise.resolve([])
   })
   return renderWithProviders(
@@ -78,11 +83,45 @@ describe('ApplicationsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'নতুন কাউন্টার আবেদন' }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByLabelText(/রাস্তায় চলমান একটি ই-রিকশা/))
-    await userEvent.click(within(dialog).getByRole('button', { name: 'শুরু করুন' }))
+    await userEvent.type(within(dialog).getByLabelText('নাম (ইংরেজি)'), 'RAHIM UDDIN')
+    await userEvent.type(within(dialog).getByLabelText('মোবাইল নম্বর'), '01712344521')
+    await userEvent.type(within(dialog).getByLabelText('কাগজের রসিদ নম্বর'), 'R-501')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'ফি নিন ও নম্বর দিন' }))
     expect(await screen.findByText('wizard opened')).toBeInTheDocument()
     expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/drafts/', {
       method: 'POST',
-      body: { type: 'REGULARISE' },
+      body: {
+        type: 'REGULARISE',
+        basic: { name_bn: '', name_en: 'RAHIM UDDIN', mobile: '01712344521', email: '' },
+      },
+    })
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/drafts/d1/sell/', {
+      method: 'POST',
+      body: { method: 'COUNTER', receipt_no: 'R-501' },
+    })
+  })
+
+  it('a paper form sold before the system needs the permission and a remark', async () => {
+    setup(['page.applications', 'application.create_counter'])
+    await userEvent.click(await screen.findByRole('button', { name: 'নতুন কাউন্টার আবেদন' }))
+    const plain = await screen.findByRole('dialog')
+    expect(within(plain).queryByLabelText(/কাগজের ফরম/)).toBeNull() // no form.mark_legacy_paid
+  })
+
+  it('marks a legacy form with a remark', async () => {
+    setup(['page.applications', 'application.create_counter', 'form.mark_legacy_paid'])
+    await userEvent.click(await screen.findByRole('button', { name: 'নতুন কাউন্টার আবেদন' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('মোবাইল নম্বর'), '01712344521')
+    await userEvent.click(within(dialog).getByLabelText(/কাগজের ফরম/))
+    await userEvent.type(within(dialog).getByLabelText('মন্তব্য (আবশ্যক)'), 'Receipt book 12')
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'পরিশোধিত চিহ্নিত করে নম্বর দিন' }),
+    )
+    expect(await screen.findByText('wizard opened')).toBeInTheDocument()
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/drafts/legacy/', {
+      method: 'POST',
+      body: expect.objectContaining({ type: 'NEW', remark: 'Receipt book 12' }),
     })
   })
 

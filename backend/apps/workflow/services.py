@@ -19,8 +19,6 @@ from apps.core import audit, calendar, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
-from apps.finance import invoices
-from apps.finance.enums import InvoiceStatus
 from apps.fleet import chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
@@ -32,12 +30,11 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import billing, limits, steps, transitions
+from . import billing, forms, limits, steps, transitions
 from .enums import (
+    DRAFT_STATES,
     IN_PROGRESS_STATES,
-    KIND_OF_TYPE,
     NUMBER_PREFIX,
-    ApplicationKind,
     ApplicationState,
     ApplicationType,
     Channel,
@@ -76,41 +73,30 @@ def number_for(kind: str) -> str:
 
 
 def start_draft(
-    *, actor: Any, type: str, channel: str = Channel.COUNTER, request: Any = None
+    *,
+    actor: Any,
+    type: str,
+    basic: dict[str, Any],
+    channel: str = Channel.COUNTER,
+    applicant: Any = None,
+    request: Any = None,
 ) -> Application:
-    """A new DRAFT with its application number (so it can be written on the paper form)."""
-    if type not in COUNTER_TYPES:
-        raise BusinessRuleError.from_code("APPLICATION_TYPE_INVALID")
-    with transaction.atomic():
-        kind = KIND_OF_TYPE.get(type, ApplicationKind.NEW_REGISTRATION)
-        app = Application(
-            application_no=number_for(kind),
-            type=type,
-            kind=kind,
-            channel=Channel(channel),
-            state=ApplicationState.DRAFT,
-            assisted_by=actor if getattr(actor, "pk", None) else None,
-            form_data={"schema_version": SCHEMA_VERSION, "valid": {}},
-        )
-        app.stamp(actor)
-        app.save()
-        record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
-        audit.record(
-            actor=actor,
-            action=AuditAction.CREATE,
-            entity="workflow.application",
-            entity_id=app.pk,
-            after={"application_no": app.application_no, "type": type, "channel": channel},
-            request=request,
-        )
-    return app
+    """A new DRAFT with its basic details and the invoice of the form fee (W5.2). The application
+    number is issued when the fee is paid or marked paid, not here (``workflow.forms``)."""
+    return forms.start_form(
+        actor=actor, type=type, channel=channel, basic=basic, applicant=applicant, request=request
+    )
 
 
 def _lock_draft(
-    application: Application, allowed: tuple[str, ...] = (ApplicationState.DRAFT,)
+    application: Application, allowed: tuple[str, ...] = (ApplicationState.FORM_BOUGHT,)
 ) -> Application:
+    """Lock the application and check it is in one of ``allowed`` (Form-1 is filled and submitted
+    from FORM_BOUGHT, W5.2). A draft whose form fee is not paid is told to buy the form first."""
     app = Application.objects.select_for_update().get(pk=application.pk)
     if app.state not in allowed:
+        if app.state == ApplicationState.DRAFT:
+            raise BusinessRuleError.from_code("FORM_NOT_BOUGHT")
         raise BusinessRuleError.from_code("APPLICATION_NOT_DRAFT")
     return app
 
@@ -181,7 +167,10 @@ def correct_registration_area(
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
-        if app.state not in (*IN_PROGRESS_STATES, ApplicationState.RETURNED):
+        if app.state in DRAFT_STATES or app.state not in (
+            *IN_PROGRESS_STATES,
+            ApplicationState.RETURNED,
+        ):
             raise BusinessRuleError.from_code("APPLICATION_NOT_OPEN")
         resolved = geo_address.resolve_address(
             area_id=area_id, ward_id=ward_id, require_inside=True
@@ -233,7 +222,7 @@ def save_step(
             app.op_zone = geo_selectors.get_op_zone(result.data["op_zone_id"])
         if step == "owner":
             _snapshot_registration_area(app, steps.owner_registration(result.data))
-        app.flags = steps.flags_of(steps.evaluate(app))
+        app.flags = forms.keeps_flags(app.flags, steps.flags_of(steps.evaluate(app)))
         app.stamp(actor)
         app.save()
         audit.record(
@@ -258,10 +247,9 @@ def withdraw_draft(
     application: Application,
     reason: str,
     request: Any = None,
-    allowed: tuple[str, ...] = (ApplicationState.DRAFT,),
+    allowed: tuple[str, ...] = DRAFT_STATES,
 ) -> Application:
-    """Discard a draft or an application waiting for its form fee (state WITHDRAWN, kept as
-    history)."""
+    """Discard a draft or a bought form (state WITHDRAWN, kept as history)."""
     if not reason.strip():
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
@@ -295,36 +283,6 @@ def withdraw_draft(
             "application.withdrawn",
             payload={"application_id": app.pk, "reason": reason.strip()},
             actor=actor,
-        )
-    return app
-
-
-def move_to_awaiting_payment(
-    *, actor: Any, application: Application, request: Any = None
-) -> Application:
-    """Online applications: once every step is valid the draft waits for its form fee (it stays a
-    DRAFT with an unpaid application invoice, W5.1). Nothing is created yet (owner, vehicle and
-    the rest are made at submit, after payment)."""
-    with transaction.atomic():
-        app = _lock_draft(application)
-        results = steps.evaluate(app)
-        invalid = {name: res.errors for name, res in results.items() if res.errors}
-        if invalid:
-            raise BusinessRuleError.from_code("STEP_INVALID", data={"steps": invalid})
-        app.flags = steps.flags_of(results)
-        app.stamp(actor)
-        app.save()
-        billing.ensure_application_invoice(
-            actor=actor, app=app, payer=getattr(actor, "person", None), request=request
-        )
-        audit.record(
-            actor=actor,
-            action=AuditAction.UPDATE,
-            entity="workflow.application",
-            entity_id=app.pk,
-            before={"state": ApplicationState.DRAFT},
-            after={"state": ApplicationState.DRAFT, "awaiting_form_fee": True, "flags": app.flags},
-            request=request,
         )
     return app
 
@@ -382,31 +340,19 @@ def _resolve_person(
     )
 
 
-def _counter_receipt_ref(documents: dict[str, Any]) -> str:
-    """What the counter wrote for this payment: the receipt number, or, when only a scan of the
-    receipt was uploaded (the wizard accepts either), a reference to that file."""
-    number = str(documents.get("receipt_no", "")).strip()
-    if number:
-        return number
-    for item in documents.get("items", []):
-        if item.get("key") == "fee_receipt" and item.get("file_id"):
-            return f"SCAN-{str(item['file_id'])[:8]}"
-    return ""
-
-
 def submit_application(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit a counter draft. One transaction: every step is re-validated, the owner, vehicle,
     garage, drivers and assignments are created or reused, the documents attached, the SLA date set
     and the workflow starts (the state is the one of the first stage that waits, W5.1). Any
     failure rolls everything back."""
     with transaction.atomic():
-        app = _lock_draft(application, (ApplicationState.DRAFT,))
+        app = _lock_draft(application)
         previous_state = app.state
         results = steps.evaluate(app)
         invalid = {name: res.errors for name, res in results.items() if res.errors}
         if invalid:
             raise BusinessRuleError.from_code("STEP_INVALID", data={"steps": invalid})
-        flags = steps.flags_of(results)
+        flags = forms.keeps_flags(app.flags, steps.flags_of(results))
         form = dict(app.form_data)
         today = timezone.localdate()
 
@@ -575,18 +521,6 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         app.applicant_person = owner
         app.vehicle = vehicle
         app.op_zone = zone
-        if app.channel == Channel.COUNTER:
-            # counter: the invoice is raised now and the receipt number records it as paid
-            invoice = billing.ensure_application_invoice(
-                actor=actor, app=app, payer=owner, request=request
-            )
-            if invoice is not None and invoice.status != InvoiceStatus.PAID:
-                invoices.record_counter_payment(
-                    actor=actor,
-                    invoice=invoice,
-                    receipt_no=_counter_receipt_ref(form["documents"]),
-                    request=request,
-                )
         app.submitted_at = timezone.now()
         app.sla_due_on = calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today))
         app.flags = flags

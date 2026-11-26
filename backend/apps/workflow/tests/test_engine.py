@@ -251,9 +251,7 @@ def test_the_final_step_also_refuses_while_the_application_invoice_is_unpaid(wor
     app = submitted(world)
     call_command("seed_fees", verbosity=0)
     invoice = billing.ensure_application_invoice(actor=a, app=app, payer=app.applicant_person)
-    assert (
-        invoice is not None and invoice.total == 11600
-    )  # 10,100 + 15 % VAT on the registration fee only (form fee VAT-free, W3.1)
+    assert invoice is not None and invoice.total == 100  # the VAT-free form fee (W3.1, W5.2)
     with pytest.raises(BusinessRuleError) as e:
         approvals.approve(actor=a, task=open_task(app))
     assert e.value.code == "GATE_FAILED" and e.value.data["gates"] == ["FEE_PAID"]

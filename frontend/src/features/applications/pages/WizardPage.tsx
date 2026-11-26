@@ -224,10 +224,10 @@ export default function WizardPage() {
         onRetry={() => void q.refetch()}
       />
     )
-  if (q.data.state !== 'DRAFT') {
+  if (q.data.state !== 'FORM_BOUGHT') {
     return (
       <ErrorState
-        message={t('wizard.locked')}
+        message={q.data.state === 'DRAFT' ? t('wizard.notBought') : t('wizard.locked')}
         onRetry={() => void navigate(`/applications/${q.data.id}`)}
       />
     )

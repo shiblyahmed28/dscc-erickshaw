@@ -8,7 +8,7 @@ from rest_framework import serializers as s
 from apps.core import pii
 from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
-from apps.workflow import billing
+from apps.workflow import billing, forms
 from apps.workflow.enums import ApplicationState, ApplicationType
 from apps.workflow.models import Application
 from apps.workflow.serializers import DraftSerializer, clean_form_data
@@ -64,8 +64,18 @@ class ContactSerializer(PersonWriteSerializer):
         super().__init__(*args, **kwargs)
 
 
+class BasicDetailsSerializer(s.Serializer[None]):
+    """The basic details saved with the draft (W5.2); the profile fills what is left empty."""
+
+    name_bn = s.CharField(required=False, allow_blank=True, max_length=200)
+    name_en = s.CharField(required=False, allow_blank=True, max_length=200)
+    mobile = s.CharField(required=False, allow_blank=True, max_length=20)
+    email = s.CharField(required=False, allow_blank=True, max_length=254)
+
+
 class DraftCreateSerializer(s.Serializer[None]):
     type = s.ChoiceField(choices=[ApplicationType.NEW, ApplicationType.REGULARISE])
+    basic = BasicDetailsSerializer(required=False)
 
 
 class WithdrawSerializer(s.Serializer[None]):
@@ -90,11 +100,14 @@ class CitizenApplicationSerializer(DraftSerializer):
         ] + ["form_fee", "can_withdraw", "open_clarifications", "return_reason", "can_resubmit"]
         read_only_fields = fields
 
+    def get_basic(self, obj: Application) -> dict[str, str]:
+        return forms.basic_of(obj)  # their own details
+
     def get_form_data(self, obj: Application) -> dict[str, Any]:
         return clean_form_data(obj.form_data, mask_mobile=False)  # their own data
 
     def get_form_fee(self, obj: Application) -> dict[str, Any] | None:
-        invoice = billing.application_invoice(obj)
+        invoice = billing.form_invoice(obj)
         if invoice is not None:
             return {
                 "status": "PAID" if invoice.status == InvoiceStatus.PAID else "DUE",

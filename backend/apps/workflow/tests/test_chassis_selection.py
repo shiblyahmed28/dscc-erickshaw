@@ -177,9 +177,9 @@ def test_two_applications_picking_the_same_chassis_only_one_wins(world):
         t.join()
     assert sorted(outcome) == ["CHASSIS_NOT_AVAILABLE", "submitted"]
     c.refresh_from_db()
-    winner = Application.objects.exclude(state="DRAFT").get()
+    winner = Application.objects.exclude(state="FORM_BOUGHT").get()  # the one that was submitted
     assert str(c.reserved_by_application_id) == str(winner.pk)
-    loser = Application.objects.get(state="DRAFT")
+    loser = Application.objects.get(state="FORM_BOUGHT")  # bought, but its Form-1 failed
     assert loser.vehicle_id is None  # its whole submission rolled back
     assert Vehicle.objects.count() == 1
 

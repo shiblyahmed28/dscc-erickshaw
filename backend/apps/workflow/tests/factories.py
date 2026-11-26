@@ -10,11 +10,14 @@ from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel
 from apps.fleet.tests.factories import make_garage, make_ward, make_zone
 from apps.person.tests.factories import fake_nid
-from apps.workflow import services
+from apps.workflow import services, simulation
 from apps.workflow.models import Application
 
 _n = itertools.count(1)
 IN_WARD = (90.405, 23.705)  # inside the ward made by make_ward(.., 90.40, 23.70)
+
+
+BASIC = {"name_bn": "রহিম উদ্দিন", "name_en": "RAHIM UDDIN", "mobile": "01712344521"}
 
 
 def app_file(purpose: str = "APPLICATION_DOC") -> File:
@@ -134,7 +137,12 @@ class World:
         self.garage = make_garage(self.ward)
 
     def draft(self, type: str = "NEW") -> Application:
-        return services.start_draft(actor=self.actor, type=type)
+        """A counter form that is bought (number issued, FORM_BOUGHT), ready for Form-1."""
+        return simulation.buy_form(self.unbought(type), self.actor)
+
+    def unbought(self, type: str = "NEW") -> Application:
+        """A draft whose form fee is not paid yet (no number)."""
+        return services.start_draft(actor=self.actor, type=type, basic=BASIC)
 
     def fill(self, app: Application, **over: Any) -> Application:
         """Save all six steps with valid data; ``over`` replaces the data of named steps."""

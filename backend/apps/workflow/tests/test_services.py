@@ -52,18 +52,26 @@ def save(actor, app, step, data):
 # ---------------------------------------------------------------- drafts
 
 
-def test_a_draft_gets_its_number_at_once_and_records_the_event(actor, world):
-    app = world.draft()
-    assert (
-        app.application_no == f"APP-{TODAY.year}-000001"
-        and app.state == "DRAFT"
-        and app.channel == "COUNTER"
-    )
+def test_a_draft_has_no_number_until_the_form_fee_is_paid(actor, world):
+    from django.core.management import call_command
+
+    from apps.workflow.tests.factories import BASIC
+
+    call_command("seed_fees", verbosity=0)  # with no form fee active the number is issued at once
+
+    app = world.unbought()
+    assert app.application_no == "" and app.state == "DRAFT" and app.channel == "COUNTER"
     assert app.assisted_by == actor and app.created_by == actor
     assert [e.event for e in app.events.all()] == [EventType.CREATED]
+    bought = world.draft()  # paid: the number is issued and Form-1 opens
+    assert bought.application_no == f"APP-{TODAY.year}-000001" and bought.state == "FORM_BOUGHT"
+    assert [e.event for e in bought.events.all()] == [
+        EventType.CREATED,
+        EventType.FORM_BOUGHT,
+    ]
     assert world.draft().application_no.endswith("000002")
     with pytest.raises(BusinessRuleError) as e:
-        services.start_draft(actor=actor, type="TRANSFER")
+        services.start_draft(actor=actor, type="TRANSFER", basic=BASIC)
     assert e.value.code == "APPLICATION_TYPE_INVALID"
 
 
@@ -388,7 +396,8 @@ def test_documents_checklist(actor, world):
     app = world.draft()
     _, r = save(actor, app, "documents", {})
     missing = {e["field"] for e in r.errors}
-    assert missing == {"receipt_no", "items.nid_copy", "items.photo", "items.signed_form"}
+    # the fee receipt is no longer asked for: the form fee was recorded when the form was sold
+    assert missing == {"items.nid_copy", "items.photo", "items.signed_form"}
     assert flags(r) == [Flag.MISSING_FITNESS]
     one_photo = documents_full()
     one_photo["items"].remove(next(i for i in one_photo["items"] if i["key"] == "photo"))
@@ -445,7 +454,11 @@ def test_submit_creates_exactly_the_expected_records(actor, world):
     )
     assert ("OTHER", "SIGNED_FORM", "") in docs and any(d[2] == "R-1001" for d in docs)
     assert done.flags == [Flag.NID_UNVERIFIED, Flag.MISSING_FITNESS]
-    assert [e.event for e in done.events.all()] == [EventType.CREATED, EventType.SUBMITTED]
+    assert [e.event for e in done.events.all()] == [
+        EventType.CREATED,
+        EventType.FORM_BOUGHT,
+        EventType.SUBMITTED,
+    ]
     row = AuditLog.objects.get(action=AuditAction.SUBMIT)
     assert (
         row.entity_id == str(done.pk)
@@ -515,8 +528,9 @@ def test_a_failure_in_the_last_step_leaves_no_partial_records(actor, world, monk
         and not ApplicationDocument.objects.exists()
     )
     again = Application.objects.get(pk=app.pk)
-    assert again.state == "DRAFT" and again.applicant_person is None and again.submitted_at is None
-    assert [e.event for e in again.events.all()] == [EventType.CREATED]
+    assert again.state == "FORM_BOUGHT" and again.applicant_person is None
+    assert again.submitted_at is None
+    assert [e.event for e in again.events.all()] == [EventType.CREATED, EventType.FORM_BOUGHT]
     assert not AuditLog.objects.filter(action=AuditAction.SUBMIT).exists()
     monkeypatch.undo()
     assert (
@@ -624,7 +638,7 @@ def test_nid_count_includes_the_submitted_application(actor, world):
     done.save()
     assert person_selectors.nid_registration_count(done.applicant_person) == 0
     assert (
-        ApplicationEvent.objects.filter(application=done).count() == 2
+        ApplicationEvent.objects.filter(application=done).count() == 3
         and set(range(1))
         and timedelta(days=0) == timedelta()
     )

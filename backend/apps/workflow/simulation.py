@@ -33,6 +33,23 @@ def pay(app: Application, actor: Any) -> bool:
     return True
 
 
+def buy_form(app: Application, actor: Any) -> Application:
+    """Pay the form fee of a draft by the mock channel: the paid hook issues the application number
+    and the form is bought (a draft with no fee active is already bought)."""
+    from apps.finance import invoices
+
+    from . import billing
+
+    app.refresh_from_db()
+    invoice = billing.form_invoice(app)
+    if app.state == "DRAFT" and invoice is not None and invoice.status != "PAID":
+        if settings.PAYMENT_MODE != "mock":
+            raise BusinessRuleError.from_code("MOCK_PAY_OFF")
+        invoices.mock_pay(actor=actor, invoice_id=invoice.pk)
+    app.refresh_from_db()
+    return app
+
+
 def book(app: Application, actor: Any) -> bool:
     with transaction.atomic():
         locked = Application.objects.select_for_update().get(pk=app.pk)

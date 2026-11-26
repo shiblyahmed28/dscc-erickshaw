@@ -8,6 +8,7 @@ knows a number. A fee that DSCC has not set yet is simply not billed (the reques
 from datetime import timedelta
 from typing import Any
 
+from django.db.models import Case, Value, When
 from django.utils import timezone
 
 from apps.finance import invoices
@@ -45,11 +46,38 @@ def capacity_of(app: Application) -> int:
 
 
 def application_lines(app: Application) -> list[tuple[str, int]]:
-    """Fee lines due now: the form fee and the registration fee, each only when it is active."""
-    today = timezone.localdate()
-    codes = ["FORM", invoices.registration_code(capacity_of(app))]
-    # W0.2: the first plate, card and Blue Book are free; no print lines on the registration invoice
-    return [(code, 1) for code in codes if invoices.billable(code, on=today)]
+    """Fee lines due when the form is bought: the form fee only (W5.2), when it is active. The
+    registration fee is raised later by the REG_FEE stage, after the fitness countersign."""
+    return [("FORM", 1)] if invoices.billable("FORM", on=timezone.localdate()) else []
+
+
+def form_invoice(app: Application) -> Invoice | None:
+    """The live invoice with the form fee (paid one first), or None."""
+    return (
+        Invoice.objects.filter(application=app, status__in=LIVE, lines__code="FORM")
+        .annotate(paid_first=Case(When(status=InvoiceStatus.PAID, then=Value(0)), default=Value(1)))
+        .order_by("paid_first", "-created_at")
+        .first()
+    )
+
+
+def ensure_form_invoice(*, actor: Any, app: Application, request: Any = None) -> Invoice | None:
+    """The form-fee invoice of a draft (made once). None when the fee is not active."""
+    existing = form_invoice(app)
+    if existing is not None:
+        return existing
+    lines = application_lines(app)
+    if not lines:
+        return None
+    return invoices.create_invoice(
+        actor=actor,
+        kind=InvoiceKind.APPLICATION,
+        lines=lines,
+        payer_person=app.applicant_person,
+        application=app,
+        due_date=timezone.localdate() + timedelta(days=7),
+        request=request,
+    )
 
 
 def fee_due(app: Application) -> bool:
@@ -107,12 +135,6 @@ def ensure_request_invoice(
             actor=actor, invoice=invoice, receipt_no=receipt_no, request=request
         )
     return invoice
-
-
-def awaiting_form_fee(app: Application) -> bool:
-    """An online draft the applicant confirmed: it waits for its fee (W5.1: no separate status;
-    before W5.1 this was AWAITING_PAYMENT). Its invoice exists and it is still a DRAFT."""
-    return app.state == "DRAFT" and application_invoice(app) is not None
 
 
 def fee_cleared(app: Application) -> bool:

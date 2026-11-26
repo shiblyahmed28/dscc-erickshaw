@@ -5,7 +5,8 @@ import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
-import { useCitizenMe, useStartApplication } from '../api/citizenApi'
+import { TextField } from '@/features/iam/components/fields'
+import { useCitizenMe, useStartApplication, type BasicBody } from '../api/citizenApi'
 
 type Kind = 'NEW' | 'REGULARISE'
 
@@ -18,6 +19,14 @@ export default function ApplyPage() {
   const start = useStartApplication()
   const [kind, setKind] = useState<Kind>('NEW')
   const [error, setError] = useState<string | null>(null)
+  const [edits, setEdits] = useState<Partial<Record<keyof BasicBody, string>>>({})
+  const profile = me.data?.profile
+  const basic: Record<keyof BasicBody, string> = {
+    name_bn: edits.name_bn ?? profile?.name_bn ?? '',
+    name_en: edits.name_en ?? profile?.name_en ?? '',
+    mobile: edits.mobile ?? profile?.mobile ?? '',
+    email: edits.email ?? profile?.email ?? '',
+  }
   if (me.isLoading) return <LoadingState />
   if (!me.data?.profile_complete)
     return (
@@ -32,8 +41,8 @@ export default function ApplyPage() {
   const go = () => {
     setError(null)
     start
-      .mutateAsync(kind)
-      .then((app) => void navigate(`/apply/${app.id}/vehicle`))
+      .mutateAsync({ type: kind, basic })
+      .then((app) => void navigate(`/apply/${app.id}/pay`))
       .catch((e: unknown) => setError(apiError(e)))
   }
   return (
@@ -54,13 +63,39 @@ export default function ApplyPage() {
           </button>
         ))}
       </div>
+      <fieldset className="grid gap-2 border-0 p-0">
+        <legend className="mb-1 font-semibold">{t('apply.basic')}</legend>
+        <TextField
+          label={t('apply.nameBn')}
+          lang="bn"
+          value={basic.name_bn}
+          onChange={(e) => setEdits((v) => ({ ...v, name_bn: e.target.value }))}
+        />
+        <TextField
+          label={t('apply.nameEn')}
+          value={basic.name_en}
+          onChange={(e) => setEdits((v) => ({ ...v, name_en: e.target.value }))}
+        />
+        <TextField
+          label={t('apply.mobile')}
+          inputMode="tel"
+          value={basic.mobile}
+          onChange={(e) => setEdits((v) => ({ ...v, mobile: e.target.value }))}
+        />
+        <TextField
+          label={t('apply.email')}
+          type="email"
+          value={basic.email}
+          onChange={(e) => setEdits((v) => ({ ...v, email: e.target.value }))}
+        />
+      </fieldset>
       {error ? (
         <p role="alert" className="m-0 text-sm text-bad">
           {error}
         </p>
       ) : null}
       <Button className="min-h-12 w-full" onClick={go} disabled={start.isPending}>
-        {t('apply.start')}
+        {t('apply.buy')}
       </Button>
     </div>
   )

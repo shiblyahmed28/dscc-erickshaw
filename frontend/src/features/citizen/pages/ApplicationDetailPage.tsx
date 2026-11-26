@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { citizenReceipt } from '@/features/finance/api/paymentApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -118,9 +119,25 @@ export default function ApplicationDetailPage() {
             </div>
           ) : null}
         </dl>
-        {a.state === 'DRAFT' ? (
+        {a.state === 'DRAFT' || a.state === 'FORM_BOUGHT' ? (
           <Button asChild className="min-h-11 justify-self-start">
-            <Link to={`/apply/${a.id}`}>{t('detail.continue')}</Link>
+            <Link to={`/apply/${a.id}`}>
+              {a.state === 'DRAFT' ? t('detail.buyForm') : t('detail.continue')}
+            </Link>
+          </Button>
+        ) : null}
+        {a.state === 'FORM_BOUGHT' && a.form_purchase?.valid_until ? (
+          <p className="m-0 text-sm text-muted">
+            {t('detail.formValidUntil', { date: formatDate(a.form_purchase.valid_until, lang) })}
+          </p>
+        ) : null}
+        {a.form_purchase?.payment_no ? (
+          <Button
+            variant="outline"
+            className="min-h-11 justify-self-start"
+            onClick={() => void citizenReceipt(a.form_purchase?.payment_no ?? '')}
+          >
+            {t('detail.formReceipt')}
           </Button>
         ) : null}
         {a.can_withdraw ? (

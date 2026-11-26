@@ -12,6 +12,7 @@ import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { TextField } from '@/features/iam/components/fields'
 import { Button } from '@/shared/components/ui/button'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -20,6 +21,8 @@ import {
   useCitizenSaveStep,
   useConfirmApplication,
   usePayFormFee,
+  useUpdateBasic,
+  type BasicBody,
 } from '../api/citizenApi'
 import { CitizenDriversStep } from '../components/CitizenDriversStep'
 import { CitizenReview } from '../components/CitizenReview'
@@ -27,41 +30,85 @@ import { CITIZEN_STEPS, type CitizenApplication, type CitizenStep } from '../typ
 
 const isStep = (s: string | undefined): s is CitizenStep => CITIZEN_STEPS.includes(s as CitizenStep)
 
-function Payment({ app }: { app: CitizenApplication }) {
+/** W5.2, "Buy Form": the basic details and the form fee. The application number is issued when
+ * the fee is paid; Form-1 opens after that. */
+function BuyForm({ app }: { app: CitizenApplication }) {
   const { t } = useTranslation('citizen')
   const lang = useLang()
   const apiError = useApiError()
   const navigate = useNavigate()
   const pay = usePayFormFee(app.id)
+  const saveBasic = useUpdateBasic(app.id)
   const [error, setError] = useState<string | null>(null)
+  const [edits, setEdits] = useState<Partial<Record<keyof BasicBody, string>>>({})
+  const value = (k: keyof BasicBody) => edits[k] ?? app.basic[k] ?? ''
+  const dirty = Object.keys(edits).length > 0
+  const invoiceId = app.form_fee?.invoice_id
   return (
-    <div className="grid gap-4" aria-label={t('pay.title')}>
-      <h2 className="m-0 text-lg font-semibold">{t('pay.title')}</h2>
-      <p className="m-0">{t('pay.help')}</p>
-      <p className="m-0 text-3xl font-semibold" aria-label={t('pay.amount')}>
+    <div className="grid gap-4" aria-label={t('buy.title')}>
+      <h2 className="m-0 text-lg font-semibold">{t('buy.title')}</h2>
+      <p className="m-0">{t('buy.help')}</p>
+      <fieldset className="grid gap-2 border-0 p-0">
+        <legend className="mb-1 font-semibold">{t('apply.basic')}</legend>
+        {(['name_bn', 'name_en', 'mobile', 'email'] as const).map((k) => (
+          <TextField
+            key={k}
+            label={t(`apply.${k === 'name_bn' ? 'nameBn' : k === 'name_en' ? 'nameEn' : k}`)}
+            value={value(k)}
+            onChange={(e) => setEdits((v) => ({ ...v, [k]: e.target.value }))}
+          />
+        ))}
+        {dirty ? (
+          <Button
+            variant="outline"
+            className="min-h-11 justify-self-start"
+            disabled={saveBasic.isPending}
+            onClick={() =>
+              saveBasic
+                .mutateAsync({
+                  name_bn: value('name_bn'),
+                  name_en: value('name_en'),
+                  mobile: value('mobile'),
+                  email: value('email'),
+                })
+                .then(() => setEdits({}))
+                .catch((e: unknown) => setError(apiError(e)))
+            }
+          >
+            {t('buy.saveBasic')}
+          </Button>
+        ) : null}
+      </fieldset>
+      <p className="m-0 text-3xl font-semibold" aria-label={t('buy.amount')}>
         {app.form_fee?.amount ? formatMoney(app.form_fee.amount, lang) : '—'}
       </p>
       {app.form_fee?.breakdown ? <FeeBreakdown summary={app.form_fee.breakdown} /> : null}
-      <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">{t('pay.mock')}</p>
       {error ? (
         <p role="alert" className="m-0 text-sm text-bad">
           {error}
         </p>
       ) : null}
+      {invoiceId ? (
+        <Button asChild className="min-h-12 w-full">
+          <Link to={`/dues/${invoiceId}/pay`}>{t('buy.payOnline')}</Link>
+        </Button>
+      ) : null}
+      <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">{t('buy.mock')}</p>
       <Button
+        variant="outline"
         className="min-h-12 w-full"
-        disabled={pay.isPending}
+        disabled={pay.isPending || dirty}
         onClick={() =>
           pay
             .mutateAsync(undefined)
-            .then(() => {
-              toast.success(t('pay.done'))
-              void navigate(`/applications/${app.id}`)
+            .then((res) => {
+              toast.success(t('buy.done', { no: res.application_no }))
+              void navigate(`/apply/${app.id}/vehicle`)
             })
             .catch((e: unknown) => setError(apiError(e)))
         }
       >
-        {pay.isPending ? t('pay.paying') : t('pay.button')}
+        {pay.isPending ? t('pay.paying') : t('buy.mockButton')}
       </Button>
       <Button asChild variant="ghost" className="min-h-11">
         <Link to={`/applications/${app.id}`}>{t('wizard.later')}</Link>
@@ -107,8 +154,6 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
     const target = CITIZEN_STEPS[index + 1]
     if (ok && target) go(target)
   }
-  const fee = app.form_fee?.amount ?? null
-
   const props = { draft: app as never, value, info, saving: save.isPending, onChange }
   const body =
     step === 'vehicle' ? (
@@ -122,7 +167,7 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
     ) : (
       <CitizenReview
         {...props}
-        fee={fee}
+        fee={null}
         onGo={go}
         confirming={confirm.isPending}
         confirmError={confirmError}
@@ -131,9 +176,8 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
           confirm
             .mutateAsync(undefined)
             .then((res) => {
-              const submitted = res.state !== 'DRAFT'
-              if (submitted) toast.success(t('review.submitted'))
-              void navigate(submitted ? `/applications/${res.id}` : `/apply/${res.id}/pay`)
+              toast.success(t('review.submitted'))
+              void navigate(`/applications/${res.id}`)
             })
             .catch((e: unknown) => setConfirmError(apiError(e)))
         }}
@@ -204,7 +248,7 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
   )
 }
 
-/** `/apply/:id/:step` (and `/apply/:id/pay` once a form fee is due). */
+/** `/apply/:id/pay` (buy the form), then `/apply/:id/:step` (Form-1) once the form is bought. */
 export default function ApplyWizardPage() {
   const { t } = useTranslation('citizen')
   const apiError = useApiError()
@@ -212,16 +256,16 @@ export default function ApplyWizardPage() {
   const { id, step } = useParams()
   const q = useCitizenApplication(id)
   const state = q.data?.state
-  // W5.1: a confirmed online draft waits for its form fee (it has the fee's invoice)
-  const awaitingFee = state === 'DRAFT' && q.data?.form_fee != null
+  // W5.2: a DRAFT is a form whose fee is not paid yet; Form-1 opens at FORM_BOUGHT
+  const awaitingFee = state === 'DRAFT'
   const missing = q.isError && isApiError(q.error) && q.error.status === 404
 
   useEffect(() => {
     if (!q.data) return
     if (awaitingFee && step !== 'pay') void navigate(`/apply/${q.data.id}/pay`, { replace: true })
-    else if (state && state !== 'DRAFT')
+    else if (state && state !== 'DRAFT' && state !== 'FORM_BOUGHT')
       void navigate(`/applications/${q.data.id}`, { replace: true })
-    else if (state === 'DRAFT' && !isStep(step)) {
+    else if (state === 'FORM_BOUGHT' && !isStep(step)) {
       const first = CITIZEN_STEPS.find((s) => !q.data.steps[s as StepName]?.valid) ?? 'declaration'
       void navigate(`/apply/${q.data.id}/${first}`, { replace: true })
     }
@@ -232,7 +276,8 @@ export default function ApplyWizardPage() {
     return <ErrorState message={t('wizard.notFound')} onRetry={() => void navigate('/home')} />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
-  if (awaitingFee) return <Payment app={q.data} />
-  if (state === 'DRAFT' && isStep(step)) return <Wizard key={q.data.id} app={q.data} step={step} />
+  if (awaitingFee) return <BuyForm app={q.data} />
+  if (state === 'FORM_BOUGHT' && isStep(step))
+    return <Wizard key={q.data.id} app={q.data} step={step} />
   return <LoadingState />
 }

@@ -194,7 +194,7 @@ def test_without_the_setting_verification_is_an_officer_task(world, admin):
     ],
 )
 def test_the_transition_table(world, current, to, ok):
-    app = world.draft()
+    app = world.unbought()  # no status row yet
     Application.objects.filter(pk=app.pk).update(state=current)
     app.refresh_from_db()
     assert transitions.can_move(current, to) is ok
@@ -388,20 +388,23 @@ def test_the_payment_step_takes_a_paid_invoice_of_its_fee_before_an_unpaid_one(w
     assert chosen.pk == paid.pk and chosen.pk not in (unpaid_old.pk, unpaid_new.pk)
 
 
-def test_the_clock_counts_from_the_day_the_registration_fee_was_paid(world, admin, object_store):
+def test_the_clock_counts_from_the_day_the_registration_fee_was_paid_not_from_submit(
+    world, admin, object_store
+):
     import time_machine
 
     from apps.core import calendar, rules
 
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
-        app = counter_app(world)  # the counter takes the registration fee with the form today
+        app = counter_app(world)  # the form is bought and Form-1 submitted today
+        assert app.formally_received_on is None  # no registration fee yet: the clock is off
     with time_machine.travel("2026-12-20 10:00 +06:00", tick=False):
         app = simulation.run_to_end(
             app, payer=world.actor, officer=admin, stop_at=("VERIFICATION",)
         )
     paid_day = timezone.localdate(app.invoices.get(lines__code__startswith="REG_").paid_at)
-    assert str(paid_day) == "2026-12-01"
-    assert app.formally_received_on == paid_day  # not the day the stage opened (2026-12-20)
+    assert str(paid_day) == "2026-12-20"
+    assert app.formally_received_on == paid_day  # not the submission day (2026-12-01)
     assert app.legal_due_on == calendar.add_working_days(
         paid_day, rules.int_("DECISION_SLA_WD", paid_day)
     )

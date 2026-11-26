@@ -230,3 +230,23 @@ class MapLocateView(_MapView):
         if found is None:
             raise NotFound()
         return Response(found)
+
+
+class FormsOutsideSystemView(GenericAPIView):
+    """``GET /reports/forms-outside-system/``: paper forms marked paid by an officer (W5.2), with
+    the remark, who marked them and the application number issued. Scoped to the caller."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": ("report.operations", "form.mark_legacy_paid")}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.workflow import forms
+
+        qs = forms.outside_system_rows(_user(request))
+        page = self.paginate_queryset(qs)
+        rows = [forms.outside_system_row(p) for p in (page if page is not None else qs[:100])]
+        return self.get_paginated_response(rows)
+
+    def get_queryset(self) -> Any:  # pragma: no cover - pagination needs the attribute
+        return []

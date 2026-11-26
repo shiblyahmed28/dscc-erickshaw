@@ -36,7 +36,7 @@ def test_another_citizen_gets_404_on_every_application_endpoint(make_citizen, wo
     assert s.get(C + "applications/").json() == []  # not even listed
     assert s.get(C + "vehicles/").json() == []
     # the owner still sees it and nothing changed
-    assert api(owner).get(base).json()["state"] == "DRAFT"
+    assert api(owner).get(base).json()["state"] == "UNDER_DSCC_VERIFICATION"  # no policy seeded
 
 
 def test_a_malformed_id_is_a_404_too(make_citizen):

@@ -10,6 +10,7 @@ from .selectors import scope_applications
 
 EVENT_TITLES = {
     "CREATED": ("আবেদন তৈরি", "Application created"),
+    "FORM_BOUGHT": ("ফরম কেনা হয়েছে", "Form bought"),
     "SUBMITTED": ("আবেদন জমা", "Application submitted"),
     "STEP_APPROVED": ("ধাপ অনুমোদিত", "Step approved"),
     "STEP_SKIPPED": ("ধাপ বাদ", "Step skipped"),
@@ -26,6 +27,11 @@ EVENT_TITLES = {
 }
 
 
+def _title(text: str, number: str) -> str:
+    """A draft has no number until its form fee is paid (W5.2)."""
+    return f"{text} · {number}" if number else text
+
+
 def _items(events: Any, *, before: datetime | None, limit: int) -> list[TimelineItem]:
     if before is not None:
         events = events.filter(at__lt=before)
@@ -39,8 +45,8 @@ def _items(events: Any, *, before: datetime | None, limit: int) -> list[Timeline
             {
                 "at": ev.at,
                 "kind": "application",
-                "title_bn": f"{bn} · {ev.application.application_no}",
-                "title_en": f"{en} · {ev.application.application_no}",
+                "title_bn": _title(bn, ev.application.application_no),
+                "title_en": _title(en, ev.application.application_no),
                 "actor": (
                     {
                         "id": str(actor.pk),

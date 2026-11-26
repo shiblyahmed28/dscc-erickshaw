@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W5.2 — Buy Form: online, counter, pay order, legacy** (W0.1 to W5.1 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W5.3 — Form-1 (Schedule I) application and Bangla PDF** (W0.1 to W5.2 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -245,7 +245,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Manual tests (you do, record the result here):** (1) after pulling: `make migrate`, then `docker compose exec backend python manage.py seed_settings`, `seed_policies`, `seed_roles --add-missing`; `docker compose restart worker beat`; (2) `make simulate-application PAUSE=2`: every status from FITNESS_FEE_DUE to COLLECTED is printed; open the printed officer tracker address as a DSCC administrator and reload between steps; (3) as a citizen, file an online application, pay the form fee (mock): the application page shows the tracker with "Pay the fitness fee" and a Pay link. Result: not done yet.
 
 #### W5.1 gaps to fix later (one box each; the sub-phase that owns it is in brackets)
-- [ ] Fee split: the online wizard and the counter take the form fee and the registration fee in one invoice before submit, so the REG_FEE stage finishes at once. Split them: `billing.application_lines` takes only the form fee; the REG_FEE stage raises its own invoice after the fitness countersign; update the tests that encode "the counter took the form and registration fee" (`test_lifecycle.py`) [W5.2 / W7.1]
+- [x] Fee split: `billing.application_lines` takes only the form fee; the REG_FEE stage raises its own invoice after the fitness countersign; tests updated (`test_forms.py`, `test_lifecycle.py`) [W5.2] — fixed in W5.2
 - [ ] Booking: the BOOKING stage is confirmed by a helper (`engine.confirm_booking`); build the real booking (slots, places, citizen and police screens, reminders, reschedule, no-show) [W6.1]
 - [ ] Inspection screens, comparison, checklist and countersign rules are not built; the stages run on helpers (`simulation.pass_inspection`) [W6.2]
 - [ ] Form-4 and the regenerated Form-1: the `FITNESS_DOCUMENTS` system action only records an event, no PDFs [W6.2]
@@ -258,7 +258,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [x] Clock job: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent) [any] — fixed (`clock.run` warns for the nearest threshold reached, kept in `decision_warned_days`)
 - [x] Clock job and `_enter_review` scan `EventLog.payload__application_id` with no index: add an index or a `decision_warned_days` field [any] — fixed (`decision_warned_days`, `decision_overdue_notified`, `review_notified`; `workflow 0010`, `0011`)
 - [ ] Concurrency: citizen mock-pay locks application then invoice, a gateway callback locks invoice then application (possible deadlock, retried); add a concurrency test of `on_invoice_paid` and align the lock order [any]
-- [ ] Every status is citizen-visible (`STATE_INFO` flag filters nothing today); decide with DSCC which statuses a citizen should not see [W5.2]
+- [ ] Every status is citizen-visible (`STATE_INFO` flag filters nothing today); decide with DSCC which statuses a citizen should not see [W5.2 → needs DSCC, still open]
 - [ ] e2e: none written or run for W5.1; add specs for the tracker (online application, pay fitness fee) and `make simulate-application`, then run `make e2e` (also pending since W2.1) [W12.2]
 - [ ] Manual test of W5.1 not done yet (see Manual tests above)
 
@@ -271,16 +271,20 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [ ] Reports: SLA breaches from `legal_due_on` (Rule 4(3)) instead of `sla_due_on` (W11.1)
 - [ ] Lock order: citizen mock-pay locks application → invoice, a gateway callback invoice → application; no concurrency test of `on_invoice_paid`
 
-#### [ ] W5.2 — Buy Form: online, counter, pay order, legacy
-- [ ] Draft basic details
-- [ ] Buy Form stage
-- [ ] Application number on payment (not at draft)
-- [ ] Receipt bn/en
-- [ ] Counter purchase
-- [ ] Pay order
-- [ ] Legacy marking with remark and flag
-- [ ] Form expiry setting
-- [ ] Report of forms outside the system
+#### [x] W5.2 — Buy Form: online, counter, pay order, legacy
+- [x] Draft basic details (`form_data.basic`: name bn/en, mobile, email; edit until Form-1 is submitted)
+- [x] Buy Form stage (form-fee invoice at the draft; paid hook issues the number; the FORM_FEE stage only records the purchase)
+- [x] Application number on payment (not at draft): `application_no` empty until paid; unique when set
+- [x] Receipt bn/en (the finance receipt, both languages on one page, now with the application number)
+- [x] Counter purchase (cash with the paper receipt number; operator of the payee, open counter day)
+- [x] Pay order (number, bank, branch, date; duplicate refused)
+- [x] Legacy marking with remark and flag (`form.mark_legacy_paid`, FORM_FEE_OUTSIDE_SYSTEM kept to the end, LEGACY purchase of 0, no invoice)
+- [x] Form expiry setting (`FORM_EXPIRY_DAYS`, 0 = never; daily job cancels bought forms past it)
+- [x] Report of forms outside the system (`/reports/forms-outside-system/`, page `/applications/forms-outside-system`)
+- [x] Fee split (W5.1 gap 1): form fee alone at purchase, registration fee by the REG_FEE stage after the countersign
+- **Gaps:** (1) `FORM_EXPIRY_DAYS` stays 0 (never) until DSCC sets a period; (2) which statuses a citizen should not see is still open (`STATE_INFO` flag filters nothing), needs DSCC; (3) the online payment page (`/dues/:id/pay`) does not return to the application: the citizen opens it again from the list (the test button in mock mode goes straight to Form-1); (4) no automatic reminder before a form expires; (5) a legacy form has no printed acknowledgement (no payment, so no receipt); (6) e2e `forms.spec.ts` written and the older specs (`citizen-apply`, `workflow-helpers`) updated for the new flow, none run (`make e2e` pending since W2.1); other e2e specs that assume the registration fee on the application invoice (`billing`, `channels`, `payments`) are unchecked.
+- **Bugs:** found and fixed while building: the wizard's flag recomputation removed the legacy flag (now sticky); an unpaid counter draft would be left behind if recording the money failed (the officer screen withdraws it).
+- **Manual tests (the human):** after `make migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, restart `worker` and `beat`: (1) citizen: Apply → basic details → Buy the form → "Pay (test)" → the number appears, Form-1 opens, "Download the form receipt" shows both languages and the number; (2) officer: New counter application → cash with a receipt number → number issued, wizard opens; repeat with a pay order; (3) as admin choose "paper form sold before the system", enter a remark → number issued; open `/officer/applications/forms-outside-system` and see it; (4) set Form validity to 1 day in Settings → DSCC → Registration, buy another form and check the citizen detail page says "Submit Form-1 by …" (the 07:15 job cancels it after that day). Result: not done yet.
 
 #### [ ] W5.3 — Form-1 (Schedule I) application and Bangla PDF
 - [ ] Bangla input rule

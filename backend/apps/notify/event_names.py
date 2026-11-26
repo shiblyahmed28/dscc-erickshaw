@@ -6,6 +6,12 @@ sub-phase adds its events here and in ``catalogue`` (one line each)."""
 
 NAMES: dict[str, tuple[str, str]] = {
     "application.submitted": ("আবেদন জমা হয়েছে", "Application submitted"),
+    "form.expired": ("ফরমের মেয়াদ শেষ", "Form expired"),
+    "application.form_number_failed": (
+        "ফরম ফি দেওয়ার পর নম্বর ইস্যু ব্যর্থ",
+        "Number not issued after the form fee",
+    ),
+    "form.bought": ("ফরম কেনা হয়েছে", "Form bought"),
     "application.in_review": ("আবেদন পর্যালোচনায়", "Application in review"),
     "application.returned": ("আবেদন সংশোধনের জন্য ফেরত", "Application returned for correction"),
     "application.clarification_requested": ("ব্যাখ্যা চাওয়া হয়েছে", "Clarification requested"),
@@ -49,10 +55,6 @@ NAMES: dict[str, tuple[str, str]] = {
     "renewal.overdue": ("নবায়ন বিলম্বিত", "Renewal overdue"),
     "nid_limit.flagged": ("এনআইডি সীমা অতিক্রম", "NID limit exceeded"),
     "nid_limit.owner_flagged": ("মালিকের এনআইডি সীমা অতিক্রম", "Owner over the NID limit"),
-    "application.submit_after_payment_failed": (
-        "পেমেন্টের পর জমা দেওয়া ব্যর্থ",
-        "Submit after payment failed",
-    ),
     "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
     "application.stage_resume_failed": (
         "পেমেন্টের পর পরের ধাপ খোলা ব্যর্থ",
@@ -77,7 +79,7 @@ NAMES: dict[str, tuple[str, str]] = {
 INTERNAL = frozenset(
     {
         "appeal.letter_failed",
-        "application.submit_after_payment_failed",
+        "application.form_number_failed",
         "application.stage_resume_failed",
         "application.fitness_failed",
         "fitness.refused",

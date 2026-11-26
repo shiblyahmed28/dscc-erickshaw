@@ -12,7 +12,7 @@ from apps.fleet.models import Vehicle, VehicleOwnership
 from apps.geo.enums import GarageStatus
 from apps.geo.models import Garage
 from apps.workflow import selectors as workflow_selectors
-from apps.workflow.enums import ApplicationState, Channel, EventType
+from apps.workflow.enums import DRAFT_STATES, Channel, EventType
 from apps.workflow.models import Application, ApplicationEvent
 
 
@@ -34,16 +34,11 @@ def get_application(user: Any, pk: Any) -> Application | None:
 
 
 def get_draft(user: Any, pk: Any) -> Application | None:
-    """A draft the citizen may still edit (their own, ONLINE channel)."""
+    """A draft or bought form the citizen may still edit (their own, ONLINE channel)."""
     app = get_application(user, pk)
     if app is None or app.created_by_id != user.pk or app.channel != Channel.ONLINE:
         return None
-    if app.state != ApplicationState.DRAFT:
-        return None
-    from apps.workflow import billing
-
-    # confirmed and waiting for its form fee: no more edits (the amount is on the invoice)
-    return None if billing.awaiting_form_fee(app) else app
+    return app if app.state in DRAFT_STATES else None
 
 
 def person_has_submitted(person_id: Any) -> bool:
@@ -73,6 +68,7 @@ def approved_garages() -> QuerySet[Garage]:
 # events a citizen may see, with their own wording (never internal comments or officer names)
 CITIZEN_EVENTS: dict[str, tuple[str, str]] = {
     EventType.CREATED: ("আবেদন শুরু হয়েছে", "Application started"),
+    EventType.FORM_BOUGHT: ("ফরম কেনা হয়েছে", "Form bought"),
     EventType.SUBMITTED: ("আবেদন জমা হয়েছে", "Application submitted"),
     EventType.RETURNED: ("সংশোধনের জন্য ফেরত", "Returned for correction"),
     EventType.CLARIFICATION_REQUESTED: ("আরও তথ্য চাওয়া হয়েছে", "More information requested"),

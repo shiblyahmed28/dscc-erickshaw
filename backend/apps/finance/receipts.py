@@ -88,11 +88,15 @@ def render_pdf(receipt: Receipt, *, actor: Any = None) -> File:
     payer = invoice.payer_person
     label_bn, label_en = CHANNEL_LABELS.get(payment.channel, (payment.channel, payment.channel))
     paid = payment.paid_at or receipt.issued_at
+    application = invoice.application
+    # a form bought at the counter has no person yet: the buyer is the basic details (W5.2)
+    basic = ((application.form_data or {}).get("basic") or {}) if application else {}
     context = {
+        "application_no": application.application_no if application else "",
         "receipt_no": receipt.receipt_no,
         "reversed": payment.status == "REVERSED",
-        "payer_bn": payer.name_bn if payer else "",
-        "payer_en": payer.name_en if payer else "",
+        "payer_bn": payer.name_bn if payer else basic.get("name_bn", ""),
+        "payer_en": payer.name_en if payer else basic.get("name_en", ""),
         "nid_masked": f"••••{payer.nid_last4}" if payer and payer.nid_last4 else "",
         "invoice_no": invoice.invoice_no,
         "payee_bn": invoice.payee.name_bn,

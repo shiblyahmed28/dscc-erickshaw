@@ -14,7 +14,7 @@ from apps.person.models import NidCheck
 from apps.person.serializers import NidCheckSerializer
 
 from . import chassis_review, letters
-from .enums import ApplicationType
+from .enums import DRAFT_STATES, ApplicationType
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
 
@@ -41,8 +41,47 @@ def clean_form_data(form: dict[str, Any], *, mask_mobile: bool) -> dict[str, Any
     return data
 
 
+class BasicDetailsSerializer(s.Serializer[None]):
+    """The basic details of a form (W5.2): the buyer's name, mobile and optional email."""
+
+    name_bn = s.CharField(required=False, allow_blank=True, max_length=200)
+    name_en = s.CharField(required=False, allow_blank=True, max_length=200)
+    mobile = s.CharField(max_length=20)
+    email = s.CharField(required=False, allow_blank=True, max_length=254)
+
+
 class DraftCreateSerializer(s.Serializer[None]):
     type = s.ChoiceField(choices=[ApplicationType.NEW, ApplicationType.REGULARISE])
+    basic = BasicDetailsSerializer()
+
+
+class PayOrderSerializer(s.Serializer[None]):
+    order_no = s.CharField(max_length=60)
+    bank_name = s.CharField(max_length=100)
+    bank_branch = s.CharField(max_length=100)
+    order_date = s.DateField()
+    scan_file_id = s.UUIDField(required=False, allow_null=True)
+
+
+class SellFormSerializer(s.Serializer[None]):
+    """The counter takes the form fee: cash with the paper receipt number, or a pay order."""
+
+    method = s.ChoiceField(choices=["COUNTER", "PAY_ORDER"])
+    receipt_no = s.CharField(required=False, allow_blank=True, max_length=60)
+    pay_order = PayOrderSerializer(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["method"] == "PAY_ORDER" and "pay_order" not in attrs:
+            raise s.ValidationError({"pay_order": "required"})
+        return attrs
+
+
+class LegacyFormSerializer(s.Serializer[None]):
+    """A paper form sold before the system (permission ``form.mark_legacy_paid``)."""
+
+    type = s.ChoiceField(choices=[ApplicationType.NEW, ApplicationType.REGULARISE])
+    basic = BasicDetailsSerializer()
+    remark = s.CharField(max_length=1000)
 
 
 class StepDataSerializer(s.Serializer[None]):
@@ -221,7 +260,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     def get_form_data(self, obj: Application) -> dict[str, Any]:
         user = self._user()
         may_see = user is not None and user_has_permission(user, "person.view_mobile")
-        editing = obj.state == "DRAFT" and user is not None and obj.created_by_id == user.pk
+        editing = obj.state in DRAFT_STATES and user is not None and obj.created_by_id == user.pk
         return clean_form_data(obj.form_data, mask_mobile=not (may_see or editing))
 
     def get_assisted_by_name(self, obj: Application) -> str:
@@ -229,7 +268,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         return (user.full_name_bn or user.full_name_en or user.email) if user else ""
 
     def get_can_edit(self, obj: Application) -> bool:
-        return obj.state == "DRAFT"
+        return obj.state in DRAFT_STATES
 
 
 class DraftSerializer(ApplicationDetailSerializer):
@@ -237,9 +276,17 @@ class DraftSerializer(ApplicationDetailSerializer):
 
     steps = s.SerializerMethodField()
     valid = s.SerializerMethodField()
+    basic = s.SerializerMethodField()
+    form_purchase = s.SerializerMethodField()
 
     class Meta(ApplicationDetailSerializer.Meta):
-        fields = [*ApplicationDetailSerializer.Meta.fields, "steps", "valid"]
+        fields = [
+            *ApplicationDetailSerializer.Meta.fields,
+            "steps",
+            "valid",
+            "basic",
+            "form_purchase",
+        ]
         read_only_fields = fields
 
     def _results(self, obj: Application) -> dict[str, Any]:
@@ -266,6 +313,23 @@ class DraftSerializer(ApplicationDetailSerializer):
     def get_valid(self, obj: Application) -> bool:
         saved = (obj.form_data or {}).get("valid") or {}
         return all(self._results(obj)[n].valid and n in saved for n in STEPS)
+
+    def get_basic(self, obj: Application) -> dict[str, str]:
+        """The basic details; the mobile number is masked as in ``form_data``."""
+        from .forms import basic_of
+
+        user = self._user()
+        may_see = user is not None and user_has_permission(user, "person.view_mobile")
+        editing = obj.state in DRAFT_STATES and user is not None and obj.created_by_id == user.pk
+        basic = basic_of(obj)
+        if not (may_see or editing) and basic.get("mobile"):
+            basic["mobile"] = pii.mask_mobile(basic["mobile"])
+        return basic
+
+    def get_form_purchase(self, obj: Application) -> dict[str, Any] | None:
+        from .forms import purchase_summary
+
+        return purchase_summary(obj)
 
 
 class NidCheckValuesSerializer(s.Serializer[None]):

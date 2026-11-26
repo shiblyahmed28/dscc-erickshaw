@@ -35,17 +35,37 @@
       "discarded": "Draft discarded",
       "updated": "Last saved",
       "step": "Step {{n}} of {{total}}"
-    }
+    },
+    "outside": "Forms outside the system"
   },
   "new": {
-    "title": "New counter application",
+    "title": "Sell the form",
     "type": "What is the applicant registering?",
     "NEW": "A new e-rickshaw",
     "NEW_hint": "A new vehicle with an approved model (Rule 4(2)).",
     "REGULARISE": "An e-rickshaw already on the road",
     "REGULARISE_hint": "Existing vehicle brought under registration (Rule 4(13)); no approved model needed.",
-    "start": "Start",
-    "cancel": "Cancel"
+    "start": "Take the fee and issue the number",
+    "cancel": "Cancel",
+    "bought": "Form bought: the application number is issued",
+    "notSold": "The form fee was not recorded",
+    "basic": "Basic details",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "mobile": "Mobile number",
+    "email": "Email (optional)",
+    "method": "How was the form fee paid?",
+    "method_COUNTER": "Cash at the counter",
+    "method_PAY_ORDER": "Pay order",
+    "method_LEGACY": "Paper form sold before the system",
+    "receiptNo": "Paper receipt number",
+    "orderNo": "Pay order number",
+    "orderDate": "Pay order date",
+    "bankName": "Bank",
+    "bankBranch": "Branch",
+    "remark": "Remark (required)",
+    "legacyHint": "Why the fee is not in the system (for example: sold on paper in 2025, receipt book 12). The form is reported.",
+    "markLegacy": "Mark as paid and issue the number"
   },
   "type": {
     "NEW": "New registration",
@@ -115,7 +135,8 @@
     "warningsTitle": "Warnings (they do not stop the application)",
     "loadFailed": "Could not open the draft.",
     "locked": "This application is no longer a draft.",
-    "notFound": "Draft not found."
+    "notFound": "Draft not found.",
+    "notBought": "The form fee is not paid yet. Take the fee first; Form-1 opens after the form is bought."
   },
   "person": {
     "check": "Check NID",
@@ -336,6 +357,22 @@
       "battery_count": "Batteries",
       "model": "Model",
       "manufacturer_name_text": "Manufacturer"
+    }
+  },
+  "outside": {
+    "title": "Forms outside the system",
+    "subtitle": "Paper forms an officer marked as paid. Their fee is not in the system's revenue.",
+    "empty": "No paper forms have been marked.",
+    "prev": "Previous",
+    "next": "Next",
+    "columns": {
+      "no": "Application no.",
+      "buyer": "Buyer",
+      "mobile": "Mobile",
+      "remark": "Remark",
+      "markedBy": "Marked by",
+      "markedAt": "Marked on",
+      "state": "State"
     }
   }
 }

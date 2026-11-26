@@ -77,7 +77,7 @@ def test_officer_corrects_the_area_with_a_reason_and_an_audit_row(actor, world, 
     assert row.after["reason"] == "wrong mahalla"
 
 
-def test_a_draft_cannot_be_corrected(actor, world, other):
+def test_a_form_not_yet_submitted_cannot_be_corrected(actor, world, other):
     app = world.fill(world.draft())
     with pytest.raises(BusinessRuleError):
         services.correct_registration_area(

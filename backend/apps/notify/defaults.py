@@ -32,6 +32,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "form.bought": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "ফরম কেনা হয়েছে: আবেদন নম্বর {{ application_no }}",
+                "Form bought: application number {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ফরমের ফি গৃহীত হয়েছে। আপনার আবেদন নম্বর {{ application_no }}। এখন ফরম-১ পূরণ করে জমা দিন।",
+                "Dear {{ recipient_name }},\n\nYour form fee has been received. Your application number is {{ application_no }}. Now fill in Form-1 and submit it.",
+            ),
+            "IN_APP": Text(
+                "আবেদন নম্বর {{ application_no }}",
+                "Application number {{ application_no }}",
+                "ফরম-১ পূরণ করে জমা দিন।",
+                "Fill in Form-1 and submit it.",
+            ),
+        },
+    ),
     "application.returned": (
         [("APPLICANT", ["EMAIL", "IN_APP"])],
         {

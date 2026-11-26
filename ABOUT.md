@@ -95,6 +95,8 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 - **Not yet available:** real merchant accounts (no real channel is connected: DSCC must supply accounts and the providers' documentation), reconciliation with provider statements, refunds, counter day closing (P4.3). The Rocket route is undecided.
 - **Open for R07:** any change to who may pay, how much, in what instalments, which channels are offered, deadlines and refunds. Nothing in this list is fixed by law in the Gazette; the amounts come from the fee table.
 
+- **Form validity (W5.2):** DSCC setting `FORM_EXPIRY_DAYS`: days a bought form stays valid for Form-1 (0 = never expires); the daily job cancels forms past it. The form fee itself is the `FORM` fee in Settings → Fees (VAT off by default).
+
 ## Revision W: configurable items to come (REVISION_W §7)
 
 | Owner | Items (all versioned with a date and reason) | Status |

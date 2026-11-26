@@ -7,7 +7,6 @@ from django.core.management import call_command
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.finance.models import FeeType, Invoice
 from apps.workflow import billing, requests, services
-from apps.workflow.enums import IN_PROGRESS_STATES
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     person,
@@ -25,23 +24,21 @@ def fees_on():
     call_command("seed_fees", verbosity=0)
 
 
-def test_a_counter_submission_raises_the_invoice_and_the_receipt_marks_it_paid(world, fees_on):
+def test_the_form_fee_invoice_is_paid_when_the_form_is_bought(world, fees_on):
     app = submitted(world)
     invoice = billing.application_invoice(app)
     assert invoice is not None and invoice.kind == InvoiceKind.APPLICATION
-    # R4.1: 15 % VAT on every line except the VAT-free form fee (W3.1); W0.2: the first plate and
-    # card are free (no print lines)
-    assert [(line.code, line.line_total) for line in invoice.lines.all()] == [
-        ("FORM", 100),
-        ("REG_4P", 11500),
-    ]
-    assert invoice.status == InvoiceStatus.PAID and invoice.paid_channel == "COUNTER"
-    assert invoice.payments.get().reference == "R-1001"  # the paper receipt (P4.2)
-    assert invoice.paid_ref.startswith("PAY-") and invoice.payer_person == app.applicant_person
-    assert billing.fee_cleared(app)
+    # W5.2: the form fee alone (the VAT-free form fee, W3.1); the registration fee is raised by its
+    # own stage after the fitness countersign
+    assert [(line.code, line.line_total) for line in invoice.lines.all()] == [("FORM", 100)]
+    assert invoice.status == InvoiceStatus.PAID and invoice.paid_ref.startswith("PAY-")
+    assert billing.form_invoice(app) == invoice and billing.fee_cleared(app)
 
 
 def test_a_two_passenger_vehicle_pays_the_two_passenger_registration_fee(world, fees_on):
+    from apps.workflow.engine import fee_code_of
+    from apps.workflow.models import ApplicationStep
+
     app = world.fill(world.draft("NEW"))
     form = dict(app.form_data)
     form["vehicle"] = {
@@ -50,7 +47,9 @@ def test_a_two_passenger_vehicle_pays_the_two_passenger_registration_fee(world, 
     }
     app.form_data = form
     app.save()
-    assert [c for c, _ in billing.application_lines(app)] == ["FORM", "REG_2P"]
+    step = ApplicationStep(fee_code="REG_BY_SEATS")  # what the REG_FEE stage asks for
+    assert fee_code_of(app, step) == "REG_2P"
+    assert [c for c, _ in billing.application_lines(app)] == ["FORM"]  # not on the form invoice
 
 
 def test_only_active_fees_are_billed(world):
@@ -60,7 +59,10 @@ def test_only_active_fees_are_billed(world):
 
     cache.clear()
     app = world.fill(world.draft("NEW"))
-    assert [c for c, _ in billing.application_lines(app)] == ["REG_4P"]
+    assert billing.application_lines(app) == []  # the form fee is off; nothing else is billed here
+    FeeType.objects.filter(code="FORM").update(is_active=True)
+    cache.clear()
+    assert [c for c, _ in billing.application_lines(app)] == ["FORM"]
 
 
 def test_the_invoice_is_not_duplicated(world, fees_on, person):
@@ -72,8 +74,7 @@ def test_the_invoice_is_not_duplicated(world, fees_on, person):
 
 
 def test_withdrawing_an_unpaid_application_cancels_its_invoice(world, fees_on):
-    app = world.fill(world.draft("NEW"))
-    services.move_to_awaiting_payment(actor=world.actor, application=app)
+    app = world.unbought()
     invoice = billing.application_invoice(app)
     assert invoice is not None and invoice.status == InvoiceStatus.UNPAID
     services.withdraw_draft(actor=world.actor, application=app, reason="changed my mind")
@@ -106,27 +107,21 @@ def test_duplicate_plate_invoice_when_the_fee_is_active_else_the_flag(issued, fe
     assert invoice.payments.get().reference == "R-77" and "FEE_PENDING_DSCC" not in on.flags
 
 
-def test_a_scanned_receipt_without_a_number_still_records_the_counter_payment(world, fees_on):
-    from apps.workflow.tests.factories import app_file
+def test_the_counter_wizard_no_longer_asks_for_the_fee_receipt(world, fees_on):
+    from apps.workflow.tests.factories import documents_full
 
-    app = world.fill(world.draft("NEW"))
-    docs = dict(app.form_data["documents"])
-    docs["receipt_no"] = ""
-    docs["items"] = [*docs["items"], {"key": "fee_receipt", "file_id": str(app_file().pk)}]
-    app.form_data = {**app.form_data, "documents": docs}
-    app.save()
-    app = services.submit_application(actor=world.actor, application=app)
-    invoice = billing.application_invoice(app)
-    assert invoice is not None and invoice.status == InvoiceStatus.PAID
-    assert invoice.paid_channel == "COUNTER"
-    assert invoice.payments.get().reference.startswith("SCAN-")
-    assert app.state in IN_PROGRESS_STATES
+    app = world.draft("NEW")  # the receipt number was taken when the form was sold
+    docs = documents_full()
+    docs.pop("receipt_no", None)
+    docs["items"] = [i for i in docs["items"] if i["key"] != "fee_receipt"]
+    _, result = services.save_step(actor=world.actor, application=app, step="documents", data=docs)
+    assert result.valid, result.errors
 
 
 def test_the_first_plate_and_card_are_free_so_the_invoice_has_no_print_lines(world, fees_on):
     """W0.2: FIRST_ISSUE_PRINT_FEES is retired; print fees are only for a later reprint."""
     app = world.fill(world.draft("NEW"))
-    assert [c for c, _ in billing.application_lines(app)] == ["FORM", "REG_4P"]
+    assert [c for c, _ in billing.application_lines(app)] == ["FORM"]
 
 
 def test_nothing_is_due_when_every_application_fee_is_inactive(world, fees_on):

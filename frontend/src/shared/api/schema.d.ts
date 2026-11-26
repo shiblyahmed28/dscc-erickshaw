@@ -75,6 +75,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/basic/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``PUT …/basic/``: change the basic details of a draft or a bought form (W5.2). */
+        put: operations["citizen_applications_basic_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/clarifications/{cid}/answer/": {
         parameters: {
             query?: never;
@@ -222,8 +239,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description ``POST …/submit/``: with a form fee the application waits for it (still a DRAFT, with its
-         *     invoice), without one it is submitted at once.
+         * @description ``POST …/submit/``: submit Form-1 of a bought form (the fitness and registration fees come
+         *     later, each at its own stage).
          */
         post: operations["citizen_applications_submit_create"];
         delete?: never;
@@ -400,8 +417,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description ``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). An
-         *     application's invoice also submits the application.
+         * @description ``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). The
+         *     paid hooks follow (the form fee issues the application number).
          */
         post: operations["citizen_invoices_mock_pay_create"];
         delete?: never;
@@ -5451,6 +5468,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/forms-outside-system/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /reports/forms-outside-system/``: paper forms marked paid by an officer (W5.2), with
+         *     the remark, who marked them and the application number issued. Scoped to the caller.
+         */
+        get: operations["reports_forms_outside_system_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/kpis/": {
         parameters: {
             query?: never;
@@ -6220,6 +6257,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/drafts/{id}/basic/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change the basic details of a draft or a bought form. */
+        put: operations["workflow_drafts_basic_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/{id}/sell/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The counter takes the form fee (cash or pay order); the number is issued. */
+        post: operations["workflow_drafts_sell_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/drafts/{id}/steps/{step}/": {
         parameters: {
             query?: never;
@@ -6262,6 +6333,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["workflow_drafts_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/drafts/legacy/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A paper form sold before the system: number, remark and flag, no money. */
+        post: operations["workflow_drafts_legacy_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6999,6 +7087,13 @@ export interface components {
             /** Format: uuid */
             slip_file_id?: string | null;
         };
+        /** @description The basic details saved with the draft (W5.2); the profile fills what is left empty. */
+        BasicDetails: {
+            name_bn?: string;
+            name_en?: string;
+            mobile?: string;
+            email?: string;
+        };
         Battery: {
             /** Format: uuid */
             readonly id: string;
@@ -7505,6 +7600,12 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly valid: boolean;
+            readonly basic: {
+                [key: string]: string;
+            };
+            readonly form_purchase: {
+                [key: string]: unknown;
+            } | null;
             readonly form_fee: {
                 [key: string]: unknown;
             } | null;
@@ -7822,16 +7923,17 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly valid: boolean;
+            readonly basic: {
+                [key: string]: string;
+            };
+            readonly form_purchase: {
+                [key: string]: unknown;
+            } | null;
         };
         DraftCreate: {
-            type: components["schemas"]["DraftCreateTypeEnum"];
+            type: components["schemas"]["TypeA8bEnum"];
+            basic?: components["schemas"]["BasicDetails"];
         };
-        /**
-         * @description * `NEW` - NEW
-         *     * `REGULARISE` - REGULARISE
-         * @enum {string}
-         */
-        DraftCreateTypeEnum: "NEW" | "REGULARISE";
         DriverCard: {
             /** Format: uuid */
             readonly id: string;
@@ -8012,10 +8114,11 @@ export interface components {
          *     * `APPEALED` - Appealed
          *     * `APPEAL_DECIDED` - Appeal decided
          *     * `WITHDRAWN` - Withdrawn
+         *     * `FORM_BOUGHT` - Form bought
          *     * `COMMENT` - Comment
          * @enum {string}
          */
-        EventEnum: "CREATED" | "STEP_SKIPPED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "APPEAL_DECIDED" | "WITHDRAWN" | "COMMENT";
+        EventEnum: "CREATED" | "STEP_SKIPPED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "APPEAL_DECIDED" | "WITHDRAWN" | "FORM_BOUGHT" | "COMMENT";
         EventRule: {
             /** Format: uuid */
             readonly id: string;
@@ -8348,6 +8451,12 @@ export interface components {
          * @enum {string}
          */
         LangEnum: "bn" | "en";
+        /** @description A paper form sold before the system (permission ``form.mark_legacy_paid``). */
+        LegacyForm: {
+            type: components["schemas"]["TypeA8bEnum"];
+            basic: components["schemas"]["BasicDetails"];
+            remark: string;
+        };
         /**
          * @description * `OK` - OK
          *     * `AT_LIMIT` - AT_LIMIT
@@ -8527,13 +8636,6 @@ export interface components {
          * @enum {string}
          */
         MessageStatusEnum: "QUEUED" | "SENT" | "FAILED" | "PENDING_DEVICE";
-        /**
-         * @description * `SAME_CHANNEL` - Back through the same channel
-         *     * `BANK_TRANSFER` - Bank transfer
-         *     * `CASH` - Cash
-         * @enum {string}
-         */
-        MethodEnum: "SAME_CHANNEL" | "BANK_TRANSFER" | "CASH";
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -10339,9 +10441,16 @@ export interface components {
             note: string;
         };
         RefundPayout: {
-            method: components["schemas"]["MethodEnum"];
+            method: components["schemas"]["RefundPayoutMethodEnum"];
             reference: string;
         };
+        /**
+         * @description * `SAME_CHANNEL` - Back through the same channel
+         *     * `BANK_TRANSFER` - Bank transfer
+         *     * `CASH` - Cash
+         * @enum {string}
+         */
+        RefundPayoutMethodEnum: "SAME_CHANNEL" | "BANK_TRANSFER" | "CASH";
         RefundRequest: {
             /** Format: uuid */
             payment_id: string;
@@ -10677,6 +10786,18 @@ export interface components {
         SearchBody: {
             q: string;
         };
+        /** @description The counter takes the form fee: cash with the paper receipt number, or a pay order. */
+        SellForm: {
+            method: components["schemas"]["SellFormMethodEnum"];
+            receipt_no?: string;
+            pay_order?: components["schemas"]["PayOrder"];
+        };
+        /**
+         * @description * `COUNTER` - COUNTER
+         *     * `PAY_ORDER` - PAY_ORDER
+         * @enum {string}
+         */
+        SellFormMethodEnum: "COUNTER" | "PAY_ORDER";
         /**
          * @description * `-` - -
          *     * `/` - /
@@ -11143,6 +11264,12 @@ export interface components {
          * @enum {string}
          */
         Type7d0Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
+        /**
+         * @description * `NEW` - NEW
+         *     * `REGULARISE` - REGULARISE
+         * @enum {string}
+         */
+        TypeA8bEnum: "NEW" | "REGULARISE";
         /**
          * @description * `LEAD_ACID` - Lead-acid
          *     * `LITHIUM_ION` - Lithium-ion
@@ -11722,6 +11849,33 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    citizen_applications_basic_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BasicDetails"];
+                "application/x-www-form-urlencoded": components["schemas"]["BasicDetails"];
+                "multipart/form-data": components["schemas"]["BasicDetails"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenApplication"];
                 };
             };
         };
@@ -21457,6 +21611,27 @@ export interface operations {
             };
         };
     };
+    reports_forms_outside_system_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     reports_kpis_retrieve: {
         parameters: {
             query?: {
@@ -22799,6 +22974,60 @@ export interface operations {
             };
         };
     };
+    workflow_drafts_basic_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BasicDetails"];
+                "application/x-www-form-urlencoded": components["schemas"]["BasicDetails"];
+                "multipart/form-data": components["schemas"]["BasicDetails"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_drafts_sell_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SellForm"];
+                "application/x-www-form-urlencoded": components["schemas"]["SellForm"];
+                "multipart/form-data": components["schemas"]["SellForm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
     workflow_drafts_steps_update: {
         parameters: {
             query?: never;
@@ -22874,6 +23103,31 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_drafts_legacy_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegacyForm"];
+                "application/x-www-form-urlencoded": components["schemas"]["LegacyForm"];
+                "multipart/form-data": components["schemas"]["LegacyForm"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

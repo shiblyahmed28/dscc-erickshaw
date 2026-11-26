@@ -43,6 +43,17 @@ def staff(django_user_model, grant):
     return make
 
 
+def post_draft(client, type="NEW", *, buy=False):
+    """Create a draft with the basic details; ``buy`` pays the form fee (mock) so Form-1 opens."""
+    from apps.iam.models import User
+    from apps.workflow import simulation
+
+    res = client.post(W + "drafts/", {"type": type, "basic": f.BASIC}, format="json")
+    if buy and res.status_code == 201:
+        simulation.buy_form(Application.objects.get(pk=res.json()["id"]), User.objects.first())
+    return res
+
+
 def api(user) -> APIClient:
     c = APIClient()
     c.force_authenticate(user)
@@ -73,14 +84,22 @@ def fill_via_api(c, world, draft_id, **over):
 
 
 def test_create_draft_and_save_a_step_without_leaking_the_nid(staff, world):
+    from django.core.management import call_command
+
+    call_command("seed_fees", verbosity=0)  # with no form fee active the number is issued at once
     c = api(staff(*OPERATOR))
-    r = c.post(W + "drafts/", {"type": "NEW"}, format="json")
+    r = post_draft(c, "NEW")
+    # W5.2: no number until the form fee is paid; Form-1 opens once it is
     assert (
-        r.status_code == 201
-        and r.json()["state"] == "DRAFT"
-        and r.json()["application_no"].startswith("APP-")
+        r.status_code == 201 and r.json()["state"] == "DRAFT" and r.json()["application_no"] == ""
     )
     did = r.json()["id"]
+    assert c.put(f"{W}drafts/{did}/steps/owner/", f.owner_new(), format="json").status_code == 422
+    from apps.iam.models import User
+    from apps.workflow import simulation
+
+    simulation.buy_form(Application.objects.get(pk=did), User.objects.first())
+    assert c.get(f"{W}drafts/{did}/").json()["application_no"].startswith("APP-")
     nid = fake_nid()
     out = c.put(f"{W}drafts/{did}/steps/owner/", f.owner_new(nid=nid), format="json").json()
     assert out["valid"] is True and out["data"]["summary"]["nid_masked"].startswith("••••••")
@@ -100,7 +119,7 @@ def test_create_draft_and_save_a_step_without_leaking_the_nid(staff, world):
 
 def test_invalid_input_is_saved_and_reported_with_bn_en_messages(staff, world):
     c = api(staff(*OPERATOR))
-    did = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(c, "NEW", buy=True).json()["id"]
     r = c.put(f"{W}drafts/{did}/steps/declaration/", {"signed": False}, format="json")
     j = r.json()
     assert r.status_code == 200 and j["valid"] is False
@@ -110,17 +129,17 @@ def test_invalid_input_is_saved_and_reported_with_bn_en_messages(staff, world):
         and j["errors"][0]["message_en"]
     )
     assert c.put(f"{W}drafts/{did}/steps/nope/", {}, format="json").status_code == 422
-    assert c.post(W + "drafts/", {"type": "TRANSFER"}, format="json").status_code == 400
+    assert post_draft(c, "TRANSFER").status_code == 400
 
 
 def test_permission_matrix_for_drafts(staff, world):
     op = staff(*OPERATOR)
-    did = api(op).post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(api(op), "NEW", buy=True).json()["id"]
     viewer = staff("page.applications", "application.view")
     nobody = staff()
     only_create = staff("application.create_counter")
     for user, code in ((nobody, 403), (viewer, 403)):
-        assert api(user).post(W + "drafts/", {"type": "NEW"}, format="json").status_code == code
+        assert post_draft(api(user), "NEW").status_code == code
         assert api(user).get(W + "drafts/").status_code == code
         assert (
             api(user)
@@ -129,14 +148,14 @@ def test_permission_matrix_for_drafts(staff, world):
             == code
         )
         assert api(user).post(f"{W}drafts/{did}/submit/").status_code == code
-    assert api(only_create).post(W + "drafts/", {"type": "NEW"}, format="json").status_code == 201
+    assert post_draft(api(only_create), "NEW").status_code == 201
     assert api(only_create).get(f"{W}drafts/{did}/").status_code == 404  # someone else's draft
     assert APIClient().get(W + "drafts/").status_code in (401, 403)
 
 
 def test_drafts_are_private_to_their_creator_unless_edit_draft_in_scope(staff, world):
     creator = staff("application.create_counter", "page.applications")
-    did = api(creator).post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(api(creator), "NEW", buy=True).json()["id"]
     other = staff("application.create_counter", "page.applications")
     assert api(other).get(f"{W}drafts/{did}/").status_code == 404
     assert [d["id"] for d in api(creator).get(W + "drafts/", {"mine": "true"}).json()] == [did]
@@ -168,7 +187,7 @@ def test_drafts_are_private_to_their_creator_unless_edit_draft_in_scope(staff, w
 
 def test_submit_returns_the_application_and_errors_name_the_steps(staff, world):
     c = api(staff(*OPERATOR))
-    did = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(c, "NEW", buy=True).json()["id"]
     bad = c.post(f"{W}drafts/{did}/submit/")
     assert (
         bad.status_code == 422
@@ -195,7 +214,7 @@ def test_submit_returns_the_application_and_errors_name_the_steps(staff, world):
 
 def test_withdraw_a_draft(staff, world):
     c = api(staff(*OPERATOR))
-    did = c.post(W + "drafts/", {"type": "REGULARISE"}, format="json").json()["id"]
+    did = post_draft(c, "REGULARISE", buy=True).json()["id"]
     assert c.post(f"{W}drafts/{did}/withdraw/", {"reason": ""}, format="json").status_code == 422
     r = c.post(f"{W}drafts/{did}/withdraw/", {"reason": "Applicant left"}, format="json")
     assert r.status_code == 200 and r.json()["state"] == "WITHDRAWN"
@@ -207,7 +226,7 @@ def test_visibility_of_submitted_applications(staff, world):
         *OPERATOR, scope_type=ScopeType.OFFICE, scope_ids=["00000000-0000-0000-0000-000000000001"]
     )
     c = api(op)
-    did = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(c, "NEW", buy=True).json()["id"]
     fill_via_api(c, world, did)
     aid = c.post(f"{W}drafts/{did}/submit/").json()["id"]
     approver = staff(
@@ -237,12 +256,12 @@ def test_visibility_of_submitted_applications(staff, world):
         == 403
     )
     assert api(approver).post(f"{W}drafts/{aid}/submit/").status_code == 403
-    assert api(approver).post(W + "drafts/", {"type": "NEW"}, format="json").status_code == 403
+    assert post_draft(api(approver), "NEW").status_code == 403
 
 
 def test_a_draft_hides_mobile_numbers_from_other_editors_without_view_mobile(staff, world):
     creator = api(staff(*OPERATOR))
-    did = creator.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(creator, "NEW", buy=True).json()["id"]
     creator.put(f"{W}drafts/{did}/steps/zone_garage/", f.zone_garage(world.zone), format="json")
     creator.put(f"{W}drafts/{did}/steps/owner/", f.owner_new(mobile="01712344521"), format="json")
     scope = {"scope_type": ScopeType.OP_ZONE, "scope_ids": [str(world.zone.pk)]}
@@ -265,21 +284,21 @@ def test_list_filters_and_search(staff, world):
     c = api(staff(*OPERATOR))
     ids = []
     for chassis in ("SEARCH-AAA", "OTHER-BBB"):
-        did = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+        did = post_draft(c, "NEW", buy=True).json()["id"]
         fill_via_api(c, world, did, vehicle=f.vehicle_new(world.model.pk, chassis_no=chassis))
         ids.append(c.post(f"{W}drafts/{did}/submit/").json()["id"])
-    draft = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    draft = post_draft(c, "NEW", buy=True).json()["id"]
     boss = api(staff("page.applications", "application.view"))
     get = lambda **p: boss.get(W + "applications/", p).json()["count"]  # noqa: E731
-    assert get() == 2  # the open draft is not an application yet
+    assert get() == 3  # the bought form has its number, so it is listed
     assert (
         get(q="search-aaa") == 1
         and get(q="OTHER") == 1
-        and get(q="APP-") == 2
+        and get(q="APP-") == 3
         and get(q="রহিম") == 2
     )
     assert (
-        get(state=Application.objects.exclude(state="DRAFT").first().state) == 2
+        get(state=Application.objects.get(pk=ids[0]).state) == 2  # both submitted ones
         and get(state="REJECTED") == 0
         and get(type="REGULARISE") == 0
     )
@@ -288,18 +307,18 @@ def test_list_filters_and_search(staff, world):
         and get(flags="MISSING_FITNESS") == 2
         and get(flags="QUOTA_FULL") == 0
     )
-    assert get(date_from="2999-01-01") == 0 and get(date_to="2999-01-01") == 2
-    assert draft and boss.get(f"{W}applications/{draft}/").status_code == 404
+    assert get(date_from="2999-01-01") == 0 and get(date_to="2999-01-01") == 3
+    assert draft and boss.get(f"{W}applications/{draft}/").status_code == 200
 
 
 def test_timeline_endpoint(staff, world):
     c = api(staff(*OPERATOR))
-    did = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(c, "NEW", buy=True).json()["id"]
     fill_via_api(c, world, did)
     aid = c.post(f"{W}drafts/{did}/submit/").json()["id"]
     events = c.get(f"{W}applications/{aid}/timeline/").json()
-    assert [e["event"] for e in events] == ["CREATED", "SUBMITTED"]
-    assert events[1]["data"]["sla_due_on"] and events[0]["actor_name"]
+    assert [e["event"] for e in events] == ["CREATED", "FORM_BOUGHT", "SUBMITTED"]
+    assert events[2]["data"]["sla_due_on"] and events[0]["actor_name"]
 
 
 def test_wizard_lookups_work_for_an_operator_without_vehicle_or_garage_pages(staff, world):
@@ -354,7 +373,7 @@ def test_wizard_lookups_work_for_an_operator_without_vehicle_or_garage_pages(sta
 
 def test_zone_usage_counts_open_applications(staff, world):
     c = api(staff(*OPERATOR))
-    did = c.post(W + "drafts/", {"type": "NEW"}, format="json").json()["id"]
+    did = post_draft(c, "NEW", buy=True).json()["id"]
     fill_via_api(c, world, did)
     c.post(f"{W}drafts/{did}/submit/")
     assert c.get(W + "wizard/zones/").json()[0]["used"] == 1

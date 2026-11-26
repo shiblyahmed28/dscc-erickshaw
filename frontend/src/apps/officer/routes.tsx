@@ -95,6 +95,9 @@ const ChassisListPage = lazy(() => import('@/features/chassis/pages/ChassisListP
 const ChassisDetailPage = lazy(() => import('@/features/chassis/pages/ChassisDetailPage'))
 const ApplicationsPage = lazy(() => import('@/features/applications/pages/ApplicationsPage'))
 const WizardPage = lazy(() => import('@/features/applications/pages/WizardPage'))
+const FormsOutsideSystemPage = lazy(
+  () => import('@/features/applications/pages/FormsOutsideSystemPage'),
+)
 const ApplicationDetailPage = lazy(
   () => import('@/features/applications/pages/ApplicationDetailPage'),
 )
@@ -305,6 +308,12 @@ export const routes: RouteObject[] = [
       guarded('settings/chassis', 'chassis.view', <ChassisListPage />, 'fleet:chassis.title'),
       guarded('settings/chassis/:id', 'chassis.view', <ChassisDetailPage />, 'fleet:chassis.title'),
       guarded('applications', 'page.applications', <ApplicationsPage />, 'nav:item.applications'),
+      guarded(
+        'applications/forms-outside-system',
+        ['report.operations', 'form.mark_legacy_paid'],
+        <FormsOutsideSystemPage />,
+        'applications:outside.title',
+      ),
       // drafts before :id so "drafts" is never read as an application id
       guarded(
         'applications/drafts/:id',

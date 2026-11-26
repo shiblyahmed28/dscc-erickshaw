@@ -17,7 +17,7 @@ from apps.finance.enums import FeeCode, InvoiceStatus
 from apps.iam.models import User
 from apps.person import services as person_services
 from apps.person.models import Person
-from apps.workflow import approvals, billing
+from apps.workflow import approvals, billing, forms
 from apps.workflow import services as workflow_services
 from apps.workflow.enums import ApplicationState, Channel
 from apps.workflow.models import Application
@@ -142,14 +142,39 @@ def _require_profile(user: User) -> None:
         raise BusinessRuleError.from_code("PROFILE_INCOMPLETE")
 
 
-def start_online_draft(*, user: User, type: str, request: Any = None) -> Application:
+def _default_basic(person: Person, data: dict[str, Any] | None) -> dict[str, Any]:
+    """The basic details of the form: what the profile knows, overridden by what was typed."""
+    base = {
+        "name_bn": person.name_bn,
+        "name_en": person.name_en,
+        "mobile": person.mobile or "",
+        "email": person.email or "",
+    }
+    return {**base, **{k: v for k, v in (data or {}).items() if v}}
+
+
+def start_online_draft(
+    *, user: User, type: str, basic: dict[str, Any] | None = None, request: Any = None
+) -> Application:
+    """Save the basic details and raise the form-fee invoice (W5.2). The number comes when the
+    citizen pays (or at once when no form fee is active)."""
     _require_profile(user)
+    person = Person.objects.get(pk=str(user.person_id))
     app = workflow_services.start_draft(
-        actor=user, type=type, channel=Channel.ONLINE, request=request
+        actor=user,
+        type=type,
+        channel=Channel.ONLINE,
+        basic=_default_basic(person, basic),
+        applicant=person,
+        request=request,
     )
-    # the owner is always the citizen: store that step now so the stepper shows it as done
-    workflow_services.save_step(actor=user, application=app, step="owner", data={}, request=request)
     return Application.objects.get(pk=app.pk)
+
+
+def update_basic(
+    *, user: User, application: Application, basic: dict[str, Any], request: Any = None
+) -> Application:
+    return forms.update_basic(actor=user, application=application, basic=basic, request=request)
 
 
 def save_online_step(
@@ -165,14 +190,13 @@ def save_online_step(
 
 
 def form_fee_due(app: Application | None = None) -> str | None:
-    """What the application stage costs today (form fee plus registration fee) as text, or None
-    when no fee is active. Kept under its old name for the payment screen."""
+    """What the form costs today (or what its invoice says), as text; None when no fee is active."""
     if app is None:
         try:
             return f"{tax.quote_lines([(FeeCode.FORM, 1)]).total:.2f}"
         except BusinessRuleError:
             return None
-    invoice = billing.application_invoice(app)
+    invoice = billing.form_invoice(app)
     if invoice is not None:
         return f"{invoice.total:.2f}"
     lines = billing.application_lines(app)
@@ -180,9 +204,9 @@ def form_fee_due(app: Application | None = None) -> str | None:
 
 
 def form_fee_breakdown(app: Application) -> dict[str, Any] | None:
-    """Base, VAT, Tax and the total payable for the application stage: from its invoice when it
-    has one, else priced today (R4.1). None when nothing is due."""
-    invoice = billing.application_invoice(app)
+    """Base, VAT, Tax and the total payable for the form: from its invoice when it has one, else
+    priced today (R4.1). None when nothing is due."""
+    invoice = billing.form_invoice(app)
     if invoice is not None:
         return tax.invoice_summary(invoice)
     lines = billing.application_lines(app)
@@ -190,36 +214,28 @@ def form_fee_breakdown(app: Application) -> dict[str, Any] | None:
 
 
 def confirm_online(*, user: User, application: Application, request: Any = None) -> Application:
-    """Every step valid: with a fee to pay the application waits for payment (its invoice is made
-    then), without one it is submitted at once."""
-    if not billing.fee_due(application):
-        return workflow_services.submit_application(
-            actor=user, application=application, request=request
-        )
-    return workflow_services.move_to_awaiting_payment(
+    """Every step valid: submit Form-1. The fees that follow (fitness, registration) are raised
+    by their own stages, so nothing is paid here."""
+    return workflow_services.submit_application(
         actor=user, application=application, request=request
     )
 
 
 def mock_pay_form_fee(*, user: User, application: Application, request: Any = None) -> Application:
-    """Development stand-in for the payment gateway (replaced in P4.2): pays the application
-    invoice with a fake reference, then submits. Refused outside ``PAYMENT_MODE=mock`` (the view
-    answers 404 first)."""
+    """Development stand-in for the payment gateway: pays the form-fee invoice with a fake
+    reference; the paid hook issues the application number. Refused outside
+    ``PAYMENT_MODE=mock`` (the view answers 404 first)."""
     if settings.PAYMENT_MODE != "mock":
         raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE", data={"mode": settings.PAYMENT_MODE})
-    with transaction.atomic():
-        locked = Application.objects.select_for_update().get(pk=application.pk)
-        invoice = billing.application_invoice(locked)
-        if invoice is None or not billing.awaiting_form_fee(locked):
-            raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE")
-        if invoice.status != InvoiceStatus.PAID:
-            finance_invoices.mock_pay(actor=user, invoice_id=invoice.pk, request=request)
-        locked.refresh_from_db()
-        if locked.state == ApplicationState.DRAFT:  # the paid hook did not submit it
-            return workflow_services.submit_application(
-                actor=user, application=locked, request=request
-            )
-        return locked
+    # no application lock here: the payment locks the invoice and its hook then locks the
+    # application, so locking in the other order could deadlock; an invoice is paid only once
+    current = Application.objects.get(pk=application.pk)
+    invoice = billing.form_invoice(current)
+    if invoice is None or current.state != ApplicationState.DRAFT:
+        raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE")
+    if invoice.status != InvoiceStatus.PAID:
+        finance_invoices.mock_pay(actor=user, invoice_id=invoice.pk, request=request)
+    return Application.objects.get(pk=application.pk)
 
 
 WITHDRAWABLE = (

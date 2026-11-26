@@ -57,6 +57,7 @@ from .models import (
     ApplicationStep,
     ApprovalPolicy,
     ApprovalTask,
+    FormPurchase,
 )
 from .services import record_event
 
@@ -300,6 +301,23 @@ def _enter(app: Application, step: ApplicationStep, actor: Any) -> None:
 def _open(app: Application, step: ApplicationStep, actor: Any) -> None:
     """What an opened step does at once, by its stage kind."""
     kind = step.stage_kind or StageKind.TASK
+    if kind == StageKind.PAYMENT and step.fee_code == "FORM":
+        # W5.2: the form is bought before the chain starts (paid, no fee active, or a legacy paper
+        # form with no invoice): this stage only records it
+        purchase = FormPurchase.objects.filter(application=app).first()
+        if purchase is not None:
+            note = purchase.source
+            if purchase.invoice_id:
+                step.invoice_id = purchase.invoice_id
+                step.save(update_fields=["invoice", "updated_at"])
+            finish_step(
+                app,
+                step,
+                actor=actor,
+                paid_on=timezone.localdate(purchase.bought_at),
+                note=note,
+            )
+            return
     if kind == StageKind.PAYMENT:
         invoice = payment_invoice(app, step, actor)
         if invoice is None:

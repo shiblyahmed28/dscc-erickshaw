@@ -58,7 +58,9 @@ const APP = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
   application_no: 'APP-2026-000007',
   type: 'NEW',
-  state: 'DRAFT',
+  state: 'FORM_BOUGHT',
+  basic: { name_bn: 'রহিম', name_en: 'Rahim', mobile: '01712344521', email: '' },
+  form_purchase: null,
   op_zone: null,
   op_zone_code: null,
   colour_hex: null,
@@ -285,7 +287,7 @@ describe('Apply', () => {
     expect(await screen.findByText('আবেদনের আগে প্রোফাইল সম্পূর্ণ করুন।')).toBeInTheDocument()
   })
 
-  it('explains both kinds and opens the wizard on the vehicle step', async () => {
+  it('explains both kinds, shows the basic details and goes to buy the form', async () => {
     routeApi({ 'GET /citizen/me/': ME(), 'POST /citizen/applications/': APP({ id: 'new1' }) })
     renderWithProviders(
       <>
@@ -297,13 +299,16 @@ describe('Apply', () => {
       </>,
     )
     await userEvent.click(await screen.findByRole('radio', { name: /নিয়মিতকরণ/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'আবেদন শুরু করুন' }))
-    await waitFor(() =>
-      expect(screen.getByTestId('where')).toHaveTextContent('/apply/new1/vehicle'),
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'ফরম কিনতে এগিয়ে যান' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/apply/new1/pay'))
     expect(mocks.apiFetch).toHaveBeenCalledWith(
       '/citizen/applications/',
-      expect.objectContaining({ body: { type: 'REGULARISE' } }),
+      expect.objectContaining({
+        body: {
+          type: 'REGULARISE',
+          basic: expect.objectContaining({ name_bn: 'রহিম উদ্দিন', mobile: '01712344521' }),
+        },
+      }),
     )
   })
 })
@@ -353,7 +358,7 @@ describe('Wizard (mobile first)', () => {
     expect(await screen.findByLabelText('নাম (বাংলা)')).toBeInTheDocument()
   })
 
-  it('review: confirm stays off until the declaration is ticked, then goes to payment when a fee is due', async () => {
+  it('review: confirm stays off until the declaration is ticked, then submits Form-1', async () => {
     const full = APP({
       valid: true,
       form_data: {
@@ -380,10 +385,7 @@ describe('Wizard (mobile first)', () => {
         warnings: [],
         application: { ...full, form_data: { ...full.form_data, declaration: { signed: true } } },
       },
-      'POST /citizen/applications/a1/submit/': APP({
-        state: 'DRAFT',
-        form_fee: { status: 'DUE', amount: '100.00', ref: null },
-      }),
+      'POST /citizen/applications/a1/submit/': APP({ state: 'FITNESS_FEE_DUE' }),
     })
     wizard('/apply/a1/declaration')
     const confirm = await screen.findByRole('button', { name: /নিশ্চিত করে/ })
@@ -391,28 +393,35 @@ describe('Wizard (mobile first)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /আমি ঘোষণা করছি/ }))
     await waitFor(() => expect(screen.getByRole('button', { name: /নিশ্চিত করে/ })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /নিশ্চিত করে/ }))
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/apply/a1/pay'))
+    expect(await screen.findByText('detail page')).toBeInTheDocument()
   })
 
-  it('payment: shows the amount in Bangla digits, says it is a test, and submits after paying', async () => {
+  it('buy form: shows the form fee in Bangla digits and opens Form-1 after paying', async () => {
     const due = APP({
       state: 'DRAFT',
-      form_fee: { status: 'DUE', amount: '10100.00', ref: null },
+      application_no: '',
+      form_fee: { status: 'DUE', amount: '100.00', ref: null, invoice_id: 'inv1' },
     })
     routeApi({
       'GET /citizen/applications/a1/': due,
-      'POST /citizen/applications/a1/mock-pay-form-fee/': APP({
-        state: 'UNDER_DSCC_VERIFICATION',
-        sla_due_on: '2026-12-31',
-        form_fee: { status: 'PAID', amount: '10100.00', ref: 'MOCK-1' },
-      }),
+      'POST /citizen/applications/a1/mock-pay-form-fee/': APP(),
     })
     wizard('/apply/a1/pay')
-    expect(await screen.findByRole('heading', { name: 'ফি পরিশোধ করুন' })).toBeInTheDocument()
-    expect(screen.getByLabelText('পরিমাণ')).toHaveTextContent('১০,১০০')
-    expect(screen.getByText(/পরীক্ষামূলক/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'এখন পরিশোধ করুন' }))
-    expect(await screen.findByText('detail page')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ফরম কিনুন' })).toBeInTheDocument()
+    expect(screen.getByLabelText('ফরমের ফি')).toHaveTextContent('১০০')
+    expect(screen.getByLabelText('নাম (ইংরেজি)')).toHaveValue('Rahim')
+    expect(screen.getByRole('link', { name: 'অনলাইনে পরিশোধ' })).toHaveAttribute(
+      'href',
+      '/dues/inv1/pay',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'পরিশোধ (পরীক্ষা)' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/apply/a1/vehicle'))
+  })
+
+  it('buy form: a bought form never shows the payment page again', async () => {
+    routeApi({ 'GET /citizen/applications/a1/': APP() })
+    wizard('/apply/a1/pay')
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/apply/a1/vehicle'))
   })
 
   it('a submitted application opens its detail page, not the wizard', async () => {
@@ -516,9 +525,15 @@ describe('Application detail', () => {
     expect(screen.queryByRole('button', { name: 'প্রত্যাহার' })).toBeNull()
   })
 
-  it('a draft offers to continue', async () => {
-    open(APP())
+  it('a bought form offers to continue Form-1; an unpaid draft offers to buy the form', async () => {
+    const { unmount } = open(APP())
     expect(await screen.findByRole('link', { name: 'আবেদন চালিয়ে যান' })).toHaveAttribute(
+      'href',
+      '/apply/a1',
+    )
+    unmount()
+    open(APP({ state: 'DRAFT', application_no: '' }))
+    expect(await screen.findByRole('link', { name: 'ফরম কিনুন' })).toHaveAttribute(
       'href',
       '/apply/a1',
     )

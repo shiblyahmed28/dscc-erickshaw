@@ -16,6 +16,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.StepView.as_view(),
         name="citizen-application-step",
     ),
+    path("applications/<str:pk>/basic/", views.BasicView.as_view(), name="citizen-basic"),
     path("applications/<str:pk>/submit/", views.ConfirmView.as_view(), name="citizen-submit"),
     path("applications/<str:pk>/withdraw/", views.WithdrawView.as_view(), name="citizen-withdraw"),
     path("applications/<str:pk>/timeline/", views.TimelineView.as_view(), name="citizen-timeline"),

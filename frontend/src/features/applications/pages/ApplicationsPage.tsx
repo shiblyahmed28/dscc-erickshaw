@@ -31,13 +31,18 @@ import {
   PAGE_SIZE,
   useApplications,
   useDrafts,
+  useMarkLegacy,
+  useSellForm,
   useStartDraft,
   useWithdrawDraft,
   type ApplicationFilters,
+  type FormType,
+  type PayOrderBody,
+  type SellBody,
 } from '../api/applicationApi'
 import { FlagChips } from '../components/Messages'
 import { APPLICATION_STATES, STATE_VARIANT } from '../states'
-import { STEP_ORDER, type ApplicationRow, type Draft } from '../types'
+import { STEP_ORDER, type ApplicationRow, type BasicDetails, type Draft } from '../types'
 
 const VARIANT = STATE_VARIANT
 const col = createColumns<ApplicationRow>()
@@ -51,24 +56,71 @@ const FLAGS = [
   'MISSING_FITNESS',
 ]
 
+type SaleMode = 'COUNTER' | 'PAY_ORDER' | 'LEGACY'
+const EMPTY_BASIC: BasicDetails = { name_bn: '', name_en: '', mobile: '', email: '' }
+
+/** W5.2: sell the form. The counter takes the fee (cash with the paper receipt number, or a pay
+ * order) and the application number is issued; an officer with `form.mark_legacy_paid` may instead
+ * mark a paper form sold before the system (remark required). Form-1 opens next. */
 function NewApplicationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation('applications')
   const apiError = useApiError()
   const navigate = useNavigate()
+  const access = useAccess()
   const start = useStartDraft()
-  const [type, setType] = useState<'NEW' | 'REGULARISE'>('NEW')
+  const sell = useSellForm()
+  const legacy = useMarkLegacy()
+  const withdraw = useWithdrawDraft()
+  const [type, setType] = useState<FormType>('NEW')
+  const [mode, setMode] = useState<SaleMode>('COUNTER')
+  const [basic, setBasic] = useState<BasicDetails>(EMPTY_BASIC)
+  const [receiptNo, setReceiptNo] = useState('')
+  const [order, setOrder] = useState<PayOrderBody>({
+    order_no: '',
+    bank_name: '',
+    bank_branch: '',
+    order_date: '',
+  })
+  const [remark, setRemark] = useState('')
+  const modes: SaleMode[] = access.has('form.mark_legacy_paid')
+    ? ['COUNTER', 'PAY_ORDER', 'LEGACY']
+    : ['COUNTER', 'PAY_ORDER']
+  const busy = start.isPending || sell.isPending || legacy.isPending || withdraw.isPending
+  const setField = (k: keyof BasicDetails, v: string) => setBasic((b) => ({ ...b, [k]: v }))
+
+  const done = (id: string) => {
+    toast.success(t('new.bought'))
+    onClose()
+    void navigate(`/applications/drafts/${id}/owner`)
+  }
   const go = async () => {
     try {
-      const draft = await start.mutateAsync(type)
-      onClose()
-      void navigate(`/applications/drafts/${draft.id}/owner`)
+      if (mode === 'LEGACY') {
+        done((await legacy.mutateAsync({ type, basic, remark })).id)
+        return
+      }
+      const draft = await start.mutateAsync({ type, basic })
+      try {
+        const body: SellBody =
+          mode === 'COUNTER'
+            ? { method: 'COUNTER', receipt_no: receiptNo }
+            : { method: 'PAY_ORDER', pay_order: order }
+        await sell.mutateAsync({ id: draft.id, body })
+      } catch (e) {
+        // nothing was paid: do not leave an unpaid draft behind
+        await withdraw
+          .mutateAsync({ id: draft.id, reason: t('new.notSold') })
+          .catch(() => undefined)
+        throw e
+      }
+      done(draft.id)
     } catch (e) {
       toast.error(apiError(e))
     }
   }
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('new.title')}</DialogTitle>
           <DialogDescription>{t('new.type')}</DialogDescription>
@@ -87,12 +139,91 @@ function NewApplicationDialog({ open, onClose }: { open: boolean; onClose: () =>
             </label>
           ))}
         </div>
+        <fieldset className="grid gap-2 border-0 p-0">
+          <legend className="mb-1 text-sm font-semibold">{t('new.basic')}</legend>
+          <TextField
+            label={t('new.nameBn')}
+            lang="bn"
+            value={basic.name_bn}
+            onChange={(e) => setField('name_bn', e.target.value)}
+          />
+          <TextField
+            label={t('new.nameEn')}
+            value={basic.name_en}
+            onChange={(e) => setField('name_en', e.target.value)}
+          />
+          <TextField
+            label={t('new.mobile')}
+            inputMode="tel"
+            value={basic.mobile}
+            onChange={(e) => setField('mobile', e.target.value)}
+          />
+          <TextField
+            label={t('new.email')}
+            type="email"
+            value={basic.email}
+            onChange={(e) => setField('email', e.target.value)}
+          />
+        </fieldset>
+        <div role="radiogroup" aria-label={t('new.method')} className="flex flex-wrap gap-2">
+          {modes.map((m) => (
+            <label
+              key={m}
+              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${mode === m ? 'border-brand bg-soft' : 'border-line'}`}
+            >
+              <input type="radio" name="method" checked={mode === m} onChange={() => setMode(m)} />
+              {t(`new.method_${m}`)}
+            </label>
+          ))}
+        </div>
+        {mode === 'COUNTER' ? (
+          <TextField
+            label={t('new.receiptNo')}
+            value={receiptNo}
+            onChange={(e) => setReceiptNo(e.target.value)}
+          />
+        ) : null}
+        {mode === 'PAY_ORDER' ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <TextField
+              label={t('new.orderNo')}
+              value={order.order_no}
+              onChange={(e) => setOrder((o) => ({ ...o, order_no: e.target.value }))}
+            />
+            <TextField
+              label={t('new.orderDate')}
+              type="date"
+              value={order.order_date}
+              onChange={(e) => setOrder((o) => ({ ...o, order_date: e.target.value }))}
+            />
+            <TextField
+              label={t('new.bankName')}
+              value={order.bank_name}
+              onChange={(e) => setOrder((o) => ({ ...o, bank_name: e.target.value }))}
+            />
+            <TextField
+              label={t('new.bankBranch')}
+              value={order.bank_branch}
+              onChange={(e) => setOrder((o) => ({ ...o, bank_branch: e.target.value }))}
+            />
+          </div>
+        ) : null}
+        {mode === 'LEGACY' ? (
+          <div className="grid gap-1">
+            <TextField
+              label={t('new.remark')}
+              hint={t('new.legacyHint')}
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+            />
+          </div>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {t('new.cancel')}
           </Button>
-          <Button onClick={() => void go()} disabled={start.isPending}>
-            {t('new.start')}
+          <Button onClick={() => void go()} disabled={busy}>
+            {mode === 'LEGACY' ? t('new.markLegacy') : t('new.start')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -122,7 +253,7 @@ function DraftsList() {
               key={d.id}
               className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3"
             >
-              <strong>{d.application_no}</strong>
+              <strong>{d.application_no || '—'}</strong>
               <StatusChip variant="neutral">{t(`type.${d.type}`)}</StatusChip>
               <span className="text-sm">
                 {owner ? (lang === 'bn' ? owner.name_bn : owner.name_en || owner.name_bn) : '—'}
@@ -264,9 +395,16 @@ export default function ApplicationsPage() {
         title={t('list.title')}
         subtitle={t('list.subtitle')}
         actions={
-          <Can perm="application.create_counter">
-            <Button onClick={() => setNewOpen(true)}>{t('list.new')}</Button>
-          </Can>
+          <div className="flex flex-wrap gap-2">
+            <Can perm="form.mark_legacy_paid">
+              <Button asChild variant="outline">
+                <Link to="/applications/forms-outside-system">{t('list.outside')}</Link>
+              </Button>
+            </Can>
+            <Can perm="application.create_counter">
+              <Button onClick={() => setNewOpen(true)}>{t('list.new')}</Button>
+            </Can>
+          </div>
         }
       />
       {canCreate ? (

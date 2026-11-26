@@ -20,6 +20,7 @@ td.num { text-align: right !important; white-space: nowrap }
 <table class="kv">
   <tr><td class="k">রসিদ নম্বর / Receipt No.</td><td>{{ receipt_no }}</td><td class="k">তারিখ / Date</td><td>{{ paid_bn }} · {{ paid_en }} {{ paid_time }}</td></tr>
   <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid_masked %}<br>NID {{ nid_masked }}{% endif %}</td><td class="k">চালান / Invoice</td><td>{{ invoice_no }}</td></tr>
+  {% if application_no %}<tr><td class="k">আবেদন নম্বর / Application No.</td><td colspan="3"><strong>{{ application_no }}</strong></td></tr>{% endif %}
   <tr><td class="k">প্রাপক / Payee</td><td colspan="3">{{ payee_bn }} · {{ payee_en }}{% if payee_bin %} · BIN {{ payee_bin }}{% endif %}</td></tr>
   <tr><td class="k">মাধ্যম / Channel</td><td>{{ channel_bn }} · {{ channel_en }}</td><td class="k">লেনদেন আইডি / Transaction</td><td>{{ txn }}<br><span class="muted">{{ payment_no }}</span></td></tr>
 </table>

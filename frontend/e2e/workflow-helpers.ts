@@ -39,9 +39,18 @@ export async function submitCounterApplication(
   ownerEmail?: string,
   ownerExtra: Record<string, unknown> = {},
 ): Promise<{ id: string; no: string }> {
-  const draft = await apiJson(page, 'POST', '/workflow/drafts/', { type: 'NEW' })
+  // W5.2: the form is bought first (cash at the counter), which issues the application number
+  const draft = await apiJson(page, 'POST', '/workflow/drafts/', {
+    type: 'NEW',
+    basic: { name_bn: `পরীক্ষা মালিক ${tag}`, name_en: `E5 Owner ${tag}`, mobile: '01712344521' },
+  })
   expect(draft.status).toBe(201)
   const id = (draft.data as Id).id
+  const sold = await apiJson(page, 'POST', `/workflow/drafts/${id}/sell/`, {
+    method: 'COUNTER',
+    receipt_no: `R-${tag}`,
+  })
+  expect(sold.status).toBe(200)
   const zones = (await apiJson(page, 'GET', '/workflow/wizard/zones/')).data as Array<{
     id: string
   }>

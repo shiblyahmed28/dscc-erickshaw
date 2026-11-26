@@ -54,10 +54,17 @@ def fill(c, app_id, world, user, **over):
         assert r.json()["errors"] == [], (step, r.json()["errors"])
 
 
-def start(user, type="NEW"):
+def start(user, type="NEW", *, buy=True):
+    """A draft with the basic details (from the profile); ``buy`` pays its form fee (test mode) so
+    Form-1 opens. With no form fee active the form is bought at once."""
     r = api(user).post(C + "applications/", {"type": type}, format="json")
     assert r.status_code == 201, r.content
-    return r.json()["id"], r.json()
+    app_id, body = r.json()["id"], r.json()
+    if buy and body["state"] == "DRAFT":
+        paid = api(user).post(f"{C}applications/{app_id}/mock-pay-form-fee/")
+        assert paid.status_code == 200, paid.content
+        body = paid.json()
+    return app_id, body
 
 
 @pytest.fixture(autouse=True)
@@ -67,15 +74,47 @@ def _clear_cache():
     cache.clear()
 
 
-def test_a_draft_needs_a_profile_and_starts_with_the_owner_step_done(make_citizen, citizen):
+def test_a_draft_needs_a_profile_and_has_no_number_until_the_form_fee_is_paid(
+    make_citizen, citizen
+):
     r = api(make_citizen()).post(C + "applications/", {"type": "NEW"}, format="json")
     assert r.status_code == 422 and r.json()["code"] == "PROFILE_INCOMPLETE"
-    _, draft = start(citizen)
-    assert draft["state"] == "DRAFT" and draft["can_edit"] is True
-    assert draft["steps"]["owner"]["valid"] is True
-    assert draft["form_data"]["owner"]["person_id"] == str(citizen.person_id)
+    app_id, draft = start(citizen, buy=False)
+    assert draft["state"] == "DRAFT" and draft["application_no"] == "" and draft["can_edit"] is True
+    assert draft["basic"]["mobile"] == "+8801712344521" and draft["basic"]["name_bn"]
+    fee = draft["form_fee"]
+    assert (fee["status"], fee["amount"], fee["ref"]) == ("DUE", "100.00", None)  # VAT-free
+    assert fee["invoice_no"].startswith("INV-") and fee["invoice_id"]
+    assert [ln.code for ln in Application.objects.get(pk=app_id).invoices.get().lines.all()] == [
+        "FORM"
+    ]
     assert "flags" not in draft and "assisted_by_name" not in draft
     assert Application.objects.get(pk=draft["id"]).channel == "ONLINE"
+    # Form-1 is not open until the form is bought
+    r = api(citizen).put(f"{C}applications/{app_id}/steps/vehicle/", {}, format="json")
+    assert r.status_code == 422 and r.json()["code"] == "FORM_NOT_BOUGHT"
+
+
+def test_paying_the_form_fee_issues_the_number_and_opens_form_one_with_the_owner_done(citizen):
+    app_id, bought = start(citizen)
+    assert bought["state"] == "FORM_BOUGHT" and bought["application_no"].startswith("APP-")
+    assert bought["form_fee"]["status"] == "PAID" and bought["form_fee"]["ref"].startswith("PAY-")
+    assert bought["steps"]["owner"]["valid"] is True
+    assert bought["form_data"]["owner"]["person_id"] == str(citizen.person_id)
+    assert bought["form_purchase"]["source"] == "ONLINE" and bought["form_purchase"]["receipt_id"]
+    detail = api(citizen).get(f"{C}applications/{app_id}/").json()
+    assert detail["application_no"] == bought["application_no"]
+    # the basic details can still be edited, and are checked
+    ok = api(citizen).put(
+        f"{C}applications/{app_id}/basic/",
+        {"name_en": "RAHIM U.", "mobile": "01812345678"},
+        format="json",
+    )
+    assert ok.status_code == 200 and ok.json()["basic"]["name_en"] == "RAHIM U."
+    bad = api(citizen).put(
+        f"{C}applications/{app_id}/basic/", {"name_en": "X", "mobile": "123"}, format="json"
+    )
+    assert bad.status_code == 422 and bad.json()["code"] == "FORM_BASIC_MOBILE_INVALID"
 
 
 def test_the_owner_is_always_the_citizen_whatever_the_client_sends(
@@ -96,61 +135,21 @@ def test_the_owner_is_always_the_citizen_whatever_the_client_sends(
     assert owner["person_id"] == str(citizen.person_id)
 
 
-def test_a_failed_submission_after_payment_never_undoes_the_payment(citizen, world, monkeypatch):
-    """P4.2: the money was collected; if submitting then fails (for example the NID limit) the
-    invoice stays PAID, the application stays a DRAFT and an event is logged."""
-    from apps.citizen import hooks
-    from apps.core.exceptions import BusinessRuleError
-    from apps.core.models import EventLog
-    from apps.finance.models import Payment
-
+def test_full_online_flow_buys_the_form_first_then_submits_form_one(citizen, world):
     c = api(citizen)
-    app_id, _ = start(citizen)
+    app_id, bought = start(citizen)
+    assert bought["state"] == "FORM_BOUGHT"
     fill(c, app_id, world, citizen)
-    assert c.post(f"{C}applications/{app_id}/submit/").status_code == 200
-
-    def refuse(**kwargs):
-        raise BusinessRuleError("NID_LIMIT_EXCEEDED", "সীমা", "limit")
-
-    monkeypatch.setattr(hooks.workflow_services, "submit_application", refuse)
-    app = Application.objects.get(pk=app_id)
-    invoice = app.invoices.get()
-    from apps.finance import invoices as finance_invoices
-
-    finance_invoices.mock_pay(actor=citizen, invoice_id=invoice.pk)
-    invoice.refresh_from_db()
-    app.refresh_from_db()
-    assert (
-        invoice.status == "PAID"
-        and Payment.objects.filter(invoice=invoice, status="SUCCESS").exists()
-    )
-    assert app.state == "DRAFT"
-    assert EventLog.objects.filter(code="application.submit_after_payment_failed").exists()
-
-
-def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(citizen, world):
-    c = api(citizen)
-    app_id, _ = start(citizen)
-    fill(c, app_id, world, citizen)
+    assert not Vehicle.objects.exists()  # nothing is created before Form-1 is submitted
     confirm = c.post(f"{C}applications/{app_id}/submit/")
     assert confirm.status_code == 200, confirm.content
-    body = confirm.json()
-    fee = body["form_fee"]
-    assert body["state"] == "DRAFT" and (fee["status"], fee["amount"], fee["ref"]) == (
-        "DUE",
-        "11600.00",  # form 100 (VAT-free) + registration 10,000 + 15 % VAT on it (W3.1)
-        None,
-    )
-    assert fee["invoice_no"].startswith("INV-") and fee["invoice_id"]
-    assert not Vehicle.objects.exists()  # nothing is created before payment
-    paid = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/")
-    assert paid.status_code == 200, paid.content
-    done = paid.json()
+    done = confirm.json()
     assert (
         # no policy is seeded here: the submitted application waits for an officer by hand
         done["state"] == "UNDER_DSCC_VERIFICATION"
         and done["sla_due_on"]
         and done["form_fee"]["status"] == "PAID"
+        and done["form_fee"]["amount"] == "100.00"  # the form fee only: nothing else at submit
     )
     assert done["form_fee"]["ref"].startswith("PAY-")  # the payment number (P4.2)
 
@@ -172,7 +171,9 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     ] is None
 
 
-def test_without_an_active_fee_confirming_submits_at_once(citizen, world):
+def test_without_an_active_fee_the_form_is_bought_at_once_and_submit_needs_no_payment(
+    citizen, world
+):
     FeeType.objects.filter(code__in=["FORM", "REG_2P", "REG_4P"]).update(is_active=False)
     from django.core.cache import cache as c2
 
@@ -186,22 +187,20 @@ def test_without_an_active_fee_confirming_submits_at_once(citizen, world):
         and r.json()["state"] == "UNDER_DSCC_VERIFICATION"
         and r.json()["form_fee"] is None
     )
+    assert Application.objects.get(pk=app_id).application_no.startswith("APP-")  # number at once
     assert api(citizen).post(f"{C}applications/{app_id}/mock-pay-form-fee/").status_code == 422
 
 
 @override_settings(PAYMENT_MODE="live")
 def test_the_mock_payment_does_not_exist_outside_mock_mode(citizen, world):
-    c = api(citizen)
-    app_id, _ = start(citizen)
-    fill(c, app_id, world, citizen)
-    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "DRAFT"
-    r = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/")
+    app_id, _ = start(citizen, buy=False)
+    r = api(citizen).post(f"{C}applications/{app_id}/mock-pay-form-fee/")
     assert r.status_code == 404
     assert Application.objects.get(pk=app_id).state == "DRAFT"
 
 
-def test_mock_pay_needs_an_application_that_is_waiting_for_payment(citizen):
-    app_id, _ = start(citizen)
+def test_mock_pay_needs_a_form_whose_fee_is_not_paid_yet(citizen):
+    app_id, _ = start(citizen)  # already bought
     r = api(citizen).post(f"{C}applications/{app_id}/mock-pay-form-fee/")
     assert r.status_code == 422 and r.json()["code"] == "FORM_FEE_NOT_DUE"
 
@@ -217,8 +216,7 @@ def test_drivers_are_optional_online_and_the_owner_can_drive_themselves(citizen,
     c = api(citizen)
     app_id, _ = start(citizen)
     fill(c, app_id, world, citizen, drivers={"drivers": [{"shift": "DAY", "who": "owner"}]})
-    c.post(f"{C}applications/{app_id}/submit/")
-    done = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/").json()
+    done = c.post(f"{C}applications/{app_id}/submit/").json()
     assert done["state"] == "UNDER_DSCC_VERIFICATION"  # submitted (no policy seeded here)
     from apps.fleet.models import DriverAssignment
 
@@ -287,7 +285,7 @@ def test_withdraw_works_until_the_fitness_fee_is_paid_and_needs_a_reason(citizen
     for cmd in ("seed_permissions", "seed_roles", "seed_policies"):
         call_command(cmd, verbosity=0)
     c = api(citizen)
-    app_id, _ = start(citizen)
+    app_id, _ = start(citizen, buy=False)  # an unpaid draft may be withdrawn too
     assert (
         c.post(f"{C}applications/{app_id}/withdraw/", {"reason": ""}, format="json").status_code
         == 400
@@ -300,8 +298,7 @@ def test_withdraw_works_until_the_fitness_fee_is_paid_and_needs_a_reason(citizen
 
     second, _ = start(citizen)
     fill(c, second, world, citizen)
-    c.post(f"{C}applications/{second}/submit/")
-    paid = c.post(f"{C}applications/{second}/mock-pay-form-fee/").json()
+    paid = c.post(f"{C}applications/{second}/submit/").json()
     assert paid["state"] == "FITNESS_FEE_DUE" and paid["can_withdraw"] is True
     ok = c.post(f"{C}applications/{second}/withdraw/", {"reason": "Sold it"}, format="json")
     assert ok.status_code == 200 and ok.json()["state"] == "WITHDRAWN"
@@ -324,7 +321,6 @@ def test_the_timeline_shows_only_citizen_safe_events_and_never_officer_names(
     app_id, _ = start(citizen)
     fill(c, app_id, world, citizen)
     c.post(f"{C}applications/{app_id}/submit/")
-    c.post(f"{C}applications/{app_id}/mock-pay-form-fee/")
     officer = django_user_model.objects.create_user(
         "o@dscc.local", "pw-12345-test", user_type="STAFF", full_name_en="Officer Secret"
     )
@@ -337,7 +333,9 @@ def test_the_timeline_shows_only_citizen_safe_events_and_never_officer_names(
     assert r.status_code == 200
     events = [e["event"] for e in r.json()]
     assert (
-        events[:2] == ["CREATED", "SUBMITTED"] and "APPROVED" in events and "COMMENT" not in events
+        events[:3] == ["CREATED", "FORM_BOUGHT", "SUBMITTED"]
+        and "APPROVED" in events
+        and "COMMENT" not in events
     )
     text = r.content.decode()
     assert "Officer Secret" not in text and "internal remark" not in text
@@ -359,5 +357,5 @@ def test_regularise_applications_use_the_same_flow(citizen, world):
     app_id, draft = start(citizen, "REGULARISE")
     assert draft["type"] == "REGULARISE"
     fill(c, app_id, world, citizen)
-    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "DRAFT"
+    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "UNDER_DSCC_VERIFICATION"
     assert date.today().year >= 2026

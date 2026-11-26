@@ -137,6 +137,10 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
     ),
 }  # fmt: skip
 
+# W5.2: before Form-1 is submitted: the form is not bought yet (DRAFT) or bought (FORM_BOUGHT); the
+# applicant edits it here
+DRAFT_STATES = (S.DRAFT, S.FORM_BOUGHT)
+
 # on the way (counted against the per-NID limit and the zone quota, watched by the 30-day clock)
 IN_PROGRESS_STATES = (
     S.FORM_BOUGHT,
@@ -155,7 +159,10 @@ IN_PROGRESS_STATES = (
 OPEN_STATES = (*IN_PROGRESS_STATES, S.REGISTERED)
 # states of an application that still counts against the applicant's NID limit: RETURNED and a
 # failed fitness (re-inspection may follow) are waiting for the applicant, they are not dead
-LIMIT_COUNTING_STATES = (*OPEN_STATES, S.RETURNED, S.FITNESS_FAILED)
+# (a bought form with no Form-1 submitted yet is not counted: nothing is registered by it, W5.2)
+LIMIT_COUNTING_STATES = tuple(
+    s for s in (*OPEN_STATES, S.RETURNED, S.FITNESS_FAILED) if s != S.FORM_BOUGHT
+)
 # the application is over: nothing more happens to it
 TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN)
 # after the registration exists (issued)
@@ -274,6 +281,7 @@ class EventType(models.TextChoices):
     APPEALED = "APPEALED", _("Appealed")
     APPEAL_DECIDED = "APPEAL_DECIDED", _("Appeal decided")
     WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+    FORM_BOUGHT = "FORM_BOUGHT", _("Form bought")
     COMMENT = "COMMENT", _("Comment")
 
 
@@ -292,9 +300,22 @@ class Flag(models.TextChoices):
     FEE_PENDING_DSCC = "FEE_PENDING_DSCC", _("Fee not decided by DSCC yet")
     CHASSIS_NOT_IN_MASTER = "CHASSIS_NOT_IN_MASTER", _("Chassis not in the DSCC chassis master")
     CHASSIS_UNAVAILABLE = "CHASSIS_UNAVAILABLE", _("Chassis taken after an appeal")
+    # W5.2: a paper form sold before the system; kept to the end of the application
+    FORM_FEE_OUTSIDE_SYSTEM = "FORM_FEE_OUTSIDE_SYSTEM", _("Form fee paid outside the system")
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)
+# set by an action, not by the form: the wizard's validation never removes them
+STICKY_FLAGS = (Flag.FORM_FEE_OUTSIDE_SYSTEM,)
+
+
+class FormSource(models.TextChoices):
+    """How the form fee reached DSCC (W5.2). LEGACY: a paper form sold before the system."""
+
+    ONLINE = "ONLINE", _("Online")
+    COUNTER = "COUNTER", _("Over the counter")
+    PAY_ORDER = "PAY_ORDER", _("Pay order")
+    LEGACY = "LEGACY", _("Paper form (outside the system)")
 
 
 class StepMode(models.TextChoices):

@@ -19,7 +19,6 @@ from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
 from apps.iam.models import User
 from apps.person.models import Person
-from apps.workflow import billing as workflow_billing
 from apps.workflow import views as workflow_views
 from apps.workflow.models import Application
 from apps.workflow.serializers import TrackerSerializer
@@ -129,7 +128,10 @@ class ApplicationListView(_CitizenView):
         ser = serializers.DraftCreateSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         app = services.start_online_draft(
-            user=_user(request), type=ser.validated_data["type"], request=request
+            user=_user(request),
+            type=ser.validated_data["type"],
+            basic=ser.validated_data.get("basic"),
+            request=request,
         )
         return Response(_out(request, app), status=status.HTTP_201_CREATED)
 
@@ -161,9 +163,28 @@ class StepView(_CitizenView):
         )
 
 
+class BasicView(_CitizenView):
+    """``PUT …/basic/``: change the basic details of a draft or a bought form (W5.2)."""
+
+    @extend_schema(
+        request=serializers.BasicDetailsSerializer,
+        responses={200: serializers.CitizenApplicationSerializer},
+    )
+    def put(self, request: Request, pk: str) -> Response:
+        ser = serializers.BasicDetailsSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        app = services.update_basic(
+            user=_user(request),
+            application=_draft(request, pk),
+            basic=ser.validated_data,
+            request=request,
+        )
+        return Response(_out(request, app))
+
+
 class ConfirmView(_CitizenView):
-    """``POST …/submit/``: with a form fee the application waits for it (still a DRAFT, with its
-    invoice), without one it is submitted at once."""
+    """``POST …/submit/``: submit Form-1 of a bought form (the fitness and registration fees come
+    later, each at its own stage)."""
 
     @extend_schema(request=None, responses={200: serializers.CitizenApplicationSerializer})
     def post(self, request: Request, pk: str) -> Response:
@@ -478,27 +499,18 @@ class InvoiceMushakView(_CitizenView):
 
 
 class InvoiceMockPayView(_CitizenView):
-    """``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). An
-    application's invoice also submits the application."""
+    """``POST /citizen/invoices/{id}/mock-pay/``: only while ``PAYMENT_MODE=mock`` (404 else). The
+    paid hooks follow (the form fee issues the application number)."""
 
     @extend_schema(request=None, responses={200: dict})
     def post(self, request: Request, pk: Any) -> Response:
         from apps.finance import invoices as finance_invoices
-        from apps.finance.enums import InvoiceKind
         from apps.finance.serializers import InvoiceSerializer
 
         if settings.PAYMENT_MODE != "mock":
             raise NotFound()
         invoice = _own_invoice(request, pk)
-        app = invoice.application
-        if (
-            invoice.kind == InvoiceKind.APPLICATION
-            and app is not None
-            and workflow_billing.awaiting_form_fee(app)
-        ):
-            services.mock_pay_form_fee(user=_user(request), application=app, request=request)
-        else:
-            finance_invoices.mock_pay(actor=_user(request), invoice_id=invoice.pk, request=request)
+        finance_invoices.mock_pay(actor=_user(request), invoice_id=invoice.pk, request=request)
         invoice.refresh_from_db()
         return Response(InvoiceSerializer(invoice).data)
 

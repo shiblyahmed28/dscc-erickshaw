@@ -137,6 +137,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.decision_clock",
         "schedule": crontab(hour=7, minute=0),
     },
+    # 07:15 Asia/Dhaka: bought forms past their validity are cancelled (W5.2)
+    "workflow-expire-forms": {
+        "task": "workflow.expire_forms",
+        "schedule": crontab(hour=7, minute=15),
+    },
     # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
     "workflow-nid-limit-scan": {
         "task": "workflow.nid_limit_scan",

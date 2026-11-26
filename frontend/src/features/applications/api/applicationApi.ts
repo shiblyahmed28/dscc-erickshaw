@@ -6,7 +6,9 @@ import type { ApprovedModel } from '@/features/vehicles/types'
 import type {
   ApplicationDetail,
   ApplicationRow,
+  BasicDetails,
   Draft,
+  OutsideSystemRow,
   Paginated,
   StepName,
   StepSaveResponse,
@@ -80,12 +82,53 @@ export function useDraft(id: string | undefined) {
   })
 }
 
+export type FormType = 'NEW' | 'REGULARISE'
+
+export interface PayOrderBody {
+  order_no: string
+  bank_name: string
+  bank_branch: string
+  order_date: string
+}
+
+export type SellBody =
+  { method: 'COUNTER'; receipt_no: string } | { method: 'PAY_ORDER'; pay_order: PayOrderBody }
+
+/** W5.2: a draft with the basic details and the invoice of the form fee (no number yet). */
 export function useStartDraft() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (type: 'NEW' | 'REGULARISE') =>
-      apiFetch<Draft>(`${ROOT}/drafts/`, { method: 'POST', body: { type } }),
+    mutationFn: (b: { type: FormType; basic: BasicDetails }) =>
+      apiFetch<Draft>(`${ROOT}/drafts/`, { method: 'POST', body: b }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['applications', 'drafts'] }),
+  })
+}
+
+/** The counter takes the form fee (cash or pay order); the number is issued. */
+export function useSellForm() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { id: string; body: SellBody }) =>
+      apiFetch<Draft>(`${ROOT}/drafts/${b.id}/sell/`, { method: 'POST', body: b.body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['applications'] }),
+  })
+}
+
+/** A paper form sold before the system (permission `form.mark_legacy_paid`). */
+export function useMarkLegacy() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { type: FormType; basic: BasicDetails; remark: string }) =>
+      apiFetch<Draft>(`${ROOT}/drafts/legacy/`, { method: 'POST', body: b }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['applications'] }),
+  })
+}
+
+export function useFormsOutsideSystem(page: number) {
+  return useQuery({
+    queryKey: ['applications', 'forms-outside-system', page],
+    queryFn: () =>
+      apiFetch<Paginated<OutsideSystemRow>>(`/reports/forms-outside-system/?page=${page}`),
   })
 }
 

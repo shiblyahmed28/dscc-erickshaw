@@ -105,7 +105,12 @@ class Command(BaseCommand):
             )
             garage = f.zone_garage(zone)
             garage["garage"]["garage"].update({"lon": lon, "lat": lat})
-            app = services.start_draft(actor=actor, type="NEW")
+            app = services.start_draft(
+                actor=actor,
+                type="NEW",
+                basic={"name_en": "SIMULATED OWNER", "mobile": "01712" + stamp[-6:]},
+            )
+            app = simulation.buy_form(app, actor)
             steps = {
                 "owner": f.owner_new(nid=_nid(), mobile="01712" + stamp[-6:]),
                 "vehicle": {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": {}},

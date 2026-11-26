@@ -852,6 +852,38 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই আবেদনের জন্য ফরম ফি এখন প্রযোজ্য নয়।",
         "The form fee is not due for this application.",
     ),
+    "FORM_FEE_NOT_PAID": (
+        "ফরম ফি এখনো পরিশোধ হয়নি।",
+        "The form fee has not been paid yet.",
+    ),
+    "FORM_ALREADY_BOUGHT": (
+        "এই ফরমের ফি আগেই পরিশোধ হয়েছে।",
+        "The fee of this form has already been paid.",
+    ),
+    "FORM_METHOD_INVALID": (
+        "পরিশোধের মাধ্যম হবে কাউন্টার নগদ বা পে অর্ডার।",
+        "The payment method must be counter cash or a pay order.",
+    ),
+    "FORM_BASIC_NAME_REQUIRED": (
+        "আবেদনকারীর নাম (বাংলা বা ইংরেজি) লিখুন।",
+        "Enter the applicant's name (Bangla or English).",
+    ),
+    "FORM_BASIC_MOBILE_INVALID": (
+        "মোবাইল নম্বর সঠিক নয়।",
+        "The mobile number is not valid.",
+    ),
+    "FORM_BASIC_EMAIL_INVALID": (
+        "ইমেইল ঠিকানা সঠিক নয়।",
+        "The email address is not valid.",
+    ),
+    "LEGACY_REMARK_REQUIRED": (
+        "কাগজের ফরমের মন্তব্য লিখুন (কমপক্ষে ৫ অক্ষর)।",
+        "Write a remark for the paper form (at least 5 characters).",
+    ),
+    "FORM_NOT_BOUGHT": (
+        "আগে ফরম কিনুন; ফরম-১ ফরম কেনার পর পূরণ করা যায়।",
+        "Buy the form first; Form-1 can be filled in after the form is bought.",
+    ),
     "WITHDRAW_NOT_ALLOWED": (
         "পর্যালোচনা শুরু হওয়ার পর আবেদন প্রত্যাহার করা যায় না।",
         "An application cannot be withdrawn once review has started.",

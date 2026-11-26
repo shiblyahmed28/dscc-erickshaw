@@ -69,14 +69,19 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
 
   // 3) new application on a 390 px screen: type, vehicle
   await page.getByRole('link', { name: 'নতুন আবেদন' }).click()
-  await page.getByRole('button', { name: 'আবেদন শুরু করুন' }).click()
-  await expect(page).toHaveURL(/\/citizen\/apply\/[0-9a-f-]{36}\/vehicle$/)
+  await page.getByRole('button', { name: 'ফরম কিনতে এগিয়ে যান' }).click()
+  // W5.2: buy the form first (test mode); the application number is issued on payment
+  await expect(page).toHaveURL(/\/citizen\/apply\/[0-9a-f-]{36}\/pay$/)
   const appId = page.url().split('/').at(-2) ?? ''
   const noOverflow = async () =>
     expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(
       PHONE.width,
     )
   await noOverflow()
+  await expect(page.getByRole('heading', { name: 'ফরম কিনুন', level: 2 })).toBeVisible()
+  await expect(page.getByLabel('ফরমের ফি')).toContainText(/১(০০|১৫)/)
+  await page.getByRole('button', { name: 'পরিশোধ (পরীক্ষা)' }).click()
+  await expect(page).toHaveURL(/\/citizen\/apply\/[0-9a-f-]{36}\/vehicle$/, { timeout: 30_000 })
   // R3.2: the chassis is picked from the DSCC list; this one is not in it, so type it in
   await page.getByRole('button', { name: 'চেসিস পাওয়া যায়নি: নিজে লিখব' }).click()
   await page.getByLabel('চেসিস নম্বর', { exact: true }).fill(`E4-CH-${tag}`)
@@ -132,25 +137,18 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   }
   await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
-  // 7) review, declaration, confirm → payment of the form fee (test mode) → submitted
+  // 7) review, declaration, confirm → Form-1 submitted (the fitness fee is the next stage)
   await expect(page.getByRole('heading', { name: 'পর্যালোচনা ও নিশ্চিতকরণ', level: 2 })).toBeVisible()
   const confirm = page.getByRole('button', { name: /নিশ্চিত করে/ })
   await expect(confirm).toBeDisabled()
   await page.getByRole('checkbox', { name: /আমি ঘোষণা করছি/ }).check()
   await expect(confirm).toBeEnabled({ timeout: 15_000 })
   await confirm.click()
-  await expect(page).toHaveURL(new RegExp(`/citizen/apply/${appId}/pay$`), { timeout: 30_000 })
-  await expect(page.getByText(/পরীক্ষামূলক/)).toBeVisible()
-  // application invoice: form 100 + registration 10,000 + 15% VAT = 11,615 (no print fees since W0.2)
-  await expect(page.getByLabel('পরিমাণ')).toContainText('১১,৬১৫')
-  await noOverflow()
-  await page.getByRole('button', { name: 'এখন পরিশোধ করুন' }).click()
   await expect(page).toHaveURL(new RegExp(`/citizen/applications/${appId}$`), { timeout: 30_000 })
+  await noOverflow()
 
-  // 8) tracking: SUBMITTED with the decision date and a citizen-safe timeline
+  // 8) tracking: the form fee is paid, the fitness fee is next, and the timeline is citizen-safe
   const status = page.getByRole('region', { name: 'অবস্থা' })
-  await expect(status).toContainText('জমা হয়েছে')
-  await expect(status).toContainText('সিদ্ধান্ত আশা করা যায়')
   await expect(status).toContainText('পরিশোধিত')
   await expect(page.getByRole('list', { name: 'অগ্রগতি' })).toContainText('আবেদন জমা হয়েছে')
   await page.goto(`${CITIZEN_URL}/citizen/vehicles`)
@@ -163,7 +161,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
     state: string
     sla_due_on: string
   }
-  expect(detail.state).toBe('SUBMITTED')
+  expect(detail.state).toBe('FITNESS_FEE_DUE')
   expect(detail.sla_due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   const staff = await browser.newContext({ storageState: OFFICER_STATE })
   const sp = await staff.newPage()

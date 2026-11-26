@@ -21,8 +21,10 @@ class WorkflowConfig(AppConfig):
 
         from apps.finance import invoices
 
-        from . import engine
+        from . import engine, forms
 
+        # W5.2: the paid form fee issues the application number
+        invoices.register_paid_hook(forms.on_invoice_paid)
         # W5.1: a paid invoice moves its payment step on (inside the paid transaction)
         invoices.register_paid_hook(engine.on_invoice_paid)
 

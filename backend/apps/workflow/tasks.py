@@ -25,3 +25,12 @@ def decision_clock() -> dict[str, int]:
 def nid_limit_scan() -> dict[str, int]:
     """02:00 Asia/Dhaka: flag owners above the per-NID limit and clear those who are back under."""
     return limits.scan_owners()
+
+
+@shared_task(name="workflow.expire_forms")
+def expire_forms() -> int:
+    """Daily: a bought form not submitted by its validity date is cancelled (setting
+    ``FORM_EXPIRY_DAYS``; nothing happens while it is 0)."""
+    from . import forms
+
+    return forms.expire_forms()

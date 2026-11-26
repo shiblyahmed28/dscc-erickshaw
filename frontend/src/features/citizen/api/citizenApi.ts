@@ -54,12 +54,32 @@ export function useCitizenApplication(id: string | undefined) {
   })
 }
 
+export interface BasicBody {
+  name_bn?: string
+  name_en?: string
+  mobile?: string
+  email?: string
+}
+
+/** W5.2: save the basic details; the form-fee invoice is raised and the number comes on payment. */
 export function useStartApplication() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (type: 'NEW' | 'REGULARISE') =>
-      apiFetch<CitizenApplication>(`${ROOT}/applications/`, { method: 'POST', body: { type } }),
+    mutationFn: (b: { type: 'NEW' | 'REGULARISE'; basic: BasicBody }) =>
+      apiFetch<CitizenApplication>(`${ROOT}/applications/`, { method: 'POST', body: b }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...KEY, 'applications'] }),
+  })
+}
+
+export function useUpdateBasic(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (basic: BasicBody) =>
+      apiFetch<CitizenApplication>(`${ROOT}/applications/${id}/basic/`, {
+        method: 'PUT',
+        body: basic,
+      }),
+    onSuccess: (app) => qc.setQueryData([...KEY, 'application', id], app),
   })
 }
 

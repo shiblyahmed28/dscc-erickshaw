@@ -37,11 +37,12 @@ from . import (
     approval_selectors,
     approval_serializers,
     approvals,
+    forms,
     selectors,
     serializers,
     services,
 )
-from .enums import OPEN_STATES, ApplicationState
+from .enums import DRAFT_STATES, OPEN_STATES, ApplicationState
 from .models import Application
 from .throttles import ChassisLookupThrottle, NidCheckThrottle
 
@@ -63,6 +64,9 @@ class DraftViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         "retrieve": (CREATE, EDIT),
         "create": CREATE,
         "save_step": (CREATE, EDIT),
+        "basic": (CREATE, EDIT),
+        "sell": ("payment.record_counter",),
+        "legacy": ("form.mark_legacy_paid",),
         "submit": (CREATE, EDIT),
         "withdraw": (CREATE, EDIT),
     }
@@ -74,7 +78,7 @@ class DraftViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         qs = selectors.my_drafts(user)
         mine_only = self.action == "list" and self.request.query_params.get("mine") in {"1", "true"}
         if not mine_only and effective_access(user).has(EDIT):
-            others = selectors.scope_applications(user, EDIT).filter(state=ApplicationState.DRAFT)
+            others = selectors.scope_applications(user, EDIT).filter(state__in=DRAFT_STATES)
             qs = qs | others
         return qs.distinct().order_by("-updated_at")
 
@@ -85,7 +89,65 @@ class DraftViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         ser = serializers.DraftCreateSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         app = services.start_draft(
-            actor=_user(request), type=ser.validated_data["type"], request=request
+            actor=_user(request),
+            type=ser.validated_data["type"],
+            basic=dict(ser.validated_data["basic"]),
+            request=request,
+        )
+        return Response(
+            serializers.DraftSerializer(app, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        request=serializers.BasicDetailsSerializer, responses=serializers.DraftSerializer
+    )
+    @action(detail=True, methods=["put"])
+    def basic(self, request: Request, pk: str) -> Response:
+        """Change the basic details of a draft or a bought form."""
+        ser = serializers.BasicDetailsSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        app = forms.update_basic(
+            actor=_user(request),
+            application=self.get_object(),
+            basic=dict(ser.validated_data),
+            request=request,
+        )
+        return Response(serializers.DraftSerializer(app, context={"request": request}).data)
+
+    @extend_schema(request=serializers.SellFormSerializer, responses=serializers.DraftSerializer)
+    @action(detail=True, methods=["post"])
+    def sell(self, request: Request, pk: str) -> Response:
+        """The counter takes the form fee (cash or pay order); the number is issued."""
+        ser = serializers.SellFormSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        order = dict(data["pay_order"]) if "pay_order" in data else None
+        app = forms.sell_at_counter(
+            actor=_user(request),
+            application=self.get_object(),
+            method=data["method"],
+            receipt_no=data.get("receipt_no", ""),
+            pay_order=order,
+            request=request,
+        )
+        return Response(serializers.DraftSerializer(app, context={"request": request}).data)
+
+    @extend_schema(
+        request=serializers.LegacyFormSerializer,
+        responses={201: serializers.DraftSerializer},
+    )
+    @action(detail=False, methods=["post"])
+    def legacy(self, request: Request) -> Response:
+        """A paper form sold before the system: number, remark and flag, no money."""
+        ser = serializers.LegacyFormSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        app = forms.mark_legacy_paid(
+            actor=_user(request),
+            type=ser.validated_data["type"],
+            basic=dict(ser.validated_data["basic"]),
+            remark=ser.validated_data["remark"],
+            request=request,
         )
         return Response(
             serializers.DraftSerializer(app, context={"request": request}).data,

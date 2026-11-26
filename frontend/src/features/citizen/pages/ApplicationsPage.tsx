@@ -16,7 +16,8 @@ export function ApplicationCard({ a }: { a: CitizenApplicationRow }) {
   const { t } = useTranslation('citizen')
   const { t: ta } = useTranslation('applications')
   const lang = useLang()
-  const target = a.state === 'DRAFT' ? `/apply/${a.id}` : `/applications/${a.id}`
+  const target =
+    a.state === 'DRAFT' || a.state === 'FORM_BOUGHT' ? `/apply/${a.id}` : `/applications/${a.id}`
   return (
     <li className="grid gap-1 rounded-xl border border-line bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -37,13 +37,12 @@ def reviewer(django_user_model, world):
 
 
 def submitted_online(make_citizen, world):
-    """An online application just submitted and paid for: it waits for the fitness fee (W5.1)."""
+    """A bought form whose Form-1 was submitted online: it waits for the fitness fee."""
     citizen = citizen_with_profile(make_citizen)
     app_id, _ = start(citizen)
     c = api(citizen)
     fill(c, app_id, world, citizen)
-    c.post(f"{C}applications/{app_id}/submit/")
-    done = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/").json()
+    done = c.post(f"{C}applications/{app_id}/submit/").json()
     assert done["state"] == "FITNESS_FEE_DUE"
     return citizen, app_id
 

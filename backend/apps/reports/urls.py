@@ -14,6 +14,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("map/locate/", views.MapLocateView.as_view(), name="reports-map-locate"),
     path("activity/", views.ActivityView.as_view(), name="reports-activity"),
     path("pipeline/", views.PipelineView.as_view(), name="reports-pipeline"),
+    path(
+        "forms-outside-system/",
+        views.FormsOutsideSystemView.as_view(),
+        name="reports-forms-outside-system",
+    ),
     path("zone/<str:code>/", views.ZonePageView.as_view(), name="reports-zone"),
     path("drilldown/<str:kpi>/", views.DrilldownView.as_view(), name="reports-drilldown"),
 ]

@@ -69,6 +69,7 @@ TRANSACTIONAL_MODELS = (
     workflow.Application,
     workflow.ApplicationDocument,
     workflow.ApplicationEvent,
+    workflow.FormPurchase,  # W5.2: how each form fee was settled
     workflow.ApplicationStatus,  # W5.1: the status history and the automatic checks
     workflow.CheckResult,
     workflow.ApplicationStep,

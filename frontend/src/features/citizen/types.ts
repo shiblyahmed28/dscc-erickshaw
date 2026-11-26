@@ -47,6 +47,9 @@ export interface FormFee {
   status: 'DUE' | 'PAID'
   amount: string | null
   ref: string | null
+  /** The invoice to pay on the payment page (W5.2). */
+  invoice_id?: string
+  invoice_no?: string
   /** Base, VAT, Tax and the total payable (R4.1). */
   breakdown?: FeeSummary | null
 }

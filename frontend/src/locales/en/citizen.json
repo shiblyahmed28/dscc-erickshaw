@@ -32,7 +32,13 @@
     "kindHelp": {
       "NEW": "For an e-rickshaw that is not yet registered with Dhaka South City Corporation.",
       "REGULARISE": "For an e-rickshaw already running on the road that needs to be brought into the system."
-    }
+    },
+    "basic": "Basic details",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "mobile": "Mobile number",
+    "email": "Email (optional)",
+    "buy": "Continue to buy the form"
   },
   "wizard": {
     "steps": {
@@ -104,7 +110,10 @@
     "withdraw": "Withdraw",
     "withdrawTitle": "Withdraw this application?",
     "withdrawn": "Application withdrawn",
-    "notFound": "Application not found."
+    "notFound": "Application not found.",
+    "buyForm": "Buy the form",
+    "formReceipt": "Download the form receipt",
+    "formValidUntil": "Submit Form-1 by {{date}}; after that this form expires."
   },
   "vehicles": {
     "title": "My e-rickshaws",
@@ -165,5 +174,15 @@
       "PENDING": "later",
       "CANCELLED": "cancelled"
     }
+  },
+  "buy": {
+    "title": "Buy the form",
+    "help": "Buy the application form. Your application number is issued when the form fee is paid; then you fill in Form-1.",
+    "amount": "Form fee",
+    "saveBasic": "Save details",
+    "payOnline": "Pay online",
+    "mock": "Test mode: the button below takes no real money.",
+    "mockButton": "Pay (test)",
+    "done": "Form bought. Your application number is {{no}}."
   }
 }

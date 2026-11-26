@@ -19,7 +19,7 @@ export function makeDraft(valid: StepName[] = [], over: Partial<Draft> = {}): Dr
     application_no: 'APP-2026-000007',
     type: 'NEW',
     channel: 'COUNTER',
-    state: 'DRAFT',
+    state: 'FORM_BOUGHT',
     flags: [],
     op_zone: null,
     op_zone_code: null,
@@ -45,6 +45,8 @@ export function makeDraft(valid: StepName[] = [], over: Partial<Draft> = {}): Dr
     can_edit: true,
     steps,
     valid: valid.length === STEP_ORDER.length,
+    basic: {},
+    form_purchase: null,
     ...over,
   }
 }

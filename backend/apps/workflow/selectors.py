@@ -9,7 +9,13 @@ from django.db.models import Q, QuerySet
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
-from .enums import ISSUED_STATES, LIMIT_COUNTING_STATES, ApplicationState, DocType
+from .enums import (
+    DRAFT_STATES,
+    ISSUED_STATES,
+    LIMIT_COUNTING_STATES,
+    ApplicationState,
+    DocType,
+)
 from .models import Application, ApplicationDocument
 
 PAGE_PERMISSION = "page.applications"
@@ -37,7 +43,7 @@ def scope_applications(
 
 
 def my_drafts(user: Any) -> QuerySet[Application]:
-    return application_queryset().filter(created_by=user, state=ApplicationState.DRAFT)
+    return application_queryset().filter(created_by=user, state__in=DRAFT_STATES)
 
 
 def open_applications_of(person: Any) -> int:
