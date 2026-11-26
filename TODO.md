@@ -244,6 +244,24 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found and fixed: the review findings above; `select_for_update` over a nullable join in the retry path (caught by the new test); a test run of the reviewer and mine deadlocked each other on the shared test database (process, not code).
 - **Manual tests (you do, record the result here):** (1) after pulling: `make migrate`, then `docker compose exec backend python manage.py seed_settings`, `seed_policies`, `seed_roles --add-missing`; `docker compose restart worker beat`; (2) `make simulate-application PAUSE=2`: every status from FITNESS_FEE_DUE to COLLECTED is printed; open the printed officer tracker address as a DSCC administrator and reload between steps; (3) as a citizen, file an online application, pay the form fee (mock): the application page shows the tracker with "Pay the fitness fee" and a Pay link. Result: not done yet.
 
+#### W5.1 gaps to fix later (one box each; the sub-phase that owns it is in brackets)
+- [ ] Fee split: the online wizard and the counter take the form fee and the registration fee in one invoice before submit, so the REG_FEE stage finishes at once. Split them: `billing.application_lines` takes only the form fee; the REG_FEE stage raises its own invoice after the fitness countersign; update the tests that encode "the counter took the form and registration fee" (`test_lifecycle.py`) [W5.2 / W7.1]
+- [ ] Booking: the BOOKING stage is confirmed by a helper (`engine.confirm_booking`); build the real booking (slots, places, citizen and police screens, reminders, reschedule, no-show) [W6.1]
+- [ ] Inspection screens, comparison, checklist and countersign rules are not built; the stages run on helpers (`simulation.pass_inspection`) [W6.2]
+- [ ] Form-4 and the regenerated Form-1: the `FITNESS_DOCUMENTS` system action only records an event, no PDFs [W6.2]
+- [ ] Re-inspection after a failed fitness: the chain waits at the inspection step (`restart_step_no` set) but nothing reopens it; build the re-inspection by Police setting (allowed, attempts, fee again) and make compliance bill the fee again (it reuses the stage's paid FITNESS invoice) [W6.2]
+- [ ] OTP handover and the COLLECTION stage: the stage exists, completed by a helper; build the handover screen and code [W7.2]
+- [ ] NID_MOCK check only reads the person's verification mark; it does not call the NID service at submit [W5.3 / W7.1]
+- [ ] Straight-through to the CRO reads the checks stored at submit (stale at verification) and counts SKIPPED as green: re-run the checks before deciding, treat a skipped NID check as not green [W7.1]
+- [ ] Reports: SLA breaches and the KPI view still use `sla_due_on` (submit + 30), not `legal_due_on` (Rule 4(3)); move them to the clock [W11.1]
+- [ ] Appeals: an overturned appeal reopens the later steps with `.update()` (no audit) and a rejection at verification that is overturned jumps to AWAITING_FINAL_APPROVAL, skipping verification [W7.1]
+- [ ] Clock job: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent) [any]
+- [ ] Clock job and `_enter_review` scan `EventLog.payload__application_id` with no index: add an index or a `decision_warned_days` field [any]
+- [ ] Concurrency: citizen mock-pay locks application then invoice, a gateway callback locks invoice then application (possible deadlock, retried); add a concurrency test of `on_invoice_paid` and align the lock order [any]
+- [ ] Every status is citizen-visible (`STATE_INFO` flag filters nothing today); decide with DSCC which statuses a citizen should not see [W5.2]
+- [ ] e2e: none written or run for W5.1; add specs for the tracker (online application, pay fitness fee) and `make simulate-application`, then run `make e2e` (also pending since W2.1) [W12.2]
+- [ ] Manual test of W5.1 not done yet (see Manual tests above)
+
 #### Follow-ups from the W5.1 review (low)
 - [ ] Clock: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent)
 - [ ] Clock and `_enter_review` scan `EventLog.payload__application_id` without an index (add an index or a field)
