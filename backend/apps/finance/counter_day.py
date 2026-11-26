@@ -65,8 +65,9 @@ def close_day(
 ) -> CounterDay:
     """The operator counts the cash and closes today. A difference needs a note."""
     day = timezone.localdate()
-    row = CounterDay.objects.select_for_update().filter(operator=actor, day=day).first()
-    if row is not None and row.status != DayStatus.OPEN:
+    CounterDay.objects.get_or_create(operator=actor, day=day)  # so there is a row to lock
+    locked = CounterDay.objects.select_for_update().get(operator=actor, day=day)
+    if locked.status != DayStatus.OPEN:
         raise BusinessRuleError.from_code("COUNTER_DAY_CLOSED")
     row = get_day(actor, day)
     counted = Decimal(cash_counted).quantize(Decimal("0.01"))

@@ -92,7 +92,7 @@
 | W0 Baseline (Revision W) | done (2/2: W0.1, W0.2) | — |
 | W1 Organisations & access | **done 3/3, audited 2026-11-26** | `phase-W1`, `phase-W1-audited` |
 | W2 Accounts & notifications | **done 2/2, audited 2026-11-26** (W2.1 citizen accounts, W2.2 notification matrix and SMS adapter) | `phase-W2`, `phase-W2-audited` |
-| W3 Money (payees, channels, refunds, reconciliation) | **done 2/2** (W3.1, W3.2) | `phase-W3` |
+| W3 Money (payees, channels, refunds, reconciliation) | **done 2/2, audited 2026-11-26** (W3.1, W3.2) | `phase-W3`, `phase-W3-audited` |
 | W4–W12 (Revision W) | W4.1 done; 20 sub-phases left | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -170,7 +170,8 @@
 | 2026-11-26 | Audit W2 | Phase W2 audited (`docs/reports/audit-phase-W2.md`): PASS WITH DEFERRED ITEMS; `fitness.refused` registered + dynamic-emit guard; `make ci` green (1576 / 551); e2e not run. |
 | 2026-11-26 | W2 closed | Phase W2 exit: `make ci` green at acc171f (1574 backend, 551 frontend), migrations consistent, both ports healthy. Tagged `phase-W2`. |
 | 2026-11-26 | W4.1 | Manufacturer portal: licence + capacities + organisation, draft chassis by hand or Excel/ZIP, batches and submit; seats are passengers 2 or 4. |
-| 2026-11-26 | W3 closed | Phase W3 exit: `make ci` green (1660 backend, 569 frontend, coverage 94.57%) at the W4.1 content; migrations consistent. Tagged `phase-W3`. `/audit-phase W3` still pending. |
+| 2026-11-26 | Audit W3 | Phase W3 audited (`docs/reports/audit-phase-W3.md`): PASS WITH DEFERRED ITEMS; `close_day` locks the row before checking; DATABASE.md and RBAC.md completed; `make ci` green (1660 / 569); e2e not run. |
+| 2026-11-26 | W3 closed | Phase W3 exit: `make ci` green (1660 backend, 569 frontend, coverage 94.57%) at the W4.1 content; migrations consistent. Tagged `phase-W3`.  |
 | 2026-11-26 | W3.2 | Refunds (maker-checker, VAT), statement reconciliation, counter day, revenue from payments; reviewer found 1 high + 9 medium, all fixed with tests. |
 | 2026-11-26 | W3.1 | Payees, channel master, pay order, payee-gated recording, per-payee Mushak; reviewer found 3 high + 6 medium, all fixed with tests. |
 | 2026-11-26 | W2.2 | Notification matrix, SMS adapter (mock outbox + stubs), push placeholder and devices built; permission `notification.manage`; `make ci` run before commit. |

@@ -155,7 +155,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open (review findings fixed).
 - **Manual tests (you do, record the result here):** (1) as a DSCC counter operator pay a registration fee through bKash (mock), then on the Payments page press "Ask a refund" with a reason; (2) as a DSCC administrator open Refunds and approve it; (3) as a third person with reconciliation rights record the payout (method + reference): the invoice shows REFUNDED; (4) run `make mock-statement CHANNEL=bkash DATE=$(date +%F)`, upload the CSV on Reconciliation: the two exceptions appear, explain both and the batch becomes Reconciled; (5) on Counter day count the cash, close (with a note if it differs) and, as another person, verify it; try to take cash afterwards: refused; (6) the dashboard revenue has no "interim" label and equals the payments minus refunds. Result: not done yet.
 
-**Phase W3 closed 2026-11-26 (tag `phase-W3`).** Open gaps and manual tests are listed under W3.1 and W3.2; `/audit-phase W3` is pending.
+**Phase W3 closed 2026-11-26 (tag `phase-W3`).** Open gaps and manual tests are listed under W3.1 and W3.2; audited 2026-11-26 (`docs/reports/audit-phase-W3.md`).
 
 #### [x] W4.1 — Manufacturer portal: licence, capacities, models, chassis batches (done 2026-11-26)
 - [x] Manufacturer licence rules: licence no. + expiry required; chassis add/submit only while valid and ACTIVE; hourly `fleet.expire_licences` suspends and notifies (`manufacturer.licence_expired`); re-activation needs a valid date

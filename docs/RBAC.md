@@ -48,6 +48,8 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | GPS — optional (P9.1–P9.2) | `gps.view_live`, `gps.view_tracks`, `gps.manage_devices` |
 | Inter-CC sharing (P9.3) | `intercc.manage` |
 
+**Refunds, reconciliation and day-close (W3.2):** an operator of the payee asks for a refund (`payment.record_counter` plus the payee's permission); an administrator decides (`finance.refund_decide`, never the person who asked); the payout is recorded with `reconciliation.manage` and, while `REFUND_REQUIRES_TWO_PEOPLE` is on, by someone other than the asker and the decider. Statement import, line resolution and verifying another operator's counter day need `reconciliation.manage`; an operator closes only their own day (`payment.record_counter`) and cannot verify it.
+
 Default grants for these: `vehicle.manage` → officer, operator; `settings.fleet_masters_manage`, `data.import`, `intercc.manage`, `gps.manage_devices` → admin; `accident.record` → officer, enforcement_officer; `gps.view_live` → enforcement_officer, approver, auditor; `gps.view_tracks` → enforcement_officer (audited on use); `assistant.use` → all staff roles except operator (DSCC may change).
 
 `file.upload` is granted to every staff role except `auditor` (read-only). Role ranks as seeded: operator 10, officer 20, reviewer/inspector/enforcement_officer/tax_officer 30, traffic_countersigner 40, approver 50, auditor 0, admin 80, super_admin 90. The complete default grants of every role are in `apps/iam/registry.py` (`DEFAULT_ROLES`); `seed_roles` creates a role only if it does not exist (`--reset-defaults` re-applies).
