@@ -20,6 +20,12 @@ Entry template:
 **Bugs:** none open (review fixes of W2.1 and test-code bugs of W2.2 fixed).
 **Manual tests pending (human):** W2.1 sign-up/sign-in/reset/counter link/second contact; W2.2 matrix → SMS in the outbox (see each entry).
 
+## [Phase W3] — 2026-11-26 — Money: payees, channels, refunds, reconciliation (closed, tag `phase-W3`)
+**Delivered:** W3.1 payees (DSCC, government treasury), 11 payment channels, pay order, payee-gated recording, per-payee Mushak; W3.2 refunds (maker-checker, VAT), statement reconciliation, counter day, revenue from payments.
+**Gaps:** real channel adapters and statement formats (phase I); refunds recorded, not sent to a gateway; treasury BIN and channel logos (DSCC data); dashboard feed not payee-scoped; no FINE fee code yet; same statement importable twice; e2e for W3.1 and W3.2 not run; `/audit-phase W3` pending.
+**Bugs:** none open (reviewer findings of both sub-phases fixed with tests).
+**Manual tests:** pending, see TODO W3.1 and W3.2 (run `seed_permissions` and `seed_roles --add-missing` first).
+
 ## [W4.1] — 2026-11-26 — Manufacturer portal: licence, capacities, models, chassis batches
 **Added:** manufacturer licence rules and the hourly expiry job; allowed seats per manufacturer (`fleet_manufacturer_capacity`); one organisation per manufacturer; the portal (`/fleet/portal/…`): models, chassis drafts (by hand or Excel/CSV with a ZIP of pictures), batches (`fleet_chassis_batch`), submit; chassis fields controller no., speed limiter, horn, speedometer, approval status; settings `CHASSIS_MAX_SPEED_LIMITER_KMH` (25) and `CHASSIS_MAX_HORN_DB` (40); permissions `page.manufacturer`, `manufacturer.chassis_manage`; events `manufacturer.licence_expired`, `chassis.batch_submitted`; screens My models, My chassis, Import chassis list; `make_manufacturer_sample`; ADR-W-020, ADR-W-021.
 **Changed:** seats are passengers, 2 or 4, on chassis and vehicle (CHECK constraints; the earlier "seats include the driver" rule is retired); creating a manufacturer needs a licence number and date; Form-1 chassis search finds only APPROVED chassis; staff do not see manufacturers' drafts; manufacturer roles no longer hold `chassis.view`; nginx takes a 210 MB body on the import endpoint only.
