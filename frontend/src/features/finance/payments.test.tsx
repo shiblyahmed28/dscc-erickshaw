@@ -298,6 +298,45 @@ describe('Payments list', () => {
   })
 })
 
+describe('Ask a refund (F3)', () => {
+  const ask = async (amount?: string) => {
+    as(['page.revenue', 'payment.record_counter'])
+    mocks.apiFetch.mockImplementation((_url: string, init?: { method?: string }) =>
+      Promise.resolve(init?.method === 'POST' ? {} : { count: 1, results: [payment()] }),
+    )
+    renderWithProviders(<PaymentsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: finance.refunds.ask }))
+    const dialog = await screen.findByRole('dialog')
+    const fields = dialog.querySelectorAll('input, textarea')
+    if (amount) await userEvent.type(fields[0] as HTMLElement, amount)
+    await userEvent.type(fields[fields.length - 1] as HTMLElement, 'wrong fee')
+    const go = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent === finance.refunds.ask,
+    )
+    await userEvent.click(go as HTMLElement)
+  }
+
+  it('sends the typed part of the payment', async () => {
+    await ask('4600')
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/finance/refunds/request/', {
+        method: 'POST',
+        body: { payment_id: 'p1', reason: 'wrong fee', amount: '4600' },
+      }),
+    )
+  })
+
+  it('leaves the amount out to refund the whole remainder', async () => {
+    await ask()
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/finance/refunds/request/', {
+        method: 'POST',
+        body: { payment_id: 'p1', reason: 'wrong fee' },
+      }),
+    )
+  })
+})
+
 const PAYEES = {
   payees: [
     { code: 'DSCC', name_bn: 'ডিএসসিসি', name_en: 'DSCC', bin: '', may_record: true },

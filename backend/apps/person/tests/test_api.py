@@ -267,3 +267,29 @@ def test_every_write_is_audited(staff):
     entities = set(AuditLog.objects.values_list("entity", flat=True))
     assert {"person.person", "person.owner_profile"} <= entities
     assert services  # keeps the import used by the leak fixture's neighbours
+
+
+def test_relinking_an_account_over_the_api_needs_the_permission_a_real_citizen_and_a_reason(
+    staff, django_user_model
+):
+    """W2.1 follow-up: the officer endpoint refuses everyone it should."""
+    officer = staff(*ALL)
+    clerk = staff("page.owners")
+    person = make_person(officer)
+    other = make_person(officer)
+    citizen = django_user_model.objects.create_user(
+        "c-relink@x.test", "pw-12345-test", user_type="CITIZEN"
+    )
+    citizen.person = person
+    citizen.save()
+    url = P + f"persons/{other.pk}/relink-account/"
+    ask = {"user_id": str(citizen.pk), "reason": "wrong NID typed"}
+    assert api(clerk).post(url, ask, format="json").status_code == 403  # no person.verify_nid
+    assert api(officer).post(url, {**ask, "reason": ""}, format="json").status_code == 400
+    # a staff account is not a citizen account: not found
+    not_citizen = {"user_id": str(officer.pk), "reason": "x"}
+    assert api(officer).post(url, not_citizen, format="json").status_code == 404
+    ok = api(officer).post(url, ask, format="json")
+    assert ok.status_code == 200 and ok.json()["person_id"] == str(other.pk)
+    citizen.refresh_from_db()
+    assert citizen.person_id == other.pk

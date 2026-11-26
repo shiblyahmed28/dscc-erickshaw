@@ -30,6 +30,7 @@ def _latest(app: str) -> str:
         ("notify", "0002"),  # W2.2 event catalogue, devices, SMS outbox, PUSH
         ("fleet", "0012"),  # W4.1 manufacturer submission
         ("fleet", "0013"),  # W4.2 chassis review stamps
+        ("fleet", "0014"),  # audit: manufacturer roles lose document.view
         ("finance", "0012"),  # W3.2 refunds, reconciliation, counter day
         ("finance", "0009"),  # W3.1 payees, channels, payee on fees, invoices and Mushaks
     ],

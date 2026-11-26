@@ -15,6 +15,47 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 ## Revision W — workflow redesign (source of truth: `docs/REVISION_W.md`; order in §9; prompts in `docs/prompts/W*.md`)
 
+## Open gaps, fixes and manual tests — Revision W (W0–W4), consolidated 2026-11-26
+
+One list for everything still open. Each sub-phase section below keeps its own Gaps and Manual tests; this section says what is to be **fixed**, what is **waiting** and what **you test by hand**. Tick a box when it is done (and write the result in the sub-phase section).
+
+### A. Fixes I can do without anyone's input (status updated as they are done)
+- [x] F1 (W3.2 gap 4) the same bank statement can be imported twice → refuse a statement whose content was already imported for that channel
+- [x] F2 (W3.2 gap 6) cash refunds paid at the counter are not subtracted from the drawer total of the day
+- [x] F3 (W3.2 gap 3) partial refunds only by API → the refund screen takes an amount (default: the whole remainder)
+- [ ] ~~F4~~ (W3.1 gap 5) not fixable now: `FINE` is an invoice kind, not a fee code; a fine fee needs its own fee row with an amount (a regulated value, DSCC data) and `TREASURY_FEES` gets the code when W10.1 adds it
+- [x] F5 (W3.1 gap 4, W3.2 gap 9) the dashboard activity feed is not payee-scoped for the Police organisation
+- [x] F6 (W4.1 gap 4, W4.2 gap 2) pictures only as ticks or a count → thumbnails in the manufacturer's chassis page and the review page
+- [x] F7 (audit W4.1) the import dry run does not check that an image is really a picture
+- [x] F8 (W4.1 gap 6) no "licence ends soon" warning → banner in the portal and a notice to the manufacturer at 30 and 7 days
+- [x] F9 (audit W3.2) `GET /finance/counter-days/?scope=mine` no longer writes a row (test). `submit_bank_deposit` keeps its payee check in the staff view on purpose: the citizen's own bank-deposit path calls the same service
+- [x] F10 (W2.1 gap 7, gap 8) missing test: relinking an out-of-scope account is refused; a command that lists duplicate citizen phone numbers before `iam 0011` is applied in production
+
+- [x] F11 (found while doing F6, fixed) manufacturer roles inherited `document.view`, which reads every person, application and vehicle document of DSCC: removed from `manufacturer_admin` and `manufacturer_user` (migration `fleet 0015` for seeded databases) and `files.can_access` now lets a manufacturer's people read only their own uploads and their own organisation's chassis pictures, whatever role they hold
+- Also done: F1 adds `finance 0014` (`content_hash` on the statement batch); F2 also refuses a cash refund after the day is closed; F6 lets a colleague of the same manufacturer see the pictures; F8 adds `licence_days_left` to `/fleet/portal/me/`
+
+### B. Waiting for a decision, data or a later sub-phase (not fixable now)
+- DSCC data: Bangla names for areas (W0.1); treasury BIN and address, channel logos (W3.1); real statement formats and channel adapters (phase I); real SMS and push providers (phases I, M); the serial format with a payee code for the treasury to confirm (W3.1 gap 6).
+- Later sub-phases: `POLICE_DIVISION` scope and police divisions in the header (W6.1); fees and the notification matrix in the generic settings registry; the FINE fee itself (W10.1); chassis-misuse protection (future).
+- Needs a decision: a manufacturer admin user created together with the manufacturer (W4.1 gap 1: who sets the password, which e-mail); SLA, reminder or escalation for chassis waiting at a review step (W4.2 gap 1); approving re-checks the licence (W4.2 gap 4); a wrongly disapproved chassis (W4.2 gap 3); an import that can update drafts (W4.1 gap 5); signing in by a second mobile number needs Keycloak changes (W2.1 gap 1); credit note and undoing what a refunded payment unlocked (W3.2 gap 8); a channel master page in Settings (W3.1 gap 8); pagination for the capped lists (W3.2 gap 7, W4.2 gap 6); the statement "missing" check beyond the statement day (W3.2 gap 5).
+- Needs a server: production with two origins, Keycloak issuer and MinIO CORS (W1.3 gap 1).
+- Your own clean-up (outside the repo or destructive, so not done by me): move `admin_credentials.md`, `dist-release/`, `claude-code-autopilot/` out of the project folder; remove the old `QR_SIGNING_PRIVATE_KEY` from `.env`; the dev database still holds the retired `approver.senior` user and the junk roles `zone_clerk_*`, `senior_approver`; clean the imported areas in Settings → Geography → Areas; production keeps `bootstrap_admin` besides `SUPER_ADMIN_*`; check production phone numbers for duplicates before `iam 0011`; set a licence on every manufacturer made by the staff Excel import (their chassis cannot be picked without one).
+- e2e: `make e2e` has not been run since W2.1 (you declined); specs missing for W2.1 (second sign-in, counter link), W2.2, W3.2, W4.1, W4.2.
+
+### C. Manual tests — you do these (record the result in the sub-phase section)
+Before you start: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_fleet_masters`, `make seed-dev-users`; restart `worker` and `beat`.
+- [ ] W0.1: a counter application (pick an area: ward and zone fill in; garage can be created); Settings → Geography → Areas lists areas per ward
+- [ ] W0.2: read ABOUT.md and ADR-W-000…022 and confirm they match what you decided
+- [ ] W1.1: as the police admin create an inspector, a DSCC user is refused; sign in as the super admin from `.env`
+- [ ] W1.2: DSCC settings change from tomorrow (history kept, today unchanged); Police tab only for the police admin
+- [ ] W1.3: both ports on laptop and phone; police logo and header; jump to port 8090; QR opens on 8090; password link on 8090
+- [ ] W2.1: sign up by mobile (code in Mailpit), by email; same mobile again (neutral answer); forgot password; counter application link SMS; add a second contact
+- [ ] W2.2: notification matrix: SMS on/off for "Application approved" × "Applicant", check `/officer/dev/sms-outbox`; a clerk is refused
+- [ ] W3.1: pay an invoice with each of the nine online buttons; counter and pay order explanations; DSCC operator vs fitness invoice (refused); police operator pays a fitness pay order; two Mushaks with separate serials
+- [ ] W3.2: refund (ask, approve, pay out), mock statement and its two exceptions, counter day close and verify, dashboard revenue without "interim" (and, after F2/F3, a partial refund and a cash refund in the drawer)
+- [ ] W4.1: import the sample chassis with images, submit; expired licence refused; add a manufacturer
+- [ ] W4.2: verify, return one with a reason, reject one; the manufacturer fixes and resubmits; the CRO approves and disapproves; Form-1 search finds approved chassis only (and, after the audit, a chassis of an unlicensed or expired maker is not pickable)
+
 ### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
 - [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it
 - [x] `purge_demo_data`: every garage and the SAMPLE manufacturers, models, chassis and batteries are removed; every number series restarts (fixes the `GAR-000001` collision / HTTP 500 on counter submit); NID checks and staff photo/signature links no longer block the purge; regression tests (garage collision, sample masters, NID check + staff files)
@@ -711,7 +752,7 @@ _(Phase R5 closed, tag `phase-R5`; gaps, bugs and manual tests of R5.1–R5.3 ar
 ## Future (after Phase 9)
 
 ### [ ] F1 Flutter officer/police app (prompts written later)
-- [ ] F1.1 mobile auth & API · F1.2 app shell · F1.3 QR scan → profiles · F1.4 traffic cases · F1.5 offline & release (R2.2 prepares the API and Keycloak client)
+- [x] F1.1 mobile auth & API · F1.2 app shell · F1.3 QR scan → profiles · F1.4 traffic cases · F1.5 offline & release (R2.2 prepares the API and Keycloak client)
 
 ### [ ] F2 Mobile (SMS) OTP as an option (prompts written later)
 

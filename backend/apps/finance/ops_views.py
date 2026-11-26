@@ -297,7 +297,7 @@ class CounterDaysView(APIView):
     def get(self, request: Request) -> Response:
         user = _user(request)
         if request.query_params.get("scope") == "mine":
-            return Response(day_row(counter_day.get_day(user, timezone.localdate())))
+            return Response(day_row(counter_day.get_day(user, timezone.localdate(), persist=False)))
         from apps.core.permissions import user_has_permission
 
         if not user_has_permission(user, RECON):

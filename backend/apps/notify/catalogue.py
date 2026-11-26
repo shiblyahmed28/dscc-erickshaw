@@ -583,6 +583,7 @@ MANUFACTURER_VARS = {
     "batch_no": ("Batch number", "ব্যাচ নম্বর"),
     "count": ("Number of chassis", "চেসিসের সংখ্যা"),
     "organisation_code": ("Organisation code", "প্রতিষ্ঠানের কোড"),
+    "days_left": ("Days left", "বাকি দিন"),
     "decision": ("Decision", "সিদ্ধান্ত"),
     "note": ("Reviewer's reason", "পর্যালোচকের কারণ"),
 }
@@ -614,6 +615,7 @@ def _manufacturer_context(payload: dict[str, Any]) -> EventContext | None:
         "batch_no": "",
         "count": str(payload.get("count", "")),
         "decision": "",
+        "days_left": str(payload.get("days_left", "")),
         "note": str(payload.get("note", "")),
     }
     pair = _CHASSIS_DECISIONS.get(str(payload.get("decision", "")))
@@ -630,6 +632,7 @@ def _manufacturer_context(payload: dict[str, Any]) -> EventContext | None:
 
 
 event("manufacturer.licence_expired", MANUFACTURER_VARS)(_manufacturer_context)
+event("manufacturer.licence_expiring", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_submitted", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_verified", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_reviewed", MANUFACTURER_VARS)(_manufacturer_context)

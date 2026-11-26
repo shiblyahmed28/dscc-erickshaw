@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -19,6 +19,8 @@ interface Props {
   requireReason?: boolean
   confirmLabel?: string
   destructive?: boolean
+  /** Extra fields shown above the reason. */
+  children?: ReactNode
   onConfirm: (reason: string) => void
   onCancel: () => void
 }
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   requireReason,
   confirmLabel,
   destructive,
+  children,
   onConfirm,
   onCancel,
 }: Props) {
@@ -47,6 +50,7 @@ export function ConfirmDialog({
             {description ?? title}
           </DialogDescription>
         </DialogHeader>
+        {children}
         {requireReason ? (
           <div className="grid gap-1.5">
             <Label htmlFor={reasonId}>{t('confirm.reasonLabel')}</Label>

@@ -308,6 +308,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "manufacturer.licence_expiring": (
+        [("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]), ("PERMISSION:chassis.manage", ["IN_APP"])],
+        {
+            "EMAIL": Text(
+                "লাইসেন্সের মেয়াদ শেষ হচ্ছে: {{ manufacturer }}",
+                "Licence ending soon: {{ manufacturer }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} এর লাইসেন্স ({{ licence_no }}) আর {{ days_left }} দিন পরে, {{ valid_to }} তারিখে শেষ হবে। মেয়াদ শেষ হলে নতুন চেসিস যোগ বা জমা দেওয়া যাবে না। নবায়নের তথ্য ঢাকা দক্ষিণ সিটি কর্পোরেশনকে জানান।",
+                "Dear {{ recipient_name }},\n\nThe licence of {{ manufacturer }} ({{ licence_no }}) ends in {{ days_left }} days, on {{ valid_to }}. After that no new chassis can be added or submitted. Please send the renewal to Dhaka South City Corporation.",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্স শেষ হচ্ছে: {{ manufacturer }}",
+                "Licence ending soon: {{ manufacturer }}",
+                "{{ licence_no }} · {{ days_left }} · {{ valid_to }}",
+                "{{ licence_no }} · {{ days_left }} · {{ valid_to }}",
+            ),
+        },
+    ),
     "manufacturer.licence_expired": (
         [("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]), ("PERMISSION:chassis.manage", ["IN_APP"])],
         {

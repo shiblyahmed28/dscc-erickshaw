@@ -1263,7 +1263,7 @@ DEFAULT_ROLES = (
         60,
         "প্রস্তুতকারক প্রতিষ্ঠানের ব্যবহারকারী ব্যবস্থাপনা",
         "Manages the users of one manufacturer",
-        _BASE | _MANUFACTURER | set(_ORG_USER_ADMIN),
+        (_BASE - {"document.view"}) | _MANUFACTURER | set(_ORG_USER_ADMIN),
     ),
     _role(
         "manufacturer_user",
@@ -1272,7 +1272,8 @@ DEFAULT_ROLES = (
         10,
         "চেসিস তালিকা তৈরি",
         "Prepares the chassis lists",
-        _BASE | _MANUFACTURER,
+        # no `document.view`: that reads the people's and applications' documents of DSCC
+        (_BASE - {"document.view"}) | _MANUFACTURER,
     ),
 )
 

@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -12,13 +10,13 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { FileUpload } from '@/shared/files/FileUpload'
-import type { FileUrl } from '@/shared/files/useFileUrl'
 import { formatDate, formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useChassis, useChassisActions } from '../api/chassisApi'
 import { ChassisFormDialog } from '../components/ChassisFormDialog'
+import { PhotoThumb } from '../components/PhotoThumb'
 import { ChassisStatusChip } from '../components/ChassisStatusChip'
-import { CHASSIS_PHOTO_VIEWS, type ChassisPhoto, type ChassisPhotoView } from '../types'
+import { CHASSIS_PHOTO_VIEWS, type ChassisPhotoView } from '../types'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -26,19 +24,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-[12.5px] text-muted">{label}</dt>
       <dd className="m-0 font-medium">{children || '—'}</dd>
     </div>
-  )
-}
-
-function Thumb({ photo, alt }: { photo: ChassisPhoto; alt: string }) {
-  const link = useQuery({
-    queryKey: ['files', photo.file, 'url'],
-    queryFn: () => apiFetch<FileUrl>(`/core/files/${photo.file}/url/`),
-    staleTime: 4 * 60_000,
-  })
-  return link.data ? (
-    <img src={link.data.url} alt={alt} className="h-32 w-full rounded-md object-cover" />
-  ) : (
-    <div className="h-32 w-full animate-pulse rounded-md bg-soft" aria-hidden />
   )
 }
 
@@ -190,7 +175,7 @@ export default function ChassisDetailPage() {
               >
                 <span className="text-sm font-semibold">{t(`chassis.photoViews.${view}`)}</span>
                 {photo ? (
-                  <Thumb photo={photo} alt={t(`chassis.photoViews.${view}`)} />
+                  <PhotoThumb fileId={photo.file} alt={t(`chassis.photoViews.${view}`)} />
                 ) : (
                   <p className="m-0 grid h-32 place-items-center rounded-md border border-dashed border-line text-sm text-muted">
                     {t('photo.missing')}

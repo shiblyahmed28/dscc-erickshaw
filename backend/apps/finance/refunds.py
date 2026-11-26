@@ -17,7 +17,7 @@ from apps.core import audit, numbering, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from . import payees, tax
+from . import counter_day, payees, tax
 from .enums import InvoiceStatus, PayeeCode, PaymentStatus, RefundMethod, RefundStatus
 from .models import Invoice, Payment, Refund
 
@@ -163,6 +163,8 @@ def record_payout(
         refund.requested_by_id,
     ):
         raise BusinessRuleError.from_code("REFUND_SAME_PERSON")
+    if method == RefundMethod.CASH:
+        counter_day.assert_open(actor)  # cash out of the drawer after the day is closed is refused
     before = {"status": refund.status}
     refund.status = RefundStatus.PAID_OUT
     refund.payout_method = method

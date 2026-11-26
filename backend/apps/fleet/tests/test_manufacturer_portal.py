@@ -429,6 +429,35 @@ def test_the_dscc_staff_list_hides_manufacturer_drafts(admin, user, acme, rider)
     assert res.status_code == 200 and res.json()["count"] == 0
 
 
+def test_manufacturer_people_cannot_read_dscc_or_citizen_documents(
+    user, acme, admin, django_user_model
+):
+    """`document.view` reads every person, application and vehicle document of DSCC: a
+    manufacturer user must never reach them, even when a role gives them that permission."""
+    from apps.core import files as core_files
+    from apps.core.enums import FilePurpose
+    from apps.iam.registry import DEFAULT_ROLES
+
+    roles = {r.code: r.permissions for r in DEFAULT_ROLES}
+    assert "document.view" not in roles["manufacturer_user"]
+    assert "document.view" not in roles["manufacturer_admin"]
+    staff = django_user_model.objects.create_user(
+        "doc-staff@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    nid_copy = core_files.upload(
+        actor=staff,
+        uploaded_file=SimpleUploadedFile("nid.jpg", jpeg()),
+        purpose=FilePurpose.PERSON_DOC,
+        app="person",
+    )
+    assert not core_files.can_access(user, nid_copy)
+    # even if the permission were somehow given (the database already refuses a DSCC role here)
+    from unittest import mock
+
+    with mock.patch("apps.core.files.user_has_permission", return_value=True):
+        assert not core_files.can_access(user, nid_copy)
+
+
 def test_the_manufacturer_roles_have_the_portal_and_not_the_staff_chassis_pages():
     from apps.iam.registry import DEFAULT_ROLES
 
@@ -502,3 +531,74 @@ def test_a_manufacturer_cannot_attach_a_picture_another_organisation_uploaded(
         submissions.set_photo(actor=user, chassis=c, view="FRONT", file_id=foreign.pk)
     assert e.value.code == "PHOTO_FILE_INVALID"
     assert submissions.set_photo(actor=user, chassis=c, view="FRONT", file_id=mine.pk)
+
+
+def test_the_dry_run_rejects_a_file_named_like_a_picture_that_is_not_one(user, acme, rider):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for v in VIEWS:
+            z.writestr(f"CH-0001_{v}.jpg", jpeg())
+        z.writestr("CH-0001_front.jpg", b"not a picture at all")  # replaced below
+    pics = zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+    assert pics  # (a duplicate name keeps the last one written)
+    bad = io.BytesIO()
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("CH-0001_front.jpg", b"not a picture at all")
+        for v in VIEWS[1:]:
+            z.writestr(f"CH-0001_{v}.jpg", jpeg())
+    res = do_import(user, rows_xlsx([row(1)]), bad.getvalue(), dry_run=True)
+    assert res.status_code == 200
+    problems = res.json()["errors"][0]["problems"]
+    assert any("not a JPEG or PNG picture" in p for p in problems)
+    # and the real import refuses it too, before anything is saved
+    real = do_import(user, rows_xlsx([row(1)]), bad.getvalue())
+    assert real.status_code in (400, 422) and ChassisMaster.objects.count() == 0
+
+
+def test_a_colleague_sees_the_pictures_of_their_organisations_chassis_and_no_one_else_does(
+    user, acme, rider, admin, django_user_model, grant
+):
+    from apps.core import files as core_files
+    from apps.core.enums import FilePurpose
+
+    colleague = maker_user(django_user_model, grant, acme, n=2)
+    other = make_maker(admin, code="OTHR")
+    stranger = maker_user(django_user_model, grant, other)
+    c = submissions.add_chassis(
+        actor=user, maker=acme, chassis_no="CH-0300", motor_no="MT-0300", model="Rider"
+    )
+    stored = core_files.upload(
+        actor=user,
+        uploaded_file=SimpleUploadedFile("p.jpg", jpeg()),
+        purpose=FilePurpose.VEHICLE_PHOTO,
+        app="fleet",
+    )
+    submissions.set_photo(actor=user, chassis=c, view="FRONT", file_id=stored.pk)
+    assert core_files.can_access(user, stored)
+    assert core_files.can_access(colleague, stored)
+    assert not core_files.can_access(stranger, stored)
+
+
+def test_a_manufacturer_is_warned_30_and_7_days_before_its_licence_ends_once(
+    admin, django_user_model
+):
+    today = timezone.localdate()
+    thirty = make_maker(admin, code="THRT", valid_to=today + timedelta(days=30))
+    seven = make_maker(admin, code="SEVN", valid_to=today + timedelta(days=7))
+    make_maker(admin, code="FARR", valid_to=today + timedelta(days=100))
+    assert manufacturers.warn_expiring(today) == 2
+    assert manufacturers.warn_expiring(today) == 0  # the hourly job does not repeat it
+    logged = EventLog.objects.filter(code="manufacturer.licence_expiring")
+    assert {e.payload["days_left"] for e in logged} == {30, 7}
+    assert {e.payload["manufacturer"] for e in logged} == {str(thirty.pk), str(seven.pk)}
+    # the next day it is the 29th day: no new notice
+    assert manufacturers.warn_expiring(today + timedelta(days=1)) == 0
+    # a suspended manufacturer is not warned
+    thirty.status = ManufacturerStatus.SUSPENDED
+    thirty.save()
+    assert manufacturers.warn_expiring(today + timedelta(days=23)) == 0
+
+
+def test_the_portal_tells_how_many_days_the_licence_has_left(user, acme):
+    me = client(user).get(PORTAL + "me/").json()
+    assert me["licence_days_left"] == 200

@@ -55,6 +55,10 @@ NAMES: dict[str, tuple[str, str]] = {
     "rejection.letter_failed": ("প্রত্যাখ্যানের চিঠি তৈরি ব্যর্থ", "Rejection letter failed"),
     "scan.recorded": ("স্ক্যান নথিভুক্ত", "Scan recorded"),
     "fitness.refused": ("ফিটনেস প্রত্যাখ্যাত", "Fitness refused"),
+    "manufacturer.licence_expiring": (
+        "প্রস্তুতকারকের লাইসেন্স শেষ হচ্ছে",
+        "Manufacturer licence ending soon",
+    ),
     "manufacturer.licence_expired": ("প্রস্তুতকারকের লাইসেন্স শেষ", "Manufacturer licence expired"),
     "chassis.batch_submitted": ("চেসিস তালিকা জমা", "Chassis list submitted"),
     "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),

@@ -8,6 +8,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.core.models import EventLog
+from apps.finance import selectors as finance_selectors
 from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration, VehicleGarage
@@ -180,7 +181,21 @@ def activity(
             break
         cursor = batch[-1].pk
         facts = _zones_of(batch)
+        # the Police organisation sees only the Government treasury's payments (W3.1)
+        paid_ids = {
+            str(e.payload["invoice_id"])
+            for e in batch
+            if e.code == "invoice.paid" and e.payload.get("invoice_id")
+        }
+        shown = {
+            str(pk)
+            for pk in finance_selectors.payee_scope(
+                user, Invoice.objects.filter(pk__in=paid_ids)
+            ).values_list("pk", flat=True)
+        }
         for e in batch:
+            if e.code == "invoice.paid" and str(e.payload.get("invoice_id")) not in shown:
+                continue
             zone, info = facts[e.pk]
             if allowed is not None and (zone is None or zone not in allowed):
                 continue

@@ -85,6 +85,23 @@ describe('Chassis review page', () => {
     )
   })
 
+  it('shows each picture of a chassis as a thumbnail', async () => {
+    as(['page.chassis_review', 'chassis.verify'])
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+      if (init?.method === 'POST') return Promise.resolve({ count: 1 })
+      if (url.includes('/core/files/')) {
+        return Promise.resolve({ url: 'https://files.test/p.jpg', expires_at: '' })
+      }
+      if (url.includes('/batches/')) return Promise.resolve({ results: [] })
+      return Promise.resolve({
+        results: [{ ...row(1), photos: [{ id: 'p1', view: 'FRONT', file: 'f1' }] }],
+      })
+    })
+    renderWithProviders(<ChassisReviewPage />)
+    const img = await screen.findByRole('img')
+    expect(img).toHaveAttribute('src', 'https://files.test/p.jpg')
+  })
+
   it('the CRO sees only the approval step and approves everything with select all', async () => {
     as(['page.chassis_review', 'chassis.approve'])
     renderWithProviders(<ChassisReviewPage />)

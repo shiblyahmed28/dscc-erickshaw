@@ -12,8 +12,8 @@ from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from .enums import DayStatus, PayChannel, PaymentStatus
-from .models import CounterDay, Payment
+from .enums import DayStatus, PayChannel, PaymentStatus, RefundMethod, RefundStatus
+from .models import CounterDay, Payment, Refund
 
 # what the operator took at the counter: cash (counted in the drawer) and pay orders. A bank slip
 # is verified later by someone else, so it is not the submitting operator's counter money.
@@ -39,15 +39,31 @@ def totals(operator: Any, day: Any) -> dict[str, Any]:
         by.setdefault(r["invoice__payee__code"], {})[r["channel"]] = f"{r['total']:.2f}"
         if r["channel"] == CASH:
             cash += Decimal(r["total"])
+    # cash this operator handed back to a payer that day leaves the drawer
+    given_back = Refund.objects.filter(
+        paid_out_by=operator,
+        payout_method=RefundMethod.CASH,
+        status=RefundStatus.PAID_OUT,
+        paid_out_at__date=day,
+    ).aggregate(t=Sum("amount"))["t"]
+    cash -= Decimal(given_back or 0)
     return {"by_payee": by, "cash_system": f"{cash:.2f}"}
 
 
-def get_day(operator: Any, day: Any) -> CounterDay:
-    row, _ = CounterDay.objects.get_or_create(operator=operator, day=day)
+def get_day(operator: Any, day: Any, *, persist: bool = True) -> CounterDay:
+    """The operator's day with its current totals. A read (``persist=False``) never writes: it
+    shows an open day's live totals without creating or changing a row."""
+    if persist:
+        row, _ = CounterDay.objects.get_or_create(operator=operator, day=day)
+    else:
+        row = CounterDay.objects.filter(operator=operator, day=day).first() or CounterDay(
+            operator=operator, day=day
+        )
     t = totals(operator, day)
     if row.status == DayStatus.OPEN:  # a closed day keeps the totals it was closed with
         row.cash_system, row.totals = Decimal(t["cash_system"]), t["by_payee"]
-        row.save(update_fields=["cash_system", "totals", "updated_at"])
+        if persist:
+            row.save(update_fields=["cash_system", "totals", "updated_at"])
     return row
 
 

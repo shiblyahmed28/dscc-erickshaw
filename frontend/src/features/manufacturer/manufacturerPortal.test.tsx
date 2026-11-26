@@ -30,6 +30,7 @@ const ME = {
   licence_valid_to: '2027-06-30',
   status: 'ACTIVE',
   licence_valid: true,
+  licence_days_left: 200,
   seats: [2, 4],
 }
 
@@ -134,6 +135,27 @@ describe('Chassis page', () => {
     expect(
       screen.queryByRole('button', { name: manufacturer.chassis.delete }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('Licence banner (F8)', () => {
+  it('warns when the licence ends within 30 days', async () => {
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes('/me/') ? { ...ME, licence_days_left: 10 } : { count: 0, results: [] },
+      ),
+    )
+    renderWithProviders(<ManufacturerChassisPage />)
+    expect(await screen.findByTestId('licence-soon')).toBeInTheDocument()
+  })
+
+  it('says nothing while the licence is far from its end', async () => {
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/me/') ? ME : { count: 0, results: [] }),
+    )
+    renderWithProviders(<ManufacturerChassisPage />)
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(screen.queryByTestId('licence-soon')).not.toBeInTheDocument()
   })
 })
 

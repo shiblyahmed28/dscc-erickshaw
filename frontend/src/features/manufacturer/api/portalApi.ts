@@ -18,6 +18,7 @@ export interface PortalMe {
   licence_valid_to: string | null
   status: 'ACTIVE' | 'SUSPENDED'
   licence_valid: boolean
+  licence_days_left: number | null
   seats: number[]
 }
 

@@ -9,6 +9,7 @@ from typing import Any, cast
 
 from django.db.models import Count, QuerySet
 from django.http import HttpResponse
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import mixins, status, viewsets
 from rest_framework import serializers as s
@@ -54,6 +55,9 @@ def _licence(maker: Manufacturer) -> dict[str, Any]:
         "licence_valid_to": maker.licence_valid_to,
         "status": maker.status,
         "licence_valid": manufacturers.licence_valid(maker),
+        "licence_days_left": (
+            (maker.licence_valid_to - timezone.localdate()).days if maker.licence_valid_to else None
+        ),
         "seats": manufacturers.allowed_seats(maker),
     }
 

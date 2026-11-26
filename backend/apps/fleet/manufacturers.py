@@ -7,7 +7,7 @@ models and chassis must use one of them.
 """
 
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.db import transaction
@@ -121,3 +121,39 @@ def expire_licences(today: date | None = None) -> int:
                 actor=None,
             )
     return len(expired)
+
+
+LICENCE_WARNING_DAYS = (30, 7)  # days before the end of the licence on which the maker is told
+
+
+def warn_expiring(today: date | None = None) -> int:
+    """Tell an ACTIVE manufacturer 30 and 7 days before its licence ends. Runs hourly with the
+    expiry job, so a notice is sent at most once per manufacturer per day count."""
+    from apps.core.models import EventLog
+
+    today = today or timezone.localdate()
+    sent = 0
+    for days in LICENCE_WARNING_DAYS:
+        due = today + timedelta(days=days)
+        for maker in Manufacturer.objects.filter(
+            status=ManufacturerStatus.ACTIVE, is_active=True, licence_valid_to=due
+        ):
+            already = EventLog.objects.filter(
+                code="manufacturer.licence_expiring",
+                payload__manufacturer=str(maker.pk),
+                payload__days_left=days,
+                payload__valid_to=str(due),
+            ).exists()
+            if already:
+                continue
+            events.emit(
+                "manufacturer.licence_expiring",
+                payload={
+                    "manufacturer": str(maker.pk),
+                    "days_left": days,
+                    "valid_to": str(due),
+                },
+                actor=None,
+            )
+            sent += 1
+    return sent

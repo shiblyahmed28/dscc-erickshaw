@@ -8,6 +8,7 @@ the same or the next/previous day. What does not match is queued as an exception
 linking a payment or by explaining it; a batch is RECONCILED when nothing is left unresolved."""
 
 import csv
+import hashlib
 import io
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -124,6 +125,16 @@ def import_statement(
     if channel not in PayChannel.values:
         raise BusinessRuleError.from_code("CHANNEL_UNKNOWN")
     rows = parse_statement(content)
+    org_id: Any = getattr(actor, "organisation_id", None)
+    digest = hashlib.sha256(
+        "\n".join(
+            sorted(f"{r['txn_id']}|{r['amount']}|{r['day']}|{r['reference']}" for r in rows)
+        ).encode()
+    ).hexdigest()
+    if ReconBatch.objects.filter(
+        channel=channel, organisation__pk=org_id, content_hash=digest
+    ).exists():
+        raise BusinessRuleError.from_code("RECON_ALREADY_IMPORTED")
     pool = list(
         Payment.objects.select_related("invoice__payee")
         .filter(channel=channel, status=PaymentStatus.SUCCESS)
@@ -138,7 +149,8 @@ def import_statement(
         channel=channel,
         statement_date=statement_date,
         file_id=file_id,
-        organisation_id=getattr(actor, "organisation_id", None),
+        organisation_id=org_id,
+        content_hash=digest,
     )
     batch.stamp(actor)
     batch.save()

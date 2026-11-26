@@ -170,6 +170,8 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 - **Audit:** every create/update/delete in the admin services writes `core_audit_log`; a test walks all admin services (W1.1).
 - **`admin` today** holds every permission (ADR-R-020); W1.1 replaces it with `dscc_admin` (DSCC groups only) and `police_admin` (Police groups only); `super_admin` keeps everything.
 
+**Manufacturer people and documents (audit W4):** the manufacturer roles do not hold `document.view`, and `core.files.can_access` lets a user of a MANUFACTURER organisation read only the files they uploaded and the pictures of their own organisation's chassis, whatever role they are given.
+
 **Chassis review (W4.2, ADR-W-022):** `chassis.verify` (verification officer: Verified / Returned / Rejected) and `chassis.approve` (CRO: Approve / Disapprove), with page `page.chassis_review`; both are ordinary permissions, so any role can be given them. `dscc_admin` holds them. A user with only one sees only that step.
 
 ### 9.1 As built in W1.1

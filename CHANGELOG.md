@@ -26,6 +26,12 @@ Entry template:
 **Bugs:** none open (reviewer findings of both sub-phases fixed with tests).
 **Manual tests:** pending, see TODO W3.1 and W3.2 (run `seed_permissions` and `seed_roles --add-missing` first).
 
+## [Gap fixes W0–W4] — 2026-11-26
+**Fixed:** a bank statement cannot be imported twice (`finance 0014`); a cash refund leaves the operator's drawer and is refused after the day is closed; the refund screen takes an amount (partial refund); the dashboard activity feed shows the Police only the treasury's payments; thumbnails of chassis pictures in the manufacturer's page and the review page (a colleague of the same manufacturer may view them); the import check looks inside the picture files; the manufacturer is warned 30 and 7 days before the licence ends (job, notice, banner, `licence_days_left`); `GET counter-days` writes nothing; relink endpoint test and `check_duplicate_phones`.
+**Security fix:** manufacturer roles no longer hold `document.view` and `files.can_access` keeps manufacturer people to their own files (`fleet 0015` removes the grant from seeded roles).
+**Not fixable now:** see TODO.md section B (DSCC data, later sub-phases, decisions, server, your clean-up). F4 (a FINE fee) belongs to W10.1.
+**Manual tests:** see TODO.md section C.
+
 ## [Phase W4] — 2026-11-26 — Manufacturers and chassis (closed, tag `phase-W4`)
 **Delivered:** W4.1 manufacturer licence rules, capacities (2 or 4 passengers), organisation per manufacturer, portal for models and chassis, Excel/CSV + ZIP-images import into DRAFT, submit; W4.2 verification officer then CRO review per row or batch, returns with reasons, Form-1 search only approved chassis of a licensed manufacturer.
 **Gaps:** no first manufacturer admin created with the manufacturer; staff-imported manufacturers have no licence; no photo previews; imports only add; no 30-day licence warning; no SLA or escalation for waiting chassis; Disapproved is final; e2e for W2.1 to W4.2 not written or run; `/audit-phase W4` pending.

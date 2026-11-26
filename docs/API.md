@@ -145,6 +145,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/portal/batches/`, `/{id}/` | GET | own batches with `counts` by approval status | W4.1 |
 | `/fleet/portal/batches/import/` | POST | multipart `{file (.xlsx/.csv ≤ 5 MB, ≤ 5000 rows), images (.zip ≤ 200 MB, names `<chassis_no>_<view>.jpg`), dry_run=true (default)}`. Returns `{rows, create, images, errors[{row, problems[]}], unmatched_images[], batch_id}`; applying with errors answers 422 `CHASSIS_IMPORT_ERRORS` (`data.report`) and saves nothing | W4.1 |
 | `/fleet/chassis-review/?stage=verify\|approve&batch=` | GET | rows waiting at the step (`chassis.verify` for verify, `chassis.approve` for approve; page `page.chassis_review`), up to 300, with photos | W4.2 |
+| `/fleet/portal/me/` | GET | the manufacturer, licence, `licence_valid`, `licence_days_left` (the portal warns at 30 days), allowed `seats` | W4.1 |
 | `/fleet/chassis-review/batches/?stage=` | GET | batches with rows waiting: `batch_no`, manufacturer, `waiting` | W4.2 |
 | `/fleet/chassis-review/verify/` | POST | `chassis.verify`. `{decision: VERIFIED\|RETURNED\|REJECTED, chassis[] or batch, note}`; a return or rejection needs `note` (400 `REVIEW_NOTE_REQUIRED`); named rows must all be SUBMITTED (`REVIEW_WRONG_STATE`), a batch takes its SUBMITTED rows (`REVIEW_NOTHING` if none) | W4.2 |
 | `/fleet/chassis-review/decide/` | POST | `chassis.approve`. `{approve: bool, chassis[] or batch, note}` on VERIFIED rows; disapproving needs `note` and rejects for good | W4.2 |

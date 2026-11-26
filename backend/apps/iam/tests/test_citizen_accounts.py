@@ -660,3 +660,10 @@ def test_relinking_ends_the_old_sessions(rbac, make_actor, user_factory, kc):
     citizen = user_factory(user_type="CITIZEN", keycloak_sub="kc-9")
     accounts.relink_person(actor=actor, user=citizen, person=make_person(actor), reason="fix")
     assert kc.call("logout_user")[1] == ("kc-9",)
+
+
+def test_the_duplicate_phone_check_is_read_only_and_says_so_when_there_are_none(capsys):
+    from django.core.management import call_command
+
+    call_command("check_duplicate_phones")
+    assert "no duplicate citizen mobile numbers" in capsys.readouterr().out

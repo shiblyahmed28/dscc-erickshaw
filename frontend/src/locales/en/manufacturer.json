@@ -5,7 +5,8 @@
     "no": "Licence",
     "validTo": "valid until {{date}}",
     "invalid": "licence expired or suspended: chassis cannot be added or submitted",
-    "seats": "allowed seats: {{seats}}"
+    "seats": "allowed seats: {{seats}}",
+    "soon": "The licence ends in {{days}} days: send the renewal to DSCC before then, or adding and submitting chassis stops."
   },
   "status": {
     "DRAFT": "Draft",

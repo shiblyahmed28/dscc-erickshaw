@@ -12,10 +12,12 @@ export function LicenceBanner() {
   if (!me.data) return null
   const m = me.data
   const valid = m.licence_valid
+  const daysLeft = m.licence_days_left
+  const soon = valid && daysLeft !== null && daysLeft <= 30
   return (
     <div
       role="status"
-      className={`rounded-2xl border p-3 text-sm ${valid ? 'border-line bg-soft' : 'border-bad text-bad'}`}
+      className={`rounded-2xl border p-3 text-sm ${valid ? (soon ? 'border-warn text-warn' : 'border-line bg-soft') : 'border-bad text-bad'}`}
     >
       <strong>{lang === 'bn' ? m.name_bn : m.name_en}</strong> · {t('licence.no')} {m.licence_no} ·{' '}
       {valid
@@ -24,6 +26,11 @@ export function LicenceBanner() {
           })
         : t('licence.invalid')}{' '}
       · {t('licence.seats', { seats: m.seats.join(', ') })}
+      {soon ? (
+        <p className="m-0 mt-1 font-semibold" data-testid="licence-soon">
+          {t('licence.soon', { days: Math.max(daysLeft, 0) })}
+        </p>
+      ) : null}
     </div>
   )
 }

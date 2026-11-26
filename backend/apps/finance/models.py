@@ -508,6 +508,8 @@ class ReconBatch(BaseModel):
     status = models.CharField(max_length=10, choices=ReconStatus.choices, default=ReconStatus.OPEN)
     line_count = models.PositiveIntegerField(default=0)
     closed_at = models.DateTimeField(null=True, blank=True)
+    # a fingerprint of the statement's rows: the same statement is not imported twice
+    content_hash = models.CharField(max_length=64, blank=True)
 
     class Meta:
         db_table = "finance_recon_batch"

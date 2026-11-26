@@ -55,6 +55,7 @@ function Row({ p }: { p: StaffPayment }) {
   const ask = useRequestRefund()
   const [dialog, setDialog] = useState<'reverse' | 'reject' | null>(null)
   const [askOpen, setAskOpen] = useState(false)
+  const [amount, setAmount] = useState('')
   const [raw, setRaw] = useState(false)
   const waitingSlip = p.channel === 'BANK' && p.status === 'PENDING'
   const run = (promise: Promise<unknown>, ok: string) =>
@@ -174,10 +175,25 @@ function Row({ p }: { p: StaffPayment }) {
           confirmLabel={t('refunds.ask')}
           onCancel={() => setAskOpen(false)}
           onConfirm={(reason) => {
+            const part = amount.trim()
             setAskOpen(false)
-            void run(ask.mutateAsync({ payment_id: p.id, reason }), t('refunds.asked'))
+            setAmount('')
+            void run(
+              ask.mutateAsync({ payment_id: p.id, reason, ...(part ? { amount: part } : {}) }),
+              t('refunds.asked'),
+            )
           }}
-        />
+        >
+          <label className="grid gap-1.5 text-sm">
+            {t('refunds.amountLabel', { total: p.amount })}
+            <input
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-md border border-line bg-surface p-2 text-ink"
+            />
+          </label>
+        </ConfirmDialog>
       ) : null}
       {dialog ? (
         <ConfirmDialog

@@ -21,6 +21,7 @@ import {
   usePortalChassis,
   useSubmit,
 } from '../api/portalApi'
+import { PhotoThumb } from '@/features/chassis/components/PhotoThumb'
 import { ChassisDialog } from '../components/ChassisDialog'
 import { LicenceBanner } from '../components/LicenceBanner'
 
@@ -31,7 +32,7 @@ function Photos({ c }: { c: PortalChassis }) {
   const { t } = useTranslation('manufacturer')
   const apiError = useApiError()
   const add = useAddPhoto()
-  const have = new Set(c.photos.map((p) => p.view))
+  const have = new Map(c.photos.map((p) => [p.view, p.file]))
   const pick = (view: PhotoView, file: File | undefined) => {
     if (!file) return
     void uploadFile({ file, purpose: 'VEHICLE_PHOTO' })
@@ -44,8 +45,14 @@ function Photos({ c }: { c: PortalChassis }) {
     <ul className="m-0 flex list-none flex-wrap gap-2 p-0 text-sm">
       {PHOTO_VIEWS.map((v) => (
         <li key={v} className="rounded-xl border border-line px-2 py-1">
-          <span>
-            {have.has(v) ? '✓ ' : ''}
+          <span className="inline-flex items-center gap-2">
+            {have.has(v) ? (
+              <PhotoThumb
+                fileId={have.get(v) as string}
+                alt={t(`photo.${v}`)}
+                className="size-10 rounded-md object-cover"
+              />
+            ) : null}
             {t(`photo.${v}`)}
           </span>
           {editable ? (

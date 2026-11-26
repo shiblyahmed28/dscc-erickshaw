@@ -1318,6 +1318,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই লাইনের সাথে ওই পরিশোধ মেলানো যাবে না।",
         "That payment cannot be linked to this line.",
     ),
+    "RECON_ALREADY_IMPORTED": (
+        "এই বিবরণী এই চ্যানেলের জন্য আগেই আমদানি করা হয়েছে।",
+        "This statement has already been imported for this channel.",
+    ),
     "COUNTER_DAY_CLOSED": (
         "আপনার আজকের কাউন্টার হিসাব বন্ধ হয়ে গেছে। আর নগদ নেওয়া যাবে না।",
         "Your counter day is closed. No more cash can be taken today.",

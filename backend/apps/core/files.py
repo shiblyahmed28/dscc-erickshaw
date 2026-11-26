@@ -173,7 +173,22 @@ def can_access(user: Any, file: File) -> bool:
     (later modules add theirs)."""
     if not getattr(user, "is_authenticated", False):
         return False
-    if file.uploaded_by_id == user.pk or user_has_permission(user, "page.audit"):
+    if file.uploaded_by_id == user.pk:
+        return True
+    if getattr(getattr(user, "organisation", None), "kind", None) == "MANUFACTURER":
+        # a manufacturer's people never read DSCC's or the citizens' documents, whatever role they
+        # were given: only their own uploads and the pictures of their own organisation's chassis
+        from django.apps import apps
+
+        return bool(
+            file.purpose == FilePurpose.VEHICLE_PHOTO
+            and apps.get_model("fleet", "ChassisPhoto")
+            .objects.filter(
+                file_id=file.pk, chassis__manufacturer__organisation_id=user.organisation_id
+            )
+            .exists()
+        )
+    if user_has_permission(user, "page.audit"):
         return True
     if file.purpose in (FilePurpose.STAFF_PHOTO, FilePurpose.STAFF_SIGNATURE):
         # private bucket: the uploader (above), the staff member it belongs to, and the people who

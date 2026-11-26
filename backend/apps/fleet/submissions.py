@@ -522,6 +522,17 @@ def import_file(
     unmatched: list[str] = []
     if images_content:
         pictures, unmatched = read_images(images_content, wanted, 6 * len(rows) + 20)
+        # the check, like the real import, looks at the bytes and not only at the name
+        row_of = {normalise_serial(r.chassis_no): r.number for r, _v, _b in plan}
+        for (norm, _view), (name, data) in pictures.items():
+            try:
+                mime, _ext = files.detect_type(data, name, FilePurpose.VEHICLE_PHOTO)
+            except BusinessRuleError:
+                mime = ""
+            if mime not in ("image/jpeg", "image/png"):
+                problems.setdefault(row_of[norm], []).append(
+                    f"picture {name}: not a JPEG or PNG picture"
+                )
     report = Report(
         rows=len(rows),
         create=len(plan),

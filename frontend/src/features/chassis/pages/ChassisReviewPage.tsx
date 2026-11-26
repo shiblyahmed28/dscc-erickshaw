@@ -9,6 +9,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { selectClass } from '@/features/iam/components/fields'
+import { PhotoThumb } from '../components/PhotoThumb'
 import {
   type Stage,
   type VerifyDecision,
@@ -123,6 +124,16 @@ function Panel({ stage }: { stage: Stage }) {
                   </span>
                   <span className="text-sm">{t('review.photos', { count: c.photos.length })}</span>
                 </label>
+                <div className="flex flex-wrap gap-2" data-testid="review-photos">
+                  {c.photos.map((p) => (
+                    <PhotoThumb
+                      key={p.id}
+                      fileId={p.file}
+                      alt={`${c.chassis_no} ${t(`photo.${p.view}`)}`}
+                      className="size-20 rounded-md object-cover"
+                    />
+                  ))}
+                </div>
                 {c.review_note ? (
                   <p className="m-0 text-sm text-ink-muted">
                     {t('review.earlierNote')}: {c.review_note}

@@ -302,7 +302,8 @@
       "BANK_TRANSFER": "Bank transfer",
       "SAME_CHANNEL": "Back through the same channel",
       "CASH": "Cash"
-    }
+    },
+    "amountLabel": "Amount to refund in BDT (leave empty for the whole remainder of {{total}})"
   },
   "recon": {
     "title": "Reconciliation",

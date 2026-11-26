@@ -301,6 +301,20 @@ def test_the_mock_statement_has_exactly_two_exceptions_and_the_api_imports_it(op
     assert body["counts"] == {"MATCHED": 2, "AMOUNT_MISMATCH": 1, "MISSING_IN_SYSTEM": 1}
     detail = c.get(F + f"reconciliations/{body['id']}/").json()
     assert len(detail["lines"]) == 4
+    # the same statement is not imported twice (the order of its rows does not matter)
+    again = c.post(
+        F + "reconciliations/",
+        {"channel": "BKASH", "statement_date": str(day), "csv": text},
+        format="json",
+    )
+    assert again.status_code in (400, 422) and again.json()["code"] == "RECON_ALREADY_IMPORTED"
+    head, *rest = text.strip().splitlines()
+    shuffled = "\n".join([head, *reversed(rest)])
+    assert c.post(
+        F + "reconciliations/",
+        {"channel": "BKASH", "statement_date": str(day), "csv": shuffled},
+        format="json",
+    ).status_code in (400, 422)
     bad = c.post(
         F + "reconciliations/",
         {"channel": "BKASH", "statement_date": str(day), "csv": "nope"},
@@ -570,3 +584,48 @@ def test_the_statement_size_and_transaction_ids_are_limited():
         reconciliation.parse_statement(many.encode())
     ok = "txn_id,amount,date\n" + "\n".join(f"T{i},1,2026-11-26" for i in range(5000)) + "\n"
     assert len(reconciliation.parse_statement(ok.encode())) == 5000
+
+
+def test_cash_given_back_at_the_counter_leaves_the_operators_drawer(ops, actor):
+    from apps.finance import refunds
+
+    _inv, p = paid(actor)  # 9200 paid by bKash (mock)
+    first = refunds.request_refund(
+        actor=ops.asker, payment_id=p.pk, amount=Decimal("4600.00"), reason="wrong fee"
+    )
+    refunds.decide(actor=ops.admin, refund_id=first.pk, approve=True, note="ok")
+    drawer = counter_day.get_day(ops.payer, timezone.localdate())
+    assert drawer.cash_system == Decimal("0.00")
+    refunds.record_payout(actor=ops.payer, refund_id=first.pk, method="CASH", reference="CR-1")
+    drawer = counter_day.get_day(ops.payer, timezone.localdate())
+    assert drawer.cash_system == Decimal("-4600.00")  # 4 600 handed back, none taken in
+    # a bank transfer does not touch the drawer
+    second = refunds.request_refund(
+        actor=ops.asker, payment_id=p.pk, amount=Decimal("1000.00"), reason="x"
+    )
+    refunds.decide(actor=ops.admin, refund_id=second.pk, approve=True, note="ok")
+    refunds.record_payout(
+        actor=ops.payer, refund_id=second.pk, method="BANK_TRANSFER", reference="T-1"
+    )
+    assert counter_day.get_day(ops.payer, timezone.localdate()).cash_system == Decimal("-4600.00")
+    # once the day is closed no more cash can go out of that drawer
+    counter_day.close_day(actor=ops.payer, cash_counted=Decimal("-4600.00"))
+    third = refunds.request_refund(
+        actor=ops.asker, payment_id=p.pk, amount=Decimal("500.00"), reason="y"
+    )
+    refunds.decide(actor=ops.admin, refund_id=third.pk, approve=True, note="ok")
+    with pytest.raises(BusinessRuleError) as e:
+        refunds.record_payout(actor=ops.payer, refund_id=third.pk, method="CASH", reference="CR-3")
+    assert e.value.code == "COUNTER_DAY_CLOSED"
+
+
+def test_reading_the_counter_day_writes_nothing(ops, actor):
+    from apps.finance.models import CounterDay
+
+    inv = make(actor, "REG_2P")
+    payments.record_cash(actor=ops.asker, invoice_id=inv.pk, amount=inv.balance, reference="R1")
+    before = AuditLog.objects.count()
+    CounterDay.objects.all().delete()
+    seen = api(ops.asker).get(F + "counter-days/?scope=mine").json()
+    assert seen["cash_system"] == "9200.00" and seen["status"] == "OPEN"
+    assert CounterDay.objects.count() == 0 and AuditLog.objects.count() == before

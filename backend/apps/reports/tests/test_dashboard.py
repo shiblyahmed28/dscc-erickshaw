@@ -39,6 +39,23 @@ def test_the_feed_is_limited_to_the_users_zones_and_hides_payments_without_reven
     )
 
 
+def test_the_police_organisation_sees_only_the_treasurys_payments_in_the_feed(
+    full, admin, monkeypatch
+):
+    """W3.1/F5: of the two payments in this world the fitness one is the treasury's and the
+    renewal one is DSCC's, so a Police user sees one."""
+
+    def payments():
+        rows = dashboard.activity(admin, f())["results"]
+        return [r["title_en"] for r in rows if r["title_en"].startswith("Payment:")]
+
+    assert len(payments()) == 2
+    monkeypatch.setattr("apps.finance.selectors.organisation_kind_of", lambda user: "POLICE")
+    assert len(payments()) == 1
+    rows = dashboard.activity(admin, f())["results"]
+    assert any(r["title_en"].startswith("Out-of-zone scan") for r in rows)  # the rest is unchanged
+
+
 def test_the_feed_pages_by_cursor_and_filters_by_zone(full, admin):
     first = dashboard.activity(admin, f(), limit=1)
     assert len(first["results"]) == 1 and first["next"] is not None
