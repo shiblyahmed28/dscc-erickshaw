@@ -83,13 +83,10 @@ def _claimed_by_other(task: ApprovalTask, actor: User) -> bool:
 def _enter_review(app: Application, actor: User) -> None:
     """The first officer action on an application tells the applicant it is being reviewed (the
     status itself is the open stage's since W5.1, so this only sends the notice, once)."""
-    from apps.core.models import EventLog
-
-    if EventLog.objects.filter(
-        code="application.in_review", payload__application_id=str(app.pk)
-    ).exists():
-        return
-    events.emit("application.in_review", payload={"application_id": app.pk}, actor=actor)
+    # the conditional update claims the notice, so two officers acting at once send it once
+    if Application.objects.filter(pk=app.pk, review_notified=False).update(review_notified=True):
+        app.review_notified = True
+        events.emit("application.in_review", payload={"application_id": app.pk}, actor=actor)
 
 
 def _audit(

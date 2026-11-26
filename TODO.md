@@ -255,16 +255,16 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [ ] Straight-through to the CRO reads the checks stored at submit (stale at verification) and counts SKIPPED as green: re-run the checks before deciding, treat a skipped NID check as not green [W7.1]
 - [ ] Reports: SLA breaches and the KPI view still use `sla_due_on` (submit + 30), not `legal_due_on` (Rule 4(3)); move them to the clock [W11.1]
 - [ ] Appeals: an overturned appeal reopens the later steps with `.update()` (no audit) and a rejection at verification that is overturned jumps to AWAITING_FINAL_APPROVAL, skipping verification [W7.1]
-- [ ] Clock job: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent) [any]
-- [ ] Clock job and `_enter_review` scan `EventLog.payload__application_id` with no index: add an index or a `decision_warned_days` field [any]
+- [x] Clock job: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent) [any] — fixed (`clock.run` warns for the nearest threshold reached, kept in `decision_warned_days`)
+- [x] Clock job and `_enter_review` scan `EventLog.payload__application_id` with no index: add an index or a `decision_warned_days` field [any] — fixed (`decision_warned_days`, `decision_overdue_notified`, `review_notified`; `workflow 0010`, `0011`)
 - [ ] Concurrency: citizen mock-pay locks application then invoice, a gateway callback locks invoice then application (possible deadlock, retried); add a concurrency test of `on_invoice_paid` and align the lock order [any]
 - [ ] Every status is citizen-visible (`STATE_INFO` flag filters nothing today); decide with DSCC which statuses a citizen should not see [W5.2]
 - [ ] e2e: none written or run for W5.1; add specs for the tracker (online application, pay fitness fee) and `make simulate-application`, then run `make e2e` (also pending since W2.1) [W12.2]
 - [ ] Manual test of W5.1 not done yet (see Manual tests above)
 
 #### Follow-ups from the W5.1 review (low)
-- [ ] Clock: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent)
-- [ ] Clock and `_enter_review` scan `EventLog.payload__application_id` without an index (add an index or a field)
+- [x] Clock: a warning fires only on the exact day; if the job misses a day the warning is lost (fixed)
+- [x] Clock and `_enter_review` scan `EventLog.payload__application_id` without an index (fixed: fields on the application)
 - [ ] Straight-through reads the checks stored at submit (stale at verification) and counts SKIPPED as green: re-run the checks before deciding; treat SKIPPED NID checks as not green (W7.1)
 - [ ] Appeal overturn reopens later steps with `.update()` (no audit); a rejection at verification that is overturned skips verification (W7.1)
 - [ ] Re-inspection with "fee again" will not bill: compliance reuses the stage's paid FITNESS invoice (W6.2)

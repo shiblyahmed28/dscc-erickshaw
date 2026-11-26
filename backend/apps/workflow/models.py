@@ -87,6 +87,12 @@ class Application(BaseModel):
     # W5.1, Rule 4(3): the 30-working-day clock runs from the day the registration fee is paid
     formally_received_on = models.DateField(null=True, blank=True)
     legal_due_on = models.DateField(null=True, blank=True)
+    # notices sent once per application, kept here so the daily job and the first officer action
+    # need no scan of the event log: the smallest warning threshold already sent, the overdue alarm
+    # and the "in review" notice
+    decision_warned_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    decision_overdue_notified = models.BooleanField(default=False)
+    review_notified = models.BooleanField(default=False)
     decided_at = models.DateTimeField(null=True, blank=True)
     decision = models.CharField(max_length=10, choices=Decision.choices, blank=True)
     decision_reason_bn = models.TextField(blank=True)

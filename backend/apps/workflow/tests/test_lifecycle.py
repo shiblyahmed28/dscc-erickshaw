@@ -233,6 +233,39 @@ def test_the_clock_warns_at_the_set_working_days_once_and_escalates_by_setting(w
     assert clock.run(today)["warned"] == 0
 
 
+def test_a_missed_day_does_not_lose_the_warning(world):
+    from apps.core import calendar
+
+    app = counter_app(world)
+    today = timezone.localdate()
+    due = calendar.add_working_days(today, 6)  # the 7-day day was missed: 6 working days left
+    Application.objects.filter(pk=app.pk).update(
+        state=S.AWAITING_FINAL_APPROVAL, formally_received_on=today, legal_due_on=due
+    )
+    assert clock.run(today)["warned"] == 1
+    sent = EventLog.objects.get(code="application.decision_warning")
+    assert sent.payload["days_left"] == 6 and sent.payload["threshold"] == 7
+    assert clock.run(today)["warned"] == 0  # the 7-day warning is not sent again
+    # the next threshold (5) still fires when it is reached
+    assert clock.run(calendar.add_working_days(today, 1))["warned"] == 1
+    assert EventLog.objects.filter(code="application.decision_warning").count() == 2
+    app.refresh_from_db()
+    assert app.decision_warned_days == 5
+    # no warning after the due date: that is the overdue alarm's day
+    assert clock.run(due + timedelta(days=3))["warned"] == 0
+
+
+def test_the_in_review_notice_is_sent_once(world):
+    from apps.workflow.approvals import _enter_review
+
+    app = counter_app(world)
+    _enter_review(app, world.actor)
+    _enter_review(app, world.actor)
+    assert EventLog.objects.filter(code="application.in_review").count() == 1
+    app.refresh_from_db()
+    assert app.review_notified is True
+
+
 def test_the_checks_are_stored_at_submit(world):
     app = counter_app(world)
     results = {r.code: r.status for r in CheckResult.objects.filter(application=app)}
