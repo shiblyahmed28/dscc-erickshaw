@@ -157,6 +157,8 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 
 **Phase W3 closed 2026-11-26 (tag `phase-W3`).** Open gaps and manual tests are listed under W3.1 and W3.2; audited 2026-11-26 (`docs/reports/audit-phase-W3.md`).
 
+**Phase W4 closed 2026-11-26 (tag `phase-W4`).** Open gaps and manual tests are listed under W4.1 and W4.2; `/audit-phase W4` is pending.
+
 #### [x] W4.1 — Manufacturer portal: licence, capacities, models, chassis batches (done 2026-11-26)
 - [x] Manufacturer licence rules: licence no. + expiry required; chassis add/submit only while valid and ACTIVE; hourly `fleet.expire_licences` suspends and notifies (`manufacturer.licence_expired`); re-activation needs a valid date
 - [x] `fleet_manufacturer_capacity` (2 and/or 4, set by the admin on Settings → Manufacturers & models; cannot be removed while models or chassis use it)

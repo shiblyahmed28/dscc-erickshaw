@@ -26,6 +26,12 @@ Entry template:
 **Bugs:** none open (reviewer findings of both sub-phases fixed with tests).
 **Manual tests:** pending, see TODO W3.1 and W3.2 (run `seed_permissions` and `seed_roles --add-missing` first).
 
+## [Phase W4] — 2026-11-26 — Manufacturers and chassis (closed, tag `phase-W4`)
+**Delivered:** W4.1 manufacturer licence rules, capacities (2 or 4 passengers), organisation per manufacturer, portal for models and chassis, Excel/CSV + ZIP-images import into DRAFT, submit; W4.2 verification officer then CRO review per row or batch, returns with reasons, Form-1 search only approved chassis of a licensed manufacturer.
+**Gaps:** no first manufacturer admin created with the manufacturer; staff-imported manufacturers have no licence; no photo previews; imports only add; no 30-day licence warning; no SLA or escalation for waiting chassis; Disapproved is final; e2e for W2.1 to W4.2 not written or run; `/audit-phase W4` pending.
+**Bugs:** none open.
+**Manual tests:** pending, see TODO W4.1 and W4.2 (run `migrate`, `seed_permissions`, `seed_roles --add-missing` first).
+
 ## [W4.2] — 2026-11-26 — Chassis approval: DSCC verification, CRO approval
 **Added:** the review of submitted chassis in two steps on the chassis rows (ADR-W-022): verification officer (`chassis.verify`) marks rows Verified, Returned or Rejected, the CRO (`chassis.approve`) Approves or Disapproves the verified ones, per row or per batch; reasons are required to return, reject or disapprove; permissions `page.chassis_review`, `chassis.verify`, `chassis.approve` (given to `verification_officer`, `cro`, `dscc_admin`); API `/fleet/chassis-review/`; `fleet 0014` (`review_note`, `verified_by/at`, `decided_by/at`); review page (menu "Chassis review"); events `chassis.batch_verified` and `chassis.batch_reviewed`.
 **Changed:** a submission now notifies holders of `chassis.verify` (was `chassis.manage`); the manufacturer's chassis page shows the reviewer's reason; the Form-1 search needs an ACTIVE manufacturer with a valid licence for an available chassis; a returned row that is submitted again goes back to the start of the review.
