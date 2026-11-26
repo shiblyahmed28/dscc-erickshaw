@@ -257,6 +257,8 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 
 **Phase W3 closed 2026-11-26 (tag `phase-W3`).** Open gaps and manual tests are listed under W3.1 and W3.2; audited 2026-11-26 (`docs/reports/audit-phase-W3.md`).
 
+**Phase W5 closed 2026-11-27 (tag `phase-W5`).** Open gaps and manual tests are listed under W5.1, W5.2 and W5.3 and in CHANGELOG.md `[Phase W5]`. Found by the exit check: dev-only Mushak sequence for the treasury was behind old rows (raised to 26).
+
 **Phase W4 closed 2026-11-26 (tag `phase-W4`).** Open gaps and manual tests are listed under W4.1 and W4.2; audited 2026-11-26 (`docs/reports/audit-phase-W4.md`).
 
 #### [x] W4.1 — Manufacturer portal: licence, capacities, models, chassis batches (done 2026-11-26)
