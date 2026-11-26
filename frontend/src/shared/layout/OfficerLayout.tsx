@@ -2,6 +2,7 @@ import { NavLink, Outlet, useMatches } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { OFFICER_MENU, type MenuGroup } from '@/apps/officer/menu'
 import { useAccess } from '@/shared/auth/useAccess'
+import { useMe } from '@/shared/auth/useMe'
 import { ApprovalBadge } from '@/features/approvals/components/ApprovalBadge'
 import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
@@ -26,16 +27,28 @@ function usePageTitle(): string | undefined {
 }
 
 /** Only the items the user may open; groups left empty disappear (UX only: the API enforces). */
-function visibleGroups(groups: MenuGroup[], has: (code: string) => boolean): MenuGroup[] {
+function visibleGroups(
+  groups: MenuGroup[],
+  has: (code: string) => boolean,
+  organisationKind?: string,
+): MenuGroup[] {
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => [i.permission].flat().some(has)) }))
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        (i) =>
+          [i.permission].flat().some(has) &&
+          (!i.organisationKind || i.organisationKind === organisationKind),
+      ),
+    }))
     .filter((g) => g.items.length > 0)
 }
 
 function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
   const { t } = useTranslation(['nav', 'common'])
   const access = useAccess()
-  const groups = visibleGroups(allGroups, access.has)
+  const me = useMe()
+  const groups = visibleGroups(allGroups, access.has, me.data?.organisation?.kind)
   return (
     <aside className="print:hidden sticky top-0 h-screen overflow-auto border-r border-line bg-side px-3 py-[18px] text-side-ink max-[820px]:static max-[820px]:h-auto max-[820px]:border-r-0">
       <Brand />

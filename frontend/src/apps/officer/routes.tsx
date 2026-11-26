@@ -1,6 +1,7 @@
 import { lazy, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 import { OfficerLayout } from '@/shared/layout/OfficerLayout'
+import { PortalGate } from '@/features/manufacturer/components/PortalGate'
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage'
 import { RequirePermission } from '@/shared/auth/RequirePermission'
 import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
@@ -172,19 +173,25 @@ export const routes: RouteObject[] = [
       guarded(
         'manufacturer/models',
         'page.manufacturer',
-        <ManufacturerModelsPage />,
+        <PortalGate>
+          <ManufacturerModelsPage />
+        </PortalGate>,
         'manufacturer:models.title',
       ),
       guarded(
         'manufacturer/chassis',
         'page.manufacturer',
-        <ManufacturerChassisPage />,
+        <PortalGate>
+          <ManufacturerChassisPage />
+        </PortalGate>,
         'manufacturer:chassis.title',
       ),
       guarded(
         'manufacturer/import',
         'page.manufacturer',
-        <ManufacturerImportPage />,
+        <PortalGate>
+          <ManufacturerImportPage />
+        </PortalGate>,
         'manufacturer:import.title',
       ),
       guarded(

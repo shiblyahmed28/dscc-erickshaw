@@ -16,8 +16,8 @@ vi.mock('@/shared/auth/useMe', async (orig) => ({
 }))
 
 const ALL_CODES = OFFICER_MENU.flatMap((g) => g.items.flatMap((i) => [i.permission].flat()))
-const meWith = (permissions: string[]) => ({
-  data: { permissions, scopes: {}, all_scope_codes: permissions },
+const meWith = (permissions: string[], kind = 'MANUFACTURER') => ({
+  data: { permissions, scopes: {}, all_scope_codes: permissions, organisation: { kind } },
   isError: false,
 })
 
@@ -46,6 +46,18 @@ describe('OfficerLayout', () => {
     expect(within(nav).getAllByRole('link')).toHaveLength(total)
     expect(within(nav).getByText('নিবন্ধন')).toBeInTheDocument()
     expect(within(nav).getByText('প্রশাসন')).toBeInTheDocument()
+  })
+
+  it('hides the manufacturer portal from DSCC staff even when they hold every permission', async () => {
+    mocks.me = meWith(ALL_CODES, 'DSCC')
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    const portal = OFFICER_MENU.flatMap((g) => g.items).filter((i) => i.organisationKind)
+    expect(portal).toHaveLength(3)
+    expect(within(nav).getAllByRole('link')).toHaveLength(
+      OFFICER_MENU.reduce((n, g) => n + g.items.length, 0) - portal.length,
+    )
+    expect(within(nav).queryByRole('link', { name: /my models|আমার মডেল/i })).toBeNull()
   })
 
   it('shows only permitted items and hides groups that end up empty', async () => {

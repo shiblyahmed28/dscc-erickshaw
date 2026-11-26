@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import manufacturer from '@/locales/bn/manufacturer.json'
 import { renderWithProviders } from '@/test/utils'
+import { ApiError } from '@/shared/api/errors'
+import { PortalGate } from './components/PortalGate'
 import ManufacturerChassisPage from './pages/ManufacturerChassisPage'
 import ManufacturerImportPage from './pages/ManufacturerImportPage'
 import ManufacturerModelsPage from './pages/ManufacturerModelsPage'
@@ -216,5 +218,26 @@ describe('Import page', () => {
       expect(sent.get('dry_run')).toBe('false')
       expect((sent.get('images') as File).name).toBe('images.zip')
     })
+  })
+})
+
+describe('PortalGate', () => {
+  it('tells DSCC staff the portal is for manufacturer accounts instead of a generic error', async () => {
+    mocks.apiFetch.mockRejectedValue(
+      new ApiError({
+        status: 403,
+        type: 'permission',
+        code: 'permission_denied',
+        messageBn: 'অনুমতি নেই',
+        messageEn: 'no permission',
+      }),
+    )
+    renderWithProviders(
+      <PortalGate>
+        <ManufacturerModelsPage />
+      </PortalGate>,
+    )
+    expect(await screen.findByText(manufacturer.notManufacturer.title)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Try again|আবার চেষ্টা/ })).toBeNull()
   })
 })

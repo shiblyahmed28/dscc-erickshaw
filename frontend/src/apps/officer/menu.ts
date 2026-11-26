@@ -55,6 +55,9 @@ export interface MenuItem {
   phase: string
   /** True once the real page exists (no placeholder route is generated). */
   ready?: boolean
+  /** Only for users of this kind of organisation (a permission alone is not enough: an
+   * administrator holds every permission, but the manufacturer portal is not theirs). */
+  organisationKind?: 'MANUFACTURER'
 }
 
 export interface MenuGroup {
@@ -112,6 +115,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         permission: 'page.manufacturer',
         phase: 'W4.1',
         ready: true,
+        organisationKind: 'MANUFACTURER',
       },
       {
         key: 'chassisPortal',
@@ -120,6 +124,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         permission: 'page.manufacturer',
         phase: 'W4.1',
         ready: true,
+        organisationKind: 'MANUFACTURER',
       },
       {
         key: 'importPortal',
@@ -128,6 +133,7 @@ export const OFFICER_MENU: MenuGroup[] = [
         permission: 'page.manufacturer',
         phase: 'W4.1',
         ready: true,
+        organisationKind: 'MANUFACTURER',
       },
     ],
   },

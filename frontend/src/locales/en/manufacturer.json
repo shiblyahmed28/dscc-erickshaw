@@ -125,5 +125,9 @@
       "APPROVED": "Approved",
       "DISAPPROVED": "Disapproved"
     }
+  },
+  "notManufacturer": {
+    "title": "This page is for manufacturer accounts",
+    "help": "You are signed in with a DSCC or police account. A manufacturer's models, chassis and imports are managed by that manufacturer's own users; DSCC reviews them under Chassis review."
   }
 }
