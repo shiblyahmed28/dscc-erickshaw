@@ -22,6 +22,7 @@ from apps.person.models import Person
 from apps.workflow import billing as workflow_billing
 from apps.workflow import views as workflow_views
 from apps.workflow.models import Application
+from apps.workflow.serializers import TrackerSerializer
 
 from . import selectors, serializers, services
 from .throttles import DraftCreateThrottle, ProfileLinkThrottle, UploadThrottle
@@ -275,7 +276,7 @@ class TimelineView(_CitizenView):
 class TrackerView(_CitizenView):
     """``GET …/tracker/``: the citizen's step tracker (W5.1): stages, dates, the next action."""
 
-    @extend_schema(responses={200: dict})
+    @extend_schema(responses={200: TrackerSerializer})
     def get(self, request: Request, pk: str) -> Response:
         from apps.workflow import tracker
 

@@ -4,8 +4,8 @@ from django.core.management import call_command
 from apps.iam import access
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, UserRole
-from apps.workflow import approvals
-from apps.workflow.models import ApprovalTask
+from apps.workflow import approvals, simulation
+from apps.workflow.models import Application, ApprovalTask
 
 from .conftest import api, my_file
 from .test_application import C, fill, start
@@ -36,16 +36,40 @@ def reviewer(django_user_model, world):
     return user
 
 
-@pytest.fixture
-def online(make_citizen, world, reviewer):
-    """A submitted online application waiting for the reviewer."""
+def submitted_online(make_citizen, world):
+    """An online application just submitted and paid for: it waits for the fitness fee (W5.1)."""
     citizen = citizen_with_profile(make_citizen)
     app_id, _ = start(citizen)
     c = api(citizen)
     fill(c, app_id, world, citizen)
     c.post(f"{C}applications/{app_id}/submit/")
     done = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/").json()
-    assert done["state"] == "SUBMITTED"
+    assert done["state"] == "FITNESS_FEE_DUE"
+    return citizen, app_id
+
+
+def admin_officer(django_user_model):
+    """A DSCC administrator: pays (mock) and acts on every task in the simulation helpers."""
+    admin = django_user_model.objects.create_user(
+        "dscc.admin@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    UserRole.objects.create(
+        user=admin, role=Role.objects.get(code="dscc_admin"), scope_type=ScopeType.ALL
+    )
+    access.bump_user_version(admin.pk)
+    return admin
+
+
+@pytest.fixture
+def online(make_citizen, world, reviewer, django_user_model):
+    """An online application that went through fitness and the registration fee and now waits for
+    the DSCC verification officer (W5.1 order)."""
+    citizen, app_id = submitted_online(make_citizen, world)
+    admin = admin_officer(django_user_model)
+    app = simulation.run_to_end(
+        Application.objects.get(pk=app_id), payer=admin, officer=admin, stop_at=("VERIFICATION",)
+    )
+    assert app.state == "UNDER_DSCC_VERIFICATION"
     task = ApprovalTask.objects.get(application_id=app_id, status="PENDING")
     return {"citizen": citizen, "id": app_id, "task": task, "verification_officer": reviewer}
 
@@ -56,7 +80,7 @@ def test_a_question_reaches_the_citizen_who_answers_and_the_clock_restarts(onlin
         actor=o["verification_officer"], task=o["task"], question="Which garage do you use?"
     )
     detail = api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()
-    assert detail["state"] == "IN_REVIEW"
+    assert detail["state"] == "UNDER_DSCC_VERIFICATION"  # a question does not change the status
     assert [q["question"] for q in detail["open_clarifications"]] == ["Which garage do you use?"]
     events = [
         e["event"] for e in api(o["citizen"]).get(f"{C}applications/{o['id']}/timeline/").json()
@@ -121,7 +145,7 @@ def test_a_returned_application_can_get_new_documents_and_is_resubmitted(online,
     back = c.post(
         f"{C}applications/{o['id']}/resubmit/", {"note": "Here is a clear copy"}, format="json"
     )
-    assert back.status_code == 200 and back.json()["state"] == "SUBMITTED"
+    assert back.status_code == 200 and back.json()["state"] == "UNDER_DSCC_VERIFICATION"
     assert back.json()["can_resubmit"] is False and back.json()["return_reason"] == ""
     fresh = ApprovalTask.objects.get(application_id=o["id"], status="PENDING")
     assert (
@@ -137,18 +161,24 @@ def test_a_returned_application_can_get_new_documents_and_is_resubmitted(online,
     )
 
 
-def test_a_citizen_can_still_withdraw_until_an_officer_acts(online):
+def test_a_citizen_can_withdraw_only_until_the_fitness_fee_is_paid(online, make_citizen, world):
+    """W5.1: withdrawing is possible while the application waits for its fitness fee; once a fee
+    after the form is paid (here: the application is with the DSCC verification officer) it is
+    refused."""
+    citizen, early = submitted_online(make_citizen, world)
+    assert api(citizen).get(f"{C}applications/{early}/").json()["can_withdraw"] is True
     o = online
-    assert api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()["can_withdraw"] is True
-    approvals.claim(
-        actor=o["verification_officer"], task=o["task"]
-    )  # the first officer touch: now IN_REVIEW
+    approvals.claim(actor=o["verification_officer"], task=o["task"])
     detail = api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()
-    assert detail["state"] == "IN_REVIEW" and detail["can_withdraw"] is False
+    assert detail["state"] == "UNDER_DSCC_VERIFICATION" and detail["can_withdraw"] is False
     r = api(o["citizen"]).post(
         f"{C}applications/{o['id']}/withdraw/", {"reason": "x"}, format="json"
     )
     assert r.status_code == 422 and r.json()["code"] == "WITHDRAW_NOT_ALLOWED"
+    ok = api(citizen).post(
+        f"{C}applications/{early}/withdraw/", {"reason": "changed my mind"}, format="json"
+    )
+    assert ok.status_code == 200 and ok.json()["state"] == "WITHDRAWN"
 
 
 def test_a_reviewer_can_mark_the_citizen_account_link_verified(online):
@@ -159,3 +189,23 @@ def test_a_reviewer_can_mark_the_citizen_account_link_verified(online):
     )
     o["citizen"].refresh_from_db()
     assert o["citizen"].person_link_verified is True
+
+
+def test_the_tracker_is_the_owners_and_carries_no_officer_data(online, make_citizen):
+    """W5.1: ``/citizen/applications/{id}/tracker/`` — another citizen gets 404; the owner sees
+    the steps, history and next action but no officer names, notes, roles or checks."""
+    o = online
+    url = f"{C}applications/{o['id']}/tracker/"
+    other = citizen_with_profile(make_citizen)
+    assert api(other).get(url).status_code == 404
+    assert api(o["verification_officer"]).get(url).status_code == 403  # staff: no citizen access
+    r = api(o["citizen"]).get(url)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["state"] == "UNDER_DSCC_VERIFICATION" and body["next_action"]["en"]
+    assert body["clock"]["legal_due_on"] and body["clock"]["sla_days"] > 0
+    assert "checks" not in body
+    assert all("role_code" not in s for s in body["steps"])
+    assert all(not ({"actor", "note", "previous_state"} & set(h)) for h in body["history"])
+    text = r.content.decode()
+    assert "dscc.admin@dscc.local" not in text and "rev@dscc.local" not in text  # no officers

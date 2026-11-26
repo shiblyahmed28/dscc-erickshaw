@@ -188,3 +188,10 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 ### 9.2 Settings permissions (W1.2)
 
 `settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence` (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only their tab. Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
+
+### 9.3 Application stages (W5.1)
+
+- Officer stages of the NEW_REGISTRATION policy are tasks for a role (and its organisation kind): INSPECTION → `police_inspector`, COUNTERSIGN → `police_countersigner`, VERIFICATION → `verification_officer`, FINAL_APPROVAL → `cro`, COLLECTION → `collection_desk`. Payment, booking, system and applicant stages create no officer task.
+- `collection_desk` now holds `page.approvals` and `approval.act` (it acts on the COLLECTION task; W7.2 adds the OTP handover screen). Re-run `seed_roles --add-missing` on an existing database.
+- The staff tracker (`GET /workflow/applications/{id}/tracker/`) needs the application view permissions (`page.applications` + `application.view`, or `page.approvals`) inside the zone scope; the citizen tracker is the owner's only (no permission, object-level check; others get 404).
+- The DSCC setting `DECISION_ESCALATE_ON_DUE` is in the `settings.dscc.registration` group.

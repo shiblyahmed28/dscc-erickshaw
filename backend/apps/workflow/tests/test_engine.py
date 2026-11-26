@@ -101,7 +101,9 @@ def pass_fitness(app, inspector, traffic=None, *, horn=38, speed=24):
     call_command("seed_checklist", verbosity=0)
     call_command("seed_inspection_centres", verbosity=0)
     insp = fitness.start_inspection(actor=inspector, vehicle=app.vehicle, application_id=app.pk)
-    if insp.invoice_id:  # the fitness fee is paid before the inspection can be completed (P4.1)
+    # the fitness fee is paid before the inspection can be completed (P4.1); in the W5.1 flow the
+    # payment stage has already paid it
+    if insp.invoice is not None and insp.invoice.status != "PAID":
         from apps.finance import invoices
 
         invoices.mock_pay(actor=inspector, invoice_id=insp.invoice_id)

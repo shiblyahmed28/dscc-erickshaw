@@ -226,14 +226,16 @@ WITHDRAWABLE = (
     ApplicationState.DRAFT,
     ApplicationState.FORM_BOUGHT,
     ApplicationState.FITNESS_FEE_DUE,
+    # a failed inspection: the applicant may give up (frees the chassis and the NID-limit slot)
+    ApplicationState.FITNESS_FAILED,
 )
 
 
 def withdraw(
     *, user: User, application: Application, reason: str, request: Any = None
 ) -> Application:
-    """A draft (also one waiting for its form fee), or submitted but before any fee after the form
-    was paid (W5.1)."""
+    """A draft (also one waiting for its form fee), submitted but before any fee after the form
+    was paid, or after a failed inspection (W5.1)."""
     if application.state not in WITHDRAWABLE:
         raise BusinessRuleError.from_code("WITHDRAW_NOT_ALLOWED")
     return workflow_services.withdraw_draft(

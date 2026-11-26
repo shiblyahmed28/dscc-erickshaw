@@ -40,7 +40,7 @@ beforeEach(() => {
       step(5, 'VERIFICATION', 'SKIPPED'),
     ],
     history: [],
-    clock: { formally_received_on: null, legal_due_on: null, days_left: null },
+    clock: { formally_received_on: null, legal_due_on: null, days_left: null, sla_days: 30 },
   })
 })
 
@@ -54,10 +54,27 @@ describe('Citizen tracker', () => {
     expect(items).toHaveLength(4) // the skipped step is not shown
     expect(items[0]).toHaveTextContent(citizen.tracker.status.DONE)
     expect(items[2]).toHaveAttribute('aria-current', 'step')
-    expect(within(items[2]).getByRole('link', { name: citizen.tracker.pay })).toHaveAttribute(
+    expect(within(items[2]!).getByRole('link', { name: citizen.tracker.pay })).toHaveAttribute(
       'href',
       '/dues/inv1/pay',
     )
     expect(items[3]).toHaveTextContent(citizen.tracker.status.PENDING)
+    expect(screen.queryByTestId('decision-by')).toBeNull() // the clock has not started
+  })
+
+  it('shows the decision date with the working days from the rule once the clock runs', async () => {
+    const base = await mocks.apiFetch()
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      clock: {
+        formally_received_on: '2026-12-01',
+        legal_due_on: '2027-01-13',
+        days_left: 20,
+        sla_days: 25,
+      },
+    })
+    renderWithProviders(<Tracker id="a1" />)
+    const line = await screen.findByTestId('decision-by')
+    expect(line).toHaveTextContent('২৫') // the rule's value in Bangla digits, not a fixed 30
   })
 })

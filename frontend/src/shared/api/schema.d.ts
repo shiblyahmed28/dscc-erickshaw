@@ -222,8 +222,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description ``POST …/submit/``: with a form fee the application moves to AWAITING_PAYMENT, without
-         *     one it is submitted at once.
+         * @description ``POST …/submit/``: with a form fee the application waits for it (still a DRAFT, with its
+         *     invoice), without one it is submitted at once.
          */
         post: operations["citizen_applications_submit_create"];
         delete?: never;
@@ -240,6 +240,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["citizen_applications_timeline_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/tracker/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET …/tracker/``: the citizen's step tracker (W5.1): stages, dates, the next action. */
+        get: operations["citizen_applications_tracker_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5879,6 +5896,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/applications/{id}/tracker/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description W5.1: stages, status history (who and why), the 30-day clock and the checks. */
+        get: operations["workflow_applications_tracker_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/applications/{id}/verify-link/": {
         parameters: {
             query?: never;
@@ -6617,6 +6651,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
+            readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
@@ -6644,10 +6679,18 @@ export interface components {
             readonly submitted_at: string | null;
             /** Format: date */
             readonly sla_due_on: string | null;
+            /** Format: date */
+            readonly legal_due_on: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            readonly root_application_no: string;
+            /** Format: date */
+            readonly formally_received_on: string | null;
+            readonly checks: {
+                [key: string]: unknown;
+            }[];
             /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
             readonly chassis_review: {
                 [key: string]: unknown;
@@ -6683,6 +6726,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
+            readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
@@ -6710,6 +6754,8 @@ export interface components {
             readonly submitted_at: string | null;
             /** Format: date */
             readonly sla_due_on: string | null;
+            /** Format: date */
+            readonly legal_due_on: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -7391,6 +7437,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
+            readonly kind: components["schemas"]["KindAffEnum"];
             readonly state: components["schemas"]["StateEnum"];
             /** Format: uuid */
             readonly op_zone: string | null;
@@ -7416,10 +7463,18 @@ export interface components {
             readonly submitted_at: string | null;
             /** Format: date */
             readonly sla_due_on: string | null;
+            /** Format: date */
+            readonly legal_due_on: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            readonly root_application_no: string;
+            /** Format: date */
+            readonly formally_received_on: string | null;
+            readonly checks: {
+                [key: string]: unknown;
+            }[];
             /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
             readonly chassis_review: {
                 [key: string]: unknown;
@@ -7664,12 +7719,37 @@ export interface components {
          * @enum {string}
          */
         DocumentVerifyStatusEnum: "VERIFIED" | "REJECTED";
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `FORM_BOUGHT` - Form bought
+         *     * `FITNESS_FEE_DUE` - Fitness fee due
+         *     * `FITNESS_FEE_PAID` - Fitness fee paid
+         *     * `INSPECTION_SCHEDULED` - Inspection scheduled
+         *     * `FITNESS_FAILED` - Fitness failed
+         *     * `AWAITING_COUNTERSIGN` - Awaiting countersign
+         *     * `FITNESS_COMPLETED` - Fitness completed
+         *     * `REGISTRATION_FEE_DUE` - Registration fee due
+         *     * `REGISTRATION_FEE_PAID` - Registration fee paid
+         *     * `UNDER_DSCC_VERIFICATION` - Under DSCC verification
+         *     * `RETURNED` - Returned
+         *     * `AWAITING_FINAL_APPROVAL` - Awaiting final approval
+         *     * `REJECTED` - Rejected
+         *     * `APPEALED` - Appealed
+         *     * `REGISTERED` - Registered
+         *     * `READY_FOR_COLLECTION` - Ready for collection
+         *     * `COLLECTED` - Collected
+         *     * `CANCELLED` - Cancelled
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        DoneStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
         /** @description A draft plus the validity (errors and warnings) of each step, for the stepper. */
         Draft: {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type7d0Enum"];
+            readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
@@ -7697,10 +7777,18 @@ export interface components {
             readonly submitted_at: string | null;
             /** Format: date */
             readonly sla_due_on: string | null;
+            /** Format: date */
+            readonly legal_due_on: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            readonly root_application_no: string;
+            /** Format: date */
+            readonly formally_received_on: string | null;
+            readonly checks: {
+                [key: string]: unknown;
+            }[];
             /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
             readonly chassis_review: {
                 [key: string]: unknown;
@@ -7875,6 +7963,30 @@ export interface components {
             assignment: string;
             reason: string;
         };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `FORM_BOUGHT` - Form bought
+         *     * `FITNESS_FEE_DUE` - Fitness fee due
+         *     * `FITNESS_FEE_PAID` - Fitness fee paid
+         *     * `INSPECTION_SCHEDULED` - Inspection scheduled
+         *     * `FITNESS_FAILED` - Fitness failed
+         *     * `AWAITING_COUNTERSIGN` - Awaiting countersign
+         *     * `FITNESS_COMPLETED` - Fitness completed
+         *     * `REGISTRATION_FEE_DUE` - Registration fee due
+         *     * `REGISTRATION_FEE_PAID` - Registration fee paid
+         *     * `UNDER_DSCC_VERIFICATION` - Under DSCC verification
+         *     * `RETURNED` - Returned
+         *     * `AWAITING_FINAL_APPROVAL` - Awaiting final approval
+         *     * `REJECTED` - Rejected
+         *     * `APPEALED` - Appealed
+         *     * `REGISTERED` - Registered
+         *     * `READY_FOR_COLLECTION` - Ready for collection
+         *     * `COLLECTED` - Collected
+         *     * `CANCELLED` - Cancelled
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        EntryStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
         Event: {
             /** Format: uuid */
             readonly id: string;
@@ -7887,6 +7999,7 @@ export interface components {
         };
         /**
          * @description * `CREATED` - Created
+         *     * `STEP_SKIPPED` - Step skipped
          *     * `SUBMITTED` - Submitted
          *     * `STEP_APPROVED` - Step approved
          *     * `RETURNED` - Returned
@@ -7902,7 +8015,7 @@ export interface components {
          *     * `COMMENT` - Comment
          * @enum {string}
          */
-        EventEnum: "CREATED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "APPEAL_DECIDED" | "WITHDRAWN" | "COMMENT";
+        EventEnum: "CREATED" | "STEP_SKIPPED" | "SUBMITTED" | "STEP_APPROVED" | "RETURNED" | "CLARIFICATION_REQUESTED" | "CLARIFIED" | "ESCALATED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "APPEAL_DECIDED" | "WITHDRAWN" | "COMMENT";
         EventRule: {
             /** Format: uuid */
             readonly id: string;
@@ -8198,6 +8311,21 @@ export interface components {
          * @enum {string}
          */
         Kind90bEnum: "DSCC" | "POLICE" | "TREASURY" | "MANUFACTURER" | "CITIZEN";
+        /**
+         * @description * `NEW_REGISTRATION` - New registration
+         *     * `FITNESS_RENEWAL` - Fitness renewal
+         *     * `RENEWAL_FEE` - Renewal fee
+         *     * `OWNER_CHANGE` - Owner data change
+         *     * `VEHICLE_CHANGE` - Vehicle or battery change
+         *     * `TRANSFER` - Ownership transfer
+         *     * `DRIVER_CHANGE` - Driver change
+         *     * `DRIVER_LICENCE` - Driver licence
+         *     * `DUPLICATE_PLATE` - Duplicate number plate
+         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
+         *     * `CANCEL` - Cancellation
+         * @enum {string}
+         */
+        KindAffEnum: "NEW_REGISTRATION" | "FITNESS_RENEWAL" | "RENEWAL_FEE" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "TRANSFER" | "DRIVER_CHANGE" | "DRIVER_LICENCE" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL";
         /**
          * @description * `INITIAL` - Initial
          *     * `ANNUAL` - Annual
@@ -8633,6 +8761,14 @@ export interface components {
             readonly name_bn: string;
             readonly name_en: string;
         };
+        /**
+         * @description * `DSCC` - DSCC
+         *     * `POLICE` - Police
+         *     * `CITIZEN` - Applicant
+         *     * `SYSTEM` - System
+         * @enum {string}
+         */
+        OrganisationKind9b8Enum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM";
         OrganisationUpdate: {
             name_bn?: string;
             name_en?: string;
@@ -9685,20 +9821,33 @@ export interface components {
             name_bn: string;
             name_en: string;
             /** Format: uuid */
-            role: string;
+            role?: string | null;
+            /** @default  */
             readonly role_code: string;
+            /** @default  */
             readonly role_name_bn: string;
+            /** @default  */
             readonly role_name_en: string;
             mode?: components["schemas"]["ModeC52Enum"];
             min_approvals?: number;
             sla_working_days?: number;
             gates?: string[];
             allow_reject?: boolean;
+            code?: string;
+            stage_kind?: components["schemas"]["StageKindEefEnum"];
+            organisation_kind?: components["schemas"]["OrganisationKind9b8Enum"];
+            fee_code?: string;
+            auto_skip_rule?: string;
+            system_action?: string;
+            entry_state?: components["schemas"]["EntryStateEnum"] | components["schemas"]["BlankEnum"];
+            done_state?: components["schemas"]["DoneStateEnum"] | components["schemas"]["BlankEnum"];
+            reject_state?: components["schemas"]["RejectStateEnum"] | components["schemas"]["BlankEnum"];
         };
         PolicyStepInput: {
             step_no: number;
             name_bn: string;
             name_en: string;
+            /** @default  */
             role: string;
             /** @default ANY_ONE */
             mode: components["schemas"]["ModeC52Enum"];
@@ -9709,6 +9858,24 @@ export interface components {
             gates?: string[];
             /** @default false */
             allow_reject: boolean;
+            /** @default  */
+            code: string;
+            /** @default TASK */
+            stage_kind: components["schemas"]["StageKindEefEnum"];
+            /** @default DSCC */
+            organisation_kind: components["schemas"]["OrganisationKind9b8Enum"];
+            /** @default  */
+            fee_code: string;
+            /** @default  */
+            auto_skip_rule: string;
+            /** @default  */
+            system_action: string;
+            /** @default  */
+            entry_state: components["schemas"]["EntryStateEnum"] | components["schemas"]["BlankEnum"];
+            /** @default  */
+            done_state: components["schemas"]["DoneStateEnum"] | components["schemas"]["BlankEnum"];
+            /** @default  */
+            reject_state: components["schemas"]["RejectStateEnum"] | components["schemas"]["BlankEnum"];
         };
         PolicyValidateInput: {
             steps: components["schemas"]["PolicyStepInput"][];
@@ -10244,6 +10411,30 @@ export interface components {
             reason_bn: string;
             reason_en: string;
         };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `FORM_BOUGHT` - Form bought
+         *     * `FITNESS_FEE_DUE` - Fitness fee due
+         *     * `FITNESS_FEE_PAID` - Fitness fee paid
+         *     * `INSPECTION_SCHEDULED` - Inspection scheduled
+         *     * `FITNESS_FAILED` - Fitness failed
+         *     * `AWAITING_COUNTERSIGN` - Awaiting countersign
+         *     * `FITNESS_COMPLETED` - Fitness completed
+         *     * `REGISTRATION_FEE_DUE` - Registration fee due
+         *     * `REGISTRATION_FEE_PAID` - Registration fee paid
+         *     * `UNDER_DSCC_VERIFICATION` - Under DSCC verification
+         *     * `RETURNED` - Returned
+         *     * `AWAITING_FINAL_APPROVAL` - Awaiting final approval
+         *     * `REJECTED` - Rejected
+         *     * `APPEALED` - Appealed
+         *     * `REGISTERED` - Registered
+         *     * `READY_FOR_COLLECTION` - Ready for collection
+         *     * `COLLECTED` - Collected
+         *     * `CANCELLED` - Cancelled
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        RejectStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
         RelinkAccount: {
             /** Format: uuid */
             user_id: string;
@@ -10603,19 +10794,37 @@ export interface components {
             }[];
         };
         /**
+         * @description * `TASK` - A person decides (an officer, or the applicant)
+         *     * `PAYMENT` - A fee is paid
+         *     * `BOOKING` - An inspection booking is confirmed
+         *     * `SYSTEM` - The system does it
+         * @enum {string}
+         */
+        StageKindEefEnum: "TASK" | "PAYMENT" | "BOOKING" | "SYSTEM";
+        /**
          * @description * `DRAFT` - Draft
-         *     * `AWAITING_PAYMENT` - Awaiting payment
-         *     * `SUBMITTED` - Submitted
-         *     * `IN_REVIEW` - In review
+         *     * `FORM_BOUGHT` - Form bought
+         *     * `FITNESS_FEE_DUE` - Fitness fee due
+         *     * `FITNESS_FEE_PAID` - Fitness fee paid
+         *     * `INSPECTION_SCHEDULED` - Inspection scheduled
+         *     * `FITNESS_FAILED` - Fitness failed
+         *     * `AWAITING_COUNTERSIGN` - Awaiting countersign
+         *     * `FITNESS_COMPLETED` - Fitness completed
+         *     * `REGISTRATION_FEE_DUE` - Registration fee due
+         *     * `REGISTRATION_FEE_PAID` - Registration fee paid
+         *     * `UNDER_DSCC_VERIFICATION` - Under DSCC verification
          *     * `RETURNED` - Returned
-         *     * `APPROVED` - Approved
+         *     * `AWAITING_FINAL_APPROVAL` - Awaiting final approval
          *     * `REJECTED` - Rejected
-         *     * `ISSUED` - Issued
          *     * `APPEALED` - Appealed
+         *     * `REGISTERED` - Registered
+         *     * `READY_FOR_COLLECTION` - Ready for collection
+         *     * `COLLECTED` - Collected
+         *     * `CANCELLED` - Cancelled
          *     * `WITHDRAWN` - Withdrawn
          * @enum {string}
          */
-        StateEnum: "DRAFT" | "AWAITING_PAYMENT" | "SUBMITTED" | "IN_REVIEW" | "RETURNED" | "APPROVED" | "REJECTED" | "ISSUED" | "APPEALED" | "WITHDRAWN";
+        StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
         /**
          * @description * `APPROVED` - Approved
          *     * `WITHDRAWN` - Withdrawn
@@ -10716,8 +10925,11 @@ export interface components {
             step_no: number;
             name_bn: string;
             name_en: string;
+            /** @default  */
             role_code: string;
+            /** @default  */
             role_name_bn: string;
+            /** @default  */
             role_name_en: string;
             mode: string;
             gates: string[];
@@ -10798,6 +11010,106 @@ export interface components {
             items: components["schemas"]["TimelineItemOut"][];
             /** Format: date-time */
             next_before: string | null;
+        };
+        Tracker: {
+            application_no: string;
+            kind: string;
+            root_application_no: string | null;
+            state: string;
+            label: components["schemas"]["TrackerText"];
+            next_action: components["schemas"]["TrackerText"];
+            steps: components["schemas"]["TrackerStep"][];
+            history: components["schemas"]["TrackerHistory"][];
+            clock: components["schemas"]["TrackerClock"];
+            /** @description Staff tracker only */
+            checks?: components["schemas"]["TrackerCheck"][];
+        };
+        TrackerCheck: {
+            code: string;
+            status: components["schemas"]["TrackerCheckStatusEnum"];
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            run_at: string;
+        };
+        /**
+         * @description * `PASS` - PASS
+         *     * `WARN` - WARN
+         *     * `FAIL` - FAIL
+         *     * `SKIPPED` - SKIPPED
+         * @enum {string}
+         */
+        TrackerCheckStatusEnum: "PASS" | "WARN" | "FAIL" | "SKIPPED";
+        TrackerClock: {
+            /** Format: date */
+            formally_received_on: string | null;
+            /** Format: date */
+            legal_due_on: string | null;
+            days_left: number | null;
+            /** @description Working days the decision may take (rule DECISION_SLA_WD) */
+            sla_days: number;
+        };
+        TrackerHistory: {
+            state: string;
+            label: components["schemas"]["TrackerText"];
+            /** Format: date-time */
+            at: string;
+            /** @description Staff tracker only */
+            previous_state?: string;
+            /** @description Staff tracker only */
+            actor?: string;
+            /** @description Staff tracker only */
+            note?: string;
+        };
+        TrackerStep: {
+            step_no: number;
+            code: string;
+            name_bn: string;
+            name_en: string;
+            stage_kind: components["schemas"]["TrackerStepStageKindEnum"];
+            organisation_kind: components["schemas"]["TrackerStepOrganisationKindEnum"];
+            status: components["schemas"]["TrackerStepStatusEnum"];
+            /** Format: date */
+            activated_on: string | null;
+            /** Format: date-time */
+            completed_at: string | null;
+            /**
+             * Format: uuid
+             * @description On an open payment step only
+             */
+            invoice_id?: string;
+            /** @description Staff tracker only */
+            role_code?: string;
+        };
+        /**
+         * @description * `DSCC` - DSCC
+         *     * `POLICE` - POLICE
+         *     * `CITIZEN` - CITIZEN
+         *     * `SYSTEM` - SYSTEM
+         * @enum {string}
+         */
+        TrackerStepOrganisationKindEnum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM";
+        /**
+         * @description * `TASK` - TASK
+         *     * `PAYMENT` - PAYMENT
+         *     * `BOOKING` - BOOKING
+         *     * `SYSTEM` - SYSTEM
+         * @enum {string}
+         */
+        TrackerStepStageKindEnum: "TASK" | "PAYMENT" | "BOOKING" | "SYSTEM";
+        /**
+         * @description * `PENDING` - PENDING
+         *     * `ACTIVE` - ACTIVE
+         *     * `DONE` - DONE
+         *     * `SKIPPED` - SKIPPED
+         *     * `CANCELLED` - CANCELLED
+         * @enum {string}
+         */
+        TrackerStepStatusEnum: "PENDING" | "ACTIVE" | "DONE" | "SKIPPED" | "CANCELLED";
+        TrackerText: {
+            bn: string;
+            en: string;
         };
         Training: {
             /** Format: uuid */
@@ -11661,6 +11973,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimelineEntry"][];
+                };
+            };
+        };
+    };
+    citizen_applications_tracker_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
                 };
             };
         };
@@ -21933,6 +22266,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Event"][];
+                };
+            };
+        };
+    };
+    workflow_applications_tracker_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
                 };
             };
         };

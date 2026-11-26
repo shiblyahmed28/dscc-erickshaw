@@ -1,4 +1,3 @@
-# ruff: noqa: F811
 """The owner sees the fitness outcome and the defect notice of their own application only."""
 
 from datetime import timedelta
@@ -13,11 +12,12 @@ from apps.iam import access
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, UserRole
 from apps.iam.testing import user_kwargs_for_role
+from apps.workflow import simulation
 from apps.workflow.models import Application
 
 from .conftest import api
 from .test_application import C
-from .test_clarification import chain, online, reviewer  # noqa: F401  (fixtures)
+from .test_clarification import admin_officer, chain, submitted_online  # noqa: F401
 from .test_security import citizen_with_profile
 
 pytestmark = pytest.mark.django_db
@@ -59,9 +59,20 @@ def inspector(django_user_model, world):
     return user
 
 
+@pytest.fixture
+def online(make_citizen, world, django_user_model):
+    """An online application whose fitness fee is paid and inspection booked (W5.1): it waits for
+    the police inspector."""
+    citizen, app_id = submitted_online(make_citizen, world)
+    app = simulation.advance(Application.objects.get(pk=app_id), admin_officer(django_user_model))
+    assert app.state == "INSPECTION_SCHEDULED"
+    return {"citizen": citizen, "id": app_id}
+
+
 def inspect(inspector, app, horn):
     insp = services.start_inspection(actor=inspector, vehicle=app.vehicle, application_id=app.pk)
-    if insp.invoice_id:  # the fitness fee is paid first (P4.1)
+    # the fitness fee is paid first (P4.1); in the W5.1 flow its stage has paid it already
+    if insp.invoice is not None and insp.invoice.status != "PAID":
         from apps.finance import invoices
 
         invoices.mock_pay(actor=inspector, invoice_id=insp.invoice_id)

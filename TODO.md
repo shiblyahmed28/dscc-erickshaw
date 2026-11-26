@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W5.1 ★ — Workflow engine for the new flow** (W0.1 to W4.2 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W5.2 — Buy Form: online, counter, pay order, legacy** (W0.1 to W5.1 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -55,6 +55,7 @@ Before you start: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `se
 - [ ] W3.2: refund (ask, approve, pay out), mock statement and its two exceptions, counter day close and verify, dashboard revenue without "interim" (and, after F2/F3, a partial refund and a cash refund in the drawer)
 - [ ] W4.1: import the sample chassis with images, submit; expired licence refused; add a manufacturer
 - [ ] W4.2: verify, return one with a reason, reject one; the manufacturer fixes and resubmits; the CRO approves and disapproves; Form-1 search finds approved chassis only (and, after the audit, a chassis of an unlicensed or expired maker is not pickable)
+- [ ] W5.1: `seed_settings`, `seed_policies`, `seed_roles --add-missing`, restart worker/beat; `make simulate-application PAUSE=2` and watch the officer tracker; a citizen online application shows the tracker with the next action
 
 ### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
 - [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it
@@ -227,17 +228,30 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open.
 - **Manual tests (you do, record the result here):** (1) run `seed_permissions` and `seed_roles --add-missing`, and `migrate`; (2) as the manufacturer admin import the sample chassis (W4.1) and submit; (3) as a verification officer open Chassis review: verify most rows, return one with a reason, reject one; (4) as the manufacturer see the reason on the returned row, fix it and submit again; (5) as the CRO approve part of the batch and disapprove one with a reason; (6) from a citizen Form-1 search an approved chassis number: found; search a rejected or unreviewed one: not found. Result: not done yet.
 
-#### [~] W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★
-- **Status 2026-11-26: work in progress, committed as "5.1 stage" with tests RED.** Done and what is left: see STATUS.md "In progress". Gaps so far (to confirm at the end): the online flow still pays the form and registration fee together before submit (W5.2/W7.1 split them); booking, inspection screens, Form-4 PDF and handover OTP are later sub-phases (stages exist, completed by helpers); NID_MOCK reads the person's verify mark; e2e not run.
-- [ ] New ApplicationState values
-- [ ] `kind` (NEW_REGISTRATION and service kinds)
-- [ ] `root_application_id`
-- [ ] Step `organisation_kind`, `stage_kind`, `fee_code`, `auto_skip_rule`
-- [ ] `workflow_application_status`
-- [ ] `workflow_check_result`
-- [ ] Seeded policy for NEW_REGISTRATION
-- [ ] Clock fields and jobs
-- [ ] Citizen tracker API + UI shell
+#### [x] W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★ (done 2026-11-26)
+- [x] New ApplicationState values (20, bn/en labels, citizen flag, next action; `transitions.set_state` + allowed table; old values mapped by `workflow 0009`)
+- [x] `kind` (NEW_REGISTRATION and service kinds) with per-kind number prefixes
+- [x] `root_application_id`
+- [x] Step `organisation_kind`, `stage_kind`, `fee_code`, `auto_skip_rule` (+ `code`, `system_action`, entry/done/reject states, step `invoice`)
+- [x] `workflow_application_status`
+- [x] `workflow_check_result`
+- [x] Seeded policy for NEW_REGISTRATION (`seed_policies`, versions the old NEW policy)
+- [x] Clock fields and jobs (`formally_received_on`, `legal_due_on`, daily `workflow.decision_clock`, `DECISION_ESCALATE_ON_DUE`)
+- [x] Citizen tracker API + UI shell (and the staff tracker API), typed schema
+- [x] `make simulate-application`; scripted test through every status (`test_lifecycle.py`)
+- **Review (phase-reviewer ★): PASS WITH FIXES.** High: a failure in the paid hook undid the payment (savepoint + `application.stage_resume_failed` + `resume_payment_step`); engine status changes, step finishes, checks and clock start not audited. Medium: payment step could take an unpaid invoice before a paid one; clock date = stage-open day instead of the payment day; transition table let any in-progress status reach REGISTERED; failed inspection cancelled the chain (dead end); citizen tracker API and staff zone tests missing; untyped tracker schema; "30 working days" in UI/setting texts; loosened test asserts. All fixed with tests. Low findings: see follow-ups below.
+- **Gaps:** (1) the online wizard and the counter still take the form and registration fees in one invoice before submit (W5.2/W7.1 split them), so REG_FEE finishes at once and the clock starts after countersign with the original payment day; (2) booking, inspection screens, Form-1/Form-4 PDFs, OTP handover are W6.x/W7.x (their stages exist, completed by helpers); (3) re-inspection after a failed fitness is W6.2 (the chain waits at the inspection step; the applicant may withdraw); (4) NID_MOCK reads the person's verification mark (no NID call at submit); (5) reports' SLA breaches still use `sla_due_on`, not `legal_due_on`; (6) e2e not written or run for W5.1.
+- **Bugs:** none open. Found and fixed: the review findings above; `select_for_update` over a nullable join in the retry path (caught by the new test); a test run of the reviewer and mine deadlocked each other on the shared test database (process, not code).
+- **Manual tests (you do, record the result here):** (1) after pulling: `make migrate`, then `docker compose exec backend python manage.py seed_settings`, `seed_policies`, `seed_roles --add-missing`; `docker compose restart worker beat`; (2) `make simulate-application PAUSE=2`: every status from FITNESS_FEE_DUE to COLLECTED is printed; open the printed officer tracker address as a DSCC administrator and reload between steps; (3) as a citizen, file an online application, pay the form fee (mock): the application page shows the tracker with "Pay the fitness fee" and a Pay link. Result: not done yet.
+
+#### Follow-ups from the W5.1 review (low)
+- [ ] Clock: a warning fires only on the exact day; if the job misses a day the warning is lost (warn for the nearest threshold not yet sent)
+- [ ] Clock and `_enter_review` scan `EventLog.payload__application_id` without an index (add an index or a field)
+- [ ] Straight-through reads the checks stored at submit (stale at verification) and counts SKIPPED as green: re-run the checks before deciding; treat SKIPPED NID checks as not green (W7.1)
+- [ ] Appeal overturn reopens later steps with `.update()` (no audit); a rejection at verification that is overturned skips verification (W7.1)
+- [ ] Re-inspection with "fee again" will not bill: compliance reuses the stage's paid FITNESS invoice (W6.2)
+- [ ] Reports: SLA breaches from `legal_due_on` (Rule 4(3)) instead of `sla_due_on` (W11.1)
+- [ ] Lock order: citizen mock-pay locks application → invoice, a gateway callback invoice → application; no concurrency test of `on_invoice_paid`
 
 #### [ ] W5.2 — Buy Form: online, counter, pay order, legacy
 - [ ] Draft basic details

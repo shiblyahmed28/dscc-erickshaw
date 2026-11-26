@@ -7,7 +7,6 @@ from apps.core import files
 from apps.fleet.tests.factories import make_zone
 from apps.iam.enums import ScopeType
 from apps.person.tests.factories import fake_nid
-from apps.workflow.enums import IN_PROGRESS_STATES
 from apps.workflow.models import Application
 from apps.workflow.tests import factories as f
 from apps.workflow.tests.factories import World, app_file
@@ -181,7 +180,7 @@ def test_submit_returns_the_application_and_errors_name_the_steps(staff, world):
     assert ok.status_code == 200, ok.json()
     j = ok.json()
     assert (
-        j["state"] in IN_PROGRESS_STATES
+        j["state"] == "UNDER_DSCC_VERIFICATION"  # no policy is seeded in this module
         and j["sla_due_on"]
         and j["op_zone_code"] == "Z9"
         and j["chassis_no"]
@@ -281,7 +280,7 @@ def test_list_filters_and_search(staff, world):
     )
     assert (
         get(state=Application.objects.exclude(state="DRAFT").first().state) == 2
-        and get(state="UNDER_DSCC_VERIFICATION") == 0
+        and get(state="REJECTED") == 0
         and get(type="REGULARISE") == 0
     )
     assert (

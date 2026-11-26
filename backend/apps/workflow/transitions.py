@@ -11,6 +11,8 @@ from typing import Any
 
 from django.utils import timezone
 
+from apps.core import audit
+from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
 from .enums import IN_PROGRESS_STATES, STATE_INFO, ApplicationState
@@ -19,13 +21,17 @@ from .models import Application, ApplicationStatus
 S = ApplicationState
 _ON_THE_WAY = frozenset(IN_PROGRESS_STATES)
 _LEAVE = frozenset({S.WITHDRAWN, S.CANCELLED})
+# the decision is taken only by the officer who decides: the CRO, or the verification officer in
+# a chain that ends there (requests, older policies); every other status must pass through them
+_DECIDING = frozenset({S.AWAITING_FINAL_APPROVAL, S.UNDER_DSCC_VERIFICATION})
 
 ALLOWED: dict[str, frozenset[str]] = {
     S.DRAFT: _ON_THE_WAY | _LEAVE,
     **{
         s: _ON_THE_WAY
         | _LEAVE
-        | {S.RETURNED, S.REJECTED, S.FITNESS_FAILED, S.REGISTERED, S.READY_FOR_COLLECTION}
+        | {S.RETURNED, S.REJECTED, S.FITNESS_FAILED}
+        | ({S.REGISTERED} if s in _DECIDING else set())
         for s in IN_PROGRESS_STATES
     },
     # a failed fitness: re-inspection (by setting), a new fee, or the end
@@ -76,6 +82,14 @@ def set_state(
     )
     app.state = to
     app.save(update_fields=["state", "updated_at"])
+    audit.record(  # every status change, also those no person made (payment, booking, system)
+        actor=actor if getattr(actor, "pk", None) else None,
+        action=AuditAction.UPDATE,
+        entity="workflow.application_status",
+        entity_id=app.pk,
+        before={"state": current},
+        after={"state": to, "step": getattr(step, "code", "") or ""},
+    )
     return app
 
 

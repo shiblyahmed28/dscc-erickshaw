@@ -61,10 +61,12 @@ def full(fleet):
             decided_at=now if decided else None, applicant_person=fleet.o1,
         )  # fmt: skip
 
-    app(1, fleet.a, "SUBMITTED", sla_days=-3)
-    app(2, fleet.a, "SUBMITTED", sla_days=5)
-    app(3, fleet.b, "IN_REVIEW", sla_days=-1)
-    app(4, fleet.a, "APPROVED", sla_days=5, decided=True)
+    # W5.1 statuses: two just submitted (waiting for the fitness fee), one with the DSCC
+    # verification officer, one approved
+    app(1, fleet.a, "FITNESS_FEE_DUE", sla_days=-3)
+    app(2, fleet.a, "FITNESS_FEE_DUE", sla_days=5)
+    app(3, fleet.b, "UNDER_DSCC_VERIFICATION", sla_days=-1)
+    app(4, fleet.a, "REGISTERED", sla_days=5, decided=True)
     app(5, fleet.b, "REJECTED", sla_days=5, decided=True)
     cache.invalidate()
     return fleet
@@ -217,8 +219,12 @@ def test_a_zone_officer_sees_only_their_zone_and_the_admin_the_sum(full, admin, 
         1,
     )
     assert mine["applications"] == {
-        "submitted": 3, "approved": 1, "rejected": 0, "in_review": 0, "sla_breached": 1,
-    }  # fmt: skip
+        "submitted": 3,
+        "approved": 1,
+        "rejected": 0,
+        "in_review": 2,
+        "sla_breached": 1,
+    }  # fmt: skip  (W5.1: "in review" = every status between submit and the decision)
     assert mine["revenue"] is None  # the zone officer has no revenue access (P5.2)
     everything = selectors.kpis(admin, f())
     other = selectors.kpis(person("officer", zone=full.b), f())

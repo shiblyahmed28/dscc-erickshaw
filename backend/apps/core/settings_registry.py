@@ -226,8 +226,9 @@ _DEFS: list[SettingDef] = [
         [15, 7, 5],
         "সিদ্ধান্তের সময়সীমার সতর্কতা (কার্যদিবস বাকি)",
         "Decision deadline warnings (working days left)",
-        "ত্রিশ কার্যদিবসের ঘড়িতে কত দিন বাকি থাকলে সতর্ক করা হবে।",
-        "Working days left on the 30-day clock at which a warning goes out.",
+        "সিদ্ধান্তের ঘড়িতে (নিয়ম DECISION_SLA_WD) কত কার্যদিবস বাকি থাকলে সতর্ক করা হবে।",
+        "Working days left on the decision clock (rule DECISION_SLA_WD) at which a warning "
+        "goes out.",
         item="int",
         minimum=1,
         maximum=30,
@@ -240,8 +241,10 @@ _DEFS: list[SettingDef] = [
         False,
         "সিদ্ধান্তের সময়সীমা পেরোলে সতর্কবার্তা",
         "Alarm when the decision deadline has passed",
-        "চালু থাকলে ত্রিশ কার্যদিবস পেরোনো আবেদনের জন্য সিআরও ও প্রশাসককে জানানো হয়।",
-        "When on, the CRO and the administrators hear of an application past its 30 working days.",
+        "চালু থাকলে সিদ্ধান্তের সময়সীমা (নিয়ম DECISION_SLA_WD) পেরোনো আবেদনের জন্য "
+        "সিআরও ও প্রশাসককে জানানো হয়।",
+        "When on, the CRO and the administrators hear of an application past its decision "
+        "deadline (rule DECISION_SLA_WD).",
     ),
     _d(
         "CITIZEN_CAN_SEE_FORM4",

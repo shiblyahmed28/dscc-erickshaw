@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
+import type { components } from '@/shared/api/schema'
 import type {
   CitizenApplication,
   CitizenApplicationRow,
@@ -147,34 +148,9 @@ export function useCitizenTimeline(id: string | undefined) {
   })
 }
 
-export interface TrackerStep {
-  step_no: number
-  code: string
-  name_bn: string
-  name_en: string
-  stage_kind: 'TASK' | 'PAYMENT' | 'BOOKING' | 'SYSTEM'
-  organisation_kind: 'DSCC' | 'POLICE' | 'CITIZEN' | 'SYSTEM'
-  status: 'PENDING' | 'ACTIVE' | 'DONE' | 'SKIPPED' | 'CANCELLED'
-  activated_on: string | null
-  completed_at: string | null
-  invoice_id?: string
-}
-
-export interface Tracker {
-  application_no: string
-  kind: string
-  root_application_no: string | null
-  state: string
-  label: { bn: string; en: string }
-  next_action: { bn: string; en: string }
-  steps: TrackerStep[]
-  history: { state: string; label: { bn: string; en: string }; at: string }[]
-  clock: {
-    formally_received_on: string | null
-    legal_due_on: string | null
-    days_left: number | null
-  }
-}
+/** W5.1: generated from the OpenAPI schema (``TrackerSerializer``). */
+export type Tracker = components['schemas']['Tracker']
+export type TrackerStep = components['schemas']['TrackerStep']
 
 /** W5.1: stages, the statuses so far and the next action. */
 export function useCitizenTracker(id: string | undefined) {

@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pytest
 from django.core.management import call_command
+from django.db import transaction
 from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleError
@@ -13,6 +14,7 @@ from apps.workflow import clock, engine, services, simulation, transitions
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.models import Application, ApplicationStatus, ApplicationStep, CheckResult
 from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
+from apps.workflow.tests.test_issuance import object_store  # noqa: F401  (no real storage)
 
 pytestmark = pytest.mark.django_db
 
@@ -182,6 +184,13 @@ def test_without_the_setting_verification_is_an_officer_task(world, admin):
         (S.WITHDRAWN, S.DRAFT, False),
         (S.CANCELLED, S.FORM_BOUGHT, False),
         (S.FITNESS_FAILED, S.INSPECTION_SCHEDULED, True),  # a re-inspection
+        # only the deciding officer's status leads to REGISTERED; collection only after it
+        (S.AWAITING_FINAL_APPROVAL, S.REGISTERED, True),
+        (S.UNDER_DSCC_VERIFICATION, S.REGISTERED, True),  # a chain that ends at verification
+        (S.FITNESS_FEE_DUE, S.REGISTERED, False),
+        (S.REGISTRATION_FEE_PAID, S.REGISTERED, False),
+        (S.UNDER_DSCC_VERIFICATION, S.READY_FOR_COLLECTION, False),
+        (S.AWAITING_FINAL_APPROVAL, S.COLLECTED, False),
     ],
 )
 def test_the_transition_table(world, current, to, ok):
@@ -264,3 +273,165 @@ def test_seed_policies_replaces_an_old_new_registration_chain_as_a_new_version()
     call_command("seed_policies", verbosity=0)  # nothing new: already the stage chain
     active = ApprovalPolicy.objects.filter(application_type="NEW", is_active=True)
     assert active.count() == 1 and active.get().steps.filter(stage_kind="PAYMENT").count() == 3
+
+
+# ------------------------------------------------------------------ review fixes (W5.1)
+
+
+def test_a_failure_after_payment_never_undoes_the_payment_and_can_be_retried(
+    world, admin, monkeypatch
+):
+    from apps.finance import invoices
+    from apps.finance.models import Invoice
+
+    app = counter_app(world)
+    step = simulation.active_step(app)
+
+    def boom(**kwargs):
+        raise RuntimeError("next stage broke")
+
+    monkeypatch.setattr(engine, "activate_next_steps", boom)
+    invoices.mock_pay(actor=world.actor, invoice_id=step.invoice_id)
+    assert Invoice.objects.get(pk=step.invoice_id).status == "PAID"  # the money stays recorded
+    step.refresh_from_db()
+    app.refresh_from_db()
+    assert step.status == "ACTIVE" and app.state == S.FITNESS_FEE_DUE  # the stage work rolled back
+    failed = EventLog.objects.get(code="application.stage_resume_failed")
+    assert failed.payload["application_id"] == str(app.pk)
+    monkeypatch.undo()
+    with transaction.atomic():
+        assert engine.resume_payment_step(step_id=step.pk) is True  # the retry
+    app.refresh_from_db()
+    assert app.state == S.FITNESS_FEE_PAID and simulation.active_step(app).code == "BOOKING"
+    with transaction.atomic():
+        assert engine.resume_payment_step(step_id=step.pk) is False  # only once
+
+
+def test_status_changes_steps_checks_and_the_clock_are_audited(world, admin):
+    from apps.core.models import AuditLog
+    from apps.finance import invoices
+
+    app = counter_app(world)
+    checks = AuditLog.objects.get(entity="workflow.check_result", entity_id=str(app.pk))
+    assert checks.after["checks"]["AGE"] == "PASS" and checks.actor_type == "SYSTEM"
+    step = simulation.active_step(app)
+    invoices.mock_pay(actor=world.actor, invoice_id=step.invoice_id)
+    moves = AuditLog.objects.filter(entity="workflow.application_status", entity_id=str(app.pk))
+    paid = moves.get(after__state=S.FITNESS_FEE_PAID)
+    assert paid.before == {"state": S.FITNESS_FEE_DUE} and paid.after["step"] == "FITNESS_FEE"
+    assert AuditLog.objects.filter(
+        entity="workflow.application_step", entity_id=str(step.pk), after__status="DONE"
+    ).exists()
+    # every status in the history has its audit row
+    assert moves.count() == ApplicationStatus.objects.filter(application=app).count()
+    app = simulation.run_to_end(app, payer=world.actor, officer=admin, stop_at=("VERIFICATION",))
+    clock_row = AuditLog.objects.get(
+        entity="workflow.application", entity_id=str(app.pk), after__has_key="legal_due_on"
+    )
+    assert clock_row.after["legal_due_on"] == app.legal_due_on.isoformat()
+
+
+def test_the_payment_step_takes_a_paid_invoice_of_its_fee_before_an_unpaid_one(world, admin):
+    from apps.finance import invoices
+    from apps.finance.enums import InvoiceKind
+
+    app = counter_app(world)
+    step = simulation.active_step(app)
+    unpaid_old = step.invoice
+
+    def fitness_invoice():
+        return invoices.create_invoice(
+            actor=world.actor,
+            kind=InvoiceKind.FITNESS,
+            lines=[("FITNESS", 1)],
+            payer_person=app.applicant_person,
+            application=app,
+        )
+
+    paid = fitness_invoice()
+    invoices.mock_pay(actor=world.actor, invoice_id=paid.pk)  # not the step's: nothing moves
+    unpaid_new = fitness_invoice()  # the newest, but unpaid
+    chosen = engine.payment_invoice(app, step, world.actor)
+    assert chosen.pk == paid.pk and chosen.pk not in (unpaid_old.pk, unpaid_new.pk)
+
+
+def test_the_clock_counts_from_the_day_the_registration_fee_was_paid(world, admin, object_store):
+    import time_machine
+
+    from apps.core import calendar, rules
+
+    with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
+        app = counter_app(world)  # the counter takes the registration fee with the form today
+    with time_machine.travel("2026-12-20 10:00 +06:00", tick=False):
+        app = simulation.run_to_end(
+            app, payer=world.actor, officer=admin, stop_at=("VERIFICATION",)
+        )
+    paid_day = timezone.localdate(app.invoices.get(lines__code__startswith="REG_").paid_at)
+    assert str(paid_day) == "2026-12-01"
+    assert app.formally_received_on == paid_day  # not the day the stage opened (2026-12-20)
+    assert app.legal_due_on == calendar.add_working_days(
+        paid_day, rules.int_("DECISION_SLA_WD", paid_day)
+    )
+
+
+def test_a_failed_inspection_keeps_the_chain_for_a_re_inspection_and_the_applicant_may_withdraw(
+    world, admin, person
+):
+    from apps.core.models import AuditLog
+    from apps.fleet.models import ChassisMaster
+    from apps.workflow import approvals
+    from apps.workflow.models import ApprovalTask
+
+    inspector = person("police_inspector")
+    app = simulation.advance(counter_app(world), world.actor)
+    task = ApprovalTask.objects.get(application=app, status="PENDING", step__code="INSPECTION")
+    approvals.reject(
+        actor=inspector,
+        task=task,
+        reason_bn="হর্ন সীমার বেশি " * 2,
+        reason_en="The horn is louder than the limit allows.",
+    )
+    app.refresh_from_db()
+    assert app.state == S.FITNESS_FAILED and app.decision == ""  # not the DSCC decision
+    assert app.rejection_notice_due_on is None  # no rejection letter
+    assert app.restart_step_no == task.step.step_no
+    later = app.workflow_steps.filter(step_no__gte=task.step.step_no)
+    assert set(later.values_list("status", flat=True)) == {"PENDING"}  # nothing cancelled
+    assert EventLog.objects.filter(code="application.fitness_failed").exists()
+    assert AuditLog.objects.filter(
+        entity="workflow.application_status", entity_id=str(app.pk), after__state=S.FITNESS_FAILED
+    ).exists()
+    # the applicant may give up: the chassis and the NID-limit slot are freed
+    from apps.citizen.services import WITHDRAWABLE
+
+    services.withdraw_draft(
+        actor=world.actor, application=app, reason="gave up", allowed=WITHDRAWABLE
+    )
+    app.refresh_from_db()
+    assert app.state == S.WITHDRAWN
+    assert not ChassisMaster.objects.filter(reserved_by_application_id=app.pk).exists()
+
+
+def test_one_check_that_needs_a_look_keeps_the_verification_step(world, admin):
+    _set("STRAIGHT_THROUGH_TO_CRO", True, admin)
+    app = counter_app(world)
+    CheckResult.objects.filter(application=app).update(status="PASS")
+    CheckResult.objects.filter(application=app, code="NID_MOCK").update(status="WARN")
+    app = simulation.run_to_end(
+        app, payer=world.actor, officer=admin, stop_at=("VERIFICATION", "FINAL_APPROVAL")
+    )
+    assert simulation.active_step(app).code == "VERIFICATION"
+
+
+def test_the_staff_tracker_is_zone_scoped(world, admin, person):
+    from rest_framework.test import APIClient
+
+    from apps.fleet.tests.factories import make_zone
+
+    app = counter_app(world)
+    url = f"/api/v1/workflow/applications/{app.pk}/tracker/"
+    inside, outside = APIClient(), APIClient()
+    inside.force_authenticate(person("verification_officer"))
+    outside.force_authenticate(person("verification_officer", zone=make_zone("Z1", "ক", "KA")))
+    assert inside.get(url).status_code == 200
+    assert outside.get(url).status_code == 404

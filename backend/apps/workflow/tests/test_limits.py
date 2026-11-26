@@ -16,7 +16,6 @@ from apps.fleet.tests.factories import make_row_vehicle
 from apps.person import selectors as person_selectors
 from apps.person.models import OwnerProfile, Person
 from apps.workflow import approvals, gates, issuance, limits, services
-from apps.workflow.enums import IN_PROGRESS_STATES
 from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
@@ -182,8 +181,9 @@ def submit_for(world, owner):
 def test_warn_submits_with_a_flag_and_an_event(world):
     owner = full_owner(world)
     app = submit_for(world, owner)
-    # submitted (on its way through the stages), not refused
-    assert app.state in IN_PROGRESS_STATES and "OVER_NID_LIMIT" in app.flags
+    # submitted, not refused: no fee is seeded here, so the fitness-fee stage had nothing to take
+    # and the application waits for the booking
+    assert app.state == "FITNESS_FEE_PAID" and "OVER_NID_LIMIT" in app.flags
     event = EventLog.objects.filter(code="nid_limit.flagged").latest("id")
     assert event.payload["count"] == 5 and event.payload["limit"] == 5
     assert event.payload["breakdown"]["registered"] == 5

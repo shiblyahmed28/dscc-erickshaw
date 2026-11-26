@@ -121,7 +121,7 @@ def test_contact_fields_change_any_time_identity_fields_until_first_submission(m
     from apps.workflow.models import Application
 
     Application.objects.create(
-        application_no="APP-TEST-1", type="NEW", channel="ONLINE", state="SUBMITTED",
+        application_no="APP-TEST-1", type="NEW", channel="ONLINE", state="FITNESS_FEE_DUE",
         applicant_person_id=user.person_id, submitted_at=timezone.now(), created_by=user,
     )  # fmt: skip
     assert api(user).get("/api/v1/citizen/me/").json()["identity_locked"] is True

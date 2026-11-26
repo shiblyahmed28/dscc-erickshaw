@@ -69,6 +69,14 @@ def case(world, person):
     }
 
 
+def at_inspection(case):
+    """W5.1: the fitness fee is paid and the slot confirmed, so the police inspector's task is
+    open (DSCC verification comes after fitness and the registration fee)."""
+    from apps.workflow import simulation
+
+    return simulation.advance(case["app"], case["world"].actor)
+
+
 def api(user) -> APIClient:
     c = APIClient()
     c.force_authenticate(user)
@@ -364,10 +372,8 @@ def test_the_gates_follow_the_inspection_and_the_countersignature(case):
 def test_countersign_and_approve_run_in_one_transaction(
     case, person, django_capture_on_commit_callbacks
 ):
-    app, r = case["app"], person("verification_officer")
-    verify_docs(app)
+    app = at_inspection(case)
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         pass_fitness(app, case["police_inspector"])
         approvals.approve(actor=case["police_inspector"], task=open_task(app, "police_inspector"))
     task = open_task(app, "police_countersigner")
@@ -382,7 +388,11 @@ def test_countersign_and_approve_run_in_one_transaction(
         done = fitness.countersign_and_approve(actor=case["traffic"], task=task)
     cert.refresh_from_db()
     assert cert.status == "VALID" and done.status == "APPROVED"
-    assert open_task(app, "cro") is not None  # the chain moved on to the Approver
+    # the chain moved on (W5.1): the system step, the registration fee (the counter took it with
+    # the submission), then the DSCC verification officer
+    app.refresh_from_db()
+    assert app.state == "UNDER_DSCC_VERIFICATION"
+    assert open_task(app, "verification_officer") is not None
     with pytest.raises(BusinessRuleError) as e:  # nothing waits any more
         fitness.countersign_and_approve(actor=case["traffic"], task=done)
     assert e.value.code in {"FITNESS_NOT_PENDING", "TASK_NOT_OPEN"}
@@ -532,11 +542,7 @@ def test_the_defect_notice_lists_the_failed_items_in_both_languages(case, object
 def test_the_task_detail_carries_the_fitness_summary_for_the_review_screen(case, person):
     from apps.workflow.models import ApprovalTask
 
-    app = case["app"]
-    verify_docs(app)
-    approvals.approve(
-        actor=person("verification_officer"), task=open_task(app, "verification_officer")
-    )
+    app = at_inspection(case)
     task = ApprovalTask.objects.get(application=app, step__role__code="police_inspector")
     detail = api(case["police_inspector"]).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()
     assert detail["fitness"]["inspection"] is None and detail["fitness"]["certificate"] is None
@@ -551,12 +557,8 @@ def test_the_task_detail_carries_the_fitness_summary_for_the_review_screen(case,
 def test_the_task_countersign_endpoint_countersigns_and_approves_for_the_traffic_division_only(
     case, person, django_capture_on_commit_callbacks
 ):
-    app = case["app"]
-    verify_docs(app)
+    app = at_inspection(case)
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(
-            actor=person("verification_officer"), task=open_task(app, "verification_officer")
-        )
         pass_fitness(app, case["police_inspector"])
         approvals.approve(actor=case["police_inspector"], task=open_task(app, "police_inspector"))
     task = open_task(app, "police_countersigner")

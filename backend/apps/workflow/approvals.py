@@ -281,8 +281,13 @@ def reject(
         if not (task.step.is_final or task.step.allow_reject):
             raise BusinessRuleError.from_code("REJECT_NOT_ALLOWED")
         _enter_review(app, actor)
+        fitness_failed = task.step.reject_state == ApplicationState.FITNESS_FAILED
         engine.close_open_work(
-            app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.CANCELLED
+            app,
+            task_status=TaskStatus.CANCELLED,
+            # a failed inspection is not the end: this step and the later ones wait, so a
+            # re-inspection (W6.2, by Police setting) reopens the chain here
+            step_status=StepStatus.PENDING if fitness_failed else StepStatus.CANCELLED,
         )
         task.status = TaskStatus.REJECTED
         task.decided_by = actor
@@ -290,7 +295,7 @@ def reject(
         task.comment = reason_en.strip()
         task.stamp(actor)
         task.save()
-        if task.step.reject_state == ApplicationState.FITNESS_FAILED:
+        if fitness_failed:
             # a failed inspection is not the DSCC decision: no rejection letter, no appeal here
             return _fail_fitness(actor, app, task, reason_bn, reason_en, request)
         transitions.set_state(
@@ -329,6 +334,7 @@ def _fail_fitness(
     )
     app.decision_reason_bn = reason_bn.strip()
     app.decision_reason_en = reason_en.strip()
+    app.restart_step_no = task.step.step_no  # where a re-inspection picks the chain up again
     app.stamp(actor)
     app.save()
     record_event(

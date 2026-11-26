@@ -16,6 +16,7 @@ from apps.notify import audiences, catalogue, guard, rendering, services
 from apps.notify.defaults import DEFAULTS
 from apps.notify.models import EventRule, Message, Template
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
+    legacy_chain,
     masters,
     open_task,
     person,
@@ -45,7 +46,8 @@ def citizen(django_user_model, owner, *, lang="bn", email="citizen@example.com")
 
 
 @pytest.fixture
-def app(world):
+def app(world, legacy_chain):
+    """A submitted application with an open verification task (the officer chain)."""
     return submitted(world)
 
 

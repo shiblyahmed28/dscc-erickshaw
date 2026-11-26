@@ -15,7 +15,8 @@ from typing import Any
 
 from django.utils import timezone
 
-from apps.core import rules
+from apps.core import audit, rules
+from apps.core.enums import AuditAction
 
 from .enums import CheckStatus, DocStatus, Flag
 from .models import Application, CheckResult
@@ -132,6 +133,13 @@ def run_all(app: Application) -> list[CheckResult]:
             application=app, code=code, defaults={"status": status, "detail": detail, "run_at": now}
         )
         out.append(row)
+    audit.record(  # codes and outcomes only: the details stay in the check rows
+        actor=None,
+        action=AuditAction.UPDATE,
+        entity="workflow.check_result",
+        entity_id=app.pk,
+        after={"checks": {r.code: r.status for r in out}},
+    )
     return out
 
 

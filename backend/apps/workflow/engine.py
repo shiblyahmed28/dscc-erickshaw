@@ -22,11 +22,13 @@ is REGISTERED is the decision: the application is approved there (``application.
 Callers hold the application row lock (``select_for_update``); nothing here commits.
 """
 
+import logging
 import uuid
 from datetime import date
 from typing import Any
 
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import Case, Q, Value, When
 from django.utils import timezone
 
 from apps.core import audit, calendar, events, rules, settings_store
@@ -72,6 +74,8 @@ STAGE_FIELDS = (
     "reject_state",
 )
 REG_BY_SEATS = "REG_BY_SEATS"  # a payment step's fee code: REG_2P or REG_4P by the chassis seats
+
+logger = logging.getLogger(__name__)
 
 
 # ------------------------------------------------------------------ who is eligible
@@ -178,8 +182,9 @@ def select_policy(app: Application) -> ApprovalPolicy | None:
 
 
 def start_workflow(*, app: Application, actor: Any, request: Any = None) -> bool:
-    """Copy the policy onto the application and open its first step(s). Returns False (and leaves
-    the application SUBMITTED for manual handling) when no policy is active for its type."""
+    """Copy the policy onto the application and open its first step(s). Returns False when no
+    policy is active for its type (the caller then leaves it UNDER_DSCC_VERIFICATION for manual
+    handling)."""
     policy = select_policy(app)
     if policy is None:
         return False
@@ -301,8 +306,8 @@ def _open(app: Application, step: ApplicationStep, actor: Any) -> None:
             finish_step(app, step, actor=actor, skipped=True, note="no fee is due")
             return
         _enter(app, step, actor)
-        if invoice.status == "PAID":
-            finish_step(app, step, actor=actor)
+        if invoice.status == "PAID":  # paid earlier (e.g. with the form at the counter)
+            finish_step(app, step, actor=actor, paid_on=_paid_on(invoice))
         return
     if step.auto_skip_rule and auto_skip_applies(app, step):
         finish_step(app, step, actor=actor, skipped=True, note=step.auto_skip_rule)
@@ -357,9 +362,10 @@ def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
     if not code:
         return None
     live = (InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL, InvoiceStatus.PAID)
-    existing = (
+    existing: Any = (
         Invoice.objects.filter(application=app, status__in=live, lines__code=code)
-        .order_by("-status", "-created_at")  # a paid one first
+        .annotate(paid_first=Case(When(status=InvoiceStatus.PAID, then=Value(0)), default=Value(1)))
+        .order_by("paid_first", "-created_at")  # a paid one first, else the newest
         .first()
     )
     if existing is None:
@@ -379,22 +385,62 @@ def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
 
 def on_invoice_paid(invoice: Any) -> None:
     """Finance paid hook: the payment step waiting for this invoice finishes, once (the step must
-    still be open; a second call finds it done and does nothing)."""
+    still be open; a second call finds it done and does nothing).
+
+    It runs inside the payment's transaction, so a failure here must never undo the payment: the
+    work runs in a savepoint; on an error the step stays ACTIVE (``resume_payment_step`` retries
+    it) and ``application.stage_resume_failed`` is logged."""
     if invoice.status != "PAID" or invoice.application_id is None:
         return
     step = (
-        ApplicationStep.objects.select_related("application")
-        .filter(invoice=invoice, status=StepStatus.ACTIVE, stage_kind=StageKind.PAYMENT)
+        ApplicationStep.objects.filter(
+            invoice=invoice, status=StepStatus.ACTIVE, stage_kind=StageKind.PAYMENT
+        )
+        .only("pk", "application_id")
         .first()
     )
     if step is None:
         return
-    app = Application.objects.select_for_update().get(pk=step.application_id)
-    step = ApplicationStep.objects.select_for_update().get(pk=step.pk)
-    if step.status != StepStatus.ACTIVE:
-        return
-    finish_step(app, step, actor=None)
+    try:
+        with transaction.atomic():  # a savepoint: only the stage work is rolled back
+            resume_payment_step(step_id=step.pk, paid_on=_paid_on(invoice))
+    except Exception as exc:
+        logger.exception(
+            "payment step %s of application %s not resumed", step.pk, invoice.application_id
+        )
+        events.emit(
+            "application.stage_resume_failed",
+            payload={
+                "application_id": str(invoice.application_id),
+                "invoice_id": str(invoice.pk),
+                "code": getattr(exc, "code", type(exc).__name__),
+            },
+            actor=None,
+        )
+
+
+def _paid_on(invoice: Any) -> date:
+    """The local day the invoice was paid (the Rule 4(3) clock counts from it)."""
+    paid_at = getattr(invoice, "paid_at", None)
+    return timezone.localdate(paid_at) if paid_at else timezone.localdate()
+
+
+def resume_payment_step(*, step_id: Any, paid_on: date | None = None) -> bool:
+    """Finish an open payment step whose invoice is paid and open what follows. False when the
+    step is no longer open or its invoice is not paid (idempotent; also the retry after
+    ``application.stage_resume_failed``)."""
+    first = ApplicationStep.objects.only("application_id").get(pk=step_id)
+    app = Application.objects.select_for_update().get(pk=first.application_id)
+    step = (
+        ApplicationStep.objects.select_for_update(of=("self",))
+        .select_related("invoice")
+        .get(pk=step_id)
+    )
+    if step.status != StepStatus.ACTIVE or step.invoice is None or step.invoice.status != "PAID":
+        return False
+    finish_step(app, step, actor=None, paid_on=paid_on or _paid_on(step.invoice))
     _continue(app, step, actor=None)
+    return True
 
 
 def _active_step(app: Application, kind: str, code: str = "") -> ApplicationStep | None:
@@ -489,14 +535,26 @@ def auto_skip_applies(app: Application, step: ApplicationStep) -> bool:
     return bool(results) and all(r in (CheckStatus.PASS, CheckStatus.SKIPPED) for r in results)
 
 
-def start_clock(app: Application, actor: Any) -> None:
-    """Rule 4(3): 30 working days from the day the registration fee is paid."""
+def start_clock(app: Application, actor: Any, *, paid_on: date | None = None) -> None:
+    """Rule 4(3): the decision is due ``DECISION_SLA_WD`` working days from the day the
+    registration fee was paid (``paid_on``; today when unknown)."""
     if app.formally_received_on is not None:
         return
-    today = timezone.localdate()
-    app.formally_received_on = today
-    app.legal_due_on = calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today))
+    received = paid_on or timezone.localdate()
+    app.formally_received_on = received
+    app.legal_due_on = calendar.add_working_days(received, rules.int_("DECISION_SLA_WD", received))
     app.save(update_fields=["formally_received_on", "legal_due_on", "updated_at"])
+    audit.record(
+        actor=actor if getattr(actor, "pk", None) else None,
+        action=AuditAction.UPDATE,
+        entity="workflow.application",
+        entity_id=app.pk,
+        before={"formally_received_on": None, "legal_due_on": None},
+        after={
+            "formally_received_on": app.formally_received_on.isoformat(),
+            "legal_due_on": app.legal_due_on.isoformat(),
+        },
+    )
 
 
 def finish_step(
@@ -506,12 +564,29 @@ def finish_step(
     actor: Any,
     skipped: bool = False,
     note: str = "",
+    paid_on: date | None = None,
 ) -> None:
-    """Close a step (done or skipped) and apply its done state. The caller opens what follows."""
+    """Close a step (done or skipped) and apply its done state. The caller opens what follows.
+    ``paid_on``: for a payment step, the day its invoice was paid (starts the clock)."""
     step.status = StepStatus.SKIPPED if skipped else StepStatus.DONE
     step.completed_at = timezone.now()
     step.stamp(actor)
     step.save()
+    if step.stage_kind != StageKind.TASK or step.organisation_kind == StageOrganisation.CITIZEN:
+        # officer tasks are audited by their decision (approvals); these steps have no person
+        audit.record(
+            actor=actor if getattr(actor, "pk", None) else None,
+            action=AuditAction.UPDATE,
+            entity="workflow.application_step",
+            entity_id=step.pk,
+            after={
+                "application_id": str(app.pk),
+                "code": step.code,
+                "stage_kind": step.stage_kind,
+                "status": step.status,
+            }
+            | ({"note": note} if note else {}),
+        )
     step.tasks.filter(status__in=OPEN_TASK_STATUSES).update(
         status=TaskStatus.SKIPPED, updated_at=timezone.now()
     )
@@ -527,7 +602,7 @@ def finish_step(
     if step.done_state and settled:
         transitions.set_state(app, step.done_state, actor=actor, step=step)
     if step.done_state == ApplicationState.REGISTRATION_FEE_PAID and settled:
-        start_clock(app, actor)
+        start_clock(app, actor, paid_on=paid_on)
     if step.done_state == ApplicationState.REGISTERED and not skipped:
         _approve(app, actor)
 

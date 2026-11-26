@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import override_settings
 
 from apps.finance.models import FeeType
@@ -97,7 +98,7 @@ def test_the_owner_is_always_the_citizen_whatever_the_client_sends(
 
 def test_a_failed_submission_after_payment_never_undoes_the_payment(citizen, world, monkeypatch):
     """P4.2: the money was collected; if submitting then fails (for example the NID limit) the
-    invoice stays PAID, the application stays AWAITING_PAYMENT and an event is logged."""
+    invoice stays PAID, the application stays a DRAFT and an event is logged."""
     from apps.citizen import hooks
     from apps.core.exceptions import BusinessRuleError
     from apps.core.models import EventLog
@@ -146,7 +147,10 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     assert paid.status_code == 200, paid.content
     done = paid.json()
     assert (
-        done["state"] == "SUBMITTED" and done["sla_due_on"] and done["form_fee"]["status"] == "PAID"
+        # no policy is seeded here: the submitted application waits for an officer by hand
+        done["state"] == "UNDER_DSCC_VERIFICATION"
+        and done["sla_due_on"]
+        and done["form_fee"]["status"] == "PAID"
     )
     assert done["form_fee"]["ref"].startswith("PAY-")  # the payment number (P4.2)
 
@@ -178,7 +182,9 @@ def test_without_an_active_fee_confirming_submits_at_once(citizen, world):
     fill(c, app_id, world, citizen)
     r = c.post(f"{C}applications/{app_id}/submit/")
     assert (
-        r.status_code == 200 and r.json()["state"] == "SUBMITTED" and r.json()["form_fee"] is None
+        r.status_code == 200
+        and r.json()["state"] == "UNDER_DSCC_VERIFICATION"
+        and r.json()["form_fee"] is None
     )
     assert api(citizen).post(f"{C}applications/{app_id}/mock-pay-form-fee/").status_code == 422
 
@@ -213,7 +219,7 @@ def test_drivers_are_optional_online_and_the_owner_can_drive_themselves(citizen,
     fill(c, app_id, world, citizen, drivers={"drivers": [{"shift": "DAY", "who": "owner"}]})
     c.post(f"{C}applications/{app_id}/submit/")
     done = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/").json()
-    assert done["state"] == "SUBMITTED"
+    assert done["state"] == "UNDER_DSCC_VERIFICATION"  # submitted (no policy seeded here)
     from apps.fleet.models import DriverAssignment
 
     assert DriverAssignment.objects.get().driver_person_id == citizen.person_id
@@ -276,7 +282,10 @@ def test_lookups_for_the_wizard_are_open_to_citizens(citizen, world):
     assert [z["code"] for z in zones.json()] == [world.zone.code]
 
 
-def test_withdraw_works_before_review_and_needs_a_reason(citizen, world):
+def test_withdraw_works_until_the_fitness_fee_is_paid_and_needs_a_reason(citizen, world):
+    """W5.1: a draft, and a submitted application still waiting for its fitness fee."""
+    for cmd in ("seed_permissions", "seed_roles", "seed_policies"):
+        call_command(cmd, verbosity=0)
     c = api(citizen)
     app_id, _ = start(citizen)
     assert (
@@ -292,7 +301,8 @@ def test_withdraw_works_before_review_and_needs_a_reason(citizen, world):
     second, _ = start(citizen)
     fill(c, second, world, citizen)
     c.post(f"{C}applications/{second}/submit/")
-    c.post(f"{C}applications/{second}/mock-pay-form-fee/")
+    paid = c.post(f"{C}applications/{second}/mock-pay-form-fee/").json()
+    assert paid["state"] == "FITNESS_FEE_DUE" and paid["can_withdraw"] is True
     ok = c.post(f"{C}applications/{second}/withdraw/", {"reason": "Sold it"}, format="json")
     assert ok.status_code == 200 and ok.json()["state"] == "WITHDRAWN"
     ev = ApplicationEvent.objects.filter(application_id=second, event="WITHDRAWN").first()
@@ -302,7 +312,7 @@ def test_withdraw_works_before_review_and_needs_a_reason(citizen, world):
 def test_withdraw_is_refused_once_review_has_started(citizen, world):
     c = api(citizen)
     app_id, _ = start(citizen)
-    Application.objects.filter(pk=app_id).update(state="IN_REVIEW")
+    Application.objects.filter(pk=app_id).update(state="UNDER_DSCC_VERIFICATION")
     r = c.post(f"{C}applications/{app_id}/withdraw/", {"reason": "x"}, format="json")
     assert r.status_code == 422 and r.json()["code"] == "WITHDRAW_NOT_ALLOWED"
 

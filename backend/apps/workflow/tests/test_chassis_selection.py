@@ -177,7 +177,7 @@ def test_two_applications_picking_the_same_chassis_only_one_wins(world):
         t.join()
     assert sorted(outcome) == ["CHASSIS_NOT_AVAILABLE", "submitted"]
     c.refresh_from_db()
-    winner = Application.objects.get(state="SUBMITTED")
+    winner = Application.objects.exclude(state="DRAFT").get()
     assert str(c.reserved_by_application_id) == str(winner.pk)
     loser = Application.objects.get(state="DRAFT")
     assert loser.vehicle_id is None  # its whole submission rolled back
@@ -277,7 +277,7 @@ def test_withdrawing_frees_the_chassis(world):
         actor=world.actor,
         application=app,
         reason="changed my mind",
-        allowed=("SUBMITTED",),
+        allowed=(app.state,),
     )
     c.refresh_from_db()
     assert c.status == "AVAILABLE"
@@ -391,22 +391,8 @@ def test_a_manual_chassis_is_flagged_and_must_not_be_in_the_master(world):
 def test_the_final_approver_must_decide_on_a_manual_chassis(
     world, person, django_capture_on_commit_callbacks
 ):
-    vehicle = manual(world)
-    r, i, t, a = (
-        person("verification_officer"),
-        person("police_inspector"),
-        person("police_countersigner"),
-        person("cro"),
-    )
-    with django_capture_on_commit_callbacks(execute=True):
-        app = submit(world, vehicle)
-    verify_docs(app)
-    approvals.approve(
-        actor=r, task=open_task(app, "verification_officer")
-    )  # earlier steps are not asked
-    pass_fitness(app, i)
-    approvals.approve(actor=i, task=open_task(app, "police_inspector"))
-    fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+    # earlier steps (police, verification) are not asked: only the final approver decides
+    app, a = walk(world, person, django_capture_on_commit_callbacks, manual(world), last=False)
     task = open_task(app, "cro")
     for answer, code in (
         (None, "CHASSIS_DECISION_REQUIRED"),
@@ -503,19 +489,7 @@ def test_the_chassis_search_and_setting_endpoints(world, person, django_user_mod
 def test_the_task_and_application_payloads_carry_the_chassis_review(
     world, person, django_capture_on_commit_callbacks
 ):
-    r, i, t, a = (
-        person("verification_officer"),
-        person("police_inspector"),
-        person("police_countersigner"),
-        person("cro"),
-    )
-    with django_capture_on_commit_callbacks(execute=True):
-        app = submit(world, manual(world))
-    verify_docs(app)
-    approvals.approve(actor=r, task=open_task(app, "verification_officer"))
-    pass_fitness(app, i)
-    approvals.approve(actor=i, task=open_task(app, "police_inspector"))
-    fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+    app, a = walk(world, person, django_capture_on_commit_callbacks, manual(world), last=False)
     task = open_task(app, "cro")
     body = api(a).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()["chassis_review"]
     assert body["not_in_master"] and body["needs_decision"]

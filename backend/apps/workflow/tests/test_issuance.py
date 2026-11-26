@@ -76,19 +76,24 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", o
             app = services.submit_application(actor=world.actor, application=filled)
         app = simulation.advance(app, world.actor)
     verify_docs(app)
+    # the W5.1 stage chain (NEW) has payment steps; other types still run the older officer chain
+    stage_chain = app.workflow_steps.filter(stage_kind="PAYMENT").exists()
     with django_capture_on_commit_callbacks(execute=True):
-        if open_task(app, "police_inspector") is not None:
+        if stage_chain:  # police first, then the registration fee, then DSCC verification
+            assert open_task(app, "verification_officer") is None
             cert = pass_fitness(app, i)
             approvals.approve(actor=i, task=open_task(app, "police_inspector"))
             fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
             app = simulation.advance(app, world.actor)
-        else:  # an older chain: verification first
+            assert app.state == "UNDER_DSCC_VERIFICATION"
+            approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+        else:  # the older chain: verification first, then the police
             approvals.approve(actor=r, task=open_task(app, "verification_officer"))
             cert = pass_fitness(app, i)
             approvals.approve(actor=i, task=open_task(app, "police_inspector"))
             fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
-        if open_task(app, "verification_officer") is not None:
-            approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+        app.refresh_from_db()
+        assert app.state == "AWAITING_FINAL_APPROVAL"
         approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
     assert app.state in {"REGISTERED", "READY_FOR_COLLECTION"}

@@ -283,3 +283,62 @@ class NidCheckValuesSerializer(s.Serializer[None]):
         if dob is not None:
             attrs["date_of_birth"] = dob.isoformat()
         return attrs
+
+
+# ------------------------------------------------------------------ tracker (W5.1, schema only)
+# ``tracker.build`` makes the payload; these describe it for OpenAPI and the typed client.
+
+
+class TrackerTextSerializer(s.Serializer[Any]):
+    bn = s.CharField()
+    en = s.CharField()
+
+
+class TrackerStepSerializer(s.Serializer[Any]):
+    step_no = s.IntegerField()
+    code = s.CharField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    stage_kind = s.ChoiceField(choices=["TASK", "PAYMENT", "BOOKING", "SYSTEM"])
+    organisation_kind = s.ChoiceField(choices=["DSCC", "POLICE", "CITIZEN", "SYSTEM"])
+    status = s.ChoiceField(choices=["PENDING", "ACTIVE", "DONE", "SKIPPED", "CANCELLED"])
+    activated_on = s.DateField(allow_null=True)
+    completed_at = s.DateTimeField(allow_null=True)
+    invoice_id = s.UUIDField(required=False, help_text="On an open payment step only")
+    role_code = s.CharField(required=False, help_text="Staff tracker only")
+
+
+class TrackerHistorySerializer(s.Serializer[Any]):
+    state = s.CharField()
+    label = TrackerTextSerializer()  # type: ignore[assignment]  # the API key is "label"
+    at = s.DateTimeField()
+    previous_state = s.CharField(required=False, help_text="Staff tracker only")
+    actor = s.CharField(required=False, help_text="Staff tracker only")
+    note = s.CharField(required=False, help_text="Staff tracker only")
+
+
+class TrackerClockSerializer(s.Serializer[Any]):
+    formally_received_on = s.DateField(allow_null=True)
+    legal_due_on = s.DateField(allow_null=True)
+    days_left = s.IntegerField(allow_null=True)
+    sla_days = s.IntegerField(help_text="Working days the decision may take (rule DECISION_SLA_WD)")
+
+
+class TrackerCheckSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    status = s.ChoiceField(choices=["PASS", "WARN", "FAIL", "SKIPPED"])
+    detail = s.DictField()
+    run_at = s.DateTimeField()
+
+
+class TrackerSerializer(s.Serializer[Any]):
+    application_no = s.CharField()
+    kind = s.CharField()
+    root_application_no = s.CharField(allow_null=True)
+    state = s.CharField()
+    label = TrackerTextSerializer()  # type: ignore[assignment]  # the API key is "label"
+    next_action = TrackerTextSerializer()
+    steps = TrackerStepSerializer(many=True)
+    history = TrackerHistorySerializer(many=True)
+    clock = TrackerClockSerializer()
+    checks = TrackerCheckSerializer(many=True, required=False, help_text="Staff tracker only")

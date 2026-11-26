@@ -4,6 +4,8 @@ for officers (also who changed it and why, and the automatic checks)."""
 
 from typing import Any
 
+from apps.core import rules
+
 from . import checks, clock, transitions
 from .enums import StageKind, StepStatus
 from .models import Application
@@ -63,6 +65,7 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
             "formally_received_on": app.formally_received_on,
             "legal_due_on": app.legal_due_on,
             "days_left": clock.days_left(app),
+            "sla_days": rules.int_("DECISION_SLA_WD", app.formally_received_on),
         },
     }
     if not for_citizen:

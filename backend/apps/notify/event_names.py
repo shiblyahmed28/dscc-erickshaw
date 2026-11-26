@@ -54,6 +54,10 @@ NAMES: dict[str, tuple[str, str]] = {
         "Submit after payment failed",
     ),
     "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
+    "application.stage_resume_failed": (
+        "পেমেন্টের পর পরের ধাপ খোলা ব্যর্থ",
+        "Next stage after payment failed to open",
+    ),
     "issuance.documents_failed": ("ইস্যুর কাগজ তৈরি ব্যর্থ", "Issuance documents failed"),
     "rejection.letter_failed": ("প্রত্যাখ্যানের চিঠি তৈরি ব্যর্থ", "Rejection letter failed"),
     "scan.recorded": ("স্ক্যান নথিভুক্ত", "Scan recorded"),
@@ -74,6 +78,7 @@ INTERNAL = frozenset(
     {
         "appeal.letter_failed",
         "application.submit_after_payment_failed",
+        "application.stage_resume_failed",
         "application.fitness_failed",
         "fitness.refused",
         "invoice.cancelled",

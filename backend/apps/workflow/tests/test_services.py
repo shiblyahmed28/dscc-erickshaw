@@ -15,7 +15,7 @@ from apps.person import selectors as person_selectors
 from apps.person.models import Person
 from apps.person.tests.factories import fake_nid, make_person
 from apps.workflow import services, steps
-from apps.workflow.enums import IN_PROGRESS_STATES, ApplicationState, EventType, Flag
+from apps.workflow.enums import ApplicationState, EventType, Flag
 from apps.workflow.models import Application, ApplicationDocument, ApplicationEvent
 from apps.workflow.tests.factories import (
     World,
@@ -419,7 +419,11 @@ def test_declaration_must_be_signed(actor, world):
 def test_submit_creates_exactly_the_expected_records(actor, world):
     app = world.fill(world.draft())
     done = services.submit_application(actor=actor, application=app)
-    assert done.state in IN_PROGRESS_STATES and done.submitted_at and done.channel == "COUNTER"
+    assert (
+        done.state == ApplicationState.UNDER_DSCC_VERIFICATION
+        and done.submitted_at
+        and done.channel == "COUNTER"
+    )
     owner = done.applicant_person
     assert owner and owner.owner_profile.owner_no.startswith("OWN-")
     v = done.vehicle
@@ -443,7 +447,10 @@ def test_submit_creates_exactly_the_expected_records(actor, world):
     assert done.flags == [Flag.NID_UNVERIFIED, Flag.MISSING_FITNESS]
     assert [e.event for e in done.events.all()] == [EventType.CREATED, EventType.SUBMITTED]
     row = AuditLog.objects.get(action=AuditAction.SUBMIT)
-    assert row.entity_id == str(done.pk) and row.after["state"] in IN_PROGRESS_STATES
+    assert (
+        row.entity_id == str(done.pk)
+        and row.after["state"] == ApplicationState.UNDER_DSCC_VERIFICATION
+    )
     # the saved encrypted NIDs are dropped once the people exist
     assert "nid_encrypted" not in json.dumps(done.form_data)
     assert done.form_data["owner"]["mode"] == "existing" and done.form_data["owner"][
@@ -513,7 +520,8 @@ def test_a_failure_in_the_last_step_leaves_no_partial_records(actor, world, monk
     assert not AuditLog.objects.filter(action=AuditAction.SUBMIT).exists()
     monkeypatch.undo()
     assert (
-        services.submit_application(actor=actor, application=again).state in IN_PROGRESS_STATES
+        services.submit_application(actor=actor, application=again).state
+        == ApplicationState.UNDER_DSCC_VERIFICATION
     )  # the draft is intact
 
 
@@ -531,7 +539,7 @@ def test_a_duplicate_vehicle_is_flagged_and_no_second_vehicle_is_created(actor, 
     app = world.fill(world.draft(), vehicle=vehicle_new(world.model.pk, chassis_no="dup 9"))
     done = services.submit_application(actor=actor, application=app)
     assert (
-        done.state in IN_PROGRESS_STATES
+        done.state == ApplicationState.UNDER_DSCC_VERIFICATION
         and done.vehicle is None
         and Flag.DUPLICATE_CHASSIS in done.flags
     )

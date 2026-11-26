@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCitizenTracker, type TrackerStep } from '../api/citizenApi'
 
@@ -34,8 +34,11 @@ export function Tracker({ id }: { id: string }) {
         {t('tracker.next')}: {lang === 'bn' ? tr.next_action.bn : tr.next_action.en}
       </p>
       {tr.clock.legal_due_on ? (
-        <p className="m-0 text-sm">
-          {t('tracker.decisionBy', { date: formatDate(tr.clock.legal_due_on, lang) })}
+        <p className="m-0 text-sm" data-testid="decision-by">
+          {t('tracker.decisionBy', {
+            date: formatDate(tr.clock.legal_due_on, lang),
+            days: formatNumber(tr.clock.sla_days, lang),
+          })}
         </p>
       ) : null}
       {steps.length > 0 ? (

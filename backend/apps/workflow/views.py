@@ -274,7 +274,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         """Steps with their tasks, clarifications and the restart point, for the progress view."""
         return Response(approval_selectors.progress(self.get_object()))
 
-    @extend_schema(responses={200: dict})
+    @extend_schema(responses={200: serializers.TrackerSerializer})
     @action(detail=True, methods=["get"], pagination_class=None)
     def tracker(self, request: Request, pk: str) -> Response:
         """W5.1: stages, status history (who and why), the 30-day clock and the checks."""

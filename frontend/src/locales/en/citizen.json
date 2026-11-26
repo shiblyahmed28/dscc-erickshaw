@@ -156,7 +156,7 @@
   "tracker": {
     "title": "Steps",
     "next": "Next",
-    "decisionBy": "Decision due by {{date}} (30 working days)",
+    "decisionBy": "Decision due by {{date}} ({{days}} working days)",
     "pay": "Pay now",
     "status": {
       "DONE": "done",
