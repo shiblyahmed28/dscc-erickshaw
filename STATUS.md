@@ -99,7 +99,7 @@
 | W2 Accounts & notifications | **done 2/2, audited 2026-11-26** (W2.1 citizen accounts, W2.2 notification matrix and SMS adapter) | `phase-W2`, `phase-W2-audited` |
 | W3 Money (payees, channels, refunds, reconciliation) | **done 2/2, audited 2026-11-26** (W3.1, W3.2) | `phase-W3`, `phase-W3-audited` |
 | W4 Manufacturers & chassis | **done 2/2, audited 2026-11-26** (W4.1, W4.2) | `phase-W4`, `phase-W4-audited` |
-| W5 Application lifecycle | **done 3/3** (W5.1, W5.2, W5.3) | `phase-W5` |
+| W5 Application lifecycle | **done 3/3, audited 2026-11-27** (W5.1, W5.2, W5.3) | `phase-W5`, `phase-W5-audited` |
 | W6–W12 (Revision W) | not started (14 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -173,6 +173,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-27 | Audit W5 | Phase W5 audited (`docs/reports/audit-phase-W5.md`): PASS WITH DEFERRED ITEMS; 16 defects fixed with 24 new tests (policy re-activation, quota counts, lock order, Bangla rule gaps, picture checks after a return, NID_AUTO_CHECK, resume job); `make ci` green (1807 / 594). |
 | 2026-11-27 | W5 closed | Phase W5 exit: `make ci` green at f2189e9 (1783 backend, 591 frontend, coverage 94.36%); migrations consistent; both ports healthy; `make simulate-application` reached COLLECTED; the dev treasury Mushak sequence was raised (old rows predate per-payee sequences). Tagged `phase-W5`. |
 | 2026-11-27 | W5.3 | Form-1: Bangla rule on person and garage fields, education list, battery, picture quality (resolution error, blur warning, settings), signature, Schedule I PDF at submit; also the super admin work (ADR-W-025), manufacturer portal fix, complete manual test list; `make ci` green (1783 backend, 591 frontend). |
 | 2026-11-26 | W5.2 | Buy Form: number on payment through a paid hook, `FormPurchase`, counter cash and pay order, legacy paper forms with remark/flag/report, expiry job, fee split, citizen and officer screens; old-flow tests moved to the new flow (59 fixed); `make ci` green (1751 backend, coverage 94.33 %, 582 frontend). Also fixed the W5.1 clock-notice gaps (`19d5637`). |
