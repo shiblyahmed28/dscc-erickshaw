@@ -7,6 +7,8 @@ from apps.core import files
 from apps.fleet.tests.factories import make_zone
 from apps.iam.enums import ScopeType
 from apps.person.tests.factories import fake_nid
+from apps.workflow.enums import IN_PROGRESS_STATES
+from apps.workflow.models import Application
 from apps.workflow.tests import factories as f
 from apps.workflow.tests.factories import World, app_file
 
@@ -179,7 +181,7 @@ def test_submit_returns_the_application_and_errors_name_the_steps(staff, world):
     assert ok.status_code == 200, ok.json()
     j = ok.json()
     assert (
-        j["state"] == "SUBMITTED"
+        j["state"] in IN_PROGRESS_STATES
         and j["sla_due_on"]
         and j["op_zone_code"] == "Z9"
         and j["chassis_no"]
@@ -278,7 +280,9 @@ def test_list_filters_and_search(staff, world):
         and get(q="রহিম") == 2
     )
     assert (
-        get(state="SUBMITTED") == 2 and get(state="IN_REVIEW") == 0 and get(type="REGULARISE") == 0
+        get(state=Application.objects.exclude(state="DRAFT").first().state) == 2
+        and get(state="UNDER_DSCC_VERIFICATION") == 0
+        and get(type="REGULARISE") == 0
     )
     assert (
         get(zone=str(world.zone.pk)) == 2

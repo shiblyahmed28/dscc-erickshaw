@@ -1186,6 +1186,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Hands the plate, card and Blue Book to the owner",
         _BASE
         | {
+            "page.approvals",
+            "approval.act",
             "chassis.view",
             "page.applications",
             "application.view",

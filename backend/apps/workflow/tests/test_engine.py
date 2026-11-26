@@ -149,11 +149,35 @@ def custom_policy(type, steps, zone=None):
     return p
 
 
-# ------------------------------------------------------------------ the default chain
+LEGACY_STEPS = [
+    (1, "verification_officer", "ANY_ONE", 1, 5, ["DOCS_VERIFIED"], False),
+    (2, "police_inspector", "ANY_ONE", 1, 10, ["INSPECTION_PASSED"], False),
+    (3, "police_countersigner", "ANY_ONE", 1, 7, ["FITNESS_COUNTERSIGNED"], False),
+    (
+        4,
+        "cro",
+        "ANY_ONE",
+        1,
+        5,
+        ["DOCS_VERIFIED", "FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"],
+        False,
+    ),
+]
 
 
-def test_a_new_application_runs_the_four_steps_and_ends_approved(
-    world, person, django_capture_on_commit_callbacks
+@pytest.fixture
+def legacy_chain(masters):
+    """The four officer steps NEW had before W5.1, as an explicit policy: the engine mechanics
+    (claim, reassign, return, SLA) are tested on officer tasks; the W5.1 stage chain itself is
+    tested in test_lifecycle.py."""
+    return custom_policy("NEW", LEGACY_STEPS)
+
+
+# ------------------------------------------------------------------ an officer chain
+
+
+def test_a_four_step_officer_chain_runs_and_ends_registered(
+    world, person, django_capture_on_commit_callbacks, legacy_chain
 ):
     r, i, t, a = (
         person("verification_officer"),
@@ -163,7 +187,7 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
     )
     with django_capture_on_commit_callbacks(execute=True):
         app = submitted(world)
-    assert app.state == "SUBMITTED" and app.policy_id == policy_for().pk
+    assert app.state == "UNDER_DSCC_VERIFICATION" and app.policy_id == policy_for().pk
     steps = list(app.workflow_steps.order_by("step_no"))
     assert [s.role.code for s in steps] == [
         "verification_officer",
@@ -184,12 +208,12 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
     assert e.value.code == "GATE_FAILED" and e.value.data["gates"] == ["DOCS_VERIFIED"]
     assert e.value.message_bn and e.value.message_en
     app.refresh_from_db()
-    assert app.state == "SUBMITTED"
+    assert app.state == "UNDER_DSCC_VERIFICATION"
 
     verify_docs(app)
     approvals.claim(actor=r, task=open_task(app))
     app.refresh_from_db()
-    assert app.state == "IN_REVIEW"  # the first officer action
+    assert app.state == "UNDER_DSCC_VERIFICATION"  # the first officer action
     with django_capture_on_commit_callbacks(execute=True):
         approvals.approve(actor=r, task=open_task(app, "verification_officer"), comment="ok")
         with pytest.raises(BusinessRuleError) as no_inspection:  # the Inspector step needs a PASS
@@ -206,7 +230,7 @@ def test_a_new_application_runs_the_four_steps_and_ends_approved(
         approvals.approve(actor=t, task=open_task(app, "police_countersigner"))
         approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
-    assert app.state == "APPROVED" and app.decision == "APPROVED" and app.decided_at is not None
+    assert app.state == "REGISTERED" and app.decision == "APPROVED" and app.decided_at is not None
     assert all(s.status == "DONE" for s in app.workflow_steps.all())
     codes = list(EventLog.objects.order_by("id").values_list("code", flat=True))
     assert codes.count("application.approved") == 1 and codes.count("task.approved") == 4
@@ -234,7 +258,7 @@ def test_the_final_step_also_refuses_while_the_application_invoice_is_unpaid(wor
     invoices.mock_pay(actor=a, invoice_id=invoice.pk)
     approvals.approve(actor=a, task=open_task(app))
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
 
 
 def test_nothing_due_when_no_fee_was_active_counts_as_paid(world, person):
@@ -244,10 +268,12 @@ def test_nothing_due_when_no_fee_was_active_counts_as_paid(world, person):
     assert billing.application_invoice(app) is None and billing.fee_cleared(app)
 
 
-def test_no_policy_leaves_the_application_submitted(world):
+def test_no_policy_leaves_the_application_with_dscc_verification(world):
     ApprovalPolicy.objects.filter(application_type="NEW").update(is_active=False)
     app = submitted(world)
-    assert app.state == "SUBMITTED" and not app.workflow_steps.exists() and app.policy_id is None
+    # an officer handles it by hand (W5.1: DSCC verification)
+    assert app.state == "UNDER_DSCC_VERIFICATION"
+    assert not app.workflow_steps.exists() and app.policy_id is None
 
 
 # ------------------------------------------------------------------ parallel steps and modes
@@ -276,7 +302,7 @@ def test_parallel_steps_advance_only_after_both_are_done(world, person):
     assert open_task(app, "cro") is not None
     approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
 
 
 def test_an_admin_or_super_admin_acts_on_any_task_even_one_named_for_someone_else(world, person):
@@ -313,7 +339,7 @@ def test_all_mode_needs_every_eligible_person_snapshotted_at_opening(world, pers
     assert app.state != "APPROVED" and app.workflow_steps.get().status == "ACTIVE"
     approvals.approve(actor=a2, task=tasks.get(assignee_user=a2))
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
 
 
 def test_min_n_needs_n_different_people(world, person):
@@ -329,7 +355,7 @@ def test_min_n_needs_n_different_people(world, person):
     assert e.value.code == "STEP_ALREADY_APPROVED_BY_YOU"
     approvals.approve(actor=a2, task=open_task(app))
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
 
 
 def test_any_one_is_finished_by_the_first_approval(world, person):
@@ -338,7 +364,7 @@ def test_any_one_is_finished_by_the_first_approval(world, person):
     app = submitted(world)
     approvals.approve(actor=a2, task=open_task(app))
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
     with pytest.raises(BusinessRuleError):
         approvals.approve(
             actor=a1, task=ApprovalTask.objects.get(application=app)
@@ -349,7 +375,7 @@ def test_any_one_is_finished_by_the_first_approval(world, person):
 
 
 def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
-    world, person, django_user_model
+    world, person, django_user_model, legacy_chain
 ):
     r = person("verification_officer")
     elsewhere = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
@@ -375,7 +401,7 @@ def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
 # ------------------------------------------------------------------ reject / return / resubmit
 
 
-def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, person):
+def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, person, legacy_chain):
     r, a = person("verification_officer"), person("cro")
     app = submitted(world)
     reason = "x" * 25
@@ -411,7 +437,7 @@ def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, pers
     assert a  # the approver exists but was never reached
 
 
-def test_return_then_resubmit_restarts_at_the_returning_step(world, person):
+def test_return_then_resubmit_restarts_at_the_returning_step(world, person, legacy_chain):
     r, i = person("verification_officer"), person("police_inspector")
     app = submitted(world)
     verify_docs(app)
@@ -429,7 +455,7 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person):
         actor=world.actor, application=app, doc_type="PHOTO", file_id=app_file().pk
     )
     again = approvals.resubmit(actor=world.actor, application=app, note="new photos")
-    assert again.state == "SUBMITTED"
+    assert again.state == "UNDER_DSCC_VERIFICATION"
     steps = {s.step_no: s.status for s in again.workflow_steps.all()}
     assert steps == {1: "DONE", 2: "ACTIVE", 3: "PENDING", 4: "PENDING"}  # step 1 is not repeated
     assert open_task(app, "police_inspector") is not None and not open_task(
@@ -447,7 +473,9 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person):
 # ------------------------------------------------------------------ clarification and the SLA clock
 
 
-def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_date(world, person):
+def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_date(
+    world, person, legacy_chain
+):
     r = person("verification_officer")
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):  # a Tuesday
         app = submitted(world)
@@ -481,7 +509,7 @@ def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_dat
 # ------------------------------------------------------------------ claim lock
 
 
-def test_claiming_locks_the_task_for_two_hours(world, person):
+def test_claiming_locks_the_task_for_two_hours(world, person, legacy_chain):
     r1, r2 = person("verification_officer"), person("verification_officer")
     app = submitted(world)
     task = open_task(app)
@@ -542,10 +570,10 @@ def test_an_escalated_task_moves_and_both_people_see_it_in_the_history(world, pe
         approvals.approve(actor=a, task=new)  # no longer theirs
     approvals.approve(actor=senior, task=new)
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
 
 
-def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person):
+def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person, legacy_chain):
     r1, r2 = person("verification_officer"), person("verification_officer")
     manager = person(
         "super_admin", scope=ScopeType.ALL
@@ -569,7 +597,7 @@ def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person):
 # ------------------------------------------------------------------ snapshot, withdraw, SLA
 
 
-def test_editing_a_policy_does_not_change_an_application_in_flight(world, person):
+def test_editing_a_policy_does_not_change_an_application_in_flight(world, person, legacy_chain):
     person("verification_officer")
     app = submitted(world)
     before = [
@@ -586,18 +614,18 @@ def test_editing_a_policy_does_not_change_an_application_in_flight(world, person
     assert before == after
 
 
-def test_withdrawing_cancels_the_open_tasks(world, person):
+def test_withdrawing_cancels_the_open_tasks(world, person, legacy_chain):
     person("verification_officer")
     app = submitted(world)
     services.withdraw_draft(
         actor=world.actor, application=app, reason="changed my mind",
-        allowed=("DRAFT", "AWAITING_PAYMENT", "SUBMITTED"),
+        allowed=("DRAFT", "UNDER_DSCC_VERIFICATION"),
     )  # fmt: skip
     assert not ApprovalTask.objects.filter(application=app, status="PENDING").exists()
     assert ApprovalTask.objects.filter(application=app, status="CANCELLED").count() == 1
 
 
-def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person):
+def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person, legacy_chain):
     person("verification_officer")
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
         app = submitted(world)
@@ -629,7 +657,7 @@ def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person):
     assert amber_day
 
 
-def test_a_jump_straight_to_overdue_emits_only_the_breach(world, person):
+def test_a_jump_straight_to_overdue_emits_only_the_breach(world, person, legacy_chain):
     person("verification_officer")
     app = submitted(world)
     task = open_task(app)
@@ -720,14 +748,29 @@ def test_the_default_policies_are_seeded_once():
     call_command("seed_policies", verbosity=0)
     assert ApprovalPolicy.objects.filter(application_type="NEW", is_active=True).count() == 1
     new = policy_for()
+    # W5.1: the NEW_REGISTRATION chain of REVISION_W §2
     assert [
-        (s.step_no, s.role.code, s.sla_working_days, list(s.gates)) for s in new.steps.all()
+        (s.step_no, s.code, s.stage_kind, s.role.code if s.role else "", list(s.gates))
+        for s in new.steps.all()
     ] == [
-        (1, "verification_officer", 5, ["DOCS_VERIFIED"]),
-        (2, "police_inspector", 10, ["INSPECTION_PASSED"]),
-        (3, "police_countersigner", 7, ["FITNESS_COUNTERSIGNED"]),
-        (4, "cro", 5, ["DOCS_VERIFIED", "FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
+        (1, "FORM_FEE", "PAYMENT", "", []),
+        (2, "SUBMIT", "TASK", "", []),
+        (3, "FITNESS_FEE", "PAYMENT", "", []),
+        (4, "BOOKING", "BOOKING", "", []),
+        (5, "INSPECTION", "TASK", "police_inspector", ["INSPECTION_PASSED"]),
+        (6, "COUNTERSIGN", "TASK", "police_countersigner", ["FITNESS_COUNTERSIGNED"]),
+        (7, "FITNESS_DOCS", "SYSTEM", "", []),
+        (8, "REG_FEE", "PAYMENT", "", []),
+        (9, "VERIFICATION", "TASK", "verification_officer", ["DOCS_VERIFIED"]),
+        (10, "FINAL_APPROVAL", "TASK", "cro", ["FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
+        (11, "ISSUANCE", "SYSTEM", "", []),
+        (12, "COLLECTION", "TASK", "collection_desk", []),
     ]
+    steps = {s.code: s for s in new.steps.all()}
+    assert steps["VERIFICATION"].auto_skip_rule == "STRAIGHT_THROUGH_TO_CRO"
+    assert steps["INSPECTION"].reject_state == "FITNESS_FAILED"
+    assert steps["FINAL_APPROVAL"].done_state == "REGISTERED"
+    assert steps["REG_FEE"].fee_code == "REG_BY_SEATS"
     assert timezone.now()  # keeps the import used
 
 
@@ -761,5 +804,5 @@ def test_two_officers_approving_the_same_task_at_once_only_one_wins(world, perso
     assert task.status == "APPROVED"
     assert ApprovalTask.objects.filter(application=app, status="APPROVED").count() == 1
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
     assert EventLog.objects.filter(code="application.approved").count() == 1

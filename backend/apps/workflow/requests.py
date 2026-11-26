@@ -12,7 +12,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, calendar, events, numbering, rules
+from apps.core import audit, calendar, events, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
@@ -23,9 +23,11 @@ from apps.fleet.models import Registration
 from apps.person import selectors as person_selectors
 from apps.person.models import Person
 
-from . import limits
+from . import limits, transitions
 from .enums import (
+    KIND_OF_TYPE,
     LIMIT_COUNTING_STATES,
+    ApplicationKind,
     ApplicationState,
     ApplicationType,
     Channel,
@@ -35,7 +37,20 @@ from .enums import (
 )
 from .models import Application, ApplicationDocument
 from .required_documents import by_key
-from .services import SCHEMA_VERSION, record_event
+from .services import SCHEMA_VERSION, number_for, record_event
+
+
+def original_application(reg: Registration) -> Application | None:
+    """The application that registered this vehicle (a later request links to it, W5.1)."""
+    first = (
+        Application.objects.filter(registration_id=reg.pk, type__in=("NEW", "REGULARISE"))
+        .order_by("created_at")
+        .first()
+    )
+    if first is None:
+        return None
+    return first.root_application or first
+
 
 REQUEST_TYPES = (
     ApplicationType.TRANSFER,
@@ -162,16 +177,20 @@ def create_request(
                 "reason": reason,
                 "gd_number": str(data.get("gd_number", "")).strip(),
             }
+        kind = KIND_OF_TYPE.get(type, ApplicationKind.TRANSFER)
         app = Application(
-            application_no=numbering.application_no(today.year),
+            application_no=number_for(kind),
             type=type,
+            kind=kind,
+            # W5.1: a later request is linked to the vehicle's original application
+            root_application=original_application(reg),
             channel=Channel(channel),
             applicant_person=applicant,
             vehicle=reg.vehicle,
             registration_id=reg.pk,
             op_zone=reg.op_zone,
             form_data=form,
-            state=ApplicationState.SUBMITTED,
+            state=ApplicationState.DRAFT,
             flags=flags,
             submitted_at=timezone.now(),
             sla_due_on=calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today)),
@@ -229,7 +248,8 @@ def create_request(
         )
         from . import engine  # the engine imports this module's neighbours
 
-        engine.start_workflow(app=app, actor=actor, request=request)
+        if not engine.start_workflow(app=app, actor=actor, request=request):
+            transitions.set_state(app, ApplicationState.UNDER_DSCC_VERIFICATION, actor=actor)
         events.emit(
             "application.submitted",
             payload={

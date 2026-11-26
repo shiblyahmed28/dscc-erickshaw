@@ -13,6 +13,14 @@ def refresh_sla() -> dict[str, Any]:
     return dict(engine.refresh_sla())
 
 
+@shared_task(name="workflow.decision_clock")
+def decision_clock() -> dict[str, int]:
+    """Daily: warnings on the 30-working-day decision clock and, by setting, the overdue alarm."""
+    from . import clock
+
+    return clock.run()
+
+
 @shared_task(name="workflow.nid_limit_scan")
 def nid_limit_scan() -> dict[str, int]:
     """02:00 Asia/Dhaka: flag owners above the per-NID limit and clear those who are back under."""

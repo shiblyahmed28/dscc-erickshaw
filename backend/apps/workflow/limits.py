@@ -76,8 +76,8 @@ def check_nid(
         )
         if exclude_application is not None:
             others = others.exclude(pk=exclude_application.pk)
-        breakdown["approved"] = others.filter(state=ApplicationState.APPROVED).count()
-        breakdown["open"] = others.exclude(state=ApplicationState.APPROVED).count()
+        breakdown["approved"] = others.filter(state=ApplicationState.REGISTERED).count()
+        breakdown["open"] = others.exclude(state=ApplicationState.REGISTERED).count()
     count = sum(breakdown.values())
     return NidCheck(count, rule.limit, rule.mode, breakdown, exceeds=count + 1 > rule.limit)
 
@@ -92,7 +92,7 @@ def check_quota(
     yet issued. No quota set means no limit."""
     breakdown = {"registered": fleet_selectors.live_registrations_in_zone(zone), "approved": 0}
     if not registered_only:
-        pending = Application.objects.filter(op_zone=zone, state=ApplicationState.APPROVED)
+        pending = Application.objects.filter(op_zone=zone, state=ApplicationState.REGISTERED)
         if exclude_application is not None:
             pending = pending.exclude(pk=exclude_application.pk)
         breakdown["approved"] = pending.count()

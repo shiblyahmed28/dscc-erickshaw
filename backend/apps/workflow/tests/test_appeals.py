@@ -180,7 +180,8 @@ def test_overturned_reopens_the_final_step_for_a_different_approver(
     )
     app = case["app"]
     app.refresh_from_db()
-    assert done.decision == "OVERTURNED" and app.state == "IN_REVIEW" and app.decision == ""
+    assert done.decision == "OVERTURNED" and app.state == "AWAITING_FINAL_APPROVAL"
+    assert app.decision == ""
     task = open_task(app, "cro")
     assert task is not None and task.excluded_user == case["cro"]
     from apps.workflow import engine
@@ -196,7 +197,7 @@ def test_overturned_reopens_the_final_step_for_a_different_approver(
     with django_capture_on_commit_callbacks(execute=True):
         approved = approvals.approve(actor=other, task=task, comment="ok", limit_acknowledged=True)
     app.refresh_from_db()
-    assert approved.status == "APPROVED" and app.state == "APPROVED"
+    assert approved.status == "APPROVED" and app.state == "REGISTERED"
 
 
 def test_overturned_without_another_approver_reopens_unrestricted_and_says_so(

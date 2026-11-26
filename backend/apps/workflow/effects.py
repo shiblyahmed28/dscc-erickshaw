@@ -24,8 +24,8 @@ from apps.fleet.models import BlueBook, Registration, Vehicle
 from apps.geo.models import OpZone
 from apps.person.models import Person
 
-from . import issuance, limits
-from .enums import ApplicationState, ApplicationType, EventType
+from . import issuance, limits, transitions
+from .enums import ISSUED_STATES, ApplicationState, ApplicationType, EventType
 from .models import Application
 from .services import record_event
 
@@ -129,15 +129,15 @@ def apply_effect(*, application_id: Any, actor: Any = None) -> Registration | No
         app = Application.objects.select_for_update().get(pk=application_id)
         if app.type not in EFFECT_TYPES:
             return None
-        if app.state == ApplicationState.ISSUED:
+        if app.state in ISSUED_STATES:
             return Registration.objects.filter(pk=str(app.registration_id)).first()
-        if app.state != ApplicationState.APPROVED:
+        if app.state != ApplicationState.REGISTERED:
             raise BusinessRuleError.from_code("ISSUANCE_NOT_APPROVED")
         reg = Registration.objects.select_for_update().get(pk=str(app.registration_id))
         if reg.status not in LIVE_REGISTRATION_STATUSES:
             raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
         HANDLERS[ApplicationType(app.type)](app, reg, actor)
-        app.state = ApplicationState.ISSUED
+        transitions.set_state(app, ApplicationState.READY_FOR_COLLECTION, actor=actor)
         app.stamp(actor)
         app.save()
         record_event(
@@ -151,8 +151,8 @@ def apply_effect(*, application_id: Any, actor: Any = None) -> Registration | No
             action=AuditAction.UPDATE,
             entity="workflow.application",
             entity_id=app.pk,
-            before={"state": ApplicationState.APPROVED},
-            after={"state": ApplicationState.ISSUED, "effect": app.type},
+            before={"state": ApplicationState.REGISTERED},
+            after={"state": ApplicationState.READY_FOR_COLLECTION, "effect": app.type},
         )
         if app.type != ApplicationType.CANCEL:
             events.emit("registration.documents_needed", payload={"registration_id": reg.pk})

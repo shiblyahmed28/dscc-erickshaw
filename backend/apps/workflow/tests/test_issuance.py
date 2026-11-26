@@ -55,7 +55,11 @@ def object_store(monkeypatch):
 
 
 def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", owner=None):
-    """An application walked through all four steps to APPROVED (the issuance trigger)."""
+    """An application walked through its chain to the CRO's approval (the issuance trigger).
+    W5.1 order: fitness fee and booking, inspection, countersign, registration fee, DSCC
+    verification, final approval."""
+    from apps.workflow import simulation
+
     r, i, t, a = (
         person("verification_officer"),
         person("police_inspector"),
@@ -70,15 +74,24 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", o
                 world.draft(kind), owner={"mode": "existing", "person_id": str(owner.pk)}
             )
             app = services.submit_application(actor=world.actor, application=filled)
+        app = simulation.advance(app, world.actor)
     verify_docs(app)
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
-        cert = pass_fitness(app, i)
-        approvals.approve(actor=i, task=open_task(app, "police_inspector"))
-        fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+        if open_task(app, "police_inspector") is not None:
+            cert = pass_fitness(app, i)
+            approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+            fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+            app = simulation.advance(app, world.actor)
+        else:  # an older chain: verification first
+            approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+            cert = pass_fitness(app, i)
+            approvals.approve(actor=i, task=open_task(app, "police_inspector"))
+            fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+        if open_task(app, "verification_officer") is not None:
+            approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         approvals.approve(actor=a, task=open_task(app, "cro"))
     app.refresh_from_db()
-    assert app.state in {"APPROVED", "ISSUED"}
+    assert app.state in {"REGISTERED", "READY_FOR_COLLECTION"}
     return app, cert
 
 
@@ -98,7 +111,7 @@ def test_approval_issues_the_registration_with_every_part(
     assert reg.valid_until == reg.economic_life_end  # 12 years each, capped at the economic life
     assert reg.valid_until.year == today.year + 12 and (reg.valid_until - today).days > 4300
     app.refresh_from_db()
-    assert app.state == "ISSUED" and app.registration_id == reg.pk
+    assert app.state == "READY_FOR_COLLECTION" and app.registration_id == reg.pk
     vehicle = reg.vehicle
     vehicle.refresh_from_db()
     assert vehicle.status == "REGISTERED" and vehicle.op_zone == world.zone
@@ -159,7 +172,7 @@ def test_a_failure_after_the_registration_insert_rolls_everything_back(
         # the subscriber wrapper swallows the error and announces it; the app stays APPROVED
         assert issuance.issue_for_application(app.pk) is None
     app.refresh_from_db()
-    assert app.state == "APPROVED" and app.registration_id is None
+    assert app.state == "REGISTERED" and app.registration_id is None
     assert not Registration.objects.exists() and not QrToken.objects.exists()
     assert not BlueBook.objects.exists()
     app.vehicle.refresh_from_db()
@@ -340,7 +353,7 @@ def test_the_approved_event_issues_the_registration_through_the_subscriber(
         world, person, django_capture_on_commit_callbacks
     )  # Celery runs eagerly in tests
     app.refresh_from_db()
-    assert app.state == "ISSUED"
+    assert app.state == "READY_FOR_COLLECTION"
     reg = Registration.objects.get(application_id=app.pk)
     assert reg.plate_no_en.endswith("-00001") and reg.blue_books.get().file_id  # documents followed
 

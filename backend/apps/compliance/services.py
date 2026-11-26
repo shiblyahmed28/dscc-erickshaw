@@ -99,7 +99,7 @@ def start_inspection(
             kind=kind,
             application_id=application_id,
         )
-        insp.invoice = _fitness_invoice(actor, vehicle, kind)
+        insp.invoice = _fitness_invoice(actor, vehicle, kind, application_id)
         insp.stamp(actor)
         insp.save()
         audit.record(
@@ -112,11 +112,27 @@ def start_inspection(
     return insp
 
 
-def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str) -> Any:
+def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str, application_id: Any = None) -> Any:
     """The FITNESS invoice of a new inspection, payable by the vehicle's current owner. None when
-    the fee is not active; a re-inspection of the same application is not billed again."""
+    the fee is not active; a re-inspection of the same application is not billed again. An
+    application whose fitness-fee stage already raised the fee (W5.1) uses that invoice."""
     if kind == InspectionKind.REINSPECTION or not invoices.billable("FITNESS"):
         return None
+    if application_id is not None:
+        from apps.finance.enums import InvoiceStatus
+        from apps.finance.models import Invoice
+
+        raised = (
+            Invoice.objects.filter(
+                application_id=application_id,
+                lines__code="FITNESS",
+                status__in=(InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL, InvoiceStatus.PAID),
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if raised is not None:
+            return raised
     owner = fleet_selectors.current_owner(vehicle)
     registration = Registration.objects.filter(
         vehicle=vehicle, status__in=LIVE_REGISTRATION_STATUSES

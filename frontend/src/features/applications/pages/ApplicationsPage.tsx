@@ -13,7 +13,7 @@ import { createColumns } from '@/shared/components/dataTableColumns'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { PageHeader } from '@/shared/components/PageHeader'
-import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
+import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import {
   Dialog,
@@ -36,30 +36,12 @@ import {
   type ApplicationFilters,
 } from '../api/applicationApi'
 import { FlagChips } from '../components/Messages'
-import { STEP_ORDER, type ApplicationRow, type ApplicationState, type Draft } from '../types'
+import { APPLICATION_STATES, STATE_VARIANT } from '../states'
+import { STEP_ORDER, type ApplicationRow, type Draft } from '../types'
 
-const VARIANT: Record<ApplicationState, ChipVariant> = {
-  DRAFT: 'neutral',
-  AWAITING_PAYMENT: 'warning',
-  SUBMITTED: 'neutral',
-  IN_REVIEW: 'warning',
-  RETURNED: 'warning',
-  APPROVED: 'good',
-  REJECTED: 'critical',
-  ISSUED: 'good',
-  APPEALED: 'warning',
-  WITHDRAWN: 'neutral',
-}
+const VARIANT = STATE_VARIANT
 const col = createColumns<ApplicationRow>()
-const STATES: ApplicationState[] = [
-  'SUBMITTED',
-  'IN_REVIEW',
-  'RETURNED',
-  'APPROVED',
-  'REJECTED',
-  'ISSUED',
-  'WITHDRAWN',
-]
+const STATES = APPLICATION_STATES.filter((x) => x !== 'DRAFT')
 const FLAGS = [
   'DUPLICATE_CHASSIS',
   'DUPLICATE_MOTOR',

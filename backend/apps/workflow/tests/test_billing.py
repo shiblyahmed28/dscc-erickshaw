@@ -7,6 +7,7 @@ from django.core.management import call_command
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.finance.models import FeeType, Invoice
 from apps.workflow import billing, requests, services
+from apps.workflow.enums import IN_PROGRESS_STATES
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     person,
@@ -65,7 +66,9 @@ def test_only_active_fees_are_billed(world):
 def test_the_invoice_is_not_duplicated(world, fees_on, person):
     app = submitted(world)
     again = billing.ensure_application_invoice(actor=world.actor, app=app)
-    assert again == billing.application_invoice(app) and Invoice.objects.count() == 1
+    # one application invoice (the fitness-fee stage raises its own, W5.1)
+    assert again == billing.application_invoice(app)
+    assert Invoice.objects.filter(kind="APPLICATION").count() == 1
 
 
 def test_withdrawing_an_unpaid_application_cancels_its_invoice(world, fees_on):
@@ -117,7 +120,7 @@ def test_a_scanned_receipt_without_a_number_still_records_the_counter_payment(wo
     assert invoice is not None and invoice.status == InvoiceStatus.PAID
     assert invoice.paid_channel == "COUNTER"
     assert invoice.payments.get().reference.startswith("SCAN-")
-    assert app.state == "SUBMITTED"
+    assert app.state in IN_PROGRESS_STATES
 
 
 def test_the_first_plate_and_card_are_free_so_the_invoice_has_no_print_lines(world, fees_on):

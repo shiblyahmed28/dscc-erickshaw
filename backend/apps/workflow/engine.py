@@ -1,4 +1,5 @@
-"""The approval engine (P3.2): policy snapshot, activation, eligibility, completion, SLA refresh.
+"""The approval engine (P3.2, stages W5.1): policy snapshot, activation, eligibility, completion,
+SLA refresh.
 
 Rules in one place:
 
@@ -11,6 +12,13 @@ Rules in one place:
 * A task belongs to a role (any holder covering the application's zone with ``approval.act`` may
   take it) or, for ALL / escalated / reassigned tasks, to one person.
 
+Stages (W5.1, ADR-W-023): a step is a TASK (an officer decides, or the applicant acts: a step of
+organisation CITIZEN has no officer task), a PAYMENT (its fee is invoiced when the step opens and
+the step finishes once, when that invoice is paid; no active fee = skipped), a BOOKING (finished by
+``confirm_booking``) or SYSTEM (a registered action runs; it finishes now or reports back later).
+Opening a step sets its ``entry_state``, finishing it its ``done_state``. A step whose done state
+is REGISTERED is the decision: the application is approved there (``application.approved``).
+
 Callers hold the application row lock (``select_for_update``); nothing here commits.
 """
 
@@ -21,20 +29,23 @@ from typing import Any
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import audit, events
+from apps.core import audit, calendar, events, rules, settings_store
 from apps.core.enums import AuditAction
 from apps.geo.models import OpZone, Ward
 from apps.iam.enums import ScopeType, UserType
 from apps.iam.models import Role, User, UserRole
 from apps.iam.selectors import effective_access
 
-from . import gates, sla
+from . import gates, sla, transitions
 from .enums import (
     OPEN_TASK_STATUSES,
     ApplicationState,
+    CheckStatus,
     Decision,
     EventType,
     SlaState,
+    StageKind,
+    StageOrganisation,
     StepMode,
     StepStatus,
     TaskStatus,
@@ -48,6 +59,19 @@ from .models import (
 from .services import record_event
 
 ACT = "approval.act"
+# the stage columns a policy step hands on to the application's copy
+STAGE_FIELDS = (
+    "code",
+    "stage_kind",
+    "organisation_kind",
+    "fee_code",
+    "auto_skip_rule",
+    "system_action",
+    "entry_state",
+    "done_state",
+    "reject_state",
+)
+REG_BY_SEATS = "REG_BY_SEATS"  # a payment step's fee code: REG_2P or REG_4P by the chassis seats
 
 
 # ------------------------------------------------------------------ who is eligible
@@ -95,8 +119,11 @@ def role_assignments(role: Role | None = None, *, user: User | None = None) -> l
     return list(qs)
 
 
-def eligible_users(role: Role, zone: OpZone | None) -> list[User]:
-    """Holders of ``role`` whose scope covers ``zone`` and who may act on approval tasks."""
+def eligible_users(role: Role | None, zone: OpZone | None) -> list[User]:
+    """Holders of ``role`` whose scope covers ``zone`` and who may act on approval tasks (a step
+    without a role, e.g. a payment stage, has nobody)."""
+    if role is None:
+        return []
     seen: dict[Any, User] = {}
     for a in role_assignments(role):
         if a.user_id not in seen and assignment_covers(a, zone) and holds_act(a.user):
@@ -130,6 +157,8 @@ def can_act(user: User, task: ApprovalTask) -> bool:
     if task.assignee_user_id is not None:
         return bool(task.assignee_user_id == user.pk)
     zone = task.application.op_zone
+    if task.step.role_id is None:
+        return False
     return any(
         a.role_id == task.step.role_id and assignment_covers(a, zone)
         for a in role_assignments(user=user)
@@ -157,7 +186,9 @@ def start_workflow(*, app: Application, actor: Any, request: Any = None) -> bool
     steps = list(policy.steps.select_related("role").order_by("step_no", "created_at"))
     if not steps:
         return False
-    last = max(s.step_no for s in steps)
+    # the decision step: the one that ends in REGISTERED, else (older policies) the last one
+    deciding = [s.step_no for s in steps if s.done_state == ApplicationState.REGISTERED]
+    last = deciding[0] if deciding else max(s.step_no for s in steps)
     for s in steps:
         snap = ApplicationStep(
             application=app,
@@ -171,6 +202,7 @@ def start_workflow(*, app: Application, actor: Any, request: Any = None) -> bool
             gates=list(s.gates),
             allow_reject=s.allow_reject,
             is_final=s.step_no == last,
+            **{f: getattr(s, f) for f in STAGE_FIELDS},
         )
         snap.stamp(actor)
         snap.save()
@@ -209,7 +241,7 @@ def new_task(
             "application_id": app.pk,
             "task_id": task.pk,
             "step_no": step.step_no,
-            "role": step.role.code,
+            "role": step.role.code if step.role else "",
             "user_id": user.pk if user else None,
         },
         actor=actor,
@@ -218,30 +250,294 @@ def new_task(
 
 
 def activate_next_steps(*, app: Application, actor: Any) -> None:
-    """Open the lowest unfinished step number (all steps sharing it); finish when none is left."""
-    pending = list(app.workflow_steps.filter(status=StepStatus.PENDING).order_by("step_no"))
-    if not pending:
-        complete_application(app=app, actor=actor)
+    """Open the lowest unfinished step number (all steps sharing it). A step that is finished as
+    soon as it opens (a fee already paid or not due, an applicant step already done, a system
+    action, an auto-skip) lets the next number open at once; the chain ends when none is left."""
+    while True:
+        pending = list(app.workflow_steps.filter(status=StepStatus.PENDING).order_by("step_no"))
+        if not pending:
+            complete_application(app=app, actor=actor)
+            return
+        number = pending[0].step_no
+        today = timezone.localdate()
+        for step in (s for s in pending if s.step_no == number):
+            step.status = StepStatus.ACTIVE
+            step.activated_on = today
+            step.stamp(actor)
+            step.save()
+            _open(app, step, actor)
+        if app.workflow_steps.filter(step_no=number, status=StepStatus.ACTIVE).exists():
+            return  # something to wait for
+        if app.state in (ApplicationState.REJECTED, ApplicationState.RETURNED):
+            return
+
+
+def default_entry_state(step: ApplicationStep) -> str:
+    """A step of a policy made before W5.1 (no stage code, no entry state): an officer step is DSCC
+    verification, the last one the final approval. A W5.1 stage without an entry state keeps the
+    status the previous stage left."""
+    if step.code or (step.stage_kind or StageKind.TASK) != StageKind.TASK:
+        return ""
+    if step.organisation_kind in (StageOrganisation.CITIZEN, StageOrganisation.SYSTEM):
+        return ""
+    if step.is_final:
+        return ApplicationState.AWAITING_FINAL_APPROVAL
+    return ApplicationState.UNDER_DSCC_VERIFICATION
+
+
+def _enter(app: Application, step: ApplicationStep, actor: Any) -> None:
+    """The status of a step that really opens (a skipped one never shows its status)."""
+    entry = step.entry_state or default_entry_state(step)
+    if entry:
+        transitions.set_state(app, entry, actor=actor, step=step)
+
+
+def _open(app: Application, step: ApplicationStep, actor: Any) -> None:
+    """What an opened step does at once, by its stage kind."""
+    kind = step.stage_kind or StageKind.TASK
+    if kind == StageKind.PAYMENT:
+        invoice = payment_invoice(app, step, actor)
+        if invoice is None:
+            finish_step(app, step, actor=actor, skipped=True, note="no fee is due")
+            return
+        _enter(app, step, actor)
+        if invoice.status == "PAID":
+            finish_step(app, step, actor=actor)
         return
-    number = pending[0].step_no
-    today = timezone.localdate()
-    for step in (s for s in pending if s.step_no == number):
-        step.status = StepStatus.ACTIVE
-        step.activated_on = today
-        step.stamp(actor)
-        step.save()
-        if step.mode == StepMode.ALL:
-            people = eligible_users(step.role, app.op_zone)
-            if people:
-                for person in people:
-                    new_task(app, step, actor=actor, user=person)
-                continue
-            new_task(app, step, actor=actor)  # nobody to snapshot: leave it to the role
-        elif step.mode == StepMode.MIN_N:
-            for _ in range(max(step.min_approvals, 1)):
-                new_task(app, step, actor=actor)
-        else:
+    if step.auto_skip_rule and auto_skip_applies(app, step):
+        finish_step(app, step, actor=actor, skipped=True, note=step.auto_skip_rule)
+        return
+    _enter(app, step, actor)
+    if kind == StageKind.BOOKING:
+        return  # waits for confirm_booking (W6.1)
+    if kind == StageKind.SYSTEM:
+        if run_system_action(app, step, actor):
+            finish_step(app, step, actor=actor)
+        return
+    if step.organisation_kind == StageOrganisation.CITIZEN:
+        if applicant_step_done(app, step):
+            finish_step(app, step, actor=actor)
+        return
+    if step.mode == StepMode.ALL:
+        people = eligible_users(step.role, app.op_zone) if step.role else []
+        if people:
+            for person in people:
+                new_task(app, step, actor=actor, user=person)
+            return
+        new_task(app, step, actor=actor)  # nobody to snapshot: leave it to the role
+    elif step.mode == StepMode.MIN_N:
+        for _ in range(max(step.min_approvals, 1)):
             new_task(app, step, actor=actor)
+    else:
+        new_task(app, step, actor=actor)
+
+
+# ------------------------------------------------------------------ stages (W5.1)
+
+
+def fee_code_of(app: Application, step: ApplicationStep) -> str:
+    if step.fee_code == REG_BY_SEATS:
+        from apps.finance import invoices
+
+        from .billing import capacity_of
+
+        return invoices.registration_code(capacity_of(app))
+    return step.fee_code
+
+
+def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
+    """The invoice a payment step waits for: one already raised for this application with a line
+    of that fee (it may be paid already, e.g. at the counter), else a new one. None when the fee
+    is not active (nothing to pay)."""
+    from apps.finance import invoices
+    from apps.finance.enums import InvoiceKind, InvoiceStatus
+    from apps.finance.models import Invoice
+
+    code = fee_code_of(app, step)
+    if not code:
+        return None
+    live = (InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL, InvoiceStatus.PAID)
+    existing = (
+        Invoice.objects.filter(application=app, status__in=live, lines__code=code)
+        .order_by("-status", "-created_at")  # a paid one first
+        .first()
+    )
+    if existing is None:
+        if not invoices.billable(code):
+            return None
+        existing = invoices.create_invoice(
+            actor=actor,
+            kind=InvoiceKind.FITNESS if code == "FITNESS" else InvoiceKind.APPLICATION,
+            lines=[(code, 1)],
+            payer_person=app.applicant_person,
+            application=app,
+        )
+    step.invoice = existing
+    step.save(update_fields=["invoice", "updated_at"])
+    return existing
+
+
+def on_invoice_paid(invoice: Any) -> None:
+    """Finance paid hook: the payment step waiting for this invoice finishes, once (the step must
+    still be open; a second call finds it done and does nothing)."""
+    if invoice.status != "PAID" or invoice.application_id is None:
+        return
+    step = (
+        ApplicationStep.objects.select_related("application")
+        .filter(invoice=invoice, status=StepStatus.ACTIVE, stage_kind=StageKind.PAYMENT)
+        .first()
+    )
+    if step is None:
+        return
+    app = Application.objects.select_for_update().get(pk=step.application_id)
+    step = ApplicationStep.objects.select_for_update().get(pk=step.pk)
+    if step.status != StepStatus.ACTIVE:
+        return
+    finish_step(app, step, actor=None)
+    _continue(app, step, actor=None)
+
+
+def _active_step(app: Application, kind: str, code: str = "") -> ApplicationStep | None:
+    qs = app.workflow_steps.filter(status=StepStatus.ACTIVE, stage_kind=kind)
+    if code:
+        qs = qs.filter(code=code)
+    return qs.select_for_update().order_by("step_no").first()
+
+
+def confirm_booking(*, app: Application, actor: Any, note: str = "") -> bool:
+    """The inspection booking is confirmed (W6.1 builds the booking): the booking step finishes.
+    False when no booking step is open."""
+    step = _active_step(app, StageKind.BOOKING)
+    if step is None:
+        return False
+    finish_step(app, step, actor=actor, note=note)
+    _continue(app, step, actor=actor)
+    return True
+
+
+def applicant_step_done(app: Application, step: ApplicationStep) -> bool:
+    """Has the applicant already done what this step waits for? The submit step is done once the
+    application is submitted; other applicant steps wait for ``applicant_done``."""
+    return step.code == "SUBMIT" and app.submitted_at is not None
+
+
+def applicant_done(*, app: Application, code: str, actor: Any) -> bool:
+    step = (
+        app.workflow_steps.filter(
+            status=StepStatus.ACTIVE, organisation_kind=StageOrganisation.CITIZEN, code=code
+        )
+        .select_for_update()
+        .first()
+    )
+    if step is None:
+        return False
+    finish_step(app, step, actor=actor)
+    _continue(app, step, actor=actor)
+    return True
+
+
+# SYSTEM actions: name -> function(app, step, actor) -> finished now? (later sub-phases add theirs)
+SYSTEM_ACTIONS: dict[str, Any] = {}
+
+
+def system_action(name: str) -> Any:
+    def register(fn: Any) -> Any:
+        SYSTEM_ACTIONS[name] = fn
+        return fn
+
+    return register
+
+
+@system_action("FITNESS_DOCUMENTS")
+def _fitness_documents(app: Application, step: ApplicationStep, actor: Any) -> bool:
+    """Form-4 and the regenerated Form-1 (W6.2 makes the PDFs); the registration fee follows."""
+    record_event(application=app, event=EventType.COMMENT, actor=actor, data={"system": step.code})
+    return True
+
+
+@system_action("ISSUANCE")
+def _issuance(app: Application, step: ApplicationStep, actor: Any) -> bool:
+    """Issuance runs after the commit (``application.approved``); it finishes this step."""
+    return app.state in (ApplicationState.READY_FOR_COLLECTION, ApplicationState.COLLECTED)
+
+
+def run_system_action(app: Application, step: ApplicationStep, actor: Any) -> bool:
+    fn = SYSTEM_ACTIONS.get(step.system_action)
+    if fn is None:  # an unknown action never blocks the chain
+        return True
+    return bool(fn(app, step, actor))
+
+
+def complete_system_step(*, app: Application, code: str, actor: Any) -> bool:
+    """A system step that finishes later (issuance) reports back here."""
+    step = _active_step(app, StageKind.SYSTEM, code)
+    if step is None:
+        return False
+    finish_step(app, step, actor=actor)
+    _continue(app, step, actor=actor)
+    return True
+
+
+def auto_skip_applies(app: Application, step: ApplicationStep) -> bool:
+    """STRAIGHT_THROUGH_TO_CRO: with the DSCC setting on and every automatic check green, the
+    verification step is skipped."""
+    if step.auto_skip_rule != "STRAIGHT_THROUGH_TO_CRO":
+        return False
+    if not settings_store.get_value("STRAIGHT_THROUGH_TO_CRO", default=False):
+        return False
+    results = list(app.check_results.values_list("status", flat=True))
+    return bool(results) and all(r in (CheckStatus.PASS, CheckStatus.SKIPPED) for r in results)
+
+
+def start_clock(app: Application, actor: Any) -> None:
+    """Rule 4(3): 30 working days from the day the registration fee is paid."""
+    if app.formally_received_on is not None:
+        return
+    today = timezone.localdate()
+    app.formally_received_on = today
+    app.legal_due_on = calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today))
+    app.save(update_fields=["formally_received_on", "legal_due_on", "updated_at"])
+
+
+def finish_step(
+    app: Application,
+    step: ApplicationStep,
+    *,
+    actor: Any,
+    skipped: bool = False,
+    note: str = "",
+) -> None:
+    """Close a step (done or skipped) and apply its done state. The caller opens what follows."""
+    step.status = StepStatus.SKIPPED if skipped else StepStatus.DONE
+    step.completed_at = timezone.now()
+    step.stamp(actor)
+    step.save()
+    step.tasks.filter(status__in=OPEN_TASK_STATUSES).update(
+        status=TaskStatus.SKIPPED, updated_at=timezone.now()
+    )
+    record_event(
+        application=app,
+        event=EventType.STEP_SKIPPED if skipped else EventType.STEP_APPROVED,
+        actor=actor,
+        data={"step_no": step.step_no, "step_bn": step.name_bn, "step_en": step.name_en}
+        | ({"reason": note} if note else {}),
+    )
+    # a payment with nothing due counts as paid: its done state applies (the clock starts too)
+    settled = not skipped or step.stage_kind == StageKind.PAYMENT
+    if step.done_state and settled:
+        transitions.set_state(app, step.done_state, actor=actor, step=step)
+    if step.done_state == ApplicationState.REGISTRATION_FEE_PAID and settled:
+        start_clock(app, actor)
+    if step.done_state == ApplicationState.REGISTERED and not skipped:
+        _approve(app, actor)
+
+
+def _continue(app: Application, step: ApplicationStep, actor: Any) -> None:
+    siblings_open = app.workflow_steps.filter(
+        step_no=step.step_no, status__in=[StepStatus.ACTIVE, StepStatus.PENDING]
+    ).exists()
+    if not siblings_open:
+        activate_next_steps(app=app, actor=actor)
 
 
 # ------------------------------------------------------------------ finishing
@@ -280,28 +576,14 @@ def complete_task(*, task: ApprovalTask, actor: Any, comment: str = "") -> None:
     )
     if not step_is_done(step):
         return
-    step.status = StepStatus.DONE
-    step.completed_at = timezone.now()
-    step.stamp(actor)
-    step.save()
-    step.tasks.filter(status__in=OPEN_TASK_STATUSES).update(
-        status=TaskStatus.SKIPPED, updated_at=timezone.now()
-    )
-    record_event(
-        application=app,
-        event=EventType.STEP_APPROVED,
-        actor=actor,
-        data={"step_no": step.step_no, "step_bn": step.name_bn, "step_en": step.name_en},
-    )
-    siblings_open = app.workflow_steps.filter(
-        step_no=step.step_no, status__in=[StepStatus.ACTIVE, StepStatus.PENDING]
-    ).exists()
-    if not siblings_open:
-        activate_next_steps(app=app, actor=actor)
+    finish_step(app, step, actor=actor)
+    _continue(app, step, actor=actor)
 
 
-def complete_application(*, app: Application, actor: Any) -> None:
-    app.state = ApplicationState.APPROVED
+def _approve(app: Application, actor: Any) -> None:
+    """The decision: approved (REGISTERED). Issuance listens to ``application.approved``."""
+    if app.decision == Decision.APPROVED:
+        return
     app.decision = Decision.APPROVED
     app.decided_at = timezone.now()
     app.stamp(actor)
@@ -312,8 +594,8 @@ def complete_application(*, app: Application, actor: Any) -> None:
         action=AuditAction.APPROVE,
         entity="workflow.application",
         entity_id=app.pk,
-        before={"state": ApplicationState.IN_REVIEW},
-        after={"state": ApplicationState.APPROVED, "decision": Decision.APPROVED},
+        before={"state": ApplicationState.AWAITING_FINAL_APPROVAL},
+        after={"state": ApplicationState.REGISTERED, "decision": Decision.APPROVED},
     )
     events.emit(
         "application.approved",
@@ -325,6 +607,15 @@ def complete_application(*, app: Application, actor: Any) -> None:
         },
         actor=actor,
     )
+
+
+def complete_application(*, app: Application, actor: Any) -> None:
+    """Every step is finished. A chain without a decision step of its own (no step ends in
+    REGISTERED) is approved here, as before W5.1."""
+    if app.decision == Decision.APPROVED:
+        return
+    transitions.set_state(app, ApplicationState.REGISTERED, actor=actor)
+    _approve(app, actor)
 
 
 def close_open_work(app: Application, *, task_status: str, step_status: str) -> None:
@@ -401,7 +692,10 @@ def validate_policy_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return issues
     for i, s in enumerate(steps):
         role = role_of(s.get("role"))
-        if role is None or not role.is_active:
+        officer_task = s.get("stage_kind", StageKind.TASK) == StageKind.TASK and s.get(
+            "organisation_kind", StageOrganisation.DSCC
+        ) not in (StageOrganisation.CITIZEN, StageOrganisation.SYSTEM)
+        if officer_task and (role is None or not role.is_active):
             add("POLICY_ROLE_UNKNOWN", i)
         number = s.get("step_no")
         if not isinstance(number, int) or number < 1:

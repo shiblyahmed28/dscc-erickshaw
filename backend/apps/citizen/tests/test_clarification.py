@@ -124,7 +124,9 @@ def test_a_returned_application_can_get_new_documents_and_is_resubmitted(online,
     assert back.status_code == 200 and back.json()["state"] == "SUBMITTED"
     assert back.json()["can_resubmit"] is False and back.json()["return_reason"] == ""
     fresh = ApprovalTask.objects.get(application_id=o["id"], status="PENDING")
-    assert fresh.step.role.code == "verification_officer"  # restarted at the step that returned it
+    assert (
+        fresh.step.role is not None and fresh.step.role.code == "verification_officer"
+    )  # restarted at the step that returned it
     twice = c.post(f"{C}applications/{o['id']}/resubmit/", {}, format="json")
     assert twice.status_code == 422 and twice.json()["code"] == "APPLICATION_NOT_RETURNED"
     assert (

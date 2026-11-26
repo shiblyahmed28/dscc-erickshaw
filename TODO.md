@@ -227,7 +227,8 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open.
 - **Manual tests (you do, record the result here):** (1) run `seed_permissions` and `seed_roles --add-missing`, and `migrate`; (2) as the manufacturer admin import the sample chassis (W4.1) and submit; (3) as a verification officer open Chassis review: verify most rows, return one with a reason, reject one; (4) as the manufacturer see the reason on the returned row, fix it and submit again; (5) as the CRO approve part of the batch and disapprove one with a reason; (6) from a citizen Form-1 search an approved chassis number: found; search a rejected or unreviewed one: not found. Result: not done yet.
 
-#### [ ] W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★
+#### [~] W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★
+- **Status 2026-11-26: work in progress, committed as "5.1 stage" with tests RED.** Done and what is left: see STATUS.md "In progress". Gaps so far (to confirm at the end): the online flow still pays the form and registration fee together before submit (W5.2/W7.1 split them); booking, inspection screens, Form-4 PDF and handover OTP are later sub-phases (stages exist, completed by helpers); NID_MOCK reads the person's verify mark; e2e not run.
 - [ ] New ApplicationState values
 - [ ] `kind` (NEW_REGISTRATION and service kinds)
 - [ ] `root_application_id`

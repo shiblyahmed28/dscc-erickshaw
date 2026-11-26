@@ -14,6 +14,9 @@ NAMES: dict[str, tuple[str, str]] = {
     "application.rejected": ("আবেদন প্রত্যাখ্যাত", "Application rejected"),
     "application.withdrawn": ("আবেদন প্রত্যাহার", "Application withdrawn"),
     "application.appealed": ("আপিল করা হয়েছে", "Appeal filed"),
+    "application.decision_warning": ("সিদ্ধান্তের সময়সীমা ঘনিয়ে আসছে", "Decision deadline near"),
+    "application.decision_overdue": ("সিদ্ধান্তের সময়সীমা পেরিয়েছে", "Decision deadline passed"),
+    "application.fitness_failed": ("ফিটনেসে অকৃতকার্য", "Fitness failed"),
     "appeal.decided": ("আপিলের সিদ্ধান্ত", "Appeal decided"),
     "appeal.letter_failed": ("আপিলের চিঠি তৈরি ব্যর্থ", "Appeal letter could not be made"),
     "task.assigned": ("কাজ বরাদ্দ", "Task assigned"),
@@ -71,6 +74,7 @@ INTERNAL = frozenset(
     {
         "appeal.letter_failed",
         "application.submit_after_payment_failed",
+        "application.fitness_failed",
         "fitness.refused",
         "invoice.cancelled",
         "invoice.paid",

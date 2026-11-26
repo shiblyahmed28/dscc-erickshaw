@@ -210,38 +210,38 @@ def mock_pay_form_fee(*, user: User, application: Application, request: Any = No
     with transaction.atomic():
         locked = Application.objects.select_for_update().get(pk=application.pk)
         invoice = billing.application_invoice(locked)
-        if locked.state != ApplicationState.AWAITING_PAYMENT or invoice is None:
+        if invoice is None or not billing.awaiting_form_fee(locked):
             raise BusinessRuleError.from_code("FORM_FEE_NOT_DUE")
         if invoice.status != InvoiceStatus.PAID:
             finance_invoices.mock_pay(actor=user, invoice_id=invoice.pk, request=request)
         locked.refresh_from_db()
-        if locked.state == ApplicationState.AWAITING_PAYMENT:  # the paid hook did not submit it
+        if locked.state == ApplicationState.DRAFT:  # the paid hook did not submit it
             return workflow_services.submit_application(
                 actor=user, application=locked, request=request
             )
         return locked
 
 
+WITHDRAWABLE = (
+    ApplicationState.DRAFT,
+    ApplicationState.FORM_BOUGHT,
+    ApplicationState.FITNESS_FEE_DUE,
+)
+
+
 def withdraw(
     *, user: User, application: Application, reason: str, request: Any = None
 ) -> Application:
-    """Draft, waiting for payment, or submitted but not yet in review."""
-    if application.state not in (
-        ApplicationState.DRAFT,
-        ApplicationState.AWAITING_PAYMENT,
-        ApplicationState.SUBMITTED,
-    ):
+    """A draft (also one waiting for its form fee), or submitted but before any fee after the form
+    was paid (W5.1)."""
+    if application.state not in WITHDRAWABLE:
         raise BusinessRuleError.from_code("WITHDRAW_NOT_ALLOWED")
     return workflow_services.withdraw_draft(
         actor=user,
         application=application,
         reason=reason,
         request=request,
-        allowed=(
-            ApplicationState.DRAFT,
-            ApplicationState.AWAITING_PAYMENT,
-            ApplicationState.SUBMITTED,
-        ),
+        allowed=WITHDRAWABLE,
     )
 
 

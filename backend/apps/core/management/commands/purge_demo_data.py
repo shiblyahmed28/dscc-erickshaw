@@ -69,6 +69,8 @@ TRANSACTIONAL_MODELS = (
     workflow.Application,
     workflow.ApplicationDocument,
     workflow.ApplicationEvent,
+    workflow.ApplicationStatus,  # W5.1: the status history and the automatic checks
+    workflow.CheckResult,
     workflow.ApplicationStep,
     workflow.ApprovalTask,
     workflow.Escalation,

@@ -132,6 +132,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     # P5.1 KPI materialised view
     "reports-refresh-kpi-daily": {"task": "reports.refresh_kpi_daily", "schedule": 900.0},
+    # 07:00 Asia/Dhaka: the 30-working-day decision clock (W5.1)
+    "workflow-decision-clock": {
+        "task": "workflow.decision_clock",
+        "schedule": crontab(hour=7, minute=0),
+    },
     # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
     "workflow-nid-limit-scan": {
         "task": "workflow.nid_limit_scan",

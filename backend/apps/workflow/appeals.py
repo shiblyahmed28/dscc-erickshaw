@@ -22,7 +22,7 @@ from apps.core.models import File
 from apps.core.permissions import user_has_permission
 from apps.fleet import chassis_services
 
-from . import engine, letters
+from . import engine, letters, transitions
 from .enums import (
     AppealDecision,
     ApplicationState,
@@ -94,7 +94,7 @@ def file_appeal(
         )
         appeal.stamp(actor)
         appeal.save()
-        app.state = ApplicationState.APPEALED
+        transitions.set_state(app, ApplicationState.APPEALED, actor=actor, note=appeal.appeal_no)
         app.stamp(actor)
         app.save()
         record_event(
@@ -162,10 +162,13 @@ def decide_appeal(
         row.decided_at = timezone.now()
         row.decision_note = note.strip()
         if decision == AppealDecision.UPHELD:
-            app.state = ApplicationState.REJECTED  # final: the application stays rejected
+            # final: the application stays rejected
+            transitions.set_state(app, ApplicationState.REJECTED, actor=actor, note="appeal upheld")
         else:
             row.decision_note = _reopen_final_step(app, row, actor)
-            app.state = ApplicationState.IN_REVIEW
+            transitions.set_state(
+                app, ApplicationState.AWAITING_FINAL_APPROVAL, actor=actor, note="appeal overturned"
+            )
             app.decision = ""  # undecided again; the earlier reasons stay in the history
             _reserve_chassis_again(app, actor, request)
         row.stamp(actor)
@@ -211,6 +214,10 @@ def _reopen_final_step(app: Application, appeal: Appeal, actor: Any) -> str:
     step.completed_at = None
     step.stamp(actor)
     step.save()
+    # what follows the decision (issuance, collection) was cancelled with the rejection
+    app.workflow_steps.filter(step_no__gt=step.step_no, status=StepStatus.CANCELLED).update(
+        status=StepStatus.PENDING, completed_at=None, updated_at=timezone.now()
+    )
     excluded = appeal.rejected_by
     others = [u for u in engine.eligible_users(step.role, app.op_zone) if u != excluded]
     if excluded is not None and not others:

@@ -123,7 +123,7 @@ def test_a_failed_submission_after_payment_never_undoes_the_payment(citizen, wor
         invoice.status == "PAID"
         and Payment.objects.filter(invoice=invoice, status="SUCCESS").exists()
     )
-    assert app.state == "AWAITING_PAYMENT"
+    assert app.state == "DRAFT"
     assert EventLog.objects.filter(code="application.submit_after_payment_failed").exists()
 
 
@@ -135,7 +135,7 @@ def test_full_online_flow_waits_for_the_form_fee_then_submits_like_the_counter(c
     assert confirm.status_code == 200, confirm.content
     body = confirm.json()
     fee = body["form_fee"]
-    assert body["state"] == "AWAITING_PAYMENT" and (fee["status"], fee["amount"], fee["ref"]) == (
+    assert body["state"] == "DRAFT" and (fee["status"], fee["amount"], fee["ref"]) == (
         "DUE",
         "11600.00",  # form 100 (VAT-free) + registration 10,000 + 15 % VAT on it (W3.1)
         None,
@@ -188,10 +188,10 @@ def test_the_mock_payment_does_not_exist_outside_mock_mode(citizen, world):
     c = api(citizen)
     app_id, _ = start(citizen)
     fill(c, app_id, world, citizen)
-    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "AWAITING_PAYMENT"
+    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "DRAFT"
     r = c.post(f"{C}applications/{app_id}/mock-pay-form-fee/")
     assert r.status_code == 404
-    assert Application.objects.get(pk=app_id).state == "AWAITING_PAYMENT"
+    assert Application.objects.get(pk=app_id).state == "DRAFT"
 
 
 def test_mock_pay_needs_an_application_that_is_waiting_for_payment(citizen):
@@ -349,5 +349,5 @@ def test_regularise_applications_use_the_same_flow(citizen, world):
     app_id, draft = start(citizen, "REGULARISE")
     assert draft["type"] == "REGULARISE"
     fill(c, app_id, world, citizen)
-    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "AWAITING_PAYMENT"
+    assert c.post(f"{C}applications/{app_id}/submit/").json()["state"] == "DRAFT"
     assert date.today().year >= 2026

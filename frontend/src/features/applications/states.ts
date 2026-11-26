@@ -1,0 +1,67 @@
+import type { ChipVariant } from '@/shared/components/StatusChip'
+
+/** The lifecycle of REVISION_W §2 (W5.1); the words are in `applications:state.*`. */
+export const APPLICATION_STATES = [
+  'DRAFT',
+  'FORM_BOUGHT',
+  'FITNESS_FEE_DUE',
+  'FITNESS_FEE_PAID',
+  'INSPECTION_SCHEDULED',
+  'FITNESS_FAILED',
+  'AWAITING_COUNTERSIGN',
+  'FITNESS_COMPLETED',
+  'REGISTRATION_FEE_DUE',
+  'REGISTRATION_FEE_PAID',
+  'UNDER_DSCC_VERIFICATION',
+  'RETURNED',
+  'AWAITING_FINAL_APPROVAL',
+  'REJECTED',
+  'APPEALED',
+  'REGISTERED',
+  'READY_FOR_COLLECTION',
+  'COLLECTED',
+  'CANCELLED',
+  'WITHDRAWN',
+] as const
+
+export type ApplicationState = (typeof APPLICATION_STATES)[number]
+
+/** Colour of the status chip (the word is always shown too). */
+export const STATE_VARIANT: Record<ApplicationState, ChipVariant> = {
+  DRAFT: 'neutral',
+  FORM_BOUGHT: 'neutral',
+  FITNESS_FEE_DUE: 'warning',
+  FITNESS_FEE_PAID: 'neutral',
+  INSPECTION_SCHEDULED: 'neutral',
+  FITNESS_FAILED: 'critical',
+  AWAITING_COUNTERSIGN: 'neutral',
+  FITNESS_COMPLETED: 'good',
+  REGISTRATION_FEE_DUE: 'warning',
+  REGISTRATION_FEE_PAID: 'neutral',
+  UNDER_DSCC_VERIFICATION: 'neutral',
+  RETURNED: 'warning',
+  AWAITING_FINAL_APPROVAL: 'warning',
+  REJECTED: 'critical',
+  APPEALED: 'warning',
+  REGISTERED: 'good',
+  READY_FOR_COLLECTION: 'good',
+  COLLECTED: 'good',
+  CANCELLED: 'neutral',
+  WITHDRAWN: 'neutral',
+}
+
+/** Registered, and the registration issued (plate, card, Blue Book exist). */
+export const ISSUED_STATES: readonly string[] = ['READY_FOR_COLLECTION', 'COLLECTED']
+/** On the way between submit and the decision (an officer can still act). */
+export const IN_PROGRESS_STATES: readonly string[] = [
+  'FORM_BOUGHT',
+  'FITNESS_FEE_DUE',
+  'FITNESS_FEE_PAID',
+  'INSPECTION_SCHEDULED',
+  'AWAITING_COUNTERSIGN',
+  'FITNESS_COMPLETED',
+  'REGISTRATION_FEE_DUE',
+  'REGISTRATION_FEE_PAID',
+  'UNDER_DSCC_VERIFICATION',
+  'AWAITING_FINAL_APPROVAL',
+]

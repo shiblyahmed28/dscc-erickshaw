@@ -207,7 +207,7 @@ describe('Officer: rejected application', () => {
     expect(screen.queryByRole('button', { name: 'আপিল দাখিল করুন' })).not.toBeInTheDocument()
     appealed.unmount()
     const other = renderWithProviders(
-      <RejectionActions application={{ id: 'a1', state: 'IN_REVIEW' }} />,
+      <RejectionActions application={{ id: 'a1', state: 'UNDER_DSCC_VERIFICATION' }} />,
     )
     expect(other.container).toBeEmptyDOMElement()
   })

@@ -8,7 +8,15 @@ from rest_framework import serializers as s
 from apps.core.permissions import user_has_permission
 
 from . import approvals, chassis_review, engine, fitness, limits
-from .enums import OPEN_TASK_STATUSES, ApplicationType, StepMode
+from .engine import STAGE_FIELDS
+from .enums import (
+    OPEN_TASK_STATUSES,
+    ApplicationState,
+    ApplicationType,
+    StageKind,
+    StageOrganisation,
+    StepMode,
+)
 from .models import (
     ApprovalPolicy,
     ApprovalStep,
@@ -32,9 +40,9 @@ class TaskStepSerializer(s.Serializer[Any]):
     step_no = s.IntegerField()
     name_bn = s.CharField()
     name_en = s.CharField()
-    role_code = s.CharField(source="role.code")
-    role_name_bn = s.CharField(source="role.name_bn")
-    role_name_en = s.CharField(source="role.name_en")
+    role_code = s.CharField(source="role.code", default="")
+    role_name_bn = s.CharField(source="role.name_bn", default="")
+    role_name_en = s.CharField(source="role.name_en", default="")
     mode = s.CharField()
     gates = s.ListField(child=s.CharField())
     is_final = s.BooleanField()
@@ -290,9 +298,9 @@ class AddDocumentSerializer(s.Serializer[None]):
 
 
 class PolicyStepSerializer(s.ModelSerializer[ApprovalStep]):
-    role_code = s.CharField(source="role.code", read_only=True)
-    role_name_bn = s.CharField(source="role.name_bn", read_only=True)
-    role_name_en = s.CharField(source="role.name_en", read_only=True)
+    role_code = s.CharField(source="role.code", read_only=True, default="")
+    role_name_bn = s.CharField(source="role.name_bn", read_only=True, default="")
+    role_name_en = s.CharField(source="role.name_en", read_only=True, default="")
 
     class Meta:
         model = ApprovalStep
@@ -310,6 +318,7 @@ class PolicyStepSerializer(s.ModelSerializer[ApprovalStep]):
             "sla_working_days",
             "gates",
             "allow_reject",
+            *STAGE_FIELDS,
         ]
         read_only_fields = ["id", "role_code", "role_name_bn", "role_name_en"]
 
@@ -339,12 +348,30 @@ class PolicyStepInput(s.Serializer[None]):
     step_no = s.IntegerField(min_value=1)
     name_bn = s.CharField(max_length=150)
     name_en = s.CharField(max_length=150)
-    role = s.CharField(max_length=60)  # role code or id
+    role = s.CharField(max_length=60, required=False, allow_blank=True, default="")  # code or id
     mode = s.ChoiceField(choices=StepMode.choices, default=StepMode.ANY_ONE)
     min_approvals = s.IntegerField(min_value=1, required=False, default=1)
     sla_working_days = s.IntegerField(min_value=1, max_value=365, default=5)
     gates = s.ListField(child=s.CharField(max_length=40), required=False, default=list)
     allow_reject = s.BooleanField(required=False, default=False)
+    # W5.1 stage columns (an edit keeps them; leaving them out makes an officer task)
+    code = s.CharField(max_length=30, required=False, allow_blank=True, default="")
+    stage_kind = s.ChoiceField(choices=StageKind.choices, default=StageKind.TASK)
+    organisation_kind = s.ChoiceField(
+        choices=StageOrganisation.choices, default=StageOrganisation.DSCC
+    )
+    fee_code = s.CharField(max_length=30, required=False, allow_blank=True, default="")
+    auto_skip_rule = s.CharField(max_length=40, required=False, allow_blank=True, default="")
+    system_action = s.CharField(max_length=40, required=False, allow_blank=True, default="")
+    entry_state = s.ChoiceField(
+        choices=ApplicationState.choices, required=False, allow_blank=True, default=""
+    )
+    done_state = s.ChoiceField(
+        choices=ApplicationState.choices, required=False, allow_blank=True, default=""
+    )
+    reject_state = s.ChoiceField(
+        choices=ApplicationState.choices, required=False, allow_blank=True, default=""
+    )
 
 
 class PolicyInput(s.Serializer[None]):

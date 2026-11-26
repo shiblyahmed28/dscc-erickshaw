@@ -20,6 +20,7 @@ import { CitizenAppeal } from '@/features/appeals/components/CitizenAppeal'
 import { InspectionOutcome } from '@/features/fitness/components/InspectionOutcome'
 import { ReturnedAndQuestions } from '../components/ReturnedAndQuestions'
 import { StateChip } from '../components/StateChip'
+import { Tracker } from '../components/Tracker'
 
 function Timeline({ id }: { id: string }) {
   const { t } = useTranslation('citizen')
@@ -132,6 +133,7 @@ export default function ApplicationDetailPage() {
           </Button>
         ) : null}
       </section>
+      {a.state === 'DRAFT' ? null : <Tracker id={a.id} />}
       <ReturnedAndQuestions app={a} />
       {a.state === 'DRAFT' ? null : <InspectionOutcome applicationId={a.id} />}
       {a.state === 'REJECTED' || a.state === 'APPEALED' ? (

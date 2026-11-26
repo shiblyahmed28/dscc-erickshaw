@@ -233,6 +233,17 @@ _DEFS: list[SettingDef] = [
         maximum=30,
     ),
     _d(
+        "DECISION_ESCALATE_ON_DUE",
+        "DSCC",
+        _DSCC_REG,
+        BOOL,
+        False,
+        "সিদ্ধান্তের সময়সীমা পেরোলে সতর্কবার্তা",
+        "Alarm when the decision deadline has passed",
+        "চালু থাকলে ত্রিশ কার্যদিবস পেরোনো আবেদনের জন্য সিআরও ও প্রশাসককে জানানো হয়।",
+        "When on, the CRO and the administrators hear of an application past its 30 working days.",
+    ),
+    _d(
         "CITIZEN_CAN_SEE_FORM4",
         "DSCC",
         _DSCC_CIT,

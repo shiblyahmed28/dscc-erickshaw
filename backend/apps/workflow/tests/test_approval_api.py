@@ -6,6 +6,7 @@ from apps.fleet.tests.factories import make_zone
 from apps.iam.enums import ScopeType
 from apps.workflow.models import ApplicationDocument, ApprovalPolicy, ApprovalTask
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
+    legacy_chain,
     masters,
     open_task,
     pass_fitness,
@@ -18,6 +19,12 @@ from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpe
 
 pytestmark = pytest.mark.django_db
 T = "/api/v1/workflow/approval-tasks/"
+
+
+@pytest.fixture(autouse=True)
+def _officer_chain(legacy_chain):
+    """The inbox and its actions are tested on officer tasks (the W5.1 stage chain: lifecycle)."""
+    return legacy_chain
 
 
 def api(user) -> APIClient:

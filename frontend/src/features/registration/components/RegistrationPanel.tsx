@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { ISSUED_STATES } from '@/features/applications/states'
 import { toast } from 'sonner'
 import { Can } from '@/shared/auth/Can'
 import { useApiError } from '@/shared/api/useApiError'
@@ -15,8 +16,8 @@ interface Props {
 export function RegistrationPanel({ application: app }: Props) {
   const { t } = useTranslation('registration')
   const apiError = useApiError()
-  const issued = app.state === 'ISSUED'
-  const waiting = app.state === 'APPROVED' && (app.type === 'NEW' || app.type === 'REGULARISE')
+  const issued = ISSUED_STATES.includes(app.state)
+  const waiting = app.state === 'REGISTERED' && (app.type === 'NEW' || app.type === 'REGULARISE')
   const q = useRegistrations({ application: app.id }, 1, issued)
   const retry = useRetryIssuance(app.id)
   if (!issued && !waiting) return null

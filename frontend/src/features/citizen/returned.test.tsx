@@ -24,7 +24,7 @@ const APP = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
   application_no: 'APP-2026-000009',
   type: 'NEW',
-  state: 'IN_REVIEW',
+  state: 'UNDER_DSCC_VERIFICATION',
   op_zone: null,
   op_zone_code: null,
   colour_hex: null,
@@ -111,7 +111,7 @@ describe('Questions and corrections', () => {
         return_reason: 'এনআইডি কপি অস্পষ্ট',
       }),
       'POST /citizen/applications/a1/documents/': APP({ state: 'RETURNED', can_resubmit: true }),
-      'POST /citizen/applications/a1/resubmit/': APP({ state: 'SUBMITTED' }),
+      'POST /citizen/applications/a1/resubmit/': APP({ state: 'UNDER_DSCC_VERIFICATION' }),
     })
     const panel = await screen.findByRole('region', { name: 'সংশোধনের জন্য ফেরত' })
     expect(panel).toHaveTextContent('এনআইডি কপি অস্পষ্ট')

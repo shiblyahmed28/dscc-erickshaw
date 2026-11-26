@@ -15,17 +15,22 @@ from django.utils import timezone
 from apps.core.models import BaseModel
 
 from .enums import (
+    IN_PROGRESS_STATES,
     AppealDecision,
     AppealSubject,
+    ApplicationKind,
     ApplicationState,
     ApplicationType,
     Channel,
     ChassisDecision,
+    CheckStatus,
     Decision,
     DocStatus,
     DocType,
     EventType,
     SlaState,
+    StageKind,
+    StageOrganisation,
     StepMode,
     StepStatus,
     TaskStatus,
@@ -35,6 +40,14 @@ from .enums import (
 class Application(BaseModel):
     application_no = models.CharField(max_length=30, unique=True)
     type = models.CharField(max_length=20, choices=ApplicationType.choices)
+    # W5.1: what it is for (the number prefix follows it) and, for a later request, the original
+    # application of the vehicle
+    kind = models.CharField(
+        max_length=25, choices=ApplicationKind.choices, default=ApplicationKind.NEW_REGISTRATION
+    )
+    root_application = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="requests"
+    )
     channel = models.CharField(max_length=8, choices=Channel.choices, default=Channel.COUNTER)
     applicant_person = models.ForeignKey(
         "person.Person",
@@ -66,11 +79,14 @@ class Application(BaseModel):
     registration_ward_overridden = models.BooleanField(default=False)
     form_data = models.JSONField(default=dict, blank=True)
     state = models.CharField(
-        max_length=20, choices=ApplicationState.choices, default=ApplicationState.DRAFT
+        max_length=30, choices=ApplicationState.choices, default=ApplicationState.DRAFT
     )
     flags = ArrayField(models.CharField(max_length=30), default=list, blank=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     sla_due_on = models.DateField(null=True, blank=True)
+    # W5.1, Rule 4(3): the 30-working-day clock runs from the day the registration fee is paid
+    formally_received_on = models.DateField(null=True, blank=True)
+    legal_due_on = models.DateField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     decision = models.CharField(max_length=10, choices=Decision.choices, blank=True)
     decision_reason_bn = models.TextField(blank=True)
@@ -100,9 +116,15 @@ class Application(BaseModel):
             models.Index(fields=["applicant_person"], name="workflow_app_applicant"),
             models.Index(
                 fields=["sla_due_on"],
-                condition=Q(state__in=["SUBMITTED", "IN_REVIEW"]),
+                condition=Q(state__in=list(IN_PROGRESS_STATES)),
                 name="workflow_app_sla_open",
             ),
+            models.Index(
+                fields=["legal_due_on"],
+                condition=Q(legal_due_on__isnull=False),
+                name="workflow_app_legal_due",
+            ),
+            models.Index(fields=["root_application"], name="workflow_app_root"),
         ]
 
     def __str__(self) -> str:
@@ -147,6 +169,64 @@ class ApplicationEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event} @ {self.at:%Y-%m-%d %H:%M}"
+
+
+class ApplicationStatus(models.Model):
+    """Every status an application went through (W5.1): drives the citizen's tracker and the
+    officers' history. Append-only, like the timeline."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(
+        Application, on_delete=models.PROTECT, related_name="status_history"
+    )
+    state = models.CharField(max_length=30, choices=ApplicationState.choices)
+    previous_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
+    step = models.ForeignKey(
+        "workflow.ApplicationStep",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    actor = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    note = models.TextField(blank=True)  # internal: never shown to the citizen
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "workflow_application_status"
+        ordering = ["at", "id"]
+        indexes = [models.Index(fields=["application", "at"], name="workflow_status_app_at")]
+
+    def __str__(self) -> str:
+        return f"{self.state} @ {self.at:%Y-%m-%d %H:%M}"
+
+
+class CheckResult(models.Model):
+    """The result of one automatic check of an application (W5.1), the latest run per code.
+    Officers' own verification ticks are separate (documents, NID)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(
+        Application, on_delete=models.PROTECT, related_name="check_results"
+    )
+    code = models.CharField(max_length=30)
+    status = models.CharField(max_length=8, choices=CheckStatus.choices)
+    detail = models.JSONField(default=dict, blank=True)  # no NID or other PII in here
+    run_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "workflow_check_result"
+        ordering = ["code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "code"], name="workflow_check_one_per_code"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code}: {self.status}"
 
 
 # ---------------------------------------------------------------- approval engine (P3.2)
@@ -194,12 +274,28 @@ class ApprovalStep(BaseModel):
     step_no = models.PositiveSmallIntegerField()
     name_bn = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150)
-    role = models.ForeignKey("iam.Role", on_delete=models.PROTECT, related_name="+")
+    # an officer step's role; empty for payment, booking, system and applicant steps
+    role = models.ForeignKey(
+        "iam.Role", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     mode = models.CharField(max_length=8, choices=StepMode.choices, default=StepMode.ANY_ONE)
     min_approvals = models.PositiveSmallIntegerField(default=1)
     sla_working_days = models.PositiveSmallIntegerField(default=5)
     gates = ArrayField(models.CharField(max_length=40), default=list, blank=True)
     allow_reject = models.BooleanField(default=False)
+    # W5.1 stage: what the step waits for, whose work it is, the fee of a PAYMENT step, the action
+    # of a SYSTEM step, and the statuses the application takes on entering, finishing or failing
+    code = models.CharField(max_length=30, blank=True)
+    stage_kind = models.CharField(max_length=8, choices=StageKind.choices, default=StageKind.TASK)
+    organisation_kind = models.CharField(
+        max_length=8, choices=StageOrganisation.choices, default=StageOrganisation.DSCC
+    )
+    fee_code = models.CharField(max_length=30, blank=True)
+    auto_skip_rule = models.CharField(max_length=40, blank=True)
+    system_action = models.CharField(max_length=40, blank=True)
+    entry_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
+    done_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
+    reject_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
 
     class Meta:
         ordering = ["step_no", "created_at"]
@@ -214,13 +310,31 @@ class ApplicationStep(BaseModel):
     step_no = models.PositiveSmallIntegerField()
     name_bn = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150)
-    role = models.ForeignKey("iam.Role", on_delete=models.PROTECT, related_name="+")
+    role = models.ForeignKey(
+        "iam.Role", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     mode = models.CharField(max_length=8, choices=StepMode.choices)
     min_approvals = models.PositiveSmallIntegerField(default=1)
     sla_working_days = models.PositiveSmallIntegerField(default=5)
     gates = ArrayField(models.CharField(max_length=40), default=list, blank=True)
     allow_reject = models.BooleanField(default=False)
+    # W5.1 stage: what the step waits for, whose work it is, the fee of a PAYMENT step, the action
+    # of a SYSTEM step, and the statuses the application takes on entering, finishing or failing
+    code = models.CharField(max_length=30, blank=True)
+    stage_kind = models.CharField(max_length=8, choices=StageKind.choices, default=StageKind.TASK)
+    organisation_kind = models.CharField(
+        max_length=8, choices=StageOrganisation.choices, default=StageOrganisation.DSCC
+    )
+    fee_code = models.CharField(max_length=30, blank=True)
+    auto_skip_rule = models.CharField(max_length=40, blank=True)
+    system_action = models.CharField(max_length=40, blank=True)
+    entry_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
+    done_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
+    reject_state = models.CharField(max_length=30, choices=ApplicationState.choices, blank=True)
     is_final = models.BooleanField(default=False)  # the last step number of the chain
+    invoice = models.ForeignKey(  # the fee a PAYMENT step raised and waits for
+        "finance.Invoice", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     status = models.CharField(max_length=10, choices=StepStatus.choices, default=StepStatus.PENDING)
     activated_on = models.DateField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)

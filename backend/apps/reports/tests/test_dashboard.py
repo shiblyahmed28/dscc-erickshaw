@@ -79,7 +79,7 @@ def test_the_feed_endpoint(full, admin):
 
 
 def test_the_pipeline_counts_how_far_applications_got(full, admin):
-    Application.objects.filter(application_no="APP-R-4").update(state="ISSUED")
+    Application.objects.filter(application_no="APP-R-4").update(state="READY_FOR_COLLECTION")
     out = dashboard.pipeline(admin, f())
     assert {s["stage"]: s["count"] for s in out["stages"]} == {
         "submitted": 5, "documents_verified": 0, "inspected": 0, "countersigned": 0, "issued": 1,

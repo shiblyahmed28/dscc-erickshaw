@@ -17,6 +17,7 @@ from apps.geo.models import OpZone
 from apps.iam.models import Role
 
 from . import engine
+from .enums import StageKind, StageOrganisation
 from .models import ApprovalPolicy, ApprovalStep
 
 
@@ -35,7 +36,9 @@ def _snapshot(policy: ApprovalPolicy) -> dict[str, Any]:
         "steps": [
             {
                 "no": s.step_no,
-                "role": s.role.code,
+                "role": s.role.code if s.role else "",
+                "stage": s.stage_kind,
+                "code": s.code,
                 "mode": s.mode,
                 "n": s.min_approvals,
                 "sla": s.sla_working_days,
@@ -61,7 +64,11 @@ def _write_steps(policy: ApprovalPolicy, steps: list[dict[str, Any]], actor: Any
             sla_working_days=s.get("sla_working_days", 5),
             gates=list(s.get("gates") or []),
             allow_reject=bool(s.get("allow_reject")),
+            **{f: s.get(f) or "" for f in engine.STAGE_FIELDS if f != "stage_kind"},
+            stage_kind=s.get("stage_kind") or StageKind.TASK,
         )
+        if not row.organisation_kind:
+            row.organisation_kind = StageOrganisation.DSCC
         row.stamp(actor)
         row.save()
 

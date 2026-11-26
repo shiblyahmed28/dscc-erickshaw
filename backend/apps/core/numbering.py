@@ -50,6 +50,11 @@ def application_no(year: int) -> str:
     return _yearly("APP", "APP", year)
 
 
+def request_no(prefix: str, year: int) -> str:
+    """W5.1: every kind of request has its own series, e.g. ``TRF-2026-000001``."""
+    return _yearly(prefix, prefix, year)
+
+
 def registration_no(year: int) -> str:
     return _yearly("REG", "DSCC-ER", year)
 

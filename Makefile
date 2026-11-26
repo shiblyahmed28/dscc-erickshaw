@@ -23,7 +23,7 @@ FEX := $(DCA) exec -T frontend
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
+.PHONY: simulate-application mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
@@ -104,6 +104,8 @@ test-be: ## Backend tests (pytest)
 	$(BEX) pytest -q
 test-fe: ## Frontend unit tests (vitest)
 	$(FEX) npm run test
+simulate-application: ## Dev only (W5.1): one synthetic application walked through every status (PAUSE=2 to watch)
+	$(BEX) python manage.py simulate_application --pause $(or $(PAUSE),0)
 mock-statement: ## A mock channel statement (CSV) from our own payments: make mock-statement CHANNEL=bkash DATE=2026-11-26
 	$(BEX) python manage.py mock_statement --channel $(CHANNEL) --date $(DATE)
 

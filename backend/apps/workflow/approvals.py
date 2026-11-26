@@ -20,8 +20,9 @@ from apps.fleet import chassis_services
 from apps.fleet.enums import ChassisSource
 from apps.iam.models import User
 
-from . import engine, gates, letters, limits, sla
+from . import engine, gates, letters, limits, sla, transitions
 from .enums import (
+    IN_PROGRESS_STATES,
     OPEN_TASK_STATUSES,
     ApplicationState,
     ApplicationType,
@@ -43,7 +44,8 @@ from .services import record_event
 
 CLAIM_HOURS = 2
 REJECT_MIN_CHARS = 20
-REVIEWABLE = (ApplicationState.SUBMITTED, ApplicationState.IN_REVIEW)
+# an officer acts on an application while it is on the way (W5.1: every stage status)
+REVIEWABLE = (*IN_PROGRESS_STATES, ApplicationState.READY_FOR_COLLECTION)
 
 
 # ------------------------------------------------------------------ shared checks
@@ -79,12 +81,15 @@ def _claimed_by_other(task: ApprovalTask, actor: User) -> bool:
 
 
 def _enter_review(app: Application, actor: User) -> None:
-    """The first officer action moves SUBMITTED to IN_REVIEW (before that: withdraw)."""
-    if app.state == ApplicationState.SUBMITTED:
-        app.state = ApplicationState.IN_REVIEW
-        app.stamp(actor)
-        app.save()
-        events.emit("application.in_review", payload={"application_id": app.pk}, actor=actor)
+    """The first officer action on an application tells the applicant it is being reviewed (the
+    status itself is the open stage's since W5.1, so this only sends the notice, once)."""
+    from apps.core.models import EventLog
+
+    if EventLog.objects.filter(
+        code="application.in_review", payload__application_id=str(app.pk)
+    ).exists():
+        return
+    events.emit("application.in_review", payload={"application_id": app.pk}, actor=actor)
 
 
 def _audit(
@@ -285,7 +290,12 @@ def reject(
         task.comment = reason_en.strip()
         task.stamp(actor)
         task.save()
-        app.state = ApplicationState.REJECTED
+        if task.step.reject_state == ApplicationState.FITNESS_FAILED:
+            # a failed inspection is not the DSCC decision: no rejection letter, no appeal here
+            return _fail_fitness(actor, app, task, reason_bn, reason_en, request)
+        transitions.set_state(
+            app, ApplicationState.REJECTED, actor=actor, step=task.step, note=reason_en.strip()
+        )
         app.decision = Decision.REJECTED
         app.decided_at = timezone.now()
         app.decision_reason_bn = reason_bn.strip()
@@ -311,6 +321,42 @@ def reject(
     return app
 
 
+def _fail_fitness(
+    actor: User, app: Application, task: ApprovalTask, reason_bn: str, reason_en: str, request: Any
+) -> Application:
+    transitions.set_state(
+        app, ApplicationState.FITNESS_FAILED, actor=actor, step=task.step, note=reason_en.strip()
+    )
+    app.decision_reason_bn = reason_bn.strip()
+    app.decision_reason_en = reason_en.strip()
+    app.stamp(actor)
+    app.save()
+    record_event(
+        application=app,
+        event=EventType.REJECTED,
+        actor=actor,
+        data={
+            "fitness_failed": True,
+            "reason_bn": reason_bn.strip(),
+            "reason_en": reason_en.strip(),
+        },
+    )
+    _audit(
+        actor,
+        AuditAction.REJECT,
+        task,
+        {},
+        {"fitness_failed": True, "reason": reason_en.strip()},
+        request,
+    )
+    events.emit(
+        "application.fitness_failed",
+        payload={"application_id": app.pk, "task_id": task.pk},
+        actor=actor,
+    )
+    return app
+
+
 def return_for_correction(
     *, actor: User, task: ApprovalTask, reason: str, request: Any = None
 ) -> Application:
@@ -330,7 +376,9 @@ def return_for_correction(
         task.comment = reason.strip()
         task.stamp(actor)
         task.save()
-        app.state = ApplicationState.RETURNED
+        transitions.set_state(
+            app, ApplicationState.RETURNED, actor=actor, step=task.step, note=reason.strip()
+        )
         app.restart_step_no = number
         app.stamp(actor)
         app.save()
@@ -578,7 +626,6 @@ def resubmit(
         app = Application.objects.select_for_update().get(pk=application.pk)
         if app.state != ApplicationState.RETURNED:
             raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
-        app.state = ApplicationState.SUBMITTED
         app.stamp(actor)
         app.save()
         record_event(
@@ -597,10 +644,12 @@ def resubmit(
             entity="workflow.application",
             entity_id=app.pk,
             before={"state": ApplicationState.RETURNED},
-            after={"state": ApplicationState.SUBMITTED, "resubmitted": True},
+            after={"resubmitted": True, "restart_step_no": app.restart_step_no},
             request=request,
         )
-        engine.activate_next_steps(app=app, actor=actor)
+        engine.activate_next_steps(app=app, actor=actor)  # the reopened step sets the status
+        if app.state == ApplicationState.RETURNED:  # a chain with nothing left to reopen
+            transitions.set_state(app, ApplicationState.UNDER_DSCC_VERIFICATION, actor=actor)
         events.emit(
             "application.submitted",
             payload={"application_id": app.pk, "resubmitted": True},

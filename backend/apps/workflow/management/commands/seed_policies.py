@@ -1,5 +1,11 @@
+# ruff: noqa: RUF001  (Bangla digits in step names)
 """Seed the default approval policies (docs/RBAC.md §5). Idempotent: an application type that
-already has an active all-zones policy is left alone (edit it in Settings → Approval policies)."""
+already has an active all-zones policy is left alone (edit it in Settings → Approval policies).
+
+W5.1: a new registration runs the NEW_REGISTRATION chain of REVISION_W §2 (form fee → submit →
+fitness fee → booking → inspection → countersign → Form-4 → registration fee → DSCC verification →
+final approval → issuance → collection). An active NEW policy from before W5.1 (no payment stage)
+is replaced by it as a new version; the old one stays, inactive (policies are never deleted)."""
 
 from typing import Any
 
@@ -7,7 +13,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.iam.models import Role
-from apps.workflow.enums import ApplicationType, StepMode
+from apps.workflow.enums import ApplicationState, ApplicationType, StageKind, StepMode
 from apps.workflow.models import ApprovalPolicy, ApprovalStep
 
 # step_no, name_bn, name_en, role, mode, sla working days, gates
@@ -104,12 +110,108 @@ DEFAULTS: dict[str, tuple[str, str, list[Step]]] = {
 }
 
 
+S = ApplicationState
+# code, name_bn, name_en, stage kind, organisation, role, sla, gates, extra columns
+NEW_REGISTRATION: list[dict] = [
+    dict(code="FORM_FEE", name_bn="ফরম কেনা", name_en="Buy the form", stage_kind=StageKind.PAYMENT,
+         organisation_kind="CITIZEN", fee_code="FORM", done_state=S.FORM_BOUGHT),
+    dict(code="SUBMIT", name_bn="ফরম-১ জমা", name_en="Submit Form-1", stage_kind=StageKind.TASK,
+         organisation_kind="CITIZEN"),
+    dict(code="FITNESS_FEE", name_bn="ফিটনেস ফি", name_en="Fitness fee",
+         stage_kind=StageKind.PAYMENT, organisation_kind="POLICE", fee_code="FITNESS",
+         entry_state=S.FITNESS_FEE_DUE, done_state=S.FITNESS_FEE_PAID),
+    dict(code="BOOKING", name_bn="পরিদর্শনের সময়", name_en="Inspection booking",
+         stage_kind=StageKind.BOOKING, organisation_kind="POLICE",
+         done_state=S.INSPECTION_SCHEDULED),
+    dict(code="INSPECTION", name_bn="কারিগরি পরিদর্শন", name_en="Technical inspection",
+         stage_kind=StageKind.TASK, organisation_kind="POLICE", role="police_inspector", sla=10,
+         gates=["INSPECTION_PASSED"], allow_reject=True, entry_state=S.INSPECTION_SCHEDULED,
+         done_state=S.AWAITING_COUNTERSIGN,
+         reject_state=S.FITNESS_FAILED),
+    dict(code="COUNTERSIGN", name_bn="ট্রাফিক প্রতিস্বাক্ষর", name_en="Traffic countersign",
+         stage_kind=StageKind.TASK, organisation_kind="POLICE", role="police_countersigner",
+         sla=7, gates=["FITNESS_COUNTERSIGNED"], entry_state=S.AWAITING_COUNTERSIGN,
+         done_state=S.FITNESS_COMPLETED),
+    dict(code="FITNESS_DOCS", name_bn="ফরম-৪ ও ফরম-১", name_en="Form-4 and Form-1",
+         stage_kind=StageKind.SYSTEM, organisation_kind="SYSTEM",
+         system_action="FITNESS_DOCUMENTS"),
+    dict(code="REG_FEE", name_bn="নিবন্ধন ফি", name_en="Registration fee",
+         stage_kind=StageKind.PAYMENT, organisation_kind="CITIZEN", fee_code="REG_BY_SEATS",
+         entry_state=S.REGISTRATION_FEE_DUE, done_state=S.REGISTRATION_FEE_PAID),
+    dict(code="VERIFICATION", name_bn="ডিএসসিসি যাচাই", name_en="DSCC verification",
+         stage_kind=StageKind.TASK, organisation_kind="DSCC", role="verification_officer",
+         gates=["DOCS_VERIFIED"], allow_reject=True, auto_skip_rule="STRAIGHT_THROUGH_TO_CRO",
+         entry_state=S.UNDER_DSCC_VERIFICATION),
+    dict(code="FINAL_APPROVAL", name_bn="চূড়ান্ত অনুমোদন", name_en="Final approval",
+         stage_kind=StageKind.TASK, organisation_kind="DSCC", role="cro",
+         gates=["FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"],
+         entry_state=S.AWAITING_FINAL_APPROVAL, done_state=S.REGISTERED),
+    dict(code="ISSUANCE", name_bn="নিবন্ধন ইস্যু", name_en="Issuance",
+         stage_kind=StageKind.SYSTEM, organisation_kind="SYSTEM", system_action="ISSUANCE"),
+    dict(code="COLLECTION", name_bn="হস্তান্তর", name_en="Collection",
+         stage_kind=StageKind.TASK, organisation_kind="DSCC", role="collection_desk",
+         entry_state=S.READY_FOR_COLLECTION, done_state=S.COLLECTED),
+]  # fmt: skip
+
+
+def _is_new_registration_chain(policy: ApprovalPolicy) -> bool:
+    return policy.steps.filter(stage_kind=StageKind.PAYMENT).exists()
+
+
+def seed_new_registration(stdout: Any = None) -> bool:
+    """Make the NEW_REGISTRATION chain the active all-zones policy for NEW. Returns True when a
+    policy was created."""
+    current = ApprovalPolicy.objects.filter(
+        application_type=ApplicationType.NEW, op_zone__isnull=True, is_active=True
+    ).first()
+    if current is not None and _is_new_registration_chain(current):
+        return False
+    codes = {st["role"] for st in NEW_REGISTRATION if st.get("role")}
+    roles = {r.code: r for r in Role.objects.filter(code__in=codes)}
+    if codes - set(roles):
+        if stdout is not None:
+            stdout.write(f"NEW: roles missing {sorted(codes - set(roles))} (run seed_roles)")
+        return False
+    with transaction.atomic():
+        version = 1
+        if current is not None:
+            current.is_active = False
+            current.save(update_fields=["is_active", "updated_at"])
+            version = current.version + 1
+        policy = ApprovalPolicy.objects.create(
+            application_type=ApplicationType.NEW,
+            version=version,
+            name_bn="নতুন নিবন্ধন",
+            name_en="New registration",
+        )
+        for no, st in enumerate(NEW_REGISTRATION, start=1):
+            extra = {k: st[k] for k in (
+                "code", "stage_kind", "organisation_kind", "fee_code", "auto_skip_rule",
+                "system_action", "entry_state", "done_state", "reject_state",
+            ) if k in st}  # fmt: skip
+            ApprovalStep.objects.create(
+                policy=policy,
+                step_no=no,
+                name_bn=st["name_bn"],
+                name_en=st["name_en"],
+                role=roles.get(st.get("role", "")),
+                mode=StepMode.ANY_ONE,
+                sla_working_days=st.get("sla", 5),
+                gates=st.get("gates", []),
+                allow_reject=st.get("allow_reject", False),
+                **extra,
+            )
+    return True
+
+
 class Command(BaseCommand):
     help = "Seed the default approval policies (safe to run again)."
 
     def handle(self, *args: Any, **options: Any) -> None:
-        created = 0
+        created = int(seed_new_registration(self.stderr))
         for app_type, (name_bn, name_en, steps) in DEFAULTS.items():
+            if app_type == ApplicationType.NEW:
+                continue  # the NEW_REGISTRATION chain above
             if ApprovalPolicy.objects.filter(
                 application_type=app_type, op_zone__isnull=True, is_active=True
             ).exists():

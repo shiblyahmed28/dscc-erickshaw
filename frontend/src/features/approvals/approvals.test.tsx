@@ -33,7 +33,7 @@ const task = (over: Partial<ApprovalTask> = {}): ApprovalTask => ({
     id: 'a1',
     application_no: 'APP-2026-000042',
     type: 'NEW',
-    state: 'SUBMITTED',
+    state: 'UNDER_DSCC_VERIFICATION',
     channel: 'COUNTER',
     flags: [],
     op_zone_code: 'Z3',

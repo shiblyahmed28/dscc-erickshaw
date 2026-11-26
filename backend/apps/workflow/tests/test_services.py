@@ -15,7 +15,7 @@ from apps.person import selectors as person_selectors
 from apps.person.models import Person
 from apps.person.tests.factories import fake_nid, make_person
 from apps.workflow import services, steps
-from apps.workflow.enums import ApplicationState, EventType, Flag
+from apps.workflow.enums import IN_PROGRESS_STATES, ApplicationState, EventType, Flag
 from apps.workflow.models import Application, ApplicationDocument, ApplicationEvent
 from apps.workflow.tests.factories import (
     World,
@@ -177,7 +177,7 @@ def test_over_the_nid_limit_is_a_warning_not_an_error(actor, world):
         Application.objects.create(
             application_no=f"APP-T-{Application.objects.count()}",
             type="NEW",
-            state="SUBMITTED",
+            state="UNDER_DSCC_VERIFICATION",
             applicant_person=owner,
         )
     assert person_selectors.nid_registration_count(owner) == 5
@@ -330,7 +330,10 @@ def test_zone_quota_full_is_a_warning(actor, world):
     world.zone.save()
     for i in range(2):
         Application.objects.create(
-            application_no=f"APP-Q-{i}", type="NEW", state="IN_REVIEW", op_zone=world.zone
+            application_no=f"APP-Q-{i}",
+            type="NEW",
+            state="UNDER_DSCC_VERIFICATION",
+            op_zone=world.zone,
         )
     _, r = save(actor, world.draft(), "zone_garage", zone_garage(world.zone))
     assert r.valid and flags(r) == [Flag.QUOTA_FULL]
@@ -416,7 +419,7 @@ def test_declaration_must_be_signed(actor, world):
 def test_submit_creates_exactly_the_expected_records(actor, world):
     app = world.fill(world.draft())
     done = services.submit_application(actor=actor, application=app)
-    assert done.state == "SUBMITTED" and done.submitted_at and done.channel == "COUNTER"
+    assert done.state in IN_PROGRESS_STATES and done.submitted_at and done.channel == "COUNTER"
     owner = done.applicant_person
     assert owner and owner.owner_profile.owner_no.startswith("OWN-")
     v = done.vehicle
@@ -440,7 +443,7 @@ def test_submit_creates_exactly_the_expected_records(actor, world):
     assert done.flags == [Flag.NID_UNVERIFIED, Flag.MISSING_FITNESS]
     assert [e.event for e in done.events.all()] == [EventType.CREATED, EventType.SUBMITTED]
     row = AuditLog.objects.get(action=AuditAction.SUBMIT)
-    assert row.entity_id == str(done.pk) and row.after["state"] == "SUBMITTED"
+    assert row.entity_id == str(done.pk) and row.after["state"] in IN_PROGRESS_STATES
     # the saved encrypted NIDs are dropped once the people exist
     assert "nid_encrypted" not in json.dumps(done.form_data)
     assert done.form_data["owner"]["mode"] == "existing" and done.form_data["owner"][
@@ -510,7 +513,7 @@ def test_a_failure_in_the_last_step_leaves_no_partial_records(actor, world, monk
     assert not AuditLog.objects.filter(action=AuditAction.SUBMIT).exists()
     monkeypatch.undo()
     assert (
-        services.submit_application(actor=actor, application=again).state == "SUBMITTED"
+        services.submit_application(actor=actor, application=again).state in IN_PROGRESS_STATES
     )  # the draft is intact
 
 
@@ -528,7 +531,9 @@ def test_a_duplicate_vehicle_is_flagged_and_no_second_vehicle_is_created(actor, 
     app = world.fill(world.draft(), vehicle=vehicle_new(world.model.pk, chassis_no="dup 9"))
     done = services.submit_application(actor=actor, application=app)
     assert (
-        done.state == "SUBMITTED" and done.vehicle is None and Flag.DUPLICATE_CHASSIS in done.flags
+        done.state in IN_PROGRESS_STATES
+        and done.vehicle is None
+        and Flag.DUPLICATE_CHASSIS in done.flags
     )
     assert Vehicle.objects.count() == 1 and Vehicle.objects.get().pk == existing.pk
     assert not DriverAssignment.objects.exists()  # nothing to assign them to yet

@@ -10,7 +10,7 @@ vi.mock('@/shared/auth/Can', () => ({
 
 const APP = {
   id: 'app1',
-  state: 'SUBMITTED',
+  state: 'UNDER_DSCC_VERIFICATION',
   registration_area: 'a1',
   registration_area_name_bn: 'ধানমন্ডি',
   registration_area_name_en: 'Dhanmondi',
@@ -31,7 +31,7 @@ describe('RegistrationAreaPanel', () => {
   it('has no notice when the ward is the area ward, and no correction once decided', () => {
     renderWithProviders(
       <RegistrationAreaPanel
-        app={{ ...APP, registration_ward_overridden: false, state: 'APPROVED' } as ApplicationRow}
+        app={{ ...APP, registration_ward_overridden: false, state: 'REGISTERED' } as ApplicationRow}
       />,
     )
     expect(screen.queryByText('আবেদনকারী ওয়ার্ড বদলেছেন')).not.toBeInTheDocument()

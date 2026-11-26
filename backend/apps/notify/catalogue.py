@@ -161,6 +161,36 @@ for _code in (
 
 
 @event(
+    "application.decision_warning",
+    {
+        **APP_VARS,
+        "days_left": ("Working days left", "বাকি কার্যদিবস"),
+        "due_on": ("Decision due on", "সিদ্ধান্তের শেষ দিন"),
+    },
+)
+def _decision_warning(payload: dict[str, Any]) -> EventContext | None:
+    """W5.1: the 30-working-day clock (Rule 4(3))."""
+    from datetime import date as date_cls
+
+    app = _application(payload)
+    if app is None:
+        return None
+    ctx = _application_context(app)
+    ctx.values["days_left"] = str(payload.get("days_left", ""))
+    due = payload.get("due_on")
+    ctx.values["due_on"] = date_cls.fromisoformat(str(due)) if due else app.legal_due_on
+    return ctx
+
+
+@event(
+    "application.decision_overdue",
+    {**APP_VARS, "due_on": ("Decision due on", "সিদ্ধান্তের শেষ দিন")},
+)
+def _decision_overdue(payload: dict[str, Any]) -> EventContext | None:
+    return _decision_warning(payload)
+
+
+@event(
     "application.rejected",
     {**APP_VARS, "appeal_deadline": ("Last day to appeal", "আপিলের শেষ দিন")},
 )
@@ -412,7 +442,7 @@ _SAMPLES: dict[str, Any] = {
     "link": "https://example.dscc.gov.bd/open/0000",
     "application_no": "APP-2026-000042",
     "application_type": labels.TYPE["NEW"],
-    "application_state": labels.STATE["SUBMITTED"],
+    "application_state": labels.STATE["UNDER_DSCC_VERIFICATION"],
     "zone_name": {"bn": "অঞ্চল গ", "en": "Zone GA"},
     "registration_no": "DSCC-ER-2026-000001",
     "plate_no": {"bn": "ঢাকা দক্ষিণ-গ-০০০১", "en": "Dhaka South-GA-0001"},

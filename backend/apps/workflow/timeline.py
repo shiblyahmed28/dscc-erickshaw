@@ -12,6 +12,7 @@ EVENT_TITLES = {
     "CREATED": ("আবেদন তৈরি", "Application created"),
     "SUBMITTED": ("আবেদন জমা", "Application submitted"),
     "STEP_APPROVED": ("ধাপ অনুমোদিত", "Step approved"),
+    "STEP_SKIPPED": ("ধাপ বাদ", "Step skipped"),
     "RETURNED": ("আবেদন ফেরত", "Application returned"),
     "CLARIFICATION_REQUESTED": ("ব্যাখ্যা চাওয়া হয়েছে", "Clarification requested"),
     "CLARIFIED": ("ব্যাখ্যা দেওয়া হয়েছে", "Clarified"),

@@ -128,7 +128,7 @@ const VEHICLE_PROFILE = {
       id: 'ap1',
       application_no: 'APP-2026-000001',
       type: 'NEW',
-      state: 'SUBMITTED',
+      state: 'UNDER_DSCC_VERIFICATION',
       created_at: '2026-11-05T10:00:00+06:00',
       link: '/applications/ap1',
     },

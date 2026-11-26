@@ -9,7 +9,7 @@ from django.db.models import Q, QuerySet
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
-from .enums import LIMIT_COUNTING_STATES, ApplicationState, DocType
+from .enums import ISSUED_STATES, LIMIT_COUNTING_STATES, ApplicationState, DocType
 from .models import Application, ApplicationDocument
 
 PAGE_PERMISSION = "page.applications"
@@ -164,7 +164,7 @@ def photo_for_profile(person: Any) -> tuple[str, str] | None:
     doc = (
         ApplicationDocument.objects.filter(
             application__applicant_person=person,
-            application__state=ApplicationState.ISSUED,
+            application__state__in=ISSUED_STATES,
             doc_type=DocType.PHOTO,
             file__isnull=False,
         )

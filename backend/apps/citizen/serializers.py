@@ -104,13 +104,6 @@ class CitizenApplicationSerializer(DraftSerializer):
                 "invoice_no": invoice.invoice_no,
                 "breakdown": services.form_fee_breakdown(obj),
             }
-        if obj.state == ApplicationState.AWAITING_PAYMENT:
-            return {
-                "status": "DUE",
-                "amount": services.form_fee_due(obj),
-                "ref": None,
-                "breakdown": services.form_fee_breakdown(obj),
-            }
         return None
 
     def get_open_clarifications(self, obj: Application) -> list[dict[str, Any]]:
@@ -128,11 +121,7 @@ class CitizenApplicationSerializer(DraftSerializer):
         return obj.state == ApplicationState.RETURNED
 
     def get_can_withdraw(self, obj: Application) -> bool:
-        return obj.state in (
-            ApplicationState.DRAFT,
-            ApplicationState.AWAITING_PAYMENT,
-            ApplicationState.SUBMITTED,
-        )
+        return obj.state in services.WITHDRAWABLE
 
 
 class CitizenApplicationListSerializer(s.ModelSerializer[Application]):

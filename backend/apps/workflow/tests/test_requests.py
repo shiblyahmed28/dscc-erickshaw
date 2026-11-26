@@ -66,7 +66,7 @@ def test_a_request_needs_a_live_registration_and_blocks_a_second_open_one(issued
     first = requests.create_request(
         actor=actor, type="CANCEL", registration=reg, data={"reason": "Sold abroad"}
     )
-    assert first.state == "SUBMITTED" and first.registration_id == reg.pk
+    assert first.state == "UNDER_DSCC_VERIFICATION" and first.registration_id == reg.pk
     assert first.applicant_person == issued["owner"] and first.op_zone == reg.op_zone
     assert first.approval_tasks.filter(status="PENDING").exists()  # the seeded chain started
     with pytest.raises(BusinessRuleError) as e:
@@ -158,12 +158,12 @@ def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
     walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
     result = effects.apply_effect(application_id=app.pk)
     assert result.pk == reg.pk
     app.refresh_from_db()
     reg.refresh_from_db()
-    assert app.state == "ISSUED" and reg.owner_person == buyer
+    assert app.state == "READY_FOR_COLLECTION" and reg.owner_person == buyer
     assert reg.registration_no and QrToken.objects.get(registration=reg).pk == token_before.pk
     rows = list(VehicleOwnership.objects.filter(vehicle=reg.vehicle).order_by("created_at"))
     assert [r.person_id for r in rows] == [old_owner.pk, buyer.pk]
@@ -233,7 +233,7 @@ def test_a_transfer_whose_buyer_reached_the_limit_meanwhile_fails_safely(
     assert effects.effect_for_application(app.pk) is None
     app.refresh_from_db()
     reg.refresh_from_db()
-    assert app.state == "APPROVED" and reg.owner_person == issued["owner"]
+    assert app.state == "REGISTERED" and reg.owner_person == issued["owner"]
     assert VehicleOwnership.objects.filter(vehicle=reg.vehicle).count() == 1
     assert "issuance.failed" in EventLog.objects.values_list("code", flat=True)
 
@@ -255,7 +255,7 @@ def test_duplicate_plate_keeps_the_number_and_replaces_the_qr(
         and QrToken.objects.filter(registration=reg, revoked_at__isnull=True).count() == 1
     )
     assert reg.plate_no_en.endswith("-00001")
-    assert Application.objects.get(pk=app.pk).state == "ISSUED"
+    assert Application.objects.get(pk=app.pk).state == "READY_FOR_COLLECTION"
     assert "registration.documents_needed" in EventLog.objects.values_list("code", flat=True)
 
 
@@ -314,7 +314,8 @@ def test_the_officer_starts_a_request_with_the_permission_of_its_type(issued, pe
     url = f"/api/v1/fleet/registrations/{reg.pk}/requests/"
     officer = api(person("officer"))
     out = officer.post(url, {"type": "DUPLICATE_PLATE", "reason": "LOST"}, format="json")
-    assert out.status_code == 201 and out.json()["application_no"].startswith("APP-")
+    # W5.1: a request has its own number series, linked to the original application
+    assert out.status_code == 201 and out.json()["application_no"].startswith("DPL-")
     assert (
         officer.post(url, {"type": "DUPLICATE_PLATE", "reason": "LOST"}, format="json").status_code
         == 422

@@ -21,23 +21,213 @@ class Channel(models.TextChoices):
 
 
 class ApplicationState(models.TextChoices):
+    """The lifecycle of REVISION_W §2 (W5.1). Old values map as: AWAITING_PAYMENT → DRAFT with an
+    unpaid form invoice; SUBMITTED / IN_REVIEW → the state of the stage that is open; APPROVED →
+    REGISTERED; ISSUED → READY_FOR_COLLECTION (ADR-W-023)."""
+
     DRAFT = "DRAFT", _("Draft")
-    AWAITING_PAYMENT = "AWAITING_PAYMENT", _("Awaiting payment")
-    SUBMITTED = "SUBMITTED", _("Submitted")
-    IN_REVIEW = "IN_REVIEW", _("In review")
+    FORM_BOUGHT = "FORM_BOUGHT", _("Form bought")
+    FITNESS_FEE_DUE = "FITNESS_FEE_DUE", _("Fitness fee due")
+    FITNESS_FEE_PAID = "FITNESS_FEE_PAID", _("Fitness fee paid")
+    INSPECTION_SCHEDULED = "INSPECTION_SCHEDULED", _("Inspection scheduled")
+    FITNESS_FAILED = "FITNESS_FAILED", _("Fitness failed")
+    AWAITING_COUNTERSIGN = "AWAITING_COUNTERSIGN", _("Awaiting countersign")
+    FITNESS_COMPLETED = "FITNESS_COMPLETED", _("Fitness completed")
+    REGISTRATION_FEE_DUE = "REGISTRATION_FEE_DUE", _("Registration fee due")
+    REGISTRATION_FEE_PAID = "REGISTRATION_FEE_PAID", _("Registration fee paid")
+    UNDER_DSCC_VERIFICATION = "UNDER_DSCC_VERIFICATION", _("Under DSCC verification")
     RETURNED = "RETURNED", _("Returned")
-    APPROVED = "APPROVED", _("Approved")
+    AWAITING_FINAL_APPROVAL = "AWAITING_FINAL_APPROVAL", _("Awaiting final approval")
     REJECTED = "REJECTED", _("Rejected")
-    ISSUED = "ISSUED", _("Issued")
     APPEALED = "APPEALED", _("Appealed")
+    REGISTERED = "REGISTERED", _("Registered")
+    READY_FOR_COLLECTION = "READY_FOR_COLLECTION", _("Ready for collection")
+    COLLECTED = "COLLECTED", _("Collected")
+    CANCELLED = "CANCELLED", _("Cancelled")
     WITHDRAWN = "WITHDRAWN", _("Withdrawn")
 
 
-# states in which an application counts towards a person's limit and a zone's quota (§6)
-OPEN_STATES = (ApplicationState.SUBMITTED, ApplicationState.IN_REVIEW, ApplicationState.APPROVED)
-# states of an application that still counts against the applicant's NID limit (RETURNED is waiting
-# for the applicant, it is not dead)
-LIMIT_COUNTING_STATES = (*OPEN_STATES, ApplicationState.RETURNED)
+S = ApplicationState
+
+# bn label, en label, shown to the citizen, next action (bn, en) for the tracker
+STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
+    S.DRAFT: (
+        "খসড়া", "Draft", True,
+        "প্রাথমিক তথ্য দিন এবং ফরম কিনুন।", "Give the basic details and buy the form.",
+    ),
+    S.FORM_BOUGHT: (
+        "ফরম কেনা হয়েছে", "Form bought", True,
+        "ফরম-১ পূরণ করে জমা দিন।", "Fill in Form-1 and submit it.",
+    ),
+    S.FITNESS_FEE_DUE: (
+        "ফিটনেস ফি বাকি", "Fitness fee due", True,
+        "ফিটনেস ফি পরিশোধ করুন।", "Pay the fitness fee.",
+    ),
+    S.FITNESS_FEE_PAID: (
+        "ফিটনেস ফি পরিশোধিত", "Fitness fee paid", True,
+        "পরিদর্শনের সময় বুক করুন।", "Book an inspection slot.",
+    ),
+    S.INSPECTION_SCHEDULED: (
+        "পরিদর্শন নির্ধারিত", "Inspection scheduled", True,
+        "নির্ধারিত দিনে ই-রিকশা পরিদর্শনে আনুন।",
+        "Bring the e-rickshaw to the inspection on the booked day.",
+    ),
+    S.FITNESS_FAILED: (
+        "ফিটনেসে অকৃতকার্য", "Fitness failed", True,
+        "পরিদর্শনে ই-রিকশা উত্তীর্ণ হয়নি। নোটিশটি পড়ুন।",
+        "The e-rickshaw did not pass the inspection. Read the notice.",
+    ),
+    S.AWAITING_COUNTERSIGN: (
+        "প্রতিস্বাক্ষরের অপেক্ষায়", "Awaiting countersign", True,
+        "আপনার কিছু করার নেই: পরিদর্শনের ফল প্রতিস্বাক্ষর হচ্ছে।",
+        "Nothing to do: the inspection result is being countersigned.",
+    ),
+    S.FITNESS_COMPLETED: (
+        "ফিটনেস সম্পন্ন", "Fitness completed", True,
+        "আপনার কিছু করার নেই: ফিটনেস সনদ তৈরি।", "Nothing to do: the fitness certificate is ready.",
+    ),
+    S.REGISTRATION_FEE_DUE: (
+        "নিবন্ধন ফি বাকি", "Registration fee due", True,
+        "নিবন্ধন ফি পরিশোধ করুন।", "Pay the registration fee.",
+    ),
+    S.REGISTRATION_FEE_PAID: (
+        "নিবন্ধন ফি পরিশোধিত", "Registration fee paid", True,
+        "আপনার কিছু করার নেই: ডিএসসিসি আবেদন যাচাই করবে।",
+        "Nothing to do: DSCC will check the application.",
+    ),
+    S.UNDER_DSCC_VERIFICATION: (
+        "ডিএসসিসি যাচাই চলছে", "Under DSCC verification", True,
+        "আপনার কিছু করার নেই: ডিএসসিসি নথি যাচাই করছে।",
+        "Nothing to do: DSCC is checking the documents.",
+    ),
+    S.RETURNED: (
+        "সংশোধনের জন্য ফেরত", "Returned for correction", True,
+        "যা চাওয়া হয়েছে তা ঠিক করে আবার জমা দিন।", "Correct what was asked and submit again.",
+    ),
+    S.AWAITING_FINAL_APPROVAL: (
+        "চূড়ান্ত অনুমোদনের অপেক্ষায়", "Awaiting final approval", True,
+        "আপনার কিছু করার নেই: চূড়ান্ত সিদ্ধান্তের অপেক্ষা।",
+        "Nothing to do: waiting for the final decision.",
+    ),
+    S.REJECTED: (
+        "প্রত্যাখ্যাত", "Rejected", True,
+        "আবেদন প্রত্যাখ্যাত হয়েছে। সময়সীমার মধ্যে আপিল করতে পারেন।",
+        "The application was rejected. You may appeal within the deadline.",
+    ),
+    S.APPEALED: (
+        "আপিল করা হয়েছে", "Appealed", True,
+        "আপনার আপিলের সিদ্ধান্ত হচ্ছে।", "Your appeal is being decided.",
+    ),
+    S.REGISTERED: (
+        "নিবন্ধিত", "Registered", True,
+        "অনুমোদিত: নিবন্ধন ইস্যু হচ্ছে।", "Approved: the registration is being issued.",
+    ),
+    S.READY_FOR_COLLECTION: (
+        "সংগ্রহের জন্য প্রস্তুত", "Ready for collection", True,
+        "পাঠানো কোড নিয়ে ডিএসসিসি ডেস্ক থেকে প্লেট ও কাগজ সংগ্রহ করুন।",
+        "Collect the plate and the papers at the DSCC desk with the code sent to you.",
+    ),
+    S.COLLECTED: ("সংগৃহীত", "Collected", True, "সম্পন্ন।", "Done."),
+    S.CANCELLED: (
+        "বাতিল", "Cancelled", True, "এই আবেদন বাতিল হয়েছে।", "This application was cancelled.",
+    ),
+    S.WITHDRAWN: (
+        "প্রত্যাহার করা", "Withdrawn", True,
+        "আপনি এই আবেদন প্রত্যাহার করেছেন।", "You withdrew this application.",
+    ),
+}  # fmt: skip
+
+# on the way (counted against the per-NID limit and the zone quota, watched by the 30-day clock)
+IN_PROGRESS_STATES = (
+    S.FORM_BOUGHT,
+    S.FITNESS_FEE_DUE,
+    S.FITNESS_FEE_PAID,
+    S.INSPECTION_SCHEDULED,
+    S.AWAITING_COUNTERSIGN,
+    S.FITNESS_COMPLETED,
+    S.REGISTRATION_FEE_DUE,
+    S.REGISTRATION_FEE_PAID,
+    S.UNDER_DSCC_VERIFICATION,
+    S.AWAITING_FINAL_APPROVAL,
+)
+# states in which an application counts towards a person's limit and a zone's quota (§6): the
+# ones on the way and an approved one whose registration is not issued yet
+OPEN_STATES = (*IN_PROGRESS_STATES, S.REGISTERED)
+# states of an application that still counts against the applicant's NID limit: RETURNED and a
+# failed fitness (re-inspection may follow) are waiting for the applicant, they are not dead
+LIMIT_COUNTING_STATES = (*OPEN_STATES, S.RETURNED, S.FITNESS_FAILED)
+# the application is over: nothing more happens to it
+TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN)
+# after the registration exists (issued)
+ISSUED_STATES = (S.READY_FOR_COLLECTION, S.COLLECTED)
+
+
+class ApplicationKind(models.TextChoices):
+    """What the application is for (W5.1). Every later request gets its own number, linked to
+    the original application through ``root_application``."""
+
+    NEW_REGISTRATION = "NEW_REGISTRATION", _("New registration")
+    FITNESS_RENEWAL = "FITNESS_RENEWAL", _("Fitness renewal")
+    RENEWAL_FEE = "RENEWAL_FEE", _("Renewal fee")
+    OWNER_CHANGE = "OWNER_CHANGE", _("Owner data change")
+    VEHICLE_CHANGE = "VEHICLE_CHANGE", _("Vehicle or battery change")
+    TRANSFER = "TRANSFER", _("Ownership transfer")
+    DRIVER_CHANGE = "DRIVER_CHANGE", _("Driver change")
+    DRIVER_LICENCE = "DRIVER_LICENCE", _("Driver licence")
+    DUPLICATE_PLATE = "DUPLICATE_PLATE", _("Duplicate number plate")
+    DUPLICATE_BLUE_BOOK = "DUPLICATE_BLUE_BOOK", _("Duplicate Blue Book")
+    CANCEL = "CANCEL", _("Cancellation")
+
+
+# the kind an application type has when nothing else is said, and its number prefix
+KIND_OF_TYPE: dict[str, str] = {
+    ApplicationType.NEW: ApplicationKind.NEW_REGISTRATION,
+    ApplicationType.REGULARISE: ApplicationKind.NEW_REGISTRATION,
+    ApplicationType.TRANSFER: ApplicationKind.TRANSFER,
+    ApplicationType.DUPLICATE_PLATE: ApplicationKind.DUPLICATE_PLATE,
+    ApplicationType.DUPLICATE_BLUE_BOOK: ApplicationKind.DUPLICATE_BLUE_BOOK,
+    ApplicationType.CANCEL: ApplicationKind.CANCEL,
+    ApplicationType.DRIVER_CARD: ApplicationKind.DRIVER_LICENCE,
+    ApplicationType.GARAGE_LICENCE: ApplicationKind.NEW_REGISTRATION,
+}
+NUMBER_PREFIX: dict[str, str] = {
+    ApplicationKind.NEW_REGISTRATION: "APP",
+    ApplicationKind.FITNESS_RENEWAL: "FIT",
+    ApplicationKind.RENEWAL_FEE: "REN",
+    ApplicationKind.OWNER_CHANGE: "OWN",
+    ApplicationKind.VEHICLE_CHANGE: "VEH",
+    ApplicationKind.TRANSFER: "TRF",
+    ApplicationKind.DRIVER_CHANGE: "DRV",
+    ApplicationKind.DRIVER_LICENCE: "DLC",
+    ApplicationKind.DUPLICATE_PLATE: "DPL",
+    ApplicationKind.DUPLICATE_BLUE_BOOK: "DBB",
+    ApplicationKind.CANCEL: "CNL",
+}
+
+
+class StageKind(models.TextChoices):
+    """What a policy step waits for (W5.1)."""
+
+    TASK = "TASK", _("A person decides (an officer, or the applicant)")
+    PAYMENT = "PAYMENT", _("A fee is paid")
+    BOOKING = "BOOKING", _("An inspection booking is confirmed")
+    SYSTEM = "SYSTEM", _("The system does it")
+
+
+class StageOrganisation(models.TextChoices):
+    """Whose work a step is: decides the queue, and the citizen's steps have no officer task."""
+
+    DSCC = "DSCC", _("DSCC")
+    POLICE = "POLICE", _("Police")
+    CITIZEN = "CITIZEN", _("Applicant")
+    SYSTEM = "SYSTEM", _("System")
+
+
+class CheckStatus(models.TextChoices):
+    PASS = "PASS", _("Passed")
+    WARN = "WARN", _("Needs a look")
+    FAIL = "FAIL", _("Failed")
+    SKIPPED = "SKIPPED", _("Not applicable")
 
 
 class ChassisDecision(models.TextChoices):
@@ -71,6 +261,7 @@ class DocStatus(models.TextChoices):
 
 class EventType(models.TextChoices):
     CREATED = "CREATED", _("Created")
+    STEP_SKIPPED = "STEP_SKIPPED", _("Step skipped")
     SUBMITTED = "SUBMITTED", _("Submitted")
     STEP_APPROVED = "STEP_APPROVED", _("Step approved")
     RETURNED = "RETURNED", _("Returned")
@@ -116,6 +307,7 @@ class StepStatus(models.TextChoices):
     PENDING = "PENDING", _("Waiting")
     ACTIVE = "ACTIVE", _("Open")
     DONE = "DONE", _("Done")
+    SKIPPED = "SKIPPED", _("Skipped")  # nothing to do (no fee active, an auto-skip rule)
     CANCELLED = "CANCELLED", _("Cancelled")
 
 

@@ -32,8 +32,19 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import billing, limits, steps
-from .enums import ApplicationState, ApplicationType, Channel, DocType, EventType, Flag
+from . import billing, limits, steps, transitions
+from .enums import (
+    IN_PROGRESS_STATES,
+    KIND_OF_TYPE,
+    NUMBER_PREFIX,
+    ApplicationKind,
+    ApplicationState,
+    ApplicationType,
+    Channel,
+    DocType,
+    EventType,
+    Flag,
+)
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .required_documents import by_key
 
@@ -56,6 +67,14 @@ def record_event(
     return row
 
 
+def number_for(kind: str) -> str:
+    """The number of a new application of this kind: ``APP-…`` for a registration, its own
+    prefix for each kind of later request (W5.1)."""
+    year = timezone.localdate().year
+    prefix = NUMBER_PREFIX.get(kind, "APP")
+    return numbering.application_no(year) if prefix == "APP" else numbering.request_no(prefix, year)
+
+
 def start_draft(
     *, actor: Any, type: str, channel: str = Channel.COUNTER, request: Any = None
 ) -> Application:
@@ -63,9 +82,11 @@ def start_draft(
     if type not in COUNTER_TYPES:
         raise BusinessRuleError.from_code("APPLICATION_TYPE_INVALID")
     with transaction.atomic():
+        kind = KIND_OF_TYPE.get(type, ApplicationKind.NEW_REGISTRATION)
         app = Application(
-            application_no=numbering.application_no(timezone.localdate().year),
+            application_no=number_for(kind),
             type=type,
+            kind=kind,
             channel=Channel(channel),
             state=ApplicationState.DRAFT,
             assisted_by=actor if getattr(actor, "pk", None) else None,
@@ -160,11 +181,7 @@ def correct_registration_area(
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
-        if app.state not in (
-            ApplicationState.SUBMITTED,
-            ApplicationState.IN_REVIEW,
-            ApplicationState.RETURNED,
-        ):
+        if app.state not in (*IN_PROGRESS_STATES, ApplicationState.RETURNED):
             raise BusinessRuleError.from_code("APPLICATION_NOT_OPEN")
         resolved = geo_address.resolve_address(
             area_id=area_id, ward_id=ward_id, require_inside=True
@@ -241,7 +258,7 @@ def withdraw_draft(
     application: Application,
     reason: str,
     request: Any = None,
-    allowed: tuple[str, ...] = (ApplicationState.DRAFT, ApplicationState.AWAITING_PAYMENT),
+    allowed: tuple[str, ...] = (ApplicationState.DRAFT,),
 ) -> Application:
     """Discard a draft or an application waiting for its form fee (state WITHDRAWN, kept as
     history)."""
@@ -250,7 +267,7 @@ def withdraw_draft(
     with transaction.atomic():
         app = _lock_draft(application, allowed)
         before_state = app.state
-        app.state = ApplicationState.WITHDRAWN
+        transitions.set_state(app, ApplicationState.WITHDRAWN, actor=actor, note=reason.strip())
         app.stamp(actor)
         app.save()
         record_event(
@@ -285,15 +302,15 @@ def withdraw_draft(
 def move_to_awaiting_payment(
     *, actor: Any, application: Application, request: Any = None
 ) -> Application:
-    """Online applications: once every step is valid the draft waits for its form fee. Nothing is
-    created yet (owner, vehicle and the rest are made at submit, after payment)."""
+    """Online applications: once every step is valid the draft waits for its form fee (it stays a
+    DRAFT with an unpaid application invoice, W5.1). Nothing is created yet (owner, vehicle and
+    the rest are made at submit, after payment)."""
     with transaction.atomic():
         app = _lock_draft(application)
         results = steps.evaluate(app)
         invalid = {name: res.errors for name, res in results.items() if res.errors}
         if invalid:
             raise BusinessRuleError.from_code("STEP_INVALID", data={"steps": invalid})
-        app.state = ApplicationState.AWAITING_PAYMENT
         app.flags = steps.flags_of(results)
         app.stamp(actor)
         app.save()
@@ -306,7 +323,7 @@ def move_to_awaiting_payment(
             entity="workflow.application",
             entity_id=app.pk,
             before={"state": ApplicationState.DRAFT},
-            after={"state": ApplicationState.AWAITING_PAYMENT, "flags": app.flags},
+            after={"state": ApplicationState.DRAFT, "awaiting_form_fee": True, "flags": app.flags},
             request=request,
         )
     return app
@@ -380,9 +397,10 @@ def _counter_receipt_ref(documents: dict[str, Any]) -> str:
 def submit_application(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit a counter draft. One transaction: every step is re-validated, the owner, vehicle,
     garage, drivers and assignments are created or reused, the documents attached, the SLA date set
-    and the state becomes SUBMITTED. Any failure rolls everything back."""
+    and the workflow starts (the state is the one of the first stage that waits, W5.1). Any
+    failure rolls everything back."""
     with transaction.atomic():
-        app = _lock_draft(application, (ApplicationState.DRAFT, ApplicationState.AWAITING_PAYMENT))
+        app = _lock_draft(application, (ApplicationState.DRAFT,))
         previous_state = app.state
         results = steps.evaluate(app)
         invalid = {name: res.errors for name, res in results.items() if res.errors}
@@ -557,7 +575,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         app.applicant_person = owner
         app.vehicle = vehicle
         app.op_zone = zone
-        if previous_state == ApplicationState.DRAFT and app.channel == Channel.COUNTER:
+        if app.channel == Channel.COUNTER:
             # counter: the invoice is raised now and the receipt number records it as paid
             invoice = billing.ensure_application_invoice(
                 actor=actor, app=app, payer=owner, request=request
@@ -569,7 +587,6 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                     receipt_no=_counter_receipt_ref(form["documents"]),
                     request=request,
                 )
-        app.state = ApplicationState.SUBMITTED
         app.submitted_at = timezone.now()
         app.sla_due_on = calendar.add_working_days(today, rules.int_("DECISION_SLA_WD", today))
         app.flags = flags
@@ -586,6 +603,12 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                 "sla_due_on": app.sla_due_on.isoformat(),
             },
         )
+        from . import checks, engine  # the engine imports this module for ``record_event``
+
+        checks.run_all(app)  # stored; an auto-skip rule and the officers read them
+        if not engine.start_workflow(app=app, actor=actor, request=request):
+            # no active policy for the type: an officer handles it by hand
+            transitions.set_state(app, ApplicationState.UNDER_DSCC_VERIFICATION, actor=actor)
         audit.record(
             actor=actor,
             action=AuditAction.SUBMIT,
@@ -593,7 +616,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             entity_id=app.pk,
             before={"state": previous_state},
             after={
-                "state": ApplicationState.SUBMITTED,
+                "state": app.state,
                 "flags": flags,
                 "applicant_person_id": str(owner.pk),
                 "vehicle_id": str(vehicle.pk) if vehicle else None,
@@ -601,9 +624,6 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             },
             request=request,
         )
-        from . import engine  # the engine imports this module for ``record_event``
-
-        engine.start_workflow(app=app, actor=actor, request=request)
         if nid_check is not None and nid_check.warns:
             events.emit(
                 "nid_limit.flagged",

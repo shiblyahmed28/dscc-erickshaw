@@ -43,7 +43,7 @@ function setup(draft: Draft, route: string) {
       })
     }
     if (init?.method === 'POST' && url.endsWith('/submit/'))
-      return Promise.resolve({ ...draft, state: 'SUBMITTED' })
+      return Promise.resolve({ ...draft, state: 'UNDER_DSCC_VERIFICATION' })
     return Promise.resolve([])
   })
   return renderWithProviders(
@@ -84,7 +84,7 @@ describe('Wizard', () => {
   })
 
   it('refuses a draft that has been submitted', async () => {
-    setup({ ...makeDraft(), state: 'SUBMITTED' }, '/applications/drafts/d1/owner')
+    setup({ ...makeDraft(), state: 'UNDER_DSCC_VERIFICATION' }, '/applications/drafts/d1/owner')
     expect(await screen.findByText('এই আবেদন আর খসড়া নেই।')).toBeInTheDocument()
   })
 

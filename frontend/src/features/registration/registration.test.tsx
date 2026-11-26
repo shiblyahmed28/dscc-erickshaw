@@ -134,7 +134,7 @@ describe('Registration panel on the application', () => {
     mocks.apiFetch.mockResolvedValue({})
     const user = userEvent.setup()
     renderWithProviders(
-      <RegistrationPanel application={{ id: 'a1', state: 'APPROVED', type: 'NEW' }} />,
+      <RegistrationPanel application={{ id: 'a1', state: 'REGISTERED', type: 'NEW' }} />,
     )
     expect(screen.getByText(/নিবন্ধন এখনও ইস্যু হয়নি/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'ইস্যু আবার চেষ্টা করুন' }))
@@ -148,13 +148,15 @@ describe('Registration panel on the application', () => {
   it('an issued application shows its registration; other states show nothing', async () => {
     mocks.apiFetch.mockResolvedValue({ count: 1, results: [reg()] })
     const issued = renderWithProviders(
-      <RegistrationPanel application={{ id: 'a1', state: 'ISSUED', type: 'NEW' }} />,
+      <RegistrationPanel application={{ id: 'a1', state: 'READY_FOR_COLLECTION', type: 'NEW' }} />,
     )
     expect(await screen.findByTestId('plate')).toBeInTheDocument()
     expect(mocks.apiFetch.mock.calls[0]?.[0]).toContain('application=a1')
     issued.unmount()
     const other = renderWithProviders(
-      <RegistrationPanel application={{ id: 'a2', state: 'IN_REVIEW', type: 'NEW' }} />,
+      <RegistrationPanel
+        application={{ id: 'a2', state: 'UNDER_DSCC_VERIFICATION', type: 'NEW' }}
+      />,
     )
     expect(other.container).toBeEmptyDOMElement()
   })

@@ -195,14 +195,17 @@ def walk(world, person, capture, vehicle, *, decision=None, last=True):
         person("police_countersigner"),
         person("cro"),
     )
+    from apps.workflow import simulation
+
     with capture(execute=True):
-        app = submit(world, vehicle)
+        app = simulation.advance(submit(world, vehicle), world.actor)  # fitness fee, booking
     verify_docs(app)
     with capture(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         pass_fitness(app, i)
         approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+        app = simulation.advance(app, world.actor)  # the registration fee
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         if last:
             approvals.approve(actor=a, task=open_task(app, "cro"), chassis_decision=decision)
     app.refresh_from_db()
@@ -214,7 +217,7 @@ def test_issuing_the_registration_marks_the_chassis_used_and_fits_its_battery(
 ):
     c = a_chassis(world)
     app, _ = walk(world, person, django_capture_on_commit_callbacks, pick(c))
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
     c.refresh_from_db()
     assert c.status == "RESERVED"  # approved but not issued yet
     issuance.issue_registration(application_id=app.pk)
@@ -240,7 +243,7 @@ def test_issuance_refuses_a_chassis_reserved_for_someone_else(
         issuance.issue_registration(application_id=app.pk)
     assert e.value.code == "CHASSIS_NOT_RESERVED"
     app.refresh_from_db()
-    assert app.state == "APPROVED"  # nothing was issued
+    assert app.state == "REGISTERED"  # nothing was issued
 
 
 def test_rejection_frees_the_chassis(world, person, django_capture_on_commit_callbacks):
@@ -420,7 +423,7 @@ def test_the_final_approver_must_decide_on_a_manual_chassis(
         chassis_decision={"add_to_master": True, "manufacturer": str(world.maker.pk)},
     )
     app.refresh_from_db()
-    assert app.state == "APPROVED" and app.chassis_decision == "ADD_TO_MASTER"
+    assert app.state == "REGISTERED" and app.chassis_decision == "ADD_TO_MASTER"
     chassis = ChassisMaster.objects.get(used_by_vehicle=app.vehicle)
     assert chassis.status == "USED" and chassis.manufacturer == world.maker
     assert chassis.chassis_no == app.vehicle.chassis_no and chassis.seat_capacity == 4
@@ -441,7 +444,7 @@ def test_a_manual_chassis_kept_out_of_the_master_needs_a_reason(
         manual(world),
         decision={"add_to_master": False, "reason": "Imported privately"},
     )
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
     assert (
         app.chassis_decision == "KEEP_MANUAL"
         and app.chassis_decision_reason == "Imported privately"
@@ -457,7 +460,7 @@ def test_master_applications_are_never_asked_to_decide(
     world, person, django_capture_on_commit_callbacks
 ):
     app, _ = walk(world, person, django_capture_on_commit_callbacks, pick(a_chassis(world)))
-    assert app.state == "APPROVED" and app.chassis_decision == ""
+    assert app.state == "REGISTERED" and app.chassis_decision == ""
 
 
 # ------------------------------------------------------------------ API

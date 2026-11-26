@@ -19,6 +19,13 @@ class WorkflowConfig(AppConfig):
 
         timeline.register()
 
+        from apps.finance import invoices
+
+        from . import engine
+
+        # W5.1: a paid invoice moves its payment step on (inside the paid transaction)
+        invoices.register_paid_hook(engine.on_invoice_paid)
+
         from apps.fleet import profiles
 
         from .selectors import applications_for_profile, documents_for_profile, photo_for_profile

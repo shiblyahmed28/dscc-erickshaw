@@ -119,7 +119,9 @@ def test_retry_issuance_issues_an_approved_application_and_is_idempotent(
     url = f"/api/v1/workflow/applications/{app.pk}/retry-issuance/"
     out = officer.post(url)
     assert (
-        out.status_code == 200 and out.json()["state"] == "ISSUED" and out.json()["registration_id"]
+        out.status_code == 200
+        and out.json()["state"] == "READY_FOR_COLLECTION"
+        and out.json()["registration_id"]
     )
     assert officer.post(url).status_code == 200 and Registration.objects.count() == 1
     assert api(person("cro")).post(url).status_code == 403  # needs registration.issue_documents

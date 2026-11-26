@@ -18,7 +18,7 @@ const ROW = {
   application_no: 'APP-2026-000001',
   type: 'NEW',
   channel: 'COUNTER',
-  state: 'SUBMITTED',
+  state: 'UNDER_DSCC_VERIFICATION',
   flags: ['OVER_NID_LIMIT'],
   op_zone: 'z3',
   op_zone_code: 'Z3',
@@ -65,7 +65,7 @@ describe('ApplicationsPage', () => {
       'href',
       '/applications/a1',
     )
-    expect(within(table).getByText('জমা হয়েছে')).toBeInTheDocument()
+    expect(within(table).getByText('ডিএসসিসি যাচাই চলছে')).toBeInTheDocument()
     expect(within(table).getByText('এনআইডি সীমা ছাড়িয়েছে')).toBeInTheDocument()
     expect(within(table).getByText('Z3')).toBeInTheDocument()
     expect(within(table).getByText('১২ জানুয়ারি ২০২৭')).toBeInTheDocument()

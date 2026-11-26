@@ -13,6 +13,7 @@ from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration, VehicleGarage
 from apps.geo.models import Garage, OpZone, Ward
+from apps.workflow.enums import ISSUED_STATES
 from apps.workflow.models import Application, ApprovalTask
 
 from . import selectors
@@ -242,7 +243,7 @@ def pipeline(user: Any, f: Filters) -> dict[str, Any]:
         ("documents_verified", through("verification_officer")),
         ("inspected", through("police_inspector")),
         ("countersigned", through("police_countersigner")),
-        ("issued", apps.filter(state="ISSUED").count()),
+        ("issued", apps.filter(state__in=ISSUED_STATES).count()),
     ]
     return {
         "asof": timezone.now().isoformat(),

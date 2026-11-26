@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { IN_PROGRESS_STATES } from '../states'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AddressFields } from '@/features/geo/address/AddressFields'
@@ -13,7 +14,7 @@ import { useLang } from '@/shared/i18n/useLang'
 import { useCorrectRegistrationArea } from '../api/applicationApi'
 import type { ApplicationRow } from '../types'
 
-const CORRECTABLE = ['SUBMITTED', 'IN_REVIEW', 'RETURNED']
+const CORRECTABLE = [...IN_PROGRESS_STATES, 'RETURNED']
 
 /** The owner's registration area (R-D9): shown on the application and the review screen, with a
  * yellow notice when the applicant changed the ward, and a correction form for reviewing

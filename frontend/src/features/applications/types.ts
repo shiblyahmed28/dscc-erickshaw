@@ -9,17 +9,9 @@ export const STEP_ORDER: StepName[] = [
   'declaration',
 ]
 
-export type ApplicationState =
-  | 'DRAFT'
-  | 'AWAITING_PAYMENT'
-  | 'SUBMITTED'
-  | 'IN_REVIEW'
-  | 'RETURNED'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'ISSUED'
-  | 'APPEALED'
-  | 'WITHDRAWN'
+import type { ApplicationState } from './states'
+
+export type { ApplicationState }
 
 export type FlagCode =
   | 'DUPLICATE_CHASSIS'

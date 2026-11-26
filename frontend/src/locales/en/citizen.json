@@ -152,5 +152,18 @@
       "INSURANCE": "Insurance",
       "OTHER": "Other"
     }
+  },
+  "tracker": {
+    "title": "Steps",
+    "next": "Next",
+    "decisionBy": "Decision due by {{date}} (30 working days)",
+    "pay": "Pay now",
+    "status": {
+      "DONE": "done",
+      "SKIPPED": "not needed",
+      "ACTIVE": "now",
+      "PENDING": "later",
+      "CANCELLED": "cancelled"
+    }
   }
 }

@@ -131,10 +131,9 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
           confirm
             .mutateAsync(undefined)
             .then((res) => {
-              if (res.state === 'SUBMITTED') toast.success(t('review.submitted'))
-              void navigate(
-                res.state === 'SUBMITTED' ? `/applications/${res.id}` : `/apply/${res.id}/pay`,
-              )
+              const submitted = res.state !== 'DRAFT'
+              if (submitted) toast.success(t('review.submitted'))
+              void navigate(submitted ? `/applications/${res.id}` : `/apply/${res.id}/pay`)
             })
             .catch((e: unknown) => setConfirmError(apiError(e)))
         }}
@@ -213,26 +212,27 @@ export default function ApplyWizardPage() {
   const { id, step } = useParams()
   const q = useCitizenApplication(id)
   const state = q.data?.state
+  // W5.1: a confirmed online draft waits for its form fee (it has the fee's invoice)
+  const awaitingFee = state === 'DRAFT' && q.data?.form_fee != null
   const missing = q.isError && isApiError(q.error) && q.error.status === 404
 
   useEffect(() => {
     if (!q.data) return
-    if (state === 'AWAITING_PAYMENT' && step !== 'pay')
-      void navigate(`/apply/${q.data.id}/pay`, { replace: true })
-    else if (state && state !== 'DRAFT' && state !== 'AWAITING_PAYMENT')
+    if (awaitingFee && step !== 'pay') void navigate(`/apply/${q.data.id}/pay`, { replace: true })
+    else if (state && state !== 'DRAFT')
       void navigate(`/applications/${q.data.id}`, { replace: true })
     else if (state === 'DRAFT' && !isStep(step)) {
       const first = CITIZEN_STEPS.find((s) => !q.data.steps[s as StepName]?.valid) ?? 'declaration'
       void navigate(`/apply/${q.data.id}/${first}`, { replace: true })
     }
-  }, [q.data, state, step, navigate])
+  }, [q.data, state, step, navigate, awaitingFee])
 
   if (q.isLoading) return <LoadingState />
   if (missing)
     return <ErrorState message={t('wizard.notFound')} onRetry={() => void navigate('/home')} />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
-  if (state === 'AWAITING_PAYMENT') return <Payment app={q.data} />
+  if (awaitingFee) return <Payment app={q.data} />
   if (state === 'DRAFT' && isStep(step)) return <Wizard key={q.data.id} app={q.data} step={step} />
   return <LoadingState />
 }

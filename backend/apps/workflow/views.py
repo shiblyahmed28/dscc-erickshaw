@@ -148,6 +148,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "retrieve": DETAIL,
         "timeline": DETAIL,
         "workflow": DETAIL,
+        "tracker": DETAIL,
         "verify_document": "approval.act",
         "verify_nid": "person.verify_nid",
         "nid_check": "person.nid_verify",
@@ -272,6 +273,14 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     def workflow(self, request: Request, pk: str) -> Response:
         """Steps with their tasks, clarifications and the restart point, for the progress view."""
         return Response(approval_selectors.progress(self.get_object()))
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def tracker(self, request: Request, pk: str) -> Response:
+        """W5.1: stages, status history (who and why), the 30-day clock and the checks."""
+        from . import tracker
+
+        return Response(tracker.build(self.get_object(), for_citizen=False))
 
     def _acting(self, request: Request, app: Application) -> None:
         """Verifying documents, the NID or the citizen link belongs to whoever may act on an open

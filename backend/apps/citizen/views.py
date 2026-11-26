@@ -19,6 +19,7 @@ from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
 from apps.iam.models import User
 from apps.person.models import Person
+from apps.workflow import billing as workflow_billing
 from apps.workflow import views as workflow_views
 from apps.workflow.models import Application
 
@@ -160,8 +161,8 @@ class StepView(_CitizenView):
 
 
 class ConfirmView(_CitizenView):
-    """``POST …/submit/``: with a form fee the application moves to AWAITING_PAYMENT, without
-    one it is submitted at once."""
+    """``POST …/submit/``: with a form fee the application waits for it (still a DRAFT, with its
+    invoice), without one it is submitted at once."""
 
     @extend_schema(request=None, responses={200: serializers.CitizenApplicationSerializer})
     def post(self, request: Request, pk: str) -> Response:
@@ -269,6 +270,16 @@ class TimelineView(_CitizenView):
         app = _app(request, pk)
         items = selectors.citizen_timeline(app, _user(request))
         return Response(serializers.TimelineEntrySerializer(items, many=True).data)
+
+
+class TrackerView(_CitizenView):
+    """``GET …/tracker/``: the citizen's step tracker (W5.1): stages, dates, the next action."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        from apps.workflow import tracker
+
+        return Response(tracker.build(_app(request, pk), for_citizen=True))
 
 
 class InspectionView(_CitizenView):
@@ -482,7 +493,7 @@ class InvoiceMockPayView(_CitizenView):
         if (
             invoice.kind == InvoiceKind.APPLICATION
             and app is not None
-            and app.state == "AWAITING_PAYMENT"
+            and workflow_billing.awaiting_form_fee(app)
         ):
             services.mock_pay_form_fee(user=_user(request), application=app, request=request)
         else:

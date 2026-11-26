@@ -31,7 +31,7 @@ from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatu
 from apps.geo.models import OpZone
 from apps.person.models import Person
 
-from . import limits
+from . import limits, transitions
 from .enums import ApplicationState, ApplicationType, EventType
 from .models import Application
 from .services import record_event
@@ -100,7 +100,7 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
             return Registration.objects.filter(pk=app.registration_id).first()
         if app.type not in ISSUING_TYPES:
             return None
-        if app.state != ApplicationState.APPROVED:
+        if app.state != ApplicationState.REGISTERED:
             raise BusinessRuleError.from_code("ISSUANCE_NOT_APPROVED")
         vehicle, zone = _lock_and_check(app)
         if vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).exists():
@@ -176,10 +176,13 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
         )
         compliance_services.create_first_cycle(actor=actor, registration=reg)
 
-        app.state = ApplicationState.ISSUED
         app.registration_id = reg.pk
         app.stamp(actor)
         app.save()
+        transitions.set_state(app, ApplicationState.READY_FOR_COLLECTION, actor=actor)
+        from . import engine  # the engine imports issuance's neighbours
+
+        engine.complete_system_step(app=app, code="ISSUANCE", actor=actor)
         record_event(
             application=app,
             event=EventType.ISSUED,

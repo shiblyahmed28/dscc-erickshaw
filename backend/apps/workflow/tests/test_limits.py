@@ -16,6 +16,7 @@ from apps.fleet.tests.factories import make_row_vehicle
 from apps.person import selectors as person_selectors
 from apps.person.models import OwnerProfile, Person
 from apps.workflow import approvals, gates, issuance, limits, services
+from apps.workflow.enums import IN_PROGRESS_STATES
 from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
@@ -89,11 +90,11 @@ def test_every_component_of_the_count_is_reported(world):
     register(owner, world.zone)
     register(owner, world.zone, status=RegistrationStatus.SUSPENDED)
     register(owner, world.zone, status=RegistrationStatus.CANCELLED)  # does not count
-    app_row(owner, world.zone, "APPROVED")
-    app_row(owner, world.zone, "SUBMITTED")
+    app_row(owner, world.zone, "REGISTERED")
+    app_row(owner, world.zone, "UNDER_DSCC_VERIFICATION")
     app_row(owner, world.zone, "RETURNED")
     app_row(owner, world.zone, "REJECTED")  # does not count
-    app_row(owner, world.zone, "ISSUED")  # counted through its registration, not here
+    app_row(owner, world.zone, "READY_FOR_COLLECTION")  # counted through its registration, not here
     owner.owner_profile.declared_regs_other_cc = 1
     owner.owner_profile.save()
     intercc.set_count(owner.nid_hash, 2)
@@ -112,7 +113,7 @@ def test_every_component_of_the_count_is_reported(world):
 
 def test_the_application_being_checked_is_not_counted_against_itself(world):
     owner = owner_of(world)
-    mine = app_row(owner, world.zone, "SUBMITTED")
+    mine = app_row(owner, world.zone, "UNDER_DSCC_VERIFICATION")
     assert limits.check_nid(owner).breakdown["open"] == 1
     assert limits.check_nid(owner, exclude_application=mine).breakdown["open"] == 0
 
@@ -131,8 +132,8 @@ def test_the_boundary_is_count_plus_one_above_the_limit(world):
 def test_registered_only_ignores_applications(world):
     owner = owner_of(world)
     register(owner, world.zone)
-    app_row(owner, world.zone, "APPROVED")
-    app_row(owner, world.zone, "SUBMITTED")
+    app_row(owner, world.zone, "REGISTERED")
+    app_row(owner, world.zone, "UNDER_DSCC_VERIFICATION")
     assert limits.check_nid(owner, registered_only=True).count == 1
     assert limits.check_nid(owner).count == 3
 
@@ -151,8 +152,10 @@ def test_warn_and_block_follow_the_rule_at_the_time_of_the_check(world):
 def test_quota_counts_registrations_and_approved_applications_and_none_means_unlimited(world):
     owner = owner_of(world)
     register(owner, world.zone)
-    app_row(owner, world.zone, "APPROVED")
-    app_row(owner, world.zone, "SUBMITTED")  # open but not approved: not part of the quota
+    app_row(owner, world.zone, "REGISTERED")
+    app_row(
+        owner, world.zone, "UNDER_DSCC_VERIFICATION"
+    )  # open but not approved: not part of the quota
     assert limits.check_quota(world.zone).full is False  # no quota set
     world.zone.quota = 2
     world.zone.save()
@@ -179,7 +182,8 @@ def submit_for(world, owner):
 def test_warn_submits_with_a_flag_and_an_event(world):
     owner = full_owner(world)
     app = submit_for(world, owner)
-    assert app.state == "SUBMITTED" and "OVER_NID_LIMIT" in app.flags
+    # submitted (on its way through the stages), not refused
+    assert app.state in IN_PROGRESS_STATES and "OVER_NID_LIMIT" in app.flags
     event = EventLog.objects.filter(code="nid_limit.flagged").latest("id")
     assert event.payload["count"] == 5 and event.payload["limit"] == 5
     assert event.payload["breakdown"]["registered"] == 5
@@ -243,8 +247,9 @@ def test_final_approval_needs_the_acknowledgement_under_warn_and_refuses_under_b
 
 
 def approved_up_to_final(world, person, callbacks, owner):
-    """A NEW application of ``owner`` that has passed every step before the final one."""
-    from apps.workflow import fitness
+    """A NEW application of ``owner`` that has passed every step before the final one (W5.1:
+    fees and booking, inspection, countersign, registration fee, DSCC verification)."""
+    from apps.workflow import fitness, simulation
     from apps.workflow.tests.test_engine import pass_fitness
 
     r, i, t = (
@@ -255,12 +260,14 @@ def approved_up_to_final(world, person, callbacks, owner):
     with callbacks(execute=True):
         filled = world.fill(world.draft(), owner={"mode": "existing", "person_id": str(owner.pk)})
         app = services.submit_application(actor=world.actor, application=filled)
+        app = simulation.advance(app, world.actor)
     verify_docs(app)
     with callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
         pass_fitness(app, i)
         approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
+        app = simulation.advance(app, world.actor)
+        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
     return app, owner
 
 
@@ -294,7 +301,7 @@ def test_issuance_rechecks_the_limit_and_the_quota_and_fails_safely(
         issuance.issue_registration(application_id=app.pk)
     assert e.value.code == "NID_LIMIT_EXCEEDED"
     app.refresh_from_db()
-    assert app.state == "APPROVED" and app.registration_id is None
+    assert app.state == "REGISTERED" and app.registration_id is None
     assert issuance.issue_for_application(app.pk) is None
     failed = EventLog.objects.filter(code="issuance.failed").latest("id")
     assert failed.payload["error"] == "NID_LIMIT_EXCEEDED"
@@ -314,7 +321,7 @@ def test_issuance_refuses_when_the_zone_quota_is_used_up(
         issuance.issue_registration(application_id=app.pk)
     assert e.value.code == "QUOTA_FULL"
     app.refresh_from_db()
-    assert app.state == "APPROVED"
+    assert app.state == "REGISTERED"
 
 
 @pytest.mark.django_db(transaction=True)

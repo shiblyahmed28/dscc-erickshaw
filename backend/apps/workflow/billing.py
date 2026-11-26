@@ -33,7 +33,8 @@ def application_invoice(app: Application) -> Invoice | None:
     )
 
 
-def _capacity(app: Application) -> int:
+def capacity_of(app: Application) -> int:
+    """The passengers the registration fee is chosen by (the chassis seats)."""
     summary = ((app.form_data or {}).get("vehicle") or {}).get("summary") or {}
     capacity = summary.get("capacity")
     if capacity and int(capacity) > 0:
@@ -46,7 +47,7 @@ def _capacity(app: Application) -> int:
 def application_lines(app: Application) -> list[tuple[str, int]]:
     """Fee lines due now: the form fee and the registration fee, each only when it is active."""
     today = timezone.localdate()
-    codes = ["FORM", invoices.registration_code(_capacity(app))]
+    codes = ["FORM", invoices.registration_code(capacity_of(app))]
     # W0.2: the first plate, card and Blue Book are free; no print lines on the registration invoice
     return [(code, 1) for code in codes if invoices.billable(code, on=today)]
 
@@ -106,6 +107,12 @@ def ensure_request_invoice(
             actor=actor, invoice=invoice, receipt_no=receipt_no, request=request
         )
     return invoice
+
+
+def awaiting_form_fee(app: Application) -> bool:
+    """An online draft the applicant confirmed: it waits for its fee (W5.1: no separate status;
+    before W5.1 this was AWAITING_PAYMENT). Its invoice exists and it is still a DRAFT."""
+    return app.state == "DRAFT" and application_invoice(app) is not None
 
 
 def fee_cleared(app: Application) -> bool:

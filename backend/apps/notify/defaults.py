@@ -201,6 +201,43 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "application.decision_warning": (
+        [("ZONE_ROLE:verification_officer", ["IN_APP"]), ("ZONE_ROLE:cro", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "সিদ্ধান্তের সময় বাকি {{ days_left }} কার্যদিবস: {{ application_no }}",
+                "{{ days_left }} working days left to decide: {{ application_no }}",
+                "{{ application_no }} আবেদনের সিদ্ধান্ত {{ due_on }} তারিখের মধ্যে দিতে হবে (বিধি 4(3), 30 কার্যদিবস)।",
+                "Application {{ application_no }} must be decided by {{ due_on }} (Rule 4(3), 30 working days).",
+            ),
+            "IN_APP": Text(
+                "সিদ্ধান্তের সময় বাকি {{ days_left }} দিন: {{ application_no }}",
+                "{{ days_left }} days left to decide: {{ application_no }}",
+                "{{ due_on }}",
+                "{{ due_on }}",
+            ),
+        },
+    ),
+    "application.decision_overdue": (
+        [
+            ("ZONE_ROLE:cro", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:settings.policies_manage", ["IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "সিদ্ধান্তের সময় পেরিয়েছে: {{ application_no }}",
+                "Decision deadline passed: {{ application_no }}",
+                "{{ application_no }} আবেদনের সিদ্ধান্তের শেষ দিন ছিল {{ due_on }}।",
+                "The decision on application {{ application_no }} was due on {{ due_on }}.",
+            ),
+            "IN_APP": Text(
+                "সিদ্ধান্তের সময় পেরিয়েছে: {{ application_no }}",
+                "Decision deadline passed: {{ application_no }}",
+                "{{ due_on }}",
+                "{{ due_on }}",
+            ),
+        },
+    ),
     "nid_limit.flagged": (
         [("ZONE_ROLE:cro", ["IN_APP"])],
         {

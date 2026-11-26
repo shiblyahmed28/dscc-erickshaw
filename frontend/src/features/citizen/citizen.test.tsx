@@ -166,7 +166,9 @@ describe('Home and navigation', () => {
   it('shows the new-application button and recent applications once the profile is done', async () => {
     routeApi({
       'GET /citizen/me/': ME(),
-      'GET /citizen/applications/': [APP({ state: 'SUBMITTED', sla_due_on: '2026-12-31' })],
+      'GET /citizen/applications/': [
+        APP({ state: 'UNDER_DSCC_VERIFICATION', sla_due_on: '2026-12-31' }),
+      ],
     })
     renderWithProviders(<HomePage />)
     expect(await screen.findByRole('link', { name: 'নতুন আবেদন' })).toHaveAttribute('href', '/apply')
@@ -174,7 +176,7 @@ describe('Home and navigation', () => {
       'href',
       '/applications/a1',
     )
-    expect(screen.getByText('জমা হয়েছে')).toBeInTheDocument()
+    expect(screen.getByText('ডিএসসিসি যাচাই চলছে')).toBeInTheDocument()
   })
 
   it('has five large tabs', () => {
@@ -379,7 +381,7 @@ describe('Wizard (mobile first)', () => {
         application: { ...full, form_data: { ...full.form_data, declaration: { signed: true } } },
       },
       'POST /citizen/applications/a1/submit/': APP({
-        state: 'AWAITING_PAYMENT',
+        state: 'DRAFT',
         form_fee: { status: 'DUE', amount: '100.00', ref: null },
       }),
     })
@@ -394,13 +396,13 @@ describe('Wizard (mobile first)', () => {
 
   it('payment: shows the amount in Bangla digits, says it is a test, and submits after paying', async () => {
     const due = APP({
-      state: 'AWAITING_PAYMENT',
+      state: 'DRAFT',
       form_fee: { status: 'DUE', amount: '10100.00', ref: null },
     })
     routeApi({
       'GET /citizen/applications/a1/': due,
       'POST /citizen/applications/a1/mock-pay-form-fee/': APP({
-        state: 'SUBMITTED',
+        state: 'UNDER_DSCC_VERIFICATION',
         sla_due_on: '2026-12-31',
         form_fee: { status: 'PAID', amount: '10100.00', ref: 'MOCK-1' },
       }),
@@ -414,7 +416,7 @@ describe('Wizard (mobile first)', () => {
   })
 
   it('a submitted application opens its detail page, not the wizard', async () => {
-    routeApi({ 'GET /citizen/applications/a1/': APP({ state: 'SUBMITTED' }) })
+    routeApi({ 'GET /citizen/applications/a1/': APP({ state: 'UNDER_DSCC_VERIFICATION' }) })
     wizard('/apply/a1/vehicle')
     expect(await screen.findByText('detail page')).toBeInTheDocument()
   })
@@ -437,7 +439,7 @@ describe('Wizard (mobile first)', () => {
 describe('Application detail', () => {
   const open = (
     app = APP({
-      state: 'SUBMITTED',
+      state: 'UNDER_DSCC_VERIFICATION',
       sla_due_on: '2026-12-31',
       form_fee: { status: 'PAID', amount: '100.00', ref: 'MOCK-1' },
     }),
@@ -455,7 +457,7 @@ describe('Application detail', () => {
         {
           at: '2026-11-21T10:05:00+06:00',
           event: 'SUBMITTED',
-          title_bn: 'আবেদন জমা হয়েছে',
+          title_bn: 'আবেদন ডিএসসিসি যাচাই চলছে',
           title_en: 'Application submitted',
           by: 'you',
           sla_due_on: '2026-12-31',
@@ -482,7 +484,7 @@ describe('Application detail', () => {
     open()
     expect(await screen.findByRole('heading', { name: 'APP-2026-000007' })).toBeInTheDocument()
     const status = screen.getByRole('region', { name: 'অবস্থা' })
-    expect(status).toHaveTextContent('জমা হয়েছে')
+    expect(status).toHaveTextContent('ডিএসসিসি যাচাই চলছে')
     expect(status).toHaveTextContent('৩১ ডিসেম্বর ২০২৬')
     expect(status).toHaveTextContent('পরিশোধিত')
     const items = within(await screen.findByRole('list', { name: 'অগ্রগতি' })).getAllByRole(
@@ -509,7 +511,7 @@ describe('Application detail', () => {
   })
 
   it('no withdraw button once review has started', async () => {
-    open(APP({ state: 'IN_REVIEW', can_withdraw: false }))
+    open(APP({ state: 'UNDER_DSCC_VERIFICATION', can_withdraw: false }))
     await screen.findByRole('heading', { name: 'APP-2026-000007' })
     expect(screen.queryByRole('button', { name: 'প্রত্যাহার' })).toBeNull()
   })

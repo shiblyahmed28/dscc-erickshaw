@@ -113,6 +113,7 @@ class ApplicationListSerializer(s.ModelSerializer[Application]):
             "id",
             "application_no",
             "type",
+            "kind",
             "channel",
             "state",
             "flags",
@@ -130,6 +131,7 @@ class ApplicationListSerializer(s.ModelSerializer[Application]):
             "chassis_no",
             "submitted_at",
             "sla_due_on",
+            "legal_due_on",
             "created_at",
             "updated_at",
         ]
@@ -147,10 +149,17 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     can_edit = s.SerializerMethodField()
     chassis_review = s.SerializerMethodField()
     nid_check = s.SerializerMethodField()
+    root_application_no = s.CharField(
+        source="root_application.application_no", default=None, read_only=True
+    )
+    checks = s.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = [
             *ApplicationListSerializer.Meta.fields,
+            "root_application_no",
+            "formally_received_on",
+            "checks",
             "chassis_review",
             "nid_check",
             "form_data",
@@ -190,6 +199,16 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             .first()
         )
         return dict(NidCheckSerializer(row).data) if row else None
+
+    @extend_schema_field(s.ListField(child=s.DictField()))
+    def get_checks(self, obj: Application) -> list[dict[str, Any]]:
+        """Staff only: the automatic checks run at submit (W5.1)."""
+        user = self._user()
+        if user is None or getattr(user, "user_type", "") == "CITIZEN":
+            return []
+        from . import checks
+
+        return checks.results_of(obj)
 
     def get_appeal_deadline(self, obj: Application) -> date | None:
         """Last day to appeal a rejection (None when the application was not rejected)."""

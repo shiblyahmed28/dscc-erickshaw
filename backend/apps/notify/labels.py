@@ -11,16 +11,15 @@ TYPE = {
     "DRIVER_CARD": {"bn": "চালক কার্ড", "en": "Driver card"},
     "GARAGE_LICENCE": {"bn": "গ্যারেজ লাইসেন্স", "en": "Garage licence"},
 }
-STATE = {
-    "SUBMITTED": {"bn": "জমা হয়েছে", "en": "Submitted"},
-    "IN_REVIEW": {"bn": "পর্যালোচনায়", "en": "In review"},
-    "RETURNED": {"bn": "সংশোধনের জন্য ফেরত", "en": "Returned"},
-    "APPROVED": {"bn": "অনুমোদিত", "en": "Approved"},
-    "REJECTED": {"bn": "প্রত্যাখ্যাত", "en": "Rejected"},
-    "ISSUED": {"bn": "ইস্যু হয়েছে", "en": "Issued"},
-    "APPEALED": {"bn": "আপিল করা হয়েছে", "en": "Appealed"},
-    "WITHDRAWN": {"bn": "প্রত্যাহৃত", "en": "Withdrawn"},
-}
+
+
+def _states() -> dict[str, dict[str, str]]:
+    from apps.workflow.enums import STATE_INFO  # one source for the status words (W5.1)
+
+    return {code: {"bn": info[0], "en": info[1]} for code, info in STATE_INFO.items()}
+
+
+STATE = _states()
 INVOICE_KIND = {
     "APPLICATION": {"bn": "আবেদন ও নিবন্ধন ফি", "en": "Application and registration fee"},
     "FITNESS": {"bn": "ফিটনেস পরিদর্শন ফি", "en": "Fitness inspection fee"},

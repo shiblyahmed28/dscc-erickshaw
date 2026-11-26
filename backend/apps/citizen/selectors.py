@@ -38,7 +38,12 @@ def get_draft(user: Any, pk: Any) -> Application | None:
     app = get_application(user, pk)
     if app is None or app.created_by_id != user.pk or app.channel != Channel.ONLINE:
         return None
-    return app if app.state == ApplicationState.DRAFT else None
+    if app.state != ApplicationState.DRAFT:
+        return None
+    from apps.workflow import billing
+
+    # confirmed and waiting for its form fee: no more edits (the amount is on the invoice)
+    return None if billing.awaiting_form_fee(app) else app
 
 
 def person_has_submitted(person_id: Any) -> bool:

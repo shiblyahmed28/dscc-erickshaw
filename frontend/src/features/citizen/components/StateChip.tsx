@@ -1,21 +1,13 @@
 import { useTranslation } from 'react-i18next'
-import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
-
-const VARIANT: Record<string, ChipVariant> = {
-  DRAFT: 'neutral',
-  AWAITING_PAYMENT: 'warning',
-  SUBMITTED: 'good',
-  IN_REVIEW: 'good',
-  RETURNED: 'warning',
-  APPROVED: 'good',
-  REJECTED: 'critical',
-  ISSUED: 'good',
-  APPEALED: 'warning',
-  WITHDRAWN: 'neutral',
-}
+import { STATE_VARIANT, type ApplicationState } from '@/features/applications/states'
+import { StatusChip } from '@/shared/components/StatusChip'
 
 /** Status in words (colour is never the only signal). */
 export function StateChip({ state }: { state: string }) {
   const { t } = useTranslation('applications')
-  return <StatusChip variant={VARIANT[state] ?? 'neutral'}>{t(`state.${state}`)}</StatusChip>
+  return (
+    <StatusChip variant={STATE_VARIANT[state as ApplicationState] ?? 'neutral'}>
+      {t(`state.${state}`)}
+    </StatusChip>
+  )
 }
