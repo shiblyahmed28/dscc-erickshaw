@@ -94,7 +94,7 @@
 | W1 Organisations & access | **done 3/3, audited 2026-11-26** | `phase-W1`, `phase-W1-audited` |
 | W2 Accounts & notifications | **done 2/2, audited 2026-11-26** (W2.1 citizen accounts, W2.2 notification matrix and SMS adapter) | `phase-W2`, `phase-W2-audited` |
 | W3 Money (payees, channels, refunds, reconciliation) | **done 2/2, audited 2026-11-26** (W3.1, W3.2) | `phase-W3`, `phase-W3-audited` |
-| W4 Manufacturers & chassis | **done 2/2** (W4.1, W4.2) | `phase-W4` |
+| W4 Manufacturers & chassis | **done 2/2, audited 2026-11-26** (W4.1, W4.2) | `phase-W4`, `phase-W4-audited` |
 | W5–W12 (Revision W) | not started (17 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -172,7 +172,8 @@
 | 2026-11-26 | Audit W2 | Phase W2 audited (`docs/reports/audit-phase-W2.md`): PASS WITH DEFERRED ITEMS; `fitness.refused` registered + dynamic-emit guard; `make ci` green (1576 / 551); e2e not run. |
 | 2026-11-26 | W2 closed | Phase W2 exit: `make ci` green at acc171f (1574 backend, 551 frontend), migrations consistent, both ports healthy. Tagged `phase-W2`. |
 | 2026-11-26 | W4.1 | Manufacturer portal: licence + capacities + organisation, draft chassis by hand or Excel/ZIP, batches and submit; seats are passengers 2 or 4. |
-| 2026-11-26 | W4 closed | Phase W4 exit: `make ci` green (1668 backend, 572 frontend, coverage 94.56%) at 96d1e1d; migrations consistent. Tagged `phase-W4`. `/audit-phase W4` pending. |
+| 2026-11-26 | Audit W4 | Phase W4 audited (`docs/reports/audit-phase-W4.md`): PASS WITH DEFERRED ITEMS; the Form-1 pick by id now enforces approved + licensed; photo ownership, atomic manufacturer update; chassis of an unlicensed maker are not selectable until a licence is recorded. |
+| 2026-11-26 | W4 closed | Phase W4 exit: `make ci` green (1668 backend, 572 frontend, coverage 94.56%) at 96d1e1d; migrations consistent. Tagged `phase-W4`.  |
 | 2026-11-26 | W4.2 | Chassis review: verification officer then CRO on the chassis rows, per row or batch, reasons, returns back to the manufacturer, Form-1 search only approved + licensed; self review. |
 | 2026-11-26 | Audit W3 | Phase W3 audited (`docs/reports/audit-phase-W3.md`): PASS WITH DEFERRED ITEMS; `close_day` locks the row before checking; DATABASE.md and RBAC.md completed; `make ci` green (1660 / 569); e2e not run. |
 | 2026-11-26 | W3 closed | Phase W3 exit: `make ci` green (1660 backend, 569 frontend, coverage 94.57%) at the W4.1 content; migrations consistent. Tagged `phase-W3`.  |
