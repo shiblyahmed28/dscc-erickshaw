@@ -45,6 +45,7 @@ class Person(BaseModel):
     email = models.EmailField(max_length=254, blank=True)
     occupation = models.CharField(max_length=100, blank=True)
     education = models.CharField(max_length=10, choices=Education.choices, default=Education.NONE)
+    education_other = models.CharField(max_length=100, blank=True)  # the text for "Other"
     marital_status = models.CharField(max_length=10, choices=MaritalStatus.choices, blank=True)
     dependants_count = models.PositiveSmallIntegerField(null=True, blank=True)
     present_address = models.TextField(blank=True)

@@ -20,13 +20,13 @@ IN_WARD = (90.405, 23.705)  # inside the ward made by make_ward(.., 90.40, 23.70
 BASIC = {"name_bn": "রহিম উদ্দিন", "name_en": "RAHIM UDDIN", "mobile": "01712344521"}
 
 
-def app_file(purpose: str = "APPLICATION_DOC") -> File:
+def app_file(purpose: str = "APPLICATION_DOC", mime: str = "application/pdf") -> File:
     n = File.objects.count() + 1
     return File.objects.create(
         bucket="b",
         object_key=f"w/{n}-{next(_n)}.pdf",
-        original_name="x.pdf",
-        mime_type="application/pdf",
+        original_name="x.pdf" if mime == "application/pdf" else "x.png",
+        mime_type=mime,
         size_bytes=1,
         sha256="0" * 64,
         purpose=purpose,
@@ -110,8 +110,9 @@ def drivers_two() -> dict[str, Any]:
 def documents_full() -> dict[str, Any]:
     items = [
         {"key": "nid_copy", "file_id": str(app_file().pk)},
-        {"key": "photo", "file_id": str(app_file().pk)},
-        {"key": "photo", "file_id": str(app_file().pk)},
+        {"key": "photo", "file_id": str(app_file(mime="image/png").pk)},
+        {"key": "photo", "file_id": str(app_file(mime="image/png").pk)},
+        {"key": "signature", "file_id": str(app_file(mime="image/png").pk)},
         {"key": "signed_form", "file_id": str(app_file().pk)},
     ]
     return {"receipt_no": "R-1001", "items": items}

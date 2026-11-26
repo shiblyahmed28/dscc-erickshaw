@@ -20,15 +20,17 @@ import type { PersonBody, PersonDetail } from '../types'
 
 const GENDERS = ['MALE', 'FEMALE', 'THIRD_GENDER']
 const MARITAL = ['SINGLE', 'MARRIED', 'WIDOWED', 'DIVORCED', 'SEPARATED']
+// Schedule I item 9
 const EDUCATION = [
   'NONE',
-  'PRIMARY',
+  'PSC',
   'JSC',
   'SSC',
   'HSC',
   'DIPLOMA',
-  'BACHELOR',
+  'HONOURS',
   'MASTERS',
+  'PHD',
   'OTHER',
 ]
 
@@ -70,6 +72,7 @@ const EMPTY: PersonBody = {
   email: '',
   occupation: '',
   education: 'NONE',
+  education_other: '',
   marital_status: '',
   dependants_count: null,
   present_address: '',
@@ -96,6 +99,7 @@ function fromDetail(p: PersonDetail): PersonBody {
     email: p.email,
     occupation: p.occupation,
     education: p.education,
+    education_other: p.education_other ?? '',
     marital_status: p.marital_status,
     dependants_count: p.dependants_count,
     present_address: '',
@@ -289,6 +293,7 @@ export function PersonForm({
             </select>
           )}
         </Field>
+        {body.education === 'OTHER' ? text('education_other', t('form.educationOther')) : null}
         {text('occupation', t('form.occupation'))}
       </Section>
 

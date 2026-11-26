@@ -86,6 +86,14 @@ describe('AddressFields', () => {
     expect(await screen.findByTestId('address-zone')).toHaveTextContent('PURPLE')
   })
 
+  it('has a Full address box for the Bangla house, road and block', async () => {
+    const seen: AddressValue[] = []
+    renderWithProviders(<Harness onValue={(v) => seen.push(v)} />)
+    const line = screen.getByLabelText(/পূর্ণ ঠিকানা|Full address/)
+    await userEvent.type(line, 'বাড়ি ১২')
+    expect(seen.at(-1)).toMatchObject({ address_line: 'বাড়ি ১২' })
+  })
+
   it('works from the keyboard: arrows and Enter pick an option', async () => {
     const seen: AddressValue[] = []
     renderWithProviders(<Harness onValue={(v) => seen.push(v)} />)

@@ -111,7 +111,8 @@
     "changeReason": "Reason for the change",
     "cancel": "Cancel",
     "addNid": "Add the NID",
-    "addNidNote": "This person was added without a NID. Enter it here when you have it; no reason is needed."
+    "addNidNote": "This person was added without a NID. Enter it here when you have it; no reason is needed.",
+    "educationOther": "Education (write it)"
   },
   "gender": {
     "MALE": "Male",
@@ -127,14 +128,15 @@
   },
   "education": {
     "NONE": "None",
-    "PRIMARY": "Primary",
     "JSC": "JSC",
     "SSC": "SSC",
     "HSC": "HSC",
     "DIPLOMA": "Diploma",
-    "BACHELOR": "Bachelor",
     "MASTERS": "Masters",
-    "OTHER": "Other"
+    "OTHER": "Other",
+    "PSC": "PSC",
+    "HONOURS": "Honours",
+    "PHD": "PhD"
   },
   "detail": {
     "back": "Back to the list",

@@ -325,11 +325,38 @@ describe('Wizard (mobile first)', () => {
     expect(screen.queryByLabelText(/চেসিস নম্বর দিয়ে খুঁজুন/)).toBeNull()
   })
 
+  it('vehicle: a chosen vehicle shows the applicant battery panel (Form-1)', async () => {
+    routeApi({
+      'GET /citizen/applications/a1/': APP({
+        form_data: {
+          vehicle: {
+            mode: 'new',
+            vehicle: {},
+            applicant_battery: { serial_no: 'BAT-7', capacity_ah: '100.00' },
+            summary: { chassis_no: 'CH1', motor_no: 'MT1', capacity: 4 },
+          },
+        },
+        steps: {
+          owner: STEP(true),
+          vehicle: STEP(true),
+          zone_garage: STEP(false, false),
+          drivers: STEP(false, false),
+          documents: STEP(false, false),
+          declaration: STEP(false, false),
+        },
+      }),
+    })
+    wizard('/apply/a1/vehicle')
+    expect(await screen.findByLabelText('ব্যাটারির সিরিয়াল নম্বর')).toHaveValue('BAT-7')
+    expect(screen.getByLabelText('ব্যাটারির ধারণক্ষমতা (Ah)')).toHaveValue('100.00')
+  })
+
   it('documents: no counter receipt and no signed paper form', async () => {
     routeApi({ 'GET /citizen/applications/a1/': APP() })
     wizard('/apply/a1/documents')
     expect(await screen.findByTestId('doc-nid_copy')).toBeInTheDocument()
     expect(screen.getByTestId('doc-photo')).toBeInTheDocument()
+    expect(screen.getByTestId('doc-signature')).toBeInTheDocument() // Form-1 carries the signature
     expect(screen.queryByTestId('doc-fee_receipt')).toBeNull()
     expect(screen.queryByTestId('doc-signed_form')).toBeNull()
     expect(screen.queryByLabelText('কাউন্টারের রসিদ নম্বর')).toBeNull()

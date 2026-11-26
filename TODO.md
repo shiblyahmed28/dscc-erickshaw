@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W5.3 — Form-1 (Schedule I) application and Bangla PDF** (W0.1 to W5.2 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W6.1 — Police divisions, routing, inspection slots and booking** (W0.1 to W5.3 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -107,6 +107,13 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 - [ ] **W5.2-7 Form-1 needs the form.** In a second citizen account start an application and do not pay: opening `/apply/<id>/vehicle` goes back to the Buy the form page. Result: _pending_
 - [ ] **W5.2-8 Fee split.** Submit Form-1 of a bought form and run it with `make simulate-application`-style steps (or by hand) to "Registration fee due": the registration fee invoice (10,000 or 8,000 by seats, plus VAT) is created only now, and the 30-working-day clock starts when it is paid, not at submit. Result: _pending_
 - [ ] **W5.2-9 Validity.** Settings → DSCC → Registration: set "Form validity after purchase" to 1; buy a form: the application page says "Submit Form-1 by …". Two days later (or run `docker compose exec backend python manage.py shell -c "from apps.workflow import forms; import datetime; print(forms.expire_forms(datetime.date.today()+datetime.timedelta(days=3)))"`) the unsubmitted form is Cancelled; a submitted one is not. Set the setting back to 0. Result: _pending_
+- [ ] **W5.3-1 Bangla rule.** At the counter (or as a citizen) start Form-1 and type English letters in the Bangla name: "Write this in Bangla" appears under the field and the step cannot be saved as complete; Bangla letters, digits and punctuation are accepted; the English name, mobile and NID take English. Settings → DSCC → Registration → "Input language" set to BN_EN: English letters are accepted; set it back. Result: _pending_
+- [ ] **W5.3-2 Education and battery.** The education list shows None, PSC, JSC, SSC, HSC, Diploma, Honours, Masters, PhD, Other; choosing Other shows a text box. On the Vehicle step the Battery panel takes a serial number and a capacity (Ah); a capacity of 0 or letters is refused. Result: _pending_
+- [ ] **W5.3-3 Pictures and signature.** On the Documents step upload a 200×100 picture as the NID copy: refused with its size and the minimum; upload a blurred photo: a yellow "may be blurred" warning (the application can still be submitted); upload a PDF as a photo or as the signature: refused ("must be an image"); upload a real signature on white paper and two sharp photos: accepted. Result: _pending_
+- [ ] **W5.3-4 Form-1 PDF.** Submit Form-1 on your phone in Bangla; the status becomes "Fitness fee due". Open "Form-1 (PDF)" on the application page (citizen and the officer's detail page): it is Schedule I with items 1–17, the declaration, your signature picture and the date, the NID shown as dots and the last four digits. Put it next to the Gazette form (`docs/legal/SRO-384-Law-2026-e-rickshaw-rules-bn.pdf`, Schedule I) and note every difference. Result: _pending_
+- [ ] **W5.3-6 Full address.** In the owner and the driver person form, Present address and Permanent address each have "Full address" (পূর্ণ ঠিকানা): write the house, road and block in Bangla (English letters are refused). Pick the area (the ward fills in) or change the ward; save. Open Form-1 (PDF): items 7 and 8 read "<full address>, <area>, ওয়ার্ড নং <ward number in Bangla digits>". Result: _pending_
+- [ ] **W5.3-7 Form-1 language.** Read the whole Form-1 PDF: every label, hint, the declaration, the date and the signature caption are Bangla. English letters appear only in what comes from the data: items 2 (English name), 10 (NID), 12 (manufacturer and model), 13 (chassis), 14 (motor), and values such as the application number, insurance policy number and receipt number. Result: _pending_
+- [ ] **W5.3-5 Settings.** Change "Document photo minimum width/height" and the blur limit in Settings and repeat W5.3-3: the new limits apply at once; blur limit 0 switches the warning off. Result: _pending_
 
 ### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
 - [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it
@@ -337,18 +344,21 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** found and fixed while building: the wizard's flag recomputation removed the legacy flag (now sticky); an unpaid counter draft would be left behind if recording the money failed (the officer screen withdraws it).
 - **Manual tests (the human):** after `make migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, restart `worker` and `beat`: (1) citizen: Apply → basic details → Buy the form → "Pay (test)" → the number appears, Form-1 opens, "Download the form receipt" shows both languages and the number; (2) officer: New counter application → cash with a receipt number → number issued, wizard opens; repeat with a pay order; (3) as admin choose "paper form sold before the system", enter a remark → number issued; open `/officer/applications/forms-outside-system` and see it; (4) set Form validity to 1 day in Settings → DSCC → Registration, buy another form and check the citizen detail page says "Submit Form-1 by …" (the 07:15 job cancels it after that day). Result: not done yet.
 
-#### [ ] W5.3 — Form-1 (Schedule I) application and Bangla PDF
-- [ ] Bangla input rule
-- [ ] Education list
-- [ ] Area → ward → zone (ward editable)
-- [ ] Chassis search (approved only) filling manufacturer/model/seats/motor/battery
-- [ ] Applicant battery serial/capacity
-- [ ] Garage choice (list + map)
-- [ ] Uploads with quality checks
-- [ ] Signature
-- [ ] Checks
-- [ ] Form-1 PDF (Bangla, Gazette layout)
-- [ ] Submit
+#### [x] W5.3 — Form-1 (Schedule I) application and Bangla PDF
+- [x] Bangla input rule (`core/language.py`, `INPUT_LANGUAGE`; person fields and garage names; error `BANGLA_ONLY`)
+- [x] Education list (PSC … PhD, Other + text; migrations `person 0006`, `0007`)
+- [x] Area → ward → zone (ward editable): already built in R1.3, unchanged
+- [x] Chassis search (approved only) filling manufacturer/model/seats/motor/battery: already built in W4.2, unchanged
+- [x] Applicant battery serial/capacity (vehicle step panel; kept in `form_data`)
+- [x] Garage choice (list + map): already built, unchanged
+- [x] Uploads with quality checks (resolution, blur, type; settings; `DOCUMENT_BLURRY` flag)
+- [x] Signature (required image document, printed on the PDF)
+- [x] Checks: age, ≤ 5 per NID, chassis, duplicates, NID mock: built in W5.1, unchanged
+- [x] Form-1 PDF (Schedule I, Bangla; NID masked; `workflow 0013`; links for citizen and officer)
+- [x] Submit → Fitness Fee Due (tested end to end with the PDF)
+- **Gaps:** (1) the optional OCR hint for the NID copy is only a setting (`NID_OCR_HINT`, off): no OCR engine is installed and none was added; (2) the blur score is a heuristic and may warn on plain pictures (tune `DOC_BLUR_MIN_SCORE`, 0 = off); (3) the applicant's battery is kept in `form_data` and printed, but compared with the manufacturer's record only in W6.2; (4) the PDF is not regenerated with the fitness certificate yet (W6.2); (5) the PDF layout was checked by text extraction and a rendered page in tests, not side by side with the printed Gazette form (manual test W5.3-3); (6) e2e specs updated (real PNGs, signature slot, sell dialog) but not run; (7) the Bangla rule covers the person and garage fields; occupation and free-text notes are not Bangla fields.
+- **Bugs:** found and fixed: the W5.2 flag labels `FORM_FEE_OUTSIDE_SYSTEM` was missing in the officer screens (added with `DOCUMENT_BLURRY`); the e2e helpers uploaded 1×1 pictures that the new resolution check refuses.
+- **Manual tests (the human):** see section C, W5.3-1 to W5.3-5. Result: not done yet.
 
 #### [ ] W6.1 — Police divisions, routing, inspection slots and booking
 - [ ] `police_division`, `police_division_ward`, `police_inspection_place`, `police_slot`, `police_booking`

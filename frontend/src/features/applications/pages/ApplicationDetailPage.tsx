@@ -3,6 +3,8 @@ import { DocumentList } from '../components/DocumentList'
 import { RegistrationAreaPanel } from '../components/RegistrationAreaPanel'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { openPdf } from '@/features/fitness/api/fitnessApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
@@ -113,6 +115,7 @@ export function ApplicationSections({
 /** Read-only view of a submitted application: the Schedule I data, flags, documents, timeline. */
 function Detail({ app }: { app: ApplicationDetail }) {
   const { t } = useTranslation('applications')
+  const apiError = useApiError()
   const lang = useLang()
   const timeline = useTimeline(app.id)
   return (
@@ -128,6 +131,18 @@ function Detail({ app }: { app: ApplicationDetail }) {
             {app.state !== 'DRAFT' ? (
               <Button asChild variant="outline">
                 <Link to={`/applications/${app.id}/acknowledgement`}>{t('detail.print')}</Link>
+              </Button>
+            ) : null}
+            {app.submitted_at ? (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  void openPdf(`/workflow/applications/${app.id}/form1/`).catch((e: unknown) =>
+                    toast.error(apiError(e)),
+                  )
+                }
+              >
+                {t('detail.form1')}
               </Button>
             ) : null}
           </>

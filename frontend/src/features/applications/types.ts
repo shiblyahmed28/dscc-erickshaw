@@ -23,6 +23,10 @@ export type FlagCode =
   | 'MISSING_FITNESS'
   | 'CITIZEN_LINK_UNVERIFIED'
   | 'NID_MISSING'
+  | 'CHASSIS_NOT_IN_MASTER'
+  | 'CHASSIS_UNAVAILABLE'
+  | 'FORM_FEE_OUTSIDE_SYSTEM'
+  | 'DOCUMENT_BLURRY'
 
 export interface Paginated<T> {
   count: number
@@ -241,6 +245,7 @@ export interface RequiredDoc {
 export const REQUIRED_DOCS: RequiredDoc[] = [
   { key: 'nid_copy', count: 1, required: true, needsFile: true },
   { key: 'photo', count: 2, required: true, needsFile: true },
+  { key: 'signature', count: 1, required: true, needsFile: true },
   { key: 'fee_receipt', count: 1, required: true, needsFile: false },
   { key: 'signed_form', count: 1, required: true, needsFile: true },
   { key: 'fitness_cert', count: 1, required: false, needsFile: true },

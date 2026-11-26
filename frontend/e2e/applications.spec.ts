@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
+import { makePng } from './images'
 import { apiJson, pickE2eArea } from './helpers'
 import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-helpers'
 
@@ -8,10 +9,8 @@ import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-he
 // and that assignment is ended at the end. Applications, persons, vehicles and garages are history
 // and are never deleted: each run adds one submitted application with unique numbers (NIDs 999…).
 
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-  'base64',
-)
+const PNG = makePng(800, 600)
+const SIGNATURE = makePng(400, 120)
 const BN = '০১২৩৪৫৬৭৮৯'
 const toBn = (s: string) => s.replace(/\d/g, (d) => BN[Number(d)] ?? d)
 const nid = () => `999${String(randomInt(1, 9_000_000)).padStart(7, '0')}`.replace(/0000$/, '1111')
@@ -57,7 +56,12 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     // 1) start a NEW counter application
     await page.goto('/officer/applications')
     await page.getByRole('button', { name: 'নতুন কাউন্টার আবেদন' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'শুরু করুন' }).click()
+    // W5.2: the form is sold first (cash at the counter), which issues the number
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('মোবাইল নম্বর').fill('01712344521')
+    await dialog.getByLabel('নাম (ইংরেজি)').fill(`E2E BUYER ${tag}`)
+    await dialog.getByLabel('কাগজের রসিদ নম্বর').fill(`F-${tag}`)
+    await dialog.getByRole('button', { name: 'ফি নিন ও নম্বর দিন' }).click()
     await expect(page).toHaveURL(/\/officer\/applications\/drafts\/[0-9a-f-]{36}\/owner$/)
     const draftId = page.url().split('/').at(-2) ?? ''
     await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('APP-')
@@ -143,13 +147,16 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     for (const [key, times] of [
       ['nid_copy', 1],
       ['photo', 2],
+      ['signature', 1],
       ['signed_form', 1],
     ] as const) {
       for (let i = 0; i < times; i++) {
         const slot = page.getByTestId(`doc-${key}`)
-        await slot
-          .locator('input[type=file]')
-          .setInputFiles({ name: `${key}-${i}.png`, mimeType: 'image/png', buffer: PNG })
+        await slot.locator('input[type=file]').setInputFiles({
+          name: `${key}-${i}.png`,
+          mimeType: 'image/png',
+          buffer: key === 'signature' ? SIGNATURE : PNG,
+        })
         await expect(slot).toContainText(`${toBn(String(i + 1))}টি আপলোড হয়েছে`, {
           timeout: 30_000,
         })

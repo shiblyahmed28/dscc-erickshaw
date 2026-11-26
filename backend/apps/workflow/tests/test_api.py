@@ -205,7 +205,7 @@ def test_submit_returns_the_application_and_errors_name_the_steps(staff, world):
         and j["chassis_no"]
     )
     assert (
-        "nid_encrypted" not in json.dumps(j) and len(j["documents"]) == 5 and j["can_edit"] is False
+        "nid_encrypted" not in json.dumps(j) and len(j["documents"]) == 6 and j["can_edit"] is False
     )
     assert api(staff(*OPERATOR)).get(f"{W}drafts/{did}/").status_code == 404  # no longer a draft
     again = c.post(f"{W}drafts/{did}/submit/")

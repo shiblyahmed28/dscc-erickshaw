@@ -59,6 +59,7 @@ PERSON_FIELDS = (
     "email",
     "occupation",
     "education",
+    "education_other",
     "marital_status",
     "dependants_count",
     "present_address",

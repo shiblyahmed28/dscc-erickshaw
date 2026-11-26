@@ -725,6 +725,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "STEP_UNKNOWN": ("অজানা ধাপ।", "Unknown step."),
     "FIELD_REQUIRED": ("এই তথ্যটি দিতে হবে।", "This field is required."),
     "FIELD_INVALID": ("এই তথ্যটি সঠিক নয়।", "This value is not valid."),
+    "BANGLA_ONLY": (
+        "এই ঘরটি বাংলায় লিখুন; ইংরেজি অক্ষর গ্রহণ করা হয় না।",
+        "Write this in Bangla; Latin letters are not accepted.",
+    ),
     "OWNER_REQUIRED": (
         "মালিক বেছে নিন বা নতুন মালিকের তথ্য দিন।",
         "Choose the owner or enter a new owner.",
@@ -923,6 +927,19 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "FITNESS_NOT_PENDING": (
         "এই আবেদনের জন্য প্রতিস্বাক্ষরের অপেক্ষায় কোনো ফিটনেস সনদ নেই।",
         "No fitness certificate is waiting for countersignature for this application.",
+    ),
+    "WARN_DOCUMENT_BLURRY": (
+        "একটি নথির ছবি ঝাপসা হতে পারে; পরিষ্কার ছবি দিলে দ্রুত যাচাই হবে।",
+        "A document photo may be blurred; a clearer photo is verified faster.",
+    ),
+    "DOCUMENT_TOO_SMALL": (
+        "ছবিটি খুব ছোট ({width} x {height}); কমপক্ষে {min_width} x {min_height} পিক্সেল দিন।",
+        "The image is too small ({width} x {height}); "
+        "give at least {min_width} x {min_height} pixels.",
+    ),
+    "DOCUMENT_NOT_IMAGE": (
+        "এই নথিটি ছবি (JPEG বা PNG) হতে হবে।",
+        "This document must be an image (JPEG or PNG).",
     ),
     "WARN_NID_UNVERIFIED": ("এনআইডি এখনও যাচাই হয়নি।", "The NID has not been verified yet."),
     "WARN_DUPLICATE_CHASSIS": (

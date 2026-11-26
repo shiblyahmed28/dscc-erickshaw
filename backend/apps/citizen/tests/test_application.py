@@ -33,7 +33,8 @@ def citizen(make_citizen):
 
 
 def documents(user, *, with_nid=True):
-    items = [{"key": "photo", "file_id": str(my_file(user).pk)} for _ in range(2)]
+    items = [{"key": "photo", "file_id": str(my_file(user, mime="image/png").pk)} for _ in range(2)]
+    items.append({"key": "signature", "file_id": str(my_file(user, mime="image/png").pk)})
     if with_nid:
         items.insert(0, {"key": "nid_copy", "file_id": str(my_file(user).pk)})
     return {"receipt_no": "", "items": items}

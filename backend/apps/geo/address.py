@@ -51,7 +51,7 @@ class ResolvedAddress:
         elif self.area_other_text:
             parts.append(self.area_other_text)
         if self.ward is not None:
-            parts.append(f"ওয়ার্ড {bn_digits(self.ward.number)}")
+            parts.append(f"ওয়ার্ড নং {bn_digits(self.ward.number)}")
         return ", ".join(p for p in parts if p)
 
 

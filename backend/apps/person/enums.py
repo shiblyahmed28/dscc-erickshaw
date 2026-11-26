@@ -19,14 +19,16 @@ class MaritalStatus(models.TextChoices):
 
 
 class Education(models.TextChoices):
+    # Schedule I item 9 (W5.3): None, PSC, JSC, SSC, HSC, Diploma, Honours, Masters, PhD, Other
     NONE = "NONE", _("None")
-    PRIMARY = "PRIMARY", _("Primary")
+    PSC = "PSC", _("PSC")
     JSC = "JSC", _("JSC")
     SSC = "SSC", _("SSC")
     HSC = "HSC", _("HSC")
     DIPLOMA = "DIPLOMA", _("Diploma")
-    BACHELOR = "BACHELOR", _("Bachelor")
+    HONOURS = "HONOURS", _("Honours")
     MASTERS = "MASTERS", _("Masters")
+    PHD = "PHD", _("PhD")
     OTHER = "OTHER", _("Other")
 
 

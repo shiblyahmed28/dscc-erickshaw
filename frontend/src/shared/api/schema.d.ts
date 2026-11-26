@@ -126,6 +126,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/form1/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/applications/{id}/form1/``: a 5-minute link to the citizen's own Form-1
+         *     PDF once it is submitted.
+         */
+        get: operations["citizen_applications_form1_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/inspection/": {
         parameters: {
             query?: never;
@@ -4120,6 +4140,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/act-as/citizens/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /iam/act-as/citizens/?q=``: citizen accounts by name, email or mobile (at most 20). */
+        get: operations["iam_act_as_citizens_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/act-as/manufacturers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /iam/act-as/manufacturers/``: the active manufacturers. */
+        get: operations["iam_act_as_manufacturers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/login-events/": {
         parameters: {
             query?: never;
@@ -5808,6 +5862,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["workflow_applications_documents_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/form1/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A 5-minute link to the Form-1 PDF (Schedule I) of a submitted application. */
+        get: operations["workflow_applications_form1_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7600,6 +7671,7 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly valid: boolean;
+            /** @description The basic details; the mobile number is masked as in ``form_data``. */
             readonly basic: {
                 [key: string]: string;
             };
@@ -7923,6 +7995,7 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly valid: boolean;
+            /** @description The basic details; the mobile number is masked as in ``form_data``. */
             readonly basic: {
                 [key: string]: string;
             };
@@ -8049,17 +8122,18 @@ export interface components {
         };
         /**
          * @description * `NONE` - কিছু না
-         *     * `PRIMARY` - Primary
+         *     * `PSC` - PSC
          *     * `JSC` - JSC
          *     * `SSC` - SSC
          *     * `HSC` - HSC
          *     * `DIPLOMA` - Diploma
-         *     * `BACHELOR` - Bachelor
+         *     * `HONOURS` - Honours
          *     * `MASTERS` - Masters
+         *     * `PHD` - PhD
          *     * `OTHER` - Other
          * @enum {string}
          */
-        EducationEnum: "NONE" | "PRIMARY" | "JSC" | "SSC" | "HSC" | "DIPLOMA" | "BACHELOR" | "MASTERS" | "OTHER";
+        EducationEnum: "NONE" | "PSC" | "JSC" | "SSC" | "HSC" | "DIPLOMA" | "HONOURS" | "MASTERS" | "PHD" | "OTHER";
         EndAssignment: {
             /** Format: uuid */
             assignment: string;
@@ -8478,6 +8552,7 @@ export interface components {
             email?: string;
             occupation?: string;
             education?: components["schemas"]["EducationEnum"];
+            education_other?: string;
             marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
             dependants_count?: number | null;
             present_address?: string;
@@ -9326,6 +9401,7 @@ export interface components {
             email?: string;
             occupation?: string;
             education?: components["schemas"]["EducationEnum"];
+            education_other?: string;
             marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
             dependants_count?: number | null;
             present_address?: string;
@@ -9441,6 +9517,7 @@ export interface components {
             email?: string;
             occupation?: string;
             education?: components["schemas"]["EducationEnum"];
+            education_other?: string;
             marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
             dependants_count?: number | null;
             present_address?: string;
@@ -9733,6 +9810,7 @@ export interface components {
             email?: string;
             occupation?: string;
             education?: components["schemas"]["EducationEnum"];
+            education_other?: string;
             marital_status?: components["schemas"]["MaritalStatusEnum"] | components["schemas"]["BlankEnum"];
             dependants_count?: number | null;
             present_address?: string;
@@ -9783,6 +9861,7 @@ export interface components {
             readonly email: string;
             readonly occupation: string;
             readonly education: components["schemas"]["EducationEnum"];
+            readonly education_other: string;
             readonly marital_status: components["schemas"]["MaritalStatusEnum"];
             readonly dependants_count: number | null;
             readonly present_address: string;
@@ -11931,6 +12010,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_form1_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -18829,6 +18931,50 @@ export interface operations {
             };
         };
     };
+    iam_act_as_citizens_retrieve: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_act_as_manufacturers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     iam_login_events_list: {
         parameters: {
             query?: {
@@ -22260,6 +22406,29 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["DocumentVerify"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_form1_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

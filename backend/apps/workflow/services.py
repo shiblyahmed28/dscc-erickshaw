@@ -30,7 +30,7 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import billing, forms, limits, steps, transitions
+from . import billing, form1, forms, limits, steps, transitions
 from .enums import (
     DRAFT_STATES,
     IN_PROGRESS_STATES,
@@ -582,6 +582,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             actor=actor,
         )
         _schedule_counter_account(app, owner, actor)
+        transaction.on_commit(lambda: form1.render_after_commit(app.pk))  # the Form-1 PDF (W5.3)
     return app
 
 

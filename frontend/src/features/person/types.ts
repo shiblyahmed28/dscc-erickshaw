@@ -57,6 +57,7 @@ export interface PersonDetail extends PersonRow {
   email: string
   occupation: string
   education: string
+  education_other?: string
   marital_status: string
   dependants_count: number | null
   present_address: string
@@ -113,6 +114,7 @@ export interface PersonBody {
   email: string
   occupation: string
   education: string
+  education_other?: string
   marital_status: string
   dependants_count: number | null
   present_address: string

@@ -221,6 +221,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "add_document": CREATE,
         "retry_issuance": "registration.issue_documents",
         "rejection_letter": DETAIL,
+        "form1": DETAIL,
         "file_appeal": CREATE,
         "regenerate_rejection_letter": "registration.reject",
     }
@@ -254,6 +255,22 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                 date_to=p.get("date_to", ""),
             )
         return qs.distinct()
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="form1", pagination_class=None)
+    def form1(self, request: Request, pk: str) -> Response:
+        """A 5-minute link to the Form-1 PDF (Schedule I) of a submitted application."""
+        from . import form1 as form1_pdf
+
+        app = self.get_object()
+        if app.submitted_at is None:
+            raise BusinessRuleError(
+                "FILE_NOT_FOUND",
+                "ফরম-১ এখনও জমা হয়নি।",
+                "Form-1 has not been submitted yet.",
+                status=404,
+            )
+        return Response(form1_pdf.link(app, actor=_user(request), request=request))
 
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"], url_path="rejection-letter", pagination_class=None)

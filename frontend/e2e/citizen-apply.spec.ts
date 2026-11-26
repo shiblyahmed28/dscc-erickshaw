@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { apiJson, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
+import { makePng } from './images'
 
 // E4 (P3.1): a citizen signs up with an emailed code, sets up the profile from a NID, applies
 // online on a phone-sized screen, pays the (mock) form fee and sees SUBMITTED with the decision
@@ -10,10 +11,8 @@ import { apiJson, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
 
 const PHONE = { width: 390, height: 844 }
 const EMPTY = { cookies: [], origins: [] }
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-  'base64',
-)
+const PNG = makePng(800, 600)
+const SIGNATURE = makePng(400, 120)
 const nid = () => `999${String(randomInt(1, 9_000_000)).padStart(7, '0')}`.replace(/0000$/, '1111')
 const toBn = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)] ?? d)
 const OFFICER_STATE = process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json'
@@ -120,18 +119,21 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await page.getByRole('checkbox', { name: 'আমি নিজেই চালাব' }).check()
   await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
-  // 6) documents: NID copy and two photos (no receipt, no paper form online)
+  // 6) documents: NID copy, two photos and the signature picture (no receipt, no paper form online)
   await expect(page.getByRole('heading', { name: 'নথি', level: 2 })).toBeVisible()
   await expect(page.getByTestId('doc-fee_receipt')).toHaveCount(0)
   for (const [key, times] of [
     ['nid_copy', 1],
     ['photo', 2],
+    ['signature', 1],
   ] as const) {
     for (let i = 0; i < times; i++) {
       const slot = page.getByTestId(`doc-${key}`)
-      await slot
-        .locator('input[type=file]')
-        .setInputFiles({ name: `${key}-${i}.png`, mimeType: 'image/png', buffer: PNG })
+      await slot.locator('input[type=file]').setInputFiles({
+        name: `${key}-${i}.png`,
+        mimeType: 'image/png',
+        buffer: key === 'signature' ? SIGNATURE : PNG,
+      })
       await expect(slot).toContainText(`${toBn(i + 1)}টি আপলোড হয়েছে`, { timeout: 30_000 })
     }
   }

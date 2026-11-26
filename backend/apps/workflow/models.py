@@ -95,6 +95,11 @@ class Application(BaseModel):
     decision_warned_days = models.PositiveSmallIntegerField(null=True, blank=True)
     decision_overdue_notified = models.BooleanField(default=False)
     review_notified = models.BooleanField(default=False)
+    # W5.3: the Form-1 PDF (Schedule I), made at submit and again with the fitness certificate
+    form1_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    form1_generated_at = models.DateTimeField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     decision = models.CharField(max_length=10, choices=Decision.choices, blank=True)
     decision_reason_bn = models.TextField(blank=True)

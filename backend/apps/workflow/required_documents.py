@@ -25,6 +25,8 @@ NEW_OWNER_NID_COPY = RequiredDocument("nid_copy", DocType.NID_COPY, required=Fal
 PHOTO = RequiredDocument("photo", DocType.PHOTO, count=2)
 FEE_RECEIPT = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, needs_file=False)
 SIGNED_FORM = RequiredDocument("signed_form", DocType.OTHER, subtype="SIGNED_FORM")
+# W5.3: the applicant's signature as an image; it is printed on the Form-1 PDF (Schedule I)
+SIGNATURE = RequiredDocument("signature", DocType.OTHER, subtype="SIGNATURE")
 FITNESS = RequiredDocument("fitness_cert", DocType.FITNESS_CERT, required=False)
 BUET = RequiredDocument("buet_clearance", DocType.BUET_CLEARANCE, required=False)
 INSURANCE = RequiredDocument("insurance", DocType.INSURANCE, required=False)
@@ -34,7 +36,7 @@ CONSENT = RequiredDocument("ownership_consent", DocType.OWNERSHIP_PROOF, subtype
 GD_COPY = RequiredDocument("gd_copy", DocType.OTHER, subtype="GD_COPY", required=False)
 REQUEST_FEE = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, required=False, needs_file=False)
 
-_COMMON = (NID_COPY, PHOTO, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
+_COMMON = (NID_COPY, PHOTO, SIGNATURE, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
 
 REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
     ApplicationType.NEW: _COMMON,

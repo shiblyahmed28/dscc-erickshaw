@@ -286,6 +286,20 @@ class ResubmitView(_CitizenView):
         return Response(_out(request, app))
 
 
+class Form1View(_CitizenView):
+    """``GET /citizen/applications/{id}/form1/``: a 5-minute link to the citizen's own Form-1
+    PDF once it is submitted."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        from apps.workflow import form1 as form1_pdf
+
+        app = _app(request, pk)
+        if app.submitted_at is None:
+            raise NotFound()
+        return Response(form1_pdf.link(app, actor=_user(request), request=request))
+
+
 class TimelineView(_CitizenView):
     @extend_schema(responses=serializers.TimelineEntrySerializer(many=True))
     def get(self, request: Request, pk: str) -> Response:

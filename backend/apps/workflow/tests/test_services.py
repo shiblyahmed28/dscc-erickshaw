@@ -397,7 +397,7 @@ def test_documents_checklist(actor, world):
     _, r = save(actor, app, "documents", {})
     missing = {e["field"] for e in r.errors}
     # the fee receipt is no longer asked for: the form fee was recorded when the form was sold
-    assert missing == {"items.nid_copy", "items.photo", "items.signed_form"}
+    assert missing == {"items.nid_copy", "items.photo", "items.signature", "items.signed_form"}
     assert flags(r) == [Flag.MISSING_FITNESS]
     one_photo = documents_full()
     one_photo["items"].remove(next(i for i in one_photo["items"] if i["key"] == "photo"))
@@ -448,11 +448,19 @@ def test_submit_creates_exactly_the_expected_records(actor, world):
     assert all(a.driver_person.driver_profile.driver_no for a in assigns)
     assert Person.objects.count() == 3 and Garage.objects.filter(pk=garage.pk).exists()
     docs = list(done.documents.values_list("doc_type", "subtype", "reference"))
+    assert sorted(d[0] for d in docs) == [
+        "FEE_RECEIPT",
+        "NID_COPY",
+        "OTHER",
+        "OTHER",
+        "PHOTO",
+        "PHOTO",
+    ]
     assert (
-        sorted(d[0] for d in docs) == ["FEE_RECEIPT", "NID_COPY", "OTHER", "PHOTO", "PHOTO"]
-        or len(docs) == 5
+        ("OTHER", "SIGNATURE", "") in docs
+        and ("OTHER", "SIGNED_FORM", "") in docs
+        and any(d[2] == "R-1001" for d in docs)
     )
-    assert ("OTHER", "SIGNED_FORM", "") in docs and any(d[2] == "R-1001" for d in docs)
     assert done.flags == [Flag.NID_UNVERIFIED, Flag.MISSING_FITNESS]
     assert [e.event for e in done.events.all()] == [
         EventType.CREATED,

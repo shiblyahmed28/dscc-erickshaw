@@ -13,6 +13,60 @@ import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
 import { useWizardMode, WIZARD_PATHS } from '../WizardMode'
 
+/** The battery the applicant declares (Form-1): serial number and capacity in Ah. The inspection
+ * compares it with the manufacturer's record. */
+function BatteryFields({
+  value,
+  saving,
+  onChange,
+}: {
+  value: Record<string, unknown>
+  saving: boolean
+  onChange: StepProps['onChange']
+}) {
+  const { t } = useTranslation('applications')
+  const saved = (value.applicant_battery as { serial_no?: string; capacity_ah?: string }) ?? {}
+  const [serial, setSerial] = useState(saved.serial_no ?? '')
+  const [capacity, setCapacity] = useState(saved.capacity_ah ?? '')
+  const dirty = serial !== (saved.serial_no ?? '') || capacity !== (saved.capacity_ah ?? '')
+  return (
+    <div className="grid gap-2 rounded-xl border border-line bg-surface p-3">
+      <h3 className="m-0 text-sm font-semibold">{t('vehicle.battery.title')}</h3>
+      <p className="m-0 text-xs text-muted">{t('vehicle.battery.hint')}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <TextField
+          label={t('vehicle.battery.serial')}
+          value={serial}
+          onChange={(e) => setSerial(e.target.value)}
+          dir="ltr"
+        />
+        <TextField
+          label={t('vehicle.battery.capacity')}
+          inputMode="decimal"
+          value={capacity}
+          onChange={(e) => setCapacity(e.target.value)}
+          dir="ltr"
+        />
+      </div>
+      <div>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={saving || !dirty}
+          onClick={() =>
+            onChange(
+              { ...value, applicant_battery: { serial_no: serial, capacity_ah: capacity } },
+              { save: true },
+            )
+          }
+        >
+          {t('vehicle.battery.save')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function Photos({
   photos,
   onChange,
@@ -173,6 +227,13 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
         </div>
         {duplicates.length > 0 ? (
           <p className="m-0 text-sm text-muted">{t('vehicle.dupNote')}</p>
+        ) : null}
+        {value.mode === 'new' ? (
+          <BatteryFields
+            value={value as Record<string, unknown>}
+            saving={saving}
+            onChange={onChange}
+          />
         ) : null}
         {fromMaster ? (
           <div className="grid gap-2 rounded-xl border border-line bg-surface p-3">

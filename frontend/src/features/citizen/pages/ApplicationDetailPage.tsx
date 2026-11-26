@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { openPdf } from '@/features/fitness/api/fitnessApi'
 import { citizenReceipt } from '@/features/finance/api/paymentApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -130,6 +131,19 @@ export default function ApplicationDetailPage() {
           <p className="m-0 text-sm text-muted">
             {t('detail.formValidUntil', { date: formatDate(a.form_purchase.valid_until, lang) })}
           </p>
+        ) : null}
+        {a.submitted_at ? (
+          <Button
+            variant="outline"
+            className="min-h-11 justify-self-start"
+            onClick={() =>
+              void openPdf(`/citizen/applications/${a.id}/form1/`).catch((e: unknown) =>
+                toast.error(apiError(e)),
+              )
+            }
+          >
+            {t('detail.form1')}
+          </Button>
         ) : null}
         {a.form_purchase?.payment_no ? (
           <Button

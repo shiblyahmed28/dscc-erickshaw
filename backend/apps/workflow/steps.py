@@ -13,12 +13,13 @@ import base64
 import binascii
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
 from django.utils import timezone
 
-from apps.core import pii, rules
+from apps.core import language, pii, rules
 from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
@@ -35,7 +36,7 @@ from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
 
-from . import limits
+from . import limits, upload_quality
 from .enums import OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
 from .required_documents import documents_for
@@ -110,9 +111,12 @@ def _flatten(errors: Any, prefix: str = "") -> list[dict[str, Any]]:
     for key, value in dict(errors).items():
         name = f"{prefix}{key}"
         first = value[0] if isinstance(value, list) and value else value
+        raw_code = getattr(first, "code", "")
         code = (
             "FIELD_REQUIRED"
-            if getattr(first, "code", "") in ("required", "blank", "null")
+            if raw_code in ("required", "blank", "null")
+            else "BANGLA_ONLY"
+            if raw_code == "bangla_only"
             else "FIELD_INVALID"
         )
         out.append(issue(code, name))
@@ -412,6 +416,7 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
     block = {
         "mode": "new",
         "chassis_source": "MANUAL",
+        "applicant_battery": _applicant_battery(raw, errors),
         "vehicle": data,
         "photos": photos,
         "condition_notes": notes,
@@ -423,6 +428,29 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
         },
     }
     return StepResult(block, errors, warnings)
+
+
+def _applicant_battery(raw: dict[str, Any], errors: list[dict[str, Any]]) -> dict[str, Any]:
+    """The battery the applicant declares (W5.3): serial number and capacity in Ah. Optional; the
+    inspection compares it with the manufacturer's record (W6.2)."""
+    given = raw.get("applicant_battery") or {}
+    out: dict[str, Any] = {}
+    serial = str(given.get("serial_no", "")).strip()
+    if serial:
+        if len(serial) > 80:
+            errors.append(issue("FIELD_INVALID", "applicant_battery.serial_no"))
+        else:
+            out["serial_no"] = serial
+    capacity = given.get("capacity_ah")
+    if capacity not in (None, ""):
+        try:
+            value = Decimal(str(capacity))
+            if not Decimal("0") < value <= Decimal("9999.99"):
+                raise ValueError
+            out["capacity_ah"] = str(value.quantize(Decimal("0.01")))
+        except InvalidOperation, ValueError:
+            errors.append(issue("FIELD_INVALID", "applicant_battery.capacity_ah"))
+    return out
 
 
 def _vehicle_photos(app: Application, raw: dict[str, Any], errors: list[dict[str, Any]]) -> dict:
@@ -497,6 +525,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
     photos = _vehicle_photos(app, raw, errors)
     block = {
         "mode": "new",
+        "applicant_battery": _applicant_battery(raw, errors),
         "chassis_master_id": str(chassis.pk),
         "chassis_source": "MASTER",
         "vehicle": data,
@@ -577,6 +606,9 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         for key in ("name_bn", "name_en"):
             if not str(new.get(key, "")).strip():
                 errors.append(issue("FIELD_REQUIRED", f"garage.{key}"))
+        for key in ("name_bn", "address_bn"):  # W5.3: the Bangla fields refuse Latin letters
+            if language.violates(str(new.get(key, ""))):
+                errors.append(issue("BANGLA_ONLY", f"garage.{key}"))
         try:
             point = place_services.make_point(new.get("lon"), new.get("lat"))
             place_services.resolve_ward(
@@ -665,10 +697,45 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
     return StepResult({"drivers": entries}, errors, warnings)
 
 
+def _check_picture(
+    key: str, file_id: str, index: int, entry: dict[str, Any], errors: list[dict[str, Any]]
+) -> bool:
+    """Resolution and sharpness of an NID copy, a photo or a signature (W5.3). Returns True when
+    the picture looks blurred. A PDF NID copy is not measured; a photo or a signature must be an
+    image."""
+    file = File.objects.filter(pk=file_id).first()
+    if file is None:
+        return False
+    where = f"items.{index}.file_id"
+    if file.mime_type not in upload_quality.IMAGE_MIMES:
+        if key != "nid_copy":
+            errors.append(issue("DOCUMENT_NOT_IMAGE", where))
+        return False
+    quality = upload_quality.quality_of(file)
+    if quality is None:
+        return False
+    entry["quality"] = quality.as_dict()
+    if upload_quality.too_small(key, quality):
+        min_w, min_h = upload_quality.minimum_size(key)
+        errors.append(
+            issue(
+                "DOCUMENT_TOO_SMALL",
+                where,
+                width=quality.width,
+                height=quality.height,
+                min_width=min_w,
+                min_height=min_h,
+            )
+        )
+        return False
+    return upload_quality.blurred(key, quality)
+
+
 def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
     errors: list[dict[str, Any]] = []
     spec = {d.key: d for d in documents_for(app.type)}
-    items: list[dict[str, str]] = []
+    items: list[dict[str, Any]] = []
+    blurry = False
     for i, item in enumerate(raw.get("items") or []):
         key = str(item.get("key", ""))
         if key not in spec:
@@ -678,7 +745,10 @@ def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
         if not file_id or not _file_ok(app, file_id, FilePurpose.APPLICATION_DOC):
             errors.append(issue("DOCUMENT_FILE_INVALID", f"items.{i}.file_id"))
             continue
-        items.append({"key": key, "file_id": str(file_id)})
+        entry: dict[str, Any] = {"key": key, "file_id": str(file_id)}
+        if key in upload_quality.QUALITY_KEYS:
+            blurry |= _check_picture(key, str(file_id), i, entry, errors)
+        items.append(entry)
     receipt = str(raw.get("receipt_no", "")).strip()[:60]
     online = app.channel == Channel.ONLINE
     for doc in spec.values():
@@ -696,6 +766,8 @@ def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
     warnings = []
     if not any(it["key"] == "fitness_cert" for it in items):
         warnings.append(warning(Flag.MISSING_FITNESS))
+    if blurry:
+        warnings.append(warning(Flag.DOCUMENT_BLURRY))
     return StepResult({"receipt_no": receipt, "items": items}, errors, warnings)
 
 

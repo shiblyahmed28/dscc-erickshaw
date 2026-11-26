@@ -7,6 +7,7 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.core import pii
+from apps.core.language import validate_bangla
 from apps.core.serializers import MaskedField
 from integrations.nid import verify_mode
 
@@ -149,6 +150,7 @@ class PersonDetailSerializer(_PersonBase):
             "email",
             "occupation",
             "education",
+            "education_other",
             "marital_status",
             "dependants_count",
             "present_address",
@@ -189,6 +191,7 @@ class PersonWriteSerializer(serializers.Serializer[None]):
     email = serializers.EmailField(required=False, allow_blank=True)
     occupation = serializers.CharField(max_length=100, required=False, allow_blank=True)
     education = serializers.ChoiceField(choices=Education.choices, required=False)
+    education_other = serializers.CharField(max_length=100, required=False, allow_blank=True)
     marital_status = serializers.ChoiceField(
         choices=MaritalStatus.choices, required=False, allow_blank=True
     )
@@ -212,6 +215,34 @@ class PersonWriteSerializer(serializers.Serializer[None]):
     permanent_address_line = serializers.CharField(max_length=200, required=False, allow_blank=True)
     permanent_is_outside_dscc = serializers.BooleanField(required=False)
     permanent_outside_text = serializers.CharField(max_length=250, required=False, allow_blank=True)
+
+    # W5.3: the Bangla fields of Form-1 refuse Latin letters while INPUT_LANGUAGE is BN_ONLY
+    def validate_name_bn(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_father_name(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_mother_name(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_spouse_name(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_present_address_line(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_permanent_address_line(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_present_area_other_text(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_permanent_area_other_text(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_permanent_outside_text(self, value: str) -> str:
+        return validate_bangla(value)
 
     def validate_permanent_ward(self, value: Any) -> Any:
         return self.validate_present_ward(value)

@@ -1,16 +1,17 @@
 import { randomInt } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 import { apiJson } from './helpers'
+import { makePng } from './images'
 
 // Shared by the approvals (E5) and fitness (E6) specs: a counter application submitted through the
 // API, and temporary role grants for the e2e officer (who is `admin`, without approval rights).
 
-const PNG_B64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+const PNG_B64 = makePng(800, 600).toString('base64')
+const SIGNATURE_B64 = makePng(400, 120).toString('base64')
 const nid = () => `999${String(randomInt(1, 9_000_000)).padStart(7, '0')}`.replace(/0000$/, '1111')
 type Id = { id: string }
 
-async function upload(page: Page, purpose: string): Promise<string> {
+async function upload(page: Page, purpose: string, b64: string = PNG_B64): Promise<string> {
   return page.evaluate(
     async ({ purpose, b64 }) => {
       const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))
@@ -29,7 +30,7 @@ async function upload(page: Page, purpose: string): Promise<string> {
       })
       return ((await res.json()) as { id: string }).id
     },
-    { purpose, b64: PNG_B64 },
+    { purpose, b64 },
   )
 }
 
@@ -71,6 +72,7 @@ export async function submitCounterApplication(
     { key: 'nid_copy', file_id: await upload(page, 'APPLICATION_DOC') },
     { key: 'photo', file_id: await upload(page, 'APPLICATION_DOC') },
     { key: 'photo', file_id: await upload(page, 'APPLICATION_DOC') },
+    { key: 'signature', file_id: await upload(page, 'APPLICATION_DOC', SIGNATURE_B64) },
     { key: 'signed_form', file_id: await upload(page, 'APPLICATION_DOC') },
   ]
   const steps: Record<string, unknown> = {

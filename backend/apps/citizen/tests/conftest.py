@@ -64,13 +64,13 @@ def api(user) -> APIClient:
     return c
 
 
-def my_file(user, purpose: str = "APPLICATION_DOC") -> File:
+def my_file(user, purpose: str = "APPLICATION_DOC", mime: str = "application/pdf") -> File:
     n = next(_n)
     return File.objects.create(
         bucket="b",
         object_key=f"c/{n}.pdf",
-        original_name="x.pdf",
-        mime_type="application/pdf",
+        original_name="x.pdf" if mime == "application/pdf" else "x.png",
+        mime_type=mime,
         size_bytes=1,
         sha256="0" * 64,
         purpose=purpose,

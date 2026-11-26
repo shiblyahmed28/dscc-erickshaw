@@ -300,6 +300,7 @@ class Flag(models.TextChoices):
     FEE_PENDING_DSCC = "FEE_PENDING_DSCC", _("Fee not decided by DSCC yet")
     CHASSIS_NOT_IN_MASTER = "CHASSIS_NOT_IN_MASTER", _("Chassis not in the DSCC chassis master")
     CHASSIS_UNAVAILABLE = "CHASSIS_UNAVAILABLE", _("Chassis taken after an appeal")
+    DOCUMENT_BLURRY = "DOCUMENT_BLURRY", _("A document photo may be blurred")
     # W5.2: a paper form sold before the system; kept to the end of the application
     FORM_FEE_OUTSIDE_SYSTEM = "FORM_FEE_OUTSIDE_SYSTEM", _("Form fee paid outside the system")
 

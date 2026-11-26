@@ -110,7 +110,9 @@
     "CITIZEN_LINK_UNVERIFIED": "Citizen link not verified",
     "NID_MISSING": "NID not recorded",
     "CHASSIS_NOT_IN_MASTER": "Chassis not in master",
-    "CHASSIS_UNAVAILABLE": "Chassis taken after appeal"
+    "CHASSIS_UNAVAILABLE": "Chassis taken after appeal",
+    "FORM_FEE_OUTSIDE_SYSTEM": "Form fee paid outside the system",
+    "DOCUMENT_BLURRY": "A document photo may be blurred"
   },
   "wizard": {
     "title": "Counter application {{no}}",
@@ -207,6 +209,13 @@
         "size": "Length × width × height (mm)",
         "battery": "Battery"
       }
+    },
+    "battery": {
+      "title": "Battery",
+      "hint": "The battery of this e-rickshaw as you declare it. The inspector compares it with the manufacturer's record.",
+      "serial": "Battery serial number",
+      "capacity": "Battery capacity (Ah)",
+      "save": "Save battery"
     }
   },
   "zone": {
@@ -255,7 +264,11 @@
       "signed_form": "Signed Schedule I form (scan)",
       "fitness_cert": "Fitness certificate",
       "buet_clearance": "BUET clearance",
-      "insurance": "Insurance"
+      "insurance": "Insurance",
+      "signature": "Your signature (a picture of your signature on white paper)"
+    },
+    "quality": {
+      "blurry": "A document photo may be blurred. A clear photo is verified faster."
     }
   },
   "review": {
@@ -314,7 +327,8 @@
     "notFound": "Application not found.",
     "vehicleMissing": "No vehicle record yet (a duplicate number was flagged).",
     "print": "Print acknowledgement",
-    "readOnly": "Read-only"
+    "readOnly": "Read-only",
+    "form1": "Form-1 (PDF)"
   },
   "event": {
     "CREATED": "Draft created",
