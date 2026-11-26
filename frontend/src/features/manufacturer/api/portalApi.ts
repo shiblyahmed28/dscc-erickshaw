@@ -46,6 +46,7 @@ export interface PortalChassis {
   horn_db: string | null
   speedometer_fitted: boolean | null
   approval_status: Approval
+  review_note: string
   batch: string | null
   battery: Record<string, unknown> | null
   photos: { id: string; view: string; file: string }[]

@@ -11,6 +11,7 @@ from . import (
     number_format_views,
     plate_settings_views,
     portal_views,
+    review_views,
     views,
 )
 
@@ -19,6 +20,7 @@ router.register("manufacturers", views.ManufacturerViewSet, basename="fleet-manu
 router.register("models", views.ModelViewSet, basename="fleet-model")
 router.register("chassis", chassis_views.ChassisViewSet, basename="fleet-chassis")
 router.register("vehicles", views.VehicleViewSet, basename="fleet-vehicle")
+router.register("chassis-review", review_views.ChassisReviewViewSet, basename="chassis-review")
 router.register("portal/models", portal_views.PortalModelViewSet, basename="portal-model")
 router.register("portal/chassis", portal_views.PortalChassisViewSet, basename="portal-chassis")
 router.register("portal/batches", portal_views.PortalBatchViewSet, basename="portal-batch")

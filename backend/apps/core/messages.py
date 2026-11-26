@@ -625,6 +625,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "জমা দেওয়া বা অনুমোদিত চেসিস বদলানো যায় না।",
         "A submitted or approved chassis cannot be changed.",
     ),
+    "REVIEW_NOTHING": (
+        "এই ধাপে যাচাই বা অনুমোদনের জন্য কোনো চেসিস নেই।",
+        "There is no chassis waiting at this step.",
+    ),
+    "REVIEW_WRONG_STATE": (
+        "চেসিস {chassis_no} এই ধাপের জন্য প্রস্তুত নয়।",
+        "Chassis {chassis_no} is not waiting at this step.",
+    ),
+    "REVIEW_NOTE_REQUIRED": (
+        "ফেরত, প্রত্যাখ্যান বা অননুমোদনের কারণ লিখতে হবে।",
+        "Write the reason for returning, rejecting or disapproving.",
+    ),
     "CHASSIS_INCOMPLETE": (
         "জমার আগে সব তথ্য দিতে হবে: {missing}",
         "Complete everything before submitting: {missing}",

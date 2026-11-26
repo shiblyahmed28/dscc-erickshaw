@@ -131,6 +131,9 @@ Every change opens the same dialog: **effective date + Gazette/approval referenc
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **My models** (add a model with 2 or 4 seats from the allowed ones), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.
 
+## 11b. Chassis review (W4.2)
+Menu item **Chassis review** (`page.chassis_review`, in the Manufacturer group). Tabs **Verification** and **Approval** appear for the permissions held (one step only: no tabs). Pick a batch, tick rows or "select all", write a reason when returning, rejecting or disapproving, then act. The manufacturer's chassis page shows the reviewer's reason on returned and rejected rows.
+
 ## 11. Citizen Portal patterns (P3.1)
 Mobile first (360 px): four tabs (Home, Applications, E-rickshaws, Profile), 44 px+ targets, one column, a **sticky bottom action bar** in the wizard and progress dots instead of a wide stepper. The online wizard (vehicle → zone & garage → drivers → documents → review & confirm, then payment) **reuses the counter step components** through `WizardModeProvider` (`mode="counter"|"citizen"`): in citizen mode the lookups and uploads go to `/citizen/*`, the vehicle step offers only a new vehicle, the garage step lists approved garages, the documents step drops the counter receipt and signed paper form, and drivers/review have citizen versions. Status is always a chip with text; the timeline shows only citizen-safe events and who acted as you / DSCC office / system. The payment screen says plainly that it is test mode until P4.2.
 

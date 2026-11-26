@@ -20,7 +20,14 @@ from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
 
-from .enums import BatteryType, ChassisApproval, ChassisPhotoView, ChassisSource, ChassisStatus
+from .enums import (
+    BatteryType,
+    ChassisApproval,
+    ChassisPhotoView,
+    ChassisSource,
+    ChassisStatus,
+    ManufacturerStatus,
+)
 from .models import (
     ApprovedModel,
     Battery,
@@ -513,7 +520,20 @@ def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 1
         return []
     rows = (
         ChassisMaster.objects.filter(Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm))
-        .filter(approval_status=ChassisApproval.APPROVED)  # W4.1: only what DSCC approved
+        # W4.1/W4.2: only what DSCC approved; an available one also needs a maker with a valid
+        # licence (reserved and used ones stay listed so the form can say why they cannot be picked)
+        .filter(approval_status=ChassisApproval.APPROVED)
+        .filter(
+            ~Q(status=ChassisStatus.AVAILABLE)
+            | (
+                Q(
+                    manufacturer__is_active=True,
+                    manufacturer__status=ManufacturerStatus.ACTIVE,
+                    manufacturer__licence_valid_to__gte=timezone.localdate(),
+                )
+                & ~Q(manufacturer__licence_no="")
+            )
+        )
         .select_related("manufacturer")
         .order_by("chassis_no")[:limit]
     )

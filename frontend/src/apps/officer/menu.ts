@@ -6,6 +6,7 @@ import {
   Building2,
   Calculator,
   CalendarCheck,
+  ClipboardCheck,
   ClipboardList,
   FileBarChart,
   FileSearch,
@@ -96,6 +97,14 @@ export const OFFICER_MENU: MenuGroup[] = [
   {
     key: 'manufacturer',
     items: [
+      {
+        key: 'chassisReview',
+        path: '/chassis-review',
+        icon: ClipboardCheck,
+        permission: 'page.chassis_review',
+        phase: 'W4.2',
+        ready: true,
+      },
       {
         key: 'modelsPortal',
         path: '/manufacturer/models',

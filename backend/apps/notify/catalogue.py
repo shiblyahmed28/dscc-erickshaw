@@ -583,6 +583,16 @@ MANUFACTURER_VARS = {
     "batch_no": ("Batch number", "ব্যাচ নম্বর"),
     "count": ("Number of chassis", "চেসিসের সংখ্যা"),
     "organisation_code": ("Organisation code", "প্রতিষ্ঠানের কোড"),
+    "decision": ("Decision", "সিদ্ধান্ত"),
+    "note": ("Reviewer's reason", "পর্যালোচকের কারণ"),
+}
+
+_CHASSIS_DECISIONS = {
+    "VERIFIED": ("যাচাইকৃত", "Verified"),
+    "RETURNED": ("ফেরত", "Returned"),
+    "REJECTED": ("প্রত্যাখ্যাত", "Rejected"),
+    "APPROVED": ("অনুমোদিত", "Approved"),
+    "DISAPPROVED": ("অননুমোদিত", "Disapproved"),
 }
 
 
@@ -603,15 +613,26 @@ def _manufacturer_context(payload: dict[str, Any]) -> EventContext | None:
         "organisation_code": maker.organisation.code if maker.organisation else "",
         "batch_no": "",
         "count": str(payload.get("count", "")),
+        "decision": "",
+        "note": str(payload.get("note", "")),
     }
+    pair = _CHASSIS_DECISIONS.get(str(payload.get("decision", "")))
+    if pair:
+        values["decision"] = {"bn": pair[0], "en": pair[1]}
     if payload.get("batch"):
         batch = ChassisBatch.objects.filter(pk=_id(payload, "batch")).first()
         values["batch_no"] = batch.batch_no if batch else ""
-    return EventContext(values=values, officer_path="/settings/chassis")
+    # the maker gets the portal page, the reviewers the review page
+    maker_side = bool(payload.get("decision")) and payload.get("decision") != "VERIFIED"
+    return EventContext(
+        values=values, officer_path="/manufacturer/chassis" if maker_side else "/chassis-review"
+    )
 
 
 event("manufacturer.licence_expired", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_submitted", MANUFACTURER_VARS)(_manufacturer_context)
+event("chassis.batch_verified", MANUFACTURER_VARS)(_manufacturer_context)
+event("chassis.batch_reviewed", MANUFACTURER_VARS)(_manufacturer_context)
 
 
 def _cycle_context(payload: dict[str, Any]) -> EventContext | None:

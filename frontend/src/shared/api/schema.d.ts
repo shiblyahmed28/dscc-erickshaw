@@ -2192,6 +2192,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/chassis-review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_chassis_review_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis-review/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleet_chassis_review_batches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis-review/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_chassis_review_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis-review/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_chassis_review_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/chassis/{id}/": {
         parameters: {
             query?: never;
@@ -6536,7 +6600,7 @@ export interface components {
             readonly rejected_by_name: {
                 [key: string]: string;
             } | null;
-            decision?: components["schemas"]["AppealDecisionEnum"] | components["schemas"]["BlankEnum"];
+            decision?: components["schemas"]["DecisionEnum"] | components["schemas"]["BlankEnum"];
             decision_note?: string;
             readonly decided_by_name: {
                 [key: string]: string;
@@ -6548,12 +6612,6 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
-        /**
-         * @description * `UPHELD` - Rejection upheld
-         *     * `OVERTURNED` - Rejection overturned
-         * @enum {string}
-         */
-        AppealDecisionEnum: "UPHELD" | "OVERTURNED";
         ApplicationDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -7174,6 +7232,11 @@ export interface components {
             /** Format: uuid */
             readonly approved_model: string | null;
             readonly approval_status: components["schemas"]["ChassisApprovalEnum"];
+            readonly review_note: string;
+            /** Format: date-time */
+            readonly verified_at: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
             /** Format: uuid */
             readonly batch: string | null;
             readonly status: components["schemas"]["ChassisStatusEnum"];
@@ -7521,15 +7584,19 @@ export interface components {
             note: string;
         };
         Decide: {
-            decision: components["schemas"]["DecideDecisionEnum"];
+            approve: boolean;
+            chassis?: string[];
+            /** Format: uuid */
+            batch?: string;
+            /** @default  */
             note: string;
         };
         /**
-         * @description * `UPHELD` - UPHELD
-         *     * `OVERTURNED` - OVERTURNED
+         * @description * `UPHELD` - Rejection upheld
+         *     * `OVERTURNED` - Rejection overturned
          * @enum {string}
          */
-        DecideDecisionEnum: "UPHELD" | "OVERTURNED";
+        DecisionEnum: "UPHELD" | "OVERTURNED";
         Device: {
             platform: components["schemas"]["PlatformEnum"];
             token: string;
@@ -9699,6 +9766,11 @@ export interface components {
             /** Format: uuid */
             readonly approved_model: string | null;
             readonly approval_status: components["schemas"]["ChassisApprovalEnum"];
+            readonly review_note: string;
+            /** Format: date-time */
+            readonly verified_at: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
             /** Format: uuid */
             readonly batch: string | null;
             readonly status: components["schemas"]["ChassisStatusEnum"];
@@ -14666,6 +14738,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_review_list: {
+        parameters: {
+            query?: {
+                batch?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+                stage?: "approve" | "verify";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"][];
+                };
+            };
+        };
+    };
+    fleet_chassis_review_batches_retrieve: {
+        parameters: {
+            query?: {
+                stage?: "approve" | "verify";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_chassis_review_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decide"];
+                "application/x-www-form-urlencoded": components["schemas"]["Decide"];
+                "multipart/form-data": components["schemas"]["Decide"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_chassis_review_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Verify"];
+                "application/x-www-form-urlencoded": components["schemas"]["Verify"];
+                "multipart/form-data": components["schemas"]["Verify"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

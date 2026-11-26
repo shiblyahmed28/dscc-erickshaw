@@ -489,6 +489,16 @@ class ChassisMaster(BaseModel):
     approved_model = models.ForeignKey(
         ApprovedModel, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # W4.2 review: the reviewer's reason when a row is returned, rejected or disapproved
+    review_note = models.TextField(blank=True)
+    verified_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
     controller_no = models.CharField(max_length=60, blank=True)
     speed_limiter_kmh = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     horn_db = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)

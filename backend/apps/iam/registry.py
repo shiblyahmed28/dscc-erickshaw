@@ -694,6 +694,30 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Add models and chassis, import a list with pictures and submit it for approval",
     ),
     _p(
+        "page.chassis_review",
+        "fleet",
+        PAGE,
+        "চেসিস যাচাই ও অনুমোদন",
+        "Chassis review",
+        "Open the manufacturers' submitted chassis for verification or approval",
+    ),
+    _p(
+        "chassis.verify",
+        "fleet",
+        ACTION,
+        "চেসিস যাচাই",
+        "Verify submitted chassis",
+        "Mark a manufacturer's chassis Verified, Returned or Rejected (first step)",
+    ),
+    _p(
+        "chassis.approve",
+        "fleet",
+        ACTION,
+        "চেসিস অনুমোদন",
+        "Approve verified chassis",
+        "Approve or disapprove verified chassis (final step); approved ones show in Form-1",
+    ),
+    _p(
         "chassis.import",
         "fleet",
         ACTION,
@@ -913,6 +937,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "chassis.view",
+            "page.chassis_review",
+            "chassis.approve",
             "finance.mushak_view",
             "finance.mushak_cancel",
             "person.nid_verify",
@@ -964,6 +990,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "chassis.view",
+            "page.chassis_review",
+            "chassis.verify",
             "person.nid_verify",
             "page.map",
             "page.applications",

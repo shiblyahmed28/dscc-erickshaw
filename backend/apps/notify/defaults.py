@@ -326,7 +326,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "chassis.batch_submitted": (
-        [("PERMISSION:chassis.manage", ["EMAIL", "IN_APP"])],
+        [("PERMISSION:chassis.verify", ["EMAIL", "IN_APP"])],
         {
             "EMAIL": Text(
                 "চেসিস তালিকা জমা: {{ manufacturer }}",
@@ -339,6 +339,40 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Chassis list submitted: {{ manufacturer }}",
                 "{{ batch_no }} · {{ count }}",
                 "{{ batch_no }} · {{ count }}",
+            ),
+        },
+    ),
+    "chassis.batch_verified": (
+        [("PERMISSION:chassis.approve", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "চেসিস অনুমোদনের অপেক্ষায়: {{ manufacturer }}",
+                "Chassis awaiting approval: {{ manufacturer }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }}-এর {{ count }}টি চেসিস যাচাই হয়েছে (ব্যাচ {{ batch_no }})। অনুমোদনের জন্য অপেক্ষায়।",
+                "Dear {{ recipient_name }},\n\n{{ count }} chassis of {{ manufacturer }} are verified (batch {{ batch_no }}) and wait for your approval.",
+            ),
+            "IN_APP": Text(
+                "চেসিস অনুমোদনের অপেক্ষায়: {{ manufacturer }}",
+                "Chassis awaiting approval: {{ manufacturer }}",
+                "{{ batch_no }} · {{ count }}",
+                "{{ batch_no }} · {{ count }}",
+            ),
+        },
+    ),
+    "chassis.batch_reviewed": (
+        [("EVENT_ORGANISATION", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "চেসিসের সিদ্ধান্ত: {{ decision }}",
+                "Chassis decision: {{ decision }}",
+                "প্রিয় {{ recipient_name }},\n\nব্যাচ {{ batch_no }}-এর {{ count }}টি চেসিস: {{ decision }}। {{ note }}",
+                "Dear {{ recipient_name }},\n\n{{ count }} chassis of batch {{ batch_no }}: {{ decision }}. {{ note }}",
+            ),
+            "IN_APP": Text(
+                "চেসিসের সিদ্ধান্ত: {{ decision }}",
+                "Chassis decision: {{ decision }}",
+                "{{ batch_no }} · {{ count }} · {{ note }}",
+                "{{ batch_no }} · {{ count }} · {{ note }}",
             ),
         },
     ),

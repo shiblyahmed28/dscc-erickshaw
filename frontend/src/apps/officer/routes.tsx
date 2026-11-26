@@ -8,6 +8,7 @@ import { ALL_MENU_ITEMS, SETTINGS_ANY } from './menu'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
 const RefundsPage = lazy(() => import('@/features/finance/pages/RefundsPage'))
+const ChassisReviewPage = lazy(() => import('@/features/chassis/pages/ChassisReviewPage'))
 const ManufacturerModelsPage = lazy(
   () => import('@/features/manufacturer/pages/ManufacturerModelsPage'),
 )
@@ -159,6 +160,12 @@ export const routes: RouteObject[] = [
       guarded('revenue', 'page.revenue', <RevenuePage />, 'finance:title'),
       guarded('payments', 'page.revenue', <PaymentsPage />, 'finance:payments.title'),
       guarded('refunds', 'page.revenue', <RefundsPage />, 'finance:refunds.title'),
+      guarded(
+        'chassis-review',
+        'page.chassis_review',
+        <ChassisReviewPage />,
+        'manufacturer:review.title',
+      ),
       guarded(
         'manufacturer/models',
         'page.manufacturer',

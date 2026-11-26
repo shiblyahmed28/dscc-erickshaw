@@ -81,6 +81,11 @@ function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => vo
       <p className="m-0 text-sm">
         {c.motor_no} · {c.model || '—'} · {c.seat_capacity} {t('chassis.seats')}
       </p>
+      {c.review_note && (c.approval_status === 'RETURNED' || c.approval_status === 'REJECTED') ? (
+        <p className="m-0 text-sm text-warn" data-testid="review-note">
+          {t('chassis.reviewNote')}: {c.review_note}
+        </p>
+      ) : null}
       {c.missing.length > 0 ? (
         <p className="m-0 text-sm text-warn" data-testid="missing">
           {t('chassis.missing')}: {c.missing.join(', ')}

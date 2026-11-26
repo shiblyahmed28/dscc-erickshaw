@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W3.1 ★ — Payees and payment channels** (W0.1, W0.2, W1.1, W1.2, W1.3, W2.1 and W2.2 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W5.1 ★ — Workflow engine for the new flow** (W0.1 to W4.2 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -171,12 +171,18 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open.
 - **Manual tests (you do, record the result here):** (1) `seed_fleet_masters` and `seed_roles --add-missing` once, then `docker compose exec backend python manage.py make_manufacturer_sample --manufacturer "Sample Motors" --out /tmp/mfr` and copy the two files out (`docker compose cp backend:/tmp/mfr .`); (2) log in to the officer portal as `manufacturer.admin@dscc.local`: the Manufacturer menu shows three pages; on My models add `SM-4P` (4 seats) if it is not there; (3) Import chassis list: pick `chassis_list.xlsx` and `chassis_images.zip`, Check (10 rows, 50 pictures, no errors), Import, then Submit the batch; (4) as a DSCC administrator open Settings → Manufacturers & models, set the licence date of Sample Motors to yesterday: the manufacturer's pages turn red and a new chassis is refused; (5) as the administrator add a new manufacturer with a licence and one seat count. Result: not done yet.
 
-#### [ ] W4.2 — Chassis approval: DSCC verification, CRO approval
-- [ ] Approval policy `CHASSIS_BATCH` (verification_officer → cro)
-- [ ] Per-row decisions
-- [ ] Return to manufacturer with comments
-- [ ] Notifications
-- [ ] Search filter (APPROVED + AVAILABLE + licensed manufacturer)
+#### [x] W4.2 — Chassis approval: DSCC verification, CRO approval (done 2026-11-26)
+- [x] Two-step review on the chassis rows (not the application engine, ADR-W-022): verification officer (`chassis.verify`) → CRO (`chassis.approve`); both permissions, so roles are configurable; seeded on `verification_officer` and `cro`
+- [x] Per-row and whole-batch decisions: Verified / Returned / Rejected, then Approve / Disapprove; named rows all-or-nothing; a reason is required to return, reject or disapprove
+- [x] Returned rows go back to the manufacturer with the reason, are edited and submitted again; Rejected and Disapproved are final
+- [x] Notifications: submit → `chassis.verify` holders; verified → `chassis.approve` holders; every decision → the manufacturer's organisation
+- [x] Form-1 search: APPROVED only; an available chassis also needs an ACTIVE manufacturer with a valid licence; reserved/used/blocked are listed but cannot be picked
+- [x] API `/fleet/chassis-review/` (list, batches, verify, decide); `fleet 0014` (review note + who/when); review page, menu item, portal shows the reason; bn + en
+- [x] Tests: backend 7 new (full path to the Form-1 search, per-row decisions and reasons, return and resubmit, CRO approve/disapprove and finality, permissions per step, search matrix incl. licence, seeded roles) + reverse migration; frontend 3 new
+- **Review (self, AGENTS §4–5):** every write audited per row, endpoints permission-gated per step, no regulated values added (the rating limits stay in settings), bn + en complete, migration reversible. Found and fixed while building: `select_for_update` over the nullable batch join (500), the guard test for events with a variable code (`DYNAMIC_EMITS`), the Form-1 search must keep listing reserved chassis (so only the licence rule is limited to available ones).
+- **Gaps:** (1) no SLA, reminder or escalation for chassis waiting at a step; (2) the review page shows the photo count, not the pictures; (3) Disapproved is final: a manufacturer whose chassis was wrongly disapproved needs DSCC staff to add the record (the number is never reused); (4) approving does not re-check the licence (the search does); (5) the "submitted" notice is sent per batch each time rows are re-submitted; (6) lists are capped at 300 rows per step; (7) e2e for W2.1 to W4.2 not written or run.
+- **Bugs:** none open.
+- **Manual tests (you do, record the result here):** (1) run `seed_permissions` and `seed_roles --add-missing`, and `migrate`; (2) as the manufacturer admin import the sample chassis (W4.1) and submit; (3) as a verification officer open Chassis review: verify most rows, return one with a reason, reject one; (4) as the manufacturer see the reason on the returned row, fix it and submit again; (5) as the CRO approve part of the batch and disapprove one with a reason; (6) from a citizen Form-1 search an approved chassis number: found; search a rejected or unreviewed one: not found. Result: not done yet.
 
 #### [ ] W5.1 — Workflow engine for the new flow: statuses, stages, tracker, checks, routing ★
 - [ ] New ApplicationState values

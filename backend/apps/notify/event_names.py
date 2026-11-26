@@ -57,6 +57,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "fitness.refused": ("ফিটনেস প্রত্যাখ্যাত", "Fitness refused"),
     "manufacturer.licence_expired": ("প্রস্তুতকারকের লাইসেন্স শেষ", "Manufacturer licence expired"),
     "chassis.batch_submitted": ("চেসিস তালিকা জমা", "Chassis list submitted"),
+    "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),
+    "chassis.batch_reviewed": ("চেসিসের সিদ্ধান্ত", "Chassis decision"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
 }
 
@@ -81,4 +83,5 @@ INTERNAL = frozenset(
 DYNAMIC_EMITS: dict[str, frozenset[str]] = {
     "workflow/engine.py": frozenset({"task.sla_amber", "task.sla_breached"}),
     "compliance/services.py": frozenset({"fitness.revoked", "fitness.refused"}),
+    "fleet/chassis_approval.py": frozenset({"chassis.batch_verified", "chassis.batch_reviewed"}),
 }

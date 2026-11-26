@@ -36,6 +36,7 @@
     "counterDay": "Counter day",
     "modelsPortal": "My models",
     "chassisPortal": "My chassis",
-    "importPortal": "Import chassis list"
+    "importPortal": "Import chassis list",
+    "chassisReview": "Chassis review"
   }
 }

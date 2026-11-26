@@ -65,7 +65,8 @@
     "seats": "seats",
     "missing": "Still missing",
     "uploadPhoto": "Upload photo",
-    "photoSaved": "Photo saved"
+    "photoSaved": "Photo saved",
+    "reviewNote": "Reviewer's reason"
   },
   "import": {
     "title": "Import a chassis list",
@@ -90,5 +91,38 @@
     "submit": "Submit {{n}} drafts",
     "submitted": "{{n}} chassis submitted",
     "empty": "No batches yet."
+  },
+  "review": {
+    "title": "Chassis review",
+    "subtitle": "Manufacturers' submitted chassis: verify first, then approval by the CRO",
+    "stage": {
+      "verify": "Verification",
+      "approve": "Approval"
+    },
+    "batch": "Batch",
+    "allBatches": "All batches",
+    "waiting": "{{count}} waiting",
+    "selectAll": "Select all ({{count}})",
+    "photos": "{{count}} photos",
+    "earlierNote": "Earlier reason",
+    "note": "Reason (required to return, reject or disapprove)",
+    "reasonHint": "Returned rows go back to the manufacturer to correct and submit again. Rejected and disapproved rows are final.",
+    "verify": "Verified",
+    "return": "Return",
+    "reject": "Reject",
+    "approve": "Approve",
+    "disapprove": "Disapprove",
+    "noAccess": "You have no chassis review permission",
+    "empty": {
+      "verify": "No chassis is waiting for verification",
+      "approve": "No chassis is waiting for approval"
+    },
+    "done": {
+      "VERIFIED": "Verified and sent to the CRO",
+      "RETURNED": "Returned to the manufacturer",
+      "REJECTED": "Rejected",
+      "APPROVED": "Approved",
+      "DISAPPROVED": "Disapproved"
+    }
   }
 }

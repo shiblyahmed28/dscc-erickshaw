@@ -317,8 +317,20 @@ def submit(
     batch_ids = {c.batch_id for c in chosen if c.batch_id}
     for c in chosen:
         c.approval_status = ChassisApproval.SUBMITTED
+        c.verified_by = c.decided_by = None  # a returned row starts the review again
+        c.verified_at = c.decided_at = None
         c.stamp(actor)
-        c.save(update_fields=["approval_status", "updated_at", "updated_by"])
+        c.save(
+            update_fields=[
+                "approval_status",
+                "verified_by",
+                "verified_at",
+                "decided_by",
+                "decided_at",
+                "updated_at",
+                "updated_by",
+            ]
+        )
     for batch in ChassisBatch.objects.select_for_update().filter(pk__in=batch_ids):
         if not ChassisMaster.objects.filter(batch=batch, approval_status__in=EDITABLE).exists():
             batch.status = SubmissionStatus.SUBMITTED

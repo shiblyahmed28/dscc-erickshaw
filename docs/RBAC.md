@@ -170,6 +170,8 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 - **Audit:** every create/update/delete in the admin services writes `core_audit_log`; a test walks all admin services (W1.1).
 - **`admin` today** holds every permission (ADR-R-020); W1.1 replaces it with `dscc_admin` (DSCC groups only) and `police_admin` (Police groups only); `super_admin` keeps everything.
 
+**Chassis review (W4.2, ADR-W-022):** `chassis.verify` (verification officer: Verified / Returned / Rejected) and `chassis.approve` (CRO: Approve / Disapprove), with page `page.chassis_review`; both are ordinary permissions, so any role can be given them. `dscc_admin` holds them. A user with only one sees only that step.
+
 ### 9.1 As built in W1.1
 
 - **Roles (18 seeded):** DSCC `dscc_admin` (80), `cro` (50), `verification_officer` (30), `finance_officer` (30), `officer` (20, kept from Revision R), `collection_desk` (15), `data_entry_operator` (10), `report_viewer` (5), `auditor` (0); Police `police_admin` (70), `police_countersigner` (40), `police_inspector` (30), `case_officer` (30), `police_operator` (10), `police_viewer` (5); Manufacturer `manufacturer_admin` (60), `manufacturer_user` (10); System `super_admin` (90). `dscc_admin` still holds every permission (the DSCC settings groups arrive in W1.2); `police_admin` holds the union of the police roles plus user and role management; `manufacturer_admin` holds user and role management plus the portal permissions `page.manufacturer` and `manufacturer.chassis_manage` (W4.1, catalogue 113; `manufacturer_user` holds the two without user management). Neither holds `chassis.view`: the staff chassis pages are DSCC's.
