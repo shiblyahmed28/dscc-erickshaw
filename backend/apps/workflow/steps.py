@@ -37,7 +37,7 @@ from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
 
 from . import limits, upload_quality
-from .enums import OPEN_STATES, ApplicationType, Channel, Flag
+from .enums import SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
 from .required_documents import documents_for
 
@@ -547,7 +547,9 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
 
 def _zone_usage(app: Application, zone: Any) -> int:
     return (
-        Application.objects.filter(op_zone=zone, state__in=OPEN_STATES).exclude(pk=app.pk).count()
+        Application.objects.filter(op_zone=zone, state__in=SUBMITTED_OPEN_STATES)
+        .exclude(pk=app.pk)
+        .count()
     )
 
 
@@ -707,28 +709,26 @@ def _check_picture(
     if file is None:
         return False
     where = f"items.{index}.file_id"
-    if file.mime_type not in upload_quality.IMAGE_MIMES:
-        if key != "nid_copy":
-            errors.append(issue("DOCUMENT_NOT_IMAGE", where))
+    found = upload_quality.assess(key, file)
+    if found.not_image:
+        errors.append(issue("DOCUMENT_NOT_IMAGE", where))
         return False
-    quality = upload_quality.quality_of(file)
-    if quality is None:
-        return False
-    entry["quality"] = quality.as_dict()
-    if upload_quality.too_small(key, quality):
+    if found.quality is not None:
+        entry["quality"] = found.quality.as_dict()
+    if found.too_small and found.quality is not None:
         min_w, min_h = upload_quality.minimum_size(key)
         errors.append(
             issue(
                 "DOCUMENT_TOO_SMALL",
                 where,
-                width=quality.width,
-                height=quality.height,
+                width=found.quality.width,
+                height=found.quality.height,
                 min_width=min_w,
                 min_height=min_h,
             )
         )
         return False
-    return upload_quality.blurred(key, quality)
+    return found.blurred
 
 
 def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:

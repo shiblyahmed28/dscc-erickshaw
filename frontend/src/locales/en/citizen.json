@@ -174,7 +174,9 @@
       "ACTIVE": "now",
       "PENDING": "later",
       "CANCELLED": "cancelled"
-    }
+    },
+    "state": "Status",
+    "history": "Status history"
   },
   "buy": {
     "title": "Buy the form",

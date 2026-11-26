@@ -168,17 +168,23 @@ for _code in (
         **APP_VARS,
         "days_left": ("Working days left", "বাকি কার্যদিবস"),
         "due_on": ("Decision due on", "সিদ্ধান্তের শেষ দিন"),
+        "sla_days": ("Working days allowed (rule)", "অনুমোদিত কার্যদিবস (নিয়ম)"),
     },
 )
 def _decision_warning(payload: dict[str, Any]) -> EventContext | None:
-    """W5.1: the 30-working-day clock (Rule 4(3))."""
+    """W5.1: the decision clock of Rule 4(3); its length is the rule ``DECISION_SLA_WD``."""
     from datetime import date as date_cls
+
+    from django.utils import timezone
+
+    from apps.core import rules
 
     app = _application(payload)
     if app is None:
         return None
     ctx = _application_context(app)
     ctx.values["days_left"] = str(payload.get("days_left", ""))
+    ctx.values["sla_days"] = str(rules.int_("DECISION_SLA_WD", timezone.localdate()))
     due = payload.get("due_on")
     ctx.values["due_on"] = date_cls.fromisoformat(str(due)) if due else app.legal_due_on
     return ctx

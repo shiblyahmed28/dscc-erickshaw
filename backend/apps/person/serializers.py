@@ -229,6 +229,15 @@ class PersonWriteSerializer(serializers.Serializer[None]):
     def validate_spouse_name(self, value: str) -> str:
         return validate_bangla(value)
 
+    def validate_present_address(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_permanent_address(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_education_other(self, value: str) -> str:
+        return validate_bangla(value)  # printed on Form-1 item 9
+
     def validate_present_address_line(self, value: str) -> str:
         return validate_bangla(value)
 

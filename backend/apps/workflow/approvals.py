@@ -29,6 +29,7 @@ from .enums import (
     ChassisDecision,
     Decision,
     EventType,
+    Flag,
     StepStatus,
     TaskStatus,
 )
@@ -650,6 +651,11 @@ def resubmit(
             after={"resubmitted": True, "restart_step_no": app.restart_step_no},
             request=request,
         )
+        from . import checks
+
+        checks.run_all(
+            app
+        )  # the corrected documents and data: an auto-skip must not use old results
         engine.activate_next_steps(app=app, actor=actor)  # the reopened step sets the status
         if app.state == ApplicationState.RETURNED:  # a chain with nothing left to reopen
             transitions.set_state(app, ApplicationState.UNDER_DSCC_VERIFICATION, actor=actor)
@@ -668,17 +674,41 @@ def add_document(
     stays as history). The applicant may only do this while the application is returned."""
     from apps.core.models import File
 
+    from . import form1, upload_quality
+
     app = Application.objects.get(pk=application.pk)
     if app.state != ApplicationState.RETURNED:
         raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
-    row = ApplicationDocument(
-        application=app,
-        doc_type=doc_type,
-        subtype=subtype,
-        file=File.objects.get(pk=file_id),
-    )
-    row.stamp(actor)
-    row.save()
+    file = File.objects.get(pk=file_id)
+    key = upload_quality.key_of(doc_type, subtype)
+    found = upload_quality.assess(key, file) if key else upload_quality.Findings()
+    if found.not_image:  # the same picture rules as Form-1 (W5.3)
+        raise BusinessRuleError.from_code("DOCUMENT_NOT_IMAGE")
+    if found.too_small and found.quality is not None:
+        min_w, min_h = upload_quality.minimum_size(key)
+        raise BusinessRuleError.from_code(
+            "DOCUMENT_TOO_SMALL",
+            width=found.quality.width,
+            height=found.quality.height,
+            min_width=min_w,
+            min_height=min_h,
+        )
+    with transaction.atomic():
+        row = ApplicationDocument(application=app, doc_type=doc_type, subtype=subtype, file=file)
+        row.stamp(actor)
+        row.save()
+        if found.blurred and Flag.DOCUMENT_BLURRY not in app.flags:
+            app.flags = [*app.flags, Flag.DOCUMENT_BLURRY]
+            app.save(update_fields=["flags", "updated_at"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="workflow.application_document",
+            entity_id=row.pk,
+            after={"application_id": str(app.pk), "doc_type": doc_type, "subtype": subtype},
+        )
+        if key == "signature":  # a new signature: the Form-1 PDF is made again
+            transaction.on_commit(lambda: form1.render_after_commit(app.pk))
     return row
 
 

@@ -42,7 +42,7 @@ from . import (
     serializers,
     services,
 )
-from .enums import DRAFT_STATES, OPEN_STATES, ApplicationState
+from .enums import DRAFT_STATES, SUBMITTED_OPEN_STATES, ApplicationState
 from .models import Application
 from .throttles import ChassisLookupThrottle, NidCheckThrottle
 
@@ -515,7 +515,7 @@ class WizardZonesView(_WizardView):
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
         used = dict(
-            Application.objects.filter(state__in=OPEN_STATES, op_zone__isnull=False)
+            Application.objects.filter(state__in=SUBMITTED_OPEN_STATES, op_zone__isnull=False)
             .values("op_zone")
             .annotate(n=Count("id"))
             .values_list("op_zone", "n")

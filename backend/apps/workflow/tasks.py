@@ -34,3 +34,10 @@ def expire_forms() -> int:
     from . import forms
 
     return forms.expire_forms()
+
+
+@shared_task(name="workflow.resume_stalled_payments")
+def resume_stalled_payments() -> dict[str, int]:
+    """Every 15 minutes: finish payment stages whose invoice was paid but whose step did not move
+    on (the paid hook failed once; the money is safe)."""
+    return engine.resume_stalled_payments()

@@ -157,6 +157,10 @@ IN_PROGRESS_STATES = (
 # states in which an application counts towards a person's limit and a zone's quota (§6): the
 # ones on the way and an approved one whose registration is not issued yet
 OPEN_STATES = (*IN_PROGRESS_STATES, S.REGISTERED)
+# the same without a bought form whose Form-1 is not submitted yet: nothing is in review or counts
+# against a zone quota before the submit (W5.2 audit)
+IN_REVIEW_STATES = tuple(s for s in IN_PROGRESS_STATES if s != S.FORM_BOUGHT)
+SUBMITTED_OPEN_STATES = (*IN_REVIEW_STATES, S.REGISTERED)
 # states of an application that still counts against the applicant's NID limit: RETURNED and a
 # failed fitness (re-inspection may follow) are waiting for the applicant, they are not dead
 # (a bought form with no Form-1 submitted yet is not counted: nothing is registered by it, W5.2)

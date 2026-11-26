@@ -165,7 +165,7 @@ class FormPurchase(BaseModel):
     )
     remark = models.TextField(blank=True)
     bought_at = models.DateTimeField()
-    # the form is valid until this day when the setting FORM_VALID_DAYS is on
+    # the form is valid until this day when the setting FORM_EXPIRY_DAYS is on
     valid_until = models.DateField(null=True, blank=True)
 
     class Meta:

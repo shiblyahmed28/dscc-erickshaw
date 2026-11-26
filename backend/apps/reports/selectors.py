@@ -23,7 +23,7 @@ from apps.geo.models import OpZone, Ward
 from apps.ops.enums import ScanResult
 from apps.ops.models import FieldScan
 from apps.person.models import Person
-from apps.workflow.enums import IN_PROGRESS_STATES, ISSUED_STATES, ApplicationState
+from apps.workflow.enums import IN_REVIEW_STATES, ISSUED_STATES, ApplicationState
 from apps.workflow.models import Application
 
 from . import definitions, revenue
@@ -34,7 +34,7 @@ from .scope import DASHBOARD, zone_scope
 APPROVED_STATES = (ApplicationState.REGISTERED, *ISSUED_STATES)
 
 NIL_ZONE = "00000000-0000-0000-0000-000000000000"
-OPEN_FOR_SLA = IN_PROGRESS_STATES  # W5.1: every stage status between submit and the decision
+OPEN_FOR_SLA = IN_REVIEW_STATES  # W5.1: every stage status between submit and the decision
 
 
 # ------------------------------------------------------------------ base querysets
@@ -189,7 +189,7 @@ def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[st
             "submitted": in_period.count(),
             "approved": decided.filter(state__in=APPROVED_STATES).count(),
             "rejected": decided.filter(state__in=("REJECTED", "APPEALED")).count(),
-            "in_review": apps.filter(state__in=IN_PROGRESS_STATES).count(),
+            "in_review": apps.filter(state__in=IN_REVIEW_STATES).count(),
             "sla_breached": apps.filter(state__in=OPEN_FOR_SLA, sla_due_on__lt=today).count(),
         },
         "revenue": rev,
@@ -612,7 +612,7 @@ def drilldown(
     if kpi == "out_of_zone":
         return out_of_zone_scans(user, f).select_related("registration").order_by("-scanned_at")
     if kpi == "in_review":
-        return application_qs(user, f).filter(state__in=IN_PROGRESS_STATES).order_by("sla_due_on")
+        return application_qs(user, f).filter(state__in=IN_REVIEW_STATES).order_by("sla_due_on")
     if kpi == "sla_breached":
         return (
             application_qs(user, f)

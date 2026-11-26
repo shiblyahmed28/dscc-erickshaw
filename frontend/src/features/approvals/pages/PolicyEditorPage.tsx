@@ -18,6 +18,7 @@ import {
   useSetPolicyActive,
   useValidatePolicy,
 } from '../api/approvalApi'
+import { needsNoRole } from '../policyRules'
 import type { Policy, PolicyIssue, PolicyStep, StepMode } from '../types'
 
 const TYPES = [
@@ -103,7 +104,13 @@ function Editor({
   const complete =
     draft.name_bn.trim() !== '' &&
     draft.name_en.trim() !== '' &&
-    draft.steps.every((s) => s.name_bn.trim() !== '' && s.name_en.trim() !== '' && s.role !== '')
+    draft.steps.every(
+      (s) =>
+        s.name_bn.trim() !== '' &&
+        s.name_en.trim() !== '' &&
+        // a payment, booking or system stage, or a step of the applicant, has no role
+        (s.role !== '' || needsNoRole(s)),
+    )
 
   const submit = () =>
     save

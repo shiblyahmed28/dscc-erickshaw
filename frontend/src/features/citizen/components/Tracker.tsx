@@ -30,6 +30,9 @@ export function Tracker({ id }: { id: string }) {
       data-testid="tracker"
     >
       <h2 className="m-0 text-base font-semibold">{t('tracker.title')}</h2>
+      <p className="m-0 text-sm" data-testid="tracker-state">
+        {t('tracker.state')}: <strong>{lang === 'bn' ? tr.label.bn : tr.label.en}</strong>
+      </p>
       <p className="m-0 font-semibold" data-testid="next-action">
         {t('tracker.next')}: {lang === 'bn' ? tr.next_action.bn : tr.next_action.en}
       </p>
@@ -67,6 +70,21 @@ export function Tracker({ id }: { id: string }) {
             </li>
           ))}
         </ol>
+      ) : null}
+      {tr.history.length > 0 ? (
+        <details>
+          <summary className="cursor-pointer text-sm text-muted">{t('tracker.history')}</summary>
+          <ul className="m-0 mt-2 grid list-none gap-1 p-0 text-sm" data-testid="tracker-history">
+            {tr.history.map((h) => (
+              <li key={`${h.state}-${h.at}`}>
+                {lang === 'bn' ? h.label.bn : h.label.en} ·{' '}
+                <time dateTime={h.at} className="text-xs text-muted">
+                  {formatDate(h.at, lang)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
     </section>
   )

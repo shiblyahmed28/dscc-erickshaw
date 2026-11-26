@@ -115,8 +115,18 @@ export function useCertificateAction() {
 
 /** Opens a 5-minute link to a generated PDF in a new tab. */
 export async function openPdf(path: string): Promise<void> {
-  const link = await apiFetch<{ url: string }>(path)
-  window.open(link.url, '_blank', 'noopener')
+  // the tab is opened at once, inside the click, so a phone browser does not block it; it is sent
+  // to the link when the link arrives
+  const tab = window.open('', '_blank')
+  if (tab) tab.opener = null
+  try {
+    const link = await apiFetch<{ url: string }>(path)
+    if (tab) tab.location.href = link.url
+    else window.open(link.url, '_blank', 'noopener')
+  } catch (e) {
+    tab?.close()
+    throw e
+  }
 }
 export const certificatePdf = (id: string) => openPdf(`${ROOT}/certificates/${id}/pdf/`)
 export const defectNoticePdf = (id: string) => openPdf(`${ROOT}/inspections/${id}/defect-notice/`)

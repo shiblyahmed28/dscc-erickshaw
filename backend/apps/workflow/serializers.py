@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.core import pii
+from apps.core.language import validate_bangla
 from apps.core.permissions import user_has_permission
 from apps.person.models import NidCheck
 from apps.person.serializers import NidCheckSerializer
@@ -45,6 +46,10 @@ class BasicDetailsSerializer(s.Serializer[None]):
     """The basic details of a form (W5.2): the buyer's name, mobile and optional email."""
 
     name_bn = s.CharField(required=False, allow_blank=True, max_length=200)
+
+    def validate_name_bn(self, value: str) -> str:  # the Bangla rule (W5.3)
+        return validate_bangla(value)
+
     name_en = s.CharField(required=False, allow_blank=True, max_length=200)
     mobile = s.CharField(max_length=20)
     email = s.CharField(required=False, allow_blank=True, max_length=254)

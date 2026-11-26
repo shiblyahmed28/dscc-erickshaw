@@ -452,7 +452,10 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person, lega
     from apps.workflow.tests.factories import app_file
 
     approvals.add_document(
-        actor=world.actor, application=app, doc_type="PHOTO", file_id=app_file().pk
+        actor=world.actor,
+        application=app,
+        doc_type="PHOTO",
+        file_id=app_file(mime="image/png").pk,  # a photo must be a picture (W5 audit)
     )
     again = approvals.resubmit(actor=world.actor, application=app, note="new photos")
     assert again.state == "UNDER_DSCC_VERIFICATION"
@@ -466,7 +469,10 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person, lega
     assert e.value.code == "APPLICATION_NOT_RETURNED"
     with pytest.raises(BusinessRuleError):
         approvals.add_document(
-            actor=world.actor, application=app, doc_type="PHOTO", file_id=app_file().pk
+            actor=world.actor,
+            application=app,
+            doc_type="PHOTO",
+            file_id=app_file(mime="image/png").pk,
         )
 
 

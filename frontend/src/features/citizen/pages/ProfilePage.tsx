@@ -80,7 +80,20 @@ function Setup() {
 }
 
 const IDENTITY = ['name_bn', 'name_en', 'father_name', 'mother_name', 'date_of_birth'] as const
-const CONTACT = ['mobile', 'email', 'occupation'] as const
+const CONTACT = ['mobile', 'email', 'occupation', 'education', 'education_other'] as const
+// Schedule I item 9
+const EDUCATION = [
+  'NONE',
+  'PSC',
+  'JSC',
+  'SSC',
+  'HSC',
+  'DIPLOMA',
+  'HONOURS',
+  'MASTERS',
+  'PHD',
+  'OTHER',
+]
 
 function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
   const { t } = useTranslation('citizen')
@@ -185,6 +198,23 @@ function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
         <legend className="px-1 text-sm font-semibold">{t('profile.contact')}</legend>
         {text('mobile', tp('form.mobile'), { inputMode: 'tel' })}
         {text('email', tp('form.email'), { type: 'email' })}
+        <Field label={tp('form.education')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={form.education ?? 'NONE'}
+              onChange={(e) => set('education', e.target.value)}
+            >
+              {EDUCATION.map((o) => (
+                <option key={o} value={o}>
+                  {tp(`education.${o}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {form.education === 'OTHER' ? text('education_other', tp('form.educationOther')) : null}
         {text('occupation', tp('form.occupation'))}
       </fieldset>
       <fieldset className="grid gap-3 rounded-xl border border-line bg-surface p-4">

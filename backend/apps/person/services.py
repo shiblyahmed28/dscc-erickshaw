@@ -509,7 +509,12 @@ def _check_payload(result: Any) -> dict[str, Any]:
 
 
 def check_nid(
-    *, actor: Any, person: Person, application_id: Any = None, request: Any = None
+    *,
+    actor: Any,
+    person: Person,
+    application_id: Any = None,
+    request: Any = None,
+    mark_verified: bool = True,
 ) -> dict[str, Any]:
     """ "Verify NID" (R3.3): compare the person's NID, names and date of birth with the NID service.
     Advisory: the check is recorded with the field names that differ (never their values), and a
@@ -541,7 +546,8 @@ def check_nid(
         row.stamp(actor)
         row.save()
         if (
-            result.result == NidCheckResult.VERIFIED
+            mark_verified  # the automatic check at submit shows the result but marks nothing
+            and result.result == NidCheckResult.VERIFIED
             and locked.nid_verify_status == NidVerifyStatus.UNVERIFIED
         ):
             locked.nid_verify_status = NidVerifyStatus.API_VERIFIED

@@ -2,6 +2,8 @@ from typing import Any
 
 from rest_framework import serializers as s
 
+from apps.core.language import validate_bangla
+
 from .enums import GarageStatus, RestrictedReason, RouteStatus, SlowAreaKind
 from .geometry import as_geojson
 from .models import (
@@ -323,6 +325,9 @@ class _PlaceWrite(s.Serializer[None]):
     capacity = s.IntegerField(min_value=0, max_value=100000, required=False)
     is_sample = s.BooleanField(required=False)
 
+    def validate_name_bn(self, value: str) -> str:  # the Bangla rule (W5.3)
+        return validate_bangla(value)
+
 
 class GarageWriteSerializer(_PlaceWrite):
     owner_person = s.UUIDField(required=False, allow_null=True)
@@ -335,6 +340,15 @@ class GarageWriteSerializer(_PlaceWrite):
     uses_solar = s.BooleanField(required=False)
     charging_licence_no = s.CharField(max_length=50, required=False, allow_blank=True)
     charging_licence_valid_to = s.DateField(required=False, allow_null=True)
+
+    def validate_address_bn(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_area_other_text(self, value: str) -> str:
+        return validate_bangla(value)
+
+    def validate_address_line(self, value: str) -> str:
+        return validate_bangla(value)
 
 
 class PlaceWriteSerializer(_PlaceWrite):

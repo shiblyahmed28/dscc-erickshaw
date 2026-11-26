@@ -14,6 +14,7 @@ export interface CitizenProfile {
   email: string
   occupation: string
   education: string
+  education_other?: string
   marital_status: string
   present_address: string
   permanent_address: string

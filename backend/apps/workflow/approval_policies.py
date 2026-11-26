@@ -155,6 +155,11 @@ def set_active(
                         "min_approvals": s.min_approvals,
                         "sla_working_days": s.sla_working_days,
                         "gates": list(s.gates),
+                        # the stage columns decide which steps are officer tasks (W5.1): a payment,
+                        # booking or system step has no role
+                        "stage_kind": s.stage_kind or "TASK",
+                        "organisation_kind": s.organisation_kind or "DSCC",
+                        "done_state": s.done_state,
                     }
                     for s in locked.steps.select_related("role")
                 ]

@@ -77,4 +77,25 @@ describe('Citizen tracker', () => {
     const line = await screen.findByTestId('decision-by')
     expect(line).toHaveTextContent('২৫') // the rule's value in Bangla digits, not a fixed 30
   })
+
+  it('names the current status and lists the status history', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      ...(await mocks.apiFetch('/x')),
+      history: [
+        {
+          state: 'FORM_BOUGHT',
+          label: { bn: 'ফরম কেনা হয়েছে', en: 'Form bought' },
+          at: '2026-11-26T10:00:00+06:00',
+        },
+        {
+          state: 'FITNESS_FEE_DUE',
+          label: { bn: 'ফিটনেস ফি বাকি', en: 'Fitness fee due' },
+          at: '2026-11-27T10:00:00+06:00',
+        },
+      ],
+    })
+    renderWithProviders(<Tracker id="a1" />)
+    expect(await screen.findByTestId('tracker-state')).toHaveTextContent('ফিটনেস ফি বাকি')
+    expect(within(screen.getByTestId('tracker-history')).getAllByRole('listitem')).toHaveLength(2)
+  })
 })

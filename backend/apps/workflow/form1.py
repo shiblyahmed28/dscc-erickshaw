@@ -9,6 +9,7 @@ printed masked (dots and the last four digits): the full number stays behind the
 """
 
 import base64
+import io
 import logging
 from datetime import date
 from typing import Any
@@ -58,10 +59,27 @@ def _signature_data_uri(app: Application) -> str:
         return ""
     try:
         data = storage.read_object(doc.file.object_key, max_bytes=_MAX_SIGNATURE_BYTES)
+        if len(data) > _MAX_SIGNATURE_BYTES:  # read_object stops at the limit: a cut picture
+            return ""
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as picture:
+            picture.load()
+            out = io.BytesIO()
+            picture.convert("RGBA").save(out, "PNG")  # one format the PDF engine always reads
     except Exception:
         logger.warning("signature of %s not readable for Form-1", app.pk, exc_info=True)
         return ""
-    return f"data:{doc.file.mime_type};base64,{base64.b64encode(data).decode()}"
+    return f"data:image/png;base64,{base64.b64encode(out.getvalue()).decode()}"
+
+
+def _model_name(model_id: Any) -> str:
+    from apps.fleet.models import ApprovedModel
+
+    if not model_id:
+        return ""
+    found = ApprovedModel.objects.filter(pk=str(model_id)).first()
+    return found.model_name if found else ""
 
 
 def _masked_nid(person: Any) -> str:
@@ -80,14 +98,22 @@ def build_context(app: Application) -> dict[str, Any]:
     education = EDUCATION.get(person.education, "") if person else ""
     if person and person.education == "OTHER" and person.education_other:
         education = f"{education}: {person.education_other}"
-    maker = ""
-    model_name = ""
+    # the vehicle row; when none was made (a duplicate chassis is only flagged), what was entered
+    vdata = block.get("vehicle") or {}
+    summary = block.get("summary") or {}
     if vehicle is not None:
         maker = vehicle.manufacturer_name_text or ""
         model_name = vehicle.model.model_name if vehicle.model else ""
+        chassis_no, motor_no = vehicle.chassis_no, vehicle.motor_no
+        insurance = vehicle.insurance_policy_no
+    else:
+        maker = str(vdata.get("manufacturer_name_text") or "")
+        model_name = _model_name(vdata.get("model"))
+        chassis_no, motor_no = summary.get("chassis_no", ""), summary.get("motor_no", "")
+        insurance = str(vdata.get("insurance_policy_no") or "")
     purchase = purchase_summary(app) or {}
     battery = block.get("applicant_battery") or {}
-    capacity = vehicle.passenger_capacity if vehicle else None
+    capacity = vehicle.passenger_capacity if vehicle else summary.get("capacity")
     return {
         "application_no": app.application_no,
         "on_bn": date_bn(on),
@@ -104,9 +130,9 @@ def build_context(app: Application) -> dict[str, Any]:
         "capacity_bn": bn_digits(capacity) if capacity else "",
         "maker": maker,
         "model_name": model_name,
-        "chassis_no": vehicle.chassis_no if vehicle else "",
-        "motor_no": vehicle.motor_no if vehicle else "",
-        "insurance_policy_no": vehicle.insurance_policy_no if vehicle else "",
+        "chassis_no": chassis_no,
+        "motor_no": motor_no,
+        "insurance_policy_no": insurance,
         "battery_serial": battery.get("serial_no", ""),
         "battery_capacity_ah": battery.get("capacity_ah", ""),
         "form_receipt_no": purchase.get("receipt_no") or "",

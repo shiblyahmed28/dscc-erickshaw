@@ -36,7 +36,9 @@ def scope_applications(
     if not scopes:
         return qs.filter(own)
     if any(s.type == ScopeType.ALL for s in scopes):
-        return qs.exclude(~own, state=ApplicationState.DRAFT, op_zone__isnull=True)
+        # a form that is not submitted and has no zone yet (a draft, a bought form) is its
+        # creator's alone: its zone is chosen in Form-1
+        return qs.exclude(~own, state__in=DRAFT_STATES, op_zone__isnull=True)
     zone_ids = [i for s in scopes if s.type == ScopeType.OP_ZONE for i in s.ids]
     cond = own | Q(op_zone_id__in=zone_ids) if zone_ids else own
     return qs.filter(cond)

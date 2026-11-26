@@ -461,6 +461,25 @@ def resume_payment_step(*, step_id: Any, paid_on: date | None = None) -> bool:
     return True
 
 
+def resume_stalled_payments() -> dict[str, int]:
+    """Retry every open payment step whose invoice is already paid (the paid hook failed after
+    the money was taken: event ``application.stage_resume_failed``). Idempotent; run by the beat
+    job ``workflow.resume_stalled_payments`` and by hand."""
+    done = failed = 0
+    stalled = ApplicationStep.objects.filter(
+        stage_kind=StageKind.PAYMENT, status=StepStatus.ACTIVE, invoice__status="PAID"
+    ).values_list("pk", "application_id")
+    for step_id, application_id in list(stalled):
+        try:
+            with transaction.atomic():
+                if resume_payment_step(step_id=step_id):
+                    done += 1
+        except Exception:
+            logger.exception("stalled payment step %s of %s still fails", step_id, application_id)
+            failed += 1
+    return {"resumed": done, "failed": failed}
+
+
 def _active_step(app: Application, kind: str, code: str = "") -> ApplicationStep | None:
     qs = app.workflow_steps.filter(status=StepStatus.ACTIVE, stage_kind=kind)
     if code:
@@ -682,12 +701,17 @@ def _approve(app: Application, actor: Any) -> None:
     app.stamp(actor)
     app.save()
     record_event(application=app, event=EventType.APPROVED, actor=actor, data={})
+    arrived = (
+        app.status_history.filter(state=ApplicationState.REGISTERED).order_by("-at", "-id").first()
+    )
     audit.record(
         actor=actor,
         action=AuditAction.APPROVE,
         entity="workflow.application",
         entity_id=app.pk,
-        before={"state": ApplicationState.AWAITING_FINAL_APPROVAL},
+        before={
+            "state": arrived.previous_state if arrived else ApplicationState.AWAITING_FINAL_APPROVAL
+        },
         after={"state": ApplicationState.REGISTERED, "decision": Decision.APPROVED},
     )
     events.emit(
@@ -783,6 +807,16 @@ def validate_policy_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not steps:
         add("POLICY_STEPS_EMPTY", None)
         return issues
+    staged = any(
+        s.get("stage_kind", StageKind.TASK) != StageKind.TASK
+        or s.get("organisation_kind", StageOrganisation.DSCC)
+        in (StageOrganisation.CITIZEN, StageOrganisation.SYSTEM)
+        for s in steps
+    )
+    if staged and not any(s.get("done_state") == ApplicationState.REGISTERED for s in steps):
+        # a staged chain must end its decision in REGISTERED (the status is reachable only from the
+        # deciding step): without it the paid hook would fail on the last stage
+        add("POLICY_NO_DECISION", None)
     for i, s in enumerate(steps):
         role = role_of(s.get("role"))
         officer_task = s.get("stage_kind", StageKind.TASK) == StageKind.TASK and s.get(

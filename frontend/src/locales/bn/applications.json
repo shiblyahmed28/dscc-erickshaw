@@ -343,7 +343,10 @@
     "ISSUED": "ইস্যু হয়েছে",
     "APPEALED": "আপিল",
     "WITHDRAWN": "প্রত্যাহৃত",
-    "COMMENT": "মন্তব্য"
+    "COMMENT": "মন্তব্য",
+    "STEP_SKIPPED": "ধাপ বাদ",
+    "APPEAL_DECIDED": "আপিলের সিদ্ধান্ত",
+    "FORM_BOUGHT": "ফরম কেনা হয়েছে"
   },
   "docType": {
     "NID_COPY": "এনআইডি কপি",

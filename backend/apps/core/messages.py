@@ -872,6 +872,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ফরমের ফি আগেই পরিশোধ হয়েছে।",
         "The fee of this form has already been paid.",
     ),
+    "RECEIPT_DUPLICATE": (
+        "এই কাগজের রসিদ নম্বরে আগেই একটি ফরমের ফি নেওয়া হয়েছে।",
+        "A form fee was already taken with this paper receipt number.",
+    ),
     "FORM_METHOD_INVALID": (
         "পরিশোধের মাধ্যম হবে কাউন্টার নগদ বা পে অর্ডার।",
         "The payment method must be counter cash or a pay order.",
@@ -938,8 +942,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "give at least {min_width} x {min_height} pixels.",
     ),
     "DOCUMENT_NOT_IMAGE": (
-        "এই নথিটি ছবি (JPEG বা PNG) হতে হবে।",
-        "This document must be an image (JPEG or PNG).",
+        "এই নথিটি ছবি (JPEG, PNG বা WebP) হতে হবে।",
+        "This document must be an image (JPEG, PNG or WebP).",
     ),
     "WARN_NID_UNVERIFIED": ("এনআইডি এখনও যাচাই হয়নি।", "The NID has not been verified yet."),
     "WARN_DUPLICATE_CHASSIS": (
@@ -1058,6 +1062,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "POLICY_STEPS_EMPTY": (
         "নীতিতে কমপক্ষে একটি ধাপ থাকতে হবে।",
         "A policy needs at least one step.",
+    ),
+    "POLICY_NO_DECISION": (
+        "ধাপের শৃঙ্খলে একটি চূড়ান্ত সিদ্ধান্তের ধাপ (নিবন্ধিত) থাকতে হবে।",
+        "A chain with payment, booking or system stages needs a deciding step that ends in "
+        "Registered.",
     ),
     "POLICY_ROLE_UNKNOWN": (
         "ধাপের ভূমিকাটি পাওয়া যায়নি বা বন্ধ।",

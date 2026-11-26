@@ -290,11 +290,11 @@ def test_list_filters_and_search(staff, world):
     draft = post_draft(c, "NEW", buy=True).json()["id"]
     boss = api(staff("page.applications", "application.view"))
     get = lambda **p: boss.get(W + "applications/", p).json()["count"]  # noqa: E731
-    assert get() == 3  # the bought form has its number, so it is listed
+    assert get() == 2  # a bought form with no zone yet is its creator's alone (W5 audit)
     assert (
         get(q="search-aaa") == 1
         and get(q="OTHER") == 1
-        and get(q="APP-") == 3
+        and get(q="APP-") == 2
         and get(q="রহিম") == 2
     )
     assert (
@@ -307,8 +307,8 @@ def test_list_filters_and_search(staff, world):
         and get(flags="MISSING_FITNESS") == 2
         and get(flags="QUOTA_FULL") == 0
     )
-    assert get(date_from="2999-01-01") == 0 and get(date_to="2999-01-01") == 3
-    assert draft and boss.get(f"{W}applications/{draft}/").status_code == 200
+    assert get(date_from="2999-01-01") == 0 and get(date_to="2999-01-01") == 2
+    assert draft and boss.get(f"{W}applications/{draft}/").status_code == 404
 
 
 def test_timeline_endpoint(staff, world):

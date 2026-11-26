@@ -20,14 +20,15 @@ from decimal import Decimal
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import audit, events, settings_store
+from apps.core import audit, events, language, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.finance import payments
 from apps.finance.enums import FeeCode, InvoiceStatus, PayChannel, PaymentStatus
-from apps.finance.models import Invoice, Payment
+from apps.finance.models import Invoice, Payment, Receipt
 from apps.iam.contact import ContactError, normalise_mobile
 
 from . import billing, transitions
@@ -58,6 +59,8 @@ def clean_basic(data: dict[str, Any] | None) -> dict[str, str]:
     raw = {k: str((data or {}).get(k) or "").strip() for k in BASIC_KEYS}
     if not raw["name_bn"] and not raw["name_en"]:
         raise BusinessRuleError.from_code("FORM_BASIC_NAME_REQUIRED")
+    if language.violates(raw["name_bn"]):  # the Bangla rule (W5.3)
+        raise BusinessRuleError.from_code("BANGLA_ONLY", data={"field": "name_bn"})
     try:
         raw["mobile"] = normalise_mobile(raw["mobile"])
     except ContactError:
@@ -149,6 +152,7 @@ def update_basic(
         _store_basic(app, details)
         app.stamp(actor)
         app.save(update_fields=["form_data", "updated_at", "updated_by"])
+        _refresh_receipt(billing.form_invoice(app))  # the payer name on the receipt
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,
@@ -173,7 +177,7 @@ def _source_of(invoice: Invoice) -> str:
     )
     if payment is None:
         return FormSource.ONLINE
-    if payment.channel == PayChannel.COUNTER:
+    if payment.channel in (PayChannel.COUNTER, PayChannel.BANK):  # a bank deposit is a counter
         return FormSource.COUNTER
     if payment.channel == PayChannel.PAY_ORDER:
         return FormSource.PAY_ORDER
@@ -236,6 +240,7 @@ def _issue(
             "legacy_remark": bool(remark),
         },
     )
+    _refresh_receipt(invoice)  # made before the number existed
     _prepare_form1(app)
     events.emit(
         "form.bought",
@@ -243,6 +248,13 @@ def _issue(
         actor=actor if getattr(actor, "pk", None) else None,
     )
     return app
+
+
+def _refresh_receipt(invoice: Invoice | None) -> None:
+    """The receipt PDF of the form fee carries the application number and the buyer: drop the
+    stored copy so it is made again with the current data."""
+    if invoice is not None:
+        Receipt.objects.filter(payment__invoice=invoice).update(file=None)
 
 
 def _prepare_form1(app: Application) -> None:
@@ -323,6 +335,13 @@ def sell_at_counter(
     if method == FormSource.COUNTER:
         if not receipt_no.strip():
             raise BusinessRuleError.from_code("RECEIPT_REQUIRED")
+        if Payment.objects.filter(
+            channel=PayChannel.COUNTER,
+            reference=receipt_no.strip()[:60],
+            status=PaymentStatus.SUCCESS,
+            invoice__lines__code=FeeCode.FORM,
+        ).exists():  # one paper receipt, one form
+            raise BusinessRuleError.from_code("RECEIPT_DUPLICATE")
         payments.record_cash(
             actor=actor,
             invoice_id=invoice.pk,
@@ -477,15 +496,22 @@ def purchase_summary(app: Application) -> dict[str, Any] | None:
 
 def outside_system_rows(user: Any) -> Any:
     """The legacy purchases the user may see, newest first (the report ``forms-outside-system``):
-    the applications in their scope (a zone-less one only for all-zone scope or its creator)."""
-    from .selectors import scope_applications
+    all of them for all-zone scope, otherwise the user's own and those in their zones."""
+    from apps.iam.enums import ScopeType
+    from apps.iam.selectors import effective_access
 
-    visible = scope_applications(user, "page.reports").values("pk")
-    return (
-        FormPurchase.objects.filter(source=FormSource.LEGACY, application__in=visible)
-        .select_related("application", "created_by")
-        .order_by("-bought_at")
-    )
+    # the report has its own rule: a legacy form has no zone until Form-1 is filled in
+    access = effective_access(user)
+    scopes = [
+        s
+        for code in ("report.operations", LEGACY_PERMISSION, "page.reports")
+        for s in access.scopes_for(code)
+    ]
+    rows = FormPurchase.objects.filter(source=FormSource.LEGACY)
+    if not any(s.type == ScopeType.ALL for s in scopes):
+        zone_ids = [i for s in scopes if s.type == ScopeType.OP_ZONE for i in s.ids]
+        rows = rows.filter(Q(created_by=user) | Q(application__op_zone_id__in=zone_ids))
+    return rows.select_related("application", "created_by").order_by("-bought_at")
 
 
 def outside_system_row(purchase: FormPurchase) -> dict[str, Any]:

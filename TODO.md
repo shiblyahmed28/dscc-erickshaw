@@ -115,6 +115,17 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 - [ ] **W5.3-7 Form-1 language.** Read the whole Form-1 PDF: every label, hint, the declaration, the date and the signature caption are Bangla. English letters appear only in what comes from the data: items 2 (English name), 10 (NID), 12 (manufacturer and model), 13 (chassis), 14 (motor), and values such as the application number, insurance policy number and receipt number. Result: _pending_
 - [ ] **W5.3-5 Settings.** Change "Document photo minimum width/height" and the blur limit in Settings and repeat W5.3-3: the new limits apply at once; blur limit 0 switches the warning off. Result: _pending_
 
+#### Follow-ups from the Phase W5 audit (2026-11-27; report `docs/reports/audit-phase-W5.md`)
+- [ ] Staff screens for the automatic checks, the status history and the Rule 4(3) clock (the API returns them; no officer page shows them) [W7.1]
+- [ ] A reversed or refunded form-fee payment does not cancel the application number (no reversal hook in `forms`) [W7.1 / finance]
+- [ ] The vehicle and person profiles list at most 20 applications (`workflow/selectors.py`), the prompt says all numbers [W11.1]
+- [ ] `billing.capacity_of` falls back to 4 seats when the seats are unknown, which picks REG_4P [W7.1]
+- [ ] Re-inspection with "fee again" reuses the paid fitness invoice [W6.2]; straight-through still counts a SKIPPED check as green [W7.1]
+- [ ] The Form-1 PDF is regenerated with the fitness certificate [W6.2]; the layout still needs the side-by-side check with the Gazette (manual test W5.3-4)
+- [ ] The Bangla rule is not applied to charging-point and parking names, or to imports and seeds (they bypass the serializers)
+- [ ] Imported areas without a Bangla name print their English name in items 7 and 8 of Form-1 (add Bangla area names in Settings → Geography)
+- [ ] No reverse-migration test for `workflow 0008`/`0009`/`reports 0003`
+
 ### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
 - [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it
 - [x] `purge_demo_data`: every garage and the SAMPLE manufacturers, models, chassis and batteries are removed; every number series restarts (fixes the `GAR-000001` collision / HTTP 500 on counter submit); NID checks and staff photo/signature links no longer block the purge; regression tests (garage collision, sample masters, NID check + staff files)
@@ -358,9 +369,9 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [x] Checks: age, ≤ 5 per NID, chassis, duplicates, NID mock: built in W5.1, unchanged
 - [x] Form-1 PDF (Schedule I, Bangla; NID masked; `workflow 0013`; links for citizen and officer)
 - [x] Submit → Fitness Fee Due (tested end to end with the PDF)
-- **Gaps:** (1) the optional OCR hint for the NID copy is only a setting (`NID_OCR_HINT`, off): no OCR engine is installed and none was added; (2) the blur score is a heuristic and may warn on plain pictures (tune `DOC_BLUR_MIN_SCORE`, 0 = off); (3) the applicant's battery is kept in `form_data` and printed, but compared with the manufacturer's record only in W6.2; (4) the PDF is not regenerated with the fitness certificate yet (W6.2); (5) the PDF layout was checked by text extraction and a rendered page in tests, not side by side with the printed Gazette form (manual test W5.3-3); (6) e2e specs updated (real PNGs, signature slot, sell dialog) but not run; (7) the Bangla rule covers the person and garage fields; occupation and free-text notes are not Bangla fields.
+- **Gaps:** (1) the optional OCR hint for the NID copy is only a setting (`NID_OCR_HINT`, off): no OCR engine is installed and none was added; (2) the blur score is a heuristic and may warn on plain pictures (tune `DOC_BLUR_MIN_SCORE`, 0 = off); (3) the applicant's battery is kept in `form_data` and printed, but compared with the manufacturer's record only in W6.2; (4) the PDF is not regenerated with the fitness certificate yet (W6.2); (5) the PDF layout was checked by text extraction and a rendered page in tests, not side by side with the printed Gazette form (manual test W5.3-4); (6) e2e specs updated (real PNGs, signature slot, sell dialog) but not run; (7) the Bangla rule covers the person and garage fields; occupation and free-text notes are not Bangla fields.
 - **Bugs:** found and fixed: the W5.2 flag labels `FORM_FEE_OUTSIDE_SYSTEM` was missing in the officer screens (added with `DOCUMENT_BLURRY`); the e2e helpers uploaded 1×1 pictures that the new resolution check refuses.
-- **Manual tests (the human):** see section C, W5.3-1 to W5.3-5. Result: not done yet.
+- **Manual tests (the human):** see section C, W5.3-1 to W5.3-7. Result: not done yet.
 
 #### [ ] W6.1 — Police divisions, routing, inspection slots and booking
 - [ ] `police_division`, `police_division_ward`, `police_inspection_place`, `police_slot`, `police_booking`

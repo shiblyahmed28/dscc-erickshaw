@@ -49,6 +49,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "form.expired": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "ফরমের মেয়াদ শেষ: আবেদন নম্বর {{ application_no }}",
+                "Form expired: application number {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ফরম ({{ application_no }}) নির্ধারিত সময়ের মধ্যে জমা না দেওয়ায় বাতিল হয়েছে। প্রয়োজনে নতুন ফরম কিনুন।",
+                "Dear {{ recipient_name }},\n\nYour form ({{ application_no }}) was cancelled because Form-1 was not submitted in time. Buy a new form if you still need one.",
+            ),
+            "IN_APP": Text(
+                "ফরমের মেয়াদ শেষ {{ application_no }}",
+                "Form expired {{ application_no }}",
+                "নতুন ফরম কিনতে পারেন।",
+                "You can buy a new form.",
+            ),
+        },
+    ),
     "application.returned": (
         [("APPLICANT", ["EMAIL", "IN_APP"])],
         {
@@ -224,8 +241,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "সিদ্ধান্তের সময় বাকি {{ days_left }} কার্যদিবস: {{ application_no }}",
                 "{{ days_left }} working days left to decide: {{ application_no }}",
-                "{{ application_no }} আবেদনের সিদ্ধান্ত {{ due_on }} তারিখের মধ্যে দিতে হবে (বিধি 4(3), 30 কার্যদিবস)।",
-                "Application {{ application_no }} must be decided by {{ due_on }} (Rule 4(3), 30 working days).",
+                "{{ application_no }} আবেদনের সিদ্ধান্ত {{ due_on }} তারিখের মধ্যে দিতে হবে (বিধি 4(3), {{ sla_days }} কার্যদিবস)।",
+                "Application {{ application_no }} must be decided by {{ due_on }} (Rule 4(3), {{ sla_days }} working days).",
             ),
             "IN_APP": Text(
                 "সিদ্ধান্তের সময় বাকি {{ days_left }} দিন: {{ application_no }}",

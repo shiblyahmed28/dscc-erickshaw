@@ -343,7 +343,10 @@
     "ISSUED": "Issued",
     "APPEALED": "Appealed",
     "WITHDRAWN": "Withdrawn",
-    "COMMENT": "Comment"
+    "COMMENT": "Comment",
+    "STEP_SKIPPED": "Step skipped",
+    "APPEAL_DECIDED": "Appeal decided",
+    "FORM_BOUGHT": "Form bought"
   },
   "docType": {
     "NID_COPY": "NID copy",

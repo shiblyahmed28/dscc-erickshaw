@@ -137,6 +137,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.decision_clock",
         "schedule": crontab(hour=7, minute=0),
     },
+    # every 15 minutes: a paid invoice whose payment stage did not move on is retried (W5 audit)
+    "workflow-resume-stalled-payments": {
+        "task": "workflow.resume_stalled_payments",
+        "schedule": 900.0,
+    },
     # 07:15 Asia/Dhaka: bought forms past their validity are cancelled (W5.2)
     "workflow-expire-forms": {
         "task": "workflow.expire_forms",

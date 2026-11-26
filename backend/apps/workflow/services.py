@@ -19,6 +19,8 @@ from apps.core import audit, calendar, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
+from apps.finance.enums import InvoiceStatus
+from apps.finance.models import Invoice
 from apps.fleet import chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
@@ -253,6 +255,13 @@ def withdraw_draft(
     if not reason.strip():
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
+        # a payment locks the invoice and then the application (its paid hook): lock in the same
+        # order, or a withdraw racing a payment could deadlock
+        list(
+            Invoice.objects.select_for_update()
+            .filter(application_id=application.pk, status=InvoiceStatus.UNPAID)
+            .values_list("pk", flat=True)
+        )
         app = _lock_draft(application, allowed)
         before_state = app.state
         transitions.set_state(app, ApplicationState.WITHDRAWN, actor=actor, note=reason.strip())
@@ -540,6 +549,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         from . import checks, engine  # the engine imports this module for ``record_event``
 
         checks.run_all(app)  # stored; an auto-skip rule and the officers read them
+        transaction.on_commit(lambda: checks.run_nid_check(app.pk))  # the outside NID service
         if not engine.start_workflow(app=app, actor=actor, request=request):
             # no active policy for the type: an officer handles it by hand
             transitions.set_state(app, ApplicationState.UNDER_DSCC_VERIFICATION, actor=actor)

@@ -20,12 +20,13 @@ from apps.core.models import File
 
 logger = logging.getLogger(__name__)
 
-IMAGE_MIMES = ("image/jpeg", "image/png")
+IMAGE_MIMES = ("image/jpeg", "image/png", "image/webp")  # what a phone camera produces
 SHARPNESS_KEYS = ("nid_copy", "photo")  # a signature is mostly white: no sharpness score
 QUALITY_KEYS = ("nid_copy", "photo", "signature")
 _SCALE_TO = 800  # the long side the sharpness is measured at
 _CACHE_SECONDS = 3600
 _MAX_BYTES = 15 * 1024 * 1024
+_MAX_PIXELS = 40_000_000  # a picture larger than this is not decoded (memory)
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ def measure(data: bytes) -> Quality:
 
     with Image.open(io.BytesIO(data)) as image:
         width, height = image.size
+        if width * height > _MAX_PIXELS:
+            raise ValueError("picture too large to measure")
         grey = image.convert("L")
     long_side = max(width, height)
     if long_side > _SCALE_TO:
@@ -58,19 +61,22 @@ def measure(data: bytes) -> Quality:
 
 def quality_of(file: File) -> Quality | None:
     """The quality of a stored picture (cached by content), or None when it is not a readable
-    image."""
+    image. Never raises: a storage, cache or decoding failure means "not judged"."""
     if file.mime_type not in IMAGE_MIMES:
         return None
     key = f"upload-quality:{file.sha256}:{file.object_key}"
-    cached = cache.get(key)
-    if cached is not None:
-        return Quality(**cached)
     try:
-        quality = measure(storage.read_object(file.object_key, max_bytes=_MAX_BYTES))
-    except Exception as exc:  # storage or a damaged picture: judged by an officer instead
+        cached = cache.get(key)
+        if cached is not None:
+            return Quality(**cached)
+        data = storage.read_object(file.object_key, max_bytes=_MAX_BYTES)
+        if len(data) > _MAX_BYTES:  # read_object stops at the limit: a cut picture is not judged
+            return None
+        quality = measure(data)
+        cache.set(key, quality.as_dict(), _CACHE_SECONDS)
+    except Exception as exc:  # storage, cache or a damaged picture: judged by an officer instead
         logger.info("quality of file %s not measured: %s", file.pk, type(exc).__name__)
         return None
-    cache.set(key, quality.as_dict(), _CACHE_SECONDS)
     return quality
 
 
@@ -96,3 +102,37 @@ def too_small(key: str, quality: Quality) -> bool:
 def blurred(key: str, quality: Quality) -> bool:
     limit = int(settings_store.get_value("DOC_BLUR_MIN_SCORE", default=20))
     return key in SHARPNESS_KEYS and limit > 0 and quality.sharpness < limit
+
+
+@dataclass(frozen=True)
+class Findings:
+    """What is wrong with one uploaded picture (an NID copy may also be a PDF)."""
+
+    not_image: bool = False
+    too_small: bool = False
+    blurred: bool = False
+    quality: Quality | None = None
+
+
+def assess(key: str, file: File) -> Findings:
+    """Type, resolution and sharpness of a document picture by its key (``nid_copy``, ``photo``,
+    ``signature``); shared by the Form-1 documents step and a document added after a return."""
+    if file.mime_type not in IMAGE_MIMES:
+        return Findings(not_image=key != "nid_copy")  # a PDF scan of the NID is fine
+    quality = quality_of(file)
+    if quality is None:
+        return Findings()
+    if too_small(key, quality):
+        return Findings(too_small=True, quality=quality)
+    return Findings(blurred=blurred(key, quality), quality=quality)
+
+
+def key_of(doc_type: str, subtype: str = "") -> str:
+    """The wizard's document key of a stored document (empty when it has no quality check)."""
+    if doc_type == "NID_COPY":
+        return "nid_copy"
+    if doc_type == "PHOTO":
+        return "photo"
+    if doc_type == "OTHER" and subtype == "SIGNATURE":
+        return "signature"
+    return ""

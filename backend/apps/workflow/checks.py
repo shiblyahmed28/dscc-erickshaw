@@ -9,6 +9,7 @@ the rules forbid, e.g. an owner under the minimum age). The officers' own verifi
 (documents, NID) are separate. Later sub-phases add checks with ``@check("CODE")``.
 """
 
+import logging
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -21,6 +22,8 @@ from apps.core.enums import AuditAction
 from .enums import CheckStatus, DocStatus, Flag
 from .models import Application, CheckResult
 from .required_documents import documents_for
+
+logger = logging.getLogger(__name__)
 
 Result = tuple[str, dict[str, Any]]
 CHECKS: dict[str, Callable[[Application], Result]] = {}
@@ -121,6 +124,50 @@ def _documents(app: Application) -> Result:
     if rejected:
         return CheckStatus.FAIL, {"missing": missing, "rejected": rejected}
     return (CheckStatus.WARN if missing else CheckStatus.PASS), {"missing": missing}
+
+
+_NID_RESULT = {
+    "VERIFIED": CheckStatus.PASS,
+    "PARTIAL": CheckStatus.WARN,
+    "NOT_FOUND": CheckStatus.WARN,
+    "BLOCKED": CheckStatus.FAIL,
+}
+
+
+def run_nid_check(application_id: Any) -> None:
+    """The automatic NID check (setting ``NID_AUTO_CHECK``), run after the submit has committed
+    because the NID service is an outside call. The result is shown with the other checks; the
+    person is **not** marked verified (an officer does that). A service that cannot be reached
+    leaves the check as it was."""
+    from apps.core import settings_store
+    from apps.person import services as person_services
+
+    if not settings_store.get_value("NID_AUTO_CHECK", default=False):
+        return
+    app = Application.objects.select_related("applicant_person").filter(pk=application_id).first()
+    owner = app.applicant_person if app else None
+    if app is None or owner is None or not owner.has_nid:
+        return
+    try:
+        answer = person_services.check_nid(
+            actor=None, person=owner, application_id=app.pk, mark_verified=False
+        )
+    except Exception:
+        logger.info("automatic NID check of %s not done", app.pk, exc_info=True)
+        return
+    status = _NID_RESULT.get(str(answer.get("result")), CheckStatus.WARN)
+    CheckResult.objects.update_or_create(
+        application=app,
+        code="NID_MOCK",
+        defaults={
+            "status": status,
+            "detail": {  # the names of the fields that differ, never their values
+                "result": answer.get("result"),
+                "mismatched": [m.get("field", "") for m in answer.get("mismatched") or []],
+            },
+            "run_at": timezone.now(),
+        },
+    )
 
 
 def run_all(app: Application) -> list[CheckResult]:

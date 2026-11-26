@@ -6,6 +6,7 @@ from typing import Any
 from rest_framework import serializers as s
 
 from apps.core import pii
+from apps.core.language import validate_bangla
 from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
 from apps.workflow import billing, forms
@@ -31,6 +32,7 @@ class ProfileSerializer(s.Serializer[Any]):
     email = s.CharField(allow_blank=True)
     occupation = s.CharField(allow_blank=True)
     education = s.CharField(allow_blank=True)
+    education_other = s.CharField(allow_blank=True)
     marital_status = s.CharField(allow_blank=True)
     present_address = s.CharField(allow_blank=True)
     permanent_address = s.CharField(allow_blank=True)
@@ -68,6 +70,10 @@ class BasicDetailsSerializer(s.Serializer[None]):
     """The basic details saved with the draft (W5.2); the profile fills what is left empty."""
 
     name_bn = s.CharField(required=False, allow_blank=True, max_length=200)
+
+    def validate_name_bn(self, value: str) -> str:  # the Bangla rule (W5.3)
+        return validate_bangla(value)
+
     name_en = s.CharField(required=False, allow_blank=True, max_length=200)
     mobile = s.CharField(required=False, allow_blank=True, max_length=20)
     email = s.CharField(required=False, allow_blank=True, max_length=254)
