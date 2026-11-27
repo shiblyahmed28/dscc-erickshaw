@@ -41,6 +41,36 @@ def _validity_months() -> int:
     return int(settings_store.get_value("DRIVER_LICENCE_VALIDITY_MONTHS") or 12)
 
 
+# Required items for a driver licence application, mapped to the data fields that prove them.
+_REQUIRED_ITEM_FIELDS = {
+    "photo": ("photo_file_id", lambda v: v is not None),
+    "nid": ("nid_verified", lambda v: bool(v)),
+    "training_certificate": ("training_certificate_file_id", lambda v: v is not None),
+    "medical_certificate": ("medical_certificate_file_id", lambda v: v is not None),
+    "brta_licence": ("brta_licence_no", lambda v: bool(v)),
+    "training": ("training_status", lambda v: v not in (None, "", "NONE")),
+}
+
+
+def _required_items() -> list[str]:
+    raw = settings_store.get_value("DRIVER_LICENCE_REQUIRED_ITEMS")
+    if not raw:
+        return []
+    return list(raw)
+
+
+def _check_required_items(data: dict[str, Any]) -> None:
+    missing = [
+        item
+        for item in _required_items()
+        if not _REQUIRED_ITEM_FIELDS.get(item, (None, lambda _: False))[1](
+            data.get(_REQUIRED_ITEM_FIELDS[item][0])
+        )
+    ]
+    if missing:
+        raise BusinessRuleError.from_code("REQUIRED_ITEM_MISSING", item=", ".join(missing))
+
+
 def _expiry_date() -> date:
     today = timezone.localdate()
     months = _validity_months()
@@ -62,6 +92,7 @@ def apply_driver_licence(
     """Apply for a driver licence: DRAFT application, DLC number, start the officer policy."""
     data = data or {}
     profile = _require_driver_profile(person)
+    _check_required_items(data)
 
     today = timezone.localdate()
     with transaction.atomic():

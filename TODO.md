@@ -529,7 +529,7 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - [x] Service — person/licences.py: apply_driver_licence (DRAFT application, DLC number, start officer policy), issue_driver_licence (APPROVED → DriverLicence record + PDF + set COLLECTED)
 - [x] API — POST /person/drivers/{id}/apply-licence/, GET /person/drivers/{id}/licence-pdf/ (gated on driver.apply_licence / page.drivers)
 - [x] Tests — test_licence.py: 8 tests (apply, no driver profile, open application exists, issue, not approved, active licence exists, shown on profile, service_done event)
-**Gaps:** licence requirement validation (checking uploaded documents against DRIVER_LICENCE_REQUIRED_ITEMS) not yet wired; BRTA licence verification via external adapter not yet implemented
+**Gaps:** none (licence requirement validation via `DRIVER_LICENCE_REQUIRED_ITEMS` wired in `apply_driver_licence`; BRTA verification not applicable — DSCC issues driver licences directly, no external BRTA adapter).
 **Bugs:** none open
 **Manual tests:** apply for a driver licence as a driver; officer approves; download PDF card. Result: pending.
 

@@ -1,12 +1,13 @@
 """W9.2: driver licence management - apply, issue, licence number, PDF."""
 
 from datetime import date, timedelta
+from uuid import uuid4
 
 import pytest
 from django.core.management import call_command
 from django.utils import timezone
 
-from apps.core import storage
+from apps.core import settings_store, storage
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog
 from apps.person.enums import LicenceStatus
@@ -194,3 +195,33 @@ def test_driver_licence_emits_service_done_event(actor, driver_person):
     issue_driver_licence(application_id=app.pk, actor=actor)
 
     assert EventLog.objects.filter(code="registration.service_done").exists()
+
+
+def test_apply_refuses_when_required_item_missing(actor, driver_person):
+    """Required item missing: DRIVER_LICENCE_REQUIRED_ITEMS=["photo"] but no photo_file_id given."""
+    settings_store.save_current(
+        code="DRIVER_LICENCE_REQUIRED_ITEMS",
+        value=["photo"],
+        group="DSCC",
+        owner_org="licence",
+    )
+    with pytest.raises(BusinessRuleError) as exc:
+        apply_driver_licence(actor=actor, person=driver_person, data={})
+    assert exc.value.code == "REQUIRED_ITEM_MISSING"
+
+
+def test_apply_succeeds_when_required_items_present(actor, driver_person):
+    """Required item present: DRIVER_LICENCE_REQUIRED_ITEMS=["photo"] with photo_file_id given."""
+    settings_store.save_current(
+        code="DRIVER_LICENCE_REQUIRED_ITEMS",
+        value=["photo"],
+        group="DSCC",
+        owner_org="licence",
+    )
+    app = apply_driver_licence(
+        actor=actor,
+        person=driver_person,
+        data={"photo_file_id": str(uuid4())},
+    )
+    assert app.type == ApplicationType.DRIVER_CARD
+    assert app.kind == "DRIVER_LICENCE"

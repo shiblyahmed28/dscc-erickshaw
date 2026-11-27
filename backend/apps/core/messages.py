@@ -1267,6 +1267,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "কারণ হারানো (LOST) বা ক্ষতিগ্রস্ত (DAMAGED) হতে হবে।",
         "The reason must be LOST or DAMAGED.",
     ),
+    "REQUIRED_ITEM_MISSING": (
+        "অবশ্যক নথি অনুপস্থিত: {item}",
+        "Required item missing: {item}",
+    ),
     "FITNESS_RENEWAL_TOO_EARLY": (
         "ফিটনেস নবায়ন এখনও শুরু করা যায় না। {opens_on} তারিখ থেকে শুরু করা যাবে।",
         "The fitness renewal cannot be started yet. It opens on {opens_on}.",
