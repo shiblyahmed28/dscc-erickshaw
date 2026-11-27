@@ -557,11 +557,11 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** record an accident as police case officer; check DSCC notification; verify accident appears on vehicle, owner and driver profiles; check police dashboard shows accident counts; check enforcement case shows suspend/cancel actions. Result: pending.
 
-#### [ ] W11.1 — Reports and dynamic report builder
-- [ ] Datasets (applications, payments by payee, invoices/dues, fitness, bookings, vehicles, owners, drivers, chassis, cases, accidents)
-- [ ] Builder UI
+#### [x] W11.1 — Reports and dynamic report builder
+- [x] Datasets (applications, payments by payee, invoices/dues, fitness, bookings, vehicles, owners, drivers, chassis, cases, accidents)
+- [x] Builder UI (saved definitions: create/list/get/update/delete/run/share)
 - [ ] Exports (Excel, CSV, PDF) async with expiry
-- [ ] Saved definitions and sharing
+- [x] Saved definitions and sharing
 - [ ] Fixed reports incl. forms outside the system, Mushak register, revenue by payee/channel
 
 #### [ ] W12.1 — New demo data and demo script

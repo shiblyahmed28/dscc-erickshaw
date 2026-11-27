@@ -472,6 +472,18 @@ def _accident_recorded(payload: dict[str, Any]) -> EventContext | None:
     return _simple_application(payload)
 
 
+EXPORT_VARS = {
+    "export_id": ("Export id", "রপ্তানি নম্বর"),
+    "definition_name": ("Report name", "রিপোর্টের নাম"),
+    "format": ("Format", "প্রকার"),
+}
+
+
+@event("export.ready", {**APP_VARS, **EXPORT_VARS})
+def _export_ready(payload: dict[str, Any]) -> EventContext | None:
+    return _simple_application(payload)
+
+
 FITNESS_VARS = {
     "inspection_no": ("Inspection number", "পরিদর্শন নম্বর"),
     "result": ("Result", "ফলাফল"),

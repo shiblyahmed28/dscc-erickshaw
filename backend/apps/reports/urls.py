@@ -21,4 +21,33 @@ urlpatterns: list[URLPattern | URLResolver] = [
     ),
     path("zone/<str:code>/", views.ZonePageView.as_view(), name="reports-zone"),
     path("drilldown/<str:kpi>/", views.DrilldownView.as_view(), name="reports-drilldown"),
+    # ------------------------------------------------------------------ saved report defs (W11.1)
+    path("saved/", views.SavedDefinitionListCreate.as_view(), name="reports-saved-list-create"),
+    path(
+        "saved/<uuid:pk>/",
+        views.SavedDefinitionDetail.as_view(),
+        name="reports-saved-detail",
+    ),
+    path(
+        "saved/<uuid:pk>/run/",
+        views.SavedDefinitionRun.as_view(),
+        name="reports-saved-run",
+    ),
+    path(
+        "saved/<uuid:pk>/share/",
+        views.SavedDefinitionShare.as_view(),
+        name="reports-saved-share",
+    ),
+    # ------------------------------------------------------------------ exports (W11.1)
+    path("exports/", views.ExportCreate.as_view(), name="reports-export-create"),
+    path(
+        "exports/<uuid:pk>/",
+        views.ExportDetail.as_view(),
+        name="reports-export-detail",
+    ),
+    path(
+        "exports/<uuid:pk>/download/",
+        views.ExportDownload.as_view(),
+        name="reports-export-download",
+    ),
 ]
