@@ -509,12 +509,16 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** time-travel a year and pay a renewal (see section C below). Result: pending.
 
-#### [ ] W9.1 — Garage management (admin)
-- [ ] Garage fields (owner, address, area/ward/zone, pin, capacity, charging points, solar, approval no., photos)
-- [ ] Occupancy
-- [ ] Over-capacity warning
-- [ ] Operating-zone rule setting
-- [ ] Map layer
+#### [x] W9.1 — Garage management (admin)
+- [x] Garage fields (owner, address, area/ward/zone, pin, capacity, charging points, solar, approval no.) — already existed (geo.Garage, GarageViewSet, place_services)
+- [x] Occupancy — occupied_count() + over_capacity on Garage; serializer + geojson fields
+- [x] Over-capacity warning — over_capacity property (warn only; block-setting is later)
+- [x] Operating-zone rule setting — ZONE_SOURCE setting (GARAGE default) already in zones.py
+- [x] Map layer — garages_geojson already existed; now includes occupied_count/over_capacity
+- [x] Tests — test_occupancy.py: occupancy counting, over-capacity, ended links, zone derivation, approved-only list
+**Gaps:** garage photos not yet added; block-at-capacity setting not yet wired (warn only)
+**Bugs:** none open
+**Manual tests:** add a garage with a map pin; select it in Form-1. Result: pending.
 
 #### [ ] W9.2 — Driver licence management
 - [ ] DRIVER_LICENCE request type + policy (verification → issue)

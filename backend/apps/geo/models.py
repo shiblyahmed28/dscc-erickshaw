@@ -9,6 +9,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from apps.core.models import BaseModel, MasterModel
 
@@ -197,6 +198,16 @@ class Garage(MasterModel):
 
     def __str__(self) -> str:
         return self.garage_no
+
+    def occupied_count(self) -> int:
+        """Vehicles whose current primary garage link is here (period contains today)."""
+        today = timezone.localdate()
+        return self.vehicle_links.filter(is_primary=True, period__contains=today).count()
+
+    @property
+    def over_capacity(self) -> bool:
+        """True when capacity is set and at or over it (warn only; blocking is a later setting)."""
+        return self.capacity > 0 and self.occupied_count() >= self.capacity
 
 
 class _Place(MasterModel):

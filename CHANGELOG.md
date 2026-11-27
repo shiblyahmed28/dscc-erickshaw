@@ -23,6 +23,16 @@ Entry template:
 **Bugs:** none open.
 **Manual tests:** time-travel a year and pay a renewal. Result: pending.
 
+## [W9.1] — 2026-11-27 — Garage management (admin)
+**Added:** `apps/geo/models.py` (`Garage.occupied_count()` counts vehicles with a current primary garage link whose period contains today; `Garage.over_capacity` warns when capacity is reached — warn only, block-setting is later); `apps/geo/serializers.py` (`GarageSerializer` gains read-only `occupied_count` and `over_capacity`); `apps/geo/selectors.py` (`garages_geojson` now includes `occupied_count` and `over_capacity` in map properties); `apps/geo/tests/test_occupancy.py` (5 tests: occupancy counting, over-capacity with zero capacity, ended links excluded, zone derives from garage ward, approved-only list).
+**Changed:** none.
+**Database:** none (no new models or columns; reuses `geo_garage.capacity`, `fleet_vehiclegarage` links).
+**Docs:** TODO.md (W9.1 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
+**Checks:** ruff check/format + mypy clean on changed files; `apps/geo/tests/test_occupancy.py` 5 passed; existing `apps/geo/tests/test_places.py` + `test_addresses.py` 28 passed (no regressions).
+**Gaps:** garage photos not yet added; block-at-capacity setting not yet wired (warn only).
+**Bugs:** none open.
+**Manual tests:** add a garage with a map pin; select it in Form-1. Result: pending.
+
 ## [W8.1] — 2026-11-27 — Services after registration (owner data, vehicle/battery, driver change)
 **Added:** `workflow/enums.py` (application types `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE` + `KIND_OF_TYPE` mapping and the `OWN-/VEH-/DRV-…` number prefixes were already present); `workflow/service_requests.py` (`create_service_request` builds a DRAFT application linked through `root_application` to the original application, issues its service-fee invoice, attaches documents and starts the payment → DSCC verification flow; `apply_service_effect` applies owner-data, battery-history and driver-assignment changes in one transaction, keeps history and audits); `workflow/engine.py` (service types end at `COLLECTED` through `apply_service_effect` once the verification task finishes; `_approve` is skipped for them so the decision is taken by `apply_service_effect`); `finance/enums.py` (fee codes `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`); `workflow/management/commands/seed_policies.py` (one all-zones policy per service type: payment stage → DSCC `verification_officer` task done at `REGISTERED`); `workflow/registration_views.py` + `workflow/registration_serializers.py` (`POST /api/v1/fleet/registrations/{id}/service-requests/` gated on `application.create_counter`).
 **Changed:** `workflow/requests.py` (`FEE_OF` and `REQUEST_TYPES` extended to the three service types); `workflow/required_documents.py` (document specs for the three service types); `workflow/management/commands/seed_fees.py` (fee types `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE` at 500 + 15 % VAT, active); `apps/core/messages.py` (service error codes in bn/en); `finance/tests/test_fees.py` and `finance/tests/test_fee_api.py` (fee-table count 13 → 16). Ownership transfer (`TRANSFER`) is intentionally NOT rebuilt here: it keeps its existing P3.5 approval chain and fee.

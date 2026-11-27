@@ -228,6 +228,8 @@ def garages_geojson(qs: QuerySet[Garage]) -> dict[str, Any]:
                         "garage_no": g.garage_no,
                         "has_charging": g.has_charging,
                         "uses_solar": g.uses_solar,
+                        "occupied_count": g.occupied_count(),
+                        "over_capacity": g.over_capacity,
                     },
                 ),
                 g.pk,

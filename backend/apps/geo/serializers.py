@@ -276,6 +276,8 @@ class PlaceSerializer(s.ModelSerializer[Any]):
 
 class GarageSerializer(PlaceSerializer):
     owner_name = s.SerializerMethodField()
+    occupied_count = s.SerializerMethodField()
+    over_capacity = s.SerializerMethodField()
 
     class Meta:
         model = Garage
@@ -293,12 +295,20 @@ class GarageSerializer(PlaceSerializer):
             "uses_solar",
             "charging_licence_no",
             "charging_licence_valid_to",
+            "occupied_count",
+            "over_capacity",
         ]
         read_only_fields = fields
 
     def get_owner_name(self, obj: Garage) -> str:
         owner = obj.owner_person
         return (owner.name_bn or owner.name_en) if owner else ""
+
+    def get_occupied_count(self, obj: Garage) -> int:
+        return obj.occupied_count()
+
+    def get_over_capacity(self, obj: Garage) -> bool:
+        return obj.over_capacity
 
 
 class ChargingPointSerializer(PlaceSerializer):
