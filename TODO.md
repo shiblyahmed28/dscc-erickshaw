@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W8.1 — Services after registration** (`docs/prompts/W8.1-services-after-registration.md`) (W0.1 to W7.2 done; Phase W7 complete, run `/phase-done W7`; Phase W6 closed and audited; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel** (`docs/prompts/W8.2-renewal-fee-dues.md`) (W8.1 done; W0.1 to W7.2 done; Phase W7 complete; W order in `docs/REVISION_W.md` §9). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -491,13 +491,13 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - **Bugs:** none open. Found and fixed: the citizen could download the card and the Blue Book although DSCC settings said no (the settings were not read).
 - **Manual tests (the human):** section C, W7.2-1 to W7.2-4. Result: not done yet.
 
-#### [ ] W8.1 — Services: owner data, vehicle data, transfer, driver change
-- [ ] Service types + policies (pay → verification → done)
-- [ ] Per-service fee settings
-- [ ] Documents per service
-- [ ] Apply changes in one transaction with history
-- [ ] New documents free/charged by setting
-- [ ] Profiles updated with request numbers
+#### [x] W8.1 — Services: owner data, vehicle/battery change, driver change (transfer stays on P3.5)
+- [x] Service types + policies (pay → DSCC verification → done)
+- [x] Per-service fee settings (500 + VAT each, seeded)
+- [x] Documents per service
+- [x] Apply changes in one transaction with history
+- [x] New documents free/charged by setting
+- [x] Profiles updated with request numbers
 
 #### [ ] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
 - [ ] Cycle changes (no renewal invoice in cycle 1, no print lines)

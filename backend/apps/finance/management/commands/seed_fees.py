@@ -110,13 +110,38 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
         FROM_GAZETTE,
         True,
     ),
+    # W8.1: services after registration — default 500 + VAT each, DSCC settings.
+    FeeCode.OWNER_CHANGE: (
+        "মালিকের তথ্য পরিবর্তন ফি",
+        "Owner data change fee",
+        "500",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.VEHICLE_CHANGE: (
+        "যানবাহনের তথ্য পরিবর্তন ফি",
+        "Vehicle data change fee",
+        "500",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
+    FeeCode.DRIVER_CHANGE: (
+        "চালক পরিবর্তন ফি",
+        "Driver change fee",
+        "500",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
 }
 
 
 class Command(BaseCommand):
     help = (
-        "Seed the 13 fee types (Schedule II, FORM from 2026-11-03, 4 pending fees inactive, "
-        "3 R4.1 fees) and the tax setting."
+        "Seed the fee types (Schedule II, FORM from 2026-11-03, 4 pending fees inactive, "
+        "3 R4.1 fees, 3 W8.1 service fees) and the tax setting."
     )
 
     def handle(self, *args: Any, **options: Any) -> None:

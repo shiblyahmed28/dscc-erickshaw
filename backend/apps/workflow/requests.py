@@ -57,11 +57,20 @@ REQUEST_TYPES = (
     ApplicationType.DUPLICATE_PLATE,
     ApplicationType.DUPLICATE_BLUE_BOOK,
     ApplicationType.CANCEL,
+    # W8.1: services after registration (owner data, vehicle/battery, ownership transfer,
+    # driver change). TRANSFER is shared with P3.5; the other three are new here.
+    ApplicationType.OWNER_CHANGE,
+    ApplicationType.VEHICLE_CHANGE,
+    ApplicationType.DRIVER_CHANGE,
 )
 FEE_OF: dict[str, str] = {
     ApplicationType.TRANSFER: "TRANSFER",
     ApplicationType.DUPLICATE_PLATE: "DUP_PLATE",
     ApplicationType.DUPLICATE_BLUE_BOOK: "DUP_BLUE_BOOK",
+    # W8.1 service fees (default 500 + VAT each, DSCC settings; seeded by seed_fees)
+    ApplicationType.OWNER_CHANGE: "OWNER_CHANGE",
+    ApplicationType.VEHICLE_CHANGE: "VEHICLE_CHANGE",
+    ApplicationType.DRIVER_CHANGE: "DRIVER_CHANGE",
 }
 REASONS = ("LOST", "DAMAGED")
 

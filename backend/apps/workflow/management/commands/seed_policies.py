@@ -13,7 +13,13 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.iam.models import Role
-from apps.workflow.enums import ApplicationState, ApplicationType, StageKind, StepMode
+from apps.workflow.enums import (
+    ApplicationState,
+    ApplicationType,
+    StageKind,
+    StageOrganisation,
+    StepMode,
+)
 from apps.workflow.models import ApprovalPolicy, ApprovalStep
 
 # step_no, name_bn, name_en, role, mode, sla working days, gates
@@ -108,10 +114,87 @@ DEFAULTS: dict[str, tuple[str, str, list[Step]]] = {
         [_one(1, "কর্মকর্তা", "Officer", "officer")],
     ),
 }
-
-
 S = ApplicationState
-# code, name_bn, name_en, stage kind, organisation, role, sla, gates, extra columns
+
+
+# W8.1: services after registration — apply → pay → DSCC verification → done (no police, no CRO).
+# Each service type gets one all-zones policy: a payment stage (its own fee) then a DSCC
+# verification task whose done state ends the application at COLLECTED.
+SERVICE_POLICIES: dict[str, list[dict]] = {}
+for _app_type, _fee in (
+    (ApplicationType.OWNER_CHANGE, "OWNER_CHANGE"),
+    (ApplicationType.VEHICLE_CHANGE, "VEHICLE_CHANGE"),
+    (ApplicationType.DRIVER_CHANGE, "DRIVER_CHANGE"),
+):
+    SERVICE_POLICIES[_app_type] = [
+        dict(
+            code="SERVICE_FEE",
+            name_bn="সেবার ফি",
+            name_en="Service fee",
+            stage_kind=StageKind.PAYMENT,
+            organisation_kind="DSCC",
+            fee_code=_fee,
+            entry_state="",
+            done_state=S.UNDER_DSCC_VERIFICATION,
+        ),
+        dict(
+            code="VERIFICATION",
+            name_bn="ডিএসসিসি যাচাই",
+            name_en="DSCC verification",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="verification_officer",
+            entry_state=S.UNDER_DSCC_VERIFICATION,
+            done_state=S.REGISTERED,
+        ),
+    ]
+
+
+def seed_service_policies(stdout: Any = None) -> int:
+    """Seed the W8.1 service policies (safe to run again). Returns how many were created."""
+    created = 0
+    for app_type, steps in SERVICE_POLICIES.items():
+        if ApprovalPolicy.objects.filter(
+            application_type=app_type, op_zone__isnull=True, is_active=True
+        ).exists():
+            continue
+        codes = {st["role"] for st in steps if st.get("role")}
+        roles = {r.code: r for r in Role.objects.filter(code__in=codes)}
+        if codes - set(roles):
+            if stdout is not None:
+                stdout.write(
+                    f"{app_type}: roles missing {sorted(codes - set(roles))} (run seed_roles)"
+                )
+            continue
+        with transaction.atomic():
+            policy = ApprovalPolicy.objects.create(
+                application_type=app_type,
+                version=1,
+                name_bn=steps[0]["name_bn"],
+                name_en=steps[0]["name_en"],
+            )
+            for no, st in enumerate(steps, start=1):
+                ApprovalStep.objects.create(
+                    policy=policy,
+                    step_no=no,
+                    name_bn=st["name_bn"],
+                    name_en=st["name_en"],
+                    role=roles.get(st.get("role", "")),
+                    mode=StepMode.ANY_ONE,
+                    sla_working_days=st.get("sla", 5),
+                    gates=st.get("gates", []),
+                    allow_reject=st.get("allow_reject", False),
+                    code=st.get("code", ""),
+                    stage_kind=st.get("stage_kind", StageKind.TASK),
+                    organisation_kind=st.get("organisation_kind", StageOrganisation.DSCC),
+                    fee_code=st.get("fee_code", ""),
+                    entry_state=st.get("entry_state", ""),
+                    done_state=st.get("done_state", ""),
+                )
+            created += 1
+    return created
+
+
 NEW_REGISTRATION: list[dict] = [
     dict(code="FORM_FEE", name_bn="ফরম কেনা", name_en="Buy the form", stage_kind=StageKind.PAYMENT,
          organisation_kind="CITIZEN", fee_code="FORM", done_state=S.FORM_BOUGHT),
@@ -297,4 +380,5 @@ class Command(BaseCommand):
                         gates=gate_list,
                     )
             created += 1
+        created += seed_service_policies(self.stderr)
         self.stdout.write(f"seed_policies: {created} created")

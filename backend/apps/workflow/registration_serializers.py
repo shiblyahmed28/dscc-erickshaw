@@ -134,3 +134,13 @@ class RequestSerializer(s.Serializer[None]):
     new_owner_nid = s.CharField(required=False, allow_blank=True, max_length=20)
     consent_file_id = s.UUIDField(required=False)
     nid_copy_file_id = s.UUIDField(required=False)
+
+
+class ServiceRequestSerializer(s.Serializer[None]):
+    """A W8.1 service request from a registration: owner data, vehicle/battery, transfer or
+    driver change. ``data`` holds the type-specific fields (name/address, battery, driver shift,
+    new owner); ``files`` are already-uploaded file ids."""
+
+    type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE", "TRANSFER"])
+    payload = s.JSONField(required=False)
+    files = s.ListField(child=s.UUIDField(), required=False, default=list)

@@ -45,6 +45,10 @@ REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
     ApplicationType.DUPLICATE_PLATE: (GD_COPY, REQUEST_FEE),
     ApplicationType.DUPLICATE_BLUE_BOOK: (GD_COPY, REQUEST_FEE),
     ApplicationType.CANCEL: (),
+    # W8.1: services after registration
+    ApplicationType.OWNER_CHANGE: (REQUEST_FEE,),
+    ApplicationType.VEHICLE_CHANGE: (REQUEST_FEE,),
+    ApplicationType.DRIVER_CHANGE: (NEW_OWNER_NID_COPY, REQUEST_FEE),
 }
 
 

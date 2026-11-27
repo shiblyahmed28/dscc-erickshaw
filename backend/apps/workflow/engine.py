@@ -705,7 +705,16 @@ def finish_step(
         transitions.set_state(app, step.done_state, actor=actor, step=step)
     if step.done_state == ApplicationState.REGISTRATION_FEE_PAID and settled:
         start_clock(app, actor, paid_on=paid_on)
-    if step.done_state == ApplicationState.REGISTERED and not skipped:
+    if (
+        step.done_state == ApplicationState.REGISTERED
+        and not skipped
+        and app.type
+        not in (
+            ApplicationType.OWNER_CHANGE,
+            ApplicationType.VEHICLE_CHANGE,
+            ApplicationType.DRIVER_CHANGE,
+        )
+    ):
         _approve(app, actor)
 
 
@@ -794,10 +803,32 @@ def _approve(app: Application, actor: Any) -> None:
 def complete_application(*, app: Application, actor: Any) -> None:
     """Every step is finished. A chain without a decision step of its own (no step ends in
     REGISTERED) is approved here, as before W5.1."""
+    # W8.1: services after registration (apply → pay → DSCC verification → done). The verification
+    # task's done state is REGISTERED; apply the service effect and end at COLLECTED.
+    if app.type in (
+        ApplicationType.OWNER_CHANGE,
+        ApplicationType.VEHICLE_CHANGE,
+        ApplicationType.DRIVER_CHANGE,
+    ):
+        from . import service_requests
+
+        service_requests.apply_service_effect(application_id=app.pk, actor=actor)
+        return
     if app.decision == Decision.APPROVED:
         return
     if app.type == ApplicationType.FITNESS_RENEWAL:
         _complete_renewal(app, actor)
+        return
+    # W8.1: services after registration (apply → pay → DSCC verification → done). The verification
+    # task's done state already set COLLECTED; applying the effect changes the records.
+    if app.type in (
+        ApplicationType.OWNER_CHANGE,
+        ApplicationType.VEHICLE_CHANGE,
+        ApplicationType.DRIVER_CHANGE,
+    ):
+        from . import service_requests
+
+        service_requests.apply_service_effect(application_id=app.pk, actor=actor)
         return
     transitions.set_state(app, ApplicationState.REGISTERED, actor=actor)
     _approve(app, actor)

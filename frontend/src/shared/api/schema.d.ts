@@ -3224,6 +3224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/registrations/{id}/service-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Counter: start a W8.1 service request (owner data, vehicle/battery, transfer, driver
+         *     change) from this registration. It follows the pay → DSCC verification → done flow.
+         */
+        post: operations["fleet_registrations_service_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/vehicles/": {
         parameters: {
             query?: never;
@@ -7398,7 +7418,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type98dEnum"];
+            readonly type: components["schemas"]["TypeC63Enum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
@@ -7473,7 +7493,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type98dEnum"];
+            readonly type: components["schemas"]["TypeC63Enum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
@@ -7519,9 +7539,12 @@ export interface components {
          *     * `DRIVER_CARD` - Driver card
          *     * `GARAGE_LICENCE` - Garage licence
          *     * `FITNESS_RENEWAL` - Fitness renewal
+         *     * `OWNER_CHANGE` - Owner data change
+         *     * `VEHICLE_CHANGE` - Vehicle or battery change
+         *     * `DRIVER_CHANGE` - Driver change
          * @enum {string}
          */
-        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL";
+        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
         ApprovalTask: {
             /** Format: uuid */
             readonly id: string;
@@ -8243,7 +8266,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type98dEnum"];
+            readonly type: components["schemas"]["TypeC63Enum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly state: components["schemas"]["StateEnum"];
             /** Format: uuid */
@@ -8338,7 +8361,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type98dEnum"];
+            readonly type: components["schemas"]["TypeC63Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly op_zone_code: string;
             readonly colour_hex: string;
@@ -8437,13 +8460,16 @@ export interface components {
          *     * `DUP_PLATE` - Duplicate plate
          *     * `DUP_BLUE_BOOK` - Duplicate Blue Book
          *     * `TRANSFER` - Ownership transfer
+         *     * `OWNER_CHANGE` - Owner data change
+         *     * `VEHICLE_CHANGE` - Vehicle or battery change
+         *     * `DRIVER_CHANGE` - Driver change
          *     * `LATE_RENEWAL` - Late renewal
          *     * `PLATE_PRINT` - Number plate print
          *     * `CARD_PRINT` - Registration card print
          *     * `OWNER_INFO_CHANGE` - Owner information change
          * @enum {string}
          */
-        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE";
+        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE";
         Comment: {
             /** @default  */
             comment: string;
@@ -8591,7 +8617,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type98dEnum"];
+            readonly type: components["schemas"]["TypeC63Enum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
@@ -11667,6 +11693,24 @@ export interface components {
          * @enum {string}
          */
         SeparatorEnum: "-" | "/" | " " | ".";
+        /**
+         * @description A W8.1 service request from a registration: owner data, vehicle/battery, transfer or
+         *     driver change. ``data`` holds the type-specific fields (name/address, battery, driver shift,
+         *     new owner); ``files`` are already-uploaded file ids.
+         */
+        ServiceRequest: {
+            type: components["schemas"]["ServiceRequestTypeEnum"];
+            payload?: unknown;
+            files?: string[];
+        };
+        /**
+         * @description * `OWNER_CHANGE` - OWNER_CHANGE
+         *     * `VEHICLE_CHANGE` - VEHICLE_CHANGE
+         *     * `DRIVER_CHANGE` - DRIVER_CHANGE
+         *     * `TRANSFER` - TRANSFER
+         * @enum {string}
+         */
+        ServiceRequestTypeEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "TRANSFER";
         SetPasswordLink: {
             token: string;
             password: string;
@@ -12133,19 +12177,6 @@ export interface components {
             file_id?: string | null;
         };
         /**
-         * @description * `NEW` - New registration
-         *     * `REGULARISE` - Regularise an existing vehicle
-         *     * `TRANSFER` - Ownership transfer
-         *     * `DUPLICATE_PLATE` - Duplicate number plate
-         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
-         *     * `CANCEL` - Cancellation
-         *     * `DRIVER_CARD` - Driver card
-         *     * `GARAGE_LICENCE` - Garage licence
-         *     * `FITNESS_RENEWAL` - Fitness renewal
-         * @enum {string}
-         */
-        Type98dEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL";
-        /**
          * @description * `NEW` - NEW
          *     * `REGULARISE` - REGULARISE
          * @enum {string}
@@ -12159,6 +12190,22 @@ export interface components {
          * @enum {string}
          */
         TypeAa1Enum: "LEAD_ACID" | "LITHIUM_ION" | "LIFEPO4" | "OTHER";
+        /**
+         * @description * `NEW` - New registration
+         *     * `REGULARISE` - Regularise an existing vehicle
+         *     * `TRANSFER` - Ownership transfer
+         *     * `DUPLICATE_PLATE` - Duplicate number plate
+         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
+         *     * `CANCEL` - Cancellation
+         *     * `DRIVER_CARD` - Driver card
+         *     * `GARAGE_LICENCE` - Garage licence
+         *     * `FITNESS_RENEWAL` - Fitness renewal
+         *     * `OWNER_CHANGE` - Owner data change
+         *     * `VEHICLE_CHANGE` - Vehicle or battery change
+         *     * `DRIVER_CHANGE` - Driver change
+         * @enum {string}
+         */
+        TypeC63Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
         UnlistedAdd: {
             /** Format: uuid */
             ward: string;
@@ -18013,6 +18060,36 @@ export interface operations {
                 "application/json": components["schemas"]["Request"];
                 "application/x-www-form-urlencoded": components["schemas"]["Request"];
                 "multipart/form-data": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_service_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ServiceRequest"];
+                "multipart/form-data": components["schemas"]["ServiceRequest"];
             };
         };
         responses: {

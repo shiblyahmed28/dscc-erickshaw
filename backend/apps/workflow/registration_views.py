@@ -26,6 +26,7 @@ from . import card_print, issuance, plate_print
 from . import handover as handover_module
 from . import registration_serializers as ser
 from . import requests as requests_module
+from . import service_requests as service_requests_module
 
 READ = "page.vehicles"
 PRINT = "registration.print_plate"
@@ -63,6 +64,7 @@ class RegistrationViewSet(
         "handover_resend": HANDOVER,
         "handover_verify": HANDOVER,
         "handover_cancel": HANDOVER,
+        "service_requests": "application.create_counter",
     }
     serializer_class = ser.RegistrationSerializer
 
@@ -209,6 +211,31 @@ class RegistrationViewSet(
             type=kind,
             registration=self.get_object(),
             data={k: str(v) for k, v in data.items()},
+            request=request,
+        )
+        return Response(
+            {"id": str(app.pk), "application_no": app.application_no, "flags": app.flags},
+            status=201,
+        )
+
+    @extend_schema(request=ser.ServiceRequestSerializer, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="service-requests")
+    def service_requests(self, request: Request, pk: str) -> Response:
+        """Counter: start a W8.1 service request (owner data, vehicle/battery, transfer, driver
+        change) from this registration. It follows the pay → DSCC verification → done flow."""
+        from apps.core.permissions import user_has_permission
+
+        if not user_has_permission(_user(request), "application.create_counter"):
+            raise PermissionDenied()
+        body = ser.ServiceRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data.get("payload") or {})
+        files = body.validated_data.get("files") or []
+        app = service_requests_module.create_service_request(
+            actor=_user(request),
+            type=body.validated_data["type"],
+            registration=self.get_object(),
+            data={**data, "files": [str(f) for f in files]},
             request=request,
         )
         return Response(

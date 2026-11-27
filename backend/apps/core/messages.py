@@ -1214,6 +1214,34 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ধরনের অনুরোধ নিবন্ধন থেকে করা যায় না।",
         "This request type cannot be made from a registration.",
     ),
+    "OWNER_CHANGE_NOTHING_TO_CHANGE": (
+        "নিবন্ধন বা মালিকের কোনো তথ্য পরিবর্তন করতে হবে।",
+        "Nothing to change for the owner data change.",
+    ),
+    "VEHICLE_CHANGE_NOTHING_TO_CHANGE": (
+        "যানবাহনের কোনো তথ্য পরিবর্তন করতে হবে।",
+        "Nothing to change for the vehicle data change.",
+    ),
+    "VEHICLE_CHANGE_INVALID_BATTERY": (
+        "ব্যাটারির বিবরণ সঠিক নয়।",
+        "The battery details are not valid.",
+    ),
+    "DRIVER_CHANGE_ACTION_REQUIRED": (
+        "অ্যাকশন ADD বা REMOVE হতে হবে।",
+        "The driver change action must be ADD or REMOVE.",
+    ),
+    "DRIVER_CHANGE_DRIVER_AND_SHIFT_REQUIRED": (
+        "চালক এবং শিফট উভয়ই দরকার।",
+        "Both the driver and the shift are required.",
+    ),
+    "DRIVER_CHANGE_DRIVER_REQUIRED": (
+        "চালকের আইডি দরকার।",
+        "The driver id is required.",
+    ),
+    "DRIVER_CHANGE_INVALID_SHIFT": (
+        "শিফট সঠিক নয়।",
+        "The shift is not valid.",
+    ),
     "REQUEST_REASON_REQUIRED": ("কারণ লিখুন।", "A reason is required."),
     "REQUEST_REASON_INVALID": (
         "কারণ হারানো (LOST) বা ক্ষতিগ্রস্ত (DAMAGED) হতে হবে।",

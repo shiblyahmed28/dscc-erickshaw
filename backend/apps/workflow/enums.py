@@ -16,6 +16,11 @@ class ApplicationType(models.TextChoices):
     # W6.3: the yearly fitness inspection of a registered vehicle (own number, linked to the
     # original application)
     FITNESS_RENEWAL = "FITNESS_RENEWAL", _("Fitness renewal")
+    # W8.1: services after registration (owner data, vehicle/battery, ownership transfer,
+    # driver change). Each gets its own request number linked to the original application.
+    OWNER_CHANGE = "OWNER_CHANGE", _("Owner data change")
+    VEHICLE_CHANGE = "VEHICLE_CHANGE", _("Vehicle or battery change")
+    DRIVER_CHANGE = "DRIVER_CHANGE", _("Driver change")
 
 
 class Channel(models.TextChoices):
@@ -204,6 +209,9 @@ KIND_OF_TYPE: dict[str, str] = {
     ApplicationType.DRIVER_CARD: ApplicationKind.DRIVER_LICENCE,
     ApplicationType.GARAGE_LICENCE: ApplicationKind.NEW_REGISTRATION,
     ApplicationType.FITNESS_RENEWAL: ApplicationKind.FITNESS_RENEWAL,
+    ApplicationType.OWNER_CHANGE: ApplicationKind.OWNER_CHANGE,
+    ApplicationType.VEHICLE_CHANGE: ApplicationKind.VEHICLE_CHANGE,
+    ApplicationType.DRIVER_CHANGE: ApplicationKind.DRIVER_CHANGE,
 }
 NUMBER_PREFIX: dict[str, str] = {
     ApplicationKind.NEW_REGISTRATION: "APP",
