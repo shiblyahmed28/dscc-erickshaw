@@ -861,6 +861,24 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---------------------------------------------------------------- Accidents (W10.2)
+    "accident.recorded": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "দুর্ঘটনা নথিভুক্ত: {{ accident_no }}",
+                "Accident recorded: {{ accident_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ accident_no }} নম্বর দুর্ঘটনা নথিভুক্ত করা হয়েছে (যানবাহন: {{ vehicle_chassis }}, তারিখ: {{ accident_date }})।",
+                "Dear {{ recipient_name }},\n\nAccident {{ accident_no }} has been recorded (vehicle: {{ vehicle_chassis }}, date: {{ accident_date }}).",
+            ),
+            "IN_APP": Text(
+                "দুর্ঘটনা নথিভুক্ত: {{ accident_no }}",
+                "Accident recorded: {{ accident_no }}",
+                "{{ accident_no }} ({{ vehicle_chassis }})",
+                "{{ accident_no }} ({{ vehicle_chassis }})",
+            ),
+        },
+    ),
     "issuance.failed": (
         [("PERMISSION:registration.issue_documents", ["EMAIL", "IN_APP"])],
         {

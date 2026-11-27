@@ -14,8 +14,10 @@ from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission
 
 from . import services
-from .models import EnfCase, EnfEvidence, EnfOffenceType
+from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
 from .serializers import (
+    AccidentInput,
+    AccidentSerializer,
     AttachEvidenceInput,
     CaseActionInput,
     EnfCaseSerializer,
@@ -26,6 +28,7 @@ from .serializers import (
 
 CASE = "enforcement.case"
 FINE = "enforcement.fine"
+ACCIDENT = "enforcement.accident"
 
 
 class OffenceTypeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
@@ -249,3 +252,79 @@ class FinePayView(viewsets.ViewSet):
             cache.set(f"enf:pay:idem:{idem_key}", str(invoice_id), None)
 
         return Response({"status": "paid", "invoice_id": str(invoice_id)})
+
+
+class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Traffic accidents recorded by police (Rule 18), scoped to the officer's police division."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": "accident.record",
+        "retrieve": "accident.record",
+        "create": "accident.record",
+    }
+    serializer_class = AccidentSerializer
+
+    def get_queryset(self):
+        qs = EnfAccident.objects.select_related(
+            "vehicle", "driver_profile", "owner_person", "police_division", "reported_by"
+        )
+        return qs
+
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        qs = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(qs)
+        if page is not None:
+            ser = self.get_serializer(page, many=True)
+            return self.get_paginated_response(ser.data)
+        ser = self.get_serializer(qs, many=True)
+        return Response(ser.data)
+
+    @extend_schema(request=AccidentInput, responses={201: AccidentSerializer})
+    def create(self, request: Request) -> Response:
+        """Record a new traffic accident (mobile-friendly: idempotency key in header)."""
+        ser = AccidentInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+
+        idem_key = request.META.get("HTTP_IDEMPOTENCY_KEY")
+        if idem_key:
+            from django.core.cache import cache
+
+            existing = cache.get(f"enf:idem:accident:{idem_key}")
+            if existing is not None:
+                return Response(
+                    AccidentSerializer(
+                        EnfAccident.objects.get(pk=existing), context={"request": request}
+                    ).data,
+                    status=status.HTTP_200_OK,
+                )
+
+        try:
+            with transaction.atomic():
+                accident = services.record_accident(
+                    actor=request.user,
+                    vehicle_id=d.get("vehicle_id"),
+                    driver_profile_id=d.get("driver_profile_id"),
+                    owner_person_id=d.get("owner_person_id"),
+                    police_division_id=d["police_division_id"],
+                    accident_date=d["accident_date"],
+                    location_bn=d["location_bn"],
+                    location_en=d["location_en"],
+                    description_bn=d.get("description_bn", ""),
+                    description_en=d.get("description_en", ""),
+                    request=request,
+                )
+        except BusinessRuleError as exc:
+            bn, en = message_pair(exc.code)
+            raise BusinessRuleError(exc.code, bn, en, status=exc.status or 400) from exc
+
+        if idem_key:
+            from django.core.cache import cache
+
+            cache.set(f"enf:idem:accident:{idem_key}", str(accident.pk), None)
+
+        return Response(
+            AccidentSerializer(accident, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )

@@ -7,7 +7,7 @@ from rest_framework import serializers
 from apps.finance.serializers import InvoiceSerializer
 
 from .enums import SubjectType
-from .models import EnfCase, EnfEvidence, EnfOffenceType
+from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
 
 
 class EnfOffenceTypeSerializer(serializers.ModelSerializer[EnfOffenceType]):
@@ -107,3 +107,57 @@ class CaseActionInput(serializers.Serializer[Any]):
 
 class AttachEvidenceInput(serializers.Serializer[Any]):
     file_ids = serializers.ListField(child=serializers.UUIDField())
+
+
+class AccidentSerializer(serializers.ModelSerializer[EnfAccident]):
+    vehicle_chassis = serializers.CharField(source="vehicle.chassis_no", read_only=True)
+    reported_by_name = serializers.SerializerMethodField()
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = EnfAccident
+        fields = [
+            "id",
+            "accident_no",
+            "vehicle",
+            "vehicle_chassis",
+            "driver_profile",
+            "owner_person",
+            "police_division",
+            "accident_date",
+            "location_bn",
+            "location_en",
+            "description_bn",
+            "description_en",
+            "status",
+            "status_display",
+            "related_case",
+            "reported_by",
+            "reported_by_name",
+            "reported_at",
+            "resolved_by",
+            "resolved_at",
+            "resolution_note",
+            "is_closed",
+        ]
+        read_only_fields = fields
+
+    def get_reported_by_name(self, obj: EnfAccident) -> str:
+        user = obj.reported_by
+        return getattr(user, "name", "") or getattr(user, "email", "")
+
+
+class AccidentInput(serializers.Serializer[Any]):
+    vehicle_id = serializers.UUIDField(required=False, allow_null=True)
+    driver_profile_id = serializers.UUIDField(required=False, allow_null=True)
+    owner_person_id = serializers.UUIDField(required=False, allow_null=True)
+    police_division_id = serializers.UUIDField()
+    accident_date = serializers.DateField()
+    location_bn = serializers.CharField(max_length=200)
+    location_en = serializers.CharField(max_length=200)
+    description_bn = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )
+    description_en = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )

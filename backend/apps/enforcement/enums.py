@@ -15,4 +15,16 @@ class SubjectType(models.TextChoices):
     OWNER = "OWNER", _("Owner")
 
 
+class AccidentStatus(models.TextChoices):
+    FILED = "FILED", _("Filed")
+    SETTLED = "SETTLED", _("Settled")
+    FORWARDED_TO_COURT = "FORWARDED_TO_COURT", _("Forwarded to court")
+    WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+
+
 CLOSED_CASE_STATUSES = (CaseStatus.SETTLED, CaseStatus.FORWARDED_TO_COURT, CaseStatus.WITHDRAWN)
+CLOSED_ACCIDENT_STATUSES = (
+    AccidentStatus.SETTLED,
+    AccidentStatus.FORWARDED_TO_COURT,
+    AccidentStatus.WITHDRAWN,
+)

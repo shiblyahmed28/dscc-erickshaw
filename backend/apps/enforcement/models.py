@@ -1,8 +1,9 @@
-"""Enforcement: Rule 19 cases, evidence and fines (W10.1).
+"""Enforcement: Rule 19 cases, evidence and fines (W10.1); Rule 18 accidents (W10.2).
 
 Police case officers file cases against a vehicle, driver or owner, attach append-only evidence
 and, where set, impose a fine payable to the Government treasury through the finance invoice
-flow.
+flow. Police also record accidents; DSCC is notified automatically and the accident appears on
+the vehicle, owner and driver profiles.
 """
 
 from decimal import Decimal
@@ -12,7 +13,13 @@ from django.db.models import Q
 
 from apps.core.models import BaseModel
 
-from .enums import CLOSED_CASE_STATUSES, CaseStatus, SubjectType
+from .enums import (
+    CLOSED_ACCIDENT_STATUSES,
+    CLOSED_CASE_STATUSES,
+    AccidentStatus,
+    CaseStatus,
+    SubjectType,
+)
 
 
 class EnfOffenceType(BaseModel):
@@ -124,3 +131,70 @@ class EnfEvidence(BaseModel):
 
     def __str__(self) -> str:
         return f"evidence for {self.case.case_no}"
+
+
+class EnfAccident(BaseModel):
+    """One traffic accident recorded by police (Rule 18). DSCC is notified automatically and the
+    accident appears on the vehicle, owner and driver profiles."""
+
+    accident_no = models.CharField(max_length=30, unique=True)
+    vehicle = models.ForeignKey(
+        "fleet.Vehicle", null=True, blank=True, on_delete=models.PROTECT, related_name="accidents"
+    )
+    driver_profile = models.ForeignKey(
+        "person.DriverProfile",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="accidents",
+    )
+    owner_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="accidents"
+    )
+    police_division = models.ForeignKey(
+        "police.PoliceDivision", on_delete=models.PROTECT, related_name="enf_accidents"
+    )
+    accident_date = models.DateField()
+    location_bn = models.CharField(max_length=200)
+    location_en = models.CharField(max_length=200)
+    description_bn = models.CharField(max_length=500, blank=True)
+    description_en = models.CharField(max_length=500, blank=True)
+    status = models.CharField(
+        max_length=20, choices=AccidentStatus.choices, default=AccidentStatus.FILED
+    )
+    related_case = models.ForeignKey(
+        "enforcement.EnfCase",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="accidents",
+    )
+    reported_by = models.ForeignKey(
+        "iam.User", on_delete=models.PROTECT, related_name="enf_accidents_filed"
+    )
+    reported_at = models.DateTimeField(auto_now_add=True)
+    resolved_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolution_note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = "enf_accident"
+        ordering = ["-accident_date", "-reported_at"]
+        indexes = [
+            models.Index(fields=["status", "police_division"], name="enf_accident_status_div"),
+            models.Index(fields=["vehicle", "accident_date"], name="enf_accident_vehicle_date"),
+            models.Index(
+                fields=["driver_profile", "accident_date"], name="enf_accident_driver_date"
+            ),
+            models.Index(fields=["owner_person", "accident_date"], name="enf_accident_owner_date"),
+            models.Index(fields=["reported_by", "reported_at"], name="enf_accident_filer"),
+        ]
+
+    def __str__(self) -> str:
+        return self.accident_no
+
+    @property
+    def is_closed(self) -> bool:
+        return self.status in CLOSED_ACCIDENT_STATUSES

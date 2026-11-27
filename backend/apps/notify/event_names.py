@@ -85,6 +85,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "enforcement.case_settled": ("মামলা বন্দি", "Case settled"),
     "enforcement.case_forwarded": ("আদালতে পাঠানো", "Case forwarded to court"),
     "enforcement.case_withdrawn": ("মামলা প্রত্যাহার", "Case withdrawn"),
+    # ---------------------------------------------------------------- Accidents (W10.2)
+    "accident.recorded": ("দুর্ঘটনা নথিভুক্ত", "Accident recorded"),
     "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
     "application.stage_resume_failed": (
         "পেমেন্টের পর পরের ধাপ খোলা ব্যর্থ",

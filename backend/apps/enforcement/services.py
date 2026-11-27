@@ -16,10 +16,11 @@ from apps.finance.models import FeeType
 from apps.iam import selectors as iam_selectors
 from apps.person.models import DriverProfile, Person
 
-from .enums import CaseStatus, SubjectType
-from .models import EnfCase, EnfEvidence, EnfOffenceType
+from .enums import AccidentStatus, CaseStatus, SubjectType
+from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
 
 RECORD_VIOLATION = "violation.record"
+RECORD_ACCIDENT = "accident.record"
 
 
 def _require_permission(actor: Any, code: str) -> None:
@@ -373,3 +374,88 @@ def invoice_paid_hook(invoice: Any) -> None:
             entity_id=case.pk,
             after={"status": CaseStatus.SETTLED, "settled_by": "fine_paid"},
         )
+
+
+def record_accident(
+    *,
+    actor: Any,
+    vehicle_id: Any | None = None,
+    driver_profile_id: Any | None = None,
+    owner_person_id: Any | None = None,
+    police_division_id: Any,
+    accident_date,
+    location_bn: str,
+    location_en: str,
+    description_bn: str = "",
+    description_en: str = "",
+    request: Any = None,
+) -> EnfAccident:
+    """Record a traffic accident (Rule 18): create the accident, audit, and notify DSCC."""
+    _require_permission(actor, RECORD_ACCIDENT)
+
+    # resolve subject to concrete FKs
+    vehicle = None
+    driver_profile = None
+    owner_person = None
+    if vehicle_id:
+        from apps.fleet.models import Vehicle
+
+        try:
+            vehicle = Vehicle.objects.get(pk=vehicle_id)
+        except Vehicle.DoesNotExist as exc:
+            raise BusinessRuleError.from_code("VEHICLE_NOT_FOUND") from exc
+    if driver_profile_id:
+        try:
+            driver_profile = DriverProfile.objects.get(pk=driver_profile_id)
+        except DriverProfile.DoesNotExist as exc:
+            raise BusinessRuleError.from_code("DRIVER_NOT_FOUND") from exc
+    if owner_person_id:
+        try:
+            owner_person = Person.objects.get(pk=owner_person_id)
+        except Person.DoesNotExist as exc:
+            raise BusinessRuleError.from_code("OWNER_NOT_FOUND") from exc
+
+    with transaction.atomic():
+        accident_no = numbering.accident_no(timezone.localdate().year)
+        accident = EnfAccident(
+            accident_no=accident_no,
+            vehicle=vehicle,
+            driver_profile=driver_profile,
+            owner_person=owner_person,
+            police_division_id=police_division_id,
+            accident_date=accident_date,
+            location_bn=location_bn,
+            location_en=location_en,
+            description_bn=description_bn[:500],
+            description_en=description_en[:500],
+            status=AccidentStatus.FILED,
+            reported_by=actor,
+        )
+        accident.stamp(actor)
+        accident.save()
+
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="enforcement.accident",
+            entity_id=accident.pk,
+            after={
+                "accident_no": accident_no,
+                "vehicle_id": str(vehicle_id) if vehicle_id else None,
+                "driver_profile_id": str(driver_profile_id) if driver_profile_id else None,
+                "owner_person_id": str(owner_person_id) if owner_person_id else None,
+                "accident_date": str(accident_date),
+            },
+            request=request,
+        )
+        events.emit(
+            "accident.recorded",
+            payload={
+                "accident_id": accident.pk,
+                "accident_no": accident_no,
+                "vehicle_id": str(vehicle_id) if vehicle_id else None,
+                "accident_date": str(accident_date),
+            },
+            actor=actor,
+        )
+    return accident

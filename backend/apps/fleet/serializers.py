@@ -218,6 +218,8 @@ class VehicleDetailSerializer(VehicleListSerializer):
     garage = s.SerializerMethodField()
     drivers = s.SerializerMethodField()
     photos = s.SerializerMethodField()
+    violation_count = s.SerializerMethodField()
+    accident_count = s.SerializerMethodField()
 
     class Meta(VehicleListSerializer.Meta):
         fields = [
@@ -234,6 +236,8 @@ class VehicleDetailSerializer(VehicleListSerializer):
             "garage",
             "drivers",
             "photos",
+            "violation_count",
+            "accident_count",
         ]
         read_only_fields = fields
 
@@ -257,6 +261,16 @@ class VehicleDetailSerializer(VehicleListSerializer):
 
     def get_photos(self, obj: Vehicle) -> Any:
         return PhotoSerializer(obj.photos.filter(is_current=True), many=True).data
+
+    def get_violation_count(self, obj: Vehicle) -> int:
+        from apps.enforcement.models import EnfCase
+
+        return EnfCase.objects.filter(vehicle=obj).count()
+
+    def get_accident_count(self, obj: Vehicle) -> int:
+        from apps.enforcement.models import EnfAccident
+
+        return EnfAccident.objects.filter(vehicle=obj).count()
 
 
 _FIELDS = (

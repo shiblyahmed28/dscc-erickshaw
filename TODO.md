@@ -544,12 +544,16 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** file a case as police case officer; verify division scoping; pay fine invoice; verify case auto-settles. Result: pending.
 
-#### [ ] W10.2 — Accidents to DSCC, violation history on profiles
-- [ ] `enf_accident`
-- [ ] DSCC notification
-- [ ] History panels
-- [ ] Police dashboard figures
-- [ ] DSCC suspend/cancel links from history
+#### [x] W10.2 — Accidents to DSCC, violation history on profiles
+- [x] `enf_accident` model: accident_no, vehicle/driver/owner FKs, police_division, accident_date, location, description, status, related_case, reported_by
+- [x] DSCC notification: `accident.recorded` event (event_names, catalogue, defaults) → OWNER (EMAIL + IN_APP)
+- [x] History panels: violation_count + accident_count on PersonDetailSerializer; violation_count + accident_count on VehicleDetailSerializer; violation_count + accident_count on VehicleProfile
+- [x] `record_accident` service + `AccidentViewSet` + URLs (`/api/v1/enforcement/accidents/`) with division scoping and idempotency keys
+- [x] `numbering.accident_no()` → `ACC-YYYY-NNNNNN`
+- [x] Tests: `test_accident.py` (6 tests: record, event emission, permission refusal, API create, vehicle accident count, person accident count)
+**Gaps:** police dashboard figures not yet wired (dashboard cuts cases by division but accidents card says "later"); DSCC suspend/cancel links from history not yet wired
+**Bugs:** none open
+**Manual tests:** record an accident as police case officer; check DSCC notification; verify accident appears on vehicle, owner and driver profiles. Result: pending.
 
 #### [ ] W11.1 — Reports and dynamic report builder
 - [ ] Datasets (applications, payments by payee, invoices/dues, fitness, bookings, vehicles, owners, drivers, chassis, cases, accidents)

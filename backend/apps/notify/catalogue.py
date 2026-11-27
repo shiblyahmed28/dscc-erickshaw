@@ -460,6 +460,18 @@ def _case_withdrawn(payload: dict[str, Any]) -> EventContext | None:
     return _case_filed(payload)
 
 
+ACCIDENT_VARS = {
+    "accident_no": ("Accident number", "দুর্ঘটনার নম্বর"),
+    "accident_date": ("Accident date", "দুর্ঘটনার তারিখ"),
+    "vehicle_chassis": ("Vehicle chassis", "যানবাহনের চেসিস"),
+}
+
+
+@event("accident.recorded", {**APP_VARS, **ACCIDENT_VARS})
+def _accident_recorded(payload: dict[str, Any]) -> EventContext | None:
+    return _simple_application(payload)
+
+
 FITNESS_VARS = {
     "inspection_no": ("Inspection number", "পরিদর্শন নম্বর"),
     "result": ("Result", "ফলাফল"),

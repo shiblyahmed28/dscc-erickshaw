@@ -4,6 +4,7 @@ from the audited reveal endpoint. Mobile numbers are masked unless the viewer ho
 
 from typing import Any
 
+from django.db.models import Q
 from rest_framework import serializers
 
 from apps.core import pii
@@ -137,9 +138,33 @@ class PersonDetailSerializer(_PersonBase):
     owner_profile = OwnerProfileSerializer(read_only=True)
     driver_profile = DriverProfileSerializer(read_only=True)
     nid_verify_mode = serializers.SerializerMethodField()
+    violation_count = serializers.SerializerMethodField()
+    accident_count = serializers.SerializerMethodField()
 
     def get_nid_verify_mode(self, obj: Person) -> str:
         return verify_mode()
+
+    def get_violation_count(self, obj: Person) -> int:
+        from apps.enforcement.models import EnfCase
+
+        return EnfCase.objects.filter(
+            Q(owner_person=obj)
+            | Q(driver_profile=obj.driver_profile)
+            | Q(registration__owner_person=obj)
+        ).count()
+
+    def get_accident_count(self, obj: Person) -> int:
+        from apps.enforcement.models import EnfAccident
+
+        return (
+            EnfAccident.objects.filter(
+                Q(owner_person=obj)
+                | Q(driver_profile=obj.driver_profile)
+                | Q(vehicle__registrations__owner_person=obj)
+            )
+            .distinct()
+            .count()
+        )
 
     class Meta:
         model = Person
@@ -176,6 +201,8 @@ class PersonDetailSerializer(_PersonBase):
             "owner_profile",
             "driver_profile",
             "nid_verify_mode",
+            "violation_count",
+            "accident_count",
         ]
         read_only_fields = fields
 

@@ -155,6 +155,8 @@ class VehicleProfile(s.Serializer[Any]):
     documents = ProfileDocument(many=True)
     applications = ProfileApplicationRow(many=True)
     eligibility = ProfileEligibility()
+    violation_count = s.IntegerField(default=0)
+    accident_count = s.IntegerField(default=0)
 
 
 class NidMeter(s.Serializer[Any]):

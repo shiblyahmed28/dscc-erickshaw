@@ -44,4 +44,14 @@ urlpatterns = [
         name="evidence-detail",
     ),
     path("fines/pay/", views.FinePayView.as_view({"post": "create"}), name="fine-pay"),
+    path(
+        "accidents/",
+        views.AccidentViewSet.as_view({"get": "list", "post": "create"}),
+        name="accidents",
+    ),
+    path(
+        "accidents/<uuid:pk>/",
+        views.AccidentViewSet.as_view({"get": "retrieve"}),
+        name="accident-detail",
+    ),
 ]

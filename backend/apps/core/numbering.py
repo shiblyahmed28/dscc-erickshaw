@@ -103,6 +103,10 @@ def case_no(year: int) -> str:
     return _yearly("CASE", "CASE", year)
 
 
+def accident_no(year: int) -> str:
+    return _yearly("ACC", "ACC", year)
+
+
 def appeal_no(year: int) -> str:
     return _yearly("APL", "APL", year)
 
