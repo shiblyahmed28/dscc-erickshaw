@@ -51,7 +51,7 @@ class BasicDetailsSerializer(s.Serializer[None]):
         return validate_bangla(value)
 
     name_en = s.CharField(required=False, allow_blank=True, max_length=200)
-    mobile = s.CharField(max_length=20)
+    mobile = s.CharField(required=False, allow_blank=True, max_length=20)
     email = s.CharField(required=False, allow_blank=True, max_length=254)
 
 
