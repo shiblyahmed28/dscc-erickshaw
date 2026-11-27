@@ -15,6 +15,8 @@ from django.utils import timezone
 from apps.compliance import renewals
 from apps.compliance.enums import CertStatus, InspectionResultCode
 from apps.compliance.models import FitnessCertificate, Inspection
+from apps.enforcement.enums import AccidentStatus
+from apps.enforcement.models import EnfAccident
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import VehicleGarage
 from apps.geo.models import Garage, Ward
@@ -164,7 +166,20 @@ def dashboard(user: Any, today: date | None = None) -> dict[str, Any]:
         "renewals": {"open": open_renewals.count()},
         "by_division": _by_division(user, day),
         "cases": {"available": False},  # violation cases and fines arrive with W10
+        "accidents": _accidents(user),
     }
+
+
+def _accidents(user: Any) -> dict[str, int]:
+    """Accident counts cut by the caller's division scope (W10.2)."""
+    qs = EnfAccident.objects.all()
+    ids = division_scope(user)
+    if ids is not None:
+        qs = qs.filter(police_division_id__in=ids)
+    counts: dict[str, int] = dict.fromkeys([s.value for s in AccidentStatus], 0)
+    for row in qs.order_by().values("status").annotate(n=Count("id")):
+        counts[row["status"]] = row["n"]
+    return counts
 
 
 def _by_division(user: Any, day: date) -> list[dict[str, Any]]:

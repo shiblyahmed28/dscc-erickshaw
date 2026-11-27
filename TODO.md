@@ -551,9 +551,11 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - [x] `record_accident` service + `AccidentViewSet` + URLs (`/api/v1/enforcement/accidents/`) with division scoping and idempotency keys
 - [x] `numbering.accident_no()` → `ACC-YYYY-NNNNNN`
 - [x] Tests: `test_accident.py` (6 tests: record, event emission, permission refusal, API create, vehicle accident count, person accident count)
-**Gaps:** police dashboard figures not yet wired (dashboard cuts cases by division but accidents card says "later"); DSCC suspend/cancel links from history not yet wired
+- [x] Police dashboard figures: `_accidents()` adds accident counts by status cut by division to `dashboard()`
+- [x] DSCC suspend/cancel links from history: `EnfCaseSerializer.actions` returns suspend/cancel URLs for open cases against a vehicle with a live registration
+**Gaps:** none (W10.2 gaps resolved: police dashboard accident figures wired; DSCC suspend/cancel action links on case serializer)
 **Bugs:** none open
-**Manual tests:** record an accident as police case officer; check DSCC notification; verify accident appears on vehicle, owner and driver profiles. Result: pending.
+**Manual tests:** record an accident as police case officer; check DSCC notification; verify accident appears on vehicle, owner and driver profiles; check police dashboard shows accident counts; check enforcement case shows suspend/cancel actions. Result: pending.
 
 #### [ ] W11.1 — Reports and dynamic report builder
 - [ ] Datasets (applications, payments by payee, invoices/dues, fitness, bookings, vehicles, owners, drivers, chassis, cases, accidents)

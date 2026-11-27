@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from apps.finance.serializers import InvoiceSerializer
 
-from .enums import SubjectType
+from .enums import CLOSED_CASE_STATUSES, SubjectType
 from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
 
 
@@ -56,6 +56,7 @@ class EnfCaseSerializer(serializers.ModelSerializer[EnfCase]):
     evidence = EnfEvidenceSerializer(many=True, read_only=True)
     invoice = InvoiceSerializer(source="fine_invoice", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
+    actions = serializers.SerializerMethodField()
 
     class Meta:
         model = EnfCase
@@ -76,6 +77,7 @@ class EnfCaseSerializer(serializers.ModelSerializer[EnfCase]):
             "fine_invoice",
             "invoice",
             "evidence",
+            "actions",
             "filed_by",
             "filed_at",
             "resolved_by",
@@ -84,6 +86,34 @@ class EnfCaseSerializer(serializers.ModelSerializer[EnfCase]):
             "is_closed",
         ]
         read_only_fields = fields
+
+    def get_actions(self, obj: EnfCase) -> list[dict[str, str]]:
+        """DSCC action links for this case: suspend/cancel the registration when the subject is a
+        vehicle with a live registration and the case is still open."""
+        actions: list[dict[str, str]] = []
+        if obj.status in CLOSED_CASE_STATUSES:
+            return actions
+        if obj.subject_type != SubjectType.VEHICLE.value or not obj.registration_id:
+            return actions
+        actions.append(
+            {
+                "action": "suspend",
+                "label_bn": "নিবন্ধন স্থগিত",
+                "label_en": "Suspend registration",
+                "url": f"/api/v1/fleet/registrations/{obj.registration_id}/suspend/",
+                "method": "POST",
+            }
+        )
+        actions.append(
+            {
+                "action": "cancel",
+                "label_bn": "নিবন্ধন বাতিল",
+                "label_en": "Cancel registration",
+                "url": f"/api/v1/fleet/registrations/{obj.registration_id}/cancel/",
+                "method": "POST",
+            }
+        )
+        return actions
 
 
 class FileCaseInput(serializers.Serializer[Any]):
