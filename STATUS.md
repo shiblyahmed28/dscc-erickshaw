@@ -105,7 +105,7 @@ Nothing in progress.
 | W3 Money (payees, channels, refunds, reconciliation) | **done 2/2, audited 2026-11-26** (W3.1, W3.2) | `phase-W3`, `phase-W3-audited` |
 | W4 Manufacturers & chassis | **done 2/2, audited 2026-11-26** (W4.1, W4.2) | `phase-W4`, `phase-W4-audited` |
 | W5 Application lifecycle | **done 3/3, audited 2026-11-27** (W5.1, W5.2, W5.3) | `phase-W5`, `phase-W5-audited` |
-| W6 Police fitness | **done 3/3** (W6.1, W6.2, W6.3) | `phase-W6` |
+| W6 Police fitness | **done 3/3, audited 2026-11-27** (W6.1, W6.2, W6.3) | `phase-W6`, `phase-W6-audited` |
 | W7–W12 (Revision W) | not started (12 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -179,6 +179,7 @@ Nothing in progress.
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-27 | Audit W6 | Phase W6 audited (`docs/reports/audit-phase-W6.md`): PASS WITH DEFERRED ITEMS; 14 real defects fixed with 10 new tests (reminder time zone, double booking during an inspection, place scope, FAIL blocked by the ticks, re-inspection path, stale reminders after an early renewal, revoked-only and refused-countersign renewals); `make ci` green (1899 / 613, coverage 94.28 %). |
 | 2026-11-27 | W6 closed | Phase W6 exit: coverage-gated backend run 1890 passed (94.20 %), frontend 612, lint/hygiene/migrations/build green, both ports answer, simulate-application reached COLLECTED. Tagged `phase-W6`. |
 | 2026-11-27 | W6.3 | Renewal chain, window, reminders, police dashboard and map, citizen button; found and fixed the re-inspection scoping; a first full backend run deadlocked because I ran two test sessions on the shared test DB (re-run alone); `make lint` and `make hygiene` green (ruff, mypy, eslint, tsc, prettier), migrations check clean and reversible, backend full run 1889 passed / 4 skipped (no coverage; the coverage-gated `test-be-ci` was still running at commit), frontend 612 passed (one unidentified failure in the first coverage run under load, not seen in two more runs), production build green; e2e not run. |
 | 2026-11-27 | W6.2 | Inspector's context panel, ticks, countersign rules (super admin exempt at the human's request), re-inspection settings, checklist editor, Form-4 five items; reviewer PASS WITH FIXES, all fixed; `make ci` run. |

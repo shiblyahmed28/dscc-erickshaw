@@ -100,7 +100,9 @@ function InspectionForm({ data }: { data: Inspection }) {
       .catch((e: unknown) => toast.error(apiError(e)))
   }
   const busy = save.isPending || complete.isPending
-  const ticksMissing = open && needsVerification(data) && !verificationDone(data)
+  // the three ticks are needed to PASS an application's inspection, never to fail it
+  const ticksMissing =
+    open && preview?.result === 'PASS' && needsVerification(data) && !verificationDone(data)
 
   return (
     <div className="grid gap-4">

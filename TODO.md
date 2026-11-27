@@ -420,6 +420,14 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found and fixed: the simulator (one administrator inspecting and countersigning) broke on the same-officer rule (scoped `simulated_countersign`); booking `DONE` was never set (W6.1 gap).
 - **Manual tests (the human):** section C, W6.2-1 to W6.2-5. Result: not done yet.
 
+#### Follow-ups from the Phase W6 audit (2026-11-27; report `docs/reports/audit-phase-W6.md`)
+- [ ] `legal_to_operate` in the citizen vehicle API is fitness-only: rename it or derive it from `eligibility` (W7.1/W11)
+- [ ] Citizen Form-4 button and "re-inspections left" text; battery comparison needs a chassis-master field (W7)
+- [ ] Scope the inspection actions (verification, complete, countersign) by `inspection.record` / `fitness.countersign` instead of `page.fitness` (low; the division rule is enforced separately)
+- [ ] `BookingView.get` routes (writes) on first read; make routing explicit when the booking step opens only
+- [ ] Reminder job is check-then-send: add a lock if more than one beat ever runs
+- [ ] e2e specs for booking, inspection, renewal, dashboard and map
+
 #### Phase W6 closed (tag `phase-W6`, 2026-11-27)
 Gaps, bugs and manual tests of the whole phase are in the sub-phase entries below and in CHANGELOG `[Phase W6]`: manual tests W6.1-1…5, W6.2-1…5, W6.3-1…6 and S3 are still pending for the human; no open bugs; main open gaps: ward map to be confirmed by the police, placeholders for inspection places, no e2e specs, Form-4 layout check against the Gazette.
 

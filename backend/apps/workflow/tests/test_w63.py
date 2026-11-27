@@ -149,11 +149,14 @@ def test_one_open_renewal_at_a_time_and_none_for_a_cancelled_registration(issued
         assert dead.value.code in ("REGISTRATION_NOT_LIVE", "REQUEST_OPEN_EXISTS")
 
 
-def test_a_vehicle_without_any_certificate_has_nothing_to_renew(issued):
+def test_a_vehicle_whose_only_certificate_was_revoked_can_renew(issued, person):
+    """Revoked by enforcement (or refused at the countersign): the vehicle is not legal, and the
+    renewal is its way back (W6 audit)."""
     FitnessCertificate.objects.filter(vehicle=issued["reg"].vehicle).update(status="REVOKED")
-    with pytest.raises(BusinessRuleError) as e:
-        renew(issued)
-    assert e.value.code == "FITNESS_RENEWAL_NO_CERTIFICATE"
+    assert renewals.state_of(issued["reg"].vehicle_id).state == renewals.NONE
+    app = finish(issued, person, renew(issued))
+    assert app.state == S.COLLECTED
+    assert renewals.state_of(issued["reg"].vehicle_id).state == renewals.VALID
 
 
 # ------------------------------------------------------------------ the whole renewal

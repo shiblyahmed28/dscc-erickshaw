@@ -50,8 +50,6 @@ def status(registration: Registration, today: date | None = None) -> dict[str, A
         reason = "REGISTRATION_NOT_LIVE"
     elif open_app is not None:
         reason = "REQUEST_OPEN_EXISTS"
-    elif state.state == fitness.NONE:
-        reason = "FITNESS_RENEWAL_NO_CERTIFICATE"
     elif state.state == fitness.VALID:
         reason = "FITNESS_RENEWAL_TOO_EARLY"
     opens = fitness.renewal_open_from(state.certificate, day) if state.certificate else None

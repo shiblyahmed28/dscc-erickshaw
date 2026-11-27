@@ -81,6 +81,11 @@ Entry template:
 **Not fixable now:** see TODO.md section B (DSCC data, later sub-phases, decisions, server, your clean-up). F4 (a FINE fee) belongs to W10.1.
 **Manual tests:** see TODO.md section C.
 
+## [Phase W6 audit] — 2026-11-27
+**Fixed (14):** W6.1: day-reminder window in Dhaka time; no second booking while an inspection is under way; `SLOT_PAST` when confirming; place writes need `division.manage` over the division; concurrent slot publishers. W6.2: the three ticks gate only a PASS in the UI; a new inspection after a failure needs the confirmed new booking (`REINSPECTION_BOOKING_REQUIRED`); a Form-4 PDF failure never undoes a countersign; NID check status translated. W6.3: no reminder or "expired" message from a superseded certificate; a vehicle with only revoked certificates can renew (`FITNESS_RENEWAL_NO_CERTIFICATE` removed); an owner can withdraw a renewal whose countersign was refused; police map colours from the theme.
+**Checks:** `make ci` green: backend 1899 passed / 4 skipped, coverage 94.28 %; frontend 613. Report: `docs/reports/audit-phase-W6.md`.
+**Gaps:** see the report (deferred and remaining risks). **Manual tests:** pending (W6.1-1…5, W6.2-1…5, W6.3-1…6, S3).
+
 ## [Phase W6] — 2026-11-27 — Police fitness closed (W6.1, W6.2, W6.3)
 **Delivered:** police divisions, ward routing, inspection slots and booking (W6.1); the inspector's screen with comparison and three ticks, countersign rules, re-inspection by Police setting, editable checklist and Form-4 (W6.2); fitness renewal with reminders, expired = not legal to operate, police dashboard and map (W6.3).
 **Exit check:** backend 1890 passed / 4 skipped, coverage 94.20 %; frontend 612 passed; `make lint`, `make hygiene`, migrations check and production build green; ports 8080 and 8090 answer; `make simulate-application` reached COLLECTED. e2e not run.

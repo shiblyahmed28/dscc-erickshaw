@@ -68,17 +68,28 @@ def expire_certificates(today: date | None = None) -> dict[str, int]:
                 before={"status": CertStatus.VALID},
                 after={"status": CertStatus.EXPIRED},
             )
-            events.emit(
-                "fitness.expired",
-                payload={
-                    "certificate_id": cert.pk,
-                    "vehicle_id": cert.vehicle_id,
-                    "inspection_id": cert.inspection_id,
-                    "valid_until": cert.valid_until.isoformat() if cert.valid_until else "",
-                },
-            )
+            if not _superseded(cert):  # an early renewal's old certificate expires quietly
+                events.emit(
+                    "fitness.expired",
+                    payload={
+                        "certificate_id": cert.pk,
+                        "vehicle_id": cert.vehicle_id,
+                        "inspection_id": cert.inspection_id,
+                        "valid_until": cert.valid_until.isoformat() if cert.valid_until else "",
+                    },
+                )
         done += 1
     return {"expired": done}
+
+
+def _superseded(cert: FitnessCertificate) -> bool:
+    """A later certificate of the same vehicle is already valid (renewed early): this one ending
+    or expiring needs no message (W6 audit)."""
+    return FitnessCertificate.objects.filter(
+        vehicle_id=cert.vehicle_id,
+        status=CertStatus.VALID,
+        valid_until__gt=cert.valid_until,
+    ).exists()
 
 
 def _renewal_warned(cert: FitnessCertificate, threshold: int) -> bool:
@@ -111,7 +122,12 @@ def fitness_renewal_reminders(today: date | None = None) -> dict[str, int]:
         left = (cert.valid_until - day).days
         # the smallest threshold that covers today; the larger ones are skipped (not sent late)
         due = min((t for t in thresholds if left <= t), default=None)
-        if due is None or _renewal_warned(cert, due) or renewals.renewal_in_progress(cert):
+        if (
+            due is None
+            or _renewal_warned(cert, due)
+            or renewals.renewal_in_progress(cert)
+            or _superseded(cert)
+        ):
             continue
         events.emit(
             "fitness.renewal_due",

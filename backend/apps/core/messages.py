@@ -1223,9 +1223,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফিটনেস নবায়ন এখনও শুরু করা যায় না। {opens_on} তারিখ থেকে শুরু করা যাবে।",
         "The fitness renewal cannot be started yet. It opens on {opens_on}.",
     ),
-    "FITNESS_RENEWAL_NO_CERTIFICATE": (
-        "এই গাড়ির কোনো প্রতিস্বাক্ষরিত ফিটনেস সনদ নেই, তাই নবায়ন করা যায় না।",
-        "This vehicle has no countersigned fitness certificate, so there is nothing to renew.",
+    "REINSPECTION_BOOKING_REQUIRED": (
+        "ব্যর্থ পরিদর্শনের পর আবেদনকারীকে আবার সময় বুক করতে হবে এবং পুলিশকে তা নিশ্চিত করতে হবে।",
+        "After a failed inspection the applicant must book a new time and the police must "
+        "confirm it.",
     ),
     "FITNESS_RENEWAL_NO_POLICY": (
         "ফিটনেস নবায়নের কোনো সক্রিয় প্রক্রিয়া নেই। প্রশাসককে জানান।",

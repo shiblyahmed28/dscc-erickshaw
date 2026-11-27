@@ -5,7 +5,7 @@ place of a slot."""
 from datetime import date, datetime, time
 from typing import Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.core import audit, events
@@ -182,12 +182,16 @@ def publish_slots(
         for day in sorted(set(dates)):
             if day < today:
                 raise BusinessRuleError.from_code("SLOT_PAST")
-            slot, made = InspectionSlot.objects.get_or_create(
-                place=place,
-                date=day,
-                start_time=start_time,
-                defaults={"end_time": end_time, "capacity": capacity},
-            )
+            try:
+                with transaction.atomic():  # a savepoint: two publishers at once is not an error
+                    slot, made = InspectionSlot.objects.get_or_create(
+                        place=place,
+                        date=day,
+                        start_time=start_time,
+                        defaults={"end_time": end_time, "capacity": capacity},
+                    )
+            except IntegrityError:
+                continue  # the other publisher made it first
             if made:
                 slot.stamp(actor)
                 slot.save()
@@ -260,7 +264,17 @@ def _booking_open(app: Application) -> bool:
         from apps.compliance import services as compliance_services
 
         return compliance_services.reinspection_left(app.vehicle_id, app.pk) > 0
-    return app.state == ApplicationState.INSPECTION_SCHEDULED
+    if app.state != ApplicationState.INSPECTION_SCHEDULED:
+        return False
+    # the inspection has started (its booking is DONE) but is not completed: no second booking
+    # while the inspector is working on it (W6 audit)
+    latest = InspectionBooking.objects.filter(application=app).order_by("-created_at").first()
+    if latest is not None and latest.status == BookingStatus.DONE:
+        from apps.compliance.models import Inspection
+
+        if Inspection.objects.filter(application_id=app.pk, completed_at__isnull=True).exists():
+            return False
+    return True
 
 
 def request_booking(
@@ -389,6 +403,10 @@ def confirm(
                 end=end,
                 require_proposed=True,
             )
+        if slot_id is None and place_id is None and locked.slot_id is not None:
+            held = locked.slot
+            if held is not None and selectors.when(held.date, held.start_time) <= timezone.now():
+                raise BusinessRuleError.from_code("SLOT_PAST")  # the held slot has begun already
         _set_confirmed(locked, actor)
         _audit(
             actor,

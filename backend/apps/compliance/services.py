@@ -8,6 +8,7 @@ valid only on countersignature.
 """
 
 import calendar
+import logging
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -41,6 +42,8 @@ from .models import (
     InspectionCentre,
     InspectionResult,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def add_months(day: date, months: int) -> date:
@@ -91,10 +94,11 @@ def start_inspection(
         if Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=True).exists():
             raise ConflictError.from_code("INSPECTION_ALREADY_OPEN")
         if application_id is not None:
-            if (
-                _check_application_of_vehicle(vehicle, application_id) == "FITNESS_RENEWAL"
-                and kind == InspectionKind.INITIAL
-            ):
+            application_type = _check_application_of_vehicle(vehicle, application_id)
+            if _application_failed(application_id):
+                # the chain only reopens when the police confirm the new booking (W6.2)
+                raise BusinessRuleError.from_code("REINSPECTION_BOOKING_REQUIRED")
+            if application_type == "FITNESS_RENEWAL" and kind == InspectionKind.INITIAL:
                 kind = InspectionKind.ANNUAL  # the yearly inspection of a registered vehicle
             if kind != InspectionKind.REINSPECTION and _reinspection_needed(
                 vehicle, application_id
@@ -128,6 +132,16 @@ def start_inspection(
 
             police_services.mark_inspected(actor=actor, application_id=application_id)
     return insp
+
+
+def _application_failed(application_id: Any) -> bool:
+    from django.apps import apps
+
+    return (
+        apps.get_model("workflow", "Application")
+        .objects.filter(pk=application_id, state="FITNESS_FAILED")
+        .exists()
+    )
 
 
 def _check_application_of_vehicle(vehicle: Vehicle, application_id: Any) -> str:
@@ -499,8 +513,14 @@ def countersign_certificate(*, actor: Any, certificate: FitnessCertificate) -> F
         cert.countersigned_at = timezone.now()
         cert.stamp(actor)
         cert.save()
-        cert.file = documents.render_certificate(cert, actor=actor)
-        cert.save(update_fields=["file", "updated_at"])
+        try:
+            with (
+                transaction.atomic()
+            ):  # a PDF problem never undoes the countersign (made again later)
+                cert.file = documents.render_certificate(cert, actor=actor)
+                cert.save(update_fields=["file", "updated_at"])
+        except Exception:
+            logger.exception("Form-4 of certificate %s could not be made", cert.pk)
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,

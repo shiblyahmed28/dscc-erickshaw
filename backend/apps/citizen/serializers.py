@@ -140,7 +140,7 @@ class CitizenApplicationSerializer(DraftSerializer):
         return obj.state == ApplicationState.RETURNED
 
     def get_can_withdraw(self, obj: Application) -> bool:
-        return obj.state in services.WITHDRAWABLE
+        return services.can_withdraw(obj)
 
 
 class CitizenApplicationListSerializer(s.ModelSerializer[Application]):

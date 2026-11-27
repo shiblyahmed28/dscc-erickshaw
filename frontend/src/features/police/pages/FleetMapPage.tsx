@@ -12,14 +12,30 @@ import { BaseMap } from '@/shared/map/BaseMap'
 import { useFleetMap } from '../api/policeApi'
 import { FITNESS_STATES, type FitnessState } from '../types'
 
-// colour is never the only signal: every marker also carries its counts in the popup and tooltip
-const COLOUR: Record<FitnessState, string> = {
-  VALID: '#15803d',
-  EXPIRING: '#b45309',
-  EXPIRED: '#b91c1c',
-  NONE: '#4b5563',
+// Colours come from the theme variables (resolved when the map is drawn, so each theme and the
+// dark mode have their own). A last-resort value is used only where the variable cannot be read
+// (a test). Colour is never the only signal: the tooltip and popup list the counts.
+const VARS: Record<FitnessState, [string, string]> = {
+  VALID: ['--good', '#1a8f5a'],
+  EXPIRING: ['--warn', '#c98a00'],
+  EXPIRED: ['--bad', '#d62839'],
+  NONE: ['--muted', '#5a6b63'],
 }
-const OUTLINE = '#1f2937'
+
+function themeColour(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+function colours(): { state: Record<FitnessState, string>; outline: string } {
+  return {
+    state: Object.fromEntries(FITNESS_STATES.map((s) => [s, themeColour(...VARS[s])])) as Record<
+      FitnessState,
+      string
+    >,
+    outline: themeColour('--ink', '#10231b'),
+  }
+}
 // a divIcon, not Leaflet's default image marker (bundlers break its image paths)
 const PLACE_ICON = L.divIcon({
   html: '<div class="grid size-7 place-items-center rounded-md border-2 border-black bg-white text-xs font-bold text-black shadow">P</div>',
@@ -35,6 +51,7 @@ export default function FleetMapPage() {
   const apiError = useApiError()
   const [states, setStates] = useState<readonly FitnessState[]>(FITNESS_STATES)
   const q = useFleetMap(states)
+  const palette = colours()
   const data = q.data
   const bounds = useMemo(() => {
     if (!data) return null
@@ -68,7 +85,7 @@ export default function FleetMapPage() {
             <span
               aria-hidden="true"
               className="inline-block size-3 rounded-full"
-              style={{ background: COLOUR[s] }}
+              style={{ background: palette.state[s] }}
             />
             {t(`fitness.${s}`)}
           </label>
@@ -84,7 +101,7 @@ export default function FleetMapPage() {
                 <GeoJSON
                   key={`${d.id}:${data.date}`}
                   data={d.boundary as never}
-                  style={{ color: OUTLINE, weight: 2, fillOpacity: 0.04, dashArray: '6 4' }}
+                  style={{ color: palette.outline, weight: 2, fillOpacity: 0.04, dashArray: '6 4' }}
                 >
                   <Tooltip sticky>{name(d)}</Tooltip>
                 </GeoJSON>
@@ -96,9 +113,9 @@ export default function FleetMapPage() {
                 center={[g.lat, g.lon]}
                 radius={Math.min(22, 7 + Math.sqrt(g.total) * 2)}
                 pathOptions={{
-                  color: OUTLINE,
+                  color: palette.outline,
                   weight: 1.5,
-                  fillColor: COLOUR[g.worst],
+                  fillColor: palette.state[g.worst],
                   fillOpacity: 0.85,
                 }}
               >

@@ -270,6 +270,19 @@ describe('Inspection form', () => {
     expect(call?.[1]).toMatchObject({ method: 'PUT', body: { verification: { nid: true } } })
   })
 
+  it('a failure can be recorded without the ticks (a chassis that does not match cannot be ticked)', async () => {
+    const user = userEvent.setup()
+    openForm(
+      inspection({
+        items: [BRAKES],
+        verification: { documents: false, nid: false, chassis: false },
+      }),
+    )
+    const brakes = await screen.findByTestId('item-BRAKES')
+    await user.click(within(brakes).getByRole('button', { name: 'অনুত্তীর্ণ' }))
+    expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeEnabled()
+  })
+
   it('a completed failed inspection offers the defect notice and a re-inspection', async () => {
     openForm(
       inspection({

@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -150,11 +151,25 @@ class PlaceViewSet(
     def get_queryset(self) -> QuerySet[InspectionPlace]:
         qs = selectors.places(_user(self.request))
         if self.action in ("update", "partial_update", "create"):
-            return InspectionPlace.objects.all()
+            # writing needs ``division.manage`` over the place's division (W6 audit)
+            return selectors.scope_by_division(
+                InspectionPlace.objects.all(), _user(self.request), DIVISION
+            )
         division = self.request.query_params.get("division")
         return qs.filter(**{"division_id": division}) if division else qs
 
     def perform_create(self, serializer: Any) -> None:
+        if (
+            not selectors.scope_by_division(
+                InspectionPlace.objects.filter(division=serializer.validated_data["division"]),
+                _user(self.request),
+                DIVISION,
+            ).exists()
+            and InspectionPlace.objects.filter(
+                division=serializer.validated_data["division"]
+            ).exists()
+        ):
+            raise PermissionDenied()
         serializer.instance = services.save_place(
             actor=_user(self.request), **serializer.validated_data
         )

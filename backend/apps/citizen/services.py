@@ -19,7 +19,7 @@ from apps.person import services as person_services
 from apps.person.models import Person
 from apps.workflow import approvals, billing, forms
 from apps.workflow import services as workflow_services
-from apps.workflow.enums import ApplicationState, Channel
+from apps.workflow.enums import ApplicationState, ApplicationType, Channel
 from apps.workflow.models import Application
 
 from . import selectors
@@ -248,19 +248,41 @@ WITHDRAWABLE = (
 )
 
 
+def can_withdraw(application: Application) -> bool:
+    """May the owner give this application up now? In the states above, and a fitness renewal
+    whose countersign was refused (its certificate is revoked, nothing waits for the Traffic
+    Division, and re-inspection may be off): without this it would stay open for ever (W6 audit)."""
+    if application.state in WITHDRAWABLE:
+        return True
+    if (
+        application.type == ApplicationType.FITNESS_RENEWAL
+        and application.state == ApplicationState.AWAITING_COUNTERSIGN
+        and application.vehicle_id
+    ):
+        from apps.compliance import selectors as compliance_selectors
+
+        return (
+            compliance_selectors.pending_application_certificate(
+                application.vehicle_id, application.pk
+            )
+            is None
+        )
+    return False
+
+
 def withdraw(
     *, user: User, application: Application, reason: str, request: Any = None
 ) -> Application:
     """A draft (also one waiting for its form fee), submitted but before any fee after the form
-    was paid, or after a failed inspection (W5.1)."""
-    if application.state not in WITHDRAWABLE:
+    was paid, after a failed inspection (W5.1), or a renewal whose countersign was refused."""
+    if not can_withdraw(application):
         raise BusinessRuleError.from_code("WITHDRAW_NOT_ALLOWED")
     return workflow_services.withdraw_draft(
         actor=user,
         application=application,
         reason=reason,
         request=request,
-        allowed=WITHDRAWABLE,
+        allowed=(*WITHDRAWABLE, ApplicationState.AWAITING_COUNTERSIGN),
     )
 
 

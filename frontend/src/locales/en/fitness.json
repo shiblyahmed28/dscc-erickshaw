@@ -136,7 +136,13 @@
       "nid": "The NID matches the applicant",
       "chassis": "The chassis and motor numbers on the vehicle match the manufacturer's data"
     },
-    "notes": "Inspector's notes"
+    "notes": "Inspector's notes",
+    "checkStatus": {
+      "PASS": "passed",
+      "WARN": "needs a look",
+      "FAIL": "failed",
+      "SKIPPED": "not applicable"
+    }
   },
   "checklist": {
     "title": "Inspection checklist",

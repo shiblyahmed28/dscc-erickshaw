@@ -91,6 +91,13 @@ def used(slot: InspectionSlot) -> int:
     return slot.bookings.filter(status__in=OPEN_STATUSES).count()
 
 
+def scope_by_division(qs: QuerySet[Any], user: Any, permission: str) -> QuerySet[Any]:
+    """Rows of ``qs`` (with a ``division_id``) in the divisions the user holds ``permission``."""
+    return scope_queryset(
+        qs, user, permission, scope_paths={ScopeType.POLICE_DIVISION: "division_id"}
+    )
+
+
 def places(user: Any) -> QuerySet[InspectionPlace]:
     return scope_queryset(
         InspectionPlace.objects.select_related("division"),
@@ -139,7 +146,9 @@ def due_for_reminder(now: datetime, *, day_hours: int, soon_hours: int) -> list[
         status=BookingStatus.CONFIRMED, scheduled_on__isnull=False, start_time__isnull=False
     )
     out = []
-    for b in qs.filter(scheduled_on__lte=(now + timedelta(hours=day_hours)).date()):
+    for b in qs.filter(
+        scheduled_on__lte=timezone.localtime(now + timedelta(hours=day_hours)).date()
+    ):
         start = when(b.scheduled_on, b.start_time)  # type: ignore[arg-type]
         left = start - now
         if left <= timedelta(0):
