@@ -1,0 +1,133 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { useApiError } from '@/shared/api/useApiError'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { apiFetch } from '@/shared/api/client'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { Button } from '@/shared/components/ui/button'
+import { useLang } from '@/shared/i18n/useLang'
+
+type Definition = {
+  id: string
+  name_bn: string
+  name_en: string
+  dataset: string
+  columns: string[]
+  filters: Record<string, unknown>
+  period: Record<string, unknown>
+  created_by: string
+  organisation: string
+  is_shared: boolean
+  created_at: string
+}
+
+type DefPage = {
+  results: Definition[]
+  count: number
+}
+
+/** Saved report definitions: view, run, and export saved reports. */
+export default function ReportsPage() {
+  const { t } = useTranslation('common')
+  const lang = useLang()
+  const navigate = useNavigate()
+  const apiError = useApiError()
+  const {
+    data: rows,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['reports', 'saved'],
+    queryFn: async () => {
+      const res = await apiFetch<Definition[] | DefPage>('/reports/saved/')
+      return Array.isArray(res) ? res : res.results
+    },
+  })
+
+  if (isLoading) return <LoadingState />
+  if (isError || !rows) {
+    return (
+      <ErrorState
+        message={isError ? apiError(error) : t('reports.loadFailed')}
+        onRetry={() => void refetch()}
+      />
+    )
+  }
+
+  if (rows.length === 0) {
+    return (
+      <div className="grid gap-4">
+        <PageHeader title={t('reports.title')} />
+        <EmptyState title={t('reports.noneFound')} />
+        <Button onClick={() => navigate('/reports/new')}>{t('reports.createFirst')}</Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title={t('reports.title')} />
+        <Button onClick={() => navigate('/reports/new')}>{t('reports.createNew')}</Button>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr className="bg-surface text-start">
+              <th scope="col" className="p-2">
+                {t('reports.name')}
+              </th>
+              <th scope="col" className="p-2">
+                {t('reports.dataset')}
+              </th>
+              <th scope="col" className="p-2">
+                {t('reports.columns')}
+              </th>
+              <th scope="col" className="p-2">
+                {t('reports.created')}
+              </th>
+              <th scope="col" className="p-2">
+                {t('reports.shared')}
+              </th>
+              <th scope="col" className="p-2">
+                {t('reports.actions')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((d) => (
+              <tr
+                key={d.id}
+                className="border-t border-line cursor-pointer hover:bg-soft"
+                onClick={() => navigate(`/reports/${d.id}`)}
+              >
+                <td className="p-2 font-semibold">{lang === 'bn' ? d.name_bn : d.name_en}</td>
+                <td className="p-2 text-sm">{d.dataset}</td>
+                <td className="p-2 text-sm">{d.columns.join(', ')}</td>
+                <td className="p-2 text-sm">{d.created_at.slice(0, 10)}</td>
+                <td className="p-2 text-sm">{d.is_shared ? t('reports.yes') : t('reports.no')}</td>
+                <td className="p-2 text-right">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      navigate(`/reports/${d.id}/run`)
+                    }}
+                  >
+                    {t('reports.run')}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}

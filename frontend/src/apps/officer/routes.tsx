@@ -112,6 +112,8 @@ const SubmittedPage = lazy(() => import('@/features/applications/pages/Submitted
 const AcknowledgementPage = lazy(() => import('@/features/applications/pages/AcknowledgementPage'))
 const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
+const EnforcementPage = lazy(() => import('@/features/enforcement/pages/EnforcementPage'))
+const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 
 const placeholderRoutes: RouteObject[] = ALL_MENU_ITEMS.filter(
   (i) => i.path !== '/' && !i.ready,
@@ -380,6 +382,8 @@ export const routes: RouteObject[] = [
         'applications:done.ack',
       ),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
+      guarded('enforcement', 'page.enforcement', <EnforcementPage />, 'nav:item.enforcement'),
+      guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),
       ...placeholderRoutes,

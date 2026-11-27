@@ -117,5 +117,33 @@
       "help": "You are the super administrator. Choose the manufacturer whose portal you want to use; everything you do is recorded under your name.",
       "banner": "You are acting as the manufacturer {{who}}."
     }
+  },
+  "enforcement": {
+    "title": "Enforcement cases",
+    "noneFound": "No cases found",
+    "caseNo": "Case no.",
+    "offence": "Offence",
+    "subject": "Subject",
+    "status": "Status",
+    "fine": "Fine",
+    "filed": "Filed",
+    "count": "{{n}} cases",
+    "loadFailed": "Failed to load cases"
+  },
+  "reports": {
+    "title": "Reports",
+    "noneFound": "No saved reports",
+    "createFirst": "Create your first report",
+    "createNew": "Create new",
+    "name": "Name",
+    "dataset": "Dataset",
+    "columns": "Columns",
+    "created": "Created",
+    "shared": "Shared",
+    "actions": "Actions",
+    "yes": "Yes",
+    "no": "No",
+    "run": "Run",
+    "loadFailed": "Failed to load reports"
   }
 }
