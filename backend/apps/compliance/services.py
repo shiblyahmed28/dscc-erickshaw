@@ -8,7 +8,9 @@ valid only on countersignature.
 """
 
 import calendar
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -20,6 +22,7 @@ from apps.core import audit, events, numbering, rules, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
+from apps.core.permissions import is_super_admin
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.fleet import selectors as fleet_selectors
@@ -87,6 +90,12 @@ def start_inspection(
         Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         if Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=True).exists():
             raise ConflictError.from_code("INSPECTION_ALREADY_OPEN")
+        if application_id is not None:
+            _check_application_of_vehicle(vehicle, application_id)
+            if kind != InspectionKind.REINSPECTION and _reinspection_needed(
+                vehicle, application_id
+            ):
+                kind = InspectionKind.REINSPECTION  # after a failure the Police limits apply
         if kind == InspectionKind.REINSPECTION:
             if not _reinspection_needed(vehicle, application_id):
                 raise BusinessRuleError.from_code("REINSPECTION_NOT_NEEDED")
@@ -110,7 +119,23 @@ def start_inspection(
             entity_id=insp.pk,
             after=_snapshot(insp),
         )
+        if application_id is not None:
+            from apps.police import services as police_services
+
+            police_services.mark_inspected(actor=actor, application_id=application_id)
     return insp
+
+
+def _check_application_of_vehicle(vehicle: Vehicle, application_id: Any) -> None:
+    """The application an inspection is linked to must be this vehicle's own."""
+    from django.apps import apps
+
+    if (
+        not apps.get_model("workflow", "Application")
+        .objects.filter(pk=application_id, vehicle_id=vehicle.pk)
+        .exists()
+    ):
+        raise BusinessRuleError.from_code("INSPECTION_APPLICATION_MISMATCH")
 
 
 def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str, application_id: Any = None) -> Any:
@@ -410,9 +435,27 @@ def _application_division(insp: Inspection) -> Any:
     )
 
 
+_SIMULATING: ContextVar[bool] = ContextVar("countersign_simulation", default=False)
+
+
+@contextmanager
+def simulated_countersign() -> Iterator[None]:
+    """Used only by ``workflow.simulation`` (``make simulate-application`` and the tests): one
+    administrator plays inspector and countersigner. The Police settings are not touched; the
+    rules are skipped for the calls made inside this block and nowhere else."""
+    token = _SIMULATING.set(True)
+    try:
+        yield
+    finally:
+        _SIMULATING.reset(token)
+
+
 def check_countersign_rules(actor: Any, insp: Inspection) -> None:
     """Police settings: the inspector may countersign only when allowed, and the countersigner must
-    belong to the division the inspection was booked in (an all-division scope always does)."""
+    belong to the division the inspection was booked in (an all-division scope always does). The
+    super administrator is exempt from both rules."""
+    if _SIMULATING.get() or is_super_admin(actor):
+        return  # the super administrator acts on everything (ADR-W-025, ADR-W-029)
     if insp.inspector_id == getattr(actor, "pk", None) and not settings_store.get_value(
         "COUNTERSIGN_SAME_OFFICER_ALLOWED"
     ):
@@ -550,9 +593,25 @@ def create_checklist_version(
         not i.get("code") or not i.get("name_bn") or not i.get("name_en") for i in items
     ):
         raise BusinessRuleError.from_code("CHECKLIST_ITEMS_INVALID")
+    codes = [str(i["code"]) for i in items]
+    for code in codes:
+        if codes.count(code) > 1:
+            raise BusinessRuleError.from_code("CHECKLIST_DUPLICATE_CODE", code=code)
+    missing = [c for c in documents.FORM4_ITEM_CODES if c not in codes]
+    if missing:  # Form-4 certifies these five; a checklist without them cannot back it
+        raise BusinessRuleError.from_code("CHECKLIST_FORM4_ITEMS", codes=", ".join(missing))
+    from apps.core.rule_schemas import SCHEMAS
+
+    for i in items:
+        rule = str(i.get("limit_rule") or "")
+        if rule and rule not in SCHEMAS:
+            raise BusinessRuleError.from_code("CHECKLIST_LIMIT_RULE_UNKNOWN", rule=rule)
     with transaction.atomic():
         if Checklist.objects.filter(version=version).exists():
             raise ConflictError.from_code("CHECKLIST_VERSION_EXISTS")
+        newest = Checklist.objects.filter(effective_to__isnull=True).first()
+        if newest is not None and effective_from <= newest.effective_from:
+            raise BusinessRuleError.from_code("CHECKLIST_DATE_ORDER")
         for old in Checklist.objects.select_for_update().filter(effective_to__isnull=True):
             old.effective_to = effective_from
             old.stamp(actor)

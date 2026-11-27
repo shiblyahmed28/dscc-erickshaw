@@ -112,7 +112,8 @@ def pass_inspection(app: Application, inspector: Any, countersigner: Any = None)
     insp = fitness.complete_inspection(actor=inspector, inspection=insp)
     cert = insp.certificate
     if countersigner is not None:
-        cert = fitness.countersign_certificate(actor=countersigner, certificate=cert)
+        with fitness.simulated_countersign():  # one administrator may play both parts here
+            cert = fitness.countersign_certificate(actor=countersigner, certificate=cert)
     return cert
 
 
@@ -146,6 +147,8 @@ def run_to_end(
 ) -> Application:
     """Everything an application waits for, in order, until it is COLLECTED (or stuck). An
     administrator ``officer`` acts on every task; ``on_step(app)`` is called after each move."""
+    from apps.compliance import services as fitness_services
+
     from . import issuance
 
     inspected = False
@@ -164,7 +167,9 @@ def run_to_end(
             inspected = True
         if step.code == "VERIFICATION":
             verify_documents(app)
-        if not approve_open_task(app, officer):
+        with fitness_services.simulated_countersign():
+            moved = approve_open_task(app, officer)
+        if not moved:
             break
     app.refresh_from_db()
     return app

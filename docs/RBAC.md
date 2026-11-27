@@ -86,6 +86,8 @@ Default policy for `NEW` and `REGULARISE` (all zones):
 | 3 | Traffic countersign | traffic_countersigner | ANY_ONE | 7 | FITNESS_COUNTERSIGNED |
 | 4 | Final approval | approver | ANY_ONE (configurable ALL / MIN_N) | 5 | DOCS_VERIFIED, FEE_PAID |
 
+**Fitness W6.2:** `settings.police.fitness` also creates checklist versions (Police → Inspection checklist); the countersign rules (same officer, same division) come from the Police settings and a `POLICE_DIVISION` scope on `fitness.countersign` must contain the application's division (ALL always does); the super administrator is exempt from both countersign rules (ADR-W-029).
+
 **Fitness (P3.3):** `page.fitness` (inspector, traffic), `inspection.record` (inspector), `fitness.countersign` (traffic; also used for refuse and revoke). The Traffic step is completed with `POST …/approval-tasks/{id}/countersign/`, which countersigns the certificate and approves the task together.
 
 Other defaults: `TRANSFER` (reviewer → approver), `DUPLICATE_*` (officer), `CANCEL` (officer → approver), `DRIVER_CARD` (officer).

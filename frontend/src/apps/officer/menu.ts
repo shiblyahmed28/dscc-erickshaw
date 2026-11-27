@@ -290,6 +290,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         ready: true,
       },
       {
+        key: 'policeChecklist',
+        path: '/police/checklist',
+        icon: ClipboardCheck,
+        permission: 'settings.police.fitness',
+        phase: 'W6.2',
+        ready: true,
+      },
+      {
         key: 'enforcement',
         path: '/enforcement',
         icon: ShieldAlert,

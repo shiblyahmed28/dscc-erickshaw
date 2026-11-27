@@ -1,0 +1,183 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { useApiError } from '@/shared/api/useApiError'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { StatusChip } from '@/shared/components/StatusChip'
+import { DocumentGallery } from '@/shared/files/DocumentGallery'
+import { formatDate } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useInspectionContext, useSaveVerification } from '../api/fitnessApi'
+import { VERIFICATION_KEYS as KEYS } from '../lib/verification'
+import type { Inspection, VerificationKey } from '../types'
+
+/**
+ * What the police inspector compares (W6.2): the application and its booking, the manufacturer's
+ * data against the applicant's entries (mismatches marked), the documents, the NID check, the
+ * violation history, then the three ticks and notes. Read-only once the inspection is completed.
+ */
+export function InspectionContextPanel({ data }: { data: Inspection }) {
+  const { t } = useTranslation('fitness')
+  const { t: ta } = useTranslation('applications')
+  const lang = useLang()
+  const apiError = useApiError()
+  const open = data.completed_at === null
+  const q = useInspectionContext(data.id, data.application_id !== null)
+  const save = useSaveVerification(data.id)
+  const [notes, setNotes] = useState(data.notes ?? '')
+  const pick = (bn: string, en: string) => (lang === 'bn' ? bn : en || bn)
+
+  if (data.application_id === null) return null
+  if (q.isLoading) return <LoadingState />
+  const ctx = q.data
+  if (!ctx) return null
+
+  const tick = (key: VerificationKey, value: boolean) =>
+    save
+      .mutateAsync({ verification: { [key]: value } })
+      .catch((e: unknown) => toast.error(apiError(e)))
+  const saveNotes = () => {
+    if (notes.trim() === (data.notes ?? '').trim()) return
+    save.mutateAsync({ notes }).catch((e: unknown) => toast.error(apiError(e)))
+  }
+  const docs = ctx.documents
+    .filter((d) => d.file_id)
+    .map((d) => ({
+      fileId: d.file_id as string,
+      label: ta(`docType.${d.doc_type}`, { defaultValue: d.doc_type }),
+    }))
+
+  return (
+    <section
+      className="grid gap-4 rounded-xl border border-line bg-surface p-4"
+      aria-label={t('context.title')}
+      data-testid="inspection-context"
+    >
+      <h3 className="m-0 text-base font-semibold">{t('context.title')}</h3>
+
+      {ctx.application ? (
+        <p className="m-0 text-sm">
+          <span className="font-semibold">{ctx.application.application_no}</span> ·{' '}
+          {pick(ctx.application.applicant_name_bn, ctx.application.applicant_name_en)} ·{' '}
+          {pick(ctx.application.zone_bn, ctx.application.zone_en)}
+          {ctx.application.division_bn
+            ? ` · ${pick(ctx.application.division_bn, ctx.application.division_en)}`
+            : ''}
+        </p>
+      ) : null}
+      {ctx.booking ? (
+        <p className="m-0 text-sm text-muted">
+          {t('context.booking', {
+            date: ctx.booking.scheduled_on ? formatDate(ctx.booking.scheduled_on, lang) : '—',
+            time: ctx.booking.start_time?.slice(0, 5) ?? '—',
+            place: pick(ctx.booking.place_bn, ctx.booking.place_en) || '—',
+          })}
+        </p>
+      ) : null}
+
+      <div className="grid gap-2">
+        <h4 className="m-0 text-sm font-semibold">
+          {t('context.comparison')}
+          {ctx.comparison?.manufacturer_name ? ` · ${ctx.comparison.manufacturer_name}` : ''}
+        </h4>
+        {ctx.comparison && ctx.comparison.has_master ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-start text-muted">
+                  <th className="p-1 text-start font-medium">{t('context.field')}</th>
+                  <th className="p-1 text-start font-medium">{t('context.manufacturer')}</th>
+                  <th className="p-1 text-start font-medium">{t('context.applicant')}</th>
+                  <th className="p-1 text-start font-medium">{t('context.match')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ctx.comparison.rows.map((r) => (
+                  <tr
+                    key={r.key}
+                    data-testid={`cmp-${r.key}`}
+                    className={r.match === false ? 'bg-bad/10' : undefined}
+                  >
+                    <td className="p-1">{pick(r.label_bn, r.label_en)}</td>
+                    <td className="p-1" dir="ltr">
+                      {r.manufacturer || '—'}
+                    </td>
+                    <td className="p-1" dir="ltr">
+                      {r.applicant || '—'}
+                    </td>
+                    <td className="p-1">
+                      {r.match === null ? (
+                        <span className="text-muted">—</span>
+                      ) : (
+                        <StatusChip variant={r.match ? 'good' : 'critical'}>
+                          {r.match ? t('context.same') : t('context.differs')}
+                        </StatusChip>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="m-0 text-sm text-muted">{t('context.noMaster')}</p>
+        )}
+      </div>
+
+      <div className="grid gap-2">
+        <h4 className="m-0 text-sm font-semibold">{t('context.documents')}</h4>
+        <DocumentGallery items={docs} empty={t('context.noDocuments')} />
+      </div>
+
+      {ctx.nid ? (
+        <p className="m-0 text-sm">
+          <span className="font-semibold">{t('context.nid')}:</span>{' '}
+          {ctx.nid.has_nid ? <span dir="ltr">{ctx.nid.masked}</span> : t('context.noNid')} ·{' '}
+          {ctx.nid.check
+            ? t('context.nidCheck', { status: ctx.nid.check.status })
+            : t('context.nidNotChecked')}
+        </p>
+      ) : null}
+
+      <div className="grid gap-1">
+        <h4 className="m-0 text-sm font-semibold">{t('context.violations')}</h4>
+        <p className="m-0 text-sm text-muted">
+          {ctx.violations?.available && ctx.violations.items.length === 0
+            ? t('context.noViolations')
+            : ctx.violations?.available
+              ? t('context.violationCount', { n: ctx.violations.items.length })
+              : t('context.violationsLater')}
+        </p>
+      </div>
+
+      <fieldset className="m-0 grid gap-2 border-0 p-0">
+        <legend className="mb-1 text-sm font-semibold">{t('context.ticks')}</legend>
+        {KEYS.map((k) => (
+          <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={data.verification?.[k] === true}
+              disabled={!open || save.isPending}
+              onChange={(e) => void tick(k, e.target.checked)}
+            />
+            {t(`context.tick.${k}`)}
+          </label>
+        ))}
+      </fieldset>
+
+      <label className="grid gap-1 text-sm">
+        {t('context.notes')}
+        <textarea
+          rows={3}
+          maxLength={2000}
+          value={notes}
+          disabled={!open}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={saveNotes}
+          className="rounded-md border border-line bg-surface p-2 text-ink"
+        />
+      </label>
+    </section>
+  )
+}

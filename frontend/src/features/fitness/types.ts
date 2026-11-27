@@ -71,6 +71,9 @@ export interface Inspection {
   has_defect_notice: boolean
   certificate: Certificate | null
   items: InspectionItem[]
+  /** W6.2: the inspector's three ticks and free notes. */
+  verification: Partial<Record<VerificationKey, boolean>>
+  notes: string
   fee: {
     invoice_id: string
     invoice_no: string
@@ -127,4 +130,87 @@ export interface CitizenInspection {
     }>
     certificate: null | { cert_no: string; status: CertStatus; valid_until: string | null }
   }
+}
+
+export type VerificationKey = 'documents' | 'nid' | 'chassis'
+
+/** What the inspector compares before and while inspecting (W6.2, `GET …/inspections/{id}/context/`). */
+export interface InspectionContext {
+  application: {
+    id: string
+    application_no: string
+    state: string
+    type: string
+    applicant_name_bn: string
+    applicant_name_en: string
+    zone_bn: string
+    zone_en: string
+    division_bn: string
+    division_en: string
+  } | null
+  comparison: {
+    has_master: boolean
+    manufacturer_name: string
+    rows: {
+      key: string
+      label_bn: string
+      label_en: string
+      manufacturer: string
+      applicant: string
+      match: boolean | null
+    }[]
+    mismatches: string[]
+  } | null
+  documents: {
+    id: string
+    doc_type: string
+    subtype: string
+    status: string
+    file_id: string | null
+    mime_type: string
+    name: string
+  }[]
+  nid: {
+    has_nid: boolean
+    masked: string
+    verify_status: string
+    check: { status: string; detail: Record<string, unknown> } | null
+  } | null
+  booking: {
+    status: string
+    scheduled_on: string | null
+    start_time: string | null
+    place_bn: string
+    place_en: string
+    division_bn: string
+    division_en: string
+  } | null
+  violations: { available: boolean; items: unknown[] } | null
+  verification: Record<VerificationKey, boolean>
+  notes: string
+}
+
+export interface Checklist {
+  id: string
+  version: string
+  effective_from: string
+  effective_to: string | null
+  approved_ref: string
+  items: ChecklistItem[]
+}
+
+export interface ChecklistInput {
+  version: string
+  effective_from: string
+  approved_ref?: string
+  items: {
+    code: string
+    name_bn: string
+    name_en: string
+    criteria_bn?: string
+    criteria_en?: string
+    is_mandatory: boolean
+    measure_unit?: string
+    limit_rule?: string
+  }[]
 }

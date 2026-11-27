@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 
 from apps.compliance import documents, selectors, services
 from apps.compliance.models import Checklist, FitnessCertificate, Inspection
-from apps.compliance.tests.helpers import complete, open_police_rules
+from apps.compliance.tests.helpers import complete, form4_items, open_police_rules
 from apps.core import storage
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import EventLog, RegulatoryRule
@@ -252,7 +252,7 @@ def test_a_new_checklist_version_applies_only_to_inspections_started_after_it(ca
         actor=case["police_inspector"],
         version="v2",
         effective_from=date.today(),
-        items=[{"code": "BRAKES", "name_bn": "ব্রেক", "name_en": "Brakes"}],
+        items=form4_items(),
     )
     assert Checklist.objects.get(version="v1").effective_to == date.today()
     assert selectors.current_checklist() == v2
@@ -262,7 +262,7 @@ def test_a_new_checklist_version_applies_only_to_inspections_started_after_it(ca
             actor=case["police_inspector"],
             version="v2",
             effective_from=date.today(),
-            items=[{"code": "A", "name_bn": "x", "name_en": "x"}],
+            items=form4_items(),
         )
     with pytest.raises(BusinessRuleError):
         services.create_checklist_version(
@@ -427,7 +427,7 @@ def test_the_api_covers_the_inspection_flow_and_the_scope_rules(case, person):
     # W6.2: an application's inspection cannot pass before the three ticks are given
     refused = insp_api.post(f"{URL}inspections/{body['id']}/complete/")
     assert refused.status_code == 422
-    assert refused.json()["error"]["code"] == "INSPECTION_VERIFICATION_REQUIRED"
+    assert refused.json()["code"] == "INSPECTION_VERIFICATION_REQUIRED"
     ticked = insp_api.put(
         f"{URL}inspections/{body['id']}/verification/",
         {"verification": {"documents": True, "nid": True, "chassis": True}, "notes": "ok"},
@@ -660,7 +660,11 @@ def test_no_active_fee_means_no_invoice_and_no_block(case):
 
 
 def test_a_reinspection_of_the_same_application_is_not_billed_again(case, fees_on):
+    """With the Police setting "fee again" off (W6.2) the first fee covers the re-inspection."""
+    from apps.compliance.tests.helpers import police_setting
     from apps.finance import invoices
+
+    police_setting("REINSPECTION_FEE_AGAIN", False)
 
     first = services.start_inspection(
         actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk

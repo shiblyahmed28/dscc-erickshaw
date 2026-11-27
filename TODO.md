@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W6.2 — Inspection, countersign and Form-4 PDF ★** (W0.1 to W6.1 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W6.3 — Fitness renewal, police dashboard and map** (W0.1 to W6.2 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -67,7 +67,7 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 **S. Super administrator `admin@dscc.local` can do everything (ADR-W-025)** — do these first
 - [ ] **S1 The account is guaranteed.** `docker compose up -d seed-admins`, then `docker compose logs seed-admins | tail`: it says `super admin admin@dscc.local: ok` (or `repaired`). Sign in at `http://localhost:8090/officer/` as `admin@dscc.local`: the header shows your name, every menu group is there, including the Manufacturer group (Models, Chassis, Import). Result: _pending_
 - [ ] **S2 DSCC and Police settings and users.** Settings shows the DSCC, Police and System tabs (a DSCC administrator sees no Police tab; check once as `shiblyahmed28@gmail.com`). Users → create a DSCC user, a police user and a manufacturer user (pick the organisation); all three are accepted. Result: _pending_
-- [ ] **S3 Acts on every task.** `make simulate-application PAUSE=0` (or file one by hand) and stop it at the police inspection: open the Inbox as `admin@dscc.local` and approve the inspection and the countersign tasks (police steps) and the DSCC verification and CRO tasks. Result: _pending_
+- [ ] **S3 Acts on every task (the countersign rules do not apply to the super administrator, W6.2).** `make simulate-application PAUSE=0` (or file one by hand) and stop it at the police inspection: open the Inbox as `admin@dscc.local` and approve the inspection and the countersign tasks (police steps) and the DSCC verification and CRO tasks. Result: _pending_
 - [ ] **S4 Takes the money of both payees.** On Payments record a pay order for a DSCC invoice (it is paid) and for a fitness invoice (the treasury's; it is paid too). Result: _pending_
 - [ ] **S5 Acts as a manufacturer.** Open Manufacturer → My models: you are asked which manufacturer to act as; choose Sample Motors; a yellow banner says "You are acting as the manufacturer …". Add a model, open Chassis and Import chassis list (the pages work as the manufacturer's). Press "Stop acting as this account": the picker returns. Settings → Audit log shows the changes as `iam.act_as_manufacturer` under your name. Result: _pending_
 - [ ] **S6 Acts as a citizen.** First sign up a citizen (W2.1) so there is one. Open `http://localhost:8080`, sign in with `admin@dscc.local` (the code goes to Mailpit if Keycloak asks for one). After the sign-in the portal asks which citizen to act as: search by name or email, choose, and the banner "You are acting as the citizen …" shows. Open Profile, Apply (do the W5.2 Buy the form steps), Payments, Notifications: they are that citizen's. "Stop acting as this account" returns to the picker. The audit log has `iam.act_as_citizen` rows. Result: _pending_
@@ -119,6 +119,11 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 - [ ] **W6.1-3 Ward map.** As `police.admin@dscc.local`: Police divisions → every ward has a division and "To review"; change one ward to another division and press Confirm on a few; the division list shows how many wards are still to review. Result: _pending_
 - [ ] **W6.1-4 Propose dates, move, no-show.** As a citizen (fee paid, no slot free or set Settings → Police → Booking mode to "Proposed dates only") propose two dates; as the inspector confirm with a place and one of those dates; move it to another time with a reason (the citizen is told); after the time has passed press "Did not come" (it works only after the start) and book again. Result: _pending_
 - [ ] **W6.1-5 Reminders.** Confirm a booking for tomorrow and, in the worker, run `docker compose exec backend python -c "from apps.police import jobs; print(jobs.send_reminders())"`: one reminder is sent for the day before and, within 2 hours of the start, one more; running it again sends nothing. Result: _pending_
+- [ ] **W6.2-1 Inspect.** As `inspector@dscc.local` open an application with a confirmed booking (W6.1-2): Inspection page → the "Application and checks" panel shows the applicant, the booking, the documents (open one in the viewer), the NID as dots and the last four digits, and the comparison table; a chassis the manufacturer listed shows "Same" rows; change the applicant's colour (or use a hand-typed chassis) to see "Differs" tinted. Complete is disabled until you tick documents, NID and chassis. Result: _pending_
+- [ ] **W6.2-2 Countersign rules.** With the default settings countersign as `traffic@dscc.local` (a different person): it works. Then make a second vehicle and, as an account holding both roles, try to countersign your own inspection: refused ("The officer who inspected may not countersign"); Police settings → turn "Same officer may countersign" on: it works. Turn "Same division only" on and use a countersigner with a division scope of another division: refused. Result: _pending_
+- [ ] **W6.2-3 Form-4.** After countersign the application is "Registration fee due". Open the fitness certificate PDF (Fitness → certificates, and as the citizen if Settings → Police → "Citizen can see Form-4" is on): put it next to the Gazette Schedule IV (`docs/legal/SRO-384-Law-2026-e-rickshaw-rules-bn.pdf`): certificate no., date, registration no. (blank until registration), chassis no., the five items only, "fit until", both signature blocks. Note every difference. Result: _pending_
+- [ ] **W6.2-4 Fail and re-inspect.** Fail a horn (45 dB): a defect notice is made and the application is "Fitness failed". With "Re-inspection allowed" off (default) the citizen cannot book again; turn it on (max 1), book again, confirm, inspect (a second fitness invoice appears when "fee again" is on), fail again: a third try is refused. Result: _pending_
+- [ ] **W6.2-5 Checklist editor.** As `police.admin@dscc.local` open Police → Inspection checklist: the 10 items of v1; New version → remove "Tyres", set a start date after today, publish; try removing "Brake system": refused (the five Schedule IV items must stay). An inspection started before the start date keeps v1. Result: _pending_
 
 
 #### Follow-ups from the Phase W5 audit (2026-11-27; report `docs/reports/audit-phase-W5.md`)
@@ -126,8 +131,8 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 - [ ] A reversed or refunded form-fee payment does not cancel the application number (no reversal hook in `forms`) [W7.1 / finance]
 - [ ] The vehicle and person profiles list at most 20 applications (`workflow/selectors.py`), the prompt says all numbers [W11.1]
 - [ ] `billing.capacity_of` falls back to 4 seats when the seats are unknown, which picks REG_4P [W7.1]
-- [ ] Re-inspection with "fee again" reuses the paid fitness invoice [W6.2]; straight-through still counts a SKIPPED check as green [W7.1]
-- [ ] The Form-1 PDF is regenerated with the fitness certificate [W6.2]; the layout still needs the side-by-side check with the Gazette (manual test W5.3-4)
+- [x] Re-inspection with "fee again" bills a new invoice (W6.2); [ ] straight-through still counts a SKIPPED check as green [W7.1]
+- [x] The Form-1 PDF is regenerated with the fitness certificate (W6.2); [ ] the layout still needs the side-by-side check with the Gazette (manual test W5.3-4)
 - [ ] The Bangla rule is not applied to charging-point and parking names, or to imports and seeds (they bypass the serializers)
 - [ ] Imported areas without a Bangla name print their English name in items 7 and 8 of Form-1 (add Bangla area names in Settings → Geography)
 - [ ] No reverse-migration test for `workflow 0008`/`0009`/`reports 0003`
@@ -324,9 +329,9 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 #### W5.1 gaps to fix later (one box each; the sub-phase that owns it is in brackets)
 - [x] Fee split: `billing.application_lines` takes only the form fee; the REG_FEE stage raises its own invoice after the fitness countersign; tests updated (`test_forms.py`, `test_lifecycle.py`) [W5.2] — fixed in W5.2
 - [x] Booking: the BOOKING stage is confirmed by the police through the real booking (slots, places, citizen and police screens, reminders, reschedule, no-show) [W6.1]
-- [ ] Inspection screens, comparison, checklist and countersign rules are not built; the stages run on helpers (`simulation.pass_inspection`) [W6.2]
-- [ ] Form-4 and the regenerated Form-1: the `FITNESS_DOCUMENTS` system action only records an event, no PDFs [W6.2]
-- [ ] Re-inspection after a failed fitness: the chain waits at the inspection step (`restart_step_no` set) but nothing reopens it; build the re-inspection by Police setting (allowed, attempts, fee again) and make compliance bill the fee again (it reuses the stage's paid FITNESS invoice) [W6.2]
+- [x] Inspection screens, comparison, checklist and countersign rules (W6.2)
+- [x] Form-4 and the regenerated Form-1 by `FITNESS_DOCUMENTS` (W6.2)
+- [x] Re-inspection after a failed fitness by Police setting; the fee is billed again when the setting is on (W6.2)
 - [ ] OTP handover and the COLLECTION stage: the stage exists, completed by a helper; build the handover screen and code [W7.2]
 - [ ] NID_MOCK check only reads the person's verification mark; it does not call the NID service at submit [W5.3 / W7.1]
 - [ ] Straight-through to the CRO reads the checks stored at submit (stale at verification) and counts SKIPPED as green: re-run the checks before deciding, treat a skipped NID check as not green [W7.1]
@@ -344,7 +349,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [x] Clock and `_enter_review` scan `EventLog.payload__application_id` without an index (fixed: fields on the application)
 - [ ] Straight-through reads the checks stored at submit (stale at verification) and counts SKIPPED as green: re-run the checks before deciding; treat SKIPPED NID checks as not green (W7.1)
 - [ ] Appeal overturn reopens later steps with `.update()` (no audit); a rejection at verification that is overturned skips verification (W7.1)
-- [ ] Re-inspection with "fee again" will not bill: compliance reuses the stage's paid FITNESS invoice (W6.2)
+- [x] Re-inspection with "fee again" bills a new invoice (W6.2)
 - [ ] Reports: SLA breaches from `legal_due_on` (Rule 4(3)) instead of `sla_due_on` (W11.1)
 - [ ] Lock order: citizen mock-pay locks application → invoice, a gateway callback invoice → application; no concurrency test of `on_invoice_paid`
 
@@ -392,18 +397,22 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found while building: the first test of the race (two citizens, the last place) passed only after the slot row lock; the event log lists newest first, so tests order by id.
 - **Manual tests (the human):** section C, W6.1-1 to W6.1-5. Result: not done yet.
 
-#### [~] W6.2 — Inspection, countersign and Form-4 PDF ★
-- [ ] Inspection screen
-- [ ] Comparison
-- [ ] Verification ticks
-- [ ] Violation history panel (empty until W10)
-- [ ] Editable checklist (Police settings)
-- [ ] Pass/fail
-- [ ] Re-inspection rules
-- [ ] Countersign rules
-- [ ] Form-4 PDF
-- [ ] Form-1 regeneration
-- [ ] Visibility of Form-4 to citizen per setting
+#### [x] W6.2 — Inspection, countersign and Form-4 PDF ★ (2026-11-27)
+- [x] Inspection screen: "Application and checks" panel (application, booking, documents gallery, masked NID and check, notes) above the checklist; Complete is disabled until the three ticks
+- [x] Comparison: manufacturer chassis data against the applicant's entries side by side, mismatches tinted and labelled (`GET …/inspections/{id}/context/`)
+- [x] Verification ticks (documents, NID, chassis) + notes, audited, required for an application's PASS (`INSPECTION_VERIFICATION_REQUIRED`); `compliance 0005`
+- [x] Violation history panel (says "not available yet" until W10)
+- [x] Editable checklist (Police → Inspection checklist, `settings.police.fitness`): dated versions; must keep the five Schedule IV codes, unique codes, known limit rules, start after the version in force; started inspections keep theirs
+- [x] Pass/fail; starting an inspection marks the confirmed booking Inspected; the application must belong to the vehicle
+- [x] Re-inspection rules (`REINSPECTION_ALLOWED`, `REINSPECTION_MAX`, `REINSPECTION_FEE_AGAIN`) apply to every new inspection after a failure whatever `kind` is sent; police confirming the citizen's new booking reopens the step
+- [x] Countersign rules (`COUNTERSIGN_SAME_OFFICER_ALLOWED`, `COUNTERSIGN_SAME_DIVISION_ONLY`, `POLICE_DIVISION` scope); the super administrator is exempt (human decision 2026-11-27)
+- [x] Form-4 PDF: the five Schedule IV items in order, signatures; `FITNESS_DOCUMENTS` makes Form-4 and Form-1 again with the certificate (never blocks the chain)
+- [x] Citizen Form-4 download per `CITIZEN_CAN_SEE_FORM4` (API, audited)
+- [x] ADR-W-029; DATABASE.md, docs/API.md, docs/RBAC.md, docs/BUSINESS_RULES.md, docs/UI_GUIDE.md §11f, ABOUT.md, CHANGELOG `[W6.2]`
+- **Review (phase-reviewer ★): PASS WITH FIXES.** Fixed: the fee-again test (split by setting), application of another vehicle refused, `kind` could skip the re-inspection limits, the checklist could drop the Form-4 items / duplicate codes / unknown limit rules / start before the version in force, checklist 500s, booking never set to Inspected, TS type of the NID check, double `get_object`. Tests added for the simulation override, division edges, ALL scope, unrouted application, `FITNESS_DOCUMENTS`, citizen Form-4 (setting, other citizen, audit), checklist API, masked NID.
+- **Gaps:** (1) the citizen portal has no Form-4 button or "re-inspection left" text yet, only the API; the new re-inspection fee invoice is raised when the inspector starts it, so the citizen sees it only then; (2) the context does not show the applicant's battery against the manufacturer's record (the chassis master has no battery field); (3) the inspector's comparison row labels are bilingual strings in Python, not locale files; (4) no e2e spec for the inspection screen; (5) `FITNESS_VALIDITY_MONTHS` still exists in the rule table but is no longer read (the Police setting is); (6) a failed Form-4/Form-1 PDF is only logged and recorded on the application event (no staff warning); (7) the Form-4 layout was checked by text extraction, not side by side with the Gazette (manual test W6.2-3); (8) the context screen is read-only for countersigners (they still countersign from the Fitness page).
+- **Bugs:** none open. Found and fixed: the simulator (one administrator inspecting and countersigning) broke on the same-officer rule (scoped `simulated_countersign`); booking `DONE` was never set (W6.1 gap).
+- **Manual tests (the human):** section C, W6.2-1 to W6.2-5. Result: not done yet.
 
 #### [ ] W6.3 — Fitness renewal, police dashboard and map
 - [ ] FITNESS_RENEWAL request type (own number linked to the original)

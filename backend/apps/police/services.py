@@ -516,6 +516,25 @@ def mark_no_show(*, actor: Any, booking: InspectionBooking) -> InspectionBooking
     return locked
 
 
+def mark_inspected(*, actor: Any, application_id: Any) -> None:
+    """The inspection of the application started: its confirmed booking is DONE (W6.2)."""
+    with transaction.atomic():
+        for locked in InspectionBooking.objects.select_for_update().filter(
+            application_id=application_id, status=BookingStatus.CONFIRMED
+        ):
+            locked.status = BookingStatus.DONE
+            locked.stamp(actor)
+            locked.save()
+            _audit(
+                actor,
+                AuditAction.UPDATE,
+                "booking",
+                locked,
+                before={"status": BookingStatus.CONFIRMED},
+                after={"status": BookingStatus.DONE},
+            )
+
+
 def claim(*, actor: Any, booking: InspectionBooking) -> InspectionBooking:
     """An officer takes a booking from the shared queue."""
     with transaction.atomic():

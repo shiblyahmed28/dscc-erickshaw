@@ -9,7 +9,13 @@ import { InspectionOutcome } from './components/InspectionOutcome'
 import { VehicleFitness } from './components/VehicleFitness'
 import { itemState, previewResult } from './lib/evaluate'
 import InspectionPage from './pages/InspectionPage'
-import type { Certificate, FitnessSummary, Inspection, InspectionItem } from './types'
+import type {
+  Certificate,
+  FitnessSummary,
+  Inspection,
+  InspectionContext,
+  InspectionItem,
+} from './types'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -101,9 +107,55 @@ const inspection = (over: Partial<Inspection> = {}): Inspection => ({
   has_defect_notice: false,
   certificate: null,
   items: [BRAKES, HORN, TYRES],
+  verification: { documents: true, nid: true, chassis: true },
+  notes: '',
   fee: null,
   ...over,
 })
+
+const context: InspectionContext = {
+  application: {
+    id: 'a1',
+    application_no: 'APP-2026-000001',
+    state: 'INSPECTION_SCHEDULED',
+    type: 'NEW_REGISTRATION',
+    applicant_name_bn: 'আবেদনকারী',
+    applicant_name_en: 'Applicant',
+    zone_bn: 'জোন',
+    zone_en: 'Zone',
+    division_bn: '',
+    division_en: '',
+  },
+  comparison: {
+    has_master: true,
+    manufacturer_name: 'Sample Motors',
+    rows: [
+      {
+        key: 'chassis_no',
+        label_bn: 'চেসিস',
+        label_en: 'Chassis',
+        manufacturer: 'CH1',
+        applicant: 'CH1',
+        match: true,
+      },
+      {
+        key: 'colour',
+        label_bn: 'রং',
+        label_en: 'Colour',
+        manufacturer: 'Red',
+        applicant: 'Blue',
+        match: false,
+      },
+    ],
+    mismatches: ['colour'],
+  },
+  documents: [],
+  nid: { has_nid: true, masked: '••••4417', verify_status: 'VERIFIED', check: null },
+  booking: null,
+  violations: { available: false, items: [] },
+  verification: { documents: true, nid: true, chassis: true },
+  notes: '',
+}
 
 beforeEach(() => {
   mocks.apiFetch.mockReset()
@@ -137,6 +189,7 @@ describe('live preview logic (mirrors the server)', () => {
 function openForm(data: Inspection) {
   mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
     if (url === '/compliance/inspections/i1/' && !init?.method) return Promise.resolve(data)
+    if (url.endsWith('/context/')) return Promise.resolve(context)
     if (init?.method === 'PUT') return Promise.resolve(data)
     if (url.endsWith('/complete/'))
       return Promise.resolve(inspection({ completed_at: 'x', result: 'PASS' }))
@@ -188,6 +241,33 @@ describe('Inspection form', () => {
     const put = mocks.apiFetch.mock.calls.find((c) => c[1]?.method === 'PUT')
     expect(put?.[0]).toBe('/compliance/inspections/i1/results/')
     expect(put?.[1].body.results[0]).toMatchObject({ item: 'BRAKES', passed: true })
+  })
+
+  it('shows the manufacturer data against the applicant, marks a mismatch and hides the full NID', async () => {
+    openForm(inspection())
+    const panel = await screen.findByTestId('inspection-context')
+    expect(await within(panel).findByTestId('cmp-colour')).toHaveTextContent('মেলেনি')
+    expect(within(panel).getByTestId('cmp-chassis_no')).toHaveTextContent('মিলেছে')
+    expect(within(panel).getByTestId('cmp-colour')).toHaveClass('bg-bad/10')
+    expect(panel).toHaveTextContent('••••4417')
+  })
+
+  it('cannot be completed until documents, NID and chassis are ticked', async () => {
+    const user = userEvent.setup()
+    openForm(
+      inspection({
+        items: [BRAKES],
+        verification: { documents: true, nid: false, chassis: false },
+      }),
+    )
+    await user.click(
+      within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeDisabled()
+    const [, nid] = await screen.findAllByRole('checkbox')
+    await user.click(nid as HTMLElement)
+    const call = mocks.apiFetch.mock.calls.find((c) => String(c[0]).endsWith('/verification/'))
+    expect(call?.[1]).toMatchObject({ method: 'PUT', body: { verification: { nid: true } } })
   })
 
   it('a completed failed inspection offers the defect notice and a re-inspection', async () => {

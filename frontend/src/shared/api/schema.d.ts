@@ -188,6 +188,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/form4/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/applications/{id}/form4/``: a 5-minute link to the countersigned fitness
+         *     certificate of the citizen's own application, when the setting lets citizens see it.
+         */
+        get: operations["citizen_applications_form4_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/inspection/": {
         parameters: {
             query?: never;
@@ -1086,6 +1106,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/inspections/{id}/context/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Everything the inspector compares: application, manufacturer vs applicant data,
+         *     documents, NID check, violation history (W6.2).
+         */
+        get: operations["compliance_inspections_context_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/inspections/{id}/defect-notice/": {
         parameters: {
             query?: never;
@@ -1127,6 +1167,22 @@ export interface paths {
         };
         get?: never;
         put: operations["compliance_inspections_results_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/inspections/{id}/verification/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["compliance_inspections_verification_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8729,6 +8785,8 @@ export interface components {
             readonly fee: {
                 [key: string]: unknown;
             } | null;
+            verification?: unknown;
+            notes?: string;
         };
         InspectionCreate: {
             /** Format: uuid */
@@ -12123,6 +12181,13 @@ export interface components {
             applications: components["schemas"]["ProfileApplicationRow"][];
             eligibility: components["schemas"]["ProfileEligibility"];
         };
+        /** @description The inspector's ticks (documents, NID, chassis) and notes (W6.2). */
+        Verification: {
+            verification?: {
+                [key: string]: boolean;
+            };
+            notes?: string;
+        };
         Verify: {
             approve: boolean;
             /** @default  */
@@ -12596,6 +12661,29 @@ export interface operations {
         };
     };
     citizen_applications_form1_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_form4_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -13906,6 +13994,30 @@ export interface operations {
             };
         };
     };
+    compliance_inspections_context_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     compliance_inspections_defect_notice_retrieve: {
         parameters: {
             query?: never;
@@ -13967,6 +14079,34 @@ export interface operations {
                 "application/json": components["schemas"]["Results"];
                 "application/x-www-form-urlencoded": components["schemas"]["Results"];
                 "multipart/form-data": components["schemas"]["Results"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    compliance_inspections_verification_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Verification"];
+                "application/x-www-form-urlencoded": components["schemas"]["Verification"];
+                "multipart/form-data": components["schemas"]["Verification"];
             };
         };
         responses: {

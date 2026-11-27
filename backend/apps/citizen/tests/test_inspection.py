@@ -121,3 +121,40 @@ def test_someone_elses_application_is_a_404_and_staff_have_no_citizen_access(
     for path in ("inspection/", "inspection/defect-notice/"):
         assert api(other).get(f"{C}applications/{app.pk}/{path}").status_code == 404
         assert api(inspector).get(f"{C}applications/{app.pk}/{path}").status_code == 403
+
+
+def _countersigned(online, inspector, django_user_model):
+    app = Application.objects.get(pk=online["id"])
+    cert = inspect(inspector, app, horn=38).certificate
+    with services.simulated_countersign():
+        services.countersign_certificate(
+            actor=django_user_model.objects.get(email="dscc.admin@dscc.local"), certificate=cert
+        )
+    return app
+
+
+def test_the_owner_downloads_form4_only_when_the_setting_allows(
+    online, inspector, django_user_model, make_citizen
+):
+    from apps.compliance.tests.helpers import police_setting
+    from apps.core.models import AuditLog
+
+    app = _countersigned(online, inspector, django_user_model)
+    c = api(online["citizen"])
+    police_setting("CITIZEN_CAN_SEE_FORM4", True)
+    got = c.get(f"{C}applications/{app.pk}/form4/")
+    assert got.status_code == 200 and got.json()["url"].startswith("https://files.test/")
+    assert AuditLog.objects.filter(entity="compliance.fitness_certificate").exists()
+    assert c.get(f"{C}applications/{app.pk}/inspection/").json()["form4_available"]
+    police_setting("CITIZEN_CAN_SEE_FORM4", False)
+    assert c.get(f"{C}applications/{app.pk}/form4/").status_code == 404
+    assert not c.get(f"{C}applications/{app.pk}/inspection/").json()["form4_available"]
+
+
+def test_someone_elses_form4_is_a_404(online, inspector, django_user_model, make_citizen):
+    from apps.compliance.tests.helpers import police_setting
+
+    app = _countersigned(online, inspector, django_user_model)
+    police_setting("CITIZEN_CAN_SEE_FORM4", True)
+    other = citizen_with_profile(make_citizen)
+    assert api(other).get(f"{C}applications/{app.pk}/form4/").status_code == 404

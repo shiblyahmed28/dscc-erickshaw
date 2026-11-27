@@ -2,9 +2,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiFetch } from '@/shared/api/client'
 import type {
   Certificate,
+  Checklist,
+  ChecklistInput,
   CitizenInspection,
   Inspection,
+  InspectionContext,
   InspectionKind,
+  VerificationKey,
   Paged,
   ResultInput,
 } from '../types'
@@ -36,6 +40,43 @@ export function useInspection(id: string | undefined) {
     queryFn: () => apiFetch<Inspection>(`${ROOT}/inspections/${id}/`),
     enabled: !!id,
     refetchOnWindowFocus: false,
+  })
+}
+
+export function useChecklists() {
+  return useQuery({
+    queryKey: ['fitness', 'checklists'],
+    queryFn: () => apiFetch<Checklist[]>(`${ROOT}/checklists/`),
+  })
+}
+
+export function useCreateChecklist() {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: (b: ChecklistInput) =>
+      apiFetch<Checklist>(`${ROOT}/checklists/`, { method: 'POST', body: b }),
+    onSuccess: done,
+  })
+}
+
+export function useInspectionContext(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['fitness', 'inspection-context', id],
+    queryFn: () => apiFetch<InspectionContext>(`${ROOT}/inspections/${id}/context/`),
+    enabled: !!id && enabled,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useSaveVerification(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { verification?: Partial<Record<VerificationKey, boolean>>; notes?: string }) =>
+      apiFetch<Inspection>(`${ROOT}/inspections/${id}/verification/`, { method: 'PUT', body: b }),
+    onSuccess: async (data) => {
+      qc.setQueryData(['fitness', 'inspection', id], data)
+      await qc.invalidateQueries({ queryKey: ['fitness', 'inspection-context', id] })
+    },
   })
 }
 

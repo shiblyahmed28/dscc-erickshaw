@@ -185,13 +185,14 @@ class InspectionViewSet(
     def verification(self, request: Request, pk: str) -> Response:
         body = serializers.VerificationSerializer(data=request.data)
         body.is_valid(raise_exception=True)
+        inspection = self.get_object()
         services.record_verification(
             actor=_user(request),
-            inspection=self.get_object(),
+            inspection=inspection,
             verification=body.validated_data.get("verification"),
             notes=body.validated_data.get("notes"),
         )
-        return self._out(request, self.get_object())
+        return self._out(request, inspection)
 
     @extend_schema(request=None, responses={200: serializers.InspectionSerializer})
     @action(detail=True, methods=["post"])

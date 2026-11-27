@@ -21,6 +21,8 @@ import {
   useSaveResults,
 } from '../api/fitnessApi'
 import { CertificateChip, ResultChip } from '../components/CertificateChip'
+import { InspectionContextPanel } from '../components/InspectionContextPanel'
+import { needsVerification, verificationDone } from '../lib/verification'
 import { SignOff } from '../components/SignOff'
 import { itemState, previewResult, type Entry } from '../lib/evaluate'
 import type { Inspection, InspectionItem, ResultInput } from '../types'
@@ -98,6 +100,7 @@ function InspectionForm({ data }: { data: Inspection }) {
       .catch((e: unknown) => toast.error(apiError(e)))
   }
   const busy = save.isPending || complete.isPending
+  const ticksMissing = open && needsVerification(data) && !verificationDone(data)
 
   return (
     <div className="grid gap-4">
@@ -127,6 +130,8 @@ function InspectionForm({ data }: { data: Inspection }) {
         )}
         <span className="text-xs text-muted">{formatDateTime(data.inspected_at, lang)}</span>
       </div>
+
+      <InspectionContextPanel data={data} />
 
       <ul className="m-0 grid list-none gap-3 p-0" aria-label={t('inspection.items')}>
         {data.items.map((item) => {
@@ -237,11 +242,16 @@ function InspectionForm({ data }: { data: Inspection }) {
           </Button>
           <Button
             className="min-h-11"
-            disabled={busy || preview?.result === 'INCOMPLETE'}
+            disabled={busy || preview?.result === 'INCOMPLETE' || ticksMissing}
             onClick={() => run(true)}
           >
             {t('inspection.complete')}
           </Button>
+          {ticksMissing ? (
+            <span className="self-center text-sm text-muted">
+              {t('inspection.verificationNeeded')}
+            </span>
+          ) : null}
         </div>
       ) : (
         <Completed

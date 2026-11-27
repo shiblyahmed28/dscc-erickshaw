@@ -40,6 +40,7 @@
     "chassisReview": "Chassis review",
     "policeBookings": "Inspection bookings",
     "policeSlots": "Inspection slots",
-    "policeSetup": "Police divisions"
+    "policeSetup": "Police divisions",
+    "policeChecklist": "Inspection checklist"
   }
 }

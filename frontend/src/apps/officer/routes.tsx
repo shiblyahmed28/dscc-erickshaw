@@ -58,6 +58,7 @@ const VehicleCreatePage = lazy(() => import('@/features/vehicles/pages/VehicleCr
 const FitnessPage = lazy(() => import('@/features/fitness/pages/FitnessPage'))
 const BookingsPage = lazy(() => import('@/features/police/pages/BookingsPage'))
 const SlotsPage = lazy(() => import('@/features/police/pages/SlotsPage'))
+const ChecklistPage = lazy(() => import('@/features/fitness/pages/ChecklistPage'))
 const PoliceSetupPage = lazy(() => import('@/features/police/pages/SetupPage'))
 const InspectionPage = lazy(() => import('@/features/fitness/pages/InspectionPage'))
 const RegistrationsPage = lazy(() => import('@/features/registration/pages/RegistrationsPage'))
@@ -255,6 +256,12 @@ export const routes: RouteObject[] = [
         'nav:item.policeBookings',
       ),
       guarded('police/slots', 'slot.manage', <SlotsPage />, 'nav:item.policeSlots'),
+      guarded(
+        'police/checklist',
+        'settings.police.fitness',
+        <ChecklistPage />,
+        'nav:item.policeChecklist',
+      ),
       guarded('police/setup', 'division.manage', <PoliceSetupPage />, 'nav:item.policeSetup'),
       guarded(
         'fitness/inspections/:id',

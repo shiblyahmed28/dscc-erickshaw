@@ -1345,6 +1345,26 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই সংস্করণের চেকলিস্ট আগেই আছে।",
         "A checklist with this version already exists.",
     ),
+    "CHECKLIST_FORM4_ITEMS": (
+        "চেকলিস্টে চতুর্থ তফসিলের পাঁচটি আইটেম থাকতে হবে: {codes}।",
+        "The checklist must keep the five Schedule IV items: {codes}.",
+    ),
+    "CHECKLIST_DUPLICATE_CODE": (
+        "চেকলিস্টে একই কোড দুইবার আছে: {code}।",
+        "The same item code appears twice in the checklist: {code}.",
+    ),
+    "CHECKLIST_LIMIT_RULE_UNKNOWN": (
+        "সীমার নিয়ম '{rule}' চেনা যায়নি।",
+        "The limit rule '{rule}' is not known.",
+    ),
+    "CHECKLIST_DATE_ORDER": (
+        "নতুন সংস্করণ চালু হওয়ার তারিখ বর্তমান সংস্করণের তারিখের পরে হতে হবে।",
+        "The new version must start after the version now in force.",
+    ),
+    "INSPECTION_APPLICATION_MISMATCH": (
+        "এই আবেদন এই যানের নয়।",
+        "This application does not belong to this vehicle.",
+    ),
     "CHECKLIST_ITEMS_INVALID": (
         "চেকলিস্টে কমপক্ষে একটি আইটেম এবং প্রতিটির নাম থাকতে হবে।",
         "A checklist needs at least one item, each with names.",

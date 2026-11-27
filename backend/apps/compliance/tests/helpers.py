@@ -29,3 +29,15 @@ def complete(*, actor: Any, inspection: Any) -> Any:
         verification={"documents": True, "nid": True, "chassis": True},
     )
     return services.complete_inspection(actor=actor, inspection=inspection)
+
+
+def form4_items(*extra: dict[str, Any]) -> list[dict[str, Any]]:
+    """The five Schedule IV items (a checklist version must keep them) plus ``extra`` ones."""
+    five = [
+        ("BRAKES", "ব্রেক ব্যবস্থা", "Brake system"),
+        ("LIGHTS", "বাতি ব্যবস্থা", "Lighting system"),
+        ("HORN", "হর্ন", "Horn"),
+        ("SPEED_CONTROLLER", "গতি নিয়ন্ত্রক", "Speed controller"),
+        ("CHASSIS_BODY", "চেসিস ও বডি", "Chassis and body condition"),
+    ]
+    return [{"code": c, "name_bn": bn, "name_en": en} for c, bn, en in five] + list(extra)

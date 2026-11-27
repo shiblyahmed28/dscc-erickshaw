@@ -1,0 +1,444 @@
+# ruff: noqa: F811
+"""W6.2: the inspector's three ticks, countersign rules, re-inspection settings, checklist
+versions and the five Schedule IV items on Form-4."""
+
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from apps.compliance import services
+from apps.compliance.models import Checklist
+from apps.compliance.tests.helpers import complete, form4_items, police_setting
+from apps.compliance.tests.test_fitness import (  # noqa: F401  (fixtures and helpers)
+    _text,
+    api,
+    case,
+    fees_on,
+    object_store,
+    run,
+    seeded,
+)
+from apps.core.exceptions import BusinessRuleError
+from apps.iam.enums import ScopeType
+from apps.iam.models import Role, UserRole
+from apps.police.models import PoliceDivision
+from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
+
+pytestmark = pytest.mark.django_db
+URL = "/api/v1/compliance/"
+TICKS = {"documents": True, "nid": True, "chassis": True}
+
+
+def _fill(case, insp, **over):
+    measured = {"HORN": 38, "SPEED_CONTROLLER": 24, **over}
+    services.record_results(
+        actor=case["police_inspector"],
+        inspection=insp,
+        results=[
+            {"item": i.code, "passed": True, "measured_value": measured.get(i.code)}
+            for i in insp.checklist.items.all()
+        ],
+    )
+
+
+def _start(case, **kw):
+    return services.start_inspection(
+        actor=case["police_inspector"],
+        vehicle=case["vehicle"],
+        application_id=case["app"].pk,
+        **kw,
+    )
+
+
+# ------------------------------------------------------------------ the three ticks
+
+
+@pytest.mark.parametrize("missing", ["documents", "nid", "chassis"])
+def test_a_pass_of_an_application_needs_every_tick(case, missing):
+    insp = _start(case)
+    _fill(case, insp)
+    services.record_verification(
+        actor=case["police_inspector"],
+        inspection=insp,
+        verification={**TICKS, missing: False},
+    )
+    with pytest.raises(BusinessRuleError) as e:
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    assert e.value.code == "INSPECTION_VERIFICATION_REQUIRED"
+    services.record_verification(
+        actor=case["police_inspector"], inspection=insp, verification={missing: True}
+    )
+    assert (
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp).result
+        == "PASS"
+    )
+
+
+def test_an_inspection_without_an_application_needs_no_ticks(case):
+    insp = services.start_inspection(actor=case["police_inspector"], vehicle=case["vehicle"])
+    _fill(case, insp)
+    done = services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    assert done.result == "PASS" and done.verification == {}
+
+
+def test_a_failed_inspection_does_not_need_the_ticks(case):
+    insp = _start(case)
+    _fill(case, insp, HORN=45)
+    assert (
+        services.complete_inspection(actor=case["police_inspector"], inspection=insp).result
+        == "FAIL"
+    )
+
+
+def test_ticks_and_notes_are_audited_validated_and_locked_after_completion(case):
+    from apps.core.models import AuditLog
+
+    insp = _start(case)
+    with pytest.raises(BusinessRuleError):
+        services.record_verification(
+            actor=case["police_inspector"], inspection=insp, verification={"colour": True}
+        )
+    services.record_verification(
+        actor=case["police_inspector"], inspection=insp, verification=TICKS, notes="  looks fine "
+    )
+    insp.refresh_from_db()
+    assert insp.verification == TICKS and insp.notes == "looks fine"
+    assert AuditLog.objects.filter(entity="compliance.inspection", entity_id=insp.pk).exists()
+    _fill(case, insp)
+    services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    with pytest.raises(BusinessRuleError) as e:
+        services.record_verification(actor=case["police_inspector"], inspection=insp, notes="x")
+    assert e.value.code == "INSPECTION_NOT_OPEN"
+
+
+def test_the_context_api_shows_the_comparison_and_never_the_full_nid(case):
+    insp = _start(case)
+    got = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/context/")
+    assert got.status_code == 200, got.content
+    body = got.json()
+    assert body["application"]["application_no"] == case["app"].application_no
+    assert {r["key"] for r in body["comparison"]["rows"]} >= {"chassis_no", "motor_no", "seats"}
+    assert body["violations"] == {"available": False, "items": []}
+    assert body["verification"] == {"documents": False, "nid": False, "chassis": False}
+    text = got.content.decode()
+    nid = case["app"].applicant_person
+    if nid and nid.nid_last4:
+        assert f"••••{nid.nid_last4}" in text
+    assert "nid_encrypted" not in text and "nid_hash" not in text
+
+
+# ------------------------------------------------------------------ countersign rules
+
+
+def _inspector_who_also_countersigns(person):
+    user = person("police_inspector")
+    UserRole.objects.create(
+        user=user,
+        role=Role.objects.get(code="police_countersigner"),
+        scope_type=ScopeType.ALL,
+        scope_ids=[],
+    )
+    from apps.iam import access
+
+    access.bump_user_version(user.pk)
+    return user
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+def test_the_inspector_countersigns_only_when_the_setting_allows(case, person, allowed):
+    police_setting("COUNTERSIGN_SAME_OFFICER_ALLOWED", allowed)
+    both = _inspector_who_also_countersigns(person)
+    case["police_inspector"] = both
+    cert = run(case).certificate
+    if allowed:
+        assert services.countersign_certificate(actor=both, certificate=cert).status == "VALID"
+    else:
+        with pytest.raises(BusinessRuleError) as e:
+            services.countersign_certificate(actor=both, certificate=cert)
+        assert e.value.code == "COUNTERSIGN_SAME_OFFICER"
+    # somebody else always may
+    other = services.countersign_certificate if not allowed else None
+    if other:
+        assert other(actor=case["traffic"], certificate=cert).status == "VALID"
+
+
+def _division(code):
+    return PoliceDivision.objects.create(code=code, name_bn=code, name_en=code)
+
+
+def _countersigner_of(person, division_ids):
+    user = person("police_countersigner")
+    UserRole.objects.filter(user=user).update(
+        scope_type=ScopeType.POLICE_DIVISION, scope_ids=[d.pk for d in division_ids]
+    )
+    from apps.iam import access
+
+    access.bump_user_version(user.pk)
+    return user
+
+
+@pytest.mark.parametrize("only", [True, False])
+def test_countersigning_in_another_division_depends_on_the_setting(case, person, only):
+    police_setting("COUNTERSIGN_SAME_DIVISION_ONLY", only)
+    mine, other = _division("MINE"), _division("OTHER")
+    app = case["app"]
+    app.police_division = mine
+    app.save(update_fields=["police_division"])
+    cert = run(case).certificate
+    outsider = _countersigner_of(person, [other])
+    if only:
+        with pytest.raises(BusinessRuleError) as e:
+            services.countersign_certificate(actor=outsider, certificate=cert)
+        assert e.value.code == "COUNTERSIGN_OTHER_DIVISION"
+        insider = _countersigner_of(person, [mine])
+        assert services.countersign_certificate(actor=insider, certificate=cert).status == "VALID"
+    else:
+        assert services.countersign_certificate(actor=outsider, certificate=cert).status == "VALID"
+
+
+# ------------------------------------------------------------------ re-inspection settings
+
+
+def _failed(case):
+    insp = run(case, {"HORN": 45})
+    assert insp.result == "FAIL"
+    return insp
+
+
+def test_a_reinspection_is_refused_when_the_setting_is_off(case):
+    police_setting("REINSPECTION_ALLOWED", False)
+    _failed(case)
+    with pytest.raises(BusinessRuleError) as e:
+        _start(case, kind="REINSPECTION")
+    assert e.value.code == "REINSPECTION_NOT_ALLOWED"
+    assert services.reinspection_left(case["vehicle"], case["app"].pk) == 0
+
+
+def test_the_number_of_reinspections_is_limited(case):
+    police_setting("REINSPECTION_MAX", 1)
+    _failed(case)
+    again = _start(case, kind="REINSPECTION")
+    _fill(case, again, HORN=45)
+    complete(actor=case["police_inspector"], inspection=again)
+    with pytest.raises(BusinessRuleError) as e:
+        _start(case, kind="REINSPECTION")
+    assert e.value.code == "REINSPECTION_LIMIT"
+    assert services.reinspection_left(case["vehicle"], case["app"].pk) == 0
+
+
+# ------------------------------------------------------------------ checklist versions
+
+
+def test_a_new_checklist_version_ends_the_old_one_and_started_inspections_keep_theirs(case):
+    insp = _start(case)
+    old = insp.checklist
+    new = services.create_checklist_version(
+        actor=case["police_inspector"],
+        version="v2",
+        effective_from=date(2027, 1, 1),
+        items=form4_items(
+            {"code": "ROPS", "name_bn": "রোল বার", "name_en": "Roll bar", "is_mandatory": False}
+        ),
+    )
+    old.refresh_from_db()
+    insp.refresh_from_db()
+    assert old.effective_to == date(2027, 1, 1) and insp.checklist_id == old.pk
+    assert {i.code for i in new.items.all()} >= {"BRAKES", "ROPS"}
+    assert Checklist.objects.filter(effective_to__isnull=True).count() == 1
+    with pytest.raises(BusinessRuleError) as e:
+        services.create_checklist_version(
+            actor=case["police_inspector"], version="v3", effective_from=date(2027, 2, 1), items=[]
+        )
+    assert e.value.code == "CHECKLIST_ITEMS_INVALID"
+
+
+# ------------------------------------------------------------------ Form-4
+
+
+def test_form4_prints_the_five_gazette_items_and_not_the_other_checklist_items(case, object_store):
+    text = _text(object_store, run(case).certificate.file)
+    for printed in (
+        "Brake system",
+        "Lighting system",
+        "Horn",
+        "Speed controller",
+        "Chassis and body condition",
+    ):
+        assert printed in text
+    for left_out in ("Tyres", "Battery mounting", "No illegal modification"):
+        assert left_out not in text
+
+
+# ------------------------------------------------------------------ review fixes (M1-M8)
+
+
+def test_an_inspection_cannot_link_an_application_of_another_vehicle(case):
+    import uuid
+
+    with pytest.raises(BusinessRuleError) as e:
+        services.start_inspection(
+            actor=case["police_inspector"], vehicle=case["vehicle"], application_id=uuid.uuid4()
+        )
+    assert e.value.code == "INSPECTION_APPLICATION_MISMATCH"
+
+
+def test_after_a_failure_another_kind_does_not_escape_the_reinspection_limits(case):
+    police_setting("REINSPECTION_ALLOWED", False)
+    _failed(case)
+    with pytest.raises(BusinessRuleError) as e:
+        _start(case, kind="INITIAL")  # the API takes ``kind`` from the client
+    assert e.value.code == "REINSPECTION_NOT_ALLOWED"
+    police_setting("REINSPECTION_ALLOWED", True)
+    assert _start(case, kind="INITIAL").kind == "REINSPECTION"
+
+
+def test_fee_again_bills_a_new_invoice_for_a_reinspection(case, fees_on):
+    from apps.finance import invoices
+
+    police_setting("REINSPECTION_FEE_AGAIN", True)
+    first = _start(case)
+    invoices.mock_pay(actor=case["police_inspector"], invoice_id=first.invoice_id)
+    _fill(case, first, HORN=45)
+    complete(actor=case["police_inspector"], inspection=first)
+    again = _start(case, kind="REINSPECTION")
+    assert again.invoice_id is not None and again.invoice_id != first.invoice_id
+    assert again.invoice.status == "UNPAID"
+
+
+def test_a_checklist_version_must_keep_the_five_schedule_iv_items_and_be_well_formed(case):
+    from apps.compliance.tests.helpers import form4_items
+
+    actor = case["police_inspector"]
+
+    def publish(items, **kw):
+        return services.create_checklist_version(
+            actor=actor, version=kw.pop("version", "vx"), effective_from=date(2030, 1, 1),
+            items=items, **kw,
+        )  # fmt: skip
+
+    five = form4_items()
+    with pytest.raises(BusinessRuleError) as e:
+        publish(five[:4])
+    assert e.value.code == "CHECKLIST_FORM4_ITEMS" and "CHASSIS_BODY" in e.value.message_en
+    with pytest.raises(BusinessRuleError) as e:
+        publish([*five, five[0]])
+    assert e.value.code == "CHECKLIST_DUPLICATE_CODE"
+    with pytest.raises(BusinessRuleError) as e:
+        publish([*five, {"code": "X", "name_bn": "x", "name_en": "x", "limit_rule": "NOPE"}])
+    assert e.value.code == "CHECKLIST_LIMIT_RULE_UNKNOWN"
+    ok = publish(
+        [*five, {"code": "X", "name_bn": "x", "name_en": "x", "limit_rule": "HORN_MAX_DB"}]
+    )
+    assert ok.items.count() == 6
+    with pytest.raises(BusinessRuleError) as e:  # not after the version now in force
+        services.create_checklist_version(
+            actor=actor, version="vy", effective_from=date(2029, 1, 1), items=five
+        )
+    assert e.value.code == "CHECKLIST_DATE_ORDER"
+
+
+def test_the_checklist_api_is_for_police_settings_only_and_refuses_bad_input(case, person):
+    body = {
+        "version": "v9",
+        "effective_from": "2031-01-01",
+        "items": [{"code": "BRAKES", "name_bn": "ব", "name_en": "Brakes"}],
+    }
+    assert (
+        api(case["police_inspector"]).post(f"{URL}checklists/", body, format="json").status_code
+        == 403
+    )
+    admin = person("police_admin")
+    got = api(admin).post(f"{URL}checklists/", body, format="json")
+    assert got.status_code == 422 and got.json()["code"] == "CHECKLIST_FORM4_ITEMS"
+
+
+def test_simulated_countersign_skips_the_rules_only_inside_its_block(case, person):
+    police_setting("COUNTERSIGN_SAME_OFFICER_ALLOWED", False)
+    both = _inspector_who_also_countersigns(person)
+    case["police_inspector"] = both
+    cert = run(case).certificate
+    with services.simulated_countersign():
+        services.check_countersign_rules(both, cert.inspection)  # skipped
+    with pytest.raises(BusinessRuleError):  # enforced again after the block
+        services.check_countersign_rules(both, cert.inspection)
+    # the HTTP path never skips it
+    out = api(both).post(f"{URL}certificates/{cert.pk}/countersign/")
+    assert out.status_code == 422 and out.json()["code"] == "COUNTERSIGN_SAME_OFFICER"
+
+
+def test_division_rule_edges(case, person):
+    police_setting("COUNTERSIGN_SAME_DIVISION_ONLY", True)
+    mine = _division("EDGE")
+    cert = run(case).certificate
+    zone_only = person("police_countersigner")  # a zone scope, no division
+    # an application nobody routed yet: any countersigner passes the division rule
+    services.check_countersign_rules(zone_only, cert.inspection)
+    app = case["app"]
+    app.police_division = mine
+    app.save(update_fields=["police_division"])
+    with pytest.raises(BusinessRuleError) as e:  # routed: a zone scope is not a division scope
+        services.check_countersign_rules(zone_only, cert.inspection)
+    assert e.value.code == "COUNTERSIGN_OTHER_DIVISION"
+    everywhere = person("police_countersigner", scope=ScopeType.ALL)
+    services.check_countersign_rules(everywhere, cert.inspection)  # an ALL scope always does
+
+
+def test_the_context_shows_only_the_masked_nid(case):
+    insp = _start(case)
+    got = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/context/")
+    nid = got.json()["nid"]
+    assert nid["has_nid"] and nid["masked"].startswith("••••") and len(nid["masked"]) == 8
+    text = got.content.decode()
+    person_row = case["app"].applicant_person
+    assert person_row.nid_last4 in nid["masked"]
+    assert "nid_encrypted" not in text and "nid_hash" not in text
+
+
+def test_fitness_documents_makes_form4_and_form1_and_never_blocks_the_chain(
+    case, object_store, monkeypatch
+):
+    from apps.workflow.engine import _fitness_documents
+    from apps.workflow.models import ApplicationEvent
+
+    cert = run(case).certificate
+    services.countersign_certificate(actor=case["traffic"], certificate=cert)
+    app, actor = case["app"], case["traffic"]
+    step = SimpleNamespace(code="FITNESS_DOCUMENTS")
+    assert _fitness_documents(app, step, actor) is True
+    made = ApplicationEvent.objects.filter(application=app, data__system="FITNESS_DOCUMENTS")
+    assert made.latest("at").data["form4"] is True and made.latest("at").data["form1"] is True
+
+    def boom(*a, **k):
+        raise RuntimeError("pdf engine down")
+
+    monkeypatch.setattr("apps.compliance.documents.render_certificate", boom)
+    assert _fitness_documents(app, step, actor) is True
+    assert made.latest("at").data["form4"] is False
+
+
+def test_the_super_administrator_is_exempt_from_both_countersign_rules(case, person):
+    police_setting("COUNTERSIGN_SAME_OFFICER_ALLOWED", False)
+    police_setting("COUNTERSIGN_SAME_DIVISION_ONLY", True)
+    boss = person("super_admin", scope=ScopeType.ALL)
+    app = case["app"]
+    app.police_division = _division("BOSS")
+    app.save(update_fields=["police_division"])
+    case["police_inspector"] = boss
+    cert = run(case).certificate  # the super admin inspected it ...
+    assert cert.inspection.inspector_id == boss.pk
+    signed = services.countersign_certificate(actor=boss, certificate=cert)  # ... and signs it
+    assert signed.status == "VALID"
+
+
+def test_starting_the_inspection_marks_the_confirmed_booking_done(case):
+    from apps.police.enums import BookingStatus
+    from apps.police.models import InspectionBooking
+
+    division = _division("BK")
+    booking = InspectionBooking.objects.create(
+        application=case["app"], division=division, status=BookingStatus.CONFIRMED
+    )
+    _start(case)
+    booking.refresh_from_db()
+    assert booking.status == BookingStatus.DONE

@@ -248,8 +248,12 @@ All need `page.dashboard` and are scoped to the caller (zone officer: their zone
 | --- | --- | --- | --- |
 | `/compliance/checklists/` | R C | list/retrieve (`page.fitness` or `inspection.record`); POST a new version (`settings.rules_manage`): closes the old one, applies to new inspections only. `/checklists/centres/` lists active centres | P3.3 |
 | `/compliance/inspections/` | R C | zone-scoped by the vehicle; filters `vehicle`, `application`, `kind`, `result`, `open=1`. POST `{vehicle, kind, application_id?, centre?}` (`inspection.record`; 404 outside scope; 409 `INSPECTION_ALREADY_OPEN`). Detail has `items[]` (checklist merged with recorded results, `limit` in force) | P3.3 |
+| `/compliance/inspections/{id}/context/` | GET | W6.2: application, booking, `comparison.rows[]` (manufacturer vs applicant, `match` true/false/null), documents, NID (masked), `violations{available,items}`, ticks and notes (`page.fitness`, zone/division scoped) | W6.2 |
+| `/compliance/inspections/{id}/verification/` | PUT | W6.2: `{verification:{documents,nid,chassis}, notes}` while open (`inspection.record`); audited; unknown keys 422 | W6.2 |
+| `/compliance/checklists/` | POST | W6.2: new version `{version, effective_from, approved_ref, items[]}` (`settings.police.fitness`) | W6.2 |
+| `/citizen/applications/{id}/form4/` | GET | W6.2: 5-minute link to the valid Form-4 when `CITIZEN_CAN_SEE_FORM4`; else 404; audited | W6.2 |
 | `/compliance/inspections/{id}/results/` | PUT | `{results:[{item, passed, measured_value, remarks, photo_file}]}` while open | P3.3 |
-| `/compliance/inspections/{id}/complete/` | POST | computes PASS/FAIL (422 `INSPECTION_INCOMPLETE` lists missing items); PASS → certificate, FAIL → defect notice | P3.3 |
+| `/compliance/inspections/{id}/complete/` | POST | computes PASS/FAIL (422 `INSPECTION_INCOMPLETE` lists missing items; 422 `INSPECTION_VERIFICATION_REQUIRED` for an application's inspection without the three ticks); PASS → certificate, FAIL → defect notice | P3.3 |
 | `/compliance/inspections/{id}/reinspect/` | POST | needs an earlier FAIL or refusal (422 `REINSPECTION_NOT_NEEDED`) | P3.3 |
 | `/compliance/inspections/{id}/defect-notice/` | GET | 5-minute PDF link | P3.3 |
 | `/compliance/certificates/` | R | filters `status`, `vehicle`, `application` | P3.3 |

@@ -114,7 +114,10 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
     results = list(
         insp.results.select_related("item").filter(passed=True).order_by("item__sort_order")
     )
-    on_form = [r for r in results if r.item.code in FORM4_ITEM_CODES]
+    on_form = sorted(
+        (r for r in results if r.item.code in FORM4_ITEM_CODES),
+        key=lambda r: FORM4_ITEM_CODES.index(r.item.code),
+    )  # the five items in Schedule IV order
     results = on_form or results  # a checklist without the Gazette codes prints what passed
     context = {
         "cert_no": cert.cert_no,

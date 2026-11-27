@@ -43,7 +43,8 @@
     "complete": "Complete inspection",
     "outcome": "Outcome",
     "reinspect": "Start a re-inspection",
-    "measuredShown": "Measured: {{value}} {{unit}} (limit {{limit}} {{unit}})"
+    "measuredShown": "Measured: {{value}} {{unit}} (limit {{limit}} {{unit}})",
+    "verificationNeeded": "Tick documents, NID and chassis before you complete the inspection"
   },
   "item": {
     "pass": "OK",
@@ -107,5 +108,59 @@
     "inspector": "Inspected by",
     "countersigner": "Countersigned by",
     "pending": "Waiting for countersignature"
+  },
+  "context": {
+    "title": "Application and checks",
+    "booking": "Booked for {{date}} at {{time}}, {{place}}",
+    "comparison": "Manufacturer data against the applicant's entries",
+    "field": "Field",
+    "manufacturer": "Manufacturer",
+    "applicant": "Applicant",
+    "match": "Result",
+    "same": "Same",
+    "differs": "Differs",
+    "noMaster": "This chassis is not in a manufacturer's list: compare with the vehicle by eye.",
+    "documents": "Documents and photos",
+    "noDocuments": "No documents uploaded.",
+    "nid": "NID",
+    "noNid": "No NID",
+    "nidCheck": "NID check: {{status}}",
+    "nidNotChecked": "NID not checked yet",
+    "violations": "Past violations",
+    "noViolations": "No violations on record.",
+    "violationCount": "{{n}} violation(s) on record.",
+    "violationsLater": "Violation records are not available yet.",
+    "ticks": "Before you pass the vehicle, confirm",
+    "tick": {
+      "documents": "The documents are genuine and match the applicant",
+      "nid": "The NID matches the applicant",
+      "chassis": "The chassis and motor numbers on the vehicle match the manufacturer's data"
+    },
+    "notes": "Inspector's notes"
+  },
+  "checklist": {
+    "title": "Inspection checklist",
+    "subtitle": "The checklist the police inspector fills in. A new version starts on its date; inspections already started keep the old one.",
+    "newVersion": "New version",
+    "version": "Version name",
+    "effectiveFrom": "Starts on",
+    "approvedRef": "Approved by (reference)",
+    "code": "Code",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "criteriaBn": "What to check (Bangla)",
+    "criteriaEn": "What to check (English)",
+    "unit": "Unit",
+    "limitRule": "Limit",
+    "noLimit": "No limit",
+    "remove": "Remove",
+    "addItem": "Add an item",
+    "publish": "Publish this version",
+    "cancel": "Cancel",
+    "published": "New checklist version published",
+    "versionTitle": "Version {{v}}",
+    "inForce": "In force",
+    "endedOn": "Ended {{date}}",
+    "from": "from {{date}}"
   }
 }
