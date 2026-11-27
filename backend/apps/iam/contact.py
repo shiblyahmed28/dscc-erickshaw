@@ -27,9 +27,12 @@ class ContactError(ValueError):
 
 
 def normalise_mobile(raw: str) -> str:
-    """``01712345678``, ``+8801712345678``, ``8801712345678`` or Bangla digits → ``+880…``."""
+    """``01712345678``, ``+8801712345678``, ``8801712345678`` or Bangla digits → ``+880…``.
+    An empty input returns an empty string (mobile is optional at draft time)."""
     text = str(raw).translate(_BN_DIGITS)
     digits = re.sub(r"[\s\-().]", "", text)
+    if not digits:
+        return ""
     if digits.startswith("+880"):
         digits = "0" + digits[4:]
     elif digits.startswith("880") and len(digits) == 13:
