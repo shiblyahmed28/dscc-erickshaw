@@ -8,8 +8,19 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 1. Read `STATUS.md`, then `TODO.md`; tell the human the last completed sub-phase, anything in progress, and the next sub-phase (AGENTS.md §10b). Work on the sub-phase the human names (or the next one, after confirming).
 2. Read that sub-phase in `docs/WORKPLAN.md` and the docs it points to.
-3. Run `git status` and `make test-be` (or note why it can't run) so you know the starting state.
+3. Run `git status` (it must be clean). Do **not** start with a full `make test-be` (about 40–50 minutes): the last `make ci` result is in `STATUS.md`; run targeted tests for what you touch and `make ci` once at the end (AGENTS.md §10a).
 4. Use **plan mode** for any sub-phase that creates models, migrations, or more than ~10 files. Show the plan; wait for approval.
+
+## Skills and agents (this repository)
+
+| Command | What it does |
+| --- | --- |
+| `/where` | Read-only: where the build stands (last done, in progress, next) |
+| `/subphase <ID>` | Build one sub-phase end to end on `master` (plan, build, verify, review, track, commit); ★ sub-phases get the `phase-reviewer` agent |
+| `/phase-done <phase>` | Exit check, `STATUS.md`, CHANGELOG, commit and tag `phase-<phase>` |
+| `/audit-phase <phase>` | Audit a closed phase against its prompts with `subphase-auditor` agents; fixes, `docs/reports/audit-phase-<phase>.md`, tag `phase-<phase>-audited` |
+
+Subagents are **read-only for tests**: tell a reviewer or auditor not to run pytest or vitest (one test session at a time, AGENTS.md §10a). Their reports are model output: verify a claim in the code before acting on it.
 
 ## Key commands
 
@@ -24,7 +35,9 @@ make lint               # all linters + type checks
 make ci                 # the single local gate: health, hygiene, lint, migrations, tests + coverage gates, build (GitHub Actions: Phase 10)
 make fmt                # auto-format
 make api-types          # regenerate frontend API types after any API change
-make seed               # masters (zones, wards, fees, rules, roles, permissions)
+make seed                # masters (zones, wards, fees, rules, roles, permissions, policies, settings, police divisions)
+make setup-dev           # one-time: pre-commit into .tools/ (make hygiene and make ci need it)
+make simulate-application  # DEV ONLY: one synthetic application through every status to COLLECTED (writes to the dev DB)
 ```
 
 Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker compose exec frontend npm run <script>`.
@@ -41,15 +54,16 @@ Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker
 
 - Prefer editing existing files over creating parallel versions.
 - Keep diffs focused on the sub-phase. If you spot an unrelated bug, note it in `TODO.md` under "Follow-ups" instead of fixing it silently.
-- After changing models: run `makemigrations`, open and read the migration, then `migrate`, then test reverse migration for that app.
+- After changing models: run `makemigrations`, open and read the migration, then `migrate`, then test reverse migration for that app. After adding a permission, a role grant, a policy step or a setting: run `seed_permissions`, `seed_roles --add-missing`, `seed_policies`, `seed_settings` on the dev database (the one-shot `seed` does it on a server).
 - After changing serializers/views: `make api-types`, then fix TypeScript errors.
-- Use a subagent (fresh context) to **review** your diff against AGENTS.md §4 before you report done, when the sub-phase is large.
+- Use a subagent (fresh context) to **review** your diff against AGENTS.md §4 before you report done, when the sub-phase is large (required for ★ sub-phases). Fix every high and medium finding, record the low ones in `TODO.md`.
+- Do not repeat secrets: `admin_credentials.md` (git-ignored) and `.env*` hold live passwords and keys. Read them only when a task needs it, and never quote a value in a reply, a commit or a doc.
 - Never run destructive commands on volumes (`docker compose down -v`, `DROP DATABASE`) without asking.
 
 ## Report format at the end of a sub-phase
 
 ```
-✅ Completed: P<n.m> — <name>  (Phase <n>: <done>/<total> · overall <x>/41)
+✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · overall <x>/41; W sub-phases: `Revision W <done>/28`)
 ➡️ Next sub-phase: P<n.m+1> — <name> (docs/prompts/<file>)
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: …
@@ -58,7 +72,7 @@ Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker
 Built: …
 Files: (grouped by backend / frontend / docs)
 Migrations: …
-Checks: make ci ✅ | make lint ✅ | make test ✅ (N passed) | manual check: …
+Checks: make ci ✅ (backend N passed, coverage x %, frontend M passed) | review: self | reviewer ★ | e2e: not run | manual check: …
 Gaps / follow-ups: …
 Tracking: TODO.md ✅ STATUS.md ✅ committed in <hash>
 ```

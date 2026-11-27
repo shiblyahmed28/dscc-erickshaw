@@ -2,18 +2,20 @@
 
 Digital registration, revenue and zone-wise monitoring of battery-operated rickshaws (e-rickshaws) for **Dhaka South City Corporation (DSCC)**, built on the *Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026* (S.R.O. 384-Law/2026, amended by S.R.O. 392-Law/2026).
 
-> Status: **demo build** (Milestone M1 = Phases 0–5 + 6.1). See [`TODO.md`](TODO.md) for live progress.
+> Status: **demo build**, redesigned in **Revision W** (`docs/REVISION_W.md`): phases W0–W7 are built, closed and audited (organisations and roles, accounts, payments, manufacturers and chassis, the new application lifecycle, police fitness inspection, DSCC verification and CRO decision, issuance and handover). W8 onwards (services after registration, renewals, drivers, enforcement, reports) are next. See [`STATUS.md`](STATUS.md) and [`TODO.md`](TODO.md) for live progress.
 
 ## What it does
 
 | Area | Summary |
 | --- | --- |
-| Registration | Online (Citizen Portal) and assisted (counter) applications, multi-level approval, Bangla number plate, signed QR, Blue Book PDF |
+| Registration | Citizen account (email or mobile + code), buy the form, Form-1 in Bangla, fitness fee and police inspection booking, registration fee, DSCC verification, CRO decision, then issuance (number, plate in the DSCC or Gazette Form-3 design, card, Blue Book, QR) and a handover to the owner with a one-time code; online and counter applications follow the same flow |
+| Police | Divisions routed by the garage's ward, inspection places and slots, bookings, inspection with a comparison against the manufacturer's data, countersign, Form-4, fitness renewal with reminders, dashboard and map |
+| Manufacturers | Licensed manufacturers add models and chassis (by hand, Excel or ZIP); DSCC verifies and the CRO approves them before a citizen can pick the chassis |
 | Relationships | Registration No. ↔ Vehicle ↔ Owner (NID) ↔ Driver(s) ↔ Zone/Ward ↔ Garage, with full history |
 | Compliance | 12-year registration, yearly fitness check + renewal fee, 5-vehicles-per-NID rule (warn or block) |
-| Revenue | Fees from a configurable fee table; bKash, Nagad, Rocket, SSLCommerz, bank and counter payments; receipts; reconciliation |
+| Revenue | Fees from a configurable fee table, each with its payee (DSCC or Government treasury); eleven payment buttons (mock until real channels are connected), pay orders, receipts, Mushak-6.3, refunds decided by an administrator, reconciliation, counter day-close |
 | Monitoring | 4 operating zones with colours and quotas; OSM map; "operating now" from field scans (GPS optional, later) |
-| Administration | Keycloak SSO + MFA, custom roles with a page/action/field permission matrix, zone-scoped data, audit log |
+| Administration | Keycloak SSO + MFA, organisation-scoped roles (DSCC, police, manufacturer) with a permission matrix and zone or police-division scopes, DSCC, Police and System settings screens, a notification matrix (email, in-app, SMS), audit log |
 | UX | Bangla/English switch, three themes (DSCC default, Light, Dark), responsive |
 
 ## Tech stack
@@ -30,7 +32,7 @@ Exact versions are pinned in `backend/requirements/*.txt` and `frontend/package-
 
 ## Deploy (production-style, Docker Compose only)
 
-The whole system runs from `docker-compose.prod.yml` with one command, on a server that has only Docker: `cp .env.prod.example .env.prod`, fill it, then `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`. It migrates, seeds the masters, creates the first administrator, configures Keycloak and publishes one port. **How to zip, `scp`, use an SSH tunnel, unzip and deploy: [`DEPLOY.md`](DEPLOY.md).** How each feature works for users: [`MANUALS.md`](MANUALS.md).
+The whole system runs from `docker-compose.prod.yml` with one command, on a server that has only Docker: `cp .env.prod.example .env.prod`, fill it, then `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`. It migrates, seeds the masters, creates the first administrator, configures Keycloak and publishes one port. **How to zip, `scp`, use an SSH tunnel, unzip and deploy: [`DEPLOY.md`](DEPLOY.md)**; upgrading a system from before Revision W (new variables, new nightly jobs, what a person must set up): **`DEPLOY.md` §12**. How each feature works for users: [`MANUALS.md`](MANUALS.md).
 
 ## Quick start (development)
 
@@ -59,8 +61,8 @@ The whole system is deployed from `docker-compose.yml`. The first `make up` **bu
 
 | User | Portal | How it signs in |
 | --- | --- | --- |
-| `admin@dscc.local` (Django superuser), `officer@dscc.local` | `/officer/`, `/field/` | password = `DEV_SEED_PASSWORD` from `.env`, then **TOTP**: (app roles: `admin@` = `super_admin`, `officer@` = `officer` for the head office) at the first login Keycloak shows a QR code; scan it with an authenticator app (Google Authenticator, Aegis, FreeOTP) and enter the code |
-| `e2e.officer@dscc.local` | `/officer/` | same password, **no TOTP** (realm role `mfa-exempt-e2e`: dev/test only; used by `make e2e`); app role `admin` |
+| `admin@dscc.local` (Django superuser), `officer@dscc.local` | `/officer/`, `/field/` | password = `DEV_SEED_PASSWORD` from `.env`, then **TOTP**: (app roles: `admin@` = `super_admin`, `officer@` = `officer` for the head office; other dev users include `police@`, `police.admin@`, `inspector@`, `traffic@`, `manufacturer.admin@` and the DSCC work roles, see `seed_dev_users`) at the first login Keycloak shows a QR code; scan it with an authenticator app (Google Authenticator, Aegis, FreeOTP) and enter the code |
+| `e2e.officer@dscc.local` | `/officer/` | same password, **no TOTP** (realm role `mfa-exempt-e2e`: dev/test only; used by `make e2e`); app role `dscc_admin` |
 | `operator@dscc.local` | `/officer/` | same password and TOTP; app role `operator` limited to the head office |
 | `citizen@example.com` or anyone who registers at `/citizen/` | `/citizen/` | email address, then a **6-digit code sent by email** (no password). In dev, open Mailpit at http://localhost:8025 |
 
@@ -70,9 +72,9 @@ Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). Aft
 
 **Super administrator (W1.1, ADR-W-025):** `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`) is the designated account: after every `migrate` and `docker compose up` it is repaired (active, DSCC staff, `super_admin` role with no end date) and it cannot be disabled from the API. Set `SUPER_ADMIN_PASSWORD` (12+ characters) too and `docker compose up` (the one-shot `seed-admins`) creates the Keycloak user or resets its password; without a password only the database side is repaired. The password is never printed. The super admin can do everything, and acts as a manufacturer or a citizen from a picker in the Manufacturer and Citizen portals (audited).
 
-**Seeded administrators:** `docker compose up` runs the one-shot `seed-admins` (migrations, masters, then `seed_admins`): the emails in `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) become `admin` users (all permissions, all zones, plus the approval-chain roles). Keycloak emails them a link to set a password and TOTP (Mailpit in dev). `make seed-admins` repeats it.
+**Seeded administrators:** `docker compose up` runs the one-shot `seed-admins` (migrations, masters, then `seed_admins`): the emails in `SEED_ADMIN_EMAILS` (default `shiblyahmed28@gmail.com`, `sis.sumon@gmail.com`) become `dscc_admin` users (every DSCC permission, all zones, plus the DSCC work roles `verification_officer`, `cro`, `officer`, `data_entry_operator`, `finance_officer`). Keycloak emails them a link to set a password and TOTP (Mailpit in dev). `make seed-admins` repeats it.
 
-**Dues and renewals (P4.1):** `make seed` is enough; the beat jobs run at 01:00, 01:30, 02:30 and 02:45 (Asia/Dhaka). `make simulate-days DAYS=400` runs them for the next 400 days on the dev DB (writes future-dated invoices and sends reminder mail: use `EMAIL_MODE=mailpit`).
+**Nightly jobs (beat, Asia/Dhaka):** 01:00–02:45 annual cycles, renewal reminders and status, fitness expiry and end of economic life (P4.1); 03:00 fitness-renewal reminders 60/30/7 days before the fitness certificate ends (W6.3); 07:00 the 30-working-day decision clock (W5.1); 07:30 the registration-fee reminder and automatic cancel, when the DSCC settings turn them on (W7.1); every 15 minutes booking reminders, stalled payments, payment polling and notifications. Restart `worker` and `beat` after pulling a release that adds a job. **Dues and renewals (P4.1):** `make seed` is enough. `make simulate-days DAYS=400` runs them for the next 400 days on the dev DB (writes future-dated invoices and sends reminder mail: use `EMAIL_MODE=mailpit`).
 
 **Notifications (P3.6):** `make seed` loads default templates and rules (`seed_templates`, `--reset` restores them); edit them in Settings → Notifications. Restart `worker` and `beat` after a code change. Gmail is capped by `EMAIL_MAX_PER_MINUTE` / `EMAIL_MAX_PER_DAY` in `.env`. Dev and e2e must run with `EMAIL_MODE=mailpit`: with gmail, every event email is really sent.
 
@@ -139,7 +141,8 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
 | `make seed-dev-users` | Dev users in Keycloak and Django (`DJANGO_DEBUG=true` only) |
 | `make purge-demo` | Dev only: delete all demo data (people, vehicles, applications, invoices, files, audit), keep masters; asks first (R0.1). W0.1: also removes every garage and the SAMPLE manufacturers, models and chassis, and restarts all number series; run `make seed` afterwards |
-| `make simulate-application` | Dev only (W5.1, `PAYMENT_MODE=mock`): files one synthetic counter application and walks it through every status to COLLECTED, printing each; `PAUSE=2` waits between steps so the tracker can be watched. Needs a DSCC administrator (`make seed-dev-users`) and the W5.1 policy (`seed_policies`) |
+| `make simulate-application` | Dev only (W5.1, `PAYMENT_MODE=mock`): files one synthetic counter application and walks it through every status to COLLECTED (the handover is recorded without a code), printing each; `PAUSE=2` waits between steps so the tracker can be watched. Needs a DSCC administrator (`make seed-dev-users`) and the W5.1 policy (`seed_policies`). Writes to the dev database |
+| `make simulate-days DAYS=340` | Dev only: runs the nightly compliance jobs for the next days (cycles, reminders, expiry). Writes future-dated events to the dev database |
 | `make backup` | `pg_dump` to `./backups/` |
 
 ## Repository settings (GitHub, one-time, by the repository owner)
@@ -167,6 +170,7 @@ All configuration comes from environment variables (`.env`). Key groups:
 | `KC_` | `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` |
 | `KEYCLOAK_` | `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` |
 | `PII_` | `PII_ENCRYPTION_KEY` (base64 of 32 bytes, AES-256-GCM), `PII_HASH_PEPPER` (HMAC for NID search), optional `PII_KEY_ID` (default 1) and `PII_OLD_KEYS` (`id:base64,…` for rotation). Generate with `infra/scripts/gen-secrets.sh`; **back them up**: lost keys mean stored NIDs cannot be read. Production refuses to start without the first two |
+| After updating (W6 and W7) | run `migrate` (police 0001–0002, compliance 0005, workflow 0014–0016, fleet 0016, iam 0012), `seed_permissions`, `seed_roles --add-missing` (new: `page.police_bookings`, `booking.manage`, `slot.manage`, `division.manage`, `page.police_dashboard`, `application.change_garage`, `registration.handover`), `seed_policies` (adds the FITNESS_RENEWAL chain and the `HANDED_OVER` gate), `seed_settings`, `seed_police` (four divisions, a place each, the ward map marked "to review"), then restart `worker` and `beat`. Police setup is done in the Officer portal by a `police_admin` (ward map, places with latitude and longitude, slots). `docs/reports/audit-phase-W6.md` and `-W7.md` list what was checked | — |
 | After updating (W3.1) | run `seed_permissions` and `seed_roles --add-missing` once: the new permissions `payment.record_dscc` (DSCC operators) and `payment.record_police` (police operators) are needed to record counter, bank-slip and pay-order payments; without them recording answers 403. `seed_fees` adds the payees and the channel buttons. |
 | Application lifecycle (W5.1) | after pulling run `migrate` (workflow 0008/0009, reports 0003), `seed_settings`, `seed_policies` (the NEW_REGISTRATION chain replaces the old NEW policy, kept as an older version) and `seed_roles --add-missing` (`collection_desk` acts on the collection task); restart `worker` and `beat` for the daily `workflow.decision_clock` job | — |
 | Chassis review (W4.2) | after pulling run `migrate`, `seed_permissions` and `seed_roles --add-missing` so the verification officer and CRO get the two review permissions | — |
@@ -192,7 +196,9 @@ Never commit `.env`. Secrets in production come from the server's secret store.
 | [`AGENTS.md`](AGENTS.md) | You are an AI coding agent (any vendor): rules, workflow, definition of done |
 | [`DEPLOY.md`](DEPLOY.md) | You deploy the system on a server (zip, scp, SSH tunnel, Docker Compose) |
 | [`MANUALS.md`](MANUALS.md) | You want to know how each feature works for its users |
-| [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md) |
+| [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md; the repository's skills `/subphase`, `/phase-done`, `/audit-phase`) |
+| [`docs/REVISION_W.md`](docs/REVISION_W.md) | The redesigned workflow (Revision W), the source of truth for lifecycle, roles, payments and settings |
+| [`docs/reports/`](docs/reports) | Phase audit reports (`audit-phase-W1.md` … `W7.md`) and the system inventory |
 | [`docs/prompts/CLAUDE_CODE_PLAYBOOK.md`](docs/prompts/CLAUDE_CODE_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step |
 | [`TODO.md`](TODO.md) | Picking the next task; tracking progress |
 | [`STATUS.md`](STATUS.md) | Where the project stands now: last done, next sub-phase, blockers |

@@ -4,7 +4,7 @@ This file is the single source of truth for how any AI agent (Claude Code, Codex
 
 ## 1. Project in one paragraph
 
-A bilingual (Bangla/English) web system for Dhaka South City Corporation to register e-rickshaws, link each registration to its owner (by NID), drivers, operating zone, ward and garage, collect fees, and monitor the fleet zone by zone. Two portals (Officer, Citizen) plus a field PWA and a public QR verify page, all on one Django REST API with PostgreSQL/PostGIS and Keycloak. Legal basis: S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
+A bilingual (Bangla/English) web system for Dhaka South City Corporation to register e-rickshaws, link each registration to its owner (by NID), drivers, operating zone, ward and garage, collect fees, and monitor the fleet zone by zone. Three kinds of staff organisation (DSCC, the police, vehicle manufacturers) work in the Officer portal by role and scope; owners use the Citizen portal (the two portals can run on two origins); there is also a field PWA and a login-only QR page. All of it runs on one Django REST API with PostgreSQL/PostGIS and Keycloak. The application lifecycle (buy form → Form-1 → fitness → registration fee → DSCC verification → CRO → issuance → handover) is defined in `docs/REVISION_W.md`. Legal basis: S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
 
 ## 2. Read before you write
 
@@ -18,6 +18,10 @@ A bilingual (Bangla/English) web system for Dhaka South City Corporation to regi
 | Add a permission or approval step | `docs/RBAC.md` |
 | Handle NID, files, auth, payments | `docs/SECURITY.md` |
 | Decide anything architectural | `docs/DECISIONS.md` — add an ADR if you change one |
+| Touch the lifecycle, a status, a stage or a gate | `docs/REVISION_W.md`, `backend/apps/workflow/engine.py`, `transitions.py`, `seed_policies.py` |
+| Add a setting (DSCC, Police or System) | `backend/apps/core/settings_registry.py` (ADR-W-008): one `SettingDef` line, read with `settings_store.get_value` |
+| Add a notification event | `backend/apps/notify/` (`catalogue.py`, `event_names.py`, `defaults.py`: all three, bn and en; a completeness test fails otherwise) |
+| Deploy or upgrade a server | `DEPLOY.md` (§12 for the Revision W upgrade) |
 
 ## 3. Workflow for every sub-phase
 
@@ -40,6 +44,8 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 - [ ] Every new UI string exists in both `bn` and `en` locale files.
 - [ ] Every new endpoint has permission checks, zone scoping, OpenAPI schema, and `make api-types` was run.
 - [ ] Every write path writes an audit record.
+- [ ] A new permission is in `iam/registry.py` with a role grant, `seed_permissions` + `seed_roles --add-missing` were run, and the permission-count test (`iam/tests/test_admin_api.py`) is updated; a new notification event is in the notify catalogue, names and defaults; a new setting is in the registry.
+- [ ] Existing tests that encode a rule you changed are moved to the new rule **with the reason in the ADR or CHANGELOG** (hard rule 14 stays: never loosen a test to hide a failure).
 - [ ] Docs and `TODO.md` updated; `CHANGELOG.md` entry added.
 
 ## 5. Hard rules (never break)
@@ -58,6 +64,10 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 12. **Do not edit generated files** by hand (`schema.d.ts`, migrations after they are committed, lockfiles except via the package manager).
 13. **Don't add a dependency** without stating why in the report; prefer what's already in the stack.
 14. **Never weaken a test to make it pass.** Fix the code or ask.
+15. **Every status change goes through `workflow.transitions.set_state`** and every stage opens through the engine; no `Application.objects.update(state=…)` outside tests and data migrations. Gates (`workflow/gates.py`) guard steps that must not be clicked through (for example `HANDED_OVER`).
+16. **Lock order** when several rows are locked: person → zone → vehicle (issuance), and invoice → application (payments, the fee-deadline job). A new code path that takes them in another order can deadlock.
+17. **Contacts and codes are PII too.** Show an owner's email or mobile only masked (`iam.contact.mask`); never put a one-time code, a full contact or a token in a log, an audit row, an error or a response.
+18. **Dev tools never run in production:** simulators, `purge_demo_data`, mock outboxes and `PAYMENT_MODE=mock` are refused or guarded; do not add a path that makes them reachable.
 
 ## 6. Backend conventions (Django)
 
@@ -68,7 +78,9 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 - Services: plain functions with keyword-only args, typed, take `actor: User`, return model instances, raise `apps.core.exceptions.BusinessRuleError(code, message_bn, message_en, *, status=None, data=None)` (or `BusinessRuleError.from_code(code, **fmt)` for catalogue messages in `apps/core/messages.py`; `ConflictError` for 409).
 - Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`.
 - API: `/api/v1/…`, JSON snake_case, page-number pagination (`page`, `page_size` ≤ 100), filters via `django-filter`, errors in the shape in `docs/API.md`.
-- Celery tasks: idempotent, take IDs not objects, retry with backoff for network calls.
+- Celery tasks: idempotent, take IDs not objects, retry with backoff for network calls. A nightly job takes an explicit `today`, isolates one record's failure from the rest, and claims what it sends with a conditional update so a repeat sends nothing twice.
+- Settings: DSCC, Police and System values live in the settings registry (`core/settings_registry.py`, `settings_store`); regulated values (fees, limits, deadlines) stay in `core_regulatory_rule` / `finance_fee_type`.
+- Events: `events.emit(code, payload=…)`; subscribers are asynchronous and must not assume they run inside the caller's transaction.
 - Migrations: one per logical change, named (`0004_registration_plate_unique`). Data migrations separate from schema migrations. Raw SQL (views, exclusion constraints) via `RunSQL` with reverse SQL.
 
 ## 7. Frontend conventions (React)
@@ -86,13 +98,20 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 
 - **Single branch: all work happens directly on `master`.** Do not create branches, worktrees or pull requests, and do not merge. If a prompt mentions a branch, merging or a PR, ignore that part; "dependency merged" means "the earlier sub-phase is committed on `master` and its Verify section passed".
 - **Commit at the end of every sub-phase**, only after its Verify section is green: one commit (or a few if the change is large) with a conventional message, e.g. `feat(person): person registry with protected NID`, and footer `Refs: P2.1`. Never leave a finished sub-phase uncommitted, and never commit red tests.
-- **End of each phase:** after the phase exit check, commit any remaining docs and tag it: `git tag -a phase-<n> -m "Phase <n> complete"` (e.g. `phase-0`). Push `master` and tags if a remote exists.
+- **End of each phase:** after the phase exit check, commit any remaining docs and tag it: `git tag -a phase-<n> -m "Phase <n> complete"` (e.g. `phase-0`, `phase-W7`). Push `master` and tags if a remote exists. A phase audit adds `phase-<n>-audited` (fixes: `fix(<area>): audit Phase <n> — <ID> gaps and bugs`, footer `Refs: <ID>, audit`; report in `docs/reports/audit-phase-<n>.md`).
 - Before starting a sub-phase, `git status` must be clean; if not, stop and tell the human.
 - Never force-push, never rewrite history (`rebase -i`, `reset --hard` on pushed commits); never commit `.env`, dumps, or real personal data.
 
 ## 9. When you are unsure
 
 Stop and ask when: a Gazette rule is ambiguous, a change would alter a table in `DATABASE.md` beyond the sub-phase, a test needs real credentials, or a requirement conflicts with a hard rule. Write the question with the options you see and your recommendation.
+
+## 10a. Running the tests (read this before starting a long run)
+
+- **One pytest session at a time** on the shared test database. Two sessions (yours and a subagent's, or two terminals) deadlock each other and give false failures. Subagents that only read and report (reviewers, auditors) must be told **not to run tests**.
+- A targeted run: `docker compose exec backend python -m pytest <paths> -q -p no:cacheprovider`. The full backend suite takes **about 40–50 minutes**; `make ci` (the gate) runs it once with coverage, then the frontend suite and the build. Run `make ci` once, at the end, after the targeted runs are green; if it fails, fix and run it again.
+- Time-dependent code is tested with `time_machine`; jobs take an explicit `today`.
+- `make simulate-days` and `make simulate-application` **write to the dev database**; for a check that must not leave data, run the job inside a rolled-back transaction in `manage.py shell`.
 
 ## 10b. Progress tracking (TODO.md + STATUS.md)
 
@@ -102,7 +121,7 @@ Sessions are cleared often; these two files are the project's memory.
 - **Stopping with unfinished work** (context long, human ends the day, blocked): fill the "In progress" section of `STATUS.md` (done so far, remaining, whether tests are red) and mark the sub-phase `[~]` in `TODO.md`. Commit this only if tests are green; otherwise leave it uncommitted and say so.
 - **End of a phase:** set the phase row to done with its tag.
 - **Gaps, bugs and manual tests are always recorded.** At the end of every sub-phase and phase, `TODO.md` (under the sub-phase) and `CHANGELOG.md` (in its entry) list: **Gaps** (what is missing or deferred, and why), **Bugs** (found and fixed, or open), **Manual tests** (what the human must check and, once done, the result). Update any other `.md` file whose facts changed.
-- **Revision W (current):** `docs/REVISION_W.md` is the source of truth for the redesigned workflow and wins over REVISION_R and older prompts; W prompts are `docs/prompts/W*.md`.
+- **Revision W (current):** `docs/REVISION_W.md` is the source of truth for the redesigned workflow and wins over REVISION_R and older prompts; W prompts are `docs/prompts/W*.md`. Phases W0–W7 are built and W0–W7 closed and audited (`docs/reports/audit-phase-W*.md`); W8 onwards are next (`STATUS.md` has the live position).
 - **Revision R:** `docs/REVISION_R.md` is the source of truth for the DSCC change request; R prompts and the "Amendments from Revision R" sections of original prompts override older text.
 - **Every final report starts with:**
   ```
@@ -115,4 +134,4 @@ Sessions are cleared often; these two files are the project's memory.
 
 ## 10. Multi-agent use
 
-Work is sequential: one sub-phase at a time on `master`, in the order of `TODO.md`. A **reviewer session** (fresh session or different model) may check the latest sub-phase's commit(s) (`git show` / `git diff phase-<n>..HEAD`) against §4 and `docs/TESTING.md`; fixes become a new commit `fix(...): review findings, Refs: <ID>`.
+Work is sequential: one sub-phase at a time on `master`, in the order of `TODO.md`. Sub-phases marked ★ in `docs/prompts/CLAUDE_CODE_PLAYBOOK.md` need an independent review (the `phase-reviewer` agent) before the commit; a **phase audit** (`/audit-phase`) checks a closed phase against its prompts with the `subphase-auditor` agent. A **reviewer session** (fresh session or different model) may check the latest sub-phase's commit(s) (`git show` / `git diff phase-<n>..HEAD`) against §4 and `docs/TESTING.md`; fixes become a new commit `fix(...): review findings, Refs: <ID>`.
