@@ -79,6 +79,10 @@ class Application(BaseModel):
         "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     registration_ward_overridden = models.BooleanField(default=False)
+    # W6.1: the police division the application is routed to once the fitness fee is paid
+    police_division = models.ForeignKey(
+        "police.PoliceDivision", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     form_data = models.JSONField(default=dict, blank=True)
     state = models.CharField(
         max_length=30, choices=ApplicationState.choices, default=ApplicationState.DRAFT

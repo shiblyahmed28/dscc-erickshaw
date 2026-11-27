@@ -29,6 +29,7 @@ from apps.iam import models as iam
 from apps.notify import models as notify
 from apps.ops import models as ops
 from apps.person import models as person
+from apps.police import models as police
 from apps.workflow import models as workflow
 
 # Emptied in one statement without CASCADE (people and files by DELETE): if a master ever
@@ -66,6 +67,7 @@ TRANSACTIONAL_MODELS = (
     finance.Payment,
     finance.Invoice,
     finance.InvoiceLine,
+    police.InspectionBooking,  # W6.1: bookings point at applications; divisions and slots stay
     workflow.Application,
     workflow.ApplicationDocument,
     workflow.ApplicationEvent,

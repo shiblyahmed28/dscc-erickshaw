@@ -318,6 +318,83 @@ class TrackerView(_CitizenView):
         return Response(tracker.build(_app(request, pk), for_citizen=True))
 
 
+class BookingView(_CitizenView):
+    """The inspection booking of the citizen's application (W6.1): ``GET`` the mode, the free slots
+    of the routed police division and the current booking; ``POST`` takes a slot or proposes up to
+    three dates; the booking waits for the police to confirm."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        from apps.police import selectors as police_selectors
+        from apps.police import services as police_services
+        from apps.police.serializers import BookingSerializer, SlotSerializer
+
+        app = _app(request, pk)
+        division = police_services.route(app) if not app.police_division_id else app.police_division
+        booking = police_selectors.current_booking(app)
+        slots = []
+        if division is not None:
+            slots = [
+                s
+                for s in police_selectors.slots_with_room(division)
+                if s.capacity - int(getattr(s, "used", 0)) > 0
+            ]
+        return Response(
+            {
+                "mode": police_selectors.booking_mode(),
+                "division": (
+                    {
+                        "id": str(division.pk),
+                        "name_bn": division.name_bn,
+                        "name_en": division.name_en,
+                    }
+                    if division
+                    else None
+                ),
+                "can_book": police_services._booking_open(app)
+                and not (booking and booking.status in ("REQUESTED", "CONFIRMED")),
+                "slots": SlotSerializer(slots, many=True).data,
+                "booking": BookingSerializer(booking).data if booking else None,
+            }
+        )
+
+    @extend_schema(request=dict, responses={201: dict})
+    def post(self, request: Request, pk: str) -> Response:
+        from apps.police import services as police_services
+        from apps.police.serializers import BookingSerializer, CitizenBookSerializer
+
+        app = _app(request, pk)
+        body = CitizenBookSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        booking = police_services.request_booking(
+            actor=_user(request),
+            application=app,
+            slot_id=d["slot"].pk if d.get("slot") else None,
+            dates=d.get("dates"),
+            note=d["note"],
+        )
+        return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
+
+
+class BookingCancelView(_CitizenView):
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request: Request, pk: str) -> Response:
+        from apps.police import selectors as police_selectors
+        from apps.police import services as police_services
+        from apps.police.serializers import BookingSerializer
+
+        app = _app(request, pk)
+        booking = police_selectors.current_booking(app)
+        if booking is None:
+            raise NotFound()
+        data = request.data if isinstance(request.data, dict) else {}
+        done = police_services.cancel(
+            actor=_user(request), booking=booking, reason=str(data.get("reason", ""))
+        )
+        return Response(BookingSerializer(done).data)
+
+
 class InspectionView(_CitizenView):
     """The owner's view of the fitness inspection of their application: the outcome, the defects to
     repair and the defect notice (object-level check through ``_app``; no staff permission)."""

@@ -332,7 +332,10 @@ def _open(app: Application, step: ApplicationStep, actor: Any) -> None:
         return
     _enter(app, step, actor)
     if kind == StageKind.BOOKING:
-        return  # waits for confirm_booking (W6.1)
+        from apps.police import services as police_services
+
+        police_services.route(app, actor)  # W6.1: the division of the garage's ward
+        return  # waits for confirm_booking (the police confirm the citizen's booking)
     if kind == StageKind.SYSTEM:
         if run_system_action(app, step, actor):
             finish_step(app, step, actor=actor)
@@ -488,7 +491,7 @@ def _active_step(app: Application, kind: str, code: str = "") -> ApplicationStep
 
 
 def confirm_booking(*, app: Application, actor: Any, note: str = "") -> bool:
-    """The inspection booking is confirmed (W6.1 builds the booking): the booking step finishes.
+    """The police confirmed the inspection booking: the booking step finishes.
     False when no booking step is open."""
     step = _active_step(app, StageKind.BOOKING)
     if step is None:

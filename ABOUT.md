@@ -108,4 +108,6 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 
 **Added in W5.1:** DSCC setting `DECISION_ESCALATE_ON_DUE` (off by default): when on, an application past its 30 working days raises an alarm to the CRO and the administrators (Settings → DSCC settings → Registration). The warnings use `DECISION_WARN_DAYS` (15, 7, 5); the 30 days are the rule `DECISION_SLA_WD`.
 
+**Added in W6.1:** Police settings `BOOKING_REMINDER_DAY_HOURS` and `BOOKING_REMINDER_SOON_HOURS` (hours before the inspection for the two reminders, 24 and 2); `BOOKING_MODE` and `TASK_ASSIGNMENT` now act. Police divisions, the ward map, inspection places and slots are masters edited in the Officer portal (Police divisions, Inspection slots).
+
 **Removed in W0.2:** the signing key for QR codes, the "default seats" rule and the two print-fee rules (first plate, card and Blue Book are free). Retired dev role `senior_approver`.

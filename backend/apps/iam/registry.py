@@ -294,6 +294,39 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Manage garages",
         "Create and edit garages",
     ),
+    # Police divisions and inspection booking (W6.1)
+    _p(
+        "page.police_bookings",
+        "booking",
+        PAGE,
+        "পরিদর্শনের বুকিং",
+        "Inspection bookings",
+        "List the inspection bookings of the division",
+    ),
+    _p(
+        "booking.manage",
+        "booking",
+        ACTION,
+        "বুকিং ব্যবস্থাপনা",
+        "Manage bookings",
+        "Confirm, move, cancel and mark no-show of inspection bookings",
+    ),
+    _p(
+        "slot.manage",
+        "booking",
+        ACTION,
+        "সময়সূচি প্রকাশ",
+        "Publish slots",
+        "Publish and close inspection slots",
+    ),
+    _p(
+        "division.manage",
+        "booking",
+        ACTION,
+        "বিভাগ ও স্থান ব্যবস্থাপনা",
+        "Manage divisions and places",
+        "Edit police divisions, the ward map and inspection places",
+    ),
     # Fitness
     _p(
         "page.fitness", "fitness", PAGE, "ফিটনেস পরিদর্শন", "Fitness inspections", "List inspections"
@@ -982,6 +1015,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | _ASSISTANT
         | {
             "page.fitness",
+            "page.police_bookings",
             "fitness.countersign",
             "page.approvals",
             "approval.act",
@@ -1030,6 +1064,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | {
             "page.map",
             "page.fitness",
+            "page.police_bookings",
+            "booking.manage",
+            "slot.manage",
             "inspection.record",
             "scan.perform",
             "violation.record",
@@ -1236,6 +1273,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.owners",
             "page.vehicles",
             "page.fitness",
+            "page.police_bookings",
+            "booking.manage",
+            "slot.manage",
             "profile.view_via_qr",
         },
     ),
@@ -1265,7 +1305,7 @@ DEFAULT_ROLES = (
         70,
         "পুলিশের ব্যবহারকারী ও রোল ব্যবস্থাপনা",
         "Manages the police users and roles",
-        set(_POLICE_OPERATIONAL | _ORG_USER_ADMIN | POLICE_SETTINGS),
+        set(_POLICE_OPERATIONAL | _ORG_USER_ADMIN | POLICE_SETTINGS | {"division.manage"}),
     ),
     _role(
         "manufacturer_admin",

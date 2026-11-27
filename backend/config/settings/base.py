@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.person",
     "apps.fleet",
     "apps.compliance",
+    "apps.police",
     "apps.workflow",
     "apps.finance",
     "apps.ops",
@@ -113,6 +114,11 @@ CELERY_BEAT_SCHEDULE = {
     "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
     "fleet-expire-licences": {"task": "fleet.expire_licences", "schedule": 3600.0},  # W4.1
     "finance-poll-payments": {"task": "finance.poll_payments", "schedule": 300.0},  # P4.2
+    # W6.1 inspection booking reminders
+    "police-booking-reminders": {
+        "task": "police.send_booking_reminders",
+        "schedule": 900.0,
+    },
     # P4.1 nightly compliance jobs (Asia/Dhaka)
     "compliance-generate-cycles": {
         "task": "compliance.generate_cycles",

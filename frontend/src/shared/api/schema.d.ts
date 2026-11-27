@@ -92,6 +92,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/applications/{id}/booking/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The inspection booking of the citizen's application (W6.1): ``GET`` the mode, the free slots
+         *     of the routed police division and the current booking; ``POST`` takes a slot or proposes up to
+         *     three dates; the booking waits for the police to confirm.
+         */
+        get: operations["citizen_applications_booking_retrieve"];
+        put?: never;
+        /**
+         * @description The inspection booking of the citizen's application (W6.1): ``GET`` the mode, the free slots
+         *     of the routed police division and the current booking; ``POST`` takes a slot or proposes up to
+         *     three dates; the booking waits for the police to confirm.
+         */
+        post: operations["citizen_applications_booking_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/applications/{id}/booking/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["citizen_applications_booking_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/{id}/clarifications/{cid}/answer/": {
         parameters: {
             query?: never;
@@ -5333,6 +5375,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/police/bookings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["police_bookings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/bookings/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["police_bookings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/bookings/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_bookings_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/bookings/{id}/claim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_bookings_claim_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/bookings/{id}/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_bookings_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/bookings/{id}/no-show/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_bookings_no_show_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/bookings/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_bookings_reschedule_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/divisions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["police_divisions_list"];
+        put?: never;
+        post: operations["police_divisions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/divisions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["police_divisions_retrieve"];
+        put: operations["police_divisions_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["police_divisions_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/police/divisions/route/{application_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Route an application to a division by hand (ward not mapped, or a correction). */
+        post: operations["police_divisions_route_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/divisions/ward-map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every ward with its division (a ward not yet mapped is listed with ``division`` null). */
+        get: operations["police_divisions_ward_map_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/divisions/ward-map/{ward_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["police_divisions_ward_map_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["police_places_list"];
+        put?: never;
+        post: operations["police_places_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/places/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["police_places_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["police_places_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/police/slots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["police_slots_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/slots/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_slots_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/slots/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["police_slots_publish_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/citizen/code/": {
         parameters: {
             query?: never;
@@ -7211,6 +7527,53 @@ export interface components {
          * @enum {string}
          */
         BloodGroupEnum: "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
+        Booking: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            application: string;
+            readonly application_no: string;
+            readonly application_state: string;
+            /** Format: uuid */
+            division: string;
+            readonly division_name_bn: string;
+            readonly division_name_en: string;
+            /** @default REQUESTED */
+            status: components["schemas"]["BookingStatusEnum"];
+            proposed_dates?: string[];
+            note?: string;
+            /** Format: uuid */
+            slot?: string | null;
+            /** Format: uuid */
+            place?: string | null;
+            readonly place_name_bn: string;
+            readonly place_name_en: string;
+            /** Format: date */
+            scheduled_on?: string | null;
+            /** Format: time */
+            start_time?: string | null;
+            /** Format: time */
+            end_time?: string | null;
+            /** Format: uuid */
+            assigned_to?: string | null;
+            readonly assigned_to_name: string;
+            readonly applicant_name_bn: string;
+            reschedule_count?: number;
+            reason?: string;
+            /** Format: date-time */
+            confirmed_at?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `REQUESTED` - Waiting for police
+         *     * `CONFIRMED` - Confirmed
+         *     * `CANCELLED` - Cancelled
+         *     * `NO_SHOW` - Did not come
+         *     * `DONE` - Inspected
+         * @enum {string}
+         */
+        BookingStatusEnum: "REQUESTED" | "CONFIRMED" | "CANCELLED" | "NO_SHOW" | "DONE";
         /**
          * @description * `OFFICIAL` - Official
          *     * `OSM` - OpenStreetMap
@@ -7239,6 +7602,10 @@ export interface components {
             file_id: string;
             /** @default false */
             commit: boolean;
+            /** @default  */
+            reason: string;
+        };
+        Cancel: {
             /** @default  */
             reason: string;
         };
@@ -7805,6 +8172,19 @@ export interface components {
             limit_acknowledged: boolean;
             chassis_decision?: components["schemas"]["ChassisDecision"];
         };
+        /** @description Confirm as asked (nothing given), into a slot, or at a place, date and time. */
+        Confirm: {
+            /** Format: uuid */
+            slot?: string | null;
+            /** Format: uuid */
+            place?: string | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: time */
+            start_time?: string | null;
+            /** Format: time */
+            end_time?: string | null;
+        };
         CounterClose: {
             /** Format: decimal */
             cash_counted: string;
@@ -7833,6 +8213,17 @@ export interface components {
         };
         Disable: {
             reason: string;
+        };
+        Division: {
+            /** Format: uuid */
+            readonly id: string;
+            code: string;
+            name_bn: string;
+            name_en: string;
+            sort_order?: number;
+            is_active?: boolean;
+            readonly ward_count: number;
+            readonly unreviewed_wards: number;
         };
         Document: {
             /** Format: uuid */
@@ -9048,6 +9439,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["AuditLog"][];
         };
+        PaginatedBookingList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Booking"][];
+        };
         PaginatedCertificateList: {
             /** @example 123 */
             count: number;
@@ -9421,6 +9827,17 @@ export interface components {
             permanent_is_outside_dscc?: boolean;
             permanent_outside_text?: string;
         };
+        PatchedDivision: {
+            /** Format: uuid */
+            readonly id?: string;
+            code?: string;
+            name_bn?: string;
+            name_en?: string;
+            sort_order?: number;
+            is_active?: boolean;
+            readonly ward_count?: number;
+            readonly unreviewed_wards?: number;
+        };
         PatchedDriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
             brta_licence_no?: string;
@@ -9538,6 +9955,17 @@ export interface components {
             permanent_outside_text?: string;
             nid?: string;
             reason?: string;
+        };
+        PatchedPlace: {
+            /** Format: uuid */
+            readonly id?: string;
+            /** Format: uuid */
+            division?: string;
+            name_bn?: string;
+            name_en?: string;
+            address_bn?: string;
+            address_en?: string;
+            is_active?: boolean;
         };
         PatchedPlaceWrite: {
             name_bn?: string;
@@ -9924,6 +10352,17 @@ export interface components {
             /** Format: uuid */
             file_id: string;
         };
+        Place: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            division: string;
+            name_bn: string;
+            name_en: string;
+            address_bn?: string;
+            address_en?: string;
+            is_active?: boolean;
+        };
         PlaceStatus: {
             status: components["schemas"]["Status57fEnum"];
             reason?: string;
@@ -10270,6 +10709,7 @@ export interface components {
             email: string;
             occupation: string;
             education: string;
+            education_other: string;
             marital_status: string;
             present_address: string;
             permanent_address: string;
@@ -10459,6 +10899,16 @@ export interface components {
             readonly colour_name_bn: string;
             readonly colour_name_en: string;
             readonly colour_hex: string;
+        };
+        PublishSlots: {
+            /** Format: uuid */
+            place: string;
+            dates: string[];
+            /** Format: time */
+            start_time: string;
+            /** Format: time */
+            end_time: string;
+            capacity: number;
         };
         /**
          * @description * `PERSON_DOC` - Person document
@@ -10668,6 +11118,21 @@ export interface components {
          * @enum {string}
          */
         RequestTypeEnum: "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL";
+        /** @description Confirm as asked (nothing given), into a slot, or at a place, date and time. */
+        Reschedule: {
+            /** Format: uuid */
+            slot?: string | null;
+            /** Format: uuid */
+            place?: string | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: time */
+            start_time?: string | null;
+            /** Format: time */
+            end_time?: string | null;
+            /** @default  */
+            reason: string;
+        };
         ResetPassword: {
             /** @default temporary */
             mode: components["schemas"]["Mode740Enum"];
@@ -10938,6 +11403,26 @@ export interface components {
          * @enum {string}
          */
         SlaStateEnum: "GREEN" | "AMBER" | "RED";
+        Slot: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            place: string;
+            readonly place_name_bn: string;
+            readonly place_name_en: string;
+            /** Format: uuid */
+            readonly division: string;
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            start_time: string;
+            /** Format: time */
+            end_time: string;
+            capacity?: number;
+            is_open?: boolean;
+            readonly used: number;
+            readonly free: number;
+        };
         SlowArea: {
             /** Format: uuid */
             readonly id: string;
@@ -11683,6 +12168,21 @@ export interface components {
             zone: string;
             wards: string[];
         };
+        WardMap: {
+            readonly ward_id: string;
+            readonly ward_number: number;
+            readonly ward_name_bn: string;
+            readonly ward_name_en: string;
+            /** Format: uuid */
+            division: string;
+            needs_review?: boolean;
+        };
+        WardMapWrite: {
+            /** Format: uuid */
+            division: string;
+            /** @default true */
+            reviewed: boolean;
+        };
         WardUpdate: {
             name_bn?: string;
             name_en?: string;
@@ -11955,6 +12455,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_applications_booking_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_booking_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+                "application/x-www-form-urlencoded": {
+                    [key: string]: unknown;
+                };
+                "multipart/form-data": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_applications_booking_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -21439,6 +22020,572 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    police_bookings_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBookingList"];
+                };
+            };
+        };
+    };
+    police_bookings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection booking. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    police_bookings_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection booking. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Cancel"];
+                "application/x-www-form-urlencoded": components["schemas"]["Cancel"];
+                "multipart/form-data": components["schemas"]["Cancel"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    police_bookings_claim_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection booking. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    police_bookings_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection booking. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Confirm"];
+                "application/x-www-form-urlencoded": components["schemas"]["Confirm"];
+                "multipart/form-data": components["schemas"]["Confirm"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    police_bookings_no_show_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection booking. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    police_bookings_reschedule_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection booking. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Reschedule"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reschedule"];
+                "multipart/form-data": components["schemas"]["Reschedule"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    police_divisions_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Division"][];
+                };
+            };
+        };
+    };
+    police_divisions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Division"];
+                "application/x-www-form-urlencoded": components["schemas"]["Division"];
+                "multipart/form-data": components["schemas"]["Division"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Division"];
+                };
+            };
+        };
+    };
+    police_divisions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this police division. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Division"];
+                };
+            };
+        };
+    };
+    police_divisions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this police division. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Division"];
+                "application/x-www-form-urlencoded": components["schemas"]["Division"];
+                "multipart/form-data": components["schemas"]["Division"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Division"];
+                };
+            };
+        };
+    };
+    police_divisions_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this police division. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDivision"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDivision"];
+                "multipart/form-data": components["schemas"]["PatchedDivision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Division"];
+                };
+            };
+        };
+    };
+    police_divisions_route_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Route"];
+                "application/x-www-form-urlencoded": components["schemas"]["Route"];
+                "multipart/form-data": components["schemas"]["Route"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    police_divisions_ward_map_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WardMap"][];
+                };
+            };
+        };
+    };
+    police_divisions_ward_map_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ward_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WardMapWrite"];
+                "application/x-www-form-urlencoded": components["schemas"]["WardMapWrite"];
+                "multipart/form-data": components["schemas"]["WardMapWrite"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WardMap"];
+                };
+            };
+        };
+    };
+    police_places_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"][];
+                };
+            };
+        };
+    };
+    police_places_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Place"];
+                "application/x-www-form-urlencoded": components["schemas"]["Place"];
+                "multipart/form-data": components["schemas"]["Place"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"];
+                };
+            };
+        };
+    };
+    police_places_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection place. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Place"];
+                "application/x-www-form-urlencoded": components["schemas"]["Place"];
+                "multipart/form-data": components["schemas"]["Place"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"];
+                };
+            };
+        };
+    };
+    police_places_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection place. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPlace"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPlace"];
+                "multipart/form-data": components["schemas"]["PatchedPlace"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"];
+                };
+            };
+        };
+    };
+    police_slots_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Slot"][];
+                };
+            };
+        };
+    };
+    police_slots_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection slot. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Slot"];
+                };
+            };
+        };
+    };
+    police_slots_publish_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishSlots"];
+                "application/x-www-form-urlencoded": components["schemas"]["PublishSlots"];
+                "multipart/form-data": components["schemas"]["PublishSlots"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Slot"][];
                 };
             };
         };

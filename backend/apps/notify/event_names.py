@@ -12,6 +12,16 @@ NAMES: dict[str, tuple[str, str]] = {
         "Number not issued after the form fee",
     ),
     "form.bought": ("ফরম কেনা হয়েছে", "Form bought"),
+    "booking.requested": ("পরিদর্শনের বুকিং অনুরোধ", "Inspection booking requested"),
+    "booking.confirmed": ("পরিদর্শনের বুকিং নিশ্চিত", "Inspection booking confirmed"),
+    "booking.rescheduled": ("পরিদর্শনের সময় বদল", "Inspection time changed"),
+    "booking.cancelled": ("পরিদর্শনের বুকিং বাতিল", "Inspection booking cancelled"),
+    "booking.no_show": ("পরিদর্শনে অনুপস্থিত", "Inspection no-show"),
+    "booking.reminder_day": ("পরিদর্শনের অনুস্মারক (আগের দিন)", "Inspection reminder (day before)"),
+    "booking.reminder_soon": (
+        "পরিদর্শনের অনুস্মারক (কয়েক ঘণ্টা আগে)",
+        "Inspection reminder (hours before)",
+    ),
     "application.in_review": ("আবেদন পর্যালোচনায়", "Application in review"),
     "application.returned": ("আবেদন সংশোধনের জন্য ফেরত", "Application returned for correction"),
     "application.clarification_requested": ("ব্যাখ্যা চাওয়া হয়েছে", "Clarification requested"),
@@ -97,6 +107,16 @@ INTERNAL = frozenset(
 # (and its codes registered above) or the test fails.
 DYNAMIC_EMITS: dict[str, frozenset[str]] = {
     "workflow/engine.py": frozenset({"task.sla_amber", "task.sla_breached"}),
+    "police/services.py": frozenset(
+        {
+            "booking.requested",
+            "booking.confirmed",
+            "booking.rescheduled",
+            "booking.cancelled",
+            "booking.no_show",
+        }
+    ),
+    "police/jobs.py": frozenset({"booking.reminder_day", "booking.reminder_soon"}),
     "compliance/services.py": frozenset({"fitness.revoked", "fitness.refused"}),
     "fleet/chassis_approval.py": frozenset({"chassis.batch_verified", "chassis.batch_reviewed"}),
 }

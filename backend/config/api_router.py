@@ -12,6 +12,7 @@ APP_ROUTES = [
     "person",
     "fleet",
     "compliance",
+    "police",
     "workflow",
     "finance",
     "ops",

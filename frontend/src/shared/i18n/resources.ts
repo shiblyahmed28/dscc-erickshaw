@@ -14,6 +14,7 @@ import bnProfiles from '@/locales/bn/profiles.json'
 import bnCitizen from '@/locales/bn/citizen.json'
 import bnApprovals from '@/locales/bn/approvals.json'
 import bnFitness from '@/locales/bn/fitness.json'
+import bnPolice from '@/locales/bn/police.json'
 import bnRegistration from '@/locales/bn/registration.json'
 import bnAppeals from '@/locales/bn/appeals.json'
 import bnDashboard from '@/locales/bn/dashboard.json'
@@ -38,6 +39,7 @@ import enProfiles from '@/locales/en/profiles.json'
 import enCitizen from '@/locales/en/citizen.json'
 import enApprovals from '@/locales/en/approvals.json'
 import enFitness from '@/locales/en/fitness.json'
+import enPolice from '@/locales/en/police.json'
 import enRegistration from '@/locales/en/registration.json'
 import enAppeals from '@/locales/en/appeals.json'
 import enDashboard from '@/locales/en/dashboard.json'
@@ -65,6 +67,7 @@ export const resources = {
     citizen: bnCitizen,
     approvals: bnApprovals,
     fitness: bnFitness,
+    police: bnPolice,
     registration: bnRegistration,
     appeals: bnAppeals,
     notify: bnNotify,
@@ -91,6 +94,7 @@ export const resources = {
     citizen: enCitizen,
     approvals: enApprovals,
     fitness: enFitness,
+    police: enPolice,
     registration: enRegistration,
     appeals: enAppeals,
     notify: enNotify,

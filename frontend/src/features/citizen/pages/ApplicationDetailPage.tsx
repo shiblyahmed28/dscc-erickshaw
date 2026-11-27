@@ -22,6 +22,7 @@ import { CitizenAppeal } from '@/features/appeals/components/CitizenAppeal'
 import { InspectionOutcome } from '@/features/fitness/components/InspectionOutcome'
 import { ReturnedAndQuestions } from '../components/ReturnedAndQuestions'
 import { StateChip } from '../components/StateChip'
+import { BookingPanel } from '@/features/police/components/BookingPanel'
 import { Tracker } from '../components/Tracker'
 
 function Timeline({ id }: { id: string }) {
@@ -165,6 +166,9 @@ export default function ApplicationDetailPage() {
         ) : null}
       </section>
       {a.state === 'DRAFT' ? null : <Tracker id={a.id} />}
+      {a.state === 'FITNESS_FEE_PAID' || a.state === 'INSPECTION_SCHEDULED' ? (
+        <BookingPanel applicationId={a.id} />
+      ) : null}
       <ReturnedAndQuestions app={a} />
       {a.state === 'DRAFT' ? null : <InspectionOutcome applicationId={a.id} />}
       {a.state === 'REJECTED' || a.state === 'APPEALED' ? (

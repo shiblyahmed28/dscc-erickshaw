@@ -115,6 +115,18 @@ def _task_assignees(ctx: EventContext) -> list[User]:
     return [u for u in users if u.pk != task.excluded_user_id]
 
 
+def _division_staff(ctx: EventContext) -> list[User]:
+    """The booking's assignee when it has one, else everyone who handles that division."""
+    from apps.police import selectors as police_selectors
+
+    assignee = str(ctx.values.get("assigned_to_id") or "")
+    if assignee:
+        user = User.objects.filter(pk=assignee, is_active=True).first()
+        return [user] if user else []
+    division = str(ctx.values.get("division_id") or "")
+    return police_selectors.division_staff(division) if division else []
+
+
 def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
     out: list[Recipient | None] = []
     if audience == "APPLICANT":
@@ -138,6 +150,8 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
         out = [for_user(u) for u in users_of_organisation(code)] if code else []
     elif audience == "ESCALATION_SOURCE":
         out = [for_user(ctx.from_user)] if ctx.from_user else []
+    elif audience == "DIVISION_STAFF":  # W6.1: the officers of the booking's police division
+        out = [for_user(u) for u in _division_staff(ctx)]
     elif audience.startswith("ZONE_ROLE:"):
         out = [for_user(u) for u in users_with_role(audience.split(":", 1)[1], ctx.zone)]
     elif audience.startswith("ROLE:"):  # everyone who holds the role, in any zone (W2.2)

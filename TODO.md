@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W6.1 — Police divisions, routing, inspection slots and booking** (W0.1 to W5.3 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W6.2 — Inspection, countersign and Form-4 PDF ★** (W0.1 to W6.1 done; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -114,6 +114,12 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 - [ ] **W5.3-6 Full address.** In the owner and the driver person form, Present address and Permanent address each have "Full address" (পূর্ণ ঠিকানা): write the house, road and block in Bangla (English letters are refused). Pick the area (the ward fills in) or change the ward; save. Open Form-1 (PDF): items 7 and 8 read "<full address>, <area>, ওয়ার্ড নং <ward number in Bangla digits>". Result: _pending_
 - [ ] **W5.3-7 Form-1 language.** Read the whole Form-1 PDF: every label, hint, the declaration, the date and the signature caption are Bangla. English letters appear only in what comes from the data: items 2 (English name), 10 (NID), 12 (manufacturer and model), 13 (chassis), 14 (motor), and values such as the application number, insurance policy number and receipt number. Result: _pending_
 - [ ] **W5.3-5 Settings.** Change "Document photo minimum width/height" and the blur limit in Settings and repeat W5.3-3: the new limits apply at once; blur limit 0 switches the warning off. Result: _pending_
+- [ ] **W6.1-1 Slots.** Log in to the Officer portal as `inspector@dscc.local` (police inspector): Inspection slots → pick the Wari place, type two future dates, 10:00–13:00, 3 at a time → Publish: two slots appear with "3 of 3 free". Result: _pending_
+- [ ] **W6.1-2 Book and confirm.** As a citizen with an application whose fitness fee is paid (mock payment), open the application: the "Inspection time" panel shows the division and the slots; take one: "Waiting for police". As `inspector@dscc.local`: Inspection bookings → Confirm: the citizen's page shows "Confirmed" with date, time and place and the status is Inspection Scheduled; the citizen got an in-app message (and an email in Mailpit). Result: _pending_
+- [ ] **W6.1-3 Ward map.** As `police.admin@dscc.local`: Police divisions → every ward has a division and "To review"; change one ward to another division and press Confirm on a few; the division list shows how many wards are still to review. Result: _pending_
+- [ ] **W6.1-4 Propose dates, move, no-show.** As a citizen (fee paid, no slot free or set Settings → Police → Booking mode to "Proposed dates only") propose two dates; as the inspector confirm with a place and one of those dates; move it to another time with a reason (the citizen is told); after the time has passed press "Did not come" (it works only after the start) and book again. Result: _pending_
+- [ ] **W6.1-5 Reminders.** Confirm a booking for tomorrow and, in the worker, run `docker compose exec backend python -c "from apps.police import jobs; print(jobs.send_reminders())"`: one reminder is sent for the day before and, within 2 hours of the start, one more; running it again sends nothing. Result: _pending_
+
 
 #### Follow-ups from the Phase W5 audit (2026-11-27; report `docs/reports/audit-phase-W5.md`)
 - [ ] Staff screens for the automatic checks, the status history and the Rule 4(3) clock (the API returns them; no officer page shows them) [W7.1]
@@ -317,7 +323,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 
 #### W5.1 gaps to fix later (one box each; the sub-phase that owns it is in brackets)
 - [x] Fee split: `billing.application_lines` takes only the form fee; the REG_FEE stage raises its own invoice after the fitness countersign; tests updated (`test_forms.py`, `test_lifecycle.py`) [W5.2] — fixed in W5.2
-- [ ] Booking: the BOOKING stage is confirmed by a helper (`engine.confirm_booking`); build the real booking (slots, places, citizen and police screens, reminders, reschedule, no-show) [W6.1]
+- [x] Booking: the BOOKING stage is confirmed by the police through the real booking (slots, places, citizen and police screens, reminders, reschedule, no-show) [W6.1]
 - [ ] Inspection screens, comparison, checklist and countersign rules are not built; the stages run on helpers (`simulation.pass_inspection`) [W6.2]
 - [ ] Form-4 and the regenerated Form-1: the `FITNESS_DOCUMENTS` system action only records an event, no PDFs [W6.2]
 - [ ] Re-inspection after a failed fitness: the chain waits at the inspection step (`restart_step_no` set) but nothing reopens it; build the re-inspection by Police setting (allowed, attempts, fee again) and make compliance bill the fee again (it reuses the stage's paid FITNESS invoice) [W6.2]
@@ -373,15 +379,18 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** found and fixed: the W5.2 flag labels `FORM_FEE_OUTSIDE_SYSTEM` was missing in the officer screens (added with `DOCUMENT_BLURRY`); the e2e helpers uploaded 1×1 pictures that the new resolution check refuses.
 - **Manual tests (the human):** see section C, W5.3-1 to W5.3-7. Result: not done yet.
 
-#### [ ] W6.1 — Police divisions, routing, inspection slots and booking
-- [ ] `police_division`, `police_division_ward`, `police_inspection_place`, `police_slot`, `police_booking`
-- [ ] Seeds
-- [ ] Police settings pages
-- [ ] Fitness fee stage
-- [ ] Routing
-- [ ] Booking UI (citizen + police)
-- [ ] Reminders
-- [ ] Reschedule/no-show
+#### [x] W6.1 — Police divisions, routing, inspection slots and booking
+- [x] `police_division`, `police_division_ward`, `police_inspection_place`, `police_inspection_slot`, `police_booking` (+ `workflow_application.police_division`); `POLICE_DIVISION` scope validator
+- [x] Seeds (`seed_police`: four divisions, one place each, ward map by judgement marked "to review"; part of `seed_all`)
+- [x] Police pages: Inspection bookings, Inspection slots, Police divisions (divisions, ward map, places); permissions `page.police_bookings`, `booking.manage`, `slot.manage`, `division.manage`
+- [x] Fitness fee stage (already built in W5.1) hands over to the BOOKING stage
+- [x] Routing by the garage's ward when the BOOKING step opens; unrouted wards are routed by hand
+- [x] Booking UI: citizen panel on the application page (slot or up to three dates), police list with confirm / move / cancel / no-show / claim
+- [x] Reminders (job every 15 minutes; 24 h and 2 h before, settings)
+- [x] Reschedule / no-show; task assignment SHARED_QUEUE or LEAST_BUSY
+- **Gaps:** (1) the ward → division map is a guess (bands by ward number), every line is "to review": the police must confirm it (manual test W6.1-3); (2) the four seeded places are placeholders without an address; (3) a citizen cannot move a confirmed booking himself, he cancels and books again (the police can move it); (4) `DONE` is never set yet (W6.2 marks the booking done when the inspection starts); (5) no map picker for the inspection place; (6) dev police users have the `ALL` scope; grant `POLICE_DIVISION` scopes to try the division scoping in the browser; (7) `make e2e` has no booking spec yet.
+- **Bugs:** none open. Found while building: the first test of the race (two citizens, the last place) passed only after the slot row lock; the event log lists newest first, so tests order by id.
+- **Manual tests (the human):** section C, W6.1-1 to W6.1-5. Result: not done yet.
 
 #### [ ] W6.2 — Inspection, countersign and Form-4 PDF ★
 - [ ] Inspection screen

@@ -872,6 +872,49 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ফরমের ফি আগেই পরিশোধ হয়েছে।",
         "The fee of this form has already been paid.",
     ),
+    "BOOKING_NOT_OPEN": (
+        "এখন এই আবেদনের জন্য পরিদর্শনের সময় নেওয়া যায় না। আগে ফিটনেস ফি পরিশোধ করুন।",
+        "An inspection time cannot be booked for this application now. Pay the fitness fee first.",
+    ),
+    "BOOKING_EXISTS": (
+        "এই আবেদনের জন্য আগেই একটি বুকিং আছে। সেটি বদলাতে বা বাতিল করতে হবে।",
+        "This application already has a booking. Change or cancel it first.",
+    ),
+    "BOOKING_MODE_OFF": (
+        "বর্তমান পদ্ধতিতে এভাবে সময় নেওয়া যায় না।",
+        "This way of booking is not allowed by the current booking mode.",
+    ),
+    "BOOKING_DATES_INVALID": (
+        "এক থেকে তিনটি ভিন্ন ভবিষ্যৎ তারিখ দিন।",
+        "Give one to three different dates in the future.",
+    ),
+    "BOOKING_STATE": (
+        "বুকিংটি এখন এই অবস্থায় নেই।",
+        "The booking is not in a state that allows this.",
+    ),
+    "DIVISION_UNROUTED": (
+        "গ্যারেজের ওয়ার্ড কোনো পুলিশ বিভাগের সাথে যুক্ত নয়। পুলিশ অ্যাডমিনের সাথে যোগাযোগ করুন।",
+        "The garage's ward is not mapped to a police division. Contact the police administrator.",
+    ),
+    "SLOT_FULL": ("এই সময়ের সব আসন ভরে গেছে।", "This slot is full."),
+    "SLOT_CLOSED": ("এই সময়টি আর খোলা নেই।", "This slot is no longer open."),
+    "SLOT_PAST": ("অতীতের সময় নেওয়া যায় না।", "A time in the past cannot be booked."),
+    "SLOT_OTHER_DIVISION": (
+        "এই সময়টি অন্য পুলিশ বিভাগের।",
+        "This slot belongs to another police division.",
+    ),
+    "SLOT_HAS_BOOKINGS": (
+        "এই সময়ে বুকিং আছে। আগে সেগুলো সরান বা বাতিল করুন।",
+        "This slot has bookings. Move or cancel them first.",
+    ),
+    "BOOKING_PLACE_REQUIRED": (
+        "নিশ্চিত করতে একটি সময় বা (স্থান, তারিখ ও সময়) দিন।",
+        "To confirm, give a slot or a place with a date and time.",
+    ),
+    "BOOKING_DATE_NOT_PROPOSED": (
+        "নাগরিকের প্রস্তাবিত তারিখগুলোর একটি বেছে নিন।",
+        "Choose one of the dates the citizen proposed.",
+    ),
     "RECEIPT_DUPLICATE": (
         "এই কাগজের রসিদ নম্বরে আগেই একটি ফরমের ফি নেওয়া হয়েছে।",
         "A form fee was already taken with this paper receipt number.",

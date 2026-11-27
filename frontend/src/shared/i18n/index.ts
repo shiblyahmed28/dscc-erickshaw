@@ -24,6 +24,7 @@ export const NAMESPACES = [
   'citizen',
   'approvals',
   'fitness',
+  'police',
   'registration',
   'appeals',
   'notify',

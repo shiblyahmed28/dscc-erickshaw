@@ -37,6 +37,9 @@
     "modelsPortal": "My models",
     "chassisPortal": "My chassis",
     "importPortal": "Import chassis list",
-    "chassisReview": "Chassis review"
+    "chassisReview": "Chassis review",
+    "policeBookings": "Inspection bookings",
+    "policeSlots": "Inspection slots",
+    "policeSetup": "Police divisions"
   }
 }

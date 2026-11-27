@@ -162,6 +162,54 @@ for _code in (
     event(_code, APP_VARS)(_simple_application)
 
 
+BOOKING_VARS = {
+    **APP_VARS,
+    "division_name": ("Police division", "পুলিশ বিভাগ"),
+    "place_name": ("Inspection place", "পরিদর্শনের স্থান"),
+    "scheduled_on": ("Inspection date", "পরিদর্শনের তারিখ"),
+    "start_time": ("Inspection time", "পরিদর্শনের সময়"),
+}
+
+
+def _booking(payload: dict[str, Any]) -> EventContext | None:
+    from apps.police.models import InspectionBooking
+
+    booking = (
+        InspectionBooking.objects.select_related(
+            "division", "place", "application__op_zone", "application__applicant_person",
+            "application__vehicle",
+        )
+        .filter(pk=_id(payload, "booking_id"))
+        .first()
+    )  # fmt: skip
+    if booking is None:
+        return None
+    ctx = _application_context(booking.application)
+    pair = lambda b, e: {"bn": b, "en": e or b}  # noqa: E731
+    ctx.values["division_name"] = pair(booking.division.name_bn, booking.division.name_en)
+    place = booking.place
+    ctx.values["place_name"] = pair(place.name_bn, place.name_en) if place else pair("", "")
+    ctx.values["scheduled_on"] = booking.scheduled_on or ""
+    ctx.values["start_time"] = booking.start_time.strftime("%H:%M") if booking.start_time else ""
+    ctx.values["division_id"] = str(booking.division_id)
+    ctx.values["assigned_to_id"] = str(booking.assigned_to_id or "")
+    ctx.officer_path = "/officer/police/bookings"
+    ctx.citizen_path = f"/citizen/applications/{booking.application_id}/booking"
+    return ctx
+
+
+for _code in (
+    "booking.requested",
+    "booking.confirmed",
+    "booking.rescheduled",
+    "booking.cancelled",
+    "booking.no_show",
+    "booking.reminder_day",
+    "booking.reminder_soon",
+):
+    event(_code, BOOKING_VARS)(_booking)
+
+
 @event(
     "application.decision_warning",
     {

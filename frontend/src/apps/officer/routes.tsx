@@ -56,6 +56,9 @@ const PersonEditPage = lazy(() => import('@/features/person/pages/PersonEditPage
 const VehiclesPage = lazy(() => import('@/features/vehicles/pages/VehiclesPage'))
 const VehicleCreatePage = lazy(() => import('@/features/vehicles/pages/VehicleCreatePage'))
 const FitnessPage = lazy(() => import('@/features/fitness/pages/FitnessPage'))
+const BookingsPage = lazy(() => import('@/features/police/pages/BookingsPage'))
+const SlotsPage = lazy(() => import('@/features/police/pages/SlotsPage'))
+const PoliceSetupPage = lazy(() => import('@/features/police/pages/SetupPage'))
 const InspectionPage = lazy(() => import('@/features/fitness/pages/InspectionPage'))
 const RegistrationsPage = lazy(() => import('@/features/registration/pages/RegistrationsPage'))
 const AppealsPage = lazy(() => import('@/features/appeals/pages/AppealsPage'))
@@ -245,6 +248,14 @@ export const routes: RouteObject[] = [
       guarded('appeals/:id', 'appeal.decide', <AppealDecisionPage />, 'nav:item.appeals'),
       guarded('registrations', 'page.vehicles', <RegistrationsPage />, 'nav:item.registrations'),
       guarded('fitness', 'page.fitness', <FitnessPage />, 'nav:item.fitness'),
+      guarded(
+        'police/bookings',
+        'page.police_bookings',
+        <BookingsPage />,
+        'nav:item.policeBookings',
+      ),
+      guarded('police/slots', 'slot.manage', <SlotsPage />, 'nav:item.policeSlots'),
+      guarded('police/setup', 'division.manage', <PoliceSetupPage />, 'nav:item.policeSetup'),
       guarded(
         'fitness/inspections/:id',
         'page.fitness',

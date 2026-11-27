@@ -49,6 +49,113 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "booking.requested": (
+        [("DIVISION_STAFF", ["IN_APP"])],
+        {
+            "IN_APP": Text(
+                "পরিদর্শনের নতুন বুকিং: {{ application_no }}",
+                "New inspection booking: {{ application_no }}",
+                "বিভাগ: {{ division_name }}। নিশ্চিত করুন বা অন্য সময় দিন।",
+                "Division: {{ division_name }}. Confirm it or offer another time.",
+            ),
+        },
+    ),
+    "booking.confirmed": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিদর্শনের সময় নিশ্চিত: {{ application_no }}",
+                "Inspection time confirmed: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার রিকশার পরিদর্শন {{ scheduled_on }} তারিখে {{ start_time }} টায়, {{ place_name }}-এ নির্ধারিত হয়েছে। প্রয়োজনীয় কাগজ ও গাড়ি নিয়ে সময়মতো আসুন।",
+                "Dear {{ recipient_name }},\n\nYour rickshaw inspection is fixed for {{ scheduled_on }} at {{ start_time }}, {{ place_name }}. Please bring the vehicle and your papers on time.",
+            ),
+            "IN_APP": Text(
+                "পরিদর্শন: {{ scheduled_on }}, {{ start_time }}",
+                "Inspection: {{ scheduled_on }}, {{ start_time }}",
+                "{{ place_name }}",
+                "{{ place_name }}",
+            ),
+        },
+    ),
+    "booking.rescheduled": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিদর্শনের সময় বদলেছে: {{ application_no }}",
+                "Inspection time changed: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nপুলিশ আপনার পরিদর্শনের সময় বদলেছে। নতুন সময়: {{ scheduled_on }}, {{ start_time }}, {{ place_name }}।",
+                "Dear {{ recipient_name }},\n\nThe police changed your inspection time. New time: {{ scheduled_on }}, {{ start_time }}, {{ place_name }}.",
+            ),
+            "IN_APP": Text(
+                "পরিদর্শনের নতুন সময়: {{ scheduled_on }}, {{ start_time }}",
+                "New inspection time: {{ scheduled_on }}, {{ start_time }}",
+                "{{ place_name }}",
+                "{{ place_name }}",
+            ),
+        },
+    ),
+    "booking.cancelled": (
+        [("APPLICANT", ["IN_APP"]), ("DIVISION_STAFF", ["IN_APP"])],
+        {
+            "IN_APP": Text(
+                "পরিদর্শনের বুকিং বাতিল: {{ application_no }}",
+                "Inspection booking cancelled: {{ application_no }}",
+                "নতুন সময় নিতে আবেদনের পাতায় যান।",
+                "Book a new time from the application page.",
+            ),
+        },
+    ),
+    "booking.no_show": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পরিদর্শনে অনুপস্থিত: {{ application_no }}",
+                "Missed inspection: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nনির্ধারিত সময়ে ({{ scheduled_on }}, {{ start_time }}) রিকশা হাজির হয়নি। আবেদনের পাতা থেকে নতুন সময় নিন।",
+                "Dear {{ recipient_name }},\n\nThe vehicle did not come at the fixed time ({{ scheduled_on }}, {{ start_time }}). Please book a new time from the application page.",
+            ),
+            "IN_APP": Text(
+                "পরিদর্শনে অনুপস্থিত",
+                "Missed inspection",
+                "নতুন সময় নিন।",
+                "Book a new time.",
+            ),
+        },
+    ),
+    "booking.reminder_day": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আগামীকাল পরিদর্শন: {{ application_no }}",
+                "Inspection tomorrow: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার রিকশার পরিদর্শন {{ scheduled_on }} তারিখে {{ start_time }} টায়, {{ place_name }}-এ।",
+                "Dear {{ recipient_name }},\n\nYour rickshaw inspection is on {{ scheduled_on }} at {{ start_time }}, {{ place_name }}.",
+            ),
+            "IN_APP": Text(
+                "পরিদর্শনের অনুস্মারক",
+                "Inspection reminder",
+                "{{ scheduled_on }}, {{ start_time }}, {{ place_name }}",
+                "{{ scheduled_on }}, {{ start_time }}, {{ place_name }}",
+            ),
+        },
+    ),
+    "booking.reminder_soon": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "কিছুক্ষণ পরে পরিদর্শন: {{ application_no }}",
+                "Inspection soon: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআজ {{ start_time }} টায় {{ place_name }}-এ আপনার রিকশার পরিদর্শন।",
+                "Dear {{ recipient_name }},\n\nYour rickshaw inspection is today at {{ start_time }}, {{ place_name }}.",
+            ),
+            "IN_APP": Text(
+                "আজ পরিদর্শন, {{ start_time }}",
+                "Inspection today, {{ start_time }}",
+                "{{ place_name }}",
+                "{{ place_name }}",
+            ),
+        },
+    ),
     "form.expired": (
         [("APPLICANT", ["EMAIL", "IN_APP"])],
         {
