@@ -430,6 +430,12 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found and fixed: the simulator (one administrator inspecting and countersigning) broke on the same-officer rule (scoped `simulated_countersign`); booking `DONE` was never set (W6.1 gap).
 - **Manual tests (the human):** section C, W6.2-1 to W6.2-5. Result: not done yet.
 
+#### Follow-ups from the Phase W7 audit (2026-11-28; report `docs/reports/audit-phase-W7.md`)
+- [ ] The 30-working-day clock does not restart after a reversed registration-fee payment or an overturned appeal: DSCC to decide
+- [ ] The pending-application quota count (`limits.check_quota`) counts by the application's own zone, not the `ZONE_SOURCE` zone
+- [ ] A reversed registration-fee payment keeps the application at its step (only the CRO gate closes): add a hook that returns it to the fee stage
+- [ ] Playwright specs for the fee, verification, garage change, appeal, refund and handover paths [W12.2]
+
 #### Phase W7 closed (tag `phase-W7`, 2026-11-28)
 Gaps, bugs and manual tests of the whole phase: see the W7.1 and W7.2 entries below and CHANGELOG `[Phase W7]`. Manual tests W7.1-1…6 and W7.2-1…4 are pending for the human; no open bugs; main open gaps: no e2e specs, one appeal per application, Form-3 not compared with the Gazette, handover contact not flagged verified.
 

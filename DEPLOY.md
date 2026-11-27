@@ -1,6 +1,6 @@
 # DEPLOY.md — deploy the whole system to the VM 36.255.69.107 (zip → scp → unzip → docker compose)
 
-The complete system (database, Keycloak login, file store, API, background workers, the four web apps and the web server) runs from **one file**, `docker-compose.prod.yml`, with **one command**. Nothing needs to be installed on the VM except Docker and `unzip`.
+The complete system (database, Keycloak login, file store, API, background workers, the web apps — citizen, officer and field — and the web server) runs from **one file**, `docker-compose.prod.yml`, with **one command**. Nothing needs to be installed on the VM except Docker and `unzip`.
 
 This guide is written for one concrete target:
 
@@ -114,7 +114,10 @@ DJANGO_SECURE_COOKIES=true
 | Variable | What to put |
 | --- | --- |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator and a temporary password of 12+ characters |
-| `SEED_ADMIN_EMAILS` | Optional. Comma-separated emails that are created as administrators on every `docker compose up` (role `admin`, every permission, all zones, plus the approval-chain roles). Leave it unset to get `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`; set it empty (`SEED_ADMIN_EMAILS=`) for none. No password is needed here (see §6) |
+| `SEED_ADMIN_EMAILS` | Optional. Comma-separated emails that are created as DSCC administrators on every `docker compose up` (role `dscc_admin`, every DSCC permission, all zones, plus the DSCC work roles). Leave it unset to get `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`; set it empty (`SEED_ADMIN_EMAILS=`) for none. No password is needed here (see §6) |
+| `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`), `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | Optional (W1.1). The **super administrator** holds every permission of every organisation (DSCC, police, manufacturers) and is repaired after every migrate and start. Give it a password of 12+ characters only if you want to sign in as it; leave the password empty to create no login. Change the default address to a real mailbox in production |
+| `SMS_PROVIDER` | `mock` (default): **no text message is really sent**; every SMS is stored on the officer page *Dev → SMS outbox*. No real SMS gateway is connected yet (a later phase). Until one is, use **Email** for the handover code of the collection desk and for citizen sign-up |
+| `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`, `OFFICER_PORT`, `OFFICER_HTTPS_PORT` | Optional (W1.3). Leave the two URLs empty for **one address** (default). For the citizen and officer portals on two addresses set both, open `OFFICER_PORT` (default 8090) and `OFFICER_HTTPS_PORT` (8453) in the firewall, and add both addresses to `DJANGO_CSRF_TRUSTED_ORIGINS` and `DJANGO_CORS_ALLOWED_ORIGINS` (see the comments in `.env.prod.example`) |
 | `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_KEY`, `DJANGO_SECRET_KEY` | From `gen-secrets.sh` |
 | `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER` | From `gen-secrets.sh`. **Back them up now** (§7): losing them makes stored NIDs unreadable (`QR_SIGNING_PRIVATE_KEY` was retired in W0.2: remove it from `.env.prod`; QR codes hold only a random token) |
 | `EMAIL_MODE=gmail`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | The sending Gmail/Workspace account and its **app password** (login codes for citizens are emailed). `mailpit` is refused in production |
@@ -172,7 +175,7 @@ Then sign in:
 
 After the first sign-in you can clear `BOOTSTRAP_ADMIN_PASSWORD` from `.env.prod`.
 
-**The seeded administrators (every start).** The one-time service `seed-admins` runs after `seed` and `keycloak-config` on every `docker compose up` and creates the people in `SEED_ADMIN_EMAILS` (default: `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`) in Keycloak and in the application, with the role **`admin`** (it holds **every** permission and, like `super_admin`, gets new permissions automatically after each release), scope **ALL zones**, and also the approval-chain and field roles (`reviewer`, `inspector`, `traffic_countersigner`, `approver`, `officer`, `operator`, `tax_officer`, `enforcement_officer`) so they can act on every step. Nothing is overwritten when it runs again. They have **no password in any file**: Keycloak emails each of them a link (valid 72 hours) to choose a password and enrol TOTP; if the mail was missed use *Forgot password* on the sign-in page, or on the VM run `docker compose run --rm seed-admins` again. Check it with `docker compose logs seed-admins` (lines `created`/`exists`/`emailed`). Needs the Gmail settings above, otherwise the mail is not sent and the log shows a `warning`.
+**The seeded administrators (every start).** The one-time service `seed-admins` runs after `seed` and `keycloak-config` on every `docker compose up` and creates the people in `SEED_ADMIN_EMAILS` (default: `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`) in Keycloak and in the application, with the role **`dscc_admin`** (it holds **every DSCC permission** and gets new ones automatically after each release), scope **ALL zones**, and also the DSCC work roles (`verification_officer`, `cro`, `officer`, `data_entry_operator`, `finance_officer`) so they can act on every DSCC step. Police steps are reached through the administrator override; police and manufacturer staff are created by their own organisation administrators (§12). Nothing is overwritten when it runs again. They have **no password in any file**: Keycloak emails each of them a link (valid 72 hours) to choose a password and enrol TOTP; if the mail was missed use *Forgot password* on the sign-in page, or on the VM run `docker compose run --rm seed-admins` again. Check it with `docker compose logs seed-admins` (lines `created`/`exists`/`emailed`). Needs the Gmail settings above, otherwise the mail is not sent and the log shows a `warning`.
 
 ### Give an admin full access and let them act on approvals
 
@@ -264,6 +267,8 @@ For nginx, proxy to `http://127.0.0.1:8080` with `proxy_set_header Host $host; p
 | Email codes do not arrive | Check the Gmail app password and `EMAIL_MODE=gmail`; `run --rm keycloak-config`, then `logs backend` |
 
 ## 10. What is not covered yet
+
+Besides the points below (as of the Revision W release, W7): there is **no real SMS gateway**, **no real payment channel** and **no real NID service** (mock adapters only: production refuses `PAYMENT_MODE=mock` unless `PAYMENT_ALLOW_MOCK=true`); the browser end-to-end tests (`make e2e`) have not been run for W5–W7; the police ward-to-division map and the inspection places are placeholders until the police confirm them; the Gazette Form-3 plate and Form-4 layouts are not yet compared with the printed Gazette.
 
 A trusted certificate and renewal (§8), encrypted scheduled backups with a restore drill, monitoring and alerts, a high-availability setup and a replacement for the archived MinIO project are planned in **P7.1/P7.3**. The first deployment is suited to a pilot or demo; read `docs/SECURITY.md` before going live with real personal data.
 
@@ -417,3 +422,61 @@ Run these in `/opt/dscc-b` with the same `DC` line as in §11.7:
 | Everything else | As in §9, with `$DC` in front and `9443` in the address |
 
 Nothing in this section changes the old system: no file in `/opt/dscc`, no container, volume, network, image tag or published port of it.
+
+
+## 12. Upgrading an existing deployment to the Revision W release (W0–W7)
+
+Use this when a system from before Revision W (the older P/R releases) is already running. The normal upgrade of §7 does the technical work by itself (the migrations and the loading of masters run on `up`); this section lists **what changed, what to check and what only a person can do**.
+
+### 12.1 Before you start
+1. **Back up** (§7 *Backups*): the application database, the Keycloak database, the files and `.env.prod`. The new migrations are reversible, but a backup is the only real way back.
+2. Read the template again: `diff .env.prod.example .env.prod` shows new variables. New in this release: `SUPER_ADMIN_*`, `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`, `OFFICER_PORT`, `OFFICER_HTTPS_PORT`, `SMS_PROVIDER` (§4). Remove `QR_SIGNING_PRIVATE_KEY` (retired).
+3. If you chose **two addresses** for the portals, open the officer ports and add both origins to the CSRF and CORS lists, or the officer portal will refuse to sign in.
+
+### 12.2 Upgrade
+Repeat §1–§3 (zip, `scp -P 2222`, `unzip -o`), then:
+```bash
+cd /opt/dscc
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+docker compose --env-file .env.prod -f docker-compose.prod.yml restart worker beat
+```
+`migrate` applies the Revision W migrations (organisations and roles, settings registry, payees and channels, refunds and reconciliation, manufacturers and chassis, the new application lifecycle with its status history, police divisions and booking, fitness renewal, the fee deadline, the document handover) and `seed` loads the new masters. Both run on every `up`; the restart of `worker` and `beat` makes them pick up the **new nightly jobs**:
+
+| Job (Asia/Dhaka) | What it does |
+| --- | --- |
+| 01:00–02:45 `compliance.*` | annual cycles, renewal reminders and status, fitness expiry, end of economic life |
+| 03:00 `compliance.fitness_renewal_reminders` | tells owners 60, 30 and 7 days before the fitness certificate ends (Police setting) |
+| 07:00 `workflow.decision_clock` | the 30-working-day decision clock: warnings and escalation |
+| 07:30 `workflow.registration_fee_deadlines` | the registration-fee reminder and, if switched on, the automatic cancel |
+| every 15 min | `police.send_booking_reminders`, `workflow.resume_stalled_payments`, `finance.poll_payments`, `notify.dispatch_due`, `workflow.refresh_sla` |
+| daily | `workflow.expire_forms`, `workflow.nid_limit_scan`, `fleet.expire_licences` |
+
+Check that `beat` is healthy and that `logs --tail 50 beat` shows the schedule loading without an error.
+
+### 12.3 Check after the upgrade
+```bash
+infra/scripts/smoke-prod.sh .env.prod
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec backend python manage.py check
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec backend python manage.py makemigrations --check --dry-run
+```
+Then sign in as a DSCC administrator and open the officer portal (and, with two addresses, both). The smoke script checks the main address; open the officer address by hand.
+
+### 12.4 What only a person can set up
+Revision W moves much of the day-to-day setup into the screens. After the first upgrade, in this order:
+
+1. **Roles and organisations.** Roles were renamed (`dscc_admin`, `verification_officer`, `cro`, `data_entry_operator`, `finance_officer`, `collection_desk`, `police_admin`, `police_inspector`, `police_countersigner`, `police_operator`, `police_viewer`, `manufacturer_admin`, `manufacturer_user`, …). An existing user keeps no police rights: the **police administrator** (create it under *Users* with the role `police_admin`) creates the police staff. Give a police officer the **`POLICE_DIVISION`** scope of their division (scope `ALL` sees every division). The collection desk needs the role `collection_desk` in its zone.
+2. **Police setup** (Police administrator, Officer portal): *Police divisions* → confirm the ward-to-division map (every line starts as "to review"), enter each inspection place's address and its latitude and longitude, then *Inspection slots* → publish the first slots. Until then citizens cannot book an inspection time.
+3. **DSCC settings** (Settings → DSCC): the registration-fee deadline, reminder and automatic cancel (`REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS`, `REG_FEE_AUTO_CANCEL`; 0 days = no deadline), `STRAIGHT_THROUGH_TO_CRO` (off), the plate template (`PLATE_TEMPLATE`: DSCC yellow or Gazette Form-3), the zone source (`ZONE_SOURCE`), whether citizens may download the card and the Blue Book (`CITIZEN_CAN_DOWNLOAD_CARD`, `CITIZEN_CAN_DOWNLOAD_BLUEBOOK`, both off), the Bangla-input rule and the document picture limits.
+4. **Police settings** (Settings → Police): fitness validity, renewal reminder days (60, 30, 7), re-inspection and its fee, who may countersign (same officer / same division), booking mode and task assignment, the inspection checklist.
+5. **Fees and payees** (Finance): check every fee amount and that each fee names its payee (DSCC or Government treasury); real payment channels need their credentials (`docs/integrations/PAYMENTS.md`).
+6. **Signatories and the plate/card text** (Settings → Signatory, Plate, Registration card): the plate and card cannot be printed without a signatory.
+7. **Notifications** (Settings → Notifications): the matrix decides who is told what, by email, in-app, or SMS. With `SMS_PROVIDER=mock` nothing reaches a phone.
+
+### 12.5 Handing documents over (collection desk)
+After a registration is issued the application waits at **Ready for collection**. The collection desk opens the *Collection* task, chooses **Email** (or SMS once a real gateway exists), sends the code to the owner, the owner tells it at the desk, and the officer ticks what is handed over. The step cannot be finished any other way. A wrong code five times closes that handover; start a new one.
+
+### 12.6 Development tools that must not be used on this system
+`make simulate-application`, `make simulate-days`, `make purge-demo`, `make setup-dev`, the mock payment buttons (unless `PAYMENT_ALLOW_MOCK=true` for a demo) and the *Dev → SMS outbox* page are for development. `simulate-days` and the simulators **write to the database**; the purge command refuses to run when `DEBUG` is off, and must stay that way.
+
+### 12.7 Going back
+Migrations are reversible (`docker compose … exec backend python manage.py migrate <app> <previous>`), but data created with the new features (bookings, handovers, refunds) would be lost and the older code does not know the new statuses. The supported way back is the backup from §12.1 restored into the previous release.

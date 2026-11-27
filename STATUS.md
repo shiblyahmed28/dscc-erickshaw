@@ -110,7 +110,7 @@ Nothing in progress.
 | W4 Manufacturers & chassis | **done 2/2, audited 2026-11-26** (W4.1, W4.2) | `phase-W4`, `phase-W4-audited` |
 | W5 Application lifecycle | **done 3/3, audited 2026-11-27** (W5.1, W5.2, W5.3) | `phase-W5`, `phase-W5-audited` |
 | W6 Police fitness | **done 3/3, audited 2026-11-27** (W6.1, W6.2, W6.3) | `phase-W6`, `phase-W6-audited` |
-| W7 DSCC decision & issuance | **done 2/2** (W7.1, W7.2) | `phase-W7` |
+| W7 DSCC decision & issuance | **done 2/2, audited 2026-11-28** (W7.1, W7.2) | `phase-W7`, `phase-W7-audited` |
 | W8–W12 (Revision W) | not started (9 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -184,6 +184,7 @@ Nothing in progress.
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-28 | Audit W7 | Phase W7 audited (`docs/reports/audit-phase-W7.md`): PASS WITH DEFERRED ITEMS; 13 real defects fixed (pending payment vs deadline job, reversed payment vs CRO gate, refund per instalment, handover code isolation and lock-out, quota zone, scope, running-application gate) with 10 new tests; `make ci` all gates green: backend 1950 passed, 4 skipped, coverage 94.28%; frontend 625 passed; lint, hygiene, migrations check and build green; e2e not run. |
 | 2026-11-28 | W7 closed | Phase W7 exit: `make ci` green at bb540df (1940 backend, 625 frontend, coverage 94.27 %), migrations consistent, both ports answer, simulate-application reached COLLECTED. Tagged `phase-W7`. |
 | 2026-11-28 | W7.2 | Zone source, Form-3 plate and template setting, free first documents, number on Form-1, OTP handover (model, service, API, panel, gate), citizen download settings; moved the R5.2 plate/card tests to the free-first rule; `make ci` all gates green: backend 1940 passed, 4 skipped, 2 warnings, coverage 94.27%; frontend 625 passed; lint (ruff, mypy, eslint, tsc, prettier), hygiene, migrations check and build green; e2e not run. |
 | 2026-11-27 | W7.1 | Built the fee deadline job, garage change, straight-through hardening, appeal reopening fix, refund request and the review panels; reviewer found 2 high and 5 medium (lock order, job isolation, refund before appeal, garage change effects), all fixed; `make ci` all gates green: backend 1924 passed / 4 skipped, coverage 94.31 %; frontend 620 passed; lint (ruff, mypy, eslint, tsc, prettier), hygiene, migrations check and build green; e2e not run. |

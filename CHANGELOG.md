@@ -81,6 +81,12 @@ Entry template:
 **Not fixable now:** see TODO.md section B (DSCC data, later sub-phases, decisions, server, your clean-up). F4 (a FINE fee) belongs to W10.1.
 **Manual tests:** see TODO.md section C.
 
+## [Phase W7 audit] — 2026-11-28
+**Fixed (13):** W7.1: open payments protect an invoice from the deadline job; the CRO's `FEE_PAID` gate reads the registration-fee invoice; the refund request covers every instalment; a garage change locks the zone and frees claimed tasks; an overturned appeal restores sibling steps; a failed reminder is retried; the Garage heading follows the permission. W7.2: the quota gate and issuance share the zone (`workflow/zones.py`); a handover checks its own code and closes after five wrong tries (`HANDOVER_LOCKED`); handover scope by `registration.handover`; running applications get the `HANDED_OVER` gate.
+**Checks:** `make ci` all gates green: backend 1950 passed, 4 skipped, coverage 94.28%; frontend 625 passed; lint, hygiene, migrations check and build green; e2e not run. Report: `docs/reports/audit-phase-W7.md`.
+**Docs:** `DEPLOY.md` brought up to the Revision W release: new variables (`SUPER_ADMIN_*`, two-origin portals, `SMS_PROVIDER`), the renamed roles of the seeded administrators, what is not covered (no real SMS, payments or NID), and a new §12 "Upgrading an existing deployment to the Revision W release" (backup, upgrade, new nightly jobs, checks, what only a person can set up, the handover at the collection desk, tools that must not run on production, the way back).
+**Manual tests:** pending (W7.1-1…6, W7.2-1…4).
+
 ## [Phase W7] — 2026-11-28 — DSCC decision and issuance closed (W7.1, W7.2)
 **Delivered:** the registration-fee deadline, reminder and auto-cancel; straight-through that re-reads the checks; the verification officer's garage change; the decision clock, checks and status history on the DSCC review screens; appeals that reopen the rejecting step; a refund request on a rejection after payment (W7.1). Issuance by zone source, the Gazette Form-3 plate, free first documents, the registration number on Form-1 and Form-4, the OTP handover and the citizen download settings (W7.2).
 **Exit check:** `make ci` green at `bb540df` (backend 1940 passed / 4 skipped, coverage 94.27 %; frontend 625); migrations consistent; both ports answer; `make simulate-application` reached COLLECTED. e2e not run.
