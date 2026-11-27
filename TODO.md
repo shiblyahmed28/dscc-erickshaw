@@ -499,12 +499,15 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - [x] New documents free/charged by setting
 - [x] Profiles updated with request numbers
 
-#### [ ] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
-- [ ] Cycle changes (no renewal invoice in cycle 1, no print lines)
-- [ ] Renewal request number linked
-- [ ] Dues/history on profiles
-- [ ] Suspend/cancel actions
-- [ ] Notifications
+#### [x] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
+- [x] Cycle changes (no renewal invoice in cycle 1, no print lines) — built in P4.1/W6.3 (cycles.py)
+- [ ] Renewal request number linked — gap: ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens
+- [x] Dues/history on profiles — built in P4.1/W6.3 (hooks.vehicle_dues + finance.person_dues)
+- [x] Suspend/cancel actions — cancel (P3.5) + suspend (W8.2, registration.suspend)
+- [ ] Notifications — gap: no suspend/cancel/renewal notification events wired yet
+**Gaps:** renewal request number not linked to cycles; no notification events for suspend/cancel/renewal
+**Bugs:** none open
+**Manual tests:** time-travel a year and pay a renewal (see section C below). Result: pending.
 
 #### [ ] W9.1 — Garage management (admin)
 - [ ] Garage fields (owner, address, area/ward/zone, pin, capacity, charging points, solar, approval no., photos)

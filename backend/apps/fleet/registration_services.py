@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.core import audit
 from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
 
 from . import services
 from .enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
@@ -60,4 +61,22 @@ def cancel_registration(*, actor: Any, registration: Registration, reason: str) 
         vehicle.stamp(actor)
         vehicle.save()
         services.end_assignments(actor=actor, vehicle=vehicle, reason="Registration cancelled")
+    return reg
+
+
+def suspend_registration(*, actor: Any, registration: Registration, reason: str) -> Registration:
+    """Suspend: status SUSPENDED (history), vehicle SUSPENDED. QR tokens stay live and driver
+    assignments are kept — a suspension is reversible, unlike cancellation. Only an ACTIVE
+    registration can be suspended."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        if reg.status != RegistrationStatus.ACTIVE:
+            raise BusinessRuleError.from_code("REGISTRATION_NOT_ACTIVE")
+        set_status(actor=actor, registration=reg, to=RegistrationStatus.SUSPENDED, reason=reason)
+        vehicle = reg.vehicle
+        vehicle.status = VehicleStatus.SUSPENDED
+        vehicle.stamp(actor)
+        vehicle.save(update_fields=["status", "updated_at", "updated_by"])
     return reg

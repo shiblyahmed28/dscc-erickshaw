@@ -65,6 +65,7 @@ class RegistrationViewSet(
         "handover_verify": HANDOVER,
         "handover_cancel": HANDOVER,
         "service_requests": "application.create_counter",
+        "suspend": "registration.suspend",
     }
     serializer_class = ser.RegistrationSerializer
 
@@ -339,6 +340,25 @@ class RegistrationViewSet(
             registration=reg, reason=body.validated_data["reason"], actor=_user(request)
         )
         issuance.regenerate_documents(registration=reg, actor=_user(request))
+        return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
+
+    @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
+    @action(detail=True, methods=["post"], url_path="suspend")
+    def suspend(self, request: Request, pk: str) -> Response:
+        """Suspend this registration (manual action by a DSCC officer with a reason)."""
+        from apps.core.permissions import user_has_permission
+
+        body = ser.ReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        if not user_has_permission(_user(request), "registration.suspend"):
+            raise PermissionDenied()
+        from apps.fleet import registration_services
+
+        reg = registration_services.suspend_registration(
+            actor=_user(request),
+            registration=self.get_object(),
+            reason=body.validated_data["reason"],
+        )
         return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
 
 

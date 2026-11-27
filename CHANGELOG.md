@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [W8.2] — 2026-11-27 — Yearly renewal fee, dues on profiles, suspend/cancel
+**Added:** `apps/fleet/registration_services.py` (`suspend_registration`: sets ACTIVE → SUSPENDED with reason, appends `RegistrationStatusHistory`, audits, keeps QR tokens and driver assignments — reversible unlike cancellation); `workflow/registration_views.py` (`POST /api/v1/fleet/registrations/{id}/suspend/`, gated on `registration.suspend`, returns the updated registration); `workflow/tests/test_w82.py` (9 tests: suspend service, suspend API, permission refusal, non-active refusal, empty-reason refusal, cycle 1 has no renewal invoice, cycle 2 renewal invoice amounts).
+**Changed:** none.
+**Database:** none (no new models or columns; reuses `Registration.status`, `RegistrationStatusHistory`, `VehicleStatus.SUSPENDED`).
+**Docs:** TODO.md (W8.2 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
+**Checks:** ruff check/format + mypy clean on changed files; `apps/workflow/tests/test_w82.py` 9 passed.
+**Gaps:** renewal request number not linked to cycles (ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens); no notification events for suspend/cancel/renewal yet.
+**Bugs:** none open.
+**Manual tests:** time-travel a year and pay a renewal. Result: pending.
+
 ## [W8.1] — 2026-11-27 — Services after registration (owner data, vehicle/battery, driver change)
 **Added:** `workflow/enums.py` (application types `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE` + `KIND_OF_TYPE` mapping and the `OWN-/VEH-/DRV-…` number prefixes were already present); `workflow/service_requests.py` (`create_service_request` builds a DRAFT application linked through `root_application` to the original application, issues its service-fee invoice, attaches documents and starts the payment → DSCC verification flow; `apply_service_effect` applies owner-data, battery-history and driver-assignment changes in one transaction, keeps history and audits); `workflow/engine.py` (service types end at `COLLECTED` through `apply_service_effect` once the verification task finishes; `_approve` is skipped for them so the decision is taken by `apply_service_effect`); `finance/enums.py` (fee codes `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`); `workflow/management/commands/seed_policies.py` (one all-zones policy per service type: payment stage → DSCC `verification_officer` task done at `REGISTERED`); `workflow/registration_views.py` + `workflow/registration_serializers.py` (`POST /api/v1/fleet/registrations/{id}/service-requests/` gated on `application.create_counter`).
 **Changed:** `workflow/requests.py` (`FEE_OF` and `REQUEST_TYPES` extended to the three service types); `workflow/required_documents.py` (document specs for the three service types); `workflow/management/commands/seed_fees.py` (fee types `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE` at 500 + 15 % VAT, active); `apps/core/messages.py` (service error codes in bn/en); `finance/tests/test_fees.py` and `finance/tests/test_fee_api.py` (fee-table count 13 → 16). Ownership transfer (`TRANSFER`) is intentionally NOT rebuilt here: it keeps its existing P3.5 approval chain and fee.
