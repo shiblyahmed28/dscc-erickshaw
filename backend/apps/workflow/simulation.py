@@ -104,6 +104,11 @@ def pass_inspection(app: Application, inspector: Any, countersigner: Any = None)
             for i in insp.checklist.items.all()
         ],
     )
+    fitness.record_verification(
+        actor=inspector,
+        inspection=insp,
+        verification={"documents": True, "nid": True, "chassis": True},
+    )
     insp = fitness.complete_inspection(actor=inspector, inspection=insp)
     cert = insp.certificate
     if countersigner is not None:

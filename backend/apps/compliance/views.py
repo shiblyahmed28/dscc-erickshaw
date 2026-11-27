@@ -51,7 +51,7 @@ class ChecklistViewSet(
     permission_map = {
         "list": (PAGE, RECORD),
         "retrieve": (PAGE, RECORD),
-        "create": "settings.rules_manage",
+        "create": "settings.police.fitness",
         "centres": (PAGE, RECORD),
     }
     serializer_class = serializers.ChecklistSerializer
@@ -100,6 +100,8 @@ class InspectionViewSet(
         "complete": RECORD,
         "reinspect": RECORD,
         "defect_notice": PAGE,
+        "context": PAGE,
+        "verification": RECORD,
     }
     serializer_class = serializers.InspectionSerializer
 
@@ -136,7 +138,7 @@ class InspectionViewSet(
         body.is_valid(raise_exception=True)
         data = body.validated_data
         user = _user(request)
-        vehicle = scope_vehicles(user, permission=PAGE).filter(pk=data["vehicle"]).first()
+        vehicle = selectors.scope_fitness_vehicles(user, PAGE).filter(pk=data["vehicle"]).first()
         if vehicle is None:
             raise BusinessRuleError("not_found", "পাওয়া যায়নি।", "Not found.", status=404)
         centre = (
@@ -165,6 +167,31 @@ class InspectionViewSet(
             actor=_user(request), inspection=insp, results=body.validated_data["results"]
         )
         return self._out(request, insp)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def context(self, request: Request, pk: str) -> Response:
+        """Everything the inspector compares: application, manufacturer vs applicant data,
+        documents, NID check, violation history (W6.2)."""
+        from apps.workflow import inspection_context
+
+        return Response(inspection_context.build(self.get_object()))
+
+    @extend_schema(
+        request=serializers.VerificationSerializer,
+        responses={200: serializers.InspectionSerializer},
+    )
+    @action(detail=True, methods=["put"])
+    def verification(self, request: Request, pk: str) -> Response:
+        body = serializers.VerificationSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        services.record_verification(
+            actor=_user(request),
+            inspection=self.get_object(),
+            verification=body.validated_data.get("verification"),
+            notes=body.validated_data.get("notes"),
+        )
+        return self._out(request, self.get_object())
 
     @extend_schema(request=None, responses={200: serializers.InspectionSerializer})
     @action(detail=True, methods=["post"])

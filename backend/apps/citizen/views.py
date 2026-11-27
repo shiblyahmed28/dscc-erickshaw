@@ -14,7 +14,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.compliance import selectors as compliance
-from apps.core import files, storage
+from apps.compliance import services as compliance_services
+from apps.core import audit, files, storage
+from apps.core.enums import AuditAction
 from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
 from apps.iam.models import User
@@ -395,6 +397,42 @@ class BookingCancelView(_CitizenView):
         return Response(BookingSerializer(done).data)
 
 
+def _form4_visible(cert: Any) -> bool:
+    """Form-4 is the citizen's to download only when the Police-DSCC setting says so (W6.2) and the
+    certificate is valid and has its PDF."""
+    from apps.compliance.enums import CertStatus
+    from apps.core import settings_store
+
+    return bool(
+        cert is not None
+        and cert.status == CertStatus.VALID
+        and cert.file_id is not None
+        and settings_store.get_value("CITIZEN_CAN_SEE_FORM4")
+    )
+
+
+class Form4View(_CitizenView):
+    """``GET /citizen/applications/{id}/form4/``: a 5-minute link to the countersigned fitness
+    certificate of the citizen's own application, when the setting lets citizens see it."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        app = _app(request, pk)
+        cert = compliance.application_certificate(app.vehicle_id, app.pk)
+        if not _form4_visible(cert) or cert is None or cert.file is None:
+            raise NotFound()
+        url, expires = storage.presign_get(cert.file.object_key, cert.file.original_name)
+        audit.record(
+            actor=_user(request),
+            action=AuditAction.VIEW_SENSITIVE,
+            entity="compliance.fitness_certificate",
+            entity_id=cert.pk,
+            after={"document": "form4_pdf"},
+            request=request,
+        )
+        return Response({"url": url, "expires_at": expires.isoformat(), "cert_no": cert.cert_no})
+
+
 class InspectionView(_CitizenView):
     """The owner's view of the fitness inspection of their application: the outcome, the defects to
     repair and the defect notice (object-level check through ``_app``; no staff permission)."""
@@ -407,8 +445,15 @@ class InspectionView(_CitizenView):
             return Response({"inspection": None})
         cert = getattr(insp, "certificate", None)
         failed = insp.results.select_related("item").filter(passed=False)
+        reinspection_left = (
+            compliance_services.reinspection_left(app.vehicle_id, app.pk)
+            if insp.result == "FAIL"
+            else 0
+        )
         return Response(
             {
+                "reinspection_left": reinspection_left,
+                "form4_available": _form4_visible(cert),
                 "inspection": {
                     "inspection_no": insp.inspection_no,
                     "kind": insp.kind,
@@ -434,7 +479,7 @@ class InspectionView(_CitizenView):
                         if cert
                         else None
                     ),
-                }
+                },
             }
         )
 

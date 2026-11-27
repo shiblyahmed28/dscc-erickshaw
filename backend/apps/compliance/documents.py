@@ -1,15 +1,25 @@
 """The Schedule IV fitness certificate and the defect notice as bilingual PDFs (``core.pdf``)."""
 
+import base64
+import io
+import logging
 from datetime import date
 from typing import Any
 
 from django.utils import timezone
 
-from apps.core import pdf
+from apps.core import pdf, storage
 from apps.core.models import File
 
 from .enums import CertStatus
 from .models import FitnessCertificate, Inspection, InspectionResult
+
+logger = logging.getLogger(__name__)
+
+# the five items Schedule IV prints, by checklist code (the checklist itself is editable and may
+# hold more; only these five are certified on the form)
+FORM4_ITEM_CODES = ("BRAKES", "LIGHTS", "HORN", "SPEED_CONTROLLER", "CHASSIS_BODY")
+_MAX_SIGNATURE_BYTES = 2 * 1024 * 1024
 
 BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 MONTHS_BN = [
@@ -39,6 +49,26 @@ def _designation(user: Any) -> str:
         return ""
     parts = [user.designation_bn, user.designation_en]
     return " / ".join(p for p in parts if p) or str(user.job_role or "")
+
+
+def staff_signature_uri(user: Any) -> str:
+    """The officer's signature picture (from the staff profile) as an inline PNG, or empty."""
+    profile = getattr(user, "staff_profile", None) if user is not None else None
+    file = getattr(profile, "signature_file", None)
+    if file is None:
+        return ""
+    try:
+        data = storage.read_object(file.object_key, max_bytes=_MAX_SIGNATURE_BYTES)
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as picture:
+            picture.load()
+            out = io.BytesIO()
+            picture.convert("RGBA").save(out, "PNG")
+    except Exception:
+        logger.warning("signature of staff %s not readable for Form-4", user.pk)
+        return ""
+    return f"data:image/png;base64,{base64.b64encode(out.getvalue()).decode()}"
 
 
 def _measure(r: InspectionResult) -> dict[str, Any]:
@@ -81,7 +111,11 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
     """(Re)render the certificate. While pending it carries a "not valid yet" banner."""
     insp = cert.inspection
     registration_no, qr_svg = _registration_parts(cert)
-    results = insp.results.select_related("item").filter(passed=True).order_by("item__sort_order")
+    results = list(
+        insp.results.select_related("item").filter(passed=True).order_by("item__sort_order")
+    )
+    on_form = [r for r in results if r.item.code in FORM4_ITEM_CODES]
+    results = on_form or results  # a checklist without the Gazette codes prints what passed
     context = {
         "cert_no": cert.cert_no,
         "pending": cert.status == CertStatus.PENDING_COUNTERSIGN,
@@ -102,6 +136,8 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
         "countersigner_name_bn": _name(cert.countersigned_by, "bn"),
         "countersigner_name_en": _name(cert.countersigned_by, "en"),
         "countersigner_designation": _designation(cert.countersigned_by),
+        "inspector_signature": staff_signature_uri(insp.inspector),
+        "countersigner_signature": staff_signature_uri(cert.countersigned_by),
         "countersigned_at_en": (
             timezone.localtime(cert.countersigned_at).strftime("%d %B %Y, %H:%M")
             if cert.countersigned_at

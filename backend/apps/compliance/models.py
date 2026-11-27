@@ -93,6 +93,11 @@ class Inspection(BaseModel):
     defect_file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # W6.2: what the inspector checked besides the checklist: the three ticks (documents, NID,
+    # chassis against the manufacturer's data) and free notes; a pass of an application's
+    # inspection needs all three ticks
+    verification = models.JSONField(default=dict, blank=True)
+    notes = models.TextField(blank=True)
 
     class Meta:
         ordering = ["-inspected_at"]

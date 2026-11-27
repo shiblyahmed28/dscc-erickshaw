@@ -392,7 +392,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found while building: the first test of the race (two citizens, the last place) passed only after the slot row lock; the event log lists newest first, so tests order by id.
 - **Manual tests (the human):** section C, W6.1-1 to W6.1-5. Result: not done yet.
 
-#### [ ] W6.2 — Inspection, countersign and Form-4 PDF ★
+#### [~] W6.2 — Inspection, countersign and Form-4 PDF ★
 - [ ] Inspection screen
 - [ ] Comparison
 - [ ] Verification ticks

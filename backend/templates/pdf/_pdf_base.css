@@ -17,3 +17,5 @@ ul.items { margin: 0 0 4mm; padding-left: 6mm }
 .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 10mm }
 .sig .box { border-top: 0.3mm solid #12211b; padding-top: 1.5mm; font-size: 9.5pt }
 .foot { margin-top: 8mm; font-size: 8.5pt; color: #567; text-align: center }
+
+img.signature { max-height: 14mm; max-width: 45mm; display: block; margin: 2mm 0; }

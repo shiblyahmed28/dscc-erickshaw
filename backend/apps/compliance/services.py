@@ -16,7 +16,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, events, numbering, rules
+from apps.core import audit, events, numbering, rules, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
@@ -25,7 +25,7 @@ from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration, Vehicle
-from apps.iam.selectors import has_permission
+from apps.iam.selectors import effective_access, has_permission
 
 from . import documents, selectors
 from .enums import CertStatus, CycleStatus, InspectionKind, InspectionResultCode
@@ -47,8 +47,9 @@ def add_months(day: date, months: int) -> date:
 
 
 def validity_end(issued_on: date) -> date:
-    """``issued_on`` + FITNESS_VALIDITY_MONTHS minus 1 day (rule read for the issue date)."""
-    months = rules.int_("FITNESS_VALIDITY_MONTHS", issued_on)
+    """``issued_on`` + FITNESS_VALIDITY_MONTHS minus 1 day (the Police setting in effect on the
+    issue date, W6.2)."""
+    months = int(settings_store.get_value("FITNESS_VALIDITY_MONTHS", issued_on))
     return add_months(issued_on, months) - timedelta(days=1)
 
 
@@ -86,10 +87,10 @@ def start_inspection(
         Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         if Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=True).exists():
             raise ConflictError.from_code("INSPECTION_ALREADY_OPEN")
-        if kind == InspectionKind.REINSPECTION and not _reinspection_needed(
-            vehicle, application_id
-        ):
-            raise BusinessRuleError.from_code("REINSPECTION_NOT_NEEDED")
+        if kind == InspectionKind.REINSPECTION:
+            if not _reinspection_needed(vehicle, application_id):
+                raise BusinessRuleError.from_code("REINSPECTION_NOT_NEEDED")
+            check_reinspection_allowed(vehicle, application_id)
         insp = Inspection(
             inspection_no=numbering.inspection_no(timezone.localdate().year),
             vehicle=vehicle,
@@ -116,9 +117,13 @@ def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str, application_id: An
     """The FITNESS invoice of a new inspection, payable by the vehicle's current owner. None when
     the fee is not active; a re-inspection of the same application is not billed again. An
     application whose fitness-fee stage already raised the fee (W5.1) uses that invoice."""
-    if kind == InspectionKind.REINSPECTION or not invoices.billable("FITNESS"):
+    if not invoices.billable("FITNESS"):
         return None
-    if application_id is not None:
+    if kind == InspectionKind.REINSPECTION and not settings_store.get_value(
+        "REINSPECTION_FEE_AGAIN"
+    ):
+        return None  # the first fee covers the re-inspection (Police setting)
+    if application_id is not None and kind != InspectionKind.REINSPECTION:
         from apps.finance.enums import InvoiceStatus
         from apps.finance.models import Invoice
 
@@ -147,6 +152,34 @@ def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str, application_id: An
     )
 
 
+def reinspections_used(vehicle: Any, application_id: Any) -> int:
+    """How many re-inspections this application (or, without one, this vehicle) already had."""
+    vehicle_id: Any = getattr(vehicle, "pk", vehicle)
+    return Inspection.objects.filter(
+        vehicle_id=vehicle_id, application_id=application_id, kind=InspectionKind.REINSPECTION
+    ).count()
+
+
+def check_reinspection_allowed(vehicle: Any, application_id: Any) -> None:
+    """The Police settings: re-inspection after a failure is off by default, then limited."""
+    if not settings_store.get_value("REINSPECTION_ALLOWED"):
+        raise BusinessRuleError.from_code("REINSPECTION_NOT_ALLOWED")
+    maximum = int(settings_store.get_value("REINSPECTION_MAX"))
+    if reinspections_used(vehicle, application_id) >= maximum:
+        raise BusinessRuleError.from_code("REINSPECTION_LIMIT", max=maximum)
+
+
+def reinspection_left(vehicle: Any, application_id: Any) -> int:
+    """Re-inspections still allowed (0 when the setting is off)."""
+    if not settings_store.get_value("REINSPECTION_ALLOWED"):
+        return 0
+    return max(
+        0,
+        int(settings_store.get_value("REINSPECTION_MAX"))
+        - reinspections_used(vehicle, application_id),
+    )
+
+
 def _reinspection_needed(vehicle: Vehicle, application_id: Any) -> bool:
     """An earlier inspection of this vehicle failed or was flagged (refused countersignature)."""
     last = (
@@ -168,6 +201,48 @@ def request_reinspection(
         application_id=previous.application_id,
         centre=centre,
     )
+
+
+VERIFICATION_KEYS = ("documents", "nid", "chassis")
+
+
+def record_verification(
+    *,
+    actor: Any,
+    inspection: Inspection,
+    verification: Mapping[str, Any] | None = None,
+    notes: str | None = None,
+) -> Inspection:
+    """The inspector's three ticks (documents, NID, chassis match) and notes, until completion."""
+    with transaction.atomic():
+        insp = Inspection.objects.select_for_update().get(pk=inspection.pk)
+        _is_open(insp)
+        before = {"verification": dict(insp.verification), "notes": bool(insp.notes)}
+        if verification is not None:
+            unknown = set(verification) - set(VERIFICATION_KEYS)
+            if unknown:
+                raise BusinessRuleError.from_code("validation")
+            insp.verification = {
+                **insp.verification,
+                **{k: bool(v) for k, v in verification.items()},
+            }
+        if notes is not None:
+            insp.notes = notes.strip()[:2000]
+        insp.stamp(actor)
+        insp.save(update_fields=["verification", "notes", "updated_at", "updated_by"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="compliance.inspection",
+            entity_id=insp.pk,
+            before=before,
+            after={"verification": dict(insp.verification), "notes": bool(insp.notes)},
+        )
+    return insp
+
+
+def verification_complete(insp: Inspection) -> bool:
+    return all(insp.verification.get(k) is True for k in VERIFICATION_KEYS)
 
 
 def _is_open(insp: Inspection) -> None:
@@ -265,6 +340,8 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
                 res.save(update_fields=["passed", "limit_value", "updated_by", "updated_at"])
             if (res is not None and not passed) or (not passed and item.is_mandatory):
                 failed.append(item.name_en)
+        if not failed and insp.application_id is not None and not verification_complete(insp):
+            raise BusinessRuleError.from_code("INSPECTION_VERIFICATION_REQUIRED")
         insp.result = InspectionResultCode.FAIL if failed else InspectionResultCode.PASS
         insp.completed_at = timezone.now()
         insp.defects_summary = ", ".join(failed)
@@ -319,6 +396,41 @@ def _lock_cert(cert: FitnessCertificate) -> FitnessCertificate:
     )
 
 
+def _application_division(insp: Inspection) -> Any:
+    """The police division of the inspection's application (compliance does not import workflow)."""
+    if insp.application_id is None:
+        return None
+    from django.apps import apps
+
+    return (
+        apps.get_model("workflow", "Application")
+        .objects.filter(pk=insp.application_id)
+        .values_list("police_division_id", flat=True)
+        .first()
+    )
+
+
+def check_countersign_rules(actor: Any, insp: Inspection) -> None:
+    """Police settings: the inspector may countersign only when allowed, and the countersigner must
+    belong to the division the inspection was booked in (an all-division scope always does)."""
+    if insp.inspector_id == getattr(actor, "pk", None) and not settings_store.get_value(
+        "COUNTERSIGN_SAME_OFFICER_ALLOWED"
+    ):
+        raise BusinessRuleError.from_code("COUNTERSIGN_SAME_OFFICER")
+    if not settings_store.get_value("COUNTERSIGN_SAME_DIVISION_ONLY"):
+        return
+    division = _application_division(insp)
+    if division is None:
+        return
+    scopes = effective_access(actor).scopes_for("fitness.countersign")
+    for scope in scopes:
+        if scope.type == "ALL" or (
+            scope.type == "POLICE_DIVISION" and str(division) in {str(i) for i in scope.ids}
+        ):
+            return
+    raise BusinessRuleError.from_code("COUNTERSIGN_OTHER_DIVISION")
+
+
 def countersign_certificate(*, actor: Any, certificate: FitnessCertificate) -> FitnessCertificate:
     """Traffic Division countersignature: the certificate becomes valid from today."""
     if not has_permission(actor, "fitness.countersign"):
@@ -327,6 +439,7 @@ def countersign_certificate(*, actor: Any, certificate: FitnessCertificate) -> F
         cert = _lock_cert(certificate)
         if cert.status != CertStatus.PENDING_COUNTERSIGN:
             raise BusinessRuleError.from_code("CERT_NOT_PENDING")
+        check_countersign_rules(actor, cert.inspection)
         today = timezone.localdate()
         cert.status = CertStatus.VALID
         cert.issued_on = today

@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from apps.compliance import services
+from apps.compliance.tests.helpers import complete
 from apps.core import storage
 from apps.iam import access
 from apps.iam.enums import ScopeType
@@ -85,7 +86,7 @@ def inspect(inspector, app, horn):
             for i in insp.checklist.items.all()
         ],
     )
-    return services.complete_inspection(actor=inspector, inspection=insp)
+    return complete(actor=inspector, inspection=insp)
 
 
 def test_the_owner_sees_the_defects_and_downloads_the_defect_notice(online, inspector):

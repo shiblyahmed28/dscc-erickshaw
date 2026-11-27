@@ -86,6 +86,20 @@ def _masked_nid(person: Any) -> str:
     return f"••••{person.nid_last4}" if person.nid_last4 else ""
 
 
+def _certificate(app: Application) -> dict[str, str]:
+    """The valid fitness certificate of this application (item 17 of Form-1, W6.2)."""
+    from apps.compliance import selectors as compliance
+
+    cert = compliance.application_certificate(app.vehicle_id, app.pk) if app.vehicle_id else None
+    if cert is None or cert.issued_on is None or cert.valid_until is None:
+        return {}
+    return {
+        "fitness_cert_no": cert.cert_no,
+        "fitness_cert_date_bn": date_bn(cert.issued_on),
+        "fitness_valid_until_bn": date_bn(cert.valid_until),
+    }
+
+
 def build_context(app: Application) -> dict[str, Any]:
     """Everything the template prints (testable without rendering)."""
     from .forms import purchase_summary
@@ -133,6 +147,7 @@ def build_context(app: Application) -> dict[str, Any]:
         "chassis_no": chassis_no,
         "motor_no": motor_no,
         "insurance_policy_no": insurance,
+        **_certificate(app),
         "battery_serial": battery.get("serial_no", ""),
         "battery_capacity_ah": battery.get("capacity_ah", ""),
         "form_receipt_no": purchase.get("receipt_no") or "",

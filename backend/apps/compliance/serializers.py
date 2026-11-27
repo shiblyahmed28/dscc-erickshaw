@@ -165,6 +165,8 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
             "certificate",
             "items",
             "fee",
+            "verification",
+            "notes",
         ]
 
     def get_inspector_name(self, obj: Inspection) -> dict[str, str]:
@@ -292,3 +294,10 @@ class AnnualCycleSerializer(serializers.ModelSerializer[AnnualCycle]):
             "waive_reason",
         ]
         read_only_fields = fields
+
+
+class VerificationSerializer(serializers.Serializer[Any]):
+    """The inspector's ticks (documents, NID, chassis) and notes (W6.2)."""
+
+    verification = serializers.DictField(child=serializers.BooleanField(), required=False)
+    notes = serializers.CharField(max_length=2000, allow_blank=True, required=False)

@@ -7,6 +7,7 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from apps.fleet import selectors as fleet_selectors
+from apps.iam.selectors import effective_access
 
 from .enums import APPLICATION_KINDS, CertStatus, InspectionResultCode
 from .models import Checklist, FitnessCertificate, Inspection
@@ -35,14 +36,61 @@ def certificate_queryset() -> QuerySet[FitnessCertificate]:
     )
 
 
+def division_application_ids(user: Any, permission: str) -> QuerySet[Any] | None:
+    """Ids of the applications routed to the police divisions in the user's scope (W6.2): an
+    officer scoped to a police division reaches the vehicles and inspections of those
+    applications, whatever the vehicle's zone. None when the user has no division scope."""
+    from django.apps import apps
+
+    from apps.iam.enums import ScopeType
+
+    ids = [
+        i
+        for s in effective_access(user).scopes_for(permission)
+        if s.type == ScopeType.POLICE_DIVISION
+        for i in s.ids
+    ]
+    if not ids:
+        return None
+    return (
+        apps.get_model("workflow", "Application")
+        .objects.filter(**{"police_division_id__in": ids})
+        .values("pk")
+    )
+
+
+def scope_fitness_vehicles(user: Any, permission: str = "page.fitness") -> QuerySet[Any]:
+    """Vehicles the user may inspect: by zone or ward as everywhere, plus those of the
+    applications in the user's police divisions."""
+    qs = fleet_selectors.scope_vehicles(user, permission=permission)
+    apps_in = division_application_ids(user, permission)
+    if apps_in is None:
+        return qs
+    from django.apps import apps
+
+    app_model = apps.get_model("workflow", "Application")
+    in_division = app_model.objects.filter(pk__in=apps_in, vehicle__isnull=False).values(
+        "vehicle_id"
+    )
+    return qs | fleet_selectors.vehicle_queryset().filter(pk__in=in_division)
+
+
 def scope_inspections(user: Any, permission: str = "page.fitness") -> QuerySet[Inspection]:
     visible = fleet_selectors.scope_vehicles(user, permission=permission).values("pk")
-    return inspection_queryset().filter(vehicle__in=visible)
+    qs = inspection_queryset().filter(vehicle__in=visible)
+    apps_in = division_application_ids(user, permission)
+    if apps_in is not None:
+        qs = qs | inspection_queryset().filter(application_id__in=apps_in)
+    return qs
 
 
 def scope_certificates(user: Any, permission: str = "page.fitness") -> QuerySet[FitnessCertificate]:
     visible = fleet_selectors.scope_vehicles(user, permission=permission).values("pk")
-    return certificate_queryset().filter(vehicle__in=visible)
+    qs = certificate_queryset().filter(vehicle__in=visible)
+    apps_in = division_application_ids(user, permission)
+    if apps_in is not None:
+        qs = qs | certificate_queryset().filter(inspection__application_id__in=apps_in)
+    return qs
 
 
 def countersign_queue(user: Any) -> QuerySet[FitnessCertificate]:

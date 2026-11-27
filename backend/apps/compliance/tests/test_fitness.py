@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 
 from apps.compliance import documents, selectors, services
 from apps.compliance.models import Checklist, FitnessCertificate, Inspection
+from apps.compliance.tests.helpers import complete, open_police_rules
 from apps.core import storage
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import EventLog, RegulatoryRule
@@ -55,6 +56,7 @@ def seeded(masters):
 
     call_command("seed_checklist", verbosity=0)
     call_command("seed_inspection_centres", verbosity=0)
+    open_police_rules()
 
 
 @pytest.fixture
@@ -105,7 +107,7 @@ def run(case, values=None, *, passed=None, kind="INITIAL", linked=True):
             for i in insp.checklist.items.all()
         ],
     )
-    return services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    return complete(actor=case["police_inspector"], inspection=insp)
 
 
 # ------------------------------------------------------------------ result computation
@@ -166,7 +168,7 @@ def test_a_failed_mandatory_item_fails_but_a_failed_optional_item_is_listed_not_
             for i in items
         ],
     )
-    done = services.complete_inspection(actor=case["police_inspector"], inspection=case2_insp)
+    done = complete(actor=case["police_inspector"], inspection=case2_insp)
     assert done.result == "FAIL" and "Tyres" in done.defects_summary
 
 
@@ -185,16 +187,13 @@ def test_an_optional_item_left_blank_does_not_fail(case):
             if i.is_mandatory
         ],
     )
-    assert (
-        services.complete_inspection(actor=case["police_inspector"], inspection=insp).result
-        == "PASS"
-    )
+    assert complete(actor=case["police_inspector"], inspection=insp).result == "PASS"
 
 
 def test_missing_results_and_missing_measurements_are_refused(case):
     insp = services.start_inspection(actor=case["police_inspector"], vehicle=case["vehicle"])
     with pytest.raises(BusinessRuleError) as e:
-        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+        complete(actor=case["police_inspector"], inspection=insp)
     assert e.value.code == "INSPECTION_INCOMPLETE" and "Brake system" in e.value.message_en
     with pytest.raises(BusinessRuleError) as e:
         services.record_results(
@@ -218,7 +217,7 @@ def test_a_completed_inspection_cannot_be_changed_and_only_one_is_open_per_vehic
         services.record_results(actor=case["police_inspector"], inspection=insp, results=[])
     assert e.value.code == "INSPECTION_NOT_OPEN"
     with pytest.raises(BusinessRuleError):
-        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+        complete(actor=case["police_inspector"], inspection=insp)
     services.start_inspection(
         actor=case["police_inspector"], vehicle=case["vehicle"], kind="ANNUAL"
     )
@@ -425,6 +424,16 @@ def test_the_api_covers_the_inspection_flow_and_the_scope_rules(case, person):
         f"{URL}inspections/{body['id']}/results/", {"results": results}, format="json"
     )
     assert put.status_code == 200
+    # W6.2: an application's inspection cannot pass before the three ticks are given
+    refused = insp_api.post(f"{URL}inspections/{body['id']}/complete/")
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "INSPECTION_VERIFICATION_REQUIRED"
+    ticked = insp_api.put(
+        f"{URL}inspections/{body['id']}/verification/",
+        {"verification": {"documents": True, "nid": True, "chassis": True}, "notes": "ok"},
+        format="json",
+    )
+    assert ticked.status_code == 200, ticked.content
     done = insp_api.post(f"{URL}inspections/{body['id']}/complete/")
     assert done.status_code == 200 and done.json()["result"] == "PASS"
     cert_id = done.json()["certificate"]["id"]
@@ -616,10 +625,10 @@ def test_the_inspection_cannot_be_completed_until_its_fee_is_paid(case, fees_on)
     )
     _fill(case, insp)
     with pytest.raises(BusinessRuleError) as e:
-        services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+        complete(actor=case["police_inspector"], inspection=insp)
     assert e.value.code == "FITNESS_FEE_UNPAID"
     invoices.mock_pay(actor=case["police_inspector"], invoice_id=insp.invoice_id)
-    done = services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    done = complete(actor=case["police_inspector"], inspection=insp)
     assert done.result == "PASS" and done.certificate.fee_status == "PAID"
 
 
@@ -635,7 +644,7 @@ def test_with_the_rule_off_the_invoice_exists_but_does_not_block(case, fees_on):
         actor=case["police_inspector"], vehicle=case["vehicle"], application_id=case["app"].pk
     )
     _fill(case, insp)
-    done = services.complete_inspection(actor=case["police_inspector"], inspection=insp)
+    done = complete(actor=case["police_inspector"], inspection=insp)
     assert done.invoice is not None
     assert done.result == "PASS" and done.invoice.status == "UNPAID"
     assert done.certificate.fee_status == "PENDING"
@@ -647,10 +656,7 @@ def test_no_active_fee_means_no_invoice_and_no_block(case):
     )
     assert insp.invoice is None
     _fill(case, insp)
-    assert (
-        services.complete_inspection(actor=case["police_inspector"], inspection=insp).result
-        == "PASS"
-    )
+    assert complete(actor=case["police_inspector"], inspection=insp).result == "PASS"
 
 
 def test_a_reinspection_of_the_same_application_is_not_billed_again(case, fees_on):
@@ -668,7 +674,7 @@ def test_a_reinspection_of_the_same_application_is_not_billed_again(case, fees_o
             for i in first.checklist.items.all()
         ],
     )
-    failed = services.complete_inspection(actor=case["police_inspector"], inspection=first)
+    failed = complete(actor=case["police_inspector"], inspection=first)
     assert failed.result == "FAIL"
     again = services.start_inspection(
         actor=case["police_inspector"],

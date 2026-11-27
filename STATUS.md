@@ -27,7 +27,7 @@
 
 ## In progress (only when a sub-phase is half done)
 
-— (W5.3 finished 2026-11-27.)
+**W6.2 in progress (2026-11-27).** Plan: compliance migration (`notes`, `verification`), inspection context API (comparison, documents, NID, violations), countersign rules, re-inspection settings, Form-4 five Gazette items + signatures, `FITNESS_DOCUMENTS` regenerates Form-4 and Form-1, citizen Form-4 per setting, checklist editor in Police settings, frontend, tests, ★ review. Nothing built yet; tests green at start.
 
 ## Completed sub-phases
 

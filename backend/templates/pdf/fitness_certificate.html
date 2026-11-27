@@ -22,8 +22,8 @@
   <tr><td class="k">ব্যবহারের উপযোগী থাকবে / Fit for operation until</td><td>{% if valid_until_en %}{{ valid_until_bn }} · {{ valid_until_en }}{% else %}—{% endif %}</td></tr>
 </table>
 <div class="sig">
-  <div class="box">পরিদর্শনকারী কর্মকর্তা / Inspecting officer<br><b>{{ inspector_name_bn }}</b>{% if inspector_name_en %} · {{ inspector_name_en }}{% endif %}<br>{{ inspector_designation }}<br><span class="muted">{{ inspected_on_en }}</span></div>
-  <div class="box">প্রতিস্বাক্ষরকারী কর্মকর্তা (ট্রাফিক বিভাগ) / Countersigning officer (Traffic Division)<br>{% if countersigner_name_bn %}<b>{{ countersigner_name_bn }}</b>{% if countersigner_name_en %} · {{ countersigner_name_en }}{% endif %}<br>{{ countersigner_designation }}<br><span class="muted">{{ countersigned_at_en }} (ডিজিটাল / digital)</span>{% else %}<span class="muted">— অপেক্ষায় / pending —</span>{% endif %}</div>
+  <div class="box">পরিদর্শনকারী কর্মকর্তা / Inspecting officer<br><b>{{ inspector_name_bn }}</b>{% if inspector_name_en %} · {{ inspector_name_en }}{% endif %}<br>{{ inspector_designation }}<br>{% if inspector_signature %}<img class="signature" src="{{ inspector_signature }}" alt="">{% endif %}<span class="muted">{{ inspected_on_en }}</span></div>
+  <div class="box">প্রতিস্বাক্ষরকারী কর্মকর্তা (ট্রাফিক বিভাগ) / Countersigning officer (Traffic Division)<br>{% if countersigner_name_bn %}<b>{{ countersigner_name_bn }}</b>{% if countersigner_name_en %} · {{ countersigner_name_en }}{% endif %}<br>{{ countersigner_designation }}<br>{% if countersigner_signature %}<img class="signature" src="{{ countersigner_signature }}" alt="">{% endif %}<span class="muted">{{ countersigned_at_en }} (ডিজিটাল / digital)</span>{% else %}<span class="muted">— অপেক্ষায় / pending —</span>{% endif %}</div>
 </div>
 {% if qr_svg %}<div style="text-align:right;margin-top:4mm"><img src="{{ qr_svg }}" style="width:24mm;height:24mm" alt="QR"></div>{% endif %}
 <div class="foot">রাষ্ট্রপতির আদেশক্রমে / By order of the President</div>

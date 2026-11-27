@@ -11,6 +11,7 @@ from django.core.management import call_command
 from apps.compliance import cycles, eligibility, jobs, services
 from apps.compliance.enums import CycleStatus
 from apps.compliance.models import AnnualCycle, FitnessCertificate
+from apps.compliance.tests.helpers import complete
 from apps.core import rules
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog, RegulatoryRule
@@ -57,7 +58,7 @@ def _fresh_certificate(reg, person, on: date):
                 for i in insp.checklist.items.all()
             ],
         )
-        done = services.complete_inspection(actor=inspector, inspection=insp)
+        done = complete(actor=inspector, inspection=insp)
         return services.countersign_certificate(actor=traffic, certificate=done.certificate)
 
 

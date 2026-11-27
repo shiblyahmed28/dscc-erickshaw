@@ -88,11 +88,14 @@ def _valid_today(today: date) -> Q:
     )
 
 
-def assignment_covers(assignment: UserRole, zone: OpZone | None) -> bool:
+def assignment_covers(assignment: UserRole, zone: OpZone | None, division: Any = None) -> bool:
     """Does this role assignment reach the zone? ALL always; OP_ZONE by id; WARD when one of its
-    wards lies in the zone; OFFICE never (an office has no zone)."""
+    wards lies in the zone; POLICE_DIVISION when the application is routed to one of its divisions
+    (W6.2); OFFICE never (an office has no zone)."""
     if assignment.scope_type == ScopeType.ALL:
         return True
+    if assignment.scope_type == ScopeType.POLICE_DIVISION:
+        return division is not None and str(division) in {str(i) for i in assignment.scope_ids}
     if zone is None:
         return False
     if assignment.scope_type == ScopeType.OP_ZONE:
@@ -124,14 +127,14 @@ def role_assignments(role: Role | None = None, *, user: User | None = None) -> l
     return list(qs)
 
 
-def eligible_users(role: Role | None, zone: OpZone | None) -> list[User]:
+def eligible_users(role: Role | None, zone: OpZone | None, division: Any = None) -> list[User]:
     """Holders of ``role`` whose scope covers ``zone`` and who may act on approval tasks (a step
     without a role, e.g. a payment stage, has nobody)."""
     if role is None:
         return []
     seen: dict[Any, User] = {}
     for a in role_assignments(role):
-        if a.user_id not in seen and assignment_covers(a, zone) and holds_act(a.user):
+        if a.user_id not in seen and assignment_covers(a, zone, division) and holds_act(a.user):
             seen[a.user_id] = a.user
     return sorted(seen.values(), key=lambda u: u.email)
 
@@ -162,10 +165,11 @@ def can_act(user: User, task: ApprovalTask) -> bool:
     if task.assignee_user_id is not None:
         return bool(task.assignee_user_id == user.pk)
     zone = task.application.op_zone
+    division = task.application.police_division_id
     if task.step.role_id is None:
         return False
     return any(
-        a.role_id == task.step.role_id and assignment_covers(a, zone)
+        a.role_id == task.step.role_id and assignment_covers(a, zone, division)
         for a in role_assignments(user=user)
     )
 
@@ -345,7 +349,7 @@ def _open(app: Application, step: ApplicationStep, actor: Any) -> None:
             finish_step(app, step, actor=actor)
         return
     if step.mode == StepMode.ALL:
-        people = eligible_users(step.role, app.op_zone) if step.role else []
+        people = eligible_users(step.role, app.op_zone, app.police_division_id) if step.role else []
         if people:
             for person in people:
                 new_task(app, step, actor=actor, user=person)
@@ -536,8 +540,33 @@ def system_action(name: str) -> Any:
 
 @system_action("FITNESS_DOCUMENTS")
 def _fitness_documents(app: Application, step: ApplicationStep, actor: Any) -> bool:
-    """Form-4 and the regenerated Form-1 (W6.2 makes the PDFs); the registration fee follows."""
-    record_event(application=app, event=EventType.COMMENT, actor=actor, data={"system": step.code})
+    """The countersigned certificate is made again as the final Form-4, and Form-1 is regenerated
+    with the certificate (item 17); the registration fee stage follows. A PDF that cannot be made
+    now never blocks the chain: both are made again on request."""
+    from apps.compliance import selectors as compliance
+    from apps.compliance.documents import render_certificate
+
+    from . import form1
+
+    cert = compliance.application_certificate(app.vehicle_id, app.pk) if app.vehicle_id else None
+    made = {"system": step.code, "form4": False, "form1": False}
+    if cert is not None:
+        try:
+            with (
+                transaction.atomic()
+            ):  # a savepoint: a failure leaves the chain's transaction whole
+                cert.file = render_certificate(cert, actor=actor)
+                cert.save(update_fields=["file", "updated_at"])
+            made["form4"] = True
+        except Exception:
+            logger.exception("Form-4 of %s could not be made", app.pk)
+        try:
+            with transaction.atomic():
+                form1.render(app, actor=actor)
+            made["form1"] = True
+        except Exception:
+            logger.exception("Form-1 of %s could not be regenerated", app.pk)
+    record_event(application=app, event=EventType.COMMENT, actor=actor, data=made)
     return True
 
 

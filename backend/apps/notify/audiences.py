@@ -67,13 +67,13 @@ def for_person(person: Person | None) -> Recipient | None:
     )
 
 
-def users_with_role(code: str, zone: Any) -> list[User]:
+def users_with_role(code: str, zone: Any, division: Any = None) -> list[User]:
     role = Role.objects.filter(code=code, is_active=True).first()
     if role is None:
         return []
     seen: dict[Any, User] = {}
     for a in engine.role_assignments(role):
-        if a.user_id not in seen and engine.assignment_covers(a, zone):
+        if a.user_id not in seen and engine.assignment_covers(a, zone, division):
             seen[a.user_id] = a.user
     return list(seen.values())
 
@@ -111,8 +111,13 @@ def _task_assignees(ctx: EventContext) -> list[User]:
         return []
     if task.assignee_user_id:
         return [task.assignee_user] if task.assignee_user else []
-    users = engine.eligible_users(task.step.role, ctx.zone)
+    users = engine.eligible_users(task.step.role, ctx.zone, _division_of(ctx))
     return [u for u in users if u.pk != task.excluded_user_id]
+
+
+def _division_of(ctx: EventContext) -> Any:
+    """The police division the event's application is routed to (None when not routed)."""
+    return ctx.application.police_division_id if ctx.application is not None else None
 
 
 def _division_staff(ctx: EventContext) -> list[User]:
@@ -153,7 +158,10 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
     elif audience == "DIVISION_STAFF":  # W6.1: the officers of the booking's police division
         out = [for_user(u) for u in _division_staff(ctx)]
     elif audience.startswith("ZONE_ROLE:"):
-        out = [for_user(u) for u in users_with_role(audience.split(":", 1)[1], ctx.zone)]
+        out = [
+            for_user(u)
+            for u in users_with_role(audience.split(":", 1)[1], ctx.zone, _division_of(ctx))
+        ]
     elif audience.startswith("ROLE:"):  # everyone who holds the role, in any zone (W2.2)
         out = [for_user(u) for u in users_holding_role(audience.split(":", 1)[1])]
     elif audience.startswith("ORGANISATION:"):  # every active user of the organisation (W2.2)

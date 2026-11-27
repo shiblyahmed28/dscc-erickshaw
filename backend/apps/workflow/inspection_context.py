@@ -1,0 +1,209 @@
+"""What the police inspector sees about the application before and while inspecting (W6.2):
+the application and its booking, the manufacturer's data against the applicant's entries side by
+side (mismatches marked), the documents, the NID check, and the violation history (empty until
+the enforcement work of W10). The NID appears only masked (hard rule 2)."""
+
+from typing import Any
+
+from apps.compliance.models import Inspection
+from apps.fleet.models import ChassisMaster, Vehicle
+from apps.fleet.services import normalise_serial
+from apps.police.models import InspectionBooking
+
+from .models import Application, CheckResult
+
+# (key, bn label, en label, how to read the manufacturer's value, the applicant's value)
+_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("chassis_no", "চেসিস নম্বর", "Chassis number"),
+    ("motor_no", "মোটর নম্বর", "Motor number"),
+    ("controller_no", "কন্ট্রোলার নম্বর", "Controller number"),
+    ("model", "মডেল", "Model"),
+    ("manufacture_year", "তৈরির বছর", "Year of manufacture"),
+    ("colour", "রং", "Colour"),
+    ("seats", "যাত্রী আসন", "Passenger seats"),
+)
+# only the manufacturer knows these: the inspector measures them on the vehicle
+_MASTER_ONLY: tuple[tuple[str, str, str], ...] = (
+    ("speed_limiter_kmh", "গতি সীমা (কিমি/ঘণ্টা)", "Speed limiter (km/h)"),
+    ("horn_db", "হর্ন (ডেসিবেল)", "Horn (dB)"),
+    ("speedometer_fitted", "স্পিডোমিটার লাগানো", "Speedometer fitted"),
+)
+
+
+def _text(value: Any) -> str:
+    if value is None or value == "":
+        return ""
+    if value is True:
+        return "✓"
+    if value is False:
+        return "✗"
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def _same(a: str, b: str, key: str) -> bool:
+    if key in ("chassis_no", "motor_no", "controller_no"):
+        return normalise_serial(a) == normalise_serial(b)
+    return a.strip().casefold() == b.strip().casefold()
+
+
+def _applicant_values(vehicle: Vehicle) -> dict[str, str]:
+    return {
+        "chassis_no": vehicle.chassis_no_raw or vehicle.chassis_no,
+        "motor_no": vehicle.motor_no_raw or vehicle.motor_no,
+        "controller_no": vehicle.controller_no,
+        "model": vehicle.model.model_name if vehicle.model else vehicle.manufacturer_name_text,
+        "manufacture_year": _text(vehicle.manufacture_year),
+        "colour": vehicle.body_colour,
+        "seats": _text(vehicle.passenger_capacity),
+    }
+
+
+def _master_values(master: ChassisMaster) -> dict[str, str]:
+    return {
+        "chassis_no": master.chassis_no_raw or master.chassis_no,
+        "motor_no": master.motor_no_raw or master.motor_no,
+        "controller_no": master.controller_no,
+        "model": master.model
+        or (master.approved_model.model_name if master.approved_model else ""),
+        "manufacture_year": _text(master.manufacture_year),
+        "colour": master.colour,
+        "seats": _text(master.seat_capacity),
+    }
+
+
+def comparison(vehicle: Vehicle) -> dict[str, Any]:
+    """Rows of manufacturer value, applicant value and whether they agree (``match`` is null when
+    there is nothing to compare, e.g. a manual chassis that is not in the manufacturer's list)."""
+    master = vehicle.chassis_master
+    applicant = _applicant_values(vehicle)
+    rows: list[dict[str, Any]] = []
+    theirs = _master_values(master) if master is not None else {}
+    for key, bn, en in _ROWS:
+        a, m = applicant.get(key, ""), theirs.get(key, "")
+        match = None if master is None or not m else _same(a, m, key)
+        rows.append(
+            {
+                "key": key,
+                "label_bn": bn,
+                "label_en": en,
+                "manufacturer": m,
+                "applicant": a,
+                "match": match,
+            }
+        )
+    if master is not None:
+        for key, bn, en in _MASTER_ONLY:
+            rows.append(
+                {
+                    "key": key,
+                    "label_bn": bn,
+                    "label_en": en,
+                    "manufacturer": _text(getattr(master, key)),
+                    "applicant": "",
+                    "match": None,
+                }
+            )
+    return {
+        "has_master": master is not None,
+        "manufacturer_name": master.manufacturer.name_en if master is not None else "",
+        "rows": rows,
+        "mismatches": [r["key"] for r in rows if r["match"] is False],
+    }
+
+
+def _documents(app: Application) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": str(d.pk),
+            "doc_type": d.doc_type,
+            "subtype": d.subtype,
+            "status": d.status,
+            "file_id": str(d.file_id) if d.file_id else None,
+            "mime_type": d.file.mime_type if d.file else "",
+            "name": d.file.original_name if d.file else "",
+        }
+        for d in app.documents.select_related("file").order_by("doc_type", "created_at")
+    ]
+
+
+def _nid(app: Application) -> dict[str, Any]:
+    person = app.applicant_person
+    check = CheckResult.objects.filter(application=app, code="NID_MOCK").first()
+    return {
+        "has_nid": bool(person and person.has_nid),
+        "masked": f"••••{person.nid_last4}" if person and person.nid_last4 else "",
+        "verify_status": person.nid_verify_status if person else "",
+        "check": {"status": check.status, "detail": check.detail} if check else None,
+    }
+
+
+def _booking(app: Application) -> dict[str, Any] | None:
+    b = (
+        InspectionBooking.objects.select_related("place", "division")
+        .filter(application=app)
+        .exclude(status="CANCELLED")
+        .order_by("-created_at")
+        .first()
+    )
+    if b is None:
+        return None
+    return {
+        "status": b.status,
+        "scheduled_on": b.scheduled_on.isoformat() if b.scheduled_on else None,
+        "start_time": b.start_time.isoformat() if b.start_time else None,
+        "place_bn": b.place.name_bn if b.place else "",
+        "place_en": b.place.name_en if b.place else "",
+        "division_bn": b.division.name_bn,
+        "division_en": b.division.name_en,
+    }
+
+
+def violation_history(vehicle: Vehicle) -> dict[str, Any]:
+    """Past violations of the vehicle: the enforcement records arrive with W10, so the panel is
+    empty until then (``available`` tells the screen not to claim there is a clean record)."""
+    return {"available": False, "items": []}
+
+
+def build(inspection: Inspection) -> dict[str, Any]:
+    vehicle = (
+        Vehicle.objects.select_related("model", "chassis_master__manufacturer", "op_zone")
+        .filter(pk=inspection.vehicle_id)
+        .first()
+    )
+    app = (
+        Application.objects.select_related("applicant_person", "op_zone", "police_division")
+        .filter(pk=inspection.application_id)
+        .first()
+        if inspection.application_id
+        else None
+    )
+    out: dict[str, Any] = {
+        "application": None,
+        "comparison": comparison(vehicle) if vehicle is not None else None,
+        "documents": [],
+        "nid": None,
+        "booking": None,
+        "violations": violation_history(vehicle) if vehicle is not None else None,
+        "verification": {
+            k: bool(inspection.verification.get(k)) for k in ("documents", "nid", "chassis")
+        },
+        "notes": inspection.notes,
+    }
+    if app is not None:
+        person = app.applicant_person
+        out["application"] = {
+            "id": str(app.pk),
+            "application_no": app.application_no,
+            "state": app.state,
+            "type": app.type,
+            "applicant_name_bn": person.name_bn if person else "",
+            "applicant_name_en": person.name_en if person else "",
+            "zone_bn": app.op_zone.name_bn if app.op_zone else "",
+            "zone_en": app.op_zone.name_en if app.op_zone else "",
+            "division_bn": app.police_division.name_bn if app.police_division else "",
+            "division_en": app.police_division.name_en if app.police_division else "",
+        }
+        out["documents"] = _documents(app)
+        out["nid"] = _nid(app)
+        out["booking"] = _booking(app)
+    return out

@@ -23,6 +23,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("applications/<str:pk>/timeline/", views.TimelineView.as_view(), name="citizen-timeline"),
     path("applications/<str:pk>/tracker/", views.TrackerView.as_view(), name="citizen-tracker"),
     path("applications/<str:pk>/booking/", views.BookingView.as_view(), name="citizen-booking"),
+    path("applications/<str:pk>/form4/", views.Form4View.as_view(), name="citizen-form4"),
     path(
         "applications/<str:pk>/booking/cancel/",
         views.BookingCancelView.as_view(),

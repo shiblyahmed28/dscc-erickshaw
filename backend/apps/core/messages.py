@@ -1277,6 +1277,30 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই যানবাহনের একটি পরিদর্শন ইতিমধ্যে চলমান।",
         "An inspection of this vehicle is already open.",
     ),
+    "APPLICATION_NOT_FAILED": (
+        "এই আবেদনের ফিটনেস ব্যর্থ অবস্থায় নেই।",
+        "This application is not in the failed-fitness state.",
+    ),
+    "REINSPECTION_NOT_ALLOWED": (
+        "ব্যর্থ হওয়ার পর পুনঃপরিদর্শন এখন অনুমোদিত নয় (পুলিশ সেটিংস)।",
+        "A re-inspection after a failure is not allowed (Police settings).",
+    ),
+    "REINSPECTION_LIMIT": (
+        "পুনঃপরিদর্শনের সর্বোচ্চ সংখ্যা ({max}) শেষ হয়েছে।",
+        "The maximum number of re-inspections ({max}) has been used.",
+    ),
+    "COUNTERSIGN_SAME_OFFICER": (
+        "যে কর্মকর্তা পরিদর্শন করেছেন তিনি প্রতিস্বাক্ষর করতে পারবেন না।",
+        "The officer who inspected may not countersign.",
+    ),
+    "COUNTERSIGN_OTHER_DIVISION": (
+        "এই পরিদর্শন অন্য পুলিশ বিভাগের; আপনি প্রতিস্বাক্ষর করতে পারবেন না।",
+        "This inspection belongs to another police division; you may not countersign it.",
+    ),
+    "INSPECTION_VERIFICATION_REQUIRED": (
+        "পাস করানোর আগে নথি, এনআইডি ও চেসিস মিলানোর তিনটি টিক দিন।",
+        "Tick documents, NID and chassis match before passing the inspection.",
+    ),
     "INSPECTION_NOT_OPEN": (
         "এই পরিদর্শন আর খোলা নেই।",
         "This inspection is no longer open.",

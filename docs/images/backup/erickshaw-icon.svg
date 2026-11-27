@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" width="120" height="80" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- original generic e-rickshaw line art (R5.2): canopy, cabin, seat, driver bar, three wheels -->
+  <path d="M22 14h58l8 16"/>
+  <path d="M22 14v34"/>
+  <path d="M80 14v34"/>
+  <path d="M88 30h12l6 18"/>
+  <path d="M14 48h96"/>
+  <path d="M30 48V36h38v12"/>
+  <path d="M96 30l-4 18"/>
+  <circle cx="34" cy="62" r="10"/>
+  <circle cx="34" cy="62" r="2.5" fill="#111"/>
+  <circle cx="92" cy="62" r="10"/>
+  <circle cx="92" cy="62" r="2.5" fill="#111"/>
+  <path d="M44 62h38"/>
+</svg>

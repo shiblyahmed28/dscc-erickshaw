@@ -219,7 +219,11 @@ def _reopen_final_step(app: Application, appeal: Appeal, actor: Any) -> str:
         status=StepStatus.PENDING, completed_at=None, updated_at=timezone.now()
     )
     excluded = appeal.rejected_by
-    others = [u for u in engine.eligible_users(step.role, app.op_zone) if u != excluded]
+    others = [
+        u
+        for u in engine.eligible_users(step.role, app.op_zone, app.police_division_id)
+        if u != excluded
+    ]
     if excluded is not None and not others:
         excluded = None  # nobody else: the same approver must be allowed (recorded for DSCC)
         note = f"{note}\n[No other eligible approver in this zone: reopened without exclusion.]"

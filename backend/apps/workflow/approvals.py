@@ -499,10 +499,15 @@ def escalation_targets(actor: User, task: ApprovalTask) -> list[dict[str, Any]]:
     """People the actor may hand the task to: a role ranked higher than the actor's own that covers
     the application's zone, and the right to act on approval tasks."""
     zone = task.application.op_zone
+    division = task.application.police_division_id
     mine = engine.highest_rank(actor)
     best: dict[Any, dict[str, Any]] = {}
     for a in engine.role_assignments():
-        if a.user_id == actor.pk or a.role.rank <= mine or not engine.assignment_covers(a, zone):
+        if (
+            a.user_id == actor.pk
+            or a.role.rank <= mine
+            or not engine.assignment_covers(a, zone, division)
+        ):
             continue
         if not engine.holds_act(a.user):
             continue
@@ -522,7 +527,9 @@ def escalation_targets(actor: User, task: ApprovalTask) -> list[dict[str, Any]]:
 
 def reassign_targets(task: ApprovalTask) -> list[dict[str, Any]]:
     """Other holders of the step's role in the application's zone (who may take the task over)."""
-    people = engine.eligible_users(task.step.role, task.application.op_zone)
+    people = engine.eligible_users(
+        task.step.role, task.application.op_zone, task.application.police_division_id
+    )
     return [
         {
             "user_id": str(u.pk),
@@ -599,7 +606,9 @@ def reassign(
             raise BusinessRuleError.from_code("TASK_NOT_OPEN")
         if not user_has_permission(actor, "approval.reassign"):
             raise BusinessRuleError.from_code("TASK_NOT_ELIGIBLE")
-        eligible = {u.pk for u in engine.eligible_users(task.step.role, app.op_zone)}
+        eligible = {
+            u.pk for u in engine.eligible_users(task.step.role, app.op_zone, app.police_division_id)
+        }
         if to_user.pk not in eligible:
             raise BusinessRuleError.from_code("REASSIGN_TARGET_INVALID")
         before = {"assignee": str(task.assignee_user_id) if task.assignee_user_id else None}
@@ -664,6 +673,39 @@ def resubmit(
             payload={"application_id": app.pk, "resubmitted": True},
             actor=actor,
         )
+    return app
+
+
+def reopen_inspection(*, actor: User, application: Application, request: Any = None) -> Application:
+    """Police settings allow it: after a failed inspection the chain opens the inspection step
+    again (called when the police confirm the citizen's new booking). The number of
+    re-inspections is limited (``REINSPECTION_MAX``) and the fee may be charged again."""
+    from apps.compliance import services as compliance_services
+
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        if app.state != ApplicationState.FITNESS_FAILED:
+            raise BusinessRuleError.from_code("APPLICATION_NOT_FAILED")
+        compliance_services.check_reinspection_allowed(app.vehicle_id, app.pk)
+        app.restart_step_no = None
+        app.stamp(actor)
+        app.save()
+        record_event(
+            application=app,
+            event=EventType.COMMENT,
+            actor=actor,
+            data={"reinspection": True},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before={"state": ApplicationState.FITNESS_FAILED},
+            after={"reinspection_opened": True},
+            request=request,
+        )
+        engine.activate_next_steps(app=app, actor=actor)  # the inspection step sets the status
     return app
 
 

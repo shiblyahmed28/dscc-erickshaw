@@ -45,6 +45,15 @@ def _zones_of(scope_type: str, ids: Any) -> list[Any] | None:
     return []
 
 
+def _scope_q(scope_type: str, ids: Any) -> Q | None:
+    """The application filter a scope gives (None = everything): zones for OP_ZONE and WARD, the
+    routed police division for POLICE_DIVISION (W6.2)."""
+    if scope_type == ScopeType.POLICE_DIVISION:
+        return Q(application__police_division_id__in=list(ids))
+    zones = _zones_of(scope_type, ids)
+    return None if zones is None else Q(application__op_zone_id__in=zones)
+
+
 def _role_q(user: Any) -> Q:
     """Role tasks the user could take: their role, in the zones their assignment reaches. An
     administrator can take any task (assigned to someone else or not)."""
@@ -52,10 +61,10 @@ def _role_q(user: Any) -> Q:
         return ~Q(excluded_user=user)
     q = Q(pk__in=[])
     for a in engine.role_assignments(user=user):
-        zones = _zones_of(a.scope_type, a.scope_ids)
+        where = _scope_q(a.scope_type, a.scope_ids)
         cond = Q(step__role=a.role, assignee_user__isnull=True) & ~Q(excluded_user=user)
-        if zones is not None:
-            cond &= Q(application__op_zone_id__in=zones)
+        if where is not None:
+            cond &= where
         q |= cond
     return q
 
@@ -63,8 +72,8 @@ def _role_q(user: Any) -> Q:
 def _view_all_q(user: Any) -> Q:
     q = Q(pk__in=[])
     for scope in effective_access(user).scopes_for("approval.view_all"):
-        zones = _zones_of(scope.type, scope.ids)
-        q |= Q(pk__isnull=False) if zones is None else Q(application__op_zone_id__in=zones)
+        where = _scope_q(scope.type, scope.ids)
+        q |= Q(pk__isnull=False) if where is None else where
     return q
 
 

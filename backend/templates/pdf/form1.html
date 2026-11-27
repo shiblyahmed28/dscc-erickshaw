@@ -48,7 +48,7 @@ ol.items .v { flex: 1; font-weight: 700; min-height: 5mm }
   <li><span class="n">১৪.</span><span class="q">মোটর নম্বর</span><span class="v">{{ motor_no }}</span></li>
   <li><span class="n">১৫.</span><span class="q">ই-রিকশা মালিকের বিমা পলিসি নম্বর (যদি থাকে)</span><span class="v">{{ insurance_policy_no }}</span></li>
   <li><span class="n">১৬.</span><span class="q">ফি পরিশোধের রসিদের মূল কপি</span><span class="v">{% if form_legacy %}ফরম কাগজে বিক্রি (সিস্টেমের বাইরে){% elif form_receipt_no %}ফরম ফির রসিদ {{ form_receipt_no }}{% else %}ফরম ফি পরিশোধিত{% endif %}<br><span class="hint">নিবন্ধন ফি ফিটনেস সনদের পর পরিশোধ করা হবে।</span></span></li>
-  <li><span class="n">১৭.</span><span class="q">চতুর্থ তফসিল অনুযায়ী ফিটনেস সনদ</span><span class="v"><span class="hint">পুলিশের পরিদর্শনের পর সংযুক্ত হবে।</span></span></li>
+  <li><span class="n">১৭.</span><span class="q">চতুর্থ তফসিল অনুযায়ী ফিটনেস সনদ</span><span class="v">{% if fitness_cert_no %}সনদ নম্বর {{ fitness_cert_no }} · তারিখ {{ fitness_cert_date_bn }} · মেয়াদ {{ fitness_valid_until_bn }} পর্যন্ত{% else %}<span class="hint">পুলিশের পরিদর্শনের পর সংযুক্ত হবে।</span>{% endif %}</span></li>
 </ol>
 {% if battery_serial or battery_capacity_ah %}
 <p class="muted">ব্যাটারি (আবেদনকারীর ঘোষণা): সিরিয়াল {{ battery_serial|default:"—" }} · ধারণক্ষমতা {{ battery_capacity_ah|default:"—" }} অ্যাম্পিয়ার-ঘণ্টা</p>

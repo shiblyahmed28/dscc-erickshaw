@@ -116,6 +116,11 @@ def pass_fitness(app, inspector, traffic=None, *, horn=38, speed=24):
             for i in insp.checklist.items.all()
         ],
     )
+    fitness.record_verification(
+        actor=inspector,
+        inspection=insp,
+        verification={"documents": True, "nid": True, "chassis": True},
+    )  # an application's inspection passes only with the three ticks (W6.2)
     insp = fitness.complete_inspection(actor=inspector, inspection=insp)
     cert = insp.certificate
     if traffic is not None:

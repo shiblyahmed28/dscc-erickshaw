@@ -254,6 +254,12 @@ def _booking_open(app: Application) -> bool:
     no-show or the booking was cancelled (the step is done by then, the inspection step waits)."""
     if app.workflow_steps.filter(stage_kind=StageKind.BOOKING, status=StepStatus.ACTIVE).exists():
         return True
+    if (
+        app.state == ApplicationState.FITNESS_FAILED
+    ):  # a re-inspection, if the Police settings allow
+        from apps.compliance import services as compliance_services
+
+        return compliance_services.reinspection_left(app.vehicle_id, app.pk) > 0
     return app.state == ApplicationState.INSPECTION_SCHEDULED
 
 
@@ -399,6 +405,10 @@ def confirm(
         )
         app = Application.objects.select_for_update().get(pk=locked.application_id)
         engine.confirm_booking(app=app, actor=actor)  # False when the step was done already
+        if app.state == ApplicationState.FITNESS_FAILED:  # a re-inspection: reopen the inspection
+            from apps.workflow import approvals
+
+            approvals.reopen_inspection(actor=actor, application=app)
         _emit("booking.confirmed", locked, actor)
     return locked
 
