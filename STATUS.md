@@ -6,13 +6,13 @@
 
 | | |
 | --- | --- |
-| Current phase | **Revision W — W0.1 to W6.3 done (17 / 28 W sub-phases); Phase W6 complete (run `/phase-done W6`); next W7.1** · Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 superseded) |
+| Current phase | **Revision W — W0.1 to W6.3 done (17 / 28 W sub-phases); Phase W6 closed (tag `phase-W6`); next W7.1** · Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 superseded) |
 | Last completed sub-phase | W6.3 — Fitness renewal, police dashboard and map (2026-11-27); before it W6.2 — Inspection, countersign and Form-4 PDF ★; before it W6.1 — Police divisions, routing, inspection slots and booking (2026-11-27); before it W5.3 — Form-1 (Schedule I) application and Bangla PDF (2026-11-27); before it W5.2 — Buy Form (2026-11-26); W5.1 — Workflow engine for the new flow ★; W4.2 — Chassis approval; W4.1 — Manufacturer portal; W3.2 — Refunds, reconciliation, day-close; W3.1; W2.2 |
 | In progress | — |
-| **Next sub-phase** | **W7.1 — Registration fee, DSCC verification and CRO decision ★** (`docs/prompts/W7.1-registration-fee-dscc-decision.md`; reviewer required; Opus suggested). First run `/phase-done W6`. |
+| **Next sub-phase** | **W7.1 — Registration fee, DSCC verification and CRO decision ★** (`docs/prompts/W7.1-registration-fee-dscc-decision.md`; reviewer required; Opus suggested). |
 | Progress | 28 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
 | Git | branch `master` (only branch) · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
-| `make ci` on last commit | P4.2: `make ci` stops at `pre-commit` (not installed on this host); every other gate green separately: lint (ruff, mypy, eslint, tsc, prettier), migrations check, backend 1429 tests (the clean full run had 7 failures from tests pinned to the old mock references and the purge list; fixed and re-run green together with the finance suites; 4 skipped = real-adapter contract tests awaiting sandbox fixtures), frontend 525 tests, production build. e2e E11 written, not run. GitHub Actions does not exist yet (Phase 10, ADR-029) |
+| `make ci` on last commit | **W6 exit (2026-11-27): lint, hygiene, migrations check, backend 1890 passed / 4 skipped with coverage 94.20 % (gate 80 %), frontend 612 passed, build green; ports 8080 and 8090 answer; `make simulate-application` reached COLLECTED; e2e not run.** Older: P4.2: `make ci` stops at `pre-commit` (not installed on this host); every other gate green separately: lint (ruff, mypy, eslint, tsc, prettier), migrations check, backend 1429 tests (the clean full run had 7 failures from tests pinned to the old mock references and the purge list; fixed and re-run green together with the finance suites; 4 skipped = real-adapter contract tests awaiting sandbox fixtures), frontend 525 tests, production build. e2e E11 written, not run. GitHub Actions does not exist yet (Phase 10, ADR-029) |
 
 ## Next to-do (top 3, from TODO.md)
 
@@ -105,7 +105,7 @@ Nothing in progress.
 | W3 Money (payees, channels, refunds, reconciliation) | **done 2/2, audited 2026-11-26** (W3.1, W3.2) | `phase-W3`, `phase-W3-audited` |
 | W4 Manufacturers & chassis | **done 2/2, audited 2026-11-26** (W4.1, W4.2) | `phase-W4`, `phase-W4-audited` |
 | W5 Application lifecycle | **done 3/3, audited 2026-11-27** (W5.1, W5.2, W5.3) | `phase-W5`, `phase-W5-audited` |
-| W6 Police fitness | done (3/3: W6.1, W6.2, W6.3); `/phase-done W6` next | — |
+| W6 Police fitness | **done 3/3** (W6.1, W6.2, W6.3) | `phase-W6` |
 | W7–W12 (Revision W) | not started (12 sub-phases) | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
@@ -179,6 +179,7 @@ Nothing in progress.
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-27 | W6 closed | Phase W6 exit: coverage-gated backend run 1890 passed (94.20 %), frontend 612, lint/hygiene/migrations/build green, both ports answer, simulate-application reached COLLECTED. Tagged `phase-W6`. |
 | 2026-11-27 | W6.3 | Renewal chain, window, reminders, police dashboard and map, citizen button; found and fixed the re-inspection scoping; a first full backend run deadlocked because I ran two test sessions on the shared test DB (re-run alone); `make lint` and `make hygiene` green (ruff, mypy, eslint, tsc, prettier), migrations check clean and reversible, backend full run 1889 passed / 4 skipped (no coverage; the coverage-gated `test-be-ci` was still running at commit), frontend 612 passed (one unidentified failure in the first coverage run under load, not seen in two more runs), production build green; e2e not run. |
 | 2026-11-27 | W6.2 | Inspector's context panel, ticks, countersign rules (super admin exempt at the human's request), re-inspection settings, checklist editor, Form-4 five items; reviewer PASS WITH FIXES, all fixed; `make ci` run. |
 | 2026-11-27 | W6.1 | Police divisions, ward map (to review), slots, booking, reminders, citizen panel built; `make ci` green (1834 backend, 601 frontend); e2e not run. |

@@ -420,6 +420,9 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - **Bugs:** none open. Found and fixed: the simulator (one administrator inspecting and countersigning) broke on the same-officer rule (scoped `simulated_countersign`); booking `DONE` was never set (W6.1 gap).
 - **Manual tests (the human):** section C, W6.2-1 to W6.2-5. Result: not done yet.
 
+#### Phase W6 closed (tag `phase-W6`, 2026-11-27)
+Gaps, bugs and manual tests of the whole phase are in the sub-phase entries below and in CHANGELOG `[Phase W6]`: manual tests W6.1-1…5, W6.2-1…5, W6.3-1…6 and S3 are still pending for the human; no open bugs; main open gaps: ward map to be confirmed by the police, placeholders for inspection places, no e2e specs, Form-4 layout check against the Gazette.
+
 #### [x] W6.3 — Fitness renewal, police dashboard and map (2026-11-27)
 - [x] `FITNESS_RENEWAL` application type: own number `FIT-…`, linked to the original (`root_application`), chain fitness fee → booking → inspection → countersign → Form-4, ends `COLLECTED` with no decision (ADR-W-030); `workflow 0015`
 - [x] Window and eligibility: starts from the largest reminder day before the end, and after it; one open renewal per vehicle; refused too early with the opening date; never counts against the NID limit or a zone quota
