@@ -775,6 +775,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "registration.suspended": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নিবন্ধন বিলম্বিত: {{ plate_no }}",
+                "Registration suspended: {{ plate_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের নিবন্ধন ({{ registration_no }}) বিলম্বিত করা হয়েছে। এটি নতুন করে চালু করা যাবে।",
+                "Dear {{ recipient_name }},\n\nThe registration ({{ registration_no }}) of plate {{ plate_no }} has been suspended. It can be re-activated.",
+            ),
+            "IN_APP": Text(
+                "নিবন্ধন বিলম্বিত: {{ plate_no }}",
+                "Registration suspended: {{ plate_no }}",
+                "{{ registration_no }}",
+                "{{ registration_no }}",
+            ),
+        },
+    ),
     "issuance.failed": (
         [("PERMISSION:registration.issue_documents", ["EMAIL", "IN_APP"])],
         {

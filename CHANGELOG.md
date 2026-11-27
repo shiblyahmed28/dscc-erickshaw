@@ -14,12 +14,12 @@ Entry template:
 ```
 
 ## [W8.2] — 2026-11-27 — Yearly renewal fee, dues on profiles, suspend/cancel
-**Added:** `apps/fleet/registration_services.py` (`suspend_registration`: sets ACTIVE → SUSPENDED with reason, appends `RegistrationStatusHistory`, audits, keeps QR tokens and driver assignments — reversible unlike cancellation); `workflow/registration_views.py` (`POST /api/v1/fleet/registrations/{id}/suspend/`, gated on `registration.suspend`, returns the updated registration); `workflow/tests/test_w82.py` (9 tests: suspend service, suspend API, permission refusal, non-active refusal, empty-reason refusal, cycle 1 has no renewal invoice, cycle 2 renewal invoice amounts).
+**Added:** `apps/fleet/registration_services.py` (`suspend_registration`: sets ACTIVE → SUSPENDED with reason, appends `RegistrationStatusHistory`, audits, keeps QR tokens and driver assignments — reversible unlike cancellation, emits `registration.suspended` event); `workflow/registration_views.py` (`POST /api/v1/fleet/registrations/{id}/suspend/`, gated on `registration.suspend`, returns the updated registration); `apps/notify/event_names.py` + `apps/notify/catalogue.py` + `apps/notify/defaults.py` (`registration.suspended` event, bn/en); `workflow/tests/test_w82.py` (10 tests: suspend service, suspend API, permission refusal, non-active refusal, empty-reason refusal, suspension notification event, cycle 1 has no renewal invoice, cycle 2 renewal invoice amounts).
 **Changed:** none.
 **Database:** none (no new models or columns; reuses `Registration.status`, `RegistrationStatusHistory`, `VehicleStatus.SUSPENDED`).
 **Docs:** TODO.md (W8.2 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
-**Checks:** ruff check/format + mypy clean on changed files; `apps/workflow/tests/test_w82.py` 9 passed.
-**Gaps:** renewal request number not linked to cycles (ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens); no notification events for suspend/cancel/renewal yet.
+**Checks:** ruff check/format + mypy clean on changed files; `apps/workflow/tests/test_w82.py` 10 passed. Notify completeness test has a pre-existing `registration.service_done` gap (not caused by this sub-phase).
+**Gaps:** renewal request number not linked to cycles (ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens); notify completeness test has pre-existing `registration.service_done` gap.
 **Bugs:** none open.
 **Manual tests:** time-travel a year and pay a renewal. Result: pending.
 

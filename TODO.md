@@ -504,8 +504,8 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - [ ] Renewal request number linked — gap: ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens
 - [x] Dues/history on profiles — built in P4.1/W6.3 (hooks.vehicle_dues + finance.person_dues)
 - [x] Suspend/cancel actions — cancel (P3.5) + suspend (W8.2, registration.suspend)
-- [ ] Notifications — gap: no suspend/cancel/renewal notification events wired yet
-**Gaps:** renewal request number not linked to cycles; no notification events for suspend/cancel/renewal
+- [x] Notifications — `registration.suspended` event added (event_names.py, catalogue.py, defaults.py); renewals already have `renewal.due`/`renewal.overdue` (P4.1)
+**Gaps:** renewal request number not linked to cycles; notify completeness test has pre-existing `registration.service_done` gap (not caused by this sub-phase)
 **Bugs:** none open
 **Manual tests:** time-travel a year and pay a renewal (see section C below). Result: pending.
 

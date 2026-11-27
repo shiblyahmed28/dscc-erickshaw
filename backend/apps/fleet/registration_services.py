@@ -7,7 +7,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
@@ -79,4 +79,9 @@ def suspend_registration(*, actor: Any, registration: Registration, reason: str)
         vehicle.status = VehicleStatus.SUSPENDED
         vehicle.stamp(actor)
         vehicle.save(update_fields=["status", "updated_at", "updated_by"])
+        events.emit(
+            "registration.suspended",
+            payload={"registration_id": reg.pk},
+            actor=actor,
+        )
     return reg

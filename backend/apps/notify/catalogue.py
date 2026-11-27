@@ -412,6 +412,11 @@ def _cancelled(payload: dict[str, Any]) -> EventContext | None:
     return _issued(payload)
 
 
+@event("registration.suspended", {**REG_VARS, "zone_name": APP_VARS["zone_name"]})
+def _suspended(payload: dict[str, Any]) -> EventContext | None:
+    return _issued(payload)
+
+
 @event("registration.qr_reissued", {**REG_VARS, "zone_name": APP_VARS["zone_name"]})
 def _qr_reissued(payload: dict[str, Any]) -> EventContext | None:
     return _issued(payload)

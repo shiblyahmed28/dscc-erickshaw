@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from apps.compliance import cycles
 from apps.compliance.enums import CycleStatus
 from apps.core.exceptions import BusinessRuleError
-from apps.core.models import AuditLog
+from apps.core.models import AuditLog, EventLog
 from apps.fleet import registration_services
 from apps.fleet.enums import RegistrationStatus, VehicleStatus
 from apps.workflow import issuance
@@ -82,6 +82,16 @@ def test_suspend_refuses_empty_reason(issued, person):
     actor = issued["world"].actor
     with pytest.raises(BusinessRuleError):
         registration_services.suspend_registration(actor=actor, registration=reg, reason="   ")
+
+
+def test_suspend_emits_notification_event(issued, person):
+    reg = issued["reg"]
+    actor = issued["world"].actor
+    registration_services.suspend_registration(
+        actor=actor, registration=reg, reason="Owner requested"
+    )
+    event = EventLog.objects.filter(code="registration.suspended").latest("id")
+    assert event.payload["registration_id"] == str(reg.pk)
 
 
 # ------------------------------------------------------------------ suspend API
