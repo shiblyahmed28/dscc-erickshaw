@@ -338,3 +338,66 @@ def test_cannot_settle_closed_case(case_officer, division, vehicle):
     case = services.settle_case(case=case, actor=case_officer, resolution_note="done", request=None)
     with pytest.raises(BusinessRuleError):
         services.settle_case(case=case, actor=case_officer, resolution_note="again", request=None)
+
+
+def test_case_filed_emits_event(case_officer, division, vehicle):
+    """Filing a case emits enforcement.case_filed."""
+    case = services.file_case(
+        actor=case_officer,
+        offence_code="R19-OVERSPEED",
+        subject_type=SubjectType.VEHICLE,
+        subject_id=vehicle.pk,
+        police_division_id=division.pk,
+        request=None,
+    )
+    assert EventLog.objects.filter(
+        code="enforcement.case_filed", payload__case_no=case.case_no
+    ).exists()
+
+
+def test_case_settled_emits_event(case_officer, division, vehicle):
+    """Settling a case emits enforcement.case_settled."""
+    case = services.file_case(
+        actor=case_officer,
+        offence_code="R19-OVERSPEED",
+        subject_type=SubjectType.VEHICLE,
+        subject_id=vehicle.pk,
+        police_division_id=division.pk,
+        request=None,
+    )
+    services.settle_case(case=case, actor=case_officer, resolution_note="done", request=None)
+    assert EventLog.objects.filter(
+        code="enforcement.case_settled", payload__case_no=case.case_no
+    ).exists()
+
+
+def test_case_forwarded_emits_event(case_officer, division, vehicle):
+    """Forwarding a case emits enforcement.case_forwarded."""
+    case = services.file_case(
+        actor=case_officer,
+        offence_code="R19-OVERSPEED",
+        subject_type=SubjectType.VEHICLE,
+        subject_id=vehicle.pk,
+        police_division_id=division.pk,
+        request=None,
+    )
+    services.forward_to_court(case=case, actor=case_officer, resolution_note="court", request=None)
+    assert EventLog.objects.filter(
+        code="enforcement.case_forwarded", payload__case_no=case.case_no
+    ).exists()
+
+
+def test_case_withdrawn_emits_event(case_officer, division, vehicle):
+    """Withdrawing a case emits enforcement.case_withdrawn."""
+    case = services.file_case(
+        actor=case_officer,
+        offence_code="R19-OVERSPEED",
+        subject_type=SubjectType.VEHICLE,
+        subject_id=vehicle.pk,
+        police_division_id=division.pk,
+        request=None,
+    )
+    services.withdraw_case(case=case, actor=case_officer, resolution_note="withdrawn", request=None)
+    assert EventLog.objects.filter(
+        code="enforcement.case_withdrawn", payload__case_no=case.case_no
+    ).exists()

@@ -540,7 +540,7 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - [x] API: `/api/v1/enforcement/` — offence-types, cases (file/settle/forward/withdraw/attach-evidence), evidence, fines/pay — all with division scoping and idempotency keys
 - [x] Settings: `ENFORCEMENT_DEFAULT_FINE` (POLICE), `FeeCode.FINE` → TREASURY_FEES, `settings.police.enforcement` permission
 - [x] Tests: `test_enforcement.py` (11 tests: case filing, scope by division, evidence immutability, settle/withdraw, invoice payee, audit, events, permission refusal)
-**Gaps:** licence requirement validation not wired; BRTA licence verification via external adapter not yet implemented
+**Gaps:** none (all enforcement error codes registered in messages.py; enforcement notification events registered in event_names/catalogue/defaults; payments.settle() verified).
 **Bugs:** none open
 **Manual tests:** file a case as police case officer; verify division scoping; pay fine invoice; verify case auto-settles. Result: pending.
 

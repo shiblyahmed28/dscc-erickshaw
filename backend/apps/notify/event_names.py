@@ -80,6 +80,11 @@ NAMES: dict[str, tuple[str, str]] = {
     "renewal.overdue": ("নবায়ন বিলম্বিত", "Renewal overdue"),
     "nid_limit.flagged": ("এনআইডি সীমা অতিক্রম", "NID limit exceeded"),
     "nid_limit.owner_flagged": ("মালিকের এনআইডি সীমা অতিক্রম", "Owner over the NID limit"),
+    # ---------------------------------------------------------------- Enforcement (W10.1)
+    "enforcement.case_filed": ("মামলা দায়ের", "Case filed"),
+    "enforcement.case_settled": ("মামলা বন্দি", "Case settled"),
+    "enforcement.case_forwarded": ("আদালতে পাঠানো", "Case forwarded to court"),
+    "enforcement.case_withdrawn": ("মামলা প্রত্যাহার", "Case withdrawn"),
     "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
     "application.stage_resume_failed": (
         "পেমেন্টের পর পরের ধাপ খোলা ব্যর্থ",

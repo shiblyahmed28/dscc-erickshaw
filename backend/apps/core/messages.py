@@ -595,6 +595,15 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "যাত্রী ধারণক্ষমতা সঠিক নয় (যানের জন্য অন্তত এক; অনুমোদিত মডেলের জন্য দুই বা চার)।",
         "Passenger capacity is not valid (a vehicle needs at least one; a model two or four).",
     ),
+    # ---------------------------------------------------------------- Enforcement (W10.1)
+    "PERMISSION_REQUIRED": ("অনুমতি নেই।", "Permission required."),
+    "OFFENCE_NOT_FOUND": ("অপরাধটি খুঁজে পাওয়া যায়নি।", "Offence not found."),
+    "DRIVER_NOT_FOUND": ("চালক খুঁজে পাওয়া যায়নি।", "Driver not found."),
+    "OWNER_NOT_FOUND": ("মালিক খুঁজে পাওয়া যায়নি।", "Owner not found."),
+    "SUBJECT_TYPE_INVALID": ("বিষয়ের ধরণ সঠিক নয়।", "Subject type is not valid."),
+    "EVIDENCE_FILE_NOT_FOUND": ("প্রমাণের ফাইল খুঁজে পাওয়া যায়নি।", "Evidence file not found."),
+    "CASE_ALREADY_CLOSED": ("মামলাটি ইতিমাদি বন্ধ করা হয়েছে।", "Case already closed."),
+    "FINE_FEE_NOT_CONFIGURED": ("জরিমানার ফি সেট করা হয়নি।", "Fine fee is not configured."),
     "MODEL_NOT_FOUND": ("মডেল খুঁজে পাওয়া যায়নি।", "Model not found."),
     "MODEL_WITHDRAWN": (
         "এই মডেলের অনুমোদন প্রত্যাহার করা হয়েছে।",

@@ -433,6 +433,33 @@ def _transferred(payload: dict[str, Any]) -> EventContext | None:
     return ctx
 
 
+CASE_VARS = {
+    "case_no": ("Case number", "মামলার নম্বর"),
+    "offence_code": ("Offence code", "অপরাধ কোড"),
+    "fine_amount": ("Fine amount", "জরিমানার পরিমাণ"),
+}
+
+
+@event("enforcement.case_filed", {**APP_VARS, **CASE_VARS})
+def _case_filed(payload: dict[str, Any]) -> EventContext | None:
+    return _simple_application(payload)
+
+
+@event("enforcement.case_settled", {**APP_VARS, **CASE_VARS})
+def _case_settled(payload: dict[str, Any]) -> EventContext | None:
+    return _case_filed(payload)
+
+
+@event("enforcement.case_forwarded", {**APP_VARS, **CASE_VARS})
+def _case_forwarded(payload: dict[str, Any]) -> EventContext | None:
+    return _case_filed(payload)
+
+
+@event("enforcement.case_withdrawn", {**APP_VARS, **CASE_VARS})
+def _case_withdrawn(payload: dict[str, Any]) -> EventContext | None:
+    return _case_filed(payload)
+
+
 FITNESS_VARS = {
     "inspection_no": ("Inspection number", "পরিদর্শন নম্বর"),
     "result": ("Result", "ফলাফল"),

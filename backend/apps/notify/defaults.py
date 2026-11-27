@@ -792,6 +792,75 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---------------------------------------------------------------- Enforcement (W10.1)
+    "enforcement.case_filed": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "মামলা দায়ের: {{ case_no }}",
+                "Case filed: {{ case_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা দায়ের করা হয়েছে (অপরাধ: {{ offence_code }}, জরিমানা: {{ fine_amount }})।",
+                "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been filed (offence: {{ offence_code }}, fine: {{ fine_amount }}).",
+            ),
+            "IN_APP": Text(
+                "মামলা দায়ের: {{ case_no }}",
+                "Case filed: {{ case_no }}",
+                "{{ case_no }} ({{ offence_code }})",
+                "{{ case_no }} ({{ offence_code }})",
+            ),
+        },
+    ),
+    "enforcement.case_settled": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "মামলা বন্দি: {{ case_no }}",
+                "Case settled: {{ case_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা বন্দি করা হয়েছে।",
+                "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been settled.",
+            ),
+            "IN_APP": Text(
+                "মামলা বন্দি: {{ case_no }}",
+                "Case settled: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
+        },
+    ),
+    "enforcement.case_forwarded": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আদালতে পাঠানো: {{ case_no }}",
+                "Case forwarded to court: {{ case_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা আদালতে পাঠানো হয়েছে।",
+                "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been forwarded to court.",
+            ),
+            "IN_APP": Text(
+                "আদালতে পাঠানো: {{ case_no }}",
+                "Case forwarded to court: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
+        },
+    ),
+    "enforcement.case_withdrawn": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "মামলা প্রত্যাহার: {{ case_no }}",
+                "Case withdrawn: {{ case_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা প্রত্যাহার করা হয়েছে।",
+                "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been withdrawn.",
+            ),
+            "IN_APP": Text(
+                "মামলা প্রত্যাহার: {{ case_no }}",
+                "Case withdrawn: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
+        },
+    ),
     "issuance.failed": (
         [("PERMISSION:registration.issue_documents", ["EMAIL", "IN_APP"])],
         {
