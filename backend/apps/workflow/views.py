@@ -10,7 +10,7 @@ Wizard lookups need only ``application.create_counter`` so a counter operator (w
 from typing import Any, cast
 from uuid import UUID
 
-from django.db.models import Count, QuerySet
+from django.db.models import Count, Q, QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -216,6 +216,9 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         "nid_check": "person.nid_verify",
         "verify_link": "approval.act",
         "registration_area": "approval.act",
+        "change_garage": "application.change_garage",
+        "garage_options": "application.change_garage",
+        "recheck": "approval.act",
         "answer": CREATE,
         "resubmit": CREATE,
         "add_document": CREATE,
@@ -386,6 +389,74 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             request=request,
         )
         return Response(serializers.DocumentSerializer(row).data)
+
+    @extend_schema(request=approval_serializers.GarageChangeSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="garage")
+    def change_garage(self, request: Request, pk: str) -> Response:
+        """W7.1: the verification officer picks another approved garage (the zone follows it)."""
+        from . import garage_change
+
+        app = self.get_object()
+        self._acting(request, app)
+        body = approval_serializers.GarageChangeSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        done = garage_change.change_garage(
+            actor=_user(request),
+            application=app,
+            garage_id=body.validated_data["garage"],
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(
+            {"op_zone": str(done.op_zone_id), "garage": str(body.validated_data["garage"])}
+        )
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="garage-options", pagination_class=None)
+    def garage_options(self, request: Request, pk: str) -> Response:
+        """W7.1: the approved garages the verification officer may pick from."""
+        from apps.geo.enums import GarageStatus
+        from apps.geo.models import Garage
+
+        app = self.get_object()
+        self._acting(request, app)
+        rows = (
+            Garage.objects.filter(status=GarageStatus.APPROVED, is_active=True)
+            .select_related("ward__op_zone")
+            .order_by("garage_no")
+        )
+        term = request.query_params.get("q", "").strip()
+        if term:  # the list is cut at 500: search by number or name
+            rows = rows.filter(
+                Q(garage_no__icontains=term)
+                | Q(name_bn__icontains=term)
+                | Q(name_en__icontains=term)
+            )
+        return Response(
+            [
+                {
+                    "id": str(g.pk),
+                    "garage_no": g.garage_no,
+                    "name_bn": g.name_bn,
+                    "name_en": g.name_en,
+                    "ward_number": g.ward.number,
+                    "zone_code": g.ward.op_zone.code,
+                    "zone_colour": g.ward.op_zone.colour_hex,
+                }
+                for g in rows[:500]
+            ]
+        )
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="recheck")
+    def recheck(self, request: Request, pk: str) -> Response:
+        """W7.1: run the automatic checks again (they were last run at submit)."""
+        from . import checks
+
+        app = self.get_object()
+        self._acting(request, app)
+        checks.run_all(app, actor=_user(request))
+        return Response({"checks": checks.results_of(app)})
 
     @extend_schema(request=None, responses={200: dict})
     @action(detail=True, methods=["post"], url_path="verify-nid")

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog
+from apps.person.models import Person
 from apps.workflow import clock, engine, services, simulation, transitions
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.models import Application, ApplicationStatus, ApplicationStep, CheckResult
@@ -147,7 +148,9 @@ def test_verification_is_skipped_straight_to_the_cro_when_the_setting_is_on_and_
 ):
     _set("STRAIGHT_THROUGH_TO_CRO", True, admin)
     app = counter_app(world)
-    CheckResult.objects.filter(application=app).update(status="PASS")
+    # W7.1: the checks are read again at the verification step, so the applicant must really be
+    # verified (a stored result forged to PASS no longer counts)
+    Person.objects.filter(pk=app.applicant_person_id).update(nid_verify_status="MANUAL_VERIFIED")
     app = simulation.run_to_end(
         app, payer=world.actor, officer=admin, stop_at=("VERIFICATION", "FINAL_APPROVAL")
     )

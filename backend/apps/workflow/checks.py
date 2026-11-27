@@ -170,8 +170,9 @@ def run_nid_check(application_id: Any) -> None:
     )
 
 
-def run_all(app: Application) -> list[CheckResult]:
-    """Run every registered check and keep the latest result per code."""
+def run_all(app: Application, actor: Any = None) -> list[CheckResult]:
+    """Run every registered check and keep the latest result per code (``actor``: who asked, for
+    the audit; the system when the checks run by themselves)."""
     now = timezone.now()
     out = []
     for code, fn in CHECKS.items():
@@ -181,7 +182,7 @@ def run_all(app: Application) -> list[CheckResult]:
         )
         out.append(row)
     audit.record(  # codes and outcomes only: the details stay in the check rows
-        actor=None,
+        actor=actor if getattr(actor, "pk", None) else None,
         action=AuditAction.UPDATE,
         entity="workflow.check_result",
         entity_id=app.pk,

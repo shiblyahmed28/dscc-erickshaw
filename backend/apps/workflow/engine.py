@@ -397,12 +397,18 @@ def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
     if existing is None:
         if not invoices.billable(code):
             return None
+        due: date | None = None
+        if code.startswith("REG_"):  # W7.1: the registration-fee deadline (DSCC setting)
+            from . import regfee
+
+            due = regfee.due_date_for()
         existing = invoices.create_invoice(
             actor=actor,
             kind=InvoiceKind.FITNESS if code == "FITNESS" else InvoiceKind.APPLICATION,
             lines=[(code, 1)],
             payer_person=app.applicant_person,
             application=app,
+            due_date=due,
         )
     step.invoice = existing
     step.save(update_fields=["invoice", "updated_at"])
@@ -601,8 +607,18 @@ def auto_skip_applies(app: Application, step: ApplicationStep) -> bool:
         return False
     if not settings_store.get_value("STRAIGHT_THROUGH_TO_CRO", default=False):
         return False
-    results = list(app.check_results.values_list("status", flat=True))
-    return bool(results) and all(r in (CheckStatus.PASS, CheckStatus.SKIPPED) for r in results)
+    # the checks stored at submit are stale by now (a fee, a chassis, the applicant's NID mark may
+    # have changed): run them again before deciding to skip a human (W7.1)
+    from . import checks
+
+    results = {row.code: row.status for row in checks.run_all(app)}
+    if not results:
+        return False
+    # a check that did not apply may stay SKIPPED, but the NID check must really have passed: a
+    # skipped NID check means nobody looked at the applicant's identity
+    if results.get("NID_MOCK") != CheckStatus.PASS:
+        return False
+    return all(r in (CheckStatus.PASS, CheckStatus.SKIPPED) for r in results.values())
 
 
 def start_clock(app: Application, actor: Any, *, paid_on: date | None = None) -> None:

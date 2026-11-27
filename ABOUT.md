@@ -108,6 +108,8 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 
 **Added in W5.1:** DSCC setting `DECISION_ESCALATE_ON_DUE` (off by default): when on, an application past its 30 working days raises an alarm to the CRO and the administrators (Settings → DSCC settings → Registration). The warnings use `DECISION_WARN_DAYS` (15, 7, 5); the 30 days are the rule `DECISION_SLA_WD`.
 
+**Added in W7.1:** the DSCC settings `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS` and `REG_FEE_AUTO_CANCEL` now act (they were recorded only), and `STRAIGHT_THROUGH_TO_CRO` re-reads the checks; the DSCC verification and CRO screens show the decision clock, the automatic checks, the status history and (for the verification officer) the garage change.
+
 **Added in W6.3:** the Police setting `FITNESS_RENEWAL_REMINDER_DAYS` (default 60, 30, 7: the days before the fitness certificate ends when the owner is reminded; the largest is also how early a renewal may start). The police dashboard and map show only the divisions of the officer; a place appears on the map once its latitude and longitude are entered in Police divisions.
 
 **Added in W6.2:** the Police settings that now act: `COUNTERSIGN_SAME_OFFICER_ALLOWED`, `COUNTERSIGN_SAME_DIVISION_ONLY`, `REINSPECTION_ALLOWED`, `REINSPECTION_MAX`, `REINSPECTION_FEE_AGAIN`, `FITNESS_VALIDITY_MONTHS`, `CITIZEN_CAN_SEE_FORM4`. The inspection checklist is edited in the Officer portal (Police → Inspection checklist) as dated versions. The inspector's screen shows the application, the comparison with the manufacturer's data, documents, NID and the three ticks.

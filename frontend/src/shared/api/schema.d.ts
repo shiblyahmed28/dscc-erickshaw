@@ -6342,6 +6342,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/applications/{id}/garage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description W7.1: the verification officer picks another approved garage (the zone follows it). */
+        post: operations["workflow_applications_garage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/garage-options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description W7.1: the approved garages the verification officer may pick from. */
+        get: operations["workflow_applications_garage_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/applications/{id}/nid-check/": {
         parameters: {
             query?: never;
@@ -6353,6 +6387,23 @@ export interface paths {
         put?: never;
         /** @description "Verify NID" for the applicant of this application (advisory, R3.3). */
         post: operations["workflow_applications_nid_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflow/applications/{id}/recheck/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description W7.1: run the automatic checks again (they were last run at submit). */
+        post: operations["workflow_applications_recheck_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8824,6 +8875,11 @@ export interface components {
             readonly charging_licence_no: string;
             /** Format: date */
             readonly charging_licence_valid_to: string | null;
+        };
+        GarageChange: {
+            /** Format: uuid */
+            garage: string;
+            reason: string;
         };
         /**
          * @description * `MALE` - Male
@@ -23980,7 +24036,82 @@ export interface operations {
             };
         };
     };
+    workflow_applications_garage_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GarageChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["GarageChange"];
+                "multipart/form-data": components["schemas"]["GarageChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_garage_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     workflow_applications_nid_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    workflow_applications_recheck_create: {
         parameters: {
             query?: never;
             header?: never;

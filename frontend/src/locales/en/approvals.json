@@ -185,5 +185,52 @@
     "no": "No, keep it as a manual entry",
     "manufacturer": "Manufacturer",
     "reason": "Reason for not adding"
+  },
+  "clock": {
+    "title": "Decision clock (Rule 4(3))",
+    "notStarted": "The clock starts when the registration fee is paid.",
+    "received": "Fee paid on",
+    "due": "Decide by",
+    "left": "{{n}} working days left",
+    "overdue": "{{n}} working days overdue",
+    "allowed": "{{n}} working days allowed"
+  },
+  "autochecks": {
+    "title": "Automatic checks",
+    "none": "No check has run yet.",
+    "rerun": "Run the checks again",
+    "rerun_done": "The checks were run again",
+    "stale": "These results were last run at {{at}}; run them again before you decide.",
+    "code": {
+      "AGE": "Owner's age",
+      "NID_LIMIT": "Per-NID limit",
+      "CHASSIS_FREE": "Chassis free",
+      "DUPLICATE": "Duplicate vehicle",
+      "NID_MOCK": "NID check",
+      "DOC_QUALITY": "Document quality"
+    },
+    "status": {
+      "PASS": "Passed",
+      "WARN": "Needs a look",
+      "FAIL": "Failed",
+      "SKIPPED": "Not applicable"
+    }
+  },
+  "history": {
+    "title": "Status history",
+    "by": "by {{name}}",
+    "system": "system"
+  },
+  "garage": {
+    "title": "Garage",
+    "change": "Change garage",
+    "help": "The applicant chose this garage. You may pick another approved garage; the operating zone follows it (Rule 9(2)). If the garage is in another zone the application moves to that zone's officers.",
+    "pick": "Approved garage",
+    "reason": "Reason",
+    "save": "Change garage",
+    "done": "Garage changed",
+    "cancel": "Cancel",
+    "option": "{{no}} · {{name}} · ward {{ward}} · zone {{zone}}",
+    "search": "Search by number or name"
   }
 }

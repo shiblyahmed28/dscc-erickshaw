@@ -50,6 +50,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Applications
     _p("page.applications", "applications", PAGE, "আবেদনসমূহ", "Applications", "List applications"),
     _p(
+        "application.change_garage",
+        "applications",
+        ACTION,
+        "আবেদনের গ্যারেজ পরিবর্তন",
+        "Change the garage of an application",
+        "Choose another approved garage for an application under DSCC verification",
+    ),
+    _p(
         "application.create_counter",
         "applications",
         ACTION,
@@ -1050,6 +1058,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.applications",
             "application.view",
             "application.verify_documents",
+            "application.change_garage",
             "geo.area_add_unlisted",
             "application.return",
             "application.request_clarification",

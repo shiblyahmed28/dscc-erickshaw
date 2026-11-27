@@ -11,6 +11,7 @@ from typing import Any
 from django.db.models import Case, Value, When
 from django.utils import timezone
 
+from apps.core.exceptions import BusinessRuleError
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.finance.models import Invoice
@@ -42,7 +43,8 @@ def capacity_of(app: Application) -> int:
         return int(capacity)
     if app.vehicle is not None and app.vehicle.passenger_capacity > 0:
         return int(app.vehicle.passenger_capacity)
-    return 4
+    # never guess the fee class: a wrong guess bills the wrong registration fee (W7.1)
+    raise BusinessRuleError.from_code("REG_FEE_CAPACITY_UNKNOWN")
 
 
 def application_lines(app: Application) -> list[tuple[str, int]]:

@@ -157,6 +157,7 @@ for _code in (
     "application.withdrawn",
     "application.in_review",
     "form.expired",
+    "application.reg_fee_cancelled",  # W7.1
     "form.bought",  # W5.2: the application number is issued when the form fee is paid
 ):
     event(_code, APP_VARS)(_simple_application)
@@ -235,6 +236,32 @@ def _decision_warning(payload: dict[str, Any]) -> EventContext | None:
     ctx.values["sla_days"] = str(rules.int_("DECISION_SLA_WD", timezone.localdate()))
     due = payload.get("due_on")
     ctx.values["due_on"] = date_cls.fromisoformat(str(due)) if due else app.legal_due_on
+    return ctx
+
+
+@event(
+    "application.reg_fee_due_soon",
+    {
+        **APP_VARS,
+        "due_on": ("Pay by", "পরিশোধের শেষ দিন"),
+        "days_left": ("Days left", "বাকি দিন"),
+        "amount": ("Amount due", "প্রদেয় টাকা"),
+    },
+)
+def _reg_fee_due_soon(payload: dict[str, Any]) -> EventContext | None:
+    from datetime import date as date_cls
+
+    from apps.finance.models import Invoice
+
+    app = _application(payload)
+    if app is None:
+        return None
+    ctx = _application_context(app)
+    due = payload.get("due_on")
+    ctx.values["due_on"] = date_cls.fromisoformat(str(due)) if due else ""
+    ctx.values["days_left"] = str(payload.get("days_left", ""))
+    invoice = Invoice.objects.filter(pk=_id(payload, "invoice_id")).first()
+    ctx.values["amount"] = _money(invoice.balance if invoice else 0)
     return ctx
 
 

@@ -15,7 +15,8 @@ import { ApplicationSections, Section } from '@/features/applications/pages/Appl
 import type { ApplicationDetail } from '@/features/applications/types'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
+import { useStaffTracker, useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
+import { ChecksPanel, ClockPanel, GarageChange, HistoryPanel } from '../components/ReviewPanels'
 import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
 import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { DecisionPanel } from '../components/DecisionPanel'
@@ -133,6 +134,7 @@ export default function TaskReviewPage() {
   const { id } = useParams()
   const task = useTask(id)
   const app = useApplication(task.data?.application.id)
+  const tracker = useStaffTracker(task.data?.application.id)
   if (task.isLoading) return <LoadingState />
   if (task.isError || !task.data)
     return (
@@ -190,9 +192,33 @@ export default function TaskReviewPage() {
           <Section title={t('review.decision')}>
             <DecisionPanel task={d} />
           </Section>
+          {tracker.data ? (
+            <>
+              <Section title={t('clock.title')}>
+                <ClockPanel clock={tracker.data.clock} />
+              </Section>
+              <Section title={t('autochecks.title')}>
+                <ChecksPanel
+                  applicationId={d.application.id}
+                  checks={tracker.data.checks ?? []}
+                  canRerun={d.can_act && d.status === 'PENDING'}
+                />
+              </Section>
+              {d.can_act && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
+                <Section title={t('garage.title')}>
+                  <GarageChange applicationId={d.application.id} />
+                </Section>
+              ) : null}
+            </>
+          ) : null}
           <Section title={t('progress.title')}>
             <WorkflowProgress applicationId={d.application.id} />
           </Section>
+          {tracker.data && tracker.data.history.length > 0 ? (
+            <Section title={t('history.title')}>
+              <HistoryPanel history={tracker.data.history} />
+            </Section>
+          ) : null}
           {d.escalations.length > 0 ? (
             <Section title={t('review.escalations')}>
               <ul className="m-0 grid list-none gap-1 p-0">

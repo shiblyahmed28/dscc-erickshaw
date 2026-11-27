@@ -316,6 +316,9 @@ def reject(
         chassis_services.release_for_application(
             actor=actor, application_id=app.pk, request=request
         )
+        from apps.finance import refunds
+
+        refunds.request_for_rejection(actor=actor, application=app, request=request)
         events.emit(
             "application.rejected",
             payload={"application_id": app.pk, "type": app.type, "task_id": task.pk},

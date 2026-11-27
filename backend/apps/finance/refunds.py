@@ -79,6 +79,13 @@ def request_refund(
     if payment.status != PaymentStatus.SUCCESS or invoice.status == InvoiceStatus.CANCELLED:
         raise BusinessRuleError.from_code("REFUND_NOT_ALLOWED")
     _check_payee_allowed(invoice.payee)
+    return _create(actor, payment, amount, reason, request)
+
+
+def _create(
+    actor: Any, payment: Payment, amount: Decimal | None, reason: str, request: Any
+) -> Refund:
+    invoice = payment.invoice
     left = refundable(payment)
     value = left if amount is None else Decimal(amount).quantize(Decimal("0.01"))
     if value <= 0 or value > left:
@@ -100,6 +107,26 @@ def request_refund(
     refund.save()
     _audit(actor, refund, None, {"amount": str(value), "payment_no": payment.payment_no}, request)
     return refund
+
+
+def _assert_no_appeal_open(refund: Refund) -> None:
+    """A fee asked back for a rejected application is not given while the applicant can still
+    appeal (the window is open or an appeal is waiting): an overturn would have to take it back."""
+    from datetime import date
+
+    from apps.workflow import letters
+    from apps.workflow.enums import ApplicationState
+    from apps.workflow.models import Appeal
+
+    app = refund.invoice.application
+    if app is None:
+        return
+    if app.state == ApplicationState.APPEALED:
+        raise BusinessRuleError.from_code("REFUND_APPEAL_OPEN")
+    if app.state == ApplicationState.REJECTED:
+        decided: date = letters.appeal_deadline(app)
+        if timezone.localdate() <= decided and not Appeal.objects.filter(application=app).exists():
+            raise BusinessRuleError.from_code("REFUND_APPEAL_OPEN")
 
 
 def _assert_payment_still_paid(refund: Refund) -> None:
@@ -127,6 +154,7 @@ def decide(
         raise BusinessRuleError.from_code("REFUND_SAME_PERSON")
     if approve:
         _check_payee_allowed(refund.payee)
+        _assert_no_appeal_open(refund)
     elif not note.strip():
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     before = {"status": refund.status}
@@ -183,3 +211,61 @@ def record_payout(
         invoice.save(update_fields=["status", "updated_at", "updated_by"])
     _audit(actor, refund, before, {"method": method, "reference": refund.payout_ref}, request)
     return refund
+
+
+def request_for_rejection(*, actor: Any, application: Any, request: Any = None) -> Refund | None:
+    """W7.1: an application rejected after its registration fee was paid asks to give the fee back
+    (the whole of it). It is a request only: the administrator decides (never the officer who
+    rejected), and a refund of a treasury fee still needs ``REFUND_ENABLED_TREASURY`` when
+    approved. Nothing is asked when no registration fee was paid, or one was asked already."""
+    invoice = (
+        Invoice.objects.filter(
+            application=application,
+            status=InvoiceStatus.PAID,
+            lines__code__startswith="REG_",
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if invoice is None:
+        return None
+    with transaction.atomic():
+        payment = (
+            Payment.objects.select_for_update()
+            .select_related("invoice__payee")
+            .filter(invoice=invoice, status=PaymentStatus.SUCCESS)
+            .order_by("-created_at")
+            .first()
+        )
+        if payment is None or refunded_so_far(payment) > 0:
+            return None
+        return _create(
+            actor,
+            payment,
+            None,
+            f"Application {application.application_no} was rejected after the registration fee "
+            "was paid: the applicant asks for the fee back.",
+            request,
+        )
+
+
+def deny_open_for_application(*, actor: Any, application: Any, note: str) -> int:
+    """The rejection was overturned on appeal: the refund requests it raised, still waiting for
+    the administrator, are closed (denied with a note). Returns how many."""
+    closed = 0
+    with transaction.atomic():
+        for refund in Refund.objects.select_for_update().filter(
+            invoice__application=application, status=RefundStatus.REQUESTED
+        ):
+            before = {"status": refund.status}
+            refund.status = RefundStatus.DENIED
+            refund.decided_by = actor
+            refund.decided_at = timezone.now()
+            refund.decision_note = note[:500]
+            refund.stamp(actor)
+            refund.save()
+            _audit(
+                actor, refund, before, {"approve": False, "reason": "REJECTION_OVERTURNED"}, None
+            )
+            closed += 1
+    return closed

@@ -342,6 +342,40 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "application.reg_fee_due_soon": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নিবন্ধন ফি {{ due_on }} তারিখের মধ্যে দিন: {{ application_no }}",
+                "Pay the registration fee by {{ due_on }}: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ application_no }} আবেদনের নিবন্ধন ফি {{ amount }} {{ due_on }} তারিখের মধ্যে পরিশোধ করুন। না করলে আবেদনটি বাতিল হতে পারে।",
+                "Dear {{ recipient_name }},\n\nPlease pay the registration fee of {{ amount }} for application {{ application_no }} by {{ due_on }}. Otherwise the application may be cancelled.",
+            ),
+            "IN_APP": Text(
+                "নিবন্ধন ফি দিন: আর {{ days_left }} দিন",
+                "Pay the registration fee: {{ days_left }} days left",
+                "{{ application_no }} · {{ amount }}",
+                "{{ application_no }} · {{ amount }}",
+            ),
+        },
+    ),
+    "application.reg_fee_cancelled": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আবেদন বাতিল: নিবন্ধন ফি দেওয়া হয়নি {{ application_no }}",
+                "Application cancelled: registration fee not paid {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nনির্ধারিত সময়ের মধ্যে নিবন্ধন ফি পরিশোধ না করায় {{ application_no }} আবেদনটি বাতিল হয়েছে।",
+                "Dear {{ recipient_name }},\n\nApplication {{ application_no }} was cancelled because the registration fee was not paid in time.",
+            ),
+            "IN_APP": Text(
+                "আবেদন বাতিল {{ application_no }}",
+                "Application cancelled {{ application_no }}",
+                "নিবন্ধন ফি সময়মতো দেওয়া হয়নি।",
+                "The registration fee was not paid in time.",
+            ),
+        },
+    ),
     "application.decision_warning": (
         [("ZONE_ROLE:verification_officer", ["IN_APP"]), ("ZONE_ROLE:cro", ["EMAIL", "IN_APP"])],
         {

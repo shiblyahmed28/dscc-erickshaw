@@ -31,7 +31,7 @@ from .enums import (
     StepStatus,
     TaskStatus,
 )
-from .models import Appeal, Application
+from .models import Appeal, Application, ApprovalTask
 from .services import record_event
 
 logger = logging.getLogger(__name__)
@@ -165,11 +165,14 @@ def decide_appeal(
             # final: the application stays rejected
             transitions.set_state(app, ApplicationState.REJECTED, actor=actor, note="appeal upheld")
         else:
-            row.decision_note = _reopen_final_step(app, row, actor)
-            transitions.set_state(
-                app, ApplicationState.AWAITING_FINAL_APPROVAL, actor=actor, note="appeal overturned"
-            )
+            row.decision_note, reopened_state = _reopen_rejected_step(app, row, actor)
+            transitions.set_state(app, reopened_state, actor=actor, note="appeal overturned")
             app.decision = ""  # undecided again; the earlier reasons stay in the history
+            from apps.finance import refunds
+
+            refunds.deny_open_for_application(
+                actor=actor, application=app, note="The rejection was overturned on appeal."
+            )
             _reserve_chassis_again(app, actor, request)
         row.stamp(actor)
         row.save()
@@ -202,21 +205,48 @@ def decide_appeal(
     return row
 
 
-def _reopen_final_step(app: Application, appeal: Appeal, actor: Any) -> str:
-    """Reopen the final step as a new task that excludes the approver who rejected. Returns the
-    decision note (with a remark when nobody else could be assigned)."""
+def _reopen_rejected_step(app: Application, appeal: Appeal, actor: Any) -> tuple[str, str]:
+    """Reopen the step whose officer rejected the application (the CRO's, or the verification
+    officer's) as a new task that excludes that officer, and make what followed it wait again.
+    Returns the decision note (with a remark when nobody else could be assigned) and the status
+    the reopened step shows. Every change is audited (W7.1)."""
     note = appeal.decision_note
-    step = app.workflow_steps.filter(is_final=True).order_by("-step_no").first()
+    rejected = (
+        ApprovalTask.objects.filter(application=app, status=TaskStatus.REJECTED)
+        .select_related("step")
+        .order_by("-decided_at")
+        .first()
+    )
+    step = rejected.step if rejected is not None else None
+    if step is None:  # an older record without the rejecting task: the final step, as before
+        step = app.workflow_steps.filter(is_final=True).order_by("-step_no").first()
     if step is None:  # pragma: no cover - every application has a final step
-        return note
+        return note, ApplicationState.AWAITING_FINAL_APPROVAL
+    before = {"step": step.step_no, "status": step.status}
     step.status = StepStatus.ACTIVE
     step.activated_on = timezone.localdate()
     step.completed_at = None
     step.stamp(actor)
     step.save()
-    # what follows the decision (issuance, collection) was cancelled with the rejection
-    app.workflow_steps.filter(step_no__gt=step.step_no, status=StepStatus.CANCELLED).update(
-        status=StepStatus.PENDING, completed_at=None, updated_at=timezone.now()
+    # what follows (the final approval, issuance, collection) was cancelled with the rejection
+    later = list(app.workflow_steps.filter(step_no__gt=step.step_no, status=StepStatus.CANCELLED))
+    for row in later:
+        row.status = StepStatus.PENDING
+        row.completed_at = None
+        row.stamp(actor)
+        row.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="workflow.application_step",
+        entity_id=step.pk,
+        before=before,
+        after={
+            "application_id": str(app.pk),
+            "reopened": True,
+            "step": step.step_no,
+            "waiting_again": [r.step_no for r in later],
+        },
     )
     excluded = appeal.rejected_by
     others = [
@@ -228,7 +258,12 @@ def _reopen_final_step(app: Application, appeal: Appeal, actor: Any) -> str:
         excluded = None  # nobody else: the same approver must be allowed (recorded for DSCC)
         note = f"{note}\n[No other eligible approver in this zone: reopened without exclusion.]"
     engine.new_task(app, step, actor=actor, excluded_user=excluded)
-    return note
+    state = (
+        step.entry_state
+        or engine.default_entry_state(step)
+        or (ApplicationState.AWAITING_FINAL_APPROVAL)
+    )
+    return note, state
 
 
 @events.subscriber("appeal.decided", asynchronous=True)

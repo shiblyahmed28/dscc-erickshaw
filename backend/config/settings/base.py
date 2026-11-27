@@ -147,6 +147,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.decision_clock",
         "schedule": crontab(hour=7, minute=0),
     },
+    # 07:30 Asia/Dhaka: registration-fee deadline reminder and auto-cancel (W7.1)
+    "workflow-registration-fee-deadlines": {
+        "task": "workflow.registration_fee_deadlines",
+        "schedule": crontab(hour=7, minute=30),
+    },
     # every 15 minutes: a paid invoice whose payment stage did not move on is retried (W5 audit)
     "workflow-resume-stalled-payments": {
         "task": "workflow.resume_stalled_payments",

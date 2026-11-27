@@ -284,6 +284,11 @@ class DocumentVerifySerializer(s.Serializer[None]):
     remarks = s.CharField(max_length=500, required=False, allow_blank=True, default="")
 
 
+class GarageChangeSerializer(s.Serializer[None]):
+    garage = s.UUIDField()
+    reason = s.CharField(max_length=500)
+
+
 class NoteSerializer(s.Serializer[None]):
     note = s.CharField(max_length=1000, required=False, allow_blank=True, default="")
 

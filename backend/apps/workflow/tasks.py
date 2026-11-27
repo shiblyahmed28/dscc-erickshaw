@@ -21,6 +21,14 @@ def decision_clock() -> dict[str, int]:
     return clock.run()
 
 
+@shared_task(name="workflow.registration_fee_deadlines")
+def registration_fee_deadlines() -> dict[str, int]:
+    """Daily (W7.1): the registration-fee reminder and, by setting, the automatic cancellation."""
+    from . import regfee
+
+    return regfee.run()
+
+
 @shared_task(name="workflow.nid_limit_scan")
 def nid_limit_scan() -> dict[str, int]:
     """02:00 Asia/Dhaka: flag owners above the per-NID limit and clear those who are back under."""

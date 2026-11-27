@@ -1223,6 +1223,25 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফিটনেস নবায়ন এখনও শুরু করা যায় না। {opens_on} তারিখ থেকে শুরু করা যাবে।",
         "The fitness renewal cannot be started yet. It opens on {opens_on}.",
     ),
+    "REFUND_APPEAL_OPEN": (
+        "আপিলের সময় শেষ না হওয়া পর্যন্ত বা আপিল নিষ্পত্তি না হওয়া পর্যন্ত এই টাকা ফেরত দেওয়া যাবে না।",
+        "This fee cannot be given back while the applicant can still appeal or an appeal "
+        "is waiting.",
+    ),
+    "REG_FEE_CAPACITY_UNKNOWN": (
+        "গাড়ির আসন সংখ্যা জানা নেই, তাই নিবন্ধন ফি নির্ধারণ করা যায় না। আবেদনের গাড়ির তথ্য ঠিক করুন।",
+        "The number of seats is not known, so the registration fee cannot be chosen. "
+        "Correct the vehicle details of the application.",
+    ),
+    "GARAGE_CHANGE_STATE": (
+        "এই অবস্থায় গ্যারেজ বদলানো যায় না। আবেদন ডিএসসিসি যাচাই বা চূড়ান্ত অনুমোদনের অপেক্ষায় থাকতে হবে।",
+        "The garage cannot be changed in this status. The application must be under DSCC "
+        "verification or awaiting final approval.",
+    ),
+    "GARAGE_CHANGE_SAME": (
+        "এটিই আবেদনের বর্তমান গ্যারেজ।",
+        "This is already the garage of the application.",
+    ),
     "REINSPECTION_BOOKING_REQUIRED": (
         "ব্যর্থ পরিদর্শনের পর আবেদনকারীকে আবার সময় বুক করতে হবে এবং পুলিশকে তা নিশ্চিত করতে হবে।",
         "After a failed inspection the applicant must book a new time and the police must "

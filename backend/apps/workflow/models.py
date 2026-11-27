@@ -99,6 +99,8 @@ class Application(BaseModel):
     decision_warned_days = models.PositiveSmallIntegerField(null=True, blank=True)
     decision_overdue_notified = models.BooleanField(default=False)
     review_notified = models.BooleanField(default=False)
+    # W7.1: the day the registration-fee deadline reminder was sent (once per application)
+    reg_fee_reminded_on = models.DateField(null=True, blank=True)
     # W5.3: the Form-1 PDF (Schedule I), made at submit and again with the fitness certificate
     form1_file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"

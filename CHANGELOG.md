@@ -81,6 +81,17 @@ Entry template:
 **Not fixable now:** see TODO.md section B (DSCC data, later sub-phases, decisions, server, your clean-up). F4 (a FINE fee) belongs to W10.1.
 **Manual tests:** see TODO.md section C.
 
+## [W7.1] — 2026-11-27 — Registration fee, DSCC verification and CRO decision
+**Added:** `workflow/regfee.py` and the daily job `workflow.registration_fee_deadlines` (the DSCC settings `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS` and `REG_FEE_AUTO_CANCEL` now act: due date on the invoice, one reminder, automatic cancel; events `application.reg_fee_due_soon` and `application.reg_fee_cancelled`, email and in-app, Bangla and English); `workflow/garage_change.py` and `POST /workflow/applications/{id}/garage/` (+ `GET garage-options/?q=`), permission `application.change_garage` (verification officer); `POST …/recheck/`; refund request on a rejection after the registration fee was paid (`finance.refunds.request_for_rejection`); the Decision clock, Automatic checks, Garage and Status history panels on the DSCC review page; ADR-W-031.
+**Changed:** straight-through re-runs the automatic checks and needs the NID check to pass; an appeal overturned at verification reopens the verification step (audited) instead of the final approval; `billing.capacity_of` refuses to guess the fee class; `checks.run_all` records who asked; a refund of a rejected application cannot be approved while the applicant can still appeal.
+**Database:** `workflow 0016_w71_reg_fee_reminder` (`workflow_application.reg_fee_reminded_on`; reversible).
+**Checks:** `make ci` all gates green: backend 1924 passed / 4 skipped, coverage 94.31 %; frontend 620 passed; lint (ruff, mypy, eslint, tsc, prettier), hygiene, migrations check and build green; e2e not run
+**Docs:** ADR-W-031, DATABASE.md, docs/API.md, docs/RBAC.md, docs/BUSINESS_RULES.md, docs/UI_GUIDE.md §11h, ABOUT.md, TODO.md (manual tests W7.1-1…6), STATUS.md.
+**Review (phase-reviewer ★):** PASS WITH FIXES, all high and medium fixed: lock order of the nightly cancel against a payment, error isolation and part-paid invoices in the job, the refund before the appeal window ends, quota/active checks and task reassignment on a garage change.
+**Gaps:** no Playwright spec; one registration-fee reminder per application; a reversed form-fee payment keeps the application number; the NID check reads the person's mark; one appeal per application; the police division is not re-routed on a garage change.
+**Bugs:** none open.
+**Manual tests:** TODO.md section C, W7.1-1 to W7.1-6. Result: not done yet.
+
 ## [Phase W6 audit] — 2026-11-27
 **Fixed (14):** W6.1: day-reminder window in Dhaka time; no second booking while an inspection is under way; `SLOT_PAST` when confirming; place writes need `division.manage` over the division; concurrent slot publishers. W6.2: the three ticks gate only a PASS in the UI; a new inspection after a failure needs the confirmed new booking (`REINSPECTION_BOOKING_REQUIRED`); a Form-4 PDF failure never undoes a countersign; NID check status translated. W6.3: no reminder or "expired" message from a superseded certificate; a vehicle with only revoked certificates can renew (`FITNESS_RENEWAL_NO_CERTIFICATE` removed); an owner can withdraw a renewal whose countersign was refused; police map colours from the theme.
 **Checks:** `make ci` green: backend 1899 passed / 4 skipped, coverage 94.28 %; frontend 613. Report: `docs/reports/audit-phase-W6.md`.

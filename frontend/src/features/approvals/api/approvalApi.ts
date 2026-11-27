@@ -194,3 +194,71 @@ export function useSetPolicyActive() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['approvals', 'policies'] }),
   })
 }
+
+// ------------------------------------------------------------------ the DSCC review panels (W7.1)
+
+export interface StaffTracker {
+  state: string
+  clock: {
+    formally_received_on: string | null
+    legal_due_on: string | null
+    days_left: number | null
+    sla_days: number
+  }
+  history: {
+    state: string
+    label: { bn: string; en: string }
+    at: string
+    actor?: string
+    note?: string
+  }[]
+  checks?: { code: string; status: 'PASS' | 'WARN' | 'FAIL' | 'SKIPPED'; run_at: string }[]
+}
+
+export interface GarageOption {
+  id: string
+  garage_no: string
+  name_bn: string
+  name_en: string
+  ward_number: number
+  zone_code: string
+  zone_colour: string
+}
+
+export function useStaffTracker(applicationId: string | undefined) {
+  return useQuery({
+    queryKey: ['approvals', 'tracker', applicationId],
+    queryFn: () => apiFetch<StaffTracker>(`${ROOT}/applications/${applicationId}/tracker/`),
+    enabled: !!applicationId,
+  })
+}
+
+export function useRecheck(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      apiFetch(`${ROOT}/applications/${applicationId}/recheck/`, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['approvals'] }),
+  })
+}
+
+export function useGarageOptions(applicationId: string, enabled: boolean, q = '') {
+  const term = q.trim()
+  return useQuery({
+    queryKey: ['approvals', 'garage-options', applicationId, term],
+    queryFn: () =>
+      apiFetch<GarageOption[]>(
+        `${ROOT}/applications/${applicationId}/garage-options/${term ? `?q=${encodeURIComponent(term)}` : ''}`,
+      ),
+    enabled,
+  })
+}
+
+export function useChangeGarage(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { garage: string; reason: string }) =>
+      apiFetch(`${ROOT}/applications/${applicationId}/garage/`, { method: 'POST', body }),
+    onSuccess: () => qc.invalidateQueries(),
+  })
+}
