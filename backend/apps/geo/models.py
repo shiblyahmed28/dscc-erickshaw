@@ -11,7 +11,7 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
-from apps.core.models import BaseModel, MasterModel
+from apps.core.models import BaseModel, File, MasterModel
 
 from .enums import (
     AreaSource,
@@ -188,6 +188,9 @@ class Garage(MasterModel):
     uses_solar = models.BooleanField(default=False)  # Rule 11(2)
     charging_licence_no = models.CharField(max_length=50, blank=True)
     charging_licence_valid_to = models.DateField(null=True, blank=True)
+    photo_file = models.ForeignKey(
+        File, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     status = models.CharField(
         max_length=10, choices=GarageStatus.choices, default=GarageStatus.PENDING
     )

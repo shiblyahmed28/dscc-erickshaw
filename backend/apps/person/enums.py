@@ -82,3 +82,10 @@ class DocumentStatus(models.TextChoices):
     PENDING = "PENDING", _("Pending")
     VERIFIED = "VERIFIED", _("Verified")
     REJECTED = "REJECTED", _("Rejected")
+
+
+class LicenceStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", _("Active")
+    SUSPENDED = "SUSPENDED", _("Suspended")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    EXPIRED = "EXPIRED", _("Expired")

@@ -14,7 +14,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from psycopg.types.range import Range
 
-from apps.core import audit
+from apps.core import audit, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
@@ -665,6 +665,8 @@ def assign_garage(
         raise _err("GARAGE_NOT_FOUND")
     if garage.status in (GarageStatus.CLOSED, GarageStatus.SUSPENDED):
         raise _err("GARAGE_NOT_USABLE")
+    if bool(settings_store.get_value("GARAGE_BLOCK_AT_CAPACITY") or False) and garage.over_capacity:
+        raise _err("GARAGE_AT_CAPACITY")
     with transaction.atomic():
         locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         if locked.status in CLOSED_STATUSES:

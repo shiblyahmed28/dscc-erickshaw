@@ -1,0 +1,72 @@
+{% load i18n %}<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
+  @page { size: A4; margin: 15mm }
+  * { box-sizing: border-box }
+  body { font-family: "Noto Sans Bengali", sans-serif; color: #111; font-size: 10pt; line-height: 1.5 }
+  .head { text-align: center; border-bottom: 2mm solid #0b6b4f; padding-bottom: 4mm; margin-bottom: 6mm }
+  .head .org { font-weight: 700; font-size: 14pt }
+  .head .sub { font-size: 10pt; opacity: .9 }
+  .head .title { font-weight: 700; font-size: 13pt; margin-top: 2mm }
+  .box { border: 0.5mm solid #0b6b4f; padding: 4mm; margin-bottom: 4mm }
+  .box h2 { font-size: 11pt; color: #0b6b4f; margin: 0 0 2mm 0; border-bottom: 0.2mm solid #0b6b4f; padding-bottom: 1mm }
+  dl { margin: 0 }
+  dt { font-size: 9pt; color: #567; margin-top: 1.5mm }
+  dd { margin: 0; font-weight: 700; font-size: 10.5pt }
+  .no { font-size: 12pt; letter-spacing: .3pt }
+  .foot { margin-top: 8mm; font-size: 8pt; color: #567; border-top: 0.2mm solid #999; padding-top: 2mm }
+  table { width: 100%; border-collapse: collapse }
+  td { padding: 1.5mm; vertical-align: top }
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন</div>
+  <div class="sub">Dhaka South City Corporation</div>
+  <div class="title">চালক লাইসেন্স<br>Driver Licence</div>
+</div>
+
+<div class="box">
+  <h2>নিবন্ধনের বিবরণ / Licence details</h2>
+  <table>
+    <tr>
+      <td style="width: 45%"><dt>নাম / Name</dt></td>
+      <td><dd>{{ name_bn }}{% if name_en %}<br><span style="font-weight:400">{{ name_en }}</span>{% endif %}</dd></td>
+    </tr>
+    <tr>
+      <td><dt>চালক নম্বর / Driver no.</dt></td>
+      <td><dd class="no">{{ driver_no }}</dd></td>
+    </tr>
+    <tr>
+      <td><dt>লাইসেন্স নম্বর / Licence no.</dt></td>
+      <td><dd class="no">{{ licence_no }}</dd></td>
+    </tr>
+    <tr>
+      <td><dt>ইস্যুর তারিখ / Issued on</dt></td>
+      <td><dd>{{ issued_on_bn }} · {{ issued_on_en }}</dd></td>
+    </tr>
+    <tr>
+      <td><dt>মেয়াদ শেষ / Expiry on</dt></td>
+      <td><dd>{{ expiry_on_bn }} · {{ expiry_on_en }}</dd></td>
+    </tr>
+    <tr>
+      <td><dt>মেয়াদকাল / Validity</dt></td>
+      <td><dd>{{ validity_months }} মাস / months</dd></td>
+    </tr>
+  </table>
+</div>
+
+<div class="box">
+  <h2>শর্তাবলী / Conditions</h2>
+  <p style="margin:0; font-size:9pt">এই লাইসেন্স ঢাকা দক্ষিণ সিটি কর্পোরেশনের অভিভাবনে ই-রিকশা চালানোর জন্য সসীম মেয়াদি। লাইসেন্স ধারককে ত্রBits যানবাহন আইন ও boroughों সাধারণotelwaysأن 모든 트래픽 Regeln পালন করতে হবে। This licence is valid for driving an e-rickshaw under the jurisdiction of Dhaka South City Corporation. The licence holder must comply with all applicable traffic laws and regulations.</p>
+</div>
+
+<div class="foot">
+  ডিএসসিসি ই-রিকশা ব্যবস্থাপনা · DSCC E-rickshaw Management System
+</div>
+</body>
+</html>

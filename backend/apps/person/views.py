@@ -21,9 +21,11 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
+from apps.workflow.enums import Channel
 
 from . import selectors, serializers, services
-from .models import DriverCard, Person, PersonDocument
+from .licences import apply_driver_licence
+from .models import DriverCard, DriverLicence, Person, PersonDocument
 
 READ = ("page.owners", "page.drivers")
 REVEAL_SECONDS = 30
@@ -323,6 +325,8 @@ class DriverViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.UpdateModelM
         "partial_update": "person.edit",
         "issue_card": "driver.issue_card",
         "card_pdf": "page.drivers",
+        "apply_licence": "driver.apply_licence",
+        "licence_pdf": "page.drivers",
     }
     serializer_class = serializers.DriverListSerializer
     fixed = {"is_driver": True}
@@ -381,5 +385,52 @@ class DriverViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.UpdateModelM
                 "card_no": card.card_no,
                 "version": card.version,
                 "status": card.status,
+            }
+        )
+
+    @extend_schema(
+        request=serializers.ApplyLicenceSerializer,
+        responses={201: serializers.ApplicationSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="apply-licence")
+    def apply_licence(self, request: Request, pk: str) -> Response:
+        """Apply for a driver licence: creates a DRIVER_CARD application (DLC number) and starts
+        the officer verification policy."""
+        ser = serializers.ApplyLicenceSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        app = apply_driver_licence(
+            actor=_user(request),
+            person=self.get_object(),
+            data=ser.validated_data,
+            channel=Channel.COUNTER,
+            request=request,
+        )
+        return Response(serializers.ApplicationSerializer(app).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="licence-pdf", pagination_class=None)
+    def licence_pdf(self, request: Request, pk: str) -> Response:
+        """A 5-minute link to the PDF of the active driver licence."""
+        person = self.get_object()
+        profile = getattr(person, "driver_profile", None)
+        if profile is None:
+            bn, en = message_pair("DRIVER_PROFILE_NOT_FOUND")
+            raise BusinessRuleError("DRIVER_PROFILE_NOT_FOUND", bn, en, status=404)
+        licence = (
+            DriverLicence.objects.filter(driver_profile=profile, status="ACTIVE")
+            .select_related("file")
+            .first()
+        )
+        if licence is None or licence.file is None:
+            bn, en = message_pair("LICENCE_NOT_FOUND")
+            raise BusinessRuleError("LICENCE_NOT_FOUND", bn, en, status=404)
+        url, expires = storage.presign_get(licence.file.object_key, licence.file.original_name)
+        return Response(
+            {
+                "url": url,
+                "expires_at": expires.isoformat(),
+                "licence_no": licence.licence_no,
+                "status": licence.status,
+                "expiry_date": licence.expiry_date.isoformat(),
             }
         )

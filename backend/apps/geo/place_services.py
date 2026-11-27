@@ -40,6 +40,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
         "uses_solar",
         "charging_licence_no",
         "charging_licence_valid_to",
+        "photo_file_id",
         "is_sample",
     ),
     "charging_point": (*_COMMON, "licence_no", "licence_valid_to", "operator_name", "is_sample"),

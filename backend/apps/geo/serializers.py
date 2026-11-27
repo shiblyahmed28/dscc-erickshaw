@@ -278,6 +278,7 @@ class GarageSerializer(PlaceSerializer):
     owner_name = s.SerializerMethodField()
     occupied_count = s.SerializerMethodField()
     over_capacity = s.SerializerMethodField()
+    photo_file_id = s.SerializerMethodField()
 
     class Meta:
         model = Garage
@@ -295,6 +296,7 @@ class GarageSerializer(PlaceSerializer):
             "uses_solar",
             "charging_licence_no",
             "charging_licence_valid_to",
+            "photo_file_id",
             "occupied_count",
             "over_capacity",
         ]
@@ -309,6 +311,9 @@ class GarageSerializer(PlaceSerializer):
 
     def get_over_capacity(self, obj: Garage) -> bool:
         return obj.over_capacity
+
+    def get_photo_file_id(self, obj: Garage) -> str | None:
+        return str(obj.photo_file_id) if obj.photo_file_id else None
 
 
 class ChargingPointSerializer(PlaceSerializer):
@@ -350,6 +355,7 @@ class GarageWriteSerializer(_PlaceWrite):
     uses_solar = s.BooleanField(required=False)
     charging_licence_no = s.CharField(max_length=50, required=False, allow_blank=True)
     charging_licence_valid_to = s.DateField(required=False, allow_null=True)
+    photo_file_id = s.UUIDField(required=False, allow_null=True)
 
     def validate_address_bn(self, value: str) -> str:
         return validate_bangla(value)

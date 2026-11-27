@@ -21,6 +21,7 @@ from .enums import (
     DocumentType,
     Education,
     Gender,
+    LicenceStatus,
     MaritalStatus,
     NidCheckResult,
     NidVerifyStatus,
@@ -234,3 +235,37 @@ class NidCheck(BaseModel):
     class Meta:
         db_table = "person_nid_check"
         ordering = ["-checked_at"]
+
+
+class DriverLicence(BaseModel):
+    """One issued driver licence (history is kept). The licence number ``DL-YYYY-NNNNNN`` is
+    unique; the PDF card is stored as a ``core_file`` and linked here."""
+
+    driver_profile = models.ForeignKey(
+        DriverProfile, on_delete=models.PROTECT, related_name="licences"
+    )
+    application_id = models.UUIDField(null=True, blank=True, db_index=True)
+    licence_no = models.CharField(max_length=30, unique=True)
+    issue_date = models.DateField()
+    expiry_date = models.DateField()
+    status = models.CharField(
+        max_length=10, choices=LicenceStatus.choices, default=LicenceStatus.ACTIVE
+    )
+    status_reason = models.CharField(max_length=300, blank=True)
+    file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "person_driver_licence"
+        ordering = ["-issue_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["driver_profile"],
+                condition=Q(status="ACTIVE"),
+                name="person_one_active_licence_per_driver",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.licence_no

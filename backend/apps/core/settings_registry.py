@@ -384,6 +384,28 @@ _DEFS: list[SettingDef] = [
         "Empty means nothing is mandatory.",
         item="text",
     ),
+    _d(
+        "DRIVER_LICENCE_VALIDITY_MONTHS",
+        "DSCC",
+        _DSCC_LIC,
+        INT,
+        12,
+        "চালক লাইসেন্সের মেয়াদ (মাস)",
+        "Driver licence validity (months)",
+        minimum=1,
+        maximum=60,
+    ),
+    _d(
+        "GARAGE_BLOCK_AT_CAPACITY",
+        "DSCC",
+        _DSCC_LIC,
+        BOOL,
+        False,
+        "গ্যারেজ পূর্ণ হলে যানবাহন বন্ধ করুন",
+        "Block vehicle assignment when a garage is at capacity",
+        "চালু থাকলে দশগত গ্যারেজে নতুন যানবাহন সংযুক্ত করা যায় না।",
+        "When on, a garage at capacity cannot be assigned a new primary vehicle.",
+    ),
     # ---------------------------------------------------------------- Police
     _d(
         "FITNESS_VALIDITY_MONTHS",

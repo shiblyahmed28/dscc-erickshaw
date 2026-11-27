@@ -696,6 +696,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "বন্ধ বা স্থগিত গ্যারেজে যানবাহন নিযুক্ত করা যায় না।",
         "A vehicle cannot be assigned to a closed or suspended garage.",
     ),
+    "GARAGE_AT_CAPACITY": (
+        "গ্যারেজ পূর্ণ হলে নতুন যানবাহন সংযুক্ত করা যায় না।",
+        "A garage at capacity cannot be assigned a new vehicle.",
+    ),
     "PLACE_NOT_FOUND": ("স্থানটি খুঁজে পাওয়া যায়নি।", "Place not found."),
     "LOCATION_INVALID": (
         "অবস্থান (অক্ষাংশ ও দ্রাঘিমাংশ) সঠিক নয়।",
@@ -1241,6 +1245,22 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "DRIVER_CHANGE_INVALID_SHIFT": (
         "শিফট সঠিক নয়।",
         "The shift is not valid.",
+    ),
+    "APPLICATION_NOT_APPROVED": (
+        "অনুরোধটি অনুমোদিত হয়নি।",
+        "The application is not approved.",
+    ),
+    "ACTIVE_LICENCE_EXISTS": (
+        "এই চালকের ওপর থেকে একটি সক্রিয় লাইসেন্স ইতিমধ্যে আছে।",
+        "An active licence already exists for this driver.",
+    ),
+    "DRIVER_PROFILE_NOT_FOUND": (
+        "চালক প্রোফাইল পাওয়া যায়নি।",
+        "Driver profile not found.",
+    ),
+    "LICENCE_NOT_FOUND": (
+        "সক্রিয় লাইসেন্স পাওয়া যায়নি।",
+        "No active licence found.",
     ),
     "REQUEST_REASON_REQUIRED": ("কারণ লিখুন।", "A reason is required."),
     "REQUEST_REASON_INVALID": (

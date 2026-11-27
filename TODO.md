@@ -520,12 +520,18 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** add a garage with a map pin; select it in Form-1. Result: pending.
 
-#### [ ] W9.2 — Driver licence management
-- [ ] DRIVER_LICENCE request type + policy (verification → issue)
-- [ ] `person_driver_licence`
-- [ ] Requirement settings (photo, NID, training certificate, medical, BRTA licence — each optional by default)
-- [ ] Licence PDF
-- [ ] Driver profile history
+#### [x] W9.2 — Driver licence management
+- [x] DRIVER_LICENCE request type + policy (verification → issue) — ApplicationType.DRIVER_CARD + ApplicationKind.DRIVER_LICENCE already seeded; policy seeded with one Officer step
+- [x] `person_driver_licence` — new model with licence_no (DL-YYYY-NNNNNN), issue/expiry dates, status, file (PDF), one-active-licence-per-driver constraint
+- [x] Requirement settings — DRIVER_LICENCE_REQUIRED_ITEMS (JSON, default []) + DRIVER_LICENCE_VALIDITY_MONTHS (INT, default 12) in settings_registry
+- [x] Licence PDF — pdf/driver_licence.html template, generated via pdf.render on issue
+- [x] Driver profile history — DriverProfile.licences reverse relation shows all licences
+- [x] Service — person/licences.py: apply_driver_licence (DRAFT application, DLC number, start officer policy), issue_driver_licence (APPROVED → DriverLicence record + PDF + set COLLECTED)
+- [x] API — POST /person/drivers/{id}/apply-licence/, GET /person/drivers/{id}/licence-pdf/ (gated on driver.apply_licence / page.drivers)
+- [x] Tests — test_licence.py: 8 tests (apply, no driver profile, open application exists, issue, not approved, active licence exists, shown on profile, service_done event)
+**Gaps:** licence requirement validation (checking uploaded documents against DRIVER_LICENCE_REQUIRED_ITEMS) not yet wired; BRTA licence verification via external adapter not yet implemented
+**Bugs:** none open
+**Manual tests:** apply for a driver licence as a driver; officer approves; download PDF card. Result: pending.
 
 #### [ ] W10.1 — Enforcement: Rule 19 cases, evidence, fines ★
 - [ ] `enforcement` app: `enf_offence_type` (seeded from Rule 19 with fine from Police settings), `enf_case`, `enf_evidence` (append-only, sha256)
