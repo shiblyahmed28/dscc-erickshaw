@@ -23,8 +23,7 @@ the key and the password for anything shared; put them in your own `.env`, never
 
 ## The synthetic-data rule
 
-A record's NID must have 10, 13 or 17 digits and **start with 999**. The model refuses anything else
-(admin form, import, seeds, shell) unless `NIDMOCK_ALLOW_ANY=true`, which must never be set in a demo.
+A record's NID must have 10, 13 or 17 digits. Any NID value can be entered.
 **Never load real people's data.** There is no photo (decision R-D8).
 
 ## Records

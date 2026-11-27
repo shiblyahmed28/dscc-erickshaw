@@ -26,8 +26,6 @@ USE_X_FORWARDED_HOST = True
 
 # the key the main system sends in X-API-Key (a development placeholder; change it in .env)
 API_KEY = env("NIDMOCK_API_KEY", "dev-key")
-# synthetic data only: NIDs must start with 999 unless this is set (never in a demo)
-ALLOW_ANY_NID = env("NIDMOCK_ALLOW_ANY", "false").lower() == "true"
 RATE_LIMIT_PER_MINUTE = int(env("NIDMOCK_RATE_LIMIT_PER_MINUTE", "120"))
 
 INSTALLED_APPS = [

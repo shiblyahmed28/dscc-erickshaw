@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -9,10 +8,6 @@ def validate_nid(value: str) -> None:
     nid = normalise_nid(value)
     if len(nid) not in (10, 13, 17):
         raise ValidationError("An NID has 10, 13 or 17 digits.")
-    if not settings.ALLOW_ANY_NID and not nid.startswith("999"):
-        raise ValidationError(
-            "Synthetic data only: the NID must start with 999. Never load real people's data."
-        )
 
 
 class NidRecord(models.Model):
@@ -51,7 +46,7 @@ class NidRecord(models.Model):
 
     def save(self, *args, **kwargs) -> None:
         self.nid = normalise_nid(self.nid)
-        validate_nid(self.nid)  # the synthetic-data rule holds for every way of saving
+        validate_nid(self.nid)
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:

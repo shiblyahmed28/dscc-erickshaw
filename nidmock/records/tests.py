@@ -127,28 +127,26 @@ class VerifyApi(TestCase):
 
 
 class SyntheticDataRule(TestCase):
-    def test_only_999_nids_are_accepted(self):
-        with self.assertRaises(ValidationError):
-            make("1234567890")
-        assert not NidRecord.objects.exists()
-        with override_settings(ALLOW_ANY_NID=True):
-            make("1234567890")
-        assert NidRecord.objects.count() == 1
+    def test_any_nid_is_accepted(self):
+        make("0171234567")
+        make("01987654321098765")
+        make("9990000000001")
+        assert NidRecord.objects.count() == 3
 
     def test_digit_counts(self):
         for bad in ("999", "99900000000000000000"):
             with self.assertRaises(ValidationError):
                 make(bad)
-        for good in ("9990000001", "9990000000001", "99900000000000001"):
+        for good in ("0171234567", "9990000000001", "01987654321098765"):
             make(good)
 
-    def test_the_import_refuses_the_whole_file_on_one_real_looking_nid(self):
+    def test_the_import_refuses_the_whole_file_on_one_bad_nid(self):
         from openpyxl import Workbook
 
         wb = Workbook()
         ws = wb.active
         ws.append(list(importing.COLUMNS))
-        for nid in ("9990000000011", "1990000000012"):
+        for nid in ("999", "99900000000000000000"):
             ws.append(
                 [
                     nid,
@@ -167,23 +165,22 @@ class SyntheticDataRule(TestCase):
             )
         buf = BytesIO()
         wb.save(buf)
-        with self.assertRaises(importing.ImportProblem) as ctx:
+        with self.assertRaises(importing.ImportProblem):
             importing.import_records("x.xlsx", buf.getvalue())
-        assert "999" in ctx.exception.problems[0]
         assert not NidRecord.objects.exists()  # nothing was imported
 
     def test_the_import_creates_and_updates(self):
-        csv = "nid,name_bn,name_en,date_of_birth,gender\n9990000000021,আলম,Alam,1990-01-01,MALE\n"
+        csv = "nid,name_bn,name_en,date_of_birth,gender\n0171234567,আলম,Alam,1990-01-01,MALE\n"
         assert importing.import_records("a.csv", csv.encode()) == 1
         csv2 = (
-            "nid,name_bn,name_en,date_of_birth\n9990000000021,আলম,Alam Two,1990-01-02\n"
+            "nid,name_bn,name_en,date_of_birth\n0171234567,আলম,Alam Two,1990-01-02\n"
         )
         importing.import_records("a.csv", csv2.encode())
-        row = NidRecord.objects.get(nid="9990000000021")
+        row = NidRecord.objects.get(nid="0171234567")
         assert row.name_en == "Alam Two" and row.date_of_birth == date(1990, 1, 2)
         with self.assertRaises(importing.ImportProblem):
             importing.import_records("a.xlsx", b"not a workbook")
-        bad_date = "nid,name_bn,date_of_birth\n9990000000022,ক,tomorrow\n"
+        bad_date = "nid,name_bn,date_of_birth\n0171234568,ক,tomorrow\n"
         with self.assertRaises(importing.ImportProblem):
             importing.import_records("a.csv", bad_date.encode())
 
