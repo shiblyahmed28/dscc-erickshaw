@@ -53,6 +53,7 @@ TRANSACTIONAL_MODELS = (
     fleet.QrToken,
     fleet.BlueBook,
     fleet.DocumentPrint,
+    fleet.DocumentHandover,  # W7.2: the handover log points at registrations
     fleet.ChassisPhoto,
     compliance.Inspection,
     compliance.InspectionResult,

@@ -8,7 +8,7 @@ import pytest
 from pypdf import PdfReader
 from rest_framework.test import APIClient
 
-from apps.core import pii
+from apps.core import pii, settings_store
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog
 from apps.finance import invoices
@@ -76,12 +76,8 @@ def test_the_card_needs_the_fee_a_photo_and_a_signatory(
     issued, world, photo, signatory_set, object_store
 ):
     reg, actor = issued, world.actor
-    state = card_print.status(reg)
-    assert state["reasons"] == ["CARD_FEE_REQUIRED"] and state["can_create_fee_invoice"] is True
-    with pytest.raises(BusinessRuleError) as e:
-        card_print.print_card(actor=actor, registration=reg)
-    assert e.value.code == "CARD_FEE_REQUIRED" and not DocumentPrint.objects.exists()
-    pay_card_fee(reg, actor)
+    state = card_print.status(reg)  # W7.2: the first card is free
+    assert state["reasons"] == [] and state["can_create_fee_invoice"] is False
     ApplicationDocument.objects.filter(application_id=reg.application_id, doc_type="PHOTO").update(
         file=None
     )
@@ -126,8 +122,11 @@ def test_one_renewal_invoice_pays_for_a_plate_and_a_card(
     invoices.mock_pay(actor=actor, invoice_id=inv.pk)
     plate = plate_print.print_plate(actor=actor, registration=reg)
     card = card_print.print_card(actor=actor, registration=reg)
-    assert plate.invoice_id == card.invoice_id == inv.pk
-    assert card_print.status(reg)["can_print"] is False  # a reprint needs a new payment
+    assert plate.invoice_id is None and card.invoice_id is None  # the first ones are free (W7.2)
+    again_plate = plate_print.print_plate(actor=actor, registration=reg)
+    again_card = card_print.print_card(actor=actor, registration=reg)
+    assert again_plate.invoice_id == again_card.invoice_id == inv.pk  # one invoice, both reprints
+    assert card_print.status(reg)["can_print"] is False  # the next reprint needs a new payment
     assert plate_print.status(reg)["can_print"] is False
 
 
@@ -206,17 +205,22 @@ def test_card_endpoints_and_citizen_download(
     assert api(person("verification_officer")).get(f"{R}{reg.pk}/card-status/").status_code == 403
     officer = api(person("officer"))
     assert officer.get(f"{R}{reg.pk}/card-pdf/").status_code == 404
-    assert officer.post(f"{R}{reg.pk}/print-card/").status_code == 422
+    out = officer.post(f"{R}{reg.pk}/print-card/")  # the first card is free (W7.2)
+    assert out.status_code == 201 and out.json()["url"].startswith("https://files.test/")
+    assert officer.get(f"{R}{reg.pk}/card-pdf/").status_code == 200
+    assert officer.post(f"{R}{reg.pk}/print-card/").status_code == 422  # a reprint needs the fee
     made = officer.post(f"{R}{reg.pk}/card-fee-invoice/")
     assert made.status_code == 201
     invoices.mock_pay(actor=world.actor, invoice_id=made.json()["id"])
-    out = officer.post(f"{R}{reg.pk}/print-card/")
-    assert out.status_code == 201 and out.json()["url"].startswith("https://files.test/")
-    assert officer.get(f"{R}{reg.pk}/card-pdf/").status_code == 200
+    assert officer.post(f"{R}{reg.pk}/print-card/").status_code == 201
     me = django_user_model.objects.create_user(
         "owner@example.com", None, user_type="CITIZEN", person=owner_of(reg)
     )
     base = f"/api/v1/citizen/vehicles/{reg.vehicle_id}"
+    # W7.2: the card is collected at the desk; a citizen downloads it only when the DSCC allows
+    assert api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]["has_card"] is False
+    assert api(me).get(f"{base}/card/").status_code == 422
+    settings_store.save_current("CITIZEN_CAN_DOWNLOAD_CARD", True, group="citizen")
     assert api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]["has_card"] is True
     assert api(me).get(f"{base}/card/").status_code == 200
     other = django_user_model.objects.create_user("o2@example.com", None, user_type="CITIZEN")

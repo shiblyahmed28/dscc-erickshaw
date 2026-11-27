@@ -27,6 +27,7 @@ from .enums import (
     ChassisSource,
     ChassisStatus,
     DocumentPrintType,
+    HandoverStatus,
     ManufacturerStatus,
     ModelStatus,
     PhotoView,
@@ -590,5 +591,53 @@ class VehicleBattery(BaseModel):
             models.CheckConstraint(
                 condition=Q(removed_on__isnull=True) | Q(removed_on__gte=models.F("installed_on")),
                 name="fleet_vehicle_battery_period_ok",
+            ),
+        ]
+
+
+class DocumentHandover(BaseModel):
+    """The handover of a new registration's documents to its owner at the DSCC desk (W7.2): an
+    officer starts it, a one-time code goes to the owner's email or mobile, and after the owner
+    tells the code the items are ticked and the handover is DELIVERED. Append-only: it is the log
+    (items, officer, times, channel, resends, wrong tries) and is never deleted."""
+
+    registration = models.ForeignKey(
+        Registration, on_delete=models.PROTECT, related_name="handovers"
+    )
+    # a plain id: fleet sits below workflow
+    application_id = models.UUIDField(null=True, blank=True, db_index=True)
+    status = models.CharField(
+        max_length=10, choices=HandoverStatus.choices, default=HandoverStatus.STARTED
+    )
+    channel = models.CharField(max_length=5)  # EMAIL or SMS
+    target_hint = models.CharField(max_length=80, blank=True)  # masked contact, never the full one
+    otp = models.ForeignKey(
+        "iam.Otp", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    started_by = models.ForeignKey("iam.User", on_delete=models.PROTECT, related_name="+")
+    started_at = models.DateTimeField(default=timezone.now)
+    resend_count = models.PositiveSmallIntegerField(default=0)
+    wrong_tries = models.PositiveSmallIntegerField(default=0)
+    items = models.JSONField(default=list, blank=True)  # HandoverItem values delivered
+    other_items = models.CharField(max_length=300, blank=True)
+    delivered_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    cancel_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = "fleet_document_handover"
+        ordering = ["-started_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registration"],
+                condition=Q(status="STARTED"),
+                name="fleet_handover_one_started",
+            ),
+            models.UniqueConstraint(
+                fields=["registration"],
+                condition=Q(status="DELIVERED"),
+                name="fleet_handover_one_delivered",
             ),
         ]

@@ -115,6 +115,13 @@ def quota_available(app: Application) -> bool:
     return not limits.check_quota(app.op_zone, exclude_application=app).full
 
 
+def handed_over(app: Application) -> bool:
+    """W7.2: the COLLECTION step ends with the OTP handover, never with a click."""
+    from . import handover
+
+    return handover.delivered(app)
+
+
 register("DOCS_VERIFIED", docs_verified, "GATE_DOCS_VERIFIED")
 register("NID_PRESENT", nid_present, "GATE_NID_PRESENT")
 register("FEE_PAID", fee_paid, "GATE_FEE_PAID")
@@ -122,3 +129,4 @@ register("INSPECTION_PASSED", inspection_passed, "GATE_INSPECTION_PASSED")
 register("FITNESS_COUNTERSIGNED", fitness_countersigned, "GATE_FITNESS_COUNTERSIGNED")
 register("NID_LIMIT_OK", nid_limit_ok, "GATE_NID_LIMIT_OK")
 register("QUOTA_AVAILABLE", quota_available, "GATE_QUOTA_AVAILABLE")
+register("HANDED_OVER", handed_over, "GATE_HANDED_OVER")

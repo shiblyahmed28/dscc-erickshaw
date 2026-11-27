@@ -11,7 +11,7 @@ import segno
 from django.conf import settings
 from django.utils import timezone
 
-from apps.core import pdf
+from apps.core import pdf, settings_store
 from apps.core.models import File
 
 from . import plate_settings, qr
@@ -49,8 +49,10 @@ def plate_context(
     dates: list[dict[str, str]],
     signatory: dict[str, Any] | None,
     signature_uri: str,
+    zone_colour: str = "",
 ) -> dict[str, Any]:
-    """Everything the plate template prints. ``dates`` are already formatted (Bangla digits)."""
+    """Everything the plate template prints. ``dates`` are already formatted (Bangla digits).
+    ``zone_colour`` is the background of the Gazette Form-3 plate (W7.2)."""
     width, height = layout.size_mm
     scale = min(width / DESIGN_W_MM, height / DESIGN_H_MM)
     qr_mm = 30.0  # the QR is never printed below 25 mm (R5.2)
@@ -58,6 +60,7 @@ def plate_context(
         "width_mm": width,
         "height_mm": height,
         "background": layout.background,
+        "zone_colour": zone_colour or layout.background,
         "green": PLATE_GREEN,
         "red": PLATE_RED,
         "office_bn": OFFICE_BN,
@@ -86,8 +89,19 @@ def sample_qr() -> str:
     return uri
 
 
+PLATE_TEMPLATES = {"DSCC": "pdf/plate.html", "FORM3": "pdf/plate_form3.html"}
+
+
+def plate_template() -> str:
+    """The DSCC setting ``PLATE_TEMPLATE`` (W7.2): ``DSCC`` yellow or the Gazette ``FORM3``."""
+    value = str(settings_store.get_value("PLATE_TEMPLATE", default="DSCC"))
+    return value if value in PLATE_TEMPLATES else "DSCC"
+
+
 def render_plate(context: dict[str, Any], *, actor: Any, name: str) -> File:
-    return pdf.render("pdf/plate.html", context, actor=actor, name=name, app="fleet")
+    return pdf.render(
+        PLATE_TEMPLATES[plate_template()], context, actor=actor, name=name, app="fleet"
+    )
 
 
 def render_blue_book(book: BlueBook, *, actor: Any) -> File:

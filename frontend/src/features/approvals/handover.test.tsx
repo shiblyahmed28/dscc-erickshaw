@@ -1,0 +1,123 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '@/test/utils'
+import { HandoverPanel } from './components/HandoverPanel'
+
+const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }))
+vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
+
+const base = {
+  ready: true,
+  can_start: true,
+  delivered: false,
+  contacts: { EMAIL: 'o•••@example.com', SMS: '+88017•••••672' },
+  items_available: ['PLATE', 'BLUE_BOOK'],
+  current: null,
+  log: [],
+}
+const started = {
+  ...base,
+  can_start: false,
+  current: {
+    id: 'h1',
+    status: 'STARTED',
+    channel: 'EMAIL',
+    target_hint: 'o•••@example.com',
+    started_at: '2026-12-01T10:00:00Z',
+    started_by: 'Desk',
+    resend_count: 0,
+    wrong_tries: 0,
+    items: [],
+    other_items: '',
+    delivered_at: null,
+    delivered_by: '',
+  },
+}
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+  mocks.apiFetch.mockResolvedValue(base)
+})
+
+describe('Handover panel', () => {
+  it('sends the code to the channel the officer chooses, showing only masked contacts', async () => {
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    expect(panel).toHaveTextContent('+88017•••••672')
+    expect(panel).not.toHaveTextContent('owner@')
+    await userEvent.selectOptions(within(panel).getByLabelText('কোড পাঠান'), 'EMAIL')
+    await userEvent.click(within(panel).getByRole('button', { name: 'কোড পাঠান' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/handover/start/', {
+        method: 'POST',
+        body: { channel: 'EMAIL' },
+      }),
+    )
+  })
+
+  it('disables a channel the owner has no contact for', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...base, contacts: { EMAIL: null, SMS: '+88017•••••672' } })
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    const email = within(panel).getByRole('option', { name: /ইমেইল/ })
+    expect(email).toBeDisabled()
+  })
+
+  it('verifies with the ticked items and the code, and needs both', async () => {
+    mocks.apiFetch.mockResolvedValue(started)
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    const verify = within(panel).getByRole('button', { name: 'যাচাই করে হস্তান্তর করুন' })
+    expect(verify).toBeDisabled()
+    await userEvent.click(within(panel).getByRole('checkbox', { name: 'নম্বর প্লেট' }))
+    await userEvent.type(within(panel).getByLabelText('মালিকের কোড'), '123456')
+    expect(verify).toBeEnabled()
+    await userEvent.click(verify)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/handover/verify/', {
+        method: 'POST',
+        body: { code: '123456', items: ['PLATE'], other_items: '' },
+      }),
+    )
+  })
+
+  it('offers a new code and cancelling while a handover is open', async () => {
+    mocks.apiFetch.mockResolvedValue(started)
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    await userEvent.click(within(panel).getByRole('button', { name: 'নতুন কোড পাঠান' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/handover/resend/', {
+        method: 'POST',
+        body: {},
+      }),
+    )
+  })
+
+  it('shows the log with the items handed over once delivered', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      can_start: false,
+      delivered: true,
+      log: [
+        {
+          ...started.current,
+          status: 'DELIVERED',
+          items: ['PLATE', 'BLUE_BOOK'],
+          other_items: 'চাবি',
+          delivered_at: '2026-12-01T10:05:00Z',
+          delivered_by: 'Desk',
+          wrong_tries: 1,
+        },
+      ],
+    })
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    expect(panel).toHaveTextContent('নথি হস্তান্তর করা হয়েছে।')
+    expect(within(panel).getByRole('list', { name: 'হস্তান্তরের নথি' })).toHaveTextContent(
+      'নম্বর প্লেট, ব্লু-বুক, চাবি',
+    )
+    expect(within(panel).queryByRole('button', { name: 'কোড পাঠান' })).toBeNull()
+  })
+})

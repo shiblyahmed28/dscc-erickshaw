@@ -3007,6 +3007,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/registrations/{id}/handover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The handover screen: ready?, the owner's contacts (masked), the items, the log. */
+        get: operations["fleet_registrations_handover_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/handover/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_handover_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/handover/resend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_handover_resend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/handover/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_handover_start_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/handover/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fleet_registrations_handover_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/{id}/plate-pdf/": {
         parameters: {
             query?: never;
@@ -8888,6 +8969,21 @@ export interface components {
          * @enum {string}
          */
         GenderEnum: "MALE" | "FEMALE" | "THIRD_GENDER";
+        HandoverStart: {
+            channel: components["schemas"]["HandoverStartChannelEnum"];
+        };
+        /**
+         * @description * `EMAIL` - EMAIL
+         *     * `SMS` - SMS
+         * @enum {string}
+         */
+        HandoverStartChannelEnum: "EMAIL" | "SMS";
+        HandoverVerify: {
+            code: string;
+            items?: components["schemas"]["ItemsEnum"][];
+            /** @default  */
+            other_items: string;
+        };
         Inspection: {
             /** Format: uuid */
             readonly id: string;
@@ -9070,6 +9166,13 @@ export interface components {
             /** @default LOST */
             previous_status: components["schemas"]["PreviousStatusEnum"];
         };
+        /**
+         * @description * `PLATE` - PLATE
+         *     * `CARD` - CARD
+         *     * `BLUE_BOOK` - BLUE_BOOK
+         * @enum {string}
+         */
+        ItemsEnum: "PLATE" | "CARD" | "BLUE_BOOK";
         /**
          * @description * `DSCC` - Dhaka South City Corporation
          *     * `POLICE` - Bangladesh Police (Traffic)
@@ -17571,6 +17674,144 @@ export interface operations {
                 };
             };
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_handover_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_handover_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_handover_resend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_handover_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverStart"];
+                "application/x-www-form-urlencoded": components["schemas"]["HandoverStart"];
+                "multipart/form-data": components["schemas"]["HandoverStart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_handover_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverVerify"];
+                "application/x-www-form-urlencoded": components["schemas"]["HandoverVerify"];
+                "multipart/form-data": components["schemas"]["HandoverVerify"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

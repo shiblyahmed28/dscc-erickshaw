@@ -111,6 +111,18 @@ class ReasonSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=300)
 
 
+class HandoverStartSerializer(s.Serializer[None]):
+    channel = s.ChoiceField(choices=["EMAIL", "SMS"])
+
+
+class HandoverVerifySerializer(s.Serializer[None]):
+    code = s.CharField(max_length=12)
+    items = s.ListField(
+        child=s.ChoiceField(choices=["PLATE", "CARD", "BLUE_BOOK"]), required=False, default=list
+    )
+    other_items = s.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
 class RequestSerializer(s.Serializer[None]):
     """A TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL request from a registration."""
 

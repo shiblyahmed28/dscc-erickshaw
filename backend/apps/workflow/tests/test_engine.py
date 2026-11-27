@@ -775,7 +775,7 @@ def test_the_default_policies_are_seeded_once():
         (9, "VERIFICATION", "TASK", "verification_officer", ["DOCS_VERIFIED"]),
         (10, "FINAL_APPROVAL", "TASK", "cro", ["FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
         (11, "ISSUANCE", "SYSTEM", "", []),
-        (12, "COLLECTION", "TASK", "collection_desk", []),
+        (12, "COLLECTION", "TASK", "collection_desk", ["HANDED_OVER"]),  # W7.2: only the OTP
     ]
     steps = {s.code: s for s in new.steps.all()}
     assert steps["VERIFICATION"].auto_skip_rule == "STRAIGHT_THROUGH_TO_CRO"

@@ -178,7 +178,13 @@ def test_the_owner_sees_the_plate_status_and_downloads_only_their_own_documents(
     assert len(mine) == 1
     card = mine[0]["registration"]
     assert card["plate_no_bn"] == reg.plate_no_bn and card["status_word"] == "VALID"
-    assert card["qr_svg"].startswith("data:image/svg+xml") and card["has_blue_book"]
+    assert card["qr_svg"].startswith("data:image/svg+xml")
+    assert card["has_blue_book"] is False  # collected at the desk unless the DSCC allows (W7.2)
+    from apps.core import settings_store
+
+    settings_store.save_current("CITIZEN_CAN_DOWNLOAD_BLUEBOOK", True, group="citizen")
+    card = api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]
+    assert card["has_blue_book"]
     assert card["has_plate"] is False  # DSCC has not printed it yet (R5.2)
     base = f"/api/v1/citizen/vehicles/{reg.vehicle_id}"
     assert api(me).get(f"{base}/plate/").status_code == 404

@@ -113,3 +113,17 @@ class ChassisSource(models.TextChoices):
 class DocumentPrintType(models.TextChoices):
     PLATE = "PLATE", _("Licence plate")
     CARD = "CARD", _("Registration card")
+
+
+class HandoverStatus(models.TextChoices):
+    STARTED = "STARTED", _("Code sent")
+    DELIVERED = "DELIVERED", _("Delivered")
+    CANCELLED = "CANCELLED", _("Cancelled")
+
+
+class HandoverItem(models.TextChoices):
+    """What the owner receives at the desk (W7.2); anything else is written as ``others``."""
+
+    PLATE = "PLATE", _("Licence plate")
+    CARD = "CARD", _("Registration card")
+    BLUE_BOOK = "BLUE_BOOK", _("Blue Book")

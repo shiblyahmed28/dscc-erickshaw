@@ -23,6 +23,7 @@ from apps.fleet.models import Registration
 from apps.iam.models import User
 
 from . import card_print, issuance, plate_print
+from . import handover as handover_module
 from . import registration_serializers as ser
 from . import requests as requests_module
 
@@ -30,6 +31,7 @@ READ = "page.vehicles"
 PRINT = "registration.print_plate"
 PRINT_CARD = "registration.print_card"
 ISSUE = "registration.issue_documents"
+HANDOVER = "registration.handover"
 
 
 def _user(request: Request) -> User:
@@ -56,6 +58,11 @@ class RegistrationViewSet(
         "reissue_qr": ISSUE,
         "requests": READ,  # the type-specific permission is checked in the action
         "fitness_renewal": READ,  # POST needs ``application.create_counter`` (checked below)
+        "handover": HANDOVER,
+        "handover_start": HANDOVER,
+        "handover_resend": HANDOVER,
+        "handover_verify": HANDOVER,
+        "handover_cancel": HANDOVER,
     }
     serializer_class = ser.RegistrationSerializer
 
@@ -223,6 +230,73 @@ class RegistrationViewSet(
             actor=_user(request), registration=reg, channel="COUNTER", request=request
         )
         return Response({"id": str(app.pk), "application_no": app.application_no}, status=201)
+
+    # ------------------------------------------------------------ handover (W7.2)
+
+    def _open_handover(self, reg: Registration) -> Any:
+        row = reg.handovers.filter(status="STARTED").first()
+        if row is None:
+            raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
+        return row
+
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="handover")
+    def handover(self, request: Request, pk: str) -> Response:
+        """The handover screen: ready?, the owner's contacts (masked), the items, the log."""
+        return Response(handover_module.status(self.get_object()))
+
+    @extend_schema(request=ser.HandoverStartSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="handover/start")
+    def handover_start(self, request: Request, pk: str) -> Response:
+        body = ser.HandoverStartSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = self.get_object()
+        handover_module.start(
+            actor=_user(request),
+            registration=reg,
+            channel=body.validated_data["channel"],
+            request=request,
+        )
+        return Response(handover_module.status(reg))
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="handover/resend")
+    def handover_resend(self, request: Request, pk: str) -> Response:
+        reg = self.get_object()
+        handover_module.resend(
+            actor=_user(request), handover=self._open_handover(reg), request=request
+        )
+        return Response(handover_module.status(reg))
+
+    @extend_schema(request=ser.HandoverVerifySerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="handover/verify")
+    def handover_verify(self, request: Request, pk: str) -> Response:
+        body = ser.HandoverVerifySerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = self.get_object()
+        handover_module.verify(
+            actor=_user(request),
+            handover=self._open_handover(reg),
+            code=body.validated_data["code"],
+            items=body.validated_data["items"],
+            other_items=body.validated_data["other_items"],
+            request=request,
+        )
+        return Response(handover_module.status(reg))
+
+    @extend_schema(request=ser.ReasonSerializer, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="handover/cancel")
+    def handover_cancel(self, request: Request, pk: str) -> Response:
+        body = ser.ReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = self.get_object()
+        handover_module.cancel(
+            actor=_user(request),
+            handover=self._open_handover(reg),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(handover_module.status(reg))
 
     @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
     @action(detail=True, methods=["post"], url_path="reissue-qr")

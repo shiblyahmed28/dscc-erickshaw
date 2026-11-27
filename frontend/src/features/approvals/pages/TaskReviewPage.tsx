@@ -16,6 +16,7 @@ import type { ApplicationDetail } from '@/features/applications/types'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useStaffTracker, useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
+import { HandoverPanel } from '../components/HandoverPanel'
 import { ChecksPanel, ClockPanel, GarageChange, HistoryPanel } from '../components/ReviewPanels'
 import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
 import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
@@ -189,9 +190,20 @@ export default function TaskReviewPage() {
               <FitnessPanel task={d} />
             </Section>
           ) : null}
-          <Section title={t('review.decision')}>
-            <DecisionPanel task={d} />
-          </Section>
+          {d.step.gates.includes('HANDED_OVER') ? (
+            // the collection step ends with the owner's code, never with a button
+            <Section title={t('handover.title')}>
+              {app.data?.registration_id ? (
+                <HandoverPanel registrationId={app.data.registration_id} />
+              ) : (
+                <LoadingState />
+              )}
+            </Section>
+          ) : (
+            <Section title={t('review.decision')}>
+              <DecisionPanel task={d} />
+            </Section>
+          )}
           {tracker.data ? (
             <>
               <Section title={t('clock.title')}>

@@ -158,6 +158,7 @@ for _code in (
     "application.in_review",
     "form.expired",
     "application.reg_fee_cancelled",  # W7.1
+    "registration.handed_over",  # W7.2
     "form.bought",  # W5.2: the application number is issued when the form fee is paid
 ):
     event(_code, APP_VARS)(_simple_application)

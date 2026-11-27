@@ -262,3 +262,53 @@ export function useChangeGarage(applicationId: string) {
     onSuccess: () => qc.invalidateQueries(),
   })
 }
+
+// ------------------------------------------------------------------ the document handover (W7.2)
+
+export interface HandoverRow {
+  id: string
+  status: 'STARTED' | 'DELIVERED' | 'CANCELLED'
+  channel: 'EMAIL' | 'SMS'
+  target_hint: string
+  started_at: string
+  started_by: string
+  resend_count: number
+  wrong_tries: number
+  items: string[]
+  other_items: string
+  delivered_at: string | null
+  delivered_by: string
+}
+
+export interface HandoverState {
+  ready: boolean
+  can_start: boolean
+  delivered: boolean
+  contacts: { EMAIL: string | null; SMS: string | null }
+  items_available: ('PLATE' | 'CARD' | 'BLUE_BOOK')[]
+  current: HandoverRow | null
+  log: HandoverRow[]
+}
+
+export function useHandover(registrationId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['approvals', 'handover', registrationId],
+    queryFn: () => apiFetch<HandoverState>(`/fleet/registrations/${registrationId}/handover/`),
+    enabled: !!registrationId,
+  })
+}
+
+export function useHandoverAction(registrationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: {
+      action: 'start' | 'resend' | 'verify' | 'cancel'
+      body?: Record<string, unknown>
+    }) =>
+      apiFetch<HandoverState>(`/fleet/registrations/${registrationId}/handover/${v.action}/`, {
+        method: 'POST',
+        body: v.body ?? {},
+      }),
+    onSuccess: () => qc.invalidateQueries(),
+  })
+}

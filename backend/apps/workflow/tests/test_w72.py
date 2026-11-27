@@ -1,0 +1,370 @@
+# ruff: noqa: F811
+"""W7.2: the zone source, the plate templates, free first documents, the registration number on
+Form-1 and Form-4, and the OTP handover."""
+
+import io
+import re
+
+import pytest
+from django.core import mail
+from django.core.management import call_command
+from django.utils import timezone
+from pypdf import PdfReader
+from rest_framework.test import APIClient
+
+from apps.core import settings_registry, settings_store
+from apps.core.exceptions import BusinessRuleError
+from apps.core.models import AuditLog, EventLog
+from apps.finance import invoices
+from apps.fleet import documents
+from apps.fleet.models import DocumentHandover
+from apps.fleet.tests.factories import make_ward, make_zone
+from apps.iam.models import Otp
+from apps.workflow import approvals, form1, handover, issuance, plate_print, simulation
+from apps.workflow.enums import ApplicationState as S
+from apps.workflow.models import Application
+from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
+    masters,
+    open_task,
+    person,
+    world,
+)
+from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F401
+from apps.workflow.tests.test_plate_print import signatory_set  # noqa: F401
+
+pytestmark = pytest.mark.django_db
+R = "/api/v1/fleet/registrations/"
+
+
+@pytest.fixture(autouse=True)
+def fees(db, masters):
+    call_command("seed_rules", verbosity=0)
+    call_command("seed_fees", verbosity=0)
+    call_command("seed_calendar", year=timezone.localdate().year, verbosity=0)
+
+
+def set_setting(key, value):
+    definition = settings_registry.get_def(key)
+    assert definition is not None
+    settings_store.save_current(key, value, group=definition.group)
+
+
+def api(user) -> APIClient:
+    c = APIClient()
+    c.force_authenticate(user)
+    return c
+
+
+def pdf_text(object_store, file) -> str:
+    reader = PdfReader(io.BytesIO(object_store[file.object_key]))
+    return " ".join(" ".join(page.extract_text().split()) for page in reader.pages)
+
+
+@pytest.fixture
+def issued(world, person, django_capture_on_commit_callbacks, object_store):
+    app, _ = approved(world, person, django_capture_on_commit_callbacks)
+    reg = issuance.issue_registration(application_id=app.pk)
+    owner = reg.owner_person
+    owner.email = "owner72@example.com"
+    owner.mobile = "01712345672"
+    owner.save()
+    app.refresh_from_db()
+    return reg
+
+
+# ------------------------------------------------------------------ the zone source
+
+
+def test_the_zone_follows_the_garage_by_default_and_the_owners_address_by_setting(
+    world, person, django_capture_on_commit_callbacks
+):
+    """Rule 9(2): the garage's zone is the plate's zone; DSCC may choose the owner's address."""
+    other_zone = make_zone("Z8", "ঘ", "GH")
+    owner_ward = make_ward(7, other_zone, x=90.60, y=23.90)
+    by_garage, _ = approved(world, person, django_capture_on_commit_callbacks)
+    by_address, _ = approved(world, person, django_capture_on_commit_callbacks)
+    for app in (by_garage, by_address):
+        Application.objects.filter(pk=app.pk).update(registration_ward=owner_ward)
+
+    assert issuance.zone_source() == "GARAGE"
+    first = issuance.issue_registration(application_id=by_garage.pk)
+    assert first.op_zone_id == world.zone.pk  # the garage's zone, whatever the owner's address
+    assert first.area_code_en == world.zone.area_code_en
+
+    set_setting("ZONE_SOURCE", "OWNER_ADDRESS")
+    second = issuance.issue_registration(application_id=by_address.pk)
+    assert second.op_zone_id == other_zone.pk
+    assert second.area_code_en == other_zone.area_code_en
+    assert second.vehicle.op_zone_id == other_zone.pk
+
+
+# ------------------------------------------------------------------ the plate templates
+
+
+def test_the_plate_template_setting_switches_between_the_dscc_and_the_gazette_form3(
+    issued, world, signatory_set, object_store
+):
+    reg, actor = issued, world.actor
+    assert documents.plate_template() == "DSCC"
+    dscc = plate_print.print_plate(actor=actor, registration=reg)
+    assert dscc.settings_snapshot["template"] == "DSCC"
+    assert "www.dscc.gov.bd" in pdf_text(object_store, dscc.file)
+
+    set_setting("PLATE_TEMPLATE", "FORM3")
+    pay = plate_print.create_fee_invoice(actor=actor, registration=reg)
+    invoices.mock_pay(actor=actor, invoice_id=pay.pk)  # a reprint pays the fee
+    form3 = plate_print.print_plate(actor=actor, registration=reg)
+    text = pdf_text(object_store, form3.file)
+    assert form3.settings_snapshot["template"] == "FORM3"
+    squeezed = text.replace(" ", "")  # the wide letters of the title are spaced in the PDF text
+    assert "E-RICKSHAW" in squeezed and reg.plate_no_bn.replace(" ", "") in squeezed
+    assert "www.dscc.gov.bd" not in text  # the Gazette plate is not the DSCC design
+
+
+def test_an_unknown_template_value_falls_back_to_the_dscc_plate():
+    from unittest import mock
+
+    with mock.patch.object(settings_store, "get_value", return_value="BOGUS"):
+        assert documents.plate_template() == "DSCC"
+
+
+def test_the_template_preview_follows_the_setting(person, signatory_set, object_store):
+    set_setting("PLATE_TEMPLATE", "FORM3")
+    from apps.fleet import plate_settings
+
+    data = plate_print.preview_pdf(layout=plate_settings.get_layout())
+    assert data.startswith(b"%PDF")
+
+
+# ---------------------------------------------------------------- free documents, numbers on forms
+
+
+def test_the_first_plate_and_card_are_free_and_the_blue_book_never_costs(
+    issued, world, signatory_set, object_store
+):
+    reg = issued
+    assert invoices.billable(
+        "PLATE_PRINT"
+    )  # a print fee is configured: it applies to reprints only
+    assert reg.blue_books.filter(superseded_by__isnull=True).exists()  # made at issuance, no fee
+    state = plate_print.status(reg)
+    assert state["can_print"] and state["fee_required"] is False
+    first = plate_print.print_plate(actor=world.actor, registration=reg)
+    assert first.invoice_id is None
+    assert plate_print.status(reg)["fee_required"] is True  # the second plate is a reprint
+
+
+def test_the_registration_number_is_on_form4_and_form1_after_issuance(issued, world, object_store):
+    from apps.compliance import selectors as compliance
+
+    reg = issued
+    app = Application.objects.get(pk=reg.application_id)
+    Application.objects.filter(pk=app.pk).update(registration_id=None)
+    app.refresh_from_db()
+    form1.render(app, actor=world.actor)  # the Form-1 as made at submit: no number yet
+    assert reg.registration_no not in pdf_text(object_store, app.form1_file)
+    Application.objects.filter(pk=app.pk).update(registration_id=reg.pk)
+    app.refresh_from_db()
+
+    issuance.regenerate_documents(registration=reg, actor=world.actor)
+    app.refresh_from_db()
+    assert reg.registration_no in pdf_text(object_store, app.form1_file)
+    cert = compliance.valid_certificate(reg.vehicle_id)
+    assert cert is not None
+    number = reg.registration_no.replace(" ", "")
+    assert number in pdf_text(object_store, cert.file).replace(" ", "")  # the Form-4 wraps lines
+
+
+# ------------------------------------------------------------------ the handover
+
+
+def last_code() -> str:
+    found = re.search(r"\b(\d{6})\b", str(mail.outbox[-1].body))
+    assert found is not None
+    return found.group(1)
+
+
+def test_the_registration_waits_for_collection_with_masked_contacts(issued, person):
+    status = handover.status(issued)
+    assert status["ready"] and status["can_start"] and not status["delivered"]
+    assert (
+        status["contacts"]["EMAIL"].endswith("@example.com") and "•" in status["contacts"]["EMAIL"]
+    )
+    assert "owner72" not in str(status)  # never the full address
+    assert status["items_available"] == ["BLUE_BOOK"]  # nothing printed yet
+
+
+def test_an_officer_starts_a_handover_the_owner_tells_the_code_and_the_application_is_collected(
+    issued, world, person, signatory_set, object_store
+):
+    reg, desk = issued, person("collection_desk")
+    plate_print.print_plate(actor=world.actor, registration=reg)
+    row = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    assert row.status == "STARTED" and row.target_hint.endswith("@example.com")
+    assert "owner72@example.com" not in row.target_hint
+    assert len(mail.outbox) >= 1 and mail.outbox[-1].to == ["owner72@example.com"]
+
+    done = handover.verify(
+        actor=desk, handover=row, code=last_code(), items=["PLATE", "BLUE_BOOK"], other_items="Key"
+    )
+    assert done.status == "DELIVERED" and done.items == ["BLUE_BOOK", "PLATE"]
+    assert done.other_items == "Key" and done.delivered_by == desk and done.delivered_at
+    app = Application.objects.get(pk=reg.application_id)
+    assert app.state == S.COLLECTED
+    assert app.workflow_steps.get(code="COLLECTION").status == "DONE"
+    assert (
+        AuditLog.objects.filter(entity="fleet.document_handover", entity_id=str(done.pk)).count()
+        >= 2
+    )
+    assert EventLog.objects.filter(code="registration.handed_over").exists()
+    assert Otp.objects.filter(purpose="HANDOVER", consumed_at__isnull=False).exists()
+    log = handover.status(reg)["log"][0]
+    assert (
+        log["items"] == ["BLUE_BOOK", "PLATE"] and log["channel"] == "EMAIL" and log["delivered_by"]
+    )
+
+
+def test_a_wrong_code_is_counted_and_changes_nothing_and_the_code_locks_after_five_tries(
+    issued, world, person
+):
+    reg, desk = issued, person("collection_desk")
+    row = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    good = last_code()
+    wrong = "000000" if good != "000000" else "111111"
+    for n in range(1, 6):
+        with pytest.raises(BusinessRuleError) as e:
+            handover.verify(actor=desk, handover=row, code=wrong, items=["BLUE_BOOK"])
+        assert e.value.code == "OTP_INVALID"
+        row.refresh_from_db()
+        assert row.wrong_tries == n and row.status == "STARTED"
+    with pytest.raises(BusinessRuleError):  # locked: even the right code no longer works
+        handover.verify(actor=desk, handover=row, code=good, items=["BLUE_BOOK"])
+    assert Application.objects.get(pk=reg.application_id).state == S.READY_FOR_COLLECTION
+    # a fresh code (after the resend limit) opens it again
+    from django.utils import timezone as tz
+
+    Otp.objects.filter(purpose="HANDOVER").update(created_at=tz.now() - tz.timedelta(minutes=5))
+    row = handover.resend(actor=desk, handover=row)
+    assert row.resend_count == 1
+    assert handover.verify(
+        actor=desk, handover=row, code=last_code(), items=["BLUE_BOOK"]
+    ).status == ("DELIVERED")
+
+
+def test_the_resend_limit_of_every_code_applies(issued, person):
+    reg, desk = issued, person("collection_desk")
+    row = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    with pytest.raises(BusinessRuleError) as e:
+        handover.resend(actor=desk, handover=row)  # within the minute
+    assert e.value.code == "OTP_TOO_SOON"
+
+
+def test_only_printed_documents_can_be_ticked_and_something_must_be_handed_over(issued, person):
+    reg, desk = issued, person("collection_desk")
+    row = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    code = last_code()
+    for bad in ([], ["PLATE"], ["CARD", "BLUE_BOOK"]):
+        with pytest.raises(BusinessRuleError) as e:
+            handover.verify(actor=desk, handover=row, code=code, items=bad)
+        assert e.value.code == "HANDOVER_ITEMS_INVALID"
+    ok = handover.verify(actor=desk, handover=row, code=code, items=[], other_items="Box")
+    assert ok.status == "DELIVERED" and ok.items == [] and ok.other_items == "Box"
+
+
+def test_the_rules_of_starting_one_handover(issued, person, world):
+    reg, desk = issued, person("collection_desk")
+    with pytest.raises(BusinessRuleError) as bad:
+        handover.start(actor=desk, registration=reg, channel="FAX")
+    assert bad.value.code == "validation"
+    owner = reg.owner_person
+    owner.mobile = ""
+    owner.save()
+    with pytest.raises(BusinessRuleError) as none:
+        handover.start(actor=desk, registration=reg, channel="SMS")
+    assert none.value.code == "HANDOVER_NO_CONTACT"
+    row = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    with pytest.raises(BusinessRuleError) as again:
+        handover.start(actor=desk, registration=reg, channel="EMAIL")
+    assert again.value.code == "HANDOVER_STARTED"
+    cancelled = handover.cancel(actor=desk, handover=row, reason="owner left")
+    assert cancelled.status == "CANCELLED"
+    Otp.objects.filter(purpose="HANDOVER").update(
+        created_at=timezone.now() - timezone.timedelta(minutes=5)
+    )  # a new code may be asked for a minute later
+    with pytest.raises(BusinessRuleError) as reason:
+        handover.cancel(actor=desk, handover=row, reason="x")
+    assert reason.value.code == "HANDOVER_NOT_OPEN"
+    again2 = handover.start(actor=desk, registration=reg, channel="EMAIL")  # a new one may start
+    handover.verify(actor=desk, handover=again2, code=last_code(), items=["BLUE_BOOK"])
+    with pytest.raises(BusinessRuleError) as done:
+        handover.start(actor=desk, registration=reg, channel="EMAIL")
+    assert done.value.code in ("HANDOVER_DONE", "HANDOVER_NOT_READY")
+    assert DocumentHandover.objects.filter(registration=reg).count() == 2  # nothing deleted
+
+
+def test_the_collection_step_cannot_be_clicked_through_without_the_handover(issued, person):
+    reg = issued
+    task = open_task(Application.objects.get(pk=reg.application_id), "collection_desk")
+    assert task is not None
+    with pytest.raises(BusinessRuleError) as e:
+        approvals.approve(actor=person("collection_desk"), task=task)
+    assert e.value.code == "GATE_FAILED"
+    assert Application.objects.get(pk=reg.application_id).state == S.READY_FOR_COLLECTION
+
+
+def test_the_handover_api_needs_the_permission_and_runs_the_whole_flow(
+    issued, person, world, signatory_set, object_store
+):
+    reg = issued
+    plate_print.print_plate(actor=world.actor, registration=reg)
+    url = f"{R}{reg.pk}/handover/"
+    assert api(person("verification_officer")).get(url).status_code == 403
+    desk = api(person("collection_desk"))
+    got = desk.get(url).json()
+    assert got["can_start"] is True and "PLATE" in got["items_available"]
+    assert desk.post(f"{url}start/", {"channel": "EMAIL"}, format="json").status_code == 200
+    again = desk.post(f"{url}start/", {"channel": "EMAIL"}, format="json")
+    assert again.status_code == 422 and again.json()["code"] == "HANDOVER_STARTED"
+    wrong = desk.post(f"{url}verify/", {"code": "123456", "items": ["PLATE"]}, format="json")
+    assert wrong.status_code == 422
+    assert desk.get(url).json()["current"]["wrong_tries"] == 1
+    ok = desk.post(
+        f"{url}verify/", {"code": last_code(), "items": ["PLATE", "BLUE_BOOK"]}, format="json"
+    )
+    assert ok.status_code == 200 and ok.json()["delivered"] is True
+    assert Application.objects.get(pk=reg.application_id).state == S.COLLECTED
+
+
+def test_a_scripted_simulation_still_reaches_collected_without_a_code(
+    world, person, django_capture_on_commit_callbacks, object_store
+):
+    app, _ = approved(world, person, django_capture_on_commit_callbacks)
+    reg = issuance.issue_registration(application_id=app.pk)
+    simulation.run_to_end(
+        Application.objects.get(pk=app.pk),
+        payer=world.actor,
+        officer=person("dscc_admin"),
+    )
+    assert Application.objects.get(pk=app.pk).state == S.COLLECTED
+    assert DocumentHandover.objects.filter(registration=reg, status="DELIVERED").exists()
+
+
+# ------------------------------------------------------------------ citizen visibility
+
+
+def test_the_citizen_downloads_the_blue_book_only_when_the_setting_allows(
+    issued, django_user_model, world
+):
+    reg = issued
+    issuance.regenerate_documents(registration=reg, actor=world.actor)  # the Blue Book PDF
+    me = django_user_model.objects.create_user(
+        "owner-72@example.com", None, user_type="CITIZEN", person=reg.owner_person
+    )
+    base = f"/api/v1/citizen/vehicles/{reg.vehicle_id}"
+    row = api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]
+    assert row["has_blue_book"] is False and row["has_card"] is False
+    off = api(me).get(f"{base}/blue-book/")
+    assert off.status_code == 422 and off.json()["code"] == "CITIZEN_DOWNLOAD_OFF"
+    set_setting("CITIZEN_CAN_DOWNLOAD_BLUEBOOK", True)
+    assert api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]["has_blue_book"]
+    assert api(me).get(f"{base}/blue-book/").status_code == 200

@@ -21,7 +21,7 @@ from apps.compliance import selectors as compliance_selectors
 from apps.compliance import services as compliance_services
 from apps.compliance.documents import render_certificate
 from apps.compliance.models import FitnessCertificate
-from apps.core import audit, events, numbering, rules
+from apps.core import audit, events, numbering, rules, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.fleet import bluebook, chassis_services, documents, numbering_format, qr_services
@@ -31,7 +31,7 @@ from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatu
 from apps.geo.models import OpZone
 from apps.person.models import Person
 
-from . import limits, transitions
+from . import form1, limits, transitions
 from .enums import ApplicationState, ApplicationType, EventType
 from .models import Application
 from .services import record_event
@@ -51,7 +51,8 @@ def _lock_and_check(app: Application) -> tuple[Any, OpZone]:
     if app.applicant_person_id:
         person = Person.objects.select_for_update().get(pk=app.applicant_person_id)
     vehicle_zone = Vehicle.objects.only("op_zone_id").get(pk=str(app.vehicle_id)).op_zone_id
-    zone_id = app.op_zone_id or vehicle_zone
+    ward = source_ward(app, app.vehicle, timezone.localdate())
+    zone_id = ward.op_zone_id if ward is not None else (app.op_zone_id or vehicle_zone)
     if zone_id is None:
         raise BusinessRuleError.from_code("ISSUANCE_NO_ZONE")
     zone = OpZone.objects.select_for_update().get(pk=zone_id)
@@ -82,13 +83,29 @@ def _dates(issue_date: date) -> tuple[date, date]:
     return min(valid_until, life_end), life_end
 
 
+def zone_source() -> str:
+    """DSCC setting ``ZONE_SOURCE``: ``GARAGE`` (default, Rule 9(2)) or ``OWNER_ADDRESS``."""
+    return str(settings_store.get_value("ZONE_SOURCE", default="GARAGE"))
+
+
+def source_ward(app: Application, vehicle: Any, today: date) -> Any:
+    """The ward that decides the zone and the two ward digits of the number (W7.2): the garage's
+    ward by default, the ward of the owner's registration address (R1.3) when the setting says so;
+    each falls back to the other when it is not known (old data)."""
+    garage = fleet_selectors.current_garage(vehicle, today) if vehicle is not None else None
+    garage_ward = getattr(getattr(garage, "garage", None), "ward", None) if garage else None
+    owner_ward = app.registration_ward
+    if zone_source() == "OWNER_ADDRESS":
+        return owner_ward or garage_ward
+    return garage_ward or owner_ward
+
+
 def _ward_number(app: Application, vehicle: Any, today: date) -> int:
-    """The two digits of the number: the ward of the application's registration area (R1.3); an
-    application without one (old data) falls back to the vehicle's garage ward, then to 00."""
-    if app.registration_ward is not None:
-        return int(app.registration_ward.number)
-    garage = fleet_selectors.current_garage(vehicle, today)
-    ward = getattr(getattr(garage, "garage", None), "ward", None) if garage else None
+    """The two digits of the number: the ward of the application's registration area (R1.3,
+    R5.1); an application without one falls back to the zone source's ward, then to 00. Only the
+    *zone* follows ``ZONE_SOURCE`` (the letter, colour and quota); the ward digits keep their
+    own rule."""
+    ward = app.registration_ward or source_ward(app, vehicle, today)
     return int(ward.number) if ward is not None else 0
 
 
@@ -226,6 +243,17 @@ def regenerate_documents(*, registration: Registration, actor: Any = None) -> Re
     if cert is not None:  # back-fill: the registration number and QR appear on the certificate
         cert.file = render_certificate(cert, actor=actor)
         cert.save(update_fields=["file", "updated_at"])
+    app = (
+        Application.objects.filter(pk=registration.application_id).first()
+        if registration.application_id
+        else None
+    )
+    if app is not None and app.form1_file_id:  # Form-1 gets the registration number too (W7.2)
+        try:
+            with transaction.atomic():
+                form1.render(app, actor=actor)
+        except Exception:
+            logger.exception("Form-1 of %s could not be made again", app.pk)
     return registration
 
 

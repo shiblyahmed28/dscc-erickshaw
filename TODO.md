@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W7.2 — Issuance, Form-3 plate template and OTP handover** (W0.1 to W7.1 done; Phase W6 closed and audited; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): W8.1 — Services after registration** (`docs/prompts/W8.1-services-after-registration.md`) (W0.1 to W7.2 done; Phase W7 complete, run `/phase-done W7`; Phase W6 closed and audited; W order in `docs/REVISION_W.md` §9; P4.3, P5.4, R6.1, R7.1 are superseded). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -123,6 +123,10 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 - [ ] **W6.2-2 Countersign rules.** With the default settings countersign as `traffic@dscc.local` (a different person): it works. Then make a second vehicle and, as an account holding both roles, try to countersign your own inspection: refused ("The officer who inspected may not countersign"); Police settings → turn "Same officer may countersign" on: it works. Turn "Same division only" on and use a countersigner with a division scope of another division: refused. Result: _pending_
 - [ ] **W6.2-3 Form-4.** After countersign the application is "Registration fee due". Open the fitness certificate PDF (Fitness → certificates, and as the citizen if Settings → Police → "Citizen can see Form-4" is on): put it next to the Gazette Schedule IV (`docs/legal/SRO-384-Law-2026-e-rickshaw-rules-bn.pdf`): certificate no., date, registration no. (blank until registration), chassis no., the five items only, "fit until", both signature blocks. Note every difference. Result: _pending_
 - [ ] **W6.2-4 Fail and re-inspect.** Fail a horn (45 dB): a defect notice is made and the application is "Fitness failed". With "Re-inspection allowed" off (default) the citizen cannot book again; turn it on (max 1), book again, confirm, inspect (a second fitness invoice appears when "fee again" is on), fail again: a third try is refused. Result: _pending_
+- [ ] **W7.2-1 Both plates.** Settings → DSCC → Plate template: print a plate as DSCC (yellow, green band) and print again as **Gazette Form-3** (white text on the zone colour, E-RICKSHAW, the plate number, QR); compare the Form-3 with Schedule III in `docs/legal/` and note every difference. The first plate and card are free; a second print asks for the print fee. Result: _pending_
+- [ ] **W7.2-2 Zone source.** Settings → DSCC → Zone source: leave GARAGE and approve an application whose owner lives in another zone: the plate has the garage's zone letter and colour; switch to OWNER_ADDRESS for the next one: it has the owner's zone. Result: _pending_
+- [ ] **W7.2-3 Handover with the code.** Approve and issue an application, print the plate and card, then as `collection@dscc.local` open the Collection task: **Send the code** (SMS: read it on the mock outbox `/dev/sms-outbox`; Email: Mailpit), type a wrong code once (it is counted), then the right one with the items ticked: the application is "Collected", the log shows items, officer, channel and the wrong try; the owner gets a message. Try approving the task with the normal button: refused. Result: _pending_
+- [ ] **W7.2-4 Documents with the number.** Open Form-4 and Form-1 of that application: both show the registration number. As the citizen: the card and the Blue Book are not offered for download until Settings → DSCC → Citizen allows them. Result: _pending_
 - [ ] **W7.1-1 Full path.** Create an application, pay the fitness fee, book, inspect and countersign (as in W6), then as the citizen pay the registration fee: the application is "Under DSCC verification" and the officer's review page (`/approvals/:id`) shows the **Decision clock** (30 working days) and the **Automatic checks**. Result: _pending_
 - [ ] **W7.1-2 Verify and garage.** As `verify@dscc.local` (verification officer): mark the documents and NID verified, press **Run the checks again**, then **Change garage** to another approved garage with a reason; the page shows the new zone's officers' view afterwards and the status history lists the change. Approve. Result: _pending_
 - [ ] **W7.1-3 Return from the CRO.** As the CRO press Return with a reason; as the citizen correct and resubmit; the application comes back to the CRO (not to verification) and no fee is asked again; approve: "Registered". Result: _pending_
@@ -464,14 +468,19 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - **Bugs:** none open. Found and fixed: the items above; `billing.capacity_of` silently picked REG_4P; an overturned appeal always reopened the final step.
 - **Manual tests (the human):** section C, W7.1-1 to W7.1-6. Result: not done yet.
 
-#### [ ] W7.2 — Issuance, Form-3 plate template and OTP handover
-- [ ] ZONE_SOURCE setting
-- [ ] Plate template setting (DSCC / Gazette Form-3)
-- [ ] Free documents at first issue
-- [ ] Form-4/Form-1 regeneration
-- [ ] READY_FOR_COLLECTION
-- [ ] `fleet_document_handover` with OTP
-- [ ] Citizen visibility settings
+#### [x] W7.2 — Issuance, Form-3 plate template and OTP handover (2026-11-28)
+- [x] `ZONE_SOURCE` read at issuance (garage zone by default, owner's address by setting)
+- [x] Plate template setting `PLATE_TEMPLATE` (DSCC yellow / Gazette Form-3, white on the zone colour, E-RICKSHAW, QR); preview and snapshot follow it
+- [x] First plate and card free (reprint pays); Blue Book never charged; R5.2 tests moved to the new rule
+- [x] Form-4 and Form-1 regenerated with the registration number (Form-1 gets "নিবন্ধন নম্বর")
+- [x] READY_FOR_COLLECTION until the handover (existing state, now ended only by the handover: gate `HANDED_OVER`)
+- [x] `fleet_document_handover`: officer starts, OTP to the owner's email or mobile (HANDOVER purpose of `iam_otp`, W2.1 limits), items ticked, DELIVERED → COLLECTED, full log; `registration.handover`; UI on the Collection task; `fleet 0016`, `iam 0012`
+- [x] Citizen visibility: card and Blue Book hidden unless the DSCC settings allow
+- [x] ADR-W-032; DATABASE.md, docs/API.md, docs/RBAC.md, docs/BUSINESS_RULES.md, docs/UI_GUIDE.md §11i, ABOUT.md, CHANGELOG `[W7.2]`
+- **Review (self, not ★):** the code of another handover of the same owner is refused (two vehicles, one phone); a wrong code never changes the handover; the contact is shown masked only.
+- **Gaps:** (1) the owner's contact is the one recorded on the person (no separate "verified contact" flag; the code proves possession); (2) the Gazette Form-3 layout was checked by text extraction, not side by side with the printed Gazette (manual test W7.2-1); (3) the handover list is the Inbox (no separate handover page or search by owner); (4) no Playwright spec (`make e2e` not run); (5) the old R5.2 rule that the registration invoice pays for the first print is gone, reprint prices are the fee table's; (6) only the first issue has a handover: duplicates (W8) hand over by their own flow later; (7) SMS in dev goes to the mock outbox page.
+- **Bugs:** none open. Found and fixed: the citizen could download the card and the Blue Book although DSCC settings said no (the settings were not read).
+- **Manual tests (the human):** section C, W7.2-1 to W7.2-4. Result: not done yet.
 
 #### [ ] W8.1 — Services: owner data, vehicle data, transfer, driver change
 - [ ] Service types + policies (pay → verification → done)

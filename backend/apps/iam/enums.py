@@ -81,6 +81,7 @@ class OtpPurpose(models.TextChoices):
     RESET = "RESET", _("Password reset")
     ADD_CONTACT = "ADD_CONTACT", _("Add a contact")
     SET_PASSWORD = "SET_PASSWORD", _("Set password link")
+    HANDOVER = "HANDOVER", _("Document handover")
 
 
 class OtpChannel(models.TextChoices):

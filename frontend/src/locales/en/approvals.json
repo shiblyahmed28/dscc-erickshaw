@@ -232,5 +232,43 @@
     "cancel": "Cancel",
     "option": "{{no}} · {{name}} · ward {{ward}} · zone {{zone}}",
     "search": "Search by number or name"
+  },
+  "handover": {
+    "title": "Handover to the owner",
+    "startHelp": "Choose where the one-time code goes. The owner tells it to you at the desk; then tick what you hand over.",
+    "channelLabel": "Send the code by",
+    "noContact": "no contact recorded",
+    "send": "Send the code",
+    "sentTo": "A code was sent by {{channel}} to {{hint}}.",
+    "items": "Handed over",
+    "others": "Other items (optional)",
+    "code": "The owner's code",
+    "verify": "Verify and hand over",
+    "resend": "Send a new code",
+    "cancel": "Cancel the handover",
+    "cancelReason": "Cancelled at the desk",
+    "delivered": "The documents were handed over.",
+    "log": "Handover log",
+    "counts": "{{resent}} new codes · {{wrong}} wrong codes",
+    "channel": {
+      "EMAIL": "Email",
+      "SMS": "SMS"
+    },
+    "status": {
+      "STARTED": "Code sent",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "item": {
+      "PLATE": "Licence plate",
+      "CARD": "Registration card",
+      "BLUE_BOOK": "Blue Book"
+    },
+    "done": {
+      "start": "Code sent",
+      "resend": "New code sent",
+      "verify": "Handed over",
+      "cancel": "Handover cancelled"
+    }
   }
 }

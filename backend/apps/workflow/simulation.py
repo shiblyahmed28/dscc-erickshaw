@@ -165,6 +165,15 @@ def run_to_end(
         if step.code == "INSPECTION" and not inspected:
             pass_inspection(app, inspector or officer, countersigner or officer)
             inspected = True
+        if step.stage_kind == StageKind.TASK and step.code == "COLLECTION":
+            from apps.fleet.models import Registration
+
+            from . import handover
+
+            reg = Registration.objects.filter(pk=str(app.registration_id)).first()
+            if reg is not None:
+                handover.complete_simulated(registration=reg, actor=officer)  # no code: dev only
+                continue
         if step.code == "VERIFICATION":
             verify_documents(app)
         with fitness_services.simulated_countersign():

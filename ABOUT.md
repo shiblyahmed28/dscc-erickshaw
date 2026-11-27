@@ -108,6 +108,8 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 
 **Added in W5.1:** DSCC setting `DECISION_ESCALATE_ON_DUE` (off by default): when on, an application past its 30 working days raises an alarm to the CRO and the administrators (Settings → DSCC settings → Registration). The warnings use `DECISION_WARN_DAYS` (15, 7, 5); the 30 days are the rule `DECISION_SLA_WD`.
 
+**Added in W7.2:** the DSCC settings `PLATE_TEMPLATE` (DSCC yellow or Gazette Form-3) and `ZONE_SOURCE` now act; `CITIZEN_CAN_DOWNLOAD_CARD` and `CITIZEN_CAN_DOWNLOAD_BLUEBOOK` now hide those downloads from the citizen (off by default). The first plate and card are free. The collection desk hands the documents over with a one-time code sent to the owner (Review page of the Collection task).
+
 **Added in W7.1:** the DSCC settings `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS` and `REG_FEE_AUTO_CANCEL` now act (they were recorded only), and `STRAIGHT_THROUGH_TO_CRO` re-reads the checks; the DSCC verification and CRO screens show the decision clock, the automatic checks, the status history and (for the verification officer) the garage change.
 
 **Added in W6.3:** the Police setting `FITNESS_RENEWAL_REMINDER_DAYS` (default 60, 30, 7: the days before the fitness certificate ends when the owner is reminded; the largest is also how early a renewal may start). The police dashboard and map show only the divisions of the officer; a place appears on the map once its latitude and longitude are entered in Police divisions.

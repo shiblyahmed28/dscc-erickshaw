@@ -271,6 +271,19 @@ _DEFS: list[SettingDef] = [
         "When on, the DSCC verification step is skipped if documents and NID are already verified.",
     ),
     _d(
+        "PLATE_TEMPLATE",
+        "DSCC",
+        _DSCC_REG,
+        CHOICE,
+        "DSCC",
+        "প্লেটের টেমপ্লেট",
+        "Plate template",
+        "ডিএসসিসি হলুদ প্লেট (ডিফল্ট) বা গেজেটের ফরম-৩: অঞ্চলের রঙে সাদা লেখা, ই-রিকশা, কিউআর।",
+        "The DSCC yellow plate (default) or the Gazette Form-3: white text on the zone colour, "
+        "E-RICKSHAW, QR.",
+        choices=("DSCC", "FORM3"),
+    ),
+    _d(
         "ZONE_SOURCE",
         "DSCC",
         _DSCC_REG,

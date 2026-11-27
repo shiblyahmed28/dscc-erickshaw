@@ -33,6 +33,7 @@ from apps.fleet import documents, plate_settings
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import DocumentPrintType, RegistrationStatus
 from apps.fleet.models import DocumentPrint, Registration
+from apps.geo.models import OpZone
 from apps.iam import signatory
 
 MAX_SIGNATURE_BYTES = 2_000_000
@@ -92,8 +93,13 @@ def _fee_invoices(registration: Registration, kind: PrintKind) -> QuerySet[Invoi
     )
 
 
-def _fee_required(today: date, kind: PrintKind) -> bool:
-    return invoices.billable(kind.fee, on=today)
+def _fee_required(registration: Registration, today: date, kind: PrintKind) -> bool:
+    """The first plate and the first card of a registration are free (W7.2, REVISION_W §2 step
+    11); only a reprint pays the print fee, and only when the fee is configured."""
+    first = not DocumentPrint.objects.filter(
+        registration=registration, doc_type=kind.doc_type
+    ).exists()
+    return False if first else invoices.billable(kind.fee, on=today)
 
 
 def _unused_paid_fee(registration: Registration, kind: PrintKind) -> Invoice | None:
@@ -128,7 +134,7 @@ def status(
     unpaid = list(_cycle_invoices(registration, cycle).filter(status__in=OPEN_INVOICE_STATUSES))
     if unpaid:
         reasons.append(f"{kind.prefix}_UNPAID_INVOICES")
-    fee_required = _fee_required(day, kind)
+    fee_required = _fee_required(registration, day, kind)
     open_fee = _open_fee_invoice(registration, kind)
     paid_fee = _unused_paid_fee(registration, kind)
     if fee_required and paid_fee is None:
@@ -294,6 +300,7 @@ def _context(
     qr: str,
     application_no: str,
     dates: list[dict[str, str]],
+    zone_colour: str = "",
 ) -> dict[str, Any]:
     sign = signatory.resolve("plate")
     return documents.plate_context(
@@ -304,6 +311,7 @@ def _context(
         dates=dates,
         signatory=sign,
         signature_uri=_signature_uri(sign),
+        zone_colour=zone_colour,
     )
 
 
@@ -320,6 +328,7 @@ def render_context(
         qr=documents.qr_data_uri(registration),
         application_no=_application_no(registration),
         dates=_date_lines(registration, layout, current_cycle(registration, day)),
+        zone_colour=registration.op_zone.colour_hex,
     )
 
 
@@ -349,6 +358,7 @@ def print_plate(*, actor: Any, registration: Registration, request: Any = None) 
                 "size": layout.size,
                 "size_mm": list(layout.size_mm),
                 "vehicle_label": layout.vehicle_label,
+                "template": documents.plate_template(),
                 "dates": [d["key"] for d in context["dates"]],
             },
             request=request,
@@ -380,5 +390,9 @@ def preview_pdf(*, layout: plate_settings.PlateLayout) -> bytes:
         qr=documents.sample_qr(),
         application_no="নমুনা",
         dates=dates,
+        zone_colour=OpZone.objects.filter(is_active=True)
+        .values_list("colour_hex", flat=True)
+        .first()
+        or layout.background,
     )
-    return pdf.render_bytes("pdf/plate.html", context)
+    return pdf.render_bytes(documents.PLATE_TEMPLATES[documents.plate_template()], context)

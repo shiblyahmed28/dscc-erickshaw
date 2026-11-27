@@ -98,12 +98,19 @@ def test_nothing_is_printed_until_every_invoice_and_the_print_fee_are_paid(
     issued, world, signatory_set, object_store
 ):
     reg, actor = issued, world.actor
+    # W7.2: the first plate of a registration is free, whatever the fee table says
+    free = plate_print.status(reg)
+    assert free["can_print"] and free["fee_required"] is False
+    first = plate_print.print_plate(actor=actor, registration=reg)
+    assert first.invoice_id is None
+
+    # a reprint (a lost plate) needs the fee
     state = plate_print.status(reg)
     assert not state["can_print"] and "PLATE_FEE_REQUIRED" in state["reasons"]
     assert state["can_create_fee_invoice"] is True
     with pytest.raises(BusinessRuleError) as e:
         plate_print.print_plate(actor=actor, registration=reg)
-    assert e.value.code == "PLATE_FEE_REQUIRED" and not DocumentPrint.objects.exists()
+    assert e.value.code == "PLATE_FEE_REQUIRED" and DocumentPrint.objects.count() == 1
 
     inv = plate_print.create_fee_invoice(actor=actor, registration=reg)
     state = plate_print.status(reg)  # an unpaid invoice of the cycle blocks the print
@@ -124,8 +131,7 @@ def test_a_reprint_needs_another_paid_fee_and_the_fee_is_used_once(
     issued, world, signatory_set, object_store
 ):
     reg, actor = issued, world.actor
-    pay_fee(reg, actor)
-    plate_print.print_plate(actor=actor, registration=reg)
+    plate_print.print_plate(actor=actor, registration=reg)  # the first plate is free (W7.2)
     state = plate_print.status(reg)
     assert not state["can_print"] and state["reasons"] == ["PLATE_FEE_REQUIRED"]
     assert state["last_print"] is not None
@@ -140,7 +146,8 @@ def test_a_reprint_needs_another_paid_fee_and_the_fee_is_used_once(
 def test_the_registration_invoice_pays_for_the_first_print_only(
     issued, world, signatory_set, object_store
 ):
-    """R4.1: the application invoice already carries ``PLATE_PRINT``, so no second charge."""
+    """W7.2: the first plate is free and uses no invoice; a paid ``PLATE_PRINT`` line on the
+    application's invoice then covers one reprint."""
     from apps.finance.enums import InvoiceKind
     from apps.workflow.models import Application
 
@@ -153,12 +160,14 @@ def test_the_registration_invoice_pays_for_the_first_print_only(
         application=app,
     )
     state = plate_print.status(reg)
-    assert state["can_create_fee_invoice"] is False  # an invoice with the fee is already open
-    assert state["reasons"] == ["PLATE_UNPAID_INVOICES", "PLATE_FEE_REQUIRED"]
+    assert state["can_create_fee_invoice"] is False  # the first plate is free: no fee asked
+    assert state["reasons"] == ["PLATE_UNPAID_INVOICES"]  # but an unpaid invoice still blocks
     invoices.mock_pay(actor=actor, invoice_id=inv.pk)
     row = plate_print.print_plate(actor=actor, registration=reg)
-    assert row.invoice_id == inv.pk
-    assert plate_print.status(reg)["can_create_fee_invoice"] is True  # a reprint is a new payment
+    assert row.invoice_id is None  # free: the paid fee stays unused
+    reprint = plate_print.print_plate(actor=actor, registration=reg)
+    assert reprint.invoice_id == inv.pk  # it pays for the first reprint
+    assert plate_print.status(reg)["can_create_fee_invoice"] is True  # the next is a new payment
 
 
 def test_a_revoked_registration_cannot_print(issued, world, signatory_set, object_store):
@@ -267,9 +276,11 @@ def test_the_print_endpoints_need_the_permission_and_never_serve_an_unprinted_pl
     assert reader.post(f"{R}{reg.pk}/print-plate/").status_code == 403
     officer = api(person("officer"))
     st = officer.get(f"{R}{reg.pk}/print-status/").json()
-    assert st["can_print"] is False and st["can_create_fee_invoice"] is True
-    assert officer.post(f"{R}{reg.pk}/print-plate/").status_code == 422
-    assert officer.get(f"{R}{reg.pk}/plate-pdf/").status_code == 404
+    assert st["can_print"] is True and st["fee_required"] is False  # the first plate is free
+    assert officer.get(f"{R}{reg.pk}/plate-pdf/").status_code == 404  # nothing printed yet
+    assert officer.post(f"{R}{reg.pk}/print-plate/").status_code == 201
+    assert officer.get(f"{R}{reg.pk}/plate-pdf/").status_code == 200
+    assert officer.post(f"{R}{reg.pk}/print-plate/").status_code == 422  # a reprint needs the fee
     made = officer.post(f"{R}{reg.pk}/print-fee-invoice/")
     assert made.status_code == 201
     invoices.mock_pay(actor=world.actor, invoice_id=made.json()["id"])

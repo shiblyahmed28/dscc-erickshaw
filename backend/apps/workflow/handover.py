@@ -1,0 +1,334 @@
+"""The handover of a new registration's documents at the DSCC desk (W7.2, REVISION_W §2 step 12).
+
+An officer with ``registration.handover`` starts it; a one-time code goes to the owner's email or
+mobile (the officer chooses); the owner tells the code; the officer ticks what was handed over
+(plate, card, Blue Book, others) and verifies. The code is the ``HANDOVER`` purpose of ``iam_otp``,
+so the resend and attempt limits are those of every code (W2.1). The result is a
+``fleet_document_handover`` row (the log) and the application's COLLECTION step finishes:
+COLLECTED. Nothing is deleted; a wrong code only counts.
+"""
+
+from typing import Any
+
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from apps.core import audit, events
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+from apps.fleet.enums import (
+    DocumentPrintType,
+    HandoverItem,
+    HandoverStatus,
+    RegistrationStatus,
+)
+from apps.fleet.models import DocumentHandover, Registration
+from apps.iam import contact, otp
+from apps.iam.enums import OtpChannel, OtpPurpose
+
+from . import engine
+from .enums import ApplicationState
+from .models import Application
+
+
+def application_of(registration: Registration) -> Application | None:
+    if not registration.application_id:
+        return None
+    return Application.objects.filter(pk=registration.application_id).first()
+
+
+def available_items(registration: Registration) -> list[str]:
+    """What exists to hand over: a printed plate, a printed card, the Blue Book."""
+    out: list[str] = []
+    prints = set(registration.document_prints.values_list("doc_type", flat=True))
+    if DocumentPrintType.PLATE in prints:
+        out.append(HandoverItem.PLATE)
+    if DocumentPrintType.CARD in prints:
+        out.append(HandoverItem.CARD)
+    if registration.blue_books.filter(superseded_by__isnull=True).exists():
+        out.append(HandoverItem.BLUE_BOOK)
+    return out
+
+
+def contact_for(registration: Registration, channel: str) -> str:
+    """The owner's email or mobile, normalised (empty when none is recorded)."""
+    person = registration.owner_person
+    try:
+        if channel == OtpChannel.EMAIL and person.email:
+            return contact.normalise_email(person.email)
+        if channel == OtpChannel.SMS and person.mobile:
+            return contact.normalise_mobile(person.mobile)
+    except contact.ContactError:
+        return ""
+    return ""
+
+
+def _hints(registration: Registration) -> dict[str, str | None]:
+    out: dict[str, str | None] = {}
+    for channel in (OtpChannel.EMAIL, OtpChannel.SMS):
+        target = contact_for(registration, channel)
+        out[channel] = contact.mask(channel, target) if target else None
+    return out
+
+
+def _describe(row: DocumentHandover | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {
+        "id": str(row.pk),
+        "status": row.status,
+        "channel": row.channel,
+        "target_hint": row.target_hint,
+        "started_at": row.started_at,
+        "started_by": row.started_by.full_name_en or row.started_by.email,
+        "resend_count": row.resend_count,
+        "wrong_tries": row.wrong_tries,
+        "items": row.items,
+        "other_items": row.other_items,
+        "delivered_at": row.delivered_at,
+        "delivered_by": (row.delivered_by.full_name_en or row.delivered_by.email)
+        if row.delivered_by
+        else "",
+    }
+
+
+def status(registration: Registration) -> dict[str, Any]:
+    """What the handover screen shows: can it start, the contacts (masked), the items that exist,
+    the current handover and the log of earlier ones."""
+    app = application_of(registration)
+    rows = list(registration.handovers.select_related("started_by", "delivered_by"))
+    delivered = next((r for r in rows if r.status == HandoverStatus.DELIVERED), None)
+    current = next((r for r in rows if r.status == HandoverStatus.STARTED), None)
+    ready = (
+        app is not None
+        and app.state == ApplicationState.READY_FOR_COLLECTION
+        and registration.status == RegistrationStatus.ACTIVE
+    )
+    return {
+        "ready": ready,
+        "can_start": ready and current is None and delivered is None,
+        "delivered": delivered is not None,
+        "contacts": _hints(registration),
+        "items_available": available_items(registration),
+        "current": _describe(current),
+        "log": [_describe(r) for r in rows],
+    }
+
+
+def _ready(registration: Registration) -> Application:
+    app = application_of(registration)
+    if (
+        app is None
+        or app.state != ApplicationState.READY_FOR_COLLECTION
+        or registration.status != RegistrationStatus.ACTIVE
+    ):
+        raise BusinessRuleError.from_code("HANDOVER_NOT_READY")
+    return app
+
+
+def start(
+    *, actor: Any, registration: Registration, channel: str, request: Any = None
+) -> DocumentHandover:
+    """Send the code to the owner and open the handover."""
+    if channel not in OtpChannel.values:
+        raise BusinessRuleError.from_code("validation")
+    ip = getattr(request, "META", {}).get("REMOTE_ADDR") if request is not None else None
+    with transaction.atomic():
+        reg = (
+            Registration.objects.select_for_update()
+            .select_related("owner_person")
+            .get(pk=registration.pk)
+        )
+        app = _ready(reg)
+        if reg.handovers.filter(status=HandoverStatus.DELIVERED).exists():
+            raise BusinessRuleError.from_code("HANDOVER_DONE")
+        if reg.handovers.filter(status=HandoverStatus.STARTED).exists():
+            raise BusinessRuleError.from_code("HANDOVER_STARTED")
+        target = contact_for(reg, channel)
+        if not target:
+            raise BusinessRuleError.from_code("HANDOVER_NO_CONTACT")
+        code = otp.issue(purpose=OtpPurpose.HANDOVER, channel=channel, target=target, ip=ip)
+        row = DocumentHandover(
+            registration=reg,
+            application_id=app.pk,
+            channel=channel,
+            target_hint=code.target_hint,
+            otp=code,
+            started_by=actor,
+        )
+        row.stamp(actor)
+        row.save()
+        _audit(actor, row, AuditAction.CREATE, None, {"channel": channel}, request)
+    return row
+
+
+def resend(*, actor: Any, handover: DocumentHandover, request: Any = None) -> DocumentHandover:
+    """A new code to the same contact (the limits of every code apply)."""
+    ip = getattr(request, "META", {}).get("REMOTE_ADDR") if request is not None else None
+    with transaction.atomic():
+        row = (
+            DocumentHandover.objects.select_for_update()
+            .select_related("registration__owner_person")
+            .get(pk=handover.pk)
+        )
+        if row.status != HandoverStatus.STARTED:
+            raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
+        target = contact_for(row.registration, row.channel)
+        if not target:
+            raise BusinessRuleError.from_code("HANDOVER_NO_CONTACT")
+        row.otp = otp.issue(purpose=OtpPurpose.HANDOVER, channel=row.channel, target=target, ip=ip)
+        row.resend_count = F("resend_count") + 1
+        row.stamp(actor)
+        row.save()
+        row.refresh_from_db()
+        _audit(actor, row, AuditAction.UPDATE, None, {"resend": row.resend_count}, request)
+    return row
+
+
+def verify(
+    *,
+    actor: Any,
+    handover: DocumentHandover,
+    code: str,
+    items: list[str],
+    other_items: str = "",
+    request: Any = None,
+) -> DocumentHandover:
+    """The owner told the code: check it, record what was handed over and finish the collection.
+    A wrong code is counted in the handover (and in the code's own tries) and changes nothing."""
+    chosen = sorted(set(items))
+    row = DocumentHandover.objects.select_related("registration__owner_person").get(pk=handover.pk)
+    if row.status != HandoverStatus.STARTED:
+        raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
+    allowed = available_items(row.registration)
+    if (not chosen and not other_items.strip()) or any(i not in allowed for i in chosen):
+        raise BusinessRuleError.from_code("HANDOVER_ITEMS_INVALID")
+    target = contact_for(row.registration, row.channel)
+    try:
+        used = otp.verify(
+            purpose=OtpPurpose.HANDOVER, channel=row.channel, target=target, code=code
+        )
+        if used.pk != row.otp_id:
+            # the code was made for another handover of the same owner (two vehicles at the desk
+            # on one phone): it must not open this one
+            raise BusinessRuleError.from_code("OTP_INVALID")
+    except BusinessRuleError:
+        DocumentHandover.objects.filter(pk=row.pk).update(wrong_tries=F("wrong_tries") + 1)
+        row.refresh_from_db()
+        _audit(actor, row, AuditAction.UPDATE, None, {"wrong_code": True}, request)
+        raise
+    with transaction.atomic():
+        locked = (
+            DocumentHandover.objects.select_for_update()
+            .select_related("registration")
+            .get(pk=row.pk)
+        )
+        if locked.status != HandoverStatus.STARTED:
+            raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
+        locked.status = HandoverStatus.DELIVERED
+        locked.items = chosen
+        locked.other_items = other_items.strip()[:300]
+        locked.delivered_by = actor
+        locked.delivered_at = timezone.now()
+        locked.stamp(actor)
+        locked.save()
+        app = Application.objects.select_for_update().get(pk=str(locked.application_id))
+        engine.complete_collection(app=app, actor=actor)
+        _audit(
+            actor,
+            locked,
+            AuditAction.UPDATE,
+            {"status": HandoverStatus.STARTED},
+            {"items": chosen, "other_items": locked.other_items, "channel": locked.channel},
+            request,
+        )
+        events.emit(
+            "registration.handed_over",
+            payload={"application_id": app.pk, "registration_id": locked.registration_id},
+            actor=actor,
+        )
+    return locked
+
+
+def cancel(
+    *, actor: Any, handover: DocumentHandover, reason: str, request: Any = None
+) -> DocumentHandover:
+    if not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        row = DocumentHandover.objects.select_for_update().get(pk=handover.pk)
+        if row.status != HandoverStatus.STARTED:
+            raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
+        row.status = HandoverStatus.CANCELLED
+        row.cancel_reason = reason.strip()[:300]
+        row.stamp(actor)
+        row.save()
+        _audit(
+            actor,
+            row,
+            AuditAction.UPDATE,
+            {"status": HandoverStatus.STARTED},
+            {"status": HandoverStatus.CANCELLED, "reason": row.cancel_reason},
+            request,
+        )
+    return row
+
+
+def complete_simulated(*, registration: Registration, actor: Any) -> DocumentHandover:
+    """Development tooling only (``make simulate-application``, tests): record a delivered
+    handover without a code, so a scripted run reaches COLLECTED. Never reachable from the API."""
+    app = _ready(registration)
+    with transaction.atomic():
+        row = DocumentHandover(
+            registration=registration,
+            application_id=app.pk,
+            status=HandoverStatus.DELIVERED,
+            channel=OtpChannel.SMS,
+            target_hint="simulated",
+            started_by=actor,
+            items=available_items(registration),
+            delivered_by=actor,
+            delivered_at=timezone.now(),
+        )
+        row.stamp(actor)
+        row.save()
+        engine.complete_collection(
+            app=Application.objects.select_for_update().get(pk=app.pk), actor=actor
+        )
+        _audit(actor, row, AuditAction.CREATE, None, {"simulated": True}, None)
+    return row
+
+
+def delivered(app: Application) -> bool:
+    """Gate ``HANDED_OVER``: the documents of this application's registration were handed over."""
+    return bool(
+        app.registration_id
+        and DocumentHandover.objects.filter(
+            registration_id=app.registration_id, status=HandoverStatus.DELIVERED
+        ).exists()
+    )
+
+
+def _audit(
+    actor: Any,
+    row: DocumentHandover,
+    action: str,
+    before: dict[str, Any] | None,
+    after: dict[str, Any],
+    request: Any,
+) -> None:
+    audit.record(
+        actor=actor,
+        action=action,
+        entity="fleet.document_handover",
+        entity_id=row.pk,
+        before=before,
+        after={
+            "registration_id": str(row.registration_id),
+            "status": row.status,
+            "contact": row.target_hint,
+            **after,
+        },
+        request=request,
+    )

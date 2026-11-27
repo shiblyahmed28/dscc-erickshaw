@@ -590,6 +590,22 @@ def run_system_action(app: Application, step: ApplicationStep, actor: Any) -> bo
     return bool(fn(app, step, actor))
 
 
+def complete_collection(*, app: Application, actor: Any) -> bool:
+    """The documents were handed over (W7.2): the COLLECTION step finishes and the application is
+    COLLECTED. An application whose chain has no such step ends in the same state. False when it
+    was collected already."""
+    step = app.workflow_steps.filter(code="COLLECTION").exclude(status=StepStatus.DONE).first()
+    if step is not None and step.status in (StepStatus.ACTIVE, StepStatus.PENDING):
+        step.status = StepStatus.ACTIVE
+        finish_step(app, step, actor=actor, note="handover")
+        _continue(app, step, actor=actor)
+        return True
+    if app.state == ApplicationState.READY_FOR_COLLECTION:
+        transitions.set_state(app, ApplicationState.COLLECTED, actor=actor, note="handover")
+        return True
+    return False
+
+
 def complete_system_step(*, app: Application, code: str, actor: Any) -> bool:
     """A system step that finishes later (issuance) reports back here."""
     step = _active_step(app, StageKind.SYSTEM, code)

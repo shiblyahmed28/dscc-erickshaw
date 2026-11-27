@@ -100,6 +100,16 @@ def _certificate(app: Application) -> dict[str, str]:
     }
 
 
+def _registration_no(app: Application) -> str:
+    """The registration number once the registration is issued (blank before, W7.2)."""
+    if not app.registration_id:
+        return ""
+    from apps.fleet.models import Registration
+
+    reg = Registration.objects.filter(pk=app.registration_id).only("registration_no").first()
+    return reg.registration_no if reg else ""
+
+
 def build_context(app: Application) -> dict[str, Any]:
     """Everything the template prints (testable without rendering)."""
     from .forms import purchase_summary
@@ -153,6 +163,7 @@ def build_context(app: Application) -> dict[str, Any]:
         "form_receipt_no": purchase.get("receipt_no") or "",
         "form_legacy": bool(purchase.get("legacy")),
         "zone": app.op_zone.name_bn if app.op_zone else "",
+        "registration_no": _registration_no(app),
         "signature": _signature_data_uri(app),
     }
 

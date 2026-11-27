@@ -5,7 +5,7 @@ from typing import Any
 
 from rest_framework import serializers as s
 
-from apps.core import pii
+from apps.core import pii, settings_store
 from apps.core.language import validate_bangla
 from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
@@ -224,9 +224,15 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "valid_until": reg.valid_until,
             "fitness": self._fitness(obj),
             "qr_svg": documents.qr_data_uri(reg),
-            "has_blue_book": bool(book and book.file_id),
+            # the Blue Book and the card are offered only when the DSCC settings allow (W7.2)
+            "has_blue_book": bool(
+                book and book.file_id and settings_store.get_value("CITIZEN_CAN_DOWNLOAD_BLUEBOOK")
+            ),
             "has_plate": reg.document_prints.filter(doc_type="PLATE").exists(),
-            "has_card": reg.document_prints.filter(doc_type="CARD").exists(),
+            "has_card": bool(
+                settings_store.get_value("CITIZEN_CAN_DOWNLOAD_CARD")
+                and reg.document_prints.filter(doc_type="CARD").exists()
+            ),
         }
 
 

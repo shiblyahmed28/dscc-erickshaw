@@ -342,6 +342,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "registration.handed_over": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নথি গ্রহণ সম্পন্ন: {{ application_no }}",
+                "Documents received: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ application_no }} আবেদনের নিবন্ধনের নথি আপনাকে হস্তান্তর করা হয়েছে। আপনার ই-রিকশা এখন নিবন্ধিত।",
+                "Dear {{ recipient_name }},\n\nThe documents of registration {{ application_no }} were handed over to you. Your e-rickshaw is now registered.",
+            ),
+            "IN_APP": Text(
+                "নথি গ্রহণ সম্পন্ন",
+                "Documents received",
+                "{{ application_no }}",
+                "{{ application_no }}",
+            ),
+        },
+    ),
     "application.reg_fee_due_soon": (
         [("APPLICANT", ["EMAIL", "IN_APP"])],
         {

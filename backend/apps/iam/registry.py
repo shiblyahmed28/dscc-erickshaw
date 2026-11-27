@@ -50,6 +50,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Applications
     _p("page.applications", "applications", PAGE, "আবেদনসমূহ", "Applications", "List applications"),
     _p(
+        "registration.handover",
+        "registration",
+        ACTION,
+        "নথি হস্তান্তর",
+        "Hand over the documents",
+        "Start a handover, send the code to the owner, verify it and record what was handed over",
+    ),
+    _p(
         "application.change_garage",
         "applications",
         ACTION,
@@ -1263,6 +1271,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.issue_documents",
             "registration.print_plate",
             "registration.print_card",
+            "registration.handover",
             "payment.record_counter",
             "payment.record_dscc",
             "page.revenue",

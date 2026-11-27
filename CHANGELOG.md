@@ -81,6 +81,16 @@ Entry template:
 **Not fixable now:** see TODO.md section B (DSCC data, later sub-phases, decisions, server, your clean-up). F4 (a FINE fee) belongs to W10.1.
 **Manual tests:** see TODO.md section C.
 
+## [W7.2] — 2026-11-28 — Issuance, Form-3 plate template and OTP handover
+**Added:** `ZONE_SOURCE` at issuance; the DSCC setting `PLATE_TEMPLATE` and the Gazette Form-3 plate (`templates/pdf/plate_form3.html`); `fleet_document_handover` and `workflow/handover.py` (start, resend, verify, cancel) with the `HANDOVER` code purpose, permission `registration.handover`, gate `HANDED_OVER`, event `registration.handed_over` and the Handover panel on the Collection task; the registration number on Form-1; ADR-W-032.
+**Changed:** the first plate and the first card are free (a reprint pays); `regenerate_documents` also remakes Form-1; the citizen portal offers the card and the Blue Book only when the DSCC settings allow; the COLLECTION step ends only with the handover (`make simulate-application` uses `complete_simulated`); the old R5.2 plate and card tests follow the new fee rule.
+**Database:** `fleet 0016_w72_handover`, `iam 0012_w72_handover` (reversible).
+**Checks:** `make ci` all gates green: backend 1940 passed, 4 skipped, 2 warnings, coverage 94.27%; frontend 625 passed; lint (ruff, mypy, eslint, tsc, prettier), hygiene, migrations check and build green; e2e not run
+**Docs:** ADR-W-032, DATABASE.md, docs/API.md, docs/RBAC.md, docs/BUSINESS_RULES.md, docs/UI_GUIDE.md §11i, ABOUT.md, TODO.md (manual tests W7.2-1…4), STATUS.md.
+**Gaps:** the owner's contact is the recorded one (no verified flag); Form-3 not checked against the Gazette side by side; no handover list page; no e2e spec; only the first issue has a handover.
+**Bugs:** none open; fixed: the card and Blue Book downloads ignored the DSCC settings.
+**Manual tests:** TODO.md section C, W7.2-1 to W7.2-4. Result: not done yet.
+
 ## [W7.1] — 2026-11-27 — Registration fee, DSCC verification and CRO decision
 **Added:** `workflow/regfee.py` and the daily job `workflow.registration_fee_deadlines` (the DSCC settings `REG_FEE_DEADLINE_DAYS`, `REG_FEE_REMINDER_DAYS` and `REG_FEE_AUTO_CANCEL` now act: due date on the invoice, one reminder, automatic cancel; events `application.reg_fee_due_soon` and `application.reg_fee_cancelled`, email and in-app, Bangla and English); `workflow/garage_change.py` and `POST /workflow/applications/{id}/garage/` (+ `GET garage-options/?q=`), permission `application.change_garage` (verification officer); `POST …/recheck/`; refund request on a rejection after the registration fee was paid (`finance.refunds.request_for_rejection`); the Decision clock, Automatic checks, Garage and Status history panels on the DSCC review page; ADR-W-031.
 **Changed:** straight-through re-runs the automatic checks and needs the NID check to pass; an appeal overturned at verification reopens the verification step (audited) instead of the final approval; `billing.capacity_of` refuses to guess the fee class; `checks.run_all` records who asked; a refund of a rejected application cannot be approved while the applicant can still appeal.

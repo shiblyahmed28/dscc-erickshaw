@@ -44,6 +44,12 @@ _TEXT = {
         "It is valid for {minutes} minutes.",
     ),
 }
+_TEXT[OtpPurpose.HANDOVER] = (
+    "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: নথি গ্রহণের কোড {code}। শুধু ডিএসসিসি ডেস্কের কর্মকর্তাকে "
+    "বলুন। কোডটি {minutes} মিনিট চলবে।",
+    "DSCC e-rickshaw: your document collection code is {code}. Tell it only to the officer at "
+    "the DSCC desk. It is valid for {minutes} minutes.",
+)
 _LINK_TEXT = (
     "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: আপনার অ্যাকাউন্ট তৈরি হয়েছে। পাসওয়ার্ড দিতে এই লিংকে যান "
     "(২৪ ঘণ্টা চলবে): {url}",

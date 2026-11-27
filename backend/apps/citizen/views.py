@@ -15,8 +15,9 @@ from rest_framework.views import APIView
 
 from apps.compliance import selectors as compliance
 from apps.compliance import services as compliance_services
-from apps.core import audit, files, storage
+from apps.core import audit, files, settings_store, storage
 from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
 from apps.iam.models import User
@@ -776,6 +777,11 @@ class VehicleDocumentView(_CitizenView):
 
         if kind not in ("blue-book", "plate", "card"):
             raise NotFound()
+        # W7.2: the card and the Blue Book are handed over at the DSCC desk; a citizen downloads
+        # them only when the DSCC settings say so (off by default)
+        gate = {"blue-book": "CITIZEN_CAN_DOWNLOAD_BLUEBOOK", "card": "CITIZEN_CAN_DOWNLOAD_CARD"}
+        if kind in gate and not settings_store.get_value(gate[kind]):
+            raise BusinessRuleError.from_code("CITIZEN_DOWNLOAD_OFF")
         vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
         reg = (
             vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()

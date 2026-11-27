@@ -1223,6 +1223,39 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফিটনেস নবায়ন এখনও শুরু করা যায় না। {opens_on} তারিখ থেকে শুরু করা যাবে।",
         "The fitness renewal cannot be started yet. It opens on {opens_on}.",
     ),
+    "GATE_HANDED_OVER": (
+        "নথি এখনও হস্তান্তর হয়নি। মালিকের কোড দিয়ে হস্তান্তর সম্পন্ন করুন।",
+        "The documents have not been handed over yet. Finish the handover with the owner's code.",
+    ),
+    "HANDOVER_NOT_READY": (
+        "এই নিবন্ধনের নথি এখন হস্তান্তরের জন্য প্রস্তুত নয়।",
+        "The documents of this registration are not ready to be handed over.",
+    ),
+    "HANDOVER_DONE": (
+        "এই নিবন্ধনের নথি আগেই হস্তান্তর হয়েছে।",
+        "The documents of this registration were already handed over.",
+    ),
+    "HANDOVER_STARTED": (
+        "হস্তান্তর শুরু হয়েছে। কোড যাচাই করুন, নতুন কোড পাঠান বা বাতিল করুন।",
+        "A handover is already open. Verify the code, send a new one or cancel it.",
+    ),
+    "HANDOVER_NO_CONTACT": (
+        "মালিকের এই মাধ্যমে কোনো যোগাযোগের তথ্য নেই। অন্য মাধ্যম বেছে নিন।",
+        "The owner has no contact recorded for this channel. Choose the other one.",
+    ),
+    "HANDOVER_NOT_OPEN": (
+        "এই হস্তান্তর আর চালু নেই।",
+        "This handover is no longer open.",
+    ),
+    "HANDOVER_ITEMS_INVALID": (
+        "কমপক্ষে একটি নথি বা অন্য বস্তু বেছে নিন; ছাপা না হওয়া নথি বাছা যাবে না।",
+        "Choose at least one item or write another one; a document that is not printed yet "
+        "cannot be chosen.",
+    ),
+    "CITIZEN_DOWNLOAD_OFF": (
+        "এই নথি ডিএসসিসি ডেস্ক থেকে সংগ্রহ করতে হবে; অনলাইনে ডাউনলোড করা যায় না।",
+        "This document is collected at the DSCC desk; it cannot be downloaded online.",
+    ),
     "REFUND_APPEAL_OPEN": (
         "আপিলের সময় শেষ না হওয়া পর্যন্ত বা আপিল নিষ্পত্তি না হওয়া পর্যন্ত এই টাকা ফেরত দেওয়া যাবে না।",
         "This fee cannot be given back while the applicant can still appeal or an appeal "

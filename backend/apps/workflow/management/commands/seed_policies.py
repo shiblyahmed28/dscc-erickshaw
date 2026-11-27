@@ -150,6 +150,7 @@ NEW_REGISTRATION: list[dict] = [
          stage_kind=StageKind.SYSTEM, organisation_kind="SYSTEM", system_action="ISSUANCE"),
     dict(code="COLLECTION", name_bn="হস্তান্তর", name_en="Collection",
          stage_kind=StageKind.TASK, organisation_kind="DSCC", role="collection_desk",
+         gates=["HANDED_OVER"],  # W7.2: only the OTP handover finishes it, never a click
          entry_state=S.READY_FOR_COLLECTION, done_state=S.COLLECTED),
 ]  # fmt: skip
 
@@ -195,6 +196,11 @@ def _seed_chain(
         application_type=app_type, op_zone__isnull=True, is_active=True
     ).first()
     if current is not None and _is_new_registration_chain(current):
+        # W7.2: an active chain made before the handover keeps its steps but gets the gate
+        for step in current.steps.filter(code="COLLECTION"):
+            if "HANDED_OVER" not in step.gates:
+                step.gates = [*step.gates, "HANDED_OVER"]
+                step.save(update_fields=["gates", "updated_at"])
         return False
     codes = {st["role"] for st in steps if st.get("role")}
     roles = {r.code: r for r in Role.objects.filter(code__in=codes)}
