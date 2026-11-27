@@ -24,6 +24,8 @@ class FeeCode(models.TextChoices):
     PLATE_PRINT = "PLATE_PRINT", _("Number plate print")
     CARD_PRINT = "CARD_PRINT", _("Registration card print")
     OWNER_INFO_CHANGE = "OWNER_INFO_CHANGE", _("Owner information change")
+    # W10.1: enforcement fines (per offence, Police settings, payee GOB_TREASURY)
+    FINE = "FINE", _("Fine (enforcement)")
 
 
 # passenger capacity a capacity-specific fee code applies to
@@ -115,7 +117,7 @@ class PayeeCode(models.TextChoices):
 
 
 # fee code -> payee when a fee type is created without one; everything else is DSCC's
-TREASURY_FEES = frozenset({FeeCode.FITNESS})
+TREASURY_FEES = frozenset({FeeCode.FITNESS, FeeCode.FINE})
 
 
 class PaymentStatus(models.TextChoices):

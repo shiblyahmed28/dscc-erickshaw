@@ -1,0 +1,15 @@
+from django.apps import AppConfig
+
+
+class EnforcementConfig(AppConfig):
+    name = "apps.enforcement"
+    label = "enforcement"
+    verbose_name = "আইন প্রয়োগ ও মামলা"
+    default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        from apps.finance import invoices
+
+        from . import services
+
+        invoices.register_paid_hook(services.invoice_paid_hook)

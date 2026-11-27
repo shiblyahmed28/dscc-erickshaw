@@ -9,6 +9,7 @@ from rest_framework import serializers
 from apps.core import pii
 from apps.core.language import validate_bangla
 from apps.core.serializers import MaskedField
+from apps.workflow.models import Application
 from integrations.nid import verify_mode
 
 from .enums import (
@@ -22,7 +23,6 @@ from .enums import (
     TrainingStatus,
 )
 from .models import (
-    Application,
     DriverCard,
     DriverLicence,
     DriverProfile,

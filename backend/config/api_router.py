@@ -19,6 +19,7 @@ APP_ROUTES = [
     "notify",
     "reports",
     "citizen",
+    "enforcement",
 ]
 
 urlpatterns = [

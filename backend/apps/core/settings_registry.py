@@ -544,6 +544,20 @@ _DEFS: list[SettingDef] = [
         minimum=1,
         maximum=48,
     ),
+    # ---------------------------------------------------------------- Enforcement (W10.1)
+    _d(
+        "ENFORCEMENT_DEFAULT_FINE",
+        "POLICE",
+        "enforcement",
+        DECIMAL,
+        "500",
+        "ডিফল্ট জরিমানার পরিমাণ",
+        "Default enforcement fine",
+        "পুলিশ কেস কর্মকর্তার দ্বারা রেজিস্টার করা মামলার ডিফল্ট জরিমানা; প্রতিটি অপরাধের টাইপে আলাদা পরিমাণ সেট করা যেতে পারে।",  # noqa: E501
+        "Default fine for cases filed by police case officers; each offence type can set its own amount.",  # noqa: E501
+        minimum=0,
+        maximum=100000,
+    ),
     # ---------------------------------------------------------------- System
     _d(
         "CITIZEN_PORT",

@@ -850,6 +850,7 @@ _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
     "settings.police.fitness": ("পুলিশ ফিটনেস সেটিংস", "Police fitness settings"),
     "settings.police.countersign": ("পুলিশ প্রতিস্বাক্ষর সেটিংস", "Police countersign settings"),
     "settings.police.assignment": ("পুলিশ কাজ বণ্টন সেটিংস", "Police task and booking settings"),
+    "settings.police.enforcement": ("পুলিশ আইন প্রয়োগ সেটিংস", "Police enforcement settings"),
     "settings.system": ("সিস্টেম সেটিংস", "System settings"),
 }
 PERMISSIONS = (
@@ -1128,6 +1129,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "gps.view_tracks",
             "page.reports",
             "report.operations",
+            "settings.police.enforcement",
         },
     ),
     _role(

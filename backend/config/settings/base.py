@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.ops",
     "apps.notify",
     "apps.reports",
+    "apps.enforcement",
     "apps.citizen",
 ]
 

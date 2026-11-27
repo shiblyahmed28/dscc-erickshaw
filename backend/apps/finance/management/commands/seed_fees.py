@@ -135,6 +135,15 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
         FROM_GAZETTE,
         True,
     ),
+    # W10.1: enforcement fine — payee GOB_TREASURY, amount from Police settings
+    FeeCode.FINE: (
+        "আইন প্রয়োগ জরিমানা",
+        "Enforcement fine",
+        "0",
+        "Police settings (per offence)",
+        FROM_GAZETTE,
+        True,
+    ),
 }
 
 

@@ -533,12 +533,16 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** apply for a driver licence as a driver; officer approves; download PDF card. Result: pending.
 
-#### [ ] W10.1 — Enforcement: Rule 19 cases, evidence, fines ★
-- [ ] `enforcement` app: `enf_offence_type` (seeded from Rule 19 with fine from Police settings), `enf_case`, `enf_evidence` (append-only, sha256)
-- [ ] Case statuses
-- [ ] Fine invoices
-- [ ] Screens
-- [ ] API designed for mobile (token auth, idempotency keys)
+#### [x] W10.1 — Enforcement: Rule 19 cases, evidence, fines ★
+- [x] `enforcement` app: `enf_offence_type` (10 seeded offence types with fines from Police settings), `enf_case`, `enf_evidence` (append-only, sha256)
+- [x] Case statuses: FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN
+- [x] Fine invoices: payable to GOB_TREASURY, auto-SETTLES case when paid
+- [x] API: `/api/v1/enforcement/` — offence-types, cases (file/settle/forward/withdraw/attach-evidence), evidence, fines/pay — all with division scoping and idempotency keys
+- [x] Settings: `ENFORCEMENT_DEFAULT_FINE` (POLICE), `FeeCode.FINE` → TREASURY_FEES, `settings.police.enforcement` permission
+- [x] Tests: `test_enforcement.py` (11 tests: case filing, scope by division, evidence immutability, settle/withdraw, invoice payee, audit, events, permission refusal)
+**Gaps:** licence requirement validation not wired; BRTA licence verification via external adapter not yet implemented
+**Bugs:** none open
+**Manual tests:** file a case as police case officer; verify division scoping; pay fine invoice; verify case auto-settles. Result: pending.
 
 #### [ ] W10.2 — Accidents to DSCC, violation history on profiles
 - [ ] `enf_accident`
