@@ -81,6 +81,13 @@ Entry template:
 **Not fixable now:** see TODO.md section B (DSCC data, later sub-phases, decisions, server, your clean-up). F4 (a FINE fee) belongs to W10.1.
 **Manual tests:** see TODO.md section C.
 
+## [Phase W7] — 2026-11-28 — DSCC decision and issuance closed (W7.1, W7.2)
+**Delivered:** the registration-fee deadline, reminder and auto-cancel; straight-through that re-reads the checks; the verification officer's garage change; the decision clock, checks and status history on the DSCC review screens; appeals that reopen the rejecting step; a refund request on a rejection after payment (W7.1). Issuance by zone source, the Gazette Form-3 plate, free first documents, the registration number on Form-1 and Form-4, the OTP handover and the citizen download settings (W7.2).
+**Exit check:** `make ci` green at `bb540df` (backend 1940 passed / 4 skipped, coverage 94.27 %; frontend 625); migrations consistent; both ports answer; `make simulate-application` reached COLLECTED. e2e not run.
+**Gaps (open):** no Playwright specs for the fee, verification, garage change, appeal, refund or handover paths; a reversed form-fee payment keeps the application number; the NID check reads the person's mark; one appeal per application; the police division is not re-routed on a garage change; the registration-fee reminder is a single message; the owner's contact for the handover has no "verified" flag; Form-3 not compared with the Gazette side by side; no handover list page.
+**Bugs:** none open. Fixed during the phase: the nightly cancel's lock order against a payment, error isolation and part-paid invoices in it, a refund approvable during the appeal window, an overturned appeal skipping verification, silent step reopening, the citizen card and Blue Book downloads ignoring the DSCC settings.
+**Manual tests:** pending for the human: W7.1-1…6 and W7.2-1…4 (TODO.md section C).
+
 ## [W7.2] — 2026-11-28 — Issuance, Form-3 plate template and OTP handover
 **Added:** `ZONE_SOURCE` at issuance; the DSCC setting `PLATE_TEMPLATE` and the Gazette Form-3 plate (`templates/pdf/plate_form3.html`); `fleet_document_handover` and `workflow/handover.py` (start, resend, verify, cancel) with the `HANDOVER` code purpose, permission `registration.handover`, gate `HANDED_OVER`, event `registration.handed_over` and the Handover panel on the Collection task; the registration number on Form-1; ADR-W-032.
 **Changed:** the first plate and the first card are free (a reprint pays); `regenerate_documents` also remakes Form-1; the citizen portal offers the card and the Blue Book only when the DSCC settings allow; the COLLECTION step ends only with the handover (`make simulate-application` uses `complete_simulated`); the old R5.2 plate and card tests follow the new fee rule.
