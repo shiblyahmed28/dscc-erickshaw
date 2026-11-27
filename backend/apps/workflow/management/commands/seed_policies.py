@@ -201,6 +201,13 @@ def _seed_chain(
             if "HANDED_OVER" not in step.gates:
                 step.gates = [*step.gates, "HANDED_OVER"]
                 step.save(update_fields=["gates", "updated_at"])
+        # the copies on applications already on the way carry the gate too (W7 audit)
+        from apps.workflow.models import ApplicationStep
+
+        for copy in ApplicationStep.objects.filter(code="COLLECTION").exclude(status="DONE"):
+            if "HANDED_OVER" not in copy.gates:
+                copy.gates = [*copy.gates, "HANDED_OVER"]
+                copy.save(update_fields=["gates", "updated_at"])
         return False
     codes = {st["role"] for st in steps if st.get("role")}
     roles = {r.code: r for r in Role.objects.filter(code__in=codes)}

@@ -1243,6 +1243,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "মালিকের এই মাধ্যমে কোনো যোগাযোগের তথ্য নেই। অন্য মাধ্যম বেছে নিন।",
         "The owner has no contact recorded for this channel. Choose the other one.",
     ),
+    "HANDOVER_LOCKED": (
+        "ভুল কোড অনেকবার দেওয়া হয়েছে, তাই এই হস্তান্তর বন্ধ হয়েছে। নতুন হস্তান্তর শুরু করুন।",
+        "Too many wrong codes: this handover is closed. Start a new one.",
+    ),
     "HANDOVER_NOT_OPEN": (
         "এই হস্তান্তর আর চালু নেই।",
         "This handover is no longer open.",

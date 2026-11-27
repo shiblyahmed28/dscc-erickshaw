@@ -217,9 +217,11 @@ export default function TaskReviewPage() {
                 />
               </Section>
               {d.can_act && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
-                <Section title={t('garage.title')}>
-                  <GarageChange applicationId={d.application.id} />
-                </Section>
+                <Can perm="application.change_garage">
+                  <Section title={t('garage.title')}>
+                    <GarageChange applicationId={d.application.id} />
+                  </Section>
+                </Can>
               ) : null}
             </>
           ) : null}

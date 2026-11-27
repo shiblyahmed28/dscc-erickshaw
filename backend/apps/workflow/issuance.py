@@ -21,7 +21,7 @@ from apps.compliance import selectors as compliance_selectors
 from apps.compliance import services as compliance_services
 from apps.compliance.documents import render_certificate
 from apps.compliance.models import FitnessCertificate
-from apps.core import audit, events, numbering, rules, settings_store
+from apps.core import audit, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.fleet import bluebook, chassis_services, documents, numbering_format, qr_services
@@ -35,6 +35,7 @@ from . import form1, limits, transitions
 from .enums import ApplicationState, ApplicationType, EventType
 from .models import Application
 from .services import record_event
+from .zones import source_ward, zone_source  # noqa: F401  (zone_source: kept for callers)
 
 logger = logging.getLogger(__name__)
 ISSUING_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
@@ -81,23 +82,6 @@ def _dates(issue_date: date) -> tuple[date, date]:
     valid_until = compliance_services.add_months(issue_date, 12 * years) - one_day
     life_end = compliance_services.add_months(issue_date, 12 * life) - one_day
     return min(valid_until, life_end), life_end
-
-
-def zone_source() -> str:
-    """DSCC setting ``ZONE_SOURCE``: ``GARAGE`` (default, Rule 9(2)) or ``OWNER_ADDRESS``."""
-    return str(settings_store.get_value("ZONE_SOURCE", default="GARAGE"))
-
-
-def source_ward(app: Application, vehicle: Any, today: date) -> Any:
-    """The ward that decides the zone and the two ward digits of the number (W7.2): the garage's
-    ward by default, the ward of the owner's registration address (R1.3) when the setting says so;
-    each falls back to the other when it is not known (old data)."""
-    garage = fleet_selectors.current_garage(vehicle, today) if vehicle is not None else None
-    garage_ward = getattr(getattr(garage, "garage", None), "ward", None) if garage else None
-    owner_ward = app.registration_ward
-    if zone_source() == "OWNER_ADDRESS":
-        return owner_ward or garage_ward
-    return garage_ward or owner_ward
 
 
 def _ward_number(app: Application, vehicle: Any, today: date) -> int:

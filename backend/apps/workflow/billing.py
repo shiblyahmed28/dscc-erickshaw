@@ -142,6 +142,15 @@ def ensure_request_invoice(
 def fee_cleared(app: Application) -> bool:
     """Gate ``FEE_PAID``: the application-stage invoice is paid. Nothing to pay (no active fee
     when it was submitted, so no invoice) counts as cleared."""
+    # W7.1: the registration-fee invoice itself must be paid (a reversed payment re-opens it); the
+    # "newest application invoice" is only the rule of the older request types
+    reg = (
+        Invoice.objects.filter(application=app, status__in=LIVE, lines__code__startswith="REG_")
+        .order_by("-created_at")
+        .first()
+    )
+    if reg is not None:
+        return bool(reg.status == InvoiceStatus.PAID)
     invoice = application_invoice(app)
     return invoice is None or invoice.status == InvoiceStatus.PAID
 

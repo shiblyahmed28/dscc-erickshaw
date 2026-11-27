@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import timedelta
+from uuid import UUID
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -169,6 +170,26 @@ def verify(*, purpose: str, channel: str, target: str, code: str) -> Otp:
     )
     if otp is None:
         raise BusinessRuleError.from_code("OTP_INVALID")
+    return _use(otp, purpose, code, now)
+
+
+def verify_id(*, otp_id: UUID | str, purpose: str, code: str) -> Otp:
+    """Check a code against **this** code row only (a handover keeps its own code, so another
+    code of the same contact is never touched or burnt), with the same counting and use-up rules."""
+    now = timezone.now()
+    otp = Otp.objects.filter(
+        pk=otp_id,
+        purpose=purpose,
+        consumed_at__isnull=True,
+        expires_at__gt=now,
+        attempts__lt=settings.OTP_MAX_ATTEMPTS,
+    ).first()
+    if otp is None:
+        raise BusinessRuleError.from_code("OTP_INVALID")
+    return _use(otp, purpose, code, now)
+
+
+def _use(otp: Otp, purpose: str, code: str, now: object) -> Otp:
     # one conditional update: parallel guesses cannot each read "0 tries so far"
     counted = Otp.objects.filter(
         pk=otp.pk, consumed_at__isnull=True, attempts__lt=settings.OTP_MAX_ATTEMPTS

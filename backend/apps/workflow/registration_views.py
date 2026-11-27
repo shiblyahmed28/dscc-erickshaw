@@ -67,7 +67,11 @@ class RegistrationViewSet(
     serializer_class = ser.RegistrationSerializer
 
     def get_queryset(self) -> QuerySet[Registration]:
-        visible = fleet_selectors.scope_vehicles(_user(self.request), permission=READ).values("pk")
+        # a handover is scoped by the permission that allows it, not by the vehicles page (W7 audit)
+        permission = HANDOVER if str(getattr(self, "action", "")).startswith("handover") else READ
+        visible = fleet_selectors.scope_vehicles(_user(self.request), permission=permission).values(
+            "pk"
+        )
         qs = Registration.objects.select_related("op_zone", "vehicle", "owner_person").filter(
             vehicle__in=visible
         )

@@ -9,6 +9,7 @@ History is kept: the vehicle's old garage link is closed, not deleted.
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Q
 
 from apps.core import audit
 from apps.core.enums import AuditAction
@@ -17,6 +18,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.geo import selectors as geo_selectors
 from apps.geo.enums import GarageStatus
+from apps.geo.models import OpZone
 
 from . import limits
 from .enums import OPEN_TASK_STATUSES, ApplicationState, EventType
@@ -48,6 +50,7 @@ def change_garage(
             raise BusinessRuleError.from_code("GARAGE_NOT_USABLE")
         zone = garage.ward.op_zone
         if zone.pk != app.op_zone_id:  # moving into a full zone is refused here, not at issuance
+            OpZone.objects.select_for_update().get(pk=zone.pk)  # of two moves, the second waits
             quota = limits.check_quota(zone, exclude_application=app)
             if quota.full:
                 raise BusinessRuleError.from_code("QUOTA_FULL", used=quota.used, quota=quota.quota)
@@ -75,10 +78,13 @@ def change_garage(
             # a task named for one officer of the old zone goes back to the role: the officers
             # of the new zone can take it (the old zone's officer no longer sees it)
             for task in app.approval_tasks.filter(
-                status__in=OPEN_TASK_STATUSES, assignee_user__isnull=False
+                Q(assignee_user__isnull=False) | Q(claimed_by__isnull=False),
+                status__in=OPEN_TASK_STATUSES,
             ):
                 task.assignee_user = None
                 task.assignee_role = task.step.role
+                task.claimed_by = None  # a claim of the old zone's officer goes too
+                task.claimed_until = None
                 task.stamp(actor)
                 task.save()
         record_event(

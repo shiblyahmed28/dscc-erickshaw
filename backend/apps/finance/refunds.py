@@ -229,24 +229,22 @@ def request_for_rejection(*, actor: Any, application: Any, request: Any = None) 
     )
     if invoice is None:
         return None
+    reason = (
+        f"Application {application.application_no} was rejected after the registration fee "
+        "was paid: the applicant asks for the fee back."
+    )
+    made: list[Refund] = []
     with transaction.atomic():
-        payment = (
+        payments = (
             Payment.objects.select_for_update()
             .select_related("invoice__payee")
             .filter(invoice=invoice, status=PaymentStatus.SUCCESS)
-            .order_by("-created_at")
-            .first()
+            .order_by("created_at")
         )
-        if payment is None or refunded_so_far(payment) > 0:
-            return None
-        return _create(
-            actor,
-            payment,
-            None,
-            f"Application {application.application_no} was rejected after the registration fee "
-            "was paid: the applicant asks for the fee back.",
-            request,
-        )
+        for payment in payments:  # every instalment, each for what is left of it
+            if refundable(payment) > 0:
+                made.append(_create(actor, payment, None, reason, request))
+    return made[0] if made else None
 
 
 def deny_open_for_application(*, actor: Any, application: Any, note: str) -> int:

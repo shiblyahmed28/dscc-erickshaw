@@ -110,9 +110,12 @@ def nid_limit_ok(app: Application) -> bool:
 
 def quota_available(app: Application) -> bool:
     """The zone still has room (no quota set means no limit)."""
-    if app.op_zone is None:
+    from . import zones
+
+    zone = zones.zone_of(app)  # the zone issuance will use (ZONE_SOURCE), not only the form's
+    if zone is None:
         return True
-    return not limits.check_quota(app.op_zone, exclude_application=app).full
+    return not limits.check_quota(zone, exclude_application=app).full
 
 
 def handed_over(app: Application) -> bool:

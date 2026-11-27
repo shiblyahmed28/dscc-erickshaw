@@ -10,6 +10,7 @@ COLLECTED. Nothing is deleted; a wrong code only counts.
 
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -204,19 +205,22 @@ def verify(
     allowed = available_items(row.registration)
     if (not chosen and not other_items.strip()) or any(i not in allowed for i in chosen):
         raise BusinessRuleError.from_code("HANDOVER_ITEMS_INVALID")
-    target = contact_for(row.registration, row.channel)
+    if row.wrong_tries >= settings.OTP_MAX_ATTEMPTS:
+        raise BusinessRuleError.from_code("HANDOVER_LOCKED")
     try:
-        used = otp.verify(
-            purpose=OtpPurpose.HANDOVER, channel=row.channel, target=target, code=code
-        )
-        if used.pk != row.otp_id:
-            # the code was made for another handover of the same owner (two vehicles at the desk
-            # on one phone): it must not open this one
-            raise BusinessRuleError.from_code("OTP_INVALID")
+        # this handover's own code: another code of the same owner is never touched or burnt
+        otp.verify_id(otp_id=str(row.otp_id), purpose=OtpPurpose.HANDOVER, code=code)
     except BusinessRuleError:
         DocumentHandover.objects.filter(pk=row.pk).update(wrong_tries=F("wrong_tries") + 1)
         row.refresh_from_db()
         _audit(actor, row, AuditAction.UPDATE, None, {"wrong_code": True}, request)
+        if row.wrong_tries >= settings.OTP_MAX_ATTEMPTS:
+            # too many wrong codes in one handover (new codes included): it is closed, and the
+            # officer starts a fresh one (the usual code limits apply)
+            cancel(
+                actor=actor, handover=row, reason="Locked: too many wrong codes", request=request
+            )
+            raise BusinessRuleError.from_code("HANDOVER_LOCKED") from None
         raise
     with transaction.atomic():
         locked = (

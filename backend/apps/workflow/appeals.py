@@ -229,7 +229,11 @@ def _reopen_rejected_step(app: Application, appeal: Appeal, actor: Any) -> tuple
     step.stamp(actor)
     step.save()
     # what follows (the final approval, issuance, collection) was cancelled with the rejection
-    later = list(app.workflow_steps.filter(step_no__gt=step.step_no, status=StepStatus.CANCELLED))
+    later = list(
+        app.workflow_steps.filter(step_no__gte=step.step_no, status=StepStatus.CANCELLED).exclude(
+            pk=step.pk
+        )
+    )
     for row in later:
         row.status = StepStatus.PENDING
         row.completed_at = None

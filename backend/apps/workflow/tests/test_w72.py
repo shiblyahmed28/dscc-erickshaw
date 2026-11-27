@@ -224,31 +224,28 @@ def test_an_officer_starts_a_handover_the_owner_tells_the_code_and_the_applicati
     )
 
 
-def test_a_wrong_code_is_counted_and_changes_nothing_and_the_code_locks_after_five_tries(
+def test_a_wrong_code_is_counted_and_changes_nothing_and_a_new_code_opens_it_again(
     issued, world, person
 ):
     reg, desk = issued, person("collection_desk")
     row = handover.start(actor=desk, registration=reg, channel="EMAIL")
     good = last_code()
     wrong = "000000" if good != "000000" else "111111"
-    for n in range(1, 6):
+    for n in range(1, 4):
         with pytest.raises(BusinessRuleError) as e:
             handover.verify(actor=desk, handover=row, code=wrong, items=["BLUE_BOOK"])
         assert e.value.code == "OTP_INVALID"
         row.refresh_from_db()
         assert row.wrong_tries == n and row.status == "STARTED"
-    with pytest.raises(BusinessRuleError):  # locked: even the right code no longer works
-        handover.verify(actor=desk, handover=row, code=good, items=["BLUE_BOOK"])
     assert Application.objects.get(pk=reg.application_id).state == S.READY_FOR_COLLECTION
-    # a fresh code (after the resend limit) opens it again
+    # a fresh code (after the resend limit) opens it again; the wrong tries stay counted
     from django.utils import timezone as tz
 
     Otp.objects.filter(purpose="HANDOVER").update(created_at=tz.now() - tz.timedelta(minutes=5))
     row = handover.resend(actor=desk, handover=row)
-    assert row.resend_count == 1
-    assert handover.verify(
-        actor=desk, handover=row, code=last_code(), items=["BLUE_BOOK"]
-    ).status == ("DELIVERED")
+    assert row.resend_count == 1 and row.wrong_tries == 3
+    done = handover.verify(actor=desk, handover=row, code=last_code(), items=["BLUE_BOOK"])
+    assert done.status == "DELIVERED" and done.wrong_tries == 3
 
 
 def test_the_resend_limit_of_every_code_applies(issued, person):

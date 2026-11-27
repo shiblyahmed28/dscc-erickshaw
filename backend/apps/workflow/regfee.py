@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from apps.core import audit, events, settings_store
 from apps.core.enums import AuditAction
-from apps.finance.enums import InvoiceStatus
+from apps.finance.enums import OPEN_PAYMENT_STATUSES, InvoiceStatus
 from apps.finance.models import Invoice
 from apps.fleet import chassis_services
 
@@ -54,7 +54,9 @@ def _remind(app: Application, invoice: Invoice, today: date) -> None:
     claimed = Application.objects.filter(pk=app.pk, reg_fee_reminded_on__isnull=True).update(
         reg_fee_reminded_on=today
     )
-    if claimed:  # one reminder per application, claimed with a conditional update
+    if not claimed:
+        return
+    try:  # one reminder per application, claimed with a conditional update
         events.emit(
             "application.reg_fee_due_soon",
             payload={
@@ -64,6 +66,10 @@ def _remind(app: Application, invoice: Invoice, today: date) -> None:
                 "days_left": (invoice.due_date - today).days if invoice.due_date else 0,
             },
         )
+    except Exception:
+        # the reminder was not sent: give the claim back so the next run tries again
+        Application.objects.filter(pk=app.pk).update(reg_fee_reminded_on=None)
+        raise
 
 
 def cancel_for_deadline(app_id: Any, today: date) -> bool:
@@ -86,6 +92,10 @@ def cancel_for_deadline(app_id: Any, today: date) -> bool:
             or today <= invoice.due_date
             or invoice.status != InvoiceStatus.UNPAID
         ):
+            return False
+        # a payment still on its way (bank slip, pay order, online) must be settled first: a
+        # cancelled invoice would turn its success into an unrefundable overpayment
+        if invoice.payments.filter(status__in=OPEN_PAYMENT_STATUSES).exists():
             return False
         engine.cancel_workflow(app)
         transitions.set_state(
