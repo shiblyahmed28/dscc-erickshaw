@@ -86,6 +86,8 @@ export interface CitizenBooking {
   can_book: boolean
   slots: Slot[]
   booking: Booking | null
+  /** after a failed inspection: how many more are allowed (null while none has failed) */
+  reinspection_left?: number | null
 }
 
 export interface Target {

@@ -311,11 +311,13 @@ class Flag(models.TextChoices):
     DOCUMENT_BLURRY = "DOCUMENT_BLURRY", _("A document photo may be blurred")
     # W5.2: a paper form sold before the system; kept to the end of the application
     FORM_FEE_OUTSIDE_SYSTEM = "FORM_FEE_OUTSIDE_SYSTEM", _("Form fee paid outside the system")
+    # W7 audit: the form-fee payment of a submitted application was reversed
+    FORM_FEE_REVERSED = "FORM_FEE_REVERSED", _("Form fee payment reversed")
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)
 # set by an action, not by the form: the wizard's validation never removes them
-STICKY_FLAGS = (Flag.FORM_FEE_OUTSIDE_SYSTEM,)
+STICKY_FLAGS = (Flag.FORM_FEE_OUTSIDE_SYSTEM, Flag.FORM_FEE_REVERSED)
 
 
 class FormSource(models.TextChoices):

@@ -331,3 +331,18 @@ def unregister_device(*, user: Any, token: str) -> bool:
             after={"is_active": False},
         )
     return bool(changed)
+
+
+def purge_sms_outbox(today: Any = None) -> int:
+    """Delete mock-SMS outbox rows older than the retention days (development table only)."""
+    from datetime import timedelta
+
+    from django.conf import settings as django_settings
+    from django.utils import timezone
+
+    from .models import SmsOutbox
+
+    days = int(getattr(django_settings, "SMS_OUTBOX_RETENTION_DAYS", 14))
+    cutoff = (today or timezone.now()) - timedelta(days=days)
+    deleted, _ = SmsOutbox.objects.filter(created_at__lt=cutoff).delete()
+    return int(deleted)

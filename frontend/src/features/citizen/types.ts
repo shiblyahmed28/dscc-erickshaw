@@ -69,6 +69,8 @@ export type CitizenApplication = Omit<Draft, 'flags' | 'channel'> & {
   open_clarifications: OpenClarification[]
   return_reason: string
   can_resubmit: boolean
+  /** W6 audit: the countersigned Form-4 can be downloaded (DSCC setting on, certificate valid) */
+  form4_available?: boolean
 }
 
 export interface CitizenApplicationRow {

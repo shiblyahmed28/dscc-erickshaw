@@ -146,6 +146,19 @@ export default function ApplicationDetailPage() {
             {t('detail.form1')}
           </Button>
         ) : null}
+        {a.form4_available ? (
+          <Button
+            variant="outline"
+            className="min-h-11 justify-self-start"
+            onClick={() =>
+              void openPdf(`/citizen/applications/${a.id}/form4/`).catch((e: unknown) =>
+                toast.error(apiError(e)),
+              )
+            }
+          >
+            {t('detail.form4')}
+          </Button>
+        ) : null}
         {a.form_purchase?.payment_no ? (
           <Button
             variant="outline"
@@ -166,7 +179,9 @@ export default function ApplicationDetailPage() {
         ) : null}
       </section>
       {a.state === 'DRAFT' ? null : <Tracker id={a.id} />}
-      {a.state === 'FITNESS_FEE_PAID' || a.state === 'INSPECTION_SCHEDULED' ? (
+      {a.state === 'FITNESS_FEE_PAID' ||
+      a.state === 'INSPECTION_SCHEDULED' ||
+      a.state === 'FITNESS_FAILED' ? (
         <BookingPanel applicationId={a.id} />
       ) : null}
       <ReturnedAndQuestions app={a} />

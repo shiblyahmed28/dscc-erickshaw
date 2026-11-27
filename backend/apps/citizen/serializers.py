@@ -97,13 +97,21 @@ class CitizenApplicationSerializer(DraftSerializer):
     open_clarifications = s.SerializerMethodField()
     return_reason = s.SerializerMethodField()
     can_resubmit = s.SerializerMethodField()
+    form4_available = s.SerializerMethodField()
 
     class Meta(DraftSerializer.Meta):
         fields = [
             f
             for f in DraftSerializer.Meta.fields
             if f not in ("flags", "assisted_by_name", "applicant_person_id", "channel")
-        ] + ["form_fee", "can_withdraw", "open_clarifications", "return_reason", "can_resubmit"]
+        ] + [
+            "form_fee",
+            "can_withdraw",
+            "open_clarifications",
+            "return_reason",
+            "can_resubmit",
+            "form4_available",
+        ]
         read_only_fields = fields
 
     def get_basic(self, obj: Application) -> dict[str, str]:
@@ -138,6 +146,16 @@ class CitizenApplicationSerializer(DraftSerializer):
 
     def get_can_resubmit(self, obj: Application) -> bool:
         return obj.state == ApplicationState.RETURNED
+
+    def get_form4_available(self, obj: Application) -> bool:
+        """The countersigned Form-4 can be downloaded (the Police-DSCC setting lets citizens see
+        it and the certificate is valid with its PDF); the button on the application page."""
+        from apps.citizen.views import _form4_visible
+        from apps.compliance import selectors as compliance
+
+        if obj.vehicle_id is None:
+            return False
+        return _form4_visible(compliance.application_certificate(obj.vehicle_id, obj.pk))
 
     def get_can_withdraw(self, obj: Application) -> bool:
         return services.can_withdraw(obj)
@@ -187,9 +205,11 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
     registration = s.SerializerMethodField()
 
     @staticmethod
-    def _fitness(vehicle: Any) -> dict[str, Any]:
-        """The fitness state the owner sees (W6.3): valid, expiring, expired or none."""
-        from apps.compliance import renewals
+    def _fitness(vehicle: Any, registration: Any = None) -> dict[str, Any]:
+        """The fitness state the owner sees (W6.3): valid, expiring, expired or none.
+        ``legal_to_operate`` is the whole eligibility of the registration (status, dates,
+        fitness, dues), not the fitness alone (W6 audit)."""
+        from apps.compliance import eligibility, renewals
 
         state = renewals.state_of(vehicle.pk)
         open_app = renewals.open_renewal(vehicle.pk)
@@ -197,7 +217,11 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "state": state.state,
             "valid_until": state.valid_until,
             "days_left": state.days_left,
-            "legal_to_operate": state.legal,
+            "legal_to_operate": (
+                eligibility.eligibility(registration).eligible
+                if registration is not None
+                else state.legal
+            ),
             "renewal_application_id": str(open_app.pk) if open_app else None,
             "renewal_application_no": open_app.application_no if open_app else None,
         }
@@ -222,7 +246,7 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "status": reg.status,
             "status_word": eligibility.public_status(reg),
             "valid_until": reg.valid_until,
-            "fitness": self._fitness(obj),
+            "fitness": self._fitness(obj, reg),
             "qr_svg": documents.qr_data_uri(reg),
             # the Blue Book and the card are offered only when the DSCC settings allow (W7.2)
             "has_blue_book": bool(

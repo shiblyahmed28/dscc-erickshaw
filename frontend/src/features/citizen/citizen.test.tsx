@@ -546,6 +546,29 @@ describe('Application detail', () => {
     )
   })
 
+  it('offers the Form-4 download only when the server says it may be downloaded', async () => {
+    const { unmount } = open(
+      APP({
+        state: 'FITNESS_COMPLETED',
+        can_withdraw: false,
+        submitted_at: '2026-11-21T10:00:00Z',
+      }),
+    )
+    await screen.findByRole('heading', { name: 'APP-2026-000007' })
+    expect(screen.queryByRole('button', { name: /ফরম-৪/ })).toBeNull()
+    unmount()
+    open(
+      APP({
+        state: 'FITNESS_COMPLETED',
+        can_withdraw: false,
+        submitted_at: '2026-11-21T10:00:00Z',
+        form4_available: true,
+      }),
+    )
+    await screen.findByRole('heading', { name: 'APP-2026-000007' })
+    expect(screen.getByRole('button', { name: /ফরম-৪/ })).toBeInTheDocument()
+  })
+
   it('no withdraw button once review has started', async () => {
     open(APP({ state: 'UNDER_DSCC_VERIFICATION', can_withdraw: false }))
     await screen.findByRole('heading', { name: 'APP-2026-000007' })

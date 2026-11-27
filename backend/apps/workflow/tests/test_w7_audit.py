@@ -63,20 +63,32 @@ def test_a_payment_still_on_its_way_stops_the_deadline_job_from_cancelling(
     assert regfee.run(day)["cancelled"] == 1
 
 
-def test_a_reversed_registration_fee_payment_closes_the_fee_gate_of_the_cro(
+def test_a_reversed_registration_fee_payment_sends_the_application_back_to_the_fee(
     world, person, django_capture_on_commit_callbacks
 ):
+    """W7 audit follow-up (moved from "only the CRO's fee gate refuses"): a reversed fee takes the
+    application back to "registration fee due" and closes the CRO's task, so nobody can decide on
+    money that was taken back; paying again continues the chain (see CHANGELOG, TODO fixes)."""
     app, _ = final_stage(world, person, django_capture_on_commit_callbacks)
     app.refresh_from_db()
     assert app.state == S.AWAITING_FINAL_APPROVAL
     paid = app.invoices.get(lines__code__startswith="REG_")
     payment = paid.payments.filter(status="SUCCESS").first()
+    task = open_task(app, "cro")
     payments.reverse_payment(actor=person("dscc_admin"), payment_id=payment.pk, reason="bounced")
-    with pytest.raises(BusinessRuleError) as e:
-        approvals.approve(actor=person("cro"), task=open_task(app, "cro"))
-    assert e.value.code == "GATE_FAILED"
+    app.refresh_from_db()
+    task.refresh_from_db()
+    assert app.state == S.REGISTRATION_FEE_DUE
+    assert task.status == "CANCELLED"
+    with pytest.raises(BusinessRuleError):  # a closed task cannot be approved
+        approvals.approve(actor=person("cro"), task=task)
+    with django_capture_on_commit_callbacks(execute=True):
+        payments.record_success_direct(
+            actor=person("dscc_admin"), invoice_id=paid.pk, channel="MOCK"
+        )
     app.refresh_from_db()
     assert app.state == S.AWAITING_FINAL_APPROVAL
+    assert open_task(app, "cro").pk != task.pk  # a new task for the CRO
 
 
 def test_the_refund_request_covers_every_paid_instalment_and_what_is_left_of_a_partial_refund(

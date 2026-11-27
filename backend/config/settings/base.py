@@ -147,6 +147,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.decision_clock",
         "schedule": crontab(hour=7, minute=0),
     },
+    # 04:15 Asia/Dhaka: the mock SMS outbox is trimmed (development table)
+    "notify-purge-sms-outbox": {
+        "task": "notify.purge_sms_outbox",
+        "schedule": crontab(hour=4, minute=15),
+    },
     # 07:30 Asia/Dhaka: registration-fee deadline reminder and auto-cancel (W7.1)
     "workflow-registration-fee-deadlines": {
         "task": "workflow.registration_fee_deadlines",
@@ -250,6 +255,8 @@ KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="
 PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8080")
 # W2.2: which SMS provider sends (mock | bulksmsbd | sendmysms); the sender name is a setting
 SMS_PROVIDER = env.str("SMS_PROVIDER", default="mock")
+# days the mock provider keeps its outbox rows (a development table: nothing real is sent)
+SMS_OUTBOX_RETENTION_DAYS = env.int("SMS_OUTBOX_RETENTION_DAYS", default=14)
 # tests and demos: write every SMS in English (Bangla needs Unicode and costs more per message)
 SMS_TEST_ENGLISH = env.bool("SMS_TEST_ENGLISH", default=False)
 # W2.1 citizen one-time codes (docs/REVISION_W.md): 6 digits, 5 minutes, 5 tries, resend after 60 s,

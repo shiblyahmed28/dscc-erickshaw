@@ -27,6 +27,10 @@ class WorkflowConfig(AppConfig):
         invoices.register_paid_hook(forms.on_invoice_paid)
         # W5.1: a paid invoice moves its payment step on (inside the paid transaction)
         invoices.register_paid_hook(engine.on_invoice_paid)
+        # W7 audit: a reversed registration or form fee moves the application back / flags it
+        from . import reversals
+
+        invoices.register_reversed_hook(reversals.on_invoice_reversed)
 
         from apps.fleet import profiles
 

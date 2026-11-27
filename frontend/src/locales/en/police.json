@@ -101,7 +101,9 @@
     "noshow": "You did not come at the fixed time. Please book a new time.",
     "unrouted": "The garage's ward is not yet linked to a police division. Please contact the police.",
     "booked": "Booking sent",
-    "cancelled": "Booking cancelled"
+    "cancelled": "Booking cancelled",
+    "reinspectionLeft": "You may book a new inspection {{n}} more time(s).",
+    "reinspectionNone": "No new inspection is allowed for this application. You may withdraw it and apply again."
   },
   "fitness": {
     "VALID": "Valid",

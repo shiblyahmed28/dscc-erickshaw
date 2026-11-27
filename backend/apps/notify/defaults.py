@@ -342,6 +342,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "application.reg_fee_reversed": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "নিবন্ধন ফি পরিশোধ বাতিল: {{ application_no }}",
+                "Registration fee payment reversed: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ application_no }} আবেদনের নিবন্ধন ফির পরিশোধ বাতিল হয়েছে। আবেদন চালিয়ে যেতে ফি আবার পরিশোধ করুন।",
+                "Dear {{ recipient_name }},\n\nThe registration fee payment of application {{ application_no }} was reversed. Please pay the fee again to continue.",
+            ),
+            "IN_APP": Text(
+                "নিবন্ধন ফি আবার দিন",
+                "Pay the registration fee again",
+                "{{ application_no }}",
+                "{{ application_no }}",
+            ),
+        },
+    ),
     "registration.handed_over": (
         [("APPLICANT", ["EMAIL", "IN_APP"])],
         {

@@ -143,15 +143,15 @@ Do them in this order. Tick the box and write the result (date, what you saw, an
 
 
 #### Follow-ups from the Phase W5 audit (2026-11-27; report `docs/reports/audit-phase-W5.md`)
-- [ ] Staff screens for the automatic checks, the status history and the Rule 4(3) clock (the API returns them; no officer page shows them) [W7.1]
-- [ ] A reversed or refunded form-fee payment does not cancel the application number (no reversal hook in `forms`) [W7.1 / finance]
+- [x] Staff screens for the automatic checks, the status history and the Rule 4(3) clock (the API returns them; no officer page shows them) [W7.1] — built in W7.1 (review panels and the clock on the task page)
+- [x] A reversed or refunded form-fee payment does not cancel the application number (no reversal hook in `forms`) [W7.1 / finance] — fixed 2026-11-28 (TODO fixes): `workflow/reversals.py` cancels a bought, unsubmitted form and flags a submitted application `FORM_FEE_REVERSED`
 - [ ] The vehicle and person profiles list at most 20 applications (`workflow/selectors.py`), the prompt says all numbers [W11.1]
-- [ ] `billing.capacity_of` falls back to 4 seats when the seats are unknown, which picks REG_4P [W7.1]
-- [x] Re-inspection with "fee again" bills a new invoice (W6.2); [ ] straight-through still counts a SKIPPED check as green [W7.1]
+- [x] `billing.capacity_of` falls back to 4 seats when the seats are unknown, which picks REG_4P [W7.1] — done in W7.1 (`REG_FEE_CAPACITY_UNKNOWN`, no guessed fee)
+- [x] Re-inspection with "fee again" bills a new invoice (W6.2); [x] straight-through still counts a SKIPPED check as green [W7.1] (re-read at the gate in W7.1)
 - [x] The Form-1 PDF is regenerated with the fitness certificate (W6.2); [ ] the layout still needs the side-by-side check with the Gazette (manual test W5.3-4)
-- [ ] The Bangla rule is not applied to charging-point and parking names, or to imports and seeds (they bypass the serializers)
+- [x] The Bangla rule is not applied to charging-point and parking names, or to imports and seeds (they bypass the serializers) — fixed 2026-11-28 (TODO fixes): charging points and parking areas validated (test); imports and seeds still bypass the serializers (open)
 - [ ] Imported areas without a Bangla name print their English name in items 7 and 8 of Form-1 (add Bangla area names in Settings → Geography)
-- [ ] No reverse-migration test for `workflow 0008`/`0009`/`reports 0003`
+- [x] No reverse-migration test for `workflow 0008`/`0009`/`reports 0003` — fixed 2026-11-28 (TODO fixes): cases in `core/tests/test_migrations_reverse.py`
 
 ### [x] W0.1 Clean baseline, data reset, area list (2026-11-25)
 - [x] `make setup-dev` (pre-commit in the git-ignored `.tools/` venv + git hook); `make hygiene`/`make ci` use it
@@ -228,7 +228,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 
 #### Follow-ups from the Phase W1 audit (2026-11-26)
 - [ ] W6.x: `FITNESS_VALIDITY_MONTHS` is both a settings-registry key (W1.2) and a regulatory rule (`core/rule_schemas.py`): read one, remove the other (ADR-W-015)
-- [ ] `settings_store.ensure_base` has no test for two simultaneous first writes (the constraints would reject the second with a 500, not corrupt data)
+- [x] `settings_store.ensure_base` has no test for two simultaneous first writes (the constraints would reject the second with a 500, not corrupt data) — fixed 2026-11-28 (TODO fixes): a second first writer now continues with version 1 (test)
 - [ ] Receipt verify link `PUBLIC_BASE_URL/receipt/<token>` (`finance/receipts.py`) has no route in Nginx or the frontend; decide where the public receipt page lives (before W3.x payments)
 - [ ] A full-flow e2e of a QR scan landing on the officer port (the redirect itself is tested)
 - [ ] Optional: Content-Security-Policy header for both origins (P7.1 hardening)
@@ -238,7 +238,7 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 - [ ] e2e for W2.1: sign in a second time by typing `01…`, the second account for the same NID refused, the counter set-password link end to end (the specs written in W2.1 have never run; run `make e2e` first)
 - [ ] W2.1: when the delivery task has exhausted its retries the counter set-password link is not re-sent automatically (a counter officer can file again or the citizen uses "Forgot password"); add a "send the link again" action if DSCC wants it
 - [ ] W2.2: seed short Bangla SMS and push texts for the existing events (today they are copied from the in-app text on the first toggle); decide the wording with DSCC
-- [ ] W2.2: purge job for `notify_smsoutbox` (development only table; grows without limit with the mock provider)
+- [x] W2.2: purge job for `notify_smsoutbox` (development only table; grows without limit with the mock provider) — fixed 2026-11-28 (TODO fixes): `notify.purge_sms_outbox` daily, `SMS_OUTBOX_RETENTION_DAYS`
 - [ ] W7.2: the handover code adds the purpose `HANDOVER` to `iam_otp`
 
 
@@ -432,19 +432,19 @@ Legend as above. ★ = strongest model plus a reviewer session. Order and depend
 
 #### Follow-ups from the Phase W7 audit (2026-11-28; report `docs/reports/audit-phase-W7.md`)
 - [ ] The 30-working-day clock does not restart after a reversed registration-fee payment or an overturned appeal: DSCC to decide
-- [ ] The pending-application quota count (`limits.check_quota`) counts by the application's own zone, not the `ZONE_SOURCE` zone
-- [ ] A reversed registration-fee payment keeps the application at its step (only the CRO gate closes): add a hook that returns it to the fee stage
+- [x] The pending-application quota count (`limits.check_quota`) counts by the application's own zone, not the `ZONE_SOURCE` zone — fixed 2026-11-28 (TODO fixes): follows `zones.zone_of`
+- [x] A reversed registration-fee payment keeps the application at its step (only the CRO gate closes): add a hook that returns it to the fee stage — fixed 2026-11-28 (TODO fixes): `reversals.on_invoice_reversed` returns it to "Registration fee due"
 - [ ] Playwright specs for the fee, verification, garage change, appeal, refund and handover paths [W12.2]
 
 #### Phase W7 closed (tag `phase-W7`, 2026-11-28)
 Gaps, bugs and manual tests of the whole phase: see the W7.1 and W7.2 entries below and CHANGELOG `[Phase W7]`. Manual tests W7.1-1…6 and W7.2-1…4 are pending for the human; no open bugs; main open gaps: no e2e specs, one appeal per application, Form-3 not compared with the Gazette, handover contact not flagged verified.
 
 #### Follow-ups from the Phase W6 audit (2026-11-27; report `docs/reports/audit-phase-W6.md`)
-- [ ] `legal_to_operate` in the citizen vehicle API is fitness-only: rename it or derive it from `eligibility` (W7.1/W11)
-- [ ] Citizen Form-4 button and "re-inspections left" text; battery comparison needs a chassis-master field (W7)
+- [x] `legal_to_operate` in the citizen vehicle API is fitness-only: rename it or derive it from `eligibility` (W7.1/W11) — fixed 2026-11-28 (TODO fixes): derived from `eligibility`
+- [x] Citizen Form-4 button and "re-inspections left" text; battery comparison needs a chassis-master field (W7) — fixed 2026-11-28 (TODO fixes) (button and text; battery comparison still needs the chassis-master field)
 - [ ] Scope the inspection actions (verification, complete, countersign) by `inspection.record` / `fitness.countersign` instead of `page.fitness` (low; the division rule is enforced separately)
-- [ ] `BookingView.get` routes (writes) on first read; make routing explicit when the booking step opens only
-- [ ] Reminder job is check-then-send: add a lock if more than one beat ever runs
+- [x] `BookingView.get` routes (writes) on first read; make routing explicit when the booking step opens only — fixed 2026-11-28 (TODO fixes): the read no longer saves the division
+- [x] Reminder job is check-then-send: add a lock if more than one beat ever runs — fixed 2026-11-28 (TODO fixes): certificate row locked, re-checked before the send
 - [ ] e2e specs for booking, inspection, renewal, dashboard and map
 
 #### Phase W6 closed (tag `phase-W6`, 2026-11-27)

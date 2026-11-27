@@ -129,17 +129,23 @@ def fitness_renewal_reminders(today: date | None = None) -> dict[str, int]:
             or _superseded(cert)
         ):
             continue
-        events.emit(
-            "fitness.renewal_due",
-            payload={
-                "certificate_id": cert.pk,
-                "vehicle_id": cert.vehicle_id,
-                "cert_no": cert.cert_no,
-                "valid_until": cert.valid_until.isoformat(),
-                "days_left": left,
-                "threshold": due,
-            },
-        )
+        with transaction.atomic():
+            # two runs at once (beat and a manual run): the second waits here and then sees the
+            # first one's message
+            FitnessCertificate.objects.select_for_update().get(pk=cert.pk)
+            if _renewal_warned(cert, due):
+                continue
+            events.emit(
+                "fitness.renewal_due",
+                payload={
+                    "certificate_id": cert.pk,
+                    "vehicle_id": cert.vehicle_id,
+                    "cert_no": cert.cert_no,
+                    "valid_until": cert.valid_until.isoformat(),
+                    "days_left": left,
+                    "threshold": due,
+                },
+            )
         sent += 1
     return {"fitness_reminders": sent}
 

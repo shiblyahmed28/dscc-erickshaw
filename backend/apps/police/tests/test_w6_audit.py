@@ -29,7 +29,7 @@ from apps.police.tests.test_booking import (  # noqa: F401  (fixtures and helper
 )
 from apps.workflow import approvals, simulation
 from apps.workflow.enums import ApplicationState as S
-from apps.workflow.models import ApprovalTask
+from apps.workflow.models import Application, ApprovalTask
 from apps.workflow.tests.test_engine import masters, open_task, pass_fitness, person, world  # noqa: F401
 from apps.workflow.tests.test_issuance import object_store  # noqa: F401
 from apps.workflow.tests.test_w63 import end_of, fees, finish, issued, near_expiry, renew  # noqa: F401
@@ -267,3 +267,27 @@ def test_a_renewal_whose_countersign_was_refused_can_be_withdrawn_by_the_owner(
         app.refresh_from_db()
         assert app.state == S.WITHDRAWN
         assert renew(issued).state == S.FITNESS_FEE_DUE  # and a new renewal can be started
+
+
+def test_the_citizen_booking_page_reads_the_division_and_never_saves_it(
+    world, division, place, django_user_model
+):
+    """A GET must not write: the division is worked out for the screen only; the booking request
+    and the booking stage save it. It also says how many re-inspections are left after a failure."""
+    app = paid_app(world, division)
+    Application.objects.filter(pk=app.pk).update(police_division=None)
+    owner = django_user_model.objects.create_user(
+        "owner-book@example.com", None, user_type="CITIZEN", person=app.applicant_person
+    )
+    c = APIClient()
+    c.force_authenticate(owner)
+    got = c.get(f"/api/v1/citizen/applications/{app.pk}/booking/").json()
+    assert got["division"]["id"] == str(division.pk)  # shown, from the garage's ward
+    assert got["reinspection_left"] is None  # no inspection has failed
+    app.refresh_from_db()
+    assert app.police_division_id is None  # not written by the read
+
+    allow_reinspection()
+    Application.objects.filter(pk=app.pk).update(state=S.FITNESS_FAILED)
+    got = c.get(f"/api/v1/citizen/applications/{app.pk}/booking/").json()
+    assert got["reinspection_left"] == 3  # REINSPECTION_MAX of the test setting

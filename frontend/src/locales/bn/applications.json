@@ -113,7 +113,8 @@
     "CHASSIS_NOT_IN_MASTER": "চেসিস তালিকায় নেই",
     "CHASSIS_UNAVAILABLE": "আপিলের পর চেসিস অন্যের হাতে",
     "FORM_FEE_OUTSIDE_SYSTEM": "ফরম ফি সিস্টেমের বাইরে পরিশোধিত",
-    "DOCUMENT_BLURRY": "একটি নথির ছবি ঝাপসা হতে পারে"
+    "DOCUMENT_BLURRY": "একটি নথির ছবি ঝাপসা হতে পারে",
+    "FORM_FEE_REVERSED": "ফরম ফির পরিশোধ বাতিল"
   },
   "wizard": {
     "title": "কাউন্টার আবেদন {{no}}",

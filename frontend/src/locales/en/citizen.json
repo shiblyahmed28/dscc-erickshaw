@@ -114,7 +114,8 @@
     "buyForm": "Buy the form",
     "formReceipt": "Download the form receipt",
     "formValidUntil": "Submit Form-1 by {{date}}; after that this form expires.",
-    "form1": "Form-1 (PDF)"
+    "form1": "Form-1 (PDF)",
+    "form4": "Fitness certificate, Form-4 (PDF)"
   },
   "vehicles": {
     "title": "My e-rickshaws",

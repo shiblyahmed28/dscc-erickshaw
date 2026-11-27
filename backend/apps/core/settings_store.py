@@ -14,7 +14,7 @@
 from datetime import date
 from typing import Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -78,7 +78,11 @@ def ensure_base(code: str, *, group: str | None = None, value: Any = None) -> li
         effective_from=SETTING_BASE_DATE,
         reason="initial value",
     )
-    base.save()
+    try:
+        with transaction.atomic():  # a savepoint: two first writers at once must not give a 500
+            base.save()
+    except IntegrityError:
+        return versioning.lock_versions(Setting, code)  # the other writer made version 1 first
     return [base]
 
 

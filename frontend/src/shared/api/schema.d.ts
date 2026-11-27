@@ -8328,6 +8328,11 @@ export interface components {
             }[];
             readonly return_reason: string;
             readonly can_resubmit: boolean;
+            /**
+             * @description The countersigned Form-4 can be downloaded (the Police-DSCC setting lets citizens see
+             *     it and the certificate is valid with its PDF); the button on the application page.
+             */
+            readonly form4_available: boolean;
         };
         CitizenApplicationList: {
             /** Format: uuid */

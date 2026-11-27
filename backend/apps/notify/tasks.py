@@ -10,6 +10,13 @@ def send_message(message_id: str) -> str:
     return services.send(message_id)
 
 
+@shared_task(name="notify.purge_sms_outbox")
+def purge_sms_outbox() -> int:
+    """Daily: the mock provider's outbox is a development table that would grow without limit;
+    rows older than ``SMS_OUTBOX_RETENTION_DAYS`` are deleted (no real message is lost)."""
+    return services.purge_sms_outbox()
+
+
 @shared_task(name="notify.dispatch_due")
 def dispatch_due() -> int:
     """Every minute: send queued messages whose time has come (retries and cap-postponed ones)."""

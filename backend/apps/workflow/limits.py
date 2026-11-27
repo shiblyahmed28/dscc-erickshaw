@@ -93,12 +93,20 @@ def check_quota(
     yet issued. No quota set means no limit."""
     breakdown = {"registered": fleet_selectors.live_registrations_in_zone(zone), "approved": 0}
     if not registered_only:
-        pending = Application.objects.filter(
-            op_zone=zone, state=ApplicationState.REGISTERED
-        ).exclude(type=ApplicationType.FITNESS_RENEWAL)
+        from . import zones
+
+        pending = Application.objects.filter(state=ApplicationState.REGISTERED).exclude(
+            type=ApplicationType.FITNESS_RENEWAL
+        )
         if exclude_application is not None:
             pending = pending.exclude(pk=exclude_application.pk)
-        breakdown["approved"] = pending.count()
+        # an approved application takes its place in the zone issuance will use (ZONE_SOURCE,
+        # W7.2), not necessarily the zone written on the form
+        breakdown["approved"] = sum(
+            1
+            for a in pending.select_related("op_zone", "vehicle")
+            if getattr(zones.zone_of(a), "pk", None) == zone.pk
+        )
     used = sum(breakdown.values())
     quota = zone.quota
     return QuotaCheck(used, quota, breakdown, full=quota is not None and used + 1 > quota)

@@ -321,6 +321,16 @@ class TrackerView(_CitizenView):
         return Response(tracker.build(_app(request, pk), for_citizen=True))
 
 
+def _reinspection_left(app: Any) -> int | None:
+    """Re-inspections still allowed after a failed inspection (None while none has failed)."""
+    from apps.compliance import services as compliance_services
+    from apps.workflow.enums import ApplicationState
+
+    if app.vehicle_id is None or app.state != ApplicationState.FITNESS_FAILED:
+        return None
+    return compliance_services.reinspection_left(app.vehicle_id, app.pk)
+
+
 class BookingView(_CitizenView):
     """The inspection booking of the citizen's application (W6.1): ``GET`` the mode, the free slots
     of the routed police division and the current booking; ``POST`` takes a slot or proposes up to
@@ -333,7 +343,11 @@ class BookingView(_CitizenView):
         from apps.police.serializers import BookingSerializer, SlotSerializer
 
         app = _app(request, pk)
-        division = police_services.route(app) if not app.police_division_id else app.police_division
+        # a read: the division is worked out from the garage's ward, never saved here (the
+        # booking request and the booking stage route and save it)
+        division = (
+            app.police_division if app.police_division_id else police_services.division_for(app)
+        )
         booking = police_selectors.current_booking(app)
         slots = []
         if division is not None:
@@ -358,6 +372,8 @@ class BookingView(_CitizenView):
                 and not (booking and booking.status in ("REQUESTED", "CONFIRMED")),
                 "slots": SlotSerializer(slots, many=True).data,
                 "booking": BookingSerializer(booking).data if booking else None,
+                # W6 audit: after a failed inspection the owner sees how many more are allowed
+                "reinspection_left": _reinspection_left(app),
             }
         )
 

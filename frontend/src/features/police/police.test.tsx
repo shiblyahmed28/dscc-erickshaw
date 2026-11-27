@@ -100,6 +100,18 @@ describe('Citizen booking panel', () => {
     expect(screen.getByRole('button', { name: bn.citizen.cancel })).toBeInTheDocument()
   })
 
+  it('says how many re-inspections are left after a failed inspection, and when none is', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...base, reinspection_left: 2 })
+    const { unmount } = renderWithProviders(<BookingPanel applicationId="a1" />)
+    expect(await screen.findByTestId('reinspection-left')).toHaveTextContent('২')
+    unmount()
+    mocks.apiFetch.mockResolvedValue({ ...base, reinspection_left: 0 })
+    renderWithProviders(<BookingPanel applicationId="a1" />)
+    expect(await screen.findByTestId('reinspection-left')).toHaveTextContent(
+      bn.citizen.reinspectionNone,
+    )
+  })
+
   it('hides what the booking mode does not allow', async () => {
     mocks.apiFetch.mockResolvedValue({ ...base, mode: 'PROPOSE_ONLY' })
     renderWithProviders(<BookingPanel applicationId="a1" />)

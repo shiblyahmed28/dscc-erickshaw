@@ -33,6 +33,16 @@ def _latest(app: str) -> str:
         ("fleet", "0014"),  # audit: manufacturer roles lose document.view
         ("finance", "0012"),  # W3.2 refunds, reconciliation, counter day
         ("finance", "0009"),  # W3.1 payees, channels, payee on fees, invoices and Mushaks
+        (
+            "workflow",
+            "0007",
+        ),  # W5.1 to W7.1: stages, status history, checks, forms, booking, renewal
+        ("workflow", "0013"),  # W6.1 booking link, W6.3 renewal type, W7.1 reminder date
+        ("reports", "0002"),  # W5.1 KPI view for the new statuses
+        ("police", "0001"),  # W6.3 place coordinates
+        ("compliance", "0004"),  # W6.2 inspection ticks and notes
+        ("fleet", "0015"),  # W7.2 document handover
+        ("iam", "0011"),  # W7.2 the HANDOVER code purpose
     ],
 )
 def test_the_migration_runs_backwards_and_forwards(app, back_to):

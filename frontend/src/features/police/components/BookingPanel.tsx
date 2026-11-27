@@ -5,7 +5,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useBook, useCancelBooking, useCitizenBooking } from '../api/policeApi'
 
@@ -44,6 +44,13 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
           {t('citizen.unrouted')}
         </p>
       )}
+      {d.reinspection_left !== null && d.reinspection_left !== undefined ? (
+        <p className="m-0 text-sm" role="status" data-testid="reinspection-left">
+          {d.reinspection_left > 0
+            ? t('citizen.reinspectionLeft', { n: formatNumber(d.reinspection_left, lang) })
+            : t('citizen.reinspectionNone')}
+        </p>
+      ) : null}
       {b ? (
         <div className="grid gap-1 text-sm" data-testid="booking-state">
           <strong>{t(`status.${b.status}`)}</strong>

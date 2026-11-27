@@ -30,6 +30,10 @@ NAMES: dict[str, tuple[str, str]] = {
     "application.rejected": ("আবেদন প্রত্যাখ্যাত", "Application rejected"),
     "application.withdrawn": ("আবেদন প্রত্যাহার", "Application withdrawn"),
     "application.appealed": ("আপিল করা হয়েছে", "Appeal filed"),
+    "application.reg_fee_reversed": (
+        "নিবন্ধন ফি ফেরত নেওয়া হয়েছে",
+        "Registration fee payment reversed",
+    ),
     "registration.handed_over": ("নথি হস্তান্তর সম্পন্ন", "Documents handed over"),
     "application.reg_fee_due_soon": (
         "নিবন্ধন ফির সময়সীমা ঘনিয়ে আসছে",
