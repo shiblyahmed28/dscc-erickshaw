@@ -593,3 +593,88 @@ describe('My e-rickshaws', () => {
     expect(screen.getByText('এখনও নিবন্ধিত নয়।')).toBeInTheDocument()
   })
 })
+
+describe('Fitness renewal on My e-rickshaws', () => {
+  const vehicle = (fitness: Record<string, unknown>) => ({
+    id: 'v1',
+    chassis_no: 'CH1',
+    motor_no: 'M1',
+    model_name: 'S4',
+    passenger_capacity: 4,
+    status: 'ACTIVE',
+    op_zone_code: 'Z9',
+    colour_hex: '#2e7d32',
+    registration: {
+      registration_no: 'DSCC-ER-2026-000001',
+      plate_no_bn: 'ঢাকা-১',
+      plate_no_en: 'DHAKA-1',
+      area_code_bn: '',
+      area_code_en: '',
+      plate_serial: 1,
+      status: 'ACTIVE',
+      status_word: 'VALID',
+      valid_until: '2038-11-30',
+      qr_svg: '',
+      has_blue_book: false,
+      has_plate: false,
+      has_card: false,
+      fitness: {
+        state: 'EXPIRING',
+        valid_until: '2026-12-20',
+        days_left: 10,
+        legal_to_operate: true,
+        renewal_application_id: null,
+        renewal_application_no: null,
+        ...fitness,
+      },
+    },
+  })
+
+  it('offers renewal inside the window, starts it and opens the new application', async () => {
+    routeApi({
+      'GET /citizen/vehicles/': [vehicle({})],
+      'POST /citizen/vehicles/v1/fitness-renewal/': { id: 'a9', application_no: 'FIT-2026-000001' },
+    })
+    renderWithProviders(<VehiclesPage />)
+    const block = await screen.findByTestId('fitness-block')
+    expect(block).toHaveTextContent('১০ দিন')
+    await userEvent.click(within(block).getByRole('button', { name: 'ফিটনেস নবায়ন করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/vehicles/v1/fitness-renewal/', {
+        method: 'POST',
+      }),
+    )
+  })
+
+  it('warns that an expired vehicle may not operate', async () => {
+    routeApi({
+      'GET /citizen/vehicles/': [
+        vehicle({ state: 'EXPIRED', days_left: -3, legal_to_operate: false }),
+      ],
+    })
+    renderWithProviders(<VehiclesPage />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('চলাচল করতে পারবে না')
+    expect(screen.getByRole('button', { name: 'ফিটনেস নবায়ন করুন' })).toBeInTheDocument()
+  })
+
+  it('shows the open renewal instead of a second button, and nothing to do while valid', async () => {
+    routeApi({
+      'GET /citizen/vehicles/': [
+        vehicle({ renewal_application_id: 'a9', renewal_application_no: 'FIT-2026-000001' }),
+      ],
+    })
+    const { unmount } = renderWithProviders(<VehiclesPage />)
+    expect(await screen.findByRole('link', { name: /FIT-2026-000001/ })).toHaveAttribute(
+      'href',
+      '/applications/a9',
+    )
+    expect(screen.queryByRole('button', { name: 'ফিটনেস নবায়ন করুন' })).toBeNull()
+    unmount()
+    routeApi({
+      'GET /citizen/vehicles/': [vehicle({ state: 'VALID', days_left: 200 })],
+    })
+    renderWithProviders(<VehiclesPage />)
+    await screen.findByTestId('fitness-block')
+    expect(screen.queryByRole('button', { name: 'ফিটনেস নবায়ন করুন' })).toBeNull()
+  })
+})

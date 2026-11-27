@@ -1219,6 +1219,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "কারণ হারানো (LOST) বা ক্ষতিগ্রস্ত (DAMAGED) হতে হবে।",
         "The reason must be LOST or DAMAGED.",
     ),
+    "FITNESS_RENEWAL_TOO_EARLY": (
+        "ফিটনেস নবায়ন এখনও শুরু করা যায় না। {opens_on} তারিখ থেকে শুরু করা যাবে।",
+        "The fitness renewal cannot be started yet. It opens on {opens_on}.",
+    ),
+    "FITNESS_RENEWAL_NO_CERTIFICATE": (
+        "এই গাড়ির কোনো প্রতিস্বাক্ষরিত ফিটনেস সনদ নেই, তাই নবায়ন করা যায় না।",
+        "This vehicle has no countersigned fitness certificate, so there is nothing to renew.",
+    ),
+    "FITNESS_RENEWAL_NO_POLICY": (
+        "ফিটনেস নবায়নের কোনো সক্রিয় প্রক্রিয়া নেই। প্রশাসককে জানান।",
+        "No fitness-renewal process is active. Tell the administrator.",
+    ),
     "REQUEST_OPEN_EXISTS": (
         "এই নিবন্ধনের জন্য একই ধরনের একটি আবেদন চলমান।",
         "An application of this type is already open for this registration.",

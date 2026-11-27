@@ -55,6 +55,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "fitness.countersigned": ("ফিটনেস প্রতিস্বাক্ষর", "Fitness countersigned"),
     "fitness.revoked": ("ফিটনেস বাতিল", "Fitness revoked"),
     "fitness.expired": ("ফিটনেসের মেয়াদ শেষ", "Fitness expired"),
+    "fitness.renewal_due": ("ফিটনেস নবায়নের সময় হয়েছে", "Fitness renewal due"),
     "invoice.created": ("চালান তৈরি", "Invoice created"),
     "invoice.cancelled": ("চালান বাতিল", "Invoice cancelled"),
     "payment.received": ("পেমেন্ট গৃহীত", "Payment received"),

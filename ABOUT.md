@@ -108,6 +108,8 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 
 **Added in W5.1:** DSCC setting `DECISION_ESCALATE_ON_DUE` (off by default): when on, an application past its 30 working days raises an alarm to the CRO and the administrators (Settings → DSCC settings → Registration). The warnings use `DECISION_WARN_DAYS` (15, 7, 5); the 30 days are the rule `DECISION_SLA_WD`.
 
+**Added in W6.3:** the Police setting `FITNESS_RENEWAL_REMINDER_DAYS` (default 60, 30, 7: the days before the fitness certificate ends when the owner is reminded; the largest is also how early a renewal may start). The police dashboard and map show only the divisions of the officer; a place appears on the map once its latitude and longitude are entered in Police divisions.
+
 **Added in W6.2:** the Police settings that now act: `COUNTERSIGN_SAME_OFFICER_ALLOWED`, `COUNTERSIGN_SAME_DIVISION_ONLY`, `REINSPECTION_ALLOWED`, `REINSPECTION_MAX`, `REINSPECTION_FEE_AGAIN`, `FITNESS_VALIDITY_MONTHS`, `CITIZEN_CAN_SEE_FORM4`. The inspection checklist is edited in the Officer portal (Police → Inspection checklist) as dated versions. The inspector's screen shows the application, the comparison with the manufacturer's data, documents, NID and the three ticks.
 
 **Added in W6.1:** Police settings `BOOKING_REMINDER_DAY_HOURS` and `BOOKING_REMINDER_SOON_HOURS` (hours before the inspection for the two reminders, 24 and 2); `BOOKING_MODE` and `TASK_ASSIGNMENT` now act. Police divisions, the ward map, inspection places and slots are masters edited in the Officer portal (Police divisions, Inspection slots).

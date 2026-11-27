@@ -10,6 +10,7 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
@@ -17,7 +18,7 @@ from apps.geo.models import Ward
 from apps.iam.models import User
 from apps.workflow.models import Application
 
-from . import selectors, serializers, services
+from . import dashboard, selectors, serializers, services
 from .models import (
     InspectionBooking,
     InspectionPlace,
@@ -313,3 +314,31 @@ class BookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     @action(detail=True, methods=["post"])
     def claim(self, request: Request, pk: str) -> Response:
         return self._out(services.claim(actor=_user(request), booking=self._one(pk)))
+
+
+DASHBOARD = dashboard.PAGE
+
+
+class DashboardView(APIView):
+    """What the police divisions have to do now (counts only, cut by division scope)."""
+
+    permission_classes = [HasPermission]
+    required_permission = DASHBOARD
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response(dashboard.dashboard(_user(request)))
+
+
+class FleetMapView(APIView):
+    """Divisions, inspection places and the garages with their vehicles by fitness state.
+    ``?state=EXPIRED,EXPIRING`` keeps only vehicles in those states."""
+
+    permission_classes = [HasPermission]
+    required_permission = DASHBOARD
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        raw = request.query_params.get("state", "")
+        states = [s for s in raw.split(",") if s in dashboard.STATES]
+        return Response(dashboard.fleet_map(_user(request), states=states or None))

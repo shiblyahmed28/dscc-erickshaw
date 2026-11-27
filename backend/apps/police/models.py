@@ -1,6 +1,7 @@
 """Police (W6.1): divisions and their ward map, inspection places and slots, bookings."""
 
 from django.contrib.postgres.fields import ArrayField
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -42,6 +43,21 @@ class InspectionPlace(MasterModel):
     name_en = models.CharField(max_length=150)
     address_bn = models.CharField(max_length=255, blank=True)
     address_en = models.CharField(max_length=255, blank=True)
+    # W6.3: where the place is, for the police map (empty until the police enter it)
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+    )
 
     class Meta:
         ordering = ["division__sort_order", "name_en"]

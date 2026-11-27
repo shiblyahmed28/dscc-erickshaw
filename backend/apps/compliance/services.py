@@ -91,7 +91,11 @@ def start_inspection(
         if Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=True).exists():
             raise ConflictError.from_code("INSPECTION_ALREADY_OPEN")
         if application_id is not None:
-            _check_application_of_vehicle(vehicle, application_id)
+            if (
+                _check_application_of_vehicle(vehicle, application_id) == "FITNESS_RENEWAL"
+                and kind == InspectionKind.INITIAL
+            ):
+                kind = InspectionKind.ANNUAL  # the yearly inspection of a registered vehicle
             if kind != InspectionKind.REINSPECTION and _reinspection_needed(
                 vehicle, application_id
             ):
@@ -126,16 +130,19 @@ def start_inspection(
     return insp
 
 
-def _check_application_of_vehicle(vehicle: Vehicle, application_id: Any) -> None:
-    """The application an inspection is linked to must be this vehicle's own."""
+def _check_application_of_vehicle(vehicle: Vehicle, application_id: Any) -> str:
+    """The application an inspection is linked to must be this vehicle's own. Returns its type."""
     from django.apps import apps
 
-    if (
-        not apps.get_model("workflow", "Application")
+    kind = (
+        apps.get_model("workflow", "Application")
         .objects.filter(pk=application_id, vehicle_id=vehicle.pk)
-        .exists()
-    ):
+        .values_list("type", flat=True)
+        .first()
+    )
+    if kind is None:
         raise BusinessRuleError.from_code("INSPECTION_APPLICATION_MISMATCH")
+    return str(kind)
 
 
 def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str, application_id: Any = None) -> Any:
@@ -206,12 +213,13 @@ def reinspection_left(vehicle: Any, application_id: Any) -> int:
 
 
 def _reinspection_needed(vehicle: Vehicle, application_id: Any) -> bool:
-    """An earlier inspection of this vehicle failed or was flagged (refused countersignature)."""
-    last = (
-        Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=False)
-        .order_by("-completed_at")
-        .first()
-    )
+    """The last inspection failed or was flagged (refused countersignature). With an application
+    only its own inspections count: a failure of an earlier year or application never turns a new
+    application's first inspection into a re-inspection (W6.3)."""
+    done = Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=False)
+    if application_id is not None:
+        done = done.filter(application_id=application_id)
+    last = done.order_by("-completed_at").first()
     return bool(last and (last.result == InspectionResultCode.FAIL or last.needs_reinspection))
 
 

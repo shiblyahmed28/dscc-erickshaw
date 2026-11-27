@@ -14,7 +14,7 @@ from apps.fleet import registration_services
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, VehicleStatus
 from apps.fleet.models import Registration
 
-from . import cycles
+from . import cycles, renewals
 from .enums import CertStatus, CycleStatus
 from .models import AnnualCycle, FitnessCertificate
 
@@ -81,6 +81,53 @@ def expire_certificates(today: date | None = None) -> dict[str, int]:
     return {"expired": done}
 
 
+def _renewal_warned(cert: FitnessCertificate, threshold: int) -> bool:
+    return EventLog.objects.filter(
+        code="fitness.renewal_due",
+        payload__certificate_id=str(cert.pk),
+        payload__threshold=threshold,
+    ).exists()
+
+
+def fitness_renewal_reminders(today: date | None = None) -> dict[str, int]:
+    """03:00 (W6.3): the owner is told ``FITNESS_RENEWAL_REMINDER_DAYS`` days before the fitness
+    certificate ends (60, 30 and 7 by default) to pay the fitness fee and book an inspection. One
+    message per certificate and threshold; a job that missed days sends only the smallest
+    threshold already passed. A vehicle whose renewal is already open or paid is not nagged."""
+    day = today or timezone.localdate()
+    thresholds = renewals.reminder_days(day)
+    if not thresholds:
+        return {"fitness_reminders": 0}
+    sent = 0
+    certs = FitnessCertificate.objects.filter(
+        status=CertStatus.VALID,
+        valid_until__gte=day,
+        valid_until__lte=day + timedelta(days=thresholds[0]),
+        vehicle__registrations__status__in=LIVE_REGISTRATION_STATUSES,
+    ).distinct()
+    for cert in certs.select_related("vehicle"):
+        if cert.valid_until is None:  # a valid certificate always has its end date
+            continue
+        left = (cert.valid_until - day).days
+        # the smallest threshold that covers today; the larger ones are skipped (not sent late)
+        due = min((t for t in thresholds if left <= t), default=None)
+        if due is None or _renewal_warned(cert, due) or renewals.renewal_in_progress(cert):
+            continue
+        events.emit(
+            "fitness.renewal_due",
+            payload={
+                "certificate_id": cert.pk,
+                "vehicle_id": cert.vehicle_id,
+                "cert_no": cert.cert_no,
+                "valid_until": cert.valid_until.isoformat(),
+                "days_left": left,
+                "threshold": due,
+            },
+        )
+        sent += 1
+    return {"fitness_reminders": sent}
+
+
 def _warned(reg: Registration, threshold: int) -> bool:
     return EventLog.objects.filter(
         code="registration.life_ending",
@@ -145,6 +192,7 @@ def run_all(today: date | None = None) -> dict[str, Any]:
     out.update(generate_cycles(day))
     out.update(update_cycle_status(day))
     out.update(expire_certificates(day))
+    out.update(fitness_renewal_reminders(day))
     out.update(end_of_life(day))
     return out
 
@@ -152,6 +200,7 @@ def run_all(today: date | None = None) -> dict[str, Any]:
 __all__ = [
     "end_of_life",
     "expire_certificates",
+    "fitness_renewal_reminders",
     "generate_cycles",
     "rules",
     "run_all",

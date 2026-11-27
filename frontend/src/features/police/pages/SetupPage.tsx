@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import type { Place } from '../types'
 import {
   useDivisions,
   usePlaces,
@@ -152,6 +153,56 @@ function WardMap() {
   )
 }
 
+/** One place with the position the police map shows (both numbers, or neither). */
+function PlaceRow({ place, name }: { place: Place; name: string }) {
+  const { t } = useTranslation('police')
+  const apiError = useApiError()
+  const save = useSavePlace()
+  const [lat, setLat] = useState(place.latitude ?? '')
+  const [lon, setLon] = useState(place.longitude ?? '')
+  const changed = lat !== (place.latitude ?? '') || lon !== (place.longitude ?? '')
+  return (
+    <li className="grid gap-2 text-sm sm:grid-cols-[1fr_9rem_9rem_auto] sm:items-center">
+      <span>{name}</span>
+      <Input
+        aria-label={`${name}: ${t('setup.latitude')}`}
+        className="min-h-11"
+        dir="ltr"
+        inputMode="decimal"
+        value={lat}
+        onChange={(e) => setLat(e.target.value)}
+      />
+      <Input
+        aria-label={`${name}: ${t('setup.longitude')}`}
+        className="min-h-11"
+        dir="ltr"
+        inputMode="decimal"
+        value={lon}
+        onChange={(e) => setLon(e.target.value)}
+      />
+      <Button
+        variant="outline"
+        className="min-h-11"
+        disabled={!changed || save.isPending || (lat === '') !== (lon === '')}
+        onClick={() =>
+          save.mutate(
+            {
+              id: place.id,
+              body: { latitude: lat === '' ? null : lat, longitude: lon === '' ? null : lon },
+            },
+            {
+              onSuccess: () => toast.success(t('setup.positionSaved')),
+              onError: (e) => toast.error(apiError(e)),
+            },
+          )
+        }
+      >
+        {t('setup.savePosition')}
+      </Button>
+    </li>
+  )
+}
+
 function Places() {
   const { t } = useTranslation('police')
   const lang = useLang()
@@ -165,11 +216,9 @@ function Places() {
   return (
     <section aria-label={t('setup.places')} className="grid gap-2">
       <h2 className="m-0 text-base font-semibold">{t('setup.places')}</h2>
-      <ul className="m-0 grid list-none gap-1 p-0">
+      <ul className="m-0 grid list-none gap-2 p-0">
         {(places.data ?? []).map((p) => (
-          <li key={p.id} className="text-sm">
-            {lang === 'bn' ? p.name_bn : p.name_en}
-          </li>
+          <PlaceRow key={p.id} place={p} name={lang === 'bn' ? p.name_bn : p.name_en} />
         ))}
       </ul>
       <div className="grid gap-2 sm:grid-cols-4">

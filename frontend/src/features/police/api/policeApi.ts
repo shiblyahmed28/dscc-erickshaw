@@ -1,14 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
-import type {
-  Booking,
-  CitizenBooking,
-  Division,
-  Paged,
-  Place,
-  Slot,
-  Target,
-  WardLine,
+import {
+  FITNESS_STATES,
+  type Booking,
+  type CitizenBooking,
+  type Dashboard,
+  type Division,
+  type FitnessState,
+  type FleetMap,
+  type Paged,
+  type Place,
+  type Slot,
+  type Target,
+  type WardLine,
 } from '../types'
 
 const ROOT = '/police'
@@ -134,6 +138,24 @@ export function useCloseSlot() {
   return useMutation({
     mutationFn: (id: string) => apiFetch<Slot>(`${ROOT}/slots/${id}/close/`, { method: 'POST' }),
     onSuccess: done,
+  })
+}
+
+// ---- the dashboard and the fitness map (W6.3)
+export function useDashboard() {
+  return useQuery({
+    queryKey: ['police', 'dashboard'],
+    queryFn: () => apiFetch<Dashboard>(`${ROOT}/dashboard/`),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useFleetMap(states: readonly FitnessState[]) {
+  const all = states.length === FITNESS_STATES.length
+  return useQuery({
+    queryKey: ['police', 'map', all ? 'all' : [...states].sort().join(',')],
+    queryFn: () =>
+      apiFetch<FleetMap>(`${ROOT}/map/${all ? '' : `?state=${[...states].join(',')}`}`),
   })
 }
 

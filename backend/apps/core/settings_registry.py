@@ -384,6 +384,19 @@ _DEFS: list[SettingDef] = [
         maximum=60,
     ),
     _d(
+        "FITNESS_RENEWAL_REMINDER_DAYS",
+        "POLICE",
+        "fitness",
+        JSON,
+        [60, 30, 7],
+        "ফিটনেস নবায়নের অনুস্মারক (মেয়াদ শেষের কত দিন আগে)",
+        "Fitness renewal reminders (days before expiry)",
+        "প্রতিটি সংখ্যায় একবার মালিককে জানানো হয়। সবচেয়ে বড় সংখ্যা থেকেই নবায়নের আবেদন খোলে।",
+        "The owner is told once at each number. The largest number is also how early a renewal "
+        "may be started.",
+        item="int",
+    ),
+    _d(
         "NID_AUTO_CHECK",
         "POLICE",
         "fitness",

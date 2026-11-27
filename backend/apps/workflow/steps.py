@@ -548,6 +548,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
 def _zone_usage(app: Application, zone: Any) -> int:
     return (
         Application.objects.filter(op_zone=zone, state__in=SUBMITTED_OPEN_STATES)
+        .exclude(type=ApplicationType.FITNESS_RENEWAL)
         .exclude(pk=app.pk)
         .count()
     )

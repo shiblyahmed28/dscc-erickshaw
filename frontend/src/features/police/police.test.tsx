@@ -5,12 +5,23 @@ import en from '@/locales/en/police.json'
 import bn from '@/locales/bn/police.json'
 import { renderWithProviders } from '@/test/utils'
 import { BookingPanel } from './components/BookingPanel'
+import DashboardPage from './pages/DashboardPage'
+import FleetMapPage from './pages/FleetMapPage'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('@/shared/api/client', async (orig) => ({
   ...(await orig<typeof import('@/shared/api/client')>()),
   apiFetch: mocks.apiFetch,
 }))
+
+// Leaflet needs a real map container; these tests only look at what the page hands to it
+vi.mock('@/shared/map/BaseMap', () => ({
+  BaseMap: ({ children }: { children: React.ReactNode }) => <div data-testid="map">{children}</div>,
+}))
+vi.mock('react-leaflet', () => {
+  const Box = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
+  return { CircleMarker: Box, GeoJSON: Box, Marker: Box, Popup: Box, Tooltip: Box }
+})
 
 const slot = {
   id: 's1',
@@ -111,5 +122,108 @@ describe('Police locale files', () => {
         typeof v === 'object' && v !== null ? keys(v, `${p}${k}.`) : [`${p}${k}`],
       )
     expect(keys(bn).sort()).toEqual(keys(en).sort())
+  })
+})
+
+const counts = (v: number, e: number, x: number, n: number) => ({
+  VALID: v,
+  EXPIRING: e,
+  EXPIRED: x,
+  NONE: n,
+})
+const dashboard = {
+  date: '2026-12-01',
+  scope: {
+    all: false,
+    divisions: [{ id: 'd1', code: 'WARI', name_bn: 'ওয়ারী বিভাগ', name_en: 'Wari Division' }],
+  },
+  bookings: { waiting: 3, unassigned: 1, today: 2, next_7_days: 5, no_show_30_days: 0 },
+  inspections: { open: 1, today: 2, last_30_days: { pass: 8, fail: 2, pass_rate: 0.8 } },
+  countersign_queue: { count: 4, oldest_since: '2026-11-28T10:00:00Z' },
+  fitness: { ...counts(10, 2, 1, 0), window_days: 60 },
+  renewals: { open: 2 },
+  by_division: [
+    {
+      id: 'd1',
+      code: 'WARI',
+      name_bn: 'ওয়ারী বিভাগ',
+      name_en: 'Wari Division',
+      waiting: 3,
+      today: 2,
+      pass: 8,
+      fail: 2,
+      queue: 4,
+      fitness: counts(10, 2, 1, 0),
+    },
+  ],
+  cases: { available: false },
+}
+
+describe('Police dashboard', () => {
+  it('shows the division numbers, the scope and that cases come later', async () => {
+    mocks.apiFetch.mockResolvedValue(dashboard)
+    renderWithProviders(<DashboardPage />)
+    expect(await screen.findByTestId('scope-line')).toHaveTextContent('ওয়ারী বিভাগ')
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/police/dashboard/')
+    const waiting = screen.getAllByText(bn.dashboard.waiting)[0] as HTMLElement
+    expect(waiting.closest('a')).toHaveAttribute('href', '/police/bookings?status=REQUESTED')
+    expect(screen.getByText(bn.dashboard.passRate.replace('{{pct}}', '৮০'))).toBeInTheDocument()
+    expect(screen.getByText(bn.dashboard.casesLater)).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('rowheader', { name: 'ওয়ারী বিভাগ' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: bn.dashboard.openMap })).toHaveAttribute(
+      'href',
+      '/police/map',
+    )
+  })
+
+  it('says all divisions for an officer with the whole city', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...dashboard, scope: { all: true, divisions: [] } })
+    renderWithProviders(<DashboardPage />)
+    expect(await screen.findByTestId('scope-line')).toHaveTextContent(bn.dashboard.scopeAll)
+  })
+})
+
+describe('Police map', () => {
+  const map = {
+    date: '2026-12-01',
+    window_days: 60,
+    divisions: [],
+    places: [],
+    garages: [
+      {
+        id: 'g1',
+        name_bn: 'গ্যারেজ ১',
+        name_en: 'Garage 1',
+        lat: 23.7,
+        lon: 90.4,
+        counts: counts(1, 0, 2, 0),
+        total: 3,
+        worst: 'EXPIRED',
+      },
+    ],
+  }
+
+  it('lists the garages with their counts and tells when no place has a position', async () => {
+    mocks.apiFetch.mockResolvedValue(map)
+    renderWithProviders(<FleetMapPage />)
+    expect(await screen.findByTestId('map-summary')).toHaveTextContent('১টি গ্যারেজ')
+    expect(screen.getByText(bn.map.noPlaces)).toBeInTheDocument()
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/police/map/')
+  })
+
+  it('asks only for the states that are ticked and always keeps one', async () => {
+    mocks.apiFetch.mockResolvedValue(map)
+    renderWithProviders(<FleetMapPage />)
+    await screen.findByTestId('map-summary')
+    for (const s of ['VALID', 'NONE']) {
+      await userEvent.click(screen.getByRole('checkbox', { name: bn.fitness[s as 'VALID'] }))
+    }
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/police/map/?state=EXPIRING,EXPIRED'),
+    )
+    await userEvent.click(screen.getByRole('checkbox', { name: bn.fitness.EXPIRING }))
+    await userEvent.click(screen.getByRole('checkbox', { name: bn.fitness.EXPIRED }))
+    expect(screen.getByRole('checkbox', { name: bn.fitness.EXPIRED })).toBeChecked() // the last one stays
   })
 })

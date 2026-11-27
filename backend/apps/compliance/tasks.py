@@ -25,6 +25,12 @@ def expire_certificates() -> dict[str, int]:
     return jobs.expire_certificates()
 
 
+@shared_task(name="compliance.fitness_renewal_reminders")
+def fitness_renewal_reminders() -> dict[str, int]:
+    """03:00: tell owners 60/30/7 days (Police setting) before the fitness certificate ends."""
+    return jobs.fitness_renewal_reminders()
+
+
 @shared_task(name="compliance.end_of_life")
 def end_of_life() -> dict[str, Any]:
     """02:45: cancel registrations past their economic life; warn owners 90 and 30 days ahead."""

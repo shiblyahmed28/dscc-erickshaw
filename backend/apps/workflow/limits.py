@@ -24,7 +24,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.person import selectors as person_selectors
 from apps.person.models import Person
 
-from .enums import LIMIT_COUNTING_STATES, ApplicationState
+from .enums import LIMIT_COUNTING_STATES, ApplicationState, ApplicationType
 from .models import Application
 
 
@@ -71,9 +71,10 @@ def check_nid(
         "other_cc": person_selectors.intercc_count(person),
     }
     if not registered_only:
+        # a fitness renewal registers nothing: it never counts against the limit (W6.3)
         others = Application.objects.filter(
             applicant_person=person, state__in=LIMIT_COUNTING_STATES
-        )
+        ).exclude(type=ApplicationType.FITNESS_RENEWAL)
         if exclude_application is not None:
             others = others.exclude(pk=exclude_application.pk)
         breakdown["approved"] = others.filter(state=ApplicationState.REGISTERED).count()
@@ -92,7 +93,9 @@ def check_quota(
     yet issued. No quota set means no limit."""
     breakdown = {"registered": fleet_selectors.live_registrations_in_zone(zone), "approved": 0}
     if not registered_only:
-        pending = Application.objects.filter(op_zone=zone, state=ApplicationState.REGISTERED)
+        pending = Application.objects.filter(
+            op_zone=zone, state=ApplicationState.REGISTERED
+        ).exclude(type=ApplicationType.FITNESS_RENEWAL)
         if exclude_application is not None:
             pending = pending.exclude(pk=exclude_application.pk)
         breakdown["approved"] = pending.count()

@@ -30,7 +30,11 @@ class CertStatus(models.TextChoices):
 
 
 # inspections linked to an application count for the approval gates
-APPLICATION_KINDS = (InspectionKind.INITIAL, InspectionKind.REINSPECTION)
+APPLICATION_KINDS = (
+    InspectionKind.INITIAL,
+    InspectionKind.ANNUAL,  # W6.3: the inspection of a fitness renewal
+    InspectionKind.REINSPECTION,
+)
 
 
 class CycleStatus(models.TextChoices):

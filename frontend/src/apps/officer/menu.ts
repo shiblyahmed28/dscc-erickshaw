@@ -266,6 +266,22 @@ export const OFFICER_MENU: MenuGroup[] = [
         ready: true,
       },
       {
+        key: 'policeDashboard',
+        path: '/police/dashboard',
+        icon: LayoutDashboard,
+        permission: 'page.police_dashboard',
+        phase: 'W6.3',
+        ready: true,
+      },
+      {
+        key: 'policeMap',
+        path: '/police/map',
+        icon: MapPinned,
+        permission: 'page.police_dashboard',
+        phase: 'W6.3',
+        ready: true,
+      },
+      {
         key: 'policeBookings',
         path: '/police/bookings',
         icon: CalendarCheck,

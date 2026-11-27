@@ -42,6 +42,7 @@ from . import gates, sla, transitions
 from .enums import (
     OPEN_TASK_STATUSES,
     ApplicationState,
+    ApplicationType,
     CheckStatus,
     Decision,
     EventType,
@@ -763,8 +764,31 @@ def complete_application(*, app: Application, actor: Any) -> None:
     REGISTERED) is approved here, as before W5.1."""
     if app.decision == Decision.APPROVED:
         return
+    if app.type == ApplicationType.FITNESS_RENEWAL:
+        _complete_renewal(app, actor)
+        return
     transitions.set_state(app, ApplicationState.REGISTERED, actor=actor)
     _approve(app, actor)
+
+
+def _complete_renewal(app: Application, actor: Any) -> None:
+    """A fitness renewal ends when the new Form-4 is made: there is no decision step, no issuance
+    and nothing to collect (W6.3). The countersigned certificate is the result."""
+    transitions.set_state(app, ApplicationState.COLLECTED, actor=actor)
+    app.decision = Decision.APPROVED
+    app.decided_at = timezone.now()
+    app.stamp(actor)
+    app.save()
+    record_event(application=app, event=EventType.APPROVED, actor=actor, data={"type": app.type})
+    audit.record(
+        actor=actor if getattr(actor, "pk", None) else None,
+        action=AuditAction.UPDATE,
+        entity="workflow.application",
+        entity_id=app.pk,
+        before={"state": ApplicationState.FITNESS_COMPLETED},
+        after={"state": ApplicationState.COLLECTED, "decision": Decision.APPROVED},
+    )
+    # the owner is told by the ``fitness.countersigned`` event; no separate message
 
 
 def close_open_work(app: Application, *, task_status: str, step_status: str) -> None:

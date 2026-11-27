@@ -132,6 +132,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "compliance.expire_certificates",
         "schedule": crontab(hour=2, minute=30),
     },
+    "compliance-fitness-renewal-reminders": {
+        "task": "compliance.fitness_renewal_reminders",
+        "schedule": crontab(hour=3, minute=0),
+    },
     "compliance-end-of-life": {
         "task": "compliance.end_of_life",
         "schedule": crontab(hour=2, minute=45),

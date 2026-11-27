@@ -154,23 +154,53 @@ NEW_REGISTRATION: list[dict] = [
 ]  # fmt: skip
 
 
+# W6.3: the yearly fitness renewal: fitness fee → booking → inspection → countersign → Form-4. It
+# has no DSCC step and no decision: the countersigned certificate is the result.
+FITNESS_RENEWAL: list[dict] = [
+    dict(code="FITNESS_FEE", name_bn="ফিটনেস ফি", name_en="Fitness fee",
+         stage_kind=StageKind.PAYMENT, organisation_kind="POLICE", fee_code="FITNESS",
+         entry_state=S.FITNESS_FEE_DUE, done_state=S.FITNESS_FEE_PAID),
+    dict(code="BOOKING", name_bn="পরিদর্শনের সময়", name_en="Inspection booking",
+         stage_kind=StageKind.BOOKING, organisation_kind="POLICE",
+         done_state=S.INSPECTION_SCHEDULED),
+    dict(code="INSPECTION", name_bn="কারিগরি পরিদর্শন", name_en="Technical inspection",
+         stage_kind=StageKind.TASK, organisation_kind="POLICE", role="police_inspector", sla=10,
+         gates=["INSPECTION_PASSED"], allow_reject=True, entry_state=S.INSPECTION_SCHEDULED,
+         done_state=S.AWAITING_COUNTERSIGN, reject_state=S.FITNESS_FAILED),
+    dict(code="COUNTERSIGN", name_bn="ট্রাফিক প্রতিস্বাক্ষর", name_en="Traffic countersign",
+         stage_kind=StageKind.TASK, organisation_kind="POLICE", role="police_countersigner",
+         sla=7, gates=["FITNESS_COUNTERSIGNED"], entry_state=S.AWAITING_COUNTERSIGN,
+         done_state=S.FITNESS_COMPLETED),
+    dict(code="FITNESS_DOCS", name_bn="ফরম-৪", name_en="Form-4",
+         stage_kind=StageKind.SYSTEM, organisation_kind="SYSTEM",
+         system_action="FITNESS_DOCUMENTS"),
+]  # fmt: skip
+
+
 def _is_new_registration_chain(policy: ApprovalPolicy) -> bool:
     return policy.steps.filter(stage_kind=StageKind.PAYMENT).exists()
 
 
-def seed_new_registration(stdout: Any = None) -> bool:
-    """Make the NEW_REGISTRATION chain the active all-zones policy for NEW. Returns True when a
-    policy was created."""
+def _seed_chain(
+    app_type: str,
+    name_bn: str,
+    name_en: str,
+    steps: list[dict],
+    stdout: Any = None,
+) -> bool:
+    """Make a stage chain the active all-zones policy of ``app_type``. A policy that already has
+    payment stages is left alone; an older one is closed and replaced by a new version. Returns
+    True when a policy was created."""
     current = ApprovalPolicy.objects.filter(
-        application_type=ApplicationType.NEW, op_zone__isnull=True, is_active=True
+        application_type=app_type, op_zone__isnull=True, is_active=True
     ).first()
     if current is not None and _is_new_registration_chain(current):
         return False
-    codes = {st["role"] for st in NEW_REGISTRATION if st.get("role")}
+    codes = {st["role"] for st in steps if st.get("role")}
     roles = {r.code: r for r in Role.objects.filter(code__in=codes)}
     if codes - set(roles):
         if stdout is not None:
-            stdout.write(f"NEW: roles missing {sorted(codes - set(roles))} (run seed_roles)")
+            stdout.write(f"{app_type}: roles missing {sorted(codes - set(roles))} (run seed_roles)")
         return False
     with transaction.atomic():
         version = 1
@@ -179,12 +209,9 @@ def seed_new_registration(stdout: Any = None) -> bool:
             current.save(update_fields=["is_active", "updated_at"])
             version = current.version + 1
         policy = ApprovalPolicy.objects.create(
-            application_type=ApplicationType.NEW,
-            version=version,
-            name_bn="নতুন নিবন্ধন",
-            name_en="New registration",
+            application_type=app_type, version=version, name_bn=name_bn, name_en=name_en
         )
-        for no, st in enumerate(NEW_REGISTRATION, start=1):
+        for no, st in enumerate(steps, start=1):
             extra = {k: st[k] for k in (
                 "code", "stage_kind", "organisation_kind", "fee_code", "auto_skip_rule",
                 "system_action", "entry_state", "done_state", "reject_state",
@@ -204,14 +231,34 @@ def seed_new_registration(stdout: Any = None) -> bool:
     return True
 
 
+def seed_new_registration(stdout: Any = None) -> bool:
+    """Make the NEW_REGISTRATION chain the active all-zones policy for NEW. Returns True when a
+    policy was created."""
+    return _seed_chain(
+        ApplicationType.NEW, "নতুন নিবন্ধন", "New registration", NEW_REGISTRATION, stdout
+    )
+
+
+def seed_fitness_renewal(stdout: Any = None) -> bool:
+    """The FITNESS_RENEWAL chain (W6.3), the active all-zones policy for that type."""
+    return _seed_chain(
+        ApplicationType.FITNESS_RENEWAL,
+        "ফিটনেস নবায়ন",
+        "Fitness renewal",
+        FITNESS_RENEWAL,
+        stdout,
+    )
+
+
 class Command(BaseCommand):
     help = "Seed the default approval policies (safe to run again)."
 
     def handle(self, *args: Any, **options: Any) -> None:
         created = int(seed_new_registration(self.stderr))
+        created += int(seed_fitness_renewal(self.stderr))
         for app_type, (name_bn, name_en, steps) in DEFAULTS.items():
-            if app_type == ApplicationType.NEW:
-                continue  # the NEW_REGISTRATION chain above
+            if app_type in (ApplicationType.NEW, ApplicationType.FITNESS_RENEWAL):
+                continue  # the stage chains above
             if ApprovalPolicy.objects.filter(
                 application_type=app_type, op_zone__isnull=True, is_active=True
             ).exists():

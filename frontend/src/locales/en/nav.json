@@ -41,6 +41,8 @@
     "policeBookings": "Inspection bookings",
     "policeSlots": "Inspection slots",
     "policeSetup": "Police divisions",
-    "policeChecklist": "Inspection checklist"
+    "policeChecklist": "Inspection checklist",
+    "policeDashboard": "Police dashboard",
+    "policeMap": "Police map"
   }
 }

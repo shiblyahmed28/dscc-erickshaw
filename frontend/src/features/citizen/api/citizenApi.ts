@@ -181,6 +181,19 @@ export function useCitizenTracker(id: string | undefined) {
   })
 }
 
+/** W6.3: start the fitness renewal of one's own vehicle (a new application, FIT-…). */
+export function useStartFitnessRenewal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (vehicleId: string) =>
+      apiFetch<{ id: string; application_no: string }>(
+        `${ROOT}/vehicles/${vehicleId}/fitness-renewal/`,
+        { method: 'POST' },
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
 export function useMyVehicles() {
   return useQuery({
     queryKey: [...KEY, 'vehicles'],

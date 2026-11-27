@@ -294,6 +294,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Manage garages",
         "Create and edit garages",
     ),
+    # Police dashboard and map (W6.3)
+    _p(
+        "page.police_dashboard",
+        "booking",
+        PAGE,
+        "পুলিশ ড্যাশবোর্ড ও মানচিত্র",
+        "Police dashboard and map",
+        "Counts of bookings, inspections, countersigns and fitness by police division, and the map",
+    ),
     # Police divisions and inspection booking (W6.1)
     _p(
         "page.police_bookings",
@@ -1016,6 +1025,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         | {
             "page.fitness",
             "page.police_bookings",
+            "page.police_dashboard",
             "fitness.countersign",
             "page.approvals",
             "approval.act",
@@ -1065,6 +1075,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.map",
             "page.fitness",
             "page.police_bookings",
+            "page.police_dashboard",
             "booking.manage",
             "slot.manage",
             "inspection.record",
@@ -1274,6 +1285,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.vehicles",
             "page.fitness",
             "page.police_bookings",
+            "page.police_dashboard",
             "booking.manage",
             "slot.manage",
             "profile.view_via_qr",

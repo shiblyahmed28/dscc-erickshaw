@@ -14,6 +14,7 @@ from .enums import (
     ISSUED_STATES,
     LIMIT_COUNTING_STATES,
     ApplicationState,
+    ApplicationType,
     DocType,
 )
 from .models import Application, ApplicationDocument
@@ -50,9 +51,11 @@ def my_drafts(user: Any) -> QuerySet[Application]:
 
 def open_applications_of(person: Any) -> int:
     """Applications of this person that count against the per-NID limit."""
-    return Application.objects.filter(
-        applicant_person=person, state__in=LIMIT_COUNTING_STATES
-    ).count()
+    return (
+        Application.objects.filter(applicant_person=person, state__in=LIMIT_COUNTING_STATES)
+        .exclude(type=ApplicationType.FITNESS_RENEWAL)
+        .count()
+    )
 
 
 def application_search(

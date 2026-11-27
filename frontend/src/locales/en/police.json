@@ -74,7 +74,11 @@
     "addressBn": "Address (Bangla)",
     "addressEn": "Address (English)",
     "unreviewed": "{{n}} ward(s) to review",
-    "wardCount": "{{n}} wards"
+    "wardCount": "{{n}} wards",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "savePosition": "Save position",
+    "positionSaved": "Position saved"
   },
   "citizen": {
     "title": "Inspection time",
@@ -98,5 +102,47 @@
     "unrouted": "The garage's ward is not yet linked to a police division. Please contact the police.",
     "booked": "Booking sent",
     "cancelled": "Booking cancelled"
+  },
+  "fitness": {
+    "VALID": "Valid",
+    "EXPIRING": "Ending soon",
+    "EXPIRED": "Expired",
+    "NONE": "No certificate"
+  },
+  "dashboard": {
+    "title": "Police dashboard",
+    "scopeAll": "All police divisions",
+    "scopeSome": "Your divisions: {{names}}",
+    "bookings": "Inspection bookings",
+    "waiting": "Waiting for police",
+    "unassigned": "{{n}} without an officer",
+    "today": "Today",
+    "next7": "Next 7 days",
+    "noShow": "Did not come (30 days)",
+    "inspections": "Inspections",
+    "open": "Open now",
+    "doneToday": "Started today",
+    "passed30": "Passed (30 days)",
+    "failed30": "Failed (30 days)",
+    "passRate": "{{pct}}% passed",
+    "noRate": "No inspection yet",
+    "countersign": "Waiting for countersign",
+    "oldest": "Oldest since {{date}}",
+    "fitness": "Fitness of the fleet",
+    "window": "Ends within {{days}} days",
+    "notLegal": "Not legal to operate",
+    "renewals": "Renewals in progress",
+    "openMap": "Open the police map",
+    "byDivision": "By division",
+    "division": "Division",
+    "cases": "Violation cases",
+    "casesLater": "Violation cases and fines will appear here when the enforcement module is added."
+  },
+  "map": {
+    "title": "Police map",
+    "show": "Show vehicles that are",
+    "place": "Inspection place",
+    "summary": "{{garages}} garages with vehicles · {{places}} inspection places · \"Ending soon\" means within {{days}} days",
+    "noPlaces": "No inspection place has a position yet. Add latitude and longitude in Police divisions."
   }
 }

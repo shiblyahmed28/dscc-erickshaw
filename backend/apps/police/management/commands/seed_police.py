@@ -5,6 +5,7 @@ The ward map is a best judgement from the geography (wards are split by number i
 divisions, from the north-west to the south-east of DSCC) and every seeded line is marked
 ``needs_review`` for the police to confirm."""
 
+from django.contrib.gis.db.models import Union
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -57,6 +58,27 @@ class Command(BaseCommand):
                 defaults={"division": by_code[judge(ward.number, total)], "needs_review": True},
             )
             made += int(new)
+        placed = self._place_on_map(by_code)
         self.stdout.write(
-            self.style.SUCCESS(f"seed_police: {len(by_code)} divisions, {made} ward lines added")
+            self.style.SUCCESS(
+                f"seed_police: {len(by_code)} divisions, {made} ward lines added, "
+                f"{placed} places put on the map"
+            )
         )
+
+    @staticmethod
+    def _place_on_map(by_code: dict[str, PoliceDivision]) -> int:
+        """W6.3: a seeded place that has no position yet is put on a point inside its division (a
+        placeholder like the places themselves; the police move it in Police divisions)."""
+        placed = 0
+        for division in by_code.values():
+            shape = Ward.objects.filter(
+                police_division_link__division=division, boundary__isnull=False
+            ).aggregate(shape=Union("boundary"))["shape"]
+            if shape is None:
+                continue
+            point = shape.point_on_surface
+            placed += division.places.filter(latitude__isnull=True, longitude__isnull=True).update(
+                latitude=round(point.y, 6), longitude=round(point.x, 6)
+            )
+        return placed

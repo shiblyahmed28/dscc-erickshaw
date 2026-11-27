@@ -55,6 +55,7 @@ class RegistrationViewSet(
         "regenerate": ISSUE,
         "reissue_qr": ISSUE,
         "requests": READ,  # the type-specific permission is checked in the action
+        "fitness_renewal": READ,  # POST needs ``application.create_counter`` (checked below)
     }
     serializer_class = ser.RegistrationSerializer
 
@@ -203,6 +204,25 @@ class RegistrationViewSet(
             {"id": str(app.pk), "application_no": app.application_no, "flags": app.flags},
             status=201,
         )
+
+    @extend_schema(request=None, responses={200: dict, 201: dict})
+    @action(detail=True, methods=["get", "post"], url_path="fitness-renewal")
+    def fitness_renewal(self, request: Request, pk: str) -> Response:
+        """GET: can a fitness renewal start (fitness state, days left, why not). POST (counter):
+        start it for the owner; it follows the FITNESS_RENEWAL chain."""
+        from apps.core.permissions import user_has_permission
+
+        from . import renewals
+
+        reg = self.get_object()
+        if request.method == "GET":
+            return Response(renewals.status(reg))
+        if not user_has_permission(_user(request), "application.create_counter"):
+            raise PermissionDenied()
+        app = renewals.create_fitness_renewal(
+            actor=_user(request), registration=reg, channel="COUNTER", request=request
+        )
+        return Response({"id": str(app.pk), "application_no": app.application_no}, status=201)
 
     @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
     @action(detail=True, methods=["post"], url_path="reissue-qr")

@@ -656,6 +656,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "fitness.renewal_due": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "ফিটনেস সনদের মেয়াদ {{ days_left }} দিন পরে শেষ হবে: {{ cert_no }}",
+                "Fitness certificate ends in {{ days_left }} days: {{ cert_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ফিটনেস সনদ {{ cert_no }} {{ valid_until }} তারিখে শেষ হবে। এরপর ই-রিকশা চলাচলের অনুমতি থাকবে না। অনুগ্রহ করে নবায়ন শুরু করুন: ফিটনেস ফি পরিশোধ করে পরিদর্শনের সময় নিন।",
+                "Dear {{ recipient_name }},\n\nYour fitness certificate {{ cert_no }} ends on {{ valid_until }}. After that the e-rickshaw may not operate. Please renew it: pay the fitness fee and book an inspection.",
+            ),
+            "IN_APP": Text(
+                "ফিটনেস নবায়ন করুন: {{ days_left }} দিন বাকি",
+                "Renew your fitness: {{ days_left }} days left",
+                "{{ cert_no }} · মেয়াদ শেষ {{ valid_until }}",
+                "{{ cert_no }} · ends {{ valid_until }}",
+            ),
+        },
+    ),
     "registration.life_ending": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

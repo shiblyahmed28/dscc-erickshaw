@@ -32,6 +32,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         | _LEAVE
         | {S.RETURNED, S.REJECTED, S.FITNESS_FAILED}
         | ({S.REGISTERED} if s in _DECIDING else set())
+        # a fitness renewal registers nothing: its chain ends with the countersigned Form-4 (W6.3)
+        | ({S.COLLECTED} if s == S.FITNESS_COMPLETED else set())
         for s in IN_PROGRESS_STATES
     },
     # a failed fitness: re-inspection (by setting), a new fee, or the end

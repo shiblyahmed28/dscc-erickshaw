@@ -724,6 +724,45 @@ class VehicleRequestView(_CitizenView):
         )
 
 
+class VehicleFitnessRenewalView(_CitizenView):
+    """The owner's fitness renewal (W6.3): GET says whether one can be started and why not, POST
+    starts it. Own vehicles only (anything else is a 404)."""
+
+    def _registration(self, request: Request, pk: str) -> Any:
+        from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+
+        vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
+        reg = (
+            vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
+            if vehicle
+            else None
+        )
+        if reg is None:
+            raise NotFound()
+        return reg
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request, pk: str) -> Response:
+        from apps.workflow import renewals
+
+        return Response(renewals.status(self._registration(request, pk)))
+
+    @extend_schema(request=None, responses={201: dict})
+    def post(self, request: Request, pk: str) -> Response:
+        from apps.workflow import renewals
+
+        app = renewals.create_fitness_renewal(
+            actor=_user(request),
+            registration=self._registration(request, pk),
+            channel="ONLINE",
+            request=request,
+        )
+        return Response(
+            {"id": str(app.pk), "application_no": app.application_no},
+            status=status.HTTP_201_CREATED,
+        )
+
+
 class VehicleDocumentView(_CitizenView):
     """The owner's own Blue Book, plate or card (``kind`` is ``blue-book``, ``plate`` or ``card``):
     a 5-minute link, only for a vehicle the citizen currently owns (anything else is a 404),

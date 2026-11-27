@@ -187,5 +187,12 @@
     "mock": "Test mode: the button below takes no real money.",
     "mockButton": "Pay (test)",
     "done": "Form bought. Your application number is {{no}}."
+  },
+  "fitness": {
+    "valid": "Fitness certificate valid until {{date}}.",
+    "expiring": "Fitness certificate ends on {{date}} ({{days}} days left). Renew it before then to keep operating.",
+    "expired": "Fitness certificate expired on {{date}}. This e-rickshaw may not operate until the fitness is renewed.",
+    "renew": "Renew fitness",
+    "inProgress": "Fitness renewal {{no}} in progress"
   }
 }

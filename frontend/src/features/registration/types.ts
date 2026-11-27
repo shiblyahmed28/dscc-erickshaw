@@ -48,4 +48,15 @@ export interface CitizenRegistration {
   has_blue_book: boolean
   has_plate: boolean
   has_card: boolean
+  /** W6.3: the fitness certificate of this vehicle and its open renewal, if any. */
+  fitness?: CitizenFitness
+}
+
+export interface CitizenFitness {
+  state: 'VALID' | 'EXPIRING' | 'EXPIRED' | 'NONE'
+  valid_until: string | null
+  days_left: number | null
+  legal_to_operate: boolean
+  renewal_application_id: string | null
+  renewal_application_no: string | null
 }

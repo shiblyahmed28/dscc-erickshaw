@@ -75,7 +75,8 @@
     "DUPLICATE_BLUE_BOOK": "ডুপ্লিকেট ব্লু-বুক",
     "CANCEL": "বাতিলকরণ",
     "DRIVER_CARD": "চালক কার্ড",
-    "GARAGE_LICENCE": "গ্যারেজ লাইসেন্স"
+    "GARAGE_LICENCE": "গ্যারেজ লাইসেন্স",
+    "FITNESS_RENEWAL": "ফিটনেস নবায়ন"
   },
   "state": {
     "DRAFT": "খসড়া",

@@ -13,6 +13,9 @@ class ApplicationType(models.TextChoices):
     CANCEL = "CANCEL", _("Cancellation")
     DRIVER_CARD = "DRIVER_CARD", _("Driver card")
     GARAGE_LICENCE = "GARAGE_LICENCE", _("Garage licence")
+    # W6.3: the yearly fitness inspection of a registered vehicle (own number, linked to the
+    # original application)
+    FITNESS_RENEWAL = "FITNESS_RENEWAL", _("Fitness renewal")
 
 
 class Channel(models.TextChoices):
@@ -200,6 +203,7 @@ KIND_OF_TYPE: dict[str, str] = {
     ApplicationType.CANCEL: ApplicationKind.CANCEL,
     ApplicationType.DRIVER_CARD: ApplicationKind.DRIVER_LICENCE,
     ApplicationType.GARAGE_LICENCE: ApplicationKind.NEW_REGISTRATION,
+    ApplicationType.FITNESS_RENEWAL: ApplicationKind.FITNESS_RENEWAL,
 }
 NUMBER_PREFIX: dict[str, str] = {
     ApplicationKind.NEW_REGISTRATION: "APP",

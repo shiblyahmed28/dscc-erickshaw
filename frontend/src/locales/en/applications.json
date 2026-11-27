@@ -75,7 +75,8 @@
     "DUPLICATE_BLUE_BOOK": "Duplicate Blue Book",
     "CANCEL": "Cancellation",
     "DRIVER_CARD": "Driver card",
-    "GARAGE_LICENCE": "Garage licence"
+    "GARAGE_LICENCE": "Garage licence",
+    "FITNESS_RENEWAL": "Fitness renewal"
   },
   "state": {
     "DRAFT": "Draft",

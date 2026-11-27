@@ -763,6 +763,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/vehicles/{id}/fitness-renewal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The owner's fitness renewal (W6.3): GET says whether one can be started and why not, POST
+         *     starts it. Own vehicles only (anything else is a 404).
+         */
+        get: operations["citizen_vehicles_fitness_renewal_retrieve"];
+        put?: never;
+        /**
+         * @description The owner's fitness renewal (W6.3): GET says whether one can be started and why not, POST
+         *     starts it. Own vehicles only (anything else is a 404).
+         */
+        post: operations["citizen_vehicles_fitness_renewal_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/vehicles/{id}/requests/": {
         parameters: {
             query?: never;
@@ -2953,6 +2977,30 @@ export interface paths {
         get: operations["fleet_registrations_card_status_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/fitness-renewal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET: can a fitness renewal start (fitness state, days left, why not). POST (counter):
+         *     start it for the owner; it follows the FITNESS_RENEWAL chain.
+         */
+        get: operations["fleet_registrations_fitness_renewal_retrieve"];
+        put?: never;
+        /**
+         * @description GET: can a fitness renewal start (fitness state, days left, why not). POST (counter):
+         *     start it for the owner; it follows the FITNESS_RENEWAL chain.
+         */
+        post: operations["fleet_registrations_fitness_renewal_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5543,6 +5591,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/police/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the police divisions have to do now (counts only, cut by division scope). */
+        get: operations["police_dashboard_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/police/divisions/": {
         parameters: {
             query?: never;
@@ -5618,6 +5683,26 @@ export interface paths {
         };
         get?: never;
         put: operations["police_divisions_ward_map_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/police/map/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Divisions, inspection places and the garages with their vehicles by fitness state.
+         *     ``?state=EXPIRED,EXPIRING`` keeps only vehicles in those states.
+         */
+        get: operations["police_map_retrieve"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -7181,7 +7266,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly type: components["schemas"]["Type98dEnum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
@@ -7256,7 +7341,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly type: components["schemas"]["Type98dEnum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
@@ -7301,9 +7386,10 @@ export interface components {
          *     * `CANCEL` - Cancellation
          *     * `DRIVER_CARD` - Driver card
          *     * `GARAGE_LICENCE` - Garage licence
+         *     * `FITNESS_RENEWAL` - Fitness renewal
          * @enum {string}
          */
-        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
+        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL";
         ApprovalTask: {
             /** Format: uuid */
             readonly id: string;
@@ -8025,7 +8111,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly type: components["schemas"]["Type98dEnum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly state: components["schemas"]["StateEnum"];
             /** Format: uuid */
@@ -8115,7 +8201,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly type: components["schemas"]["Type98dEnum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly op_zone_code: string;
             readonly colour_hex: string;
@@ -8368,7 +8454,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["Type7d0Enum"];
+            readonly type: components["schemas"]["Type98dEnum"];
             readonly kind: components["schemas"]["KindAffEnum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
@@ -10023,6 +10109,10 @@ export interface components {
             name_en?: string;
             address_bn?: string;
             address_en?: string;
+            /** Format: decimal */
+            latitude?: string | null;
+            /** Format: decimal */
+            longitude?: string | null;
             is_active?: boolean;
         };
         PatchedPlaceWrite: {
@@ -10419,6 +10509,10 @@ export interface components {
             name_en: string;
             address_bn?: string;
             address_en?: string;
+            /** Format: decimal */
+            latitude?: string | null;
+            /** Format: decimal */
+            longitude?: string | null;
             is_active?: boolean;
         };
         PlaceStatus: {
@@ -11883,9 +11977,10 @@ export interface components {
          *     * `CANCEL` - Cancellation
          *     * `DRIVER_CARD` - Driver card
          *     * `GARAGE_LICENCE` - Garage licence
+         *     * `FITNESS_RENEWAL` - Fitness renewal
          * @enum {string}
          */
-        Type7d0Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE";
+        Type98dEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL";
         /**
          * @description * `NEW` - NEW
          *     * `REGULARISE` - REGULARISE
@@ -13435,6 +13530,52 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_vehicles_fitness_renewal_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_vehicles_fitness_renewal_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17306,6 +17447,74 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_fitness_renewal_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_fitness_renewal_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22342,6 +22551,27 @@ export interface operations {
             };
         };
     };
+    police_dashboard_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     police_divisions_list: {
         parameters: {
             query?: {
@@ -22545,6 +22775,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WardMap"];
+                };
+            };
+        };
+    };
+    police_map_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

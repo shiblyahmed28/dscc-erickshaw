@@ -59,6 +59,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="citizen-vehicle-request",
     ),
     path(
+        "vehicles/<str:pk>/fitness-renewal/",
+        views.VehicleFitnessRenewalView.as_view(),
+        name="citizen-vehicle-fitness-renewal",
+    ),
+    path(
         "vehicles/<str:pk>/<str:kind>/",
         views.VehicleDocumentView.as_view(),
         name="citizen-vehicle-document",

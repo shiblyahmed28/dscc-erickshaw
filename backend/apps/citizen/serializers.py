@@ -186,6 +186,22 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None)
     registration = s.SerializerMethodField()
 
+    @staticmethod
+    def _fitness(vehicle: Any) -> dict[str, Any]:
+        """The fitness state the owner sees (W6.3): valid, expiring, expired or none."""
+        from apps.compliance import renewals
+
+        state = renewals.state_of(vehicle.pk)
+        open_app = renewals.open_renewal(vehicle.pk)
+        return {
+            "state": state.state,
+            "valid_until": state.valid_until,
+            "days_left": state.days_left,
+            "legal_to_operate": state.legal,
+            "renewal_application_id": str(open_app.pk) if open_app else None,
+            "renewal_application_no": open_app.application_no if open_app else None,
+        }
+
     def get_registration(self, obj: Any) -> dict[str, Any] | None:
         """The live registration with what the owner may show or download (own vehicles only)."""
         from apps.compliance import eligibility
@@ -206,6 +222,7 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "status": reg.status,
             "status_word": eligibility.public_status(reg),
             "valid_until": reg.valid_until,
+            "fitness": self._fitness(obj),
             "qr_svg": documents.qr_data_uri(reg),
             "has_blue_book": bool(book and book.file_id),
             "has_plate": reg.document_prints.filter(doc_type="PLATE").exists(),

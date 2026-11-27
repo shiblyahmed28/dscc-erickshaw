@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -16,7 +17,53 @@ import { StatusWordChip } from '@/features/registration/components/StatusWordChi
 import { formatDate } from '@/shared/i18n/format'
 import { Button } from '@/shared/components/ui/button'
 import { RequestDialog, type RequestKind } from '@/features/registration/components/RequestDialog'
-import { useMyVehicles } from '../api/citizenApi'
+import { useMyVehicles, useStartFitnessRenewal } from '../api/citizenApi'
+import type { CitizenFitness } from '@/features/registration/types'
+
+/** The fitness line of one vehicle: when it ends, and the renewal (start it, or follow it). */
+function FitnessBlock({ vehicleId, f }: { vehicleId: string; f: CitizenFitness }) {
+  const { t } = useTranslation('citizen')
+  const lang = useLang()
+  const apiError = useApiError()
+  const navigate = useNavigate()
+  const start = useStartFitnessRenewal()
+  if (f.state === 'NONE') return null
+  const date = f.valid_until ? formatDate(f.valid_until, lang) : ''
+  const days = formatNumber(Math.abs(f.days_left ?? 0), lang)
+  const text =
+    f.state === 'EXPIRED'
+      ? t('fitness.expired', { date })
+      : f.state === 'EXPIRING'
+        ? t('fitness.expiring', { date, days })
+        : t('fitness.valid', { date })
+  return (
+    <div
+      data-testid="fitness-block"
+      role={f.state === 'EXPIRED' ? 'alert' : undefined}
+      className="grid gap-2 rounded-lg border border-line p-2 text-sm"
+    >
+      <span className={f.legal_to_operate ? '' : 'font-semibold text-bad'}>{text}</span>
+      {f.renewal_application_id ? (
+        <Link to={`/applications/${f.renewal_application_id}`} className="min-h-11 content-center">
+          {t('fitness.inProgress', { no: f.renewal_application_no })}
+        </Link>
+      ) : f.state === 'VALID' ? null : (
+        <Button
+          className="min-h-11 w-fit"
+          disabled={start.isPending}
+          onClick={() =>
+            start.mutate(vehicleId, {
+              onSuccess: (made) => navigate(`/applications/${made.id}`),
+              onError: (e) => toast.error(apiError(e)),
+            })
+          }
+        >
+          {t('fitness.renew')}
+        </Button>
+      )}
+    </div>
+  )
+}
 
 /** The citizen's e-rickshaws with their plate, QR and Blue Book (dues arrive in P4). */
 export default function VehiclesPage() {
@@ -64,6 +111,9 @@ export default function VehiclesPage() {
                       {tr('validUntil')}: {formatDate(v.registration.valid_until, lang)}
                     </span>
                   </div>
+                  {v.registration.fitness ? (
+                    <FitnessBlock vehicleId={v.id} f={v.registration.fitness} />
+                  ) : null}
                   <p className="m-0 text-xs text-muted">{tr('citizen.qrHelp')}</p>
                   <div className="flex flex-wrap gap-2">
                     {v.registration.has_blue_book ? (

@@ -33,6 +33,8 @@ export interface Place {
   name_en: string
   address_bn: string
   address_en: string
+  latitude: string | null
+  longitude: string | null
   is_active: boolean
 }
 
@@ -92,4 +94,79 @@ export interface Target {
   date?: string | null
   start_time?: string | null
   end_time?: string | null
+}
+
+// ---- the dashboard and the fitness map (W6.3)
+export type FitnessState = 'VALID' | 'EXPIRING' | 'EXPIRED' | 'NONE'
+export const FITNESS_STATES: readonly FitnessState[] = ['VALID', 'EXPIRING', 'EXPIRED', 'NONE']
+export type FitnessCounts = Record<FitnessState, number>
+
+export interface DivisionRow {
+  id: string
+  code: string
+  name_bn: string
+  name_en: string
+  waiting: number
+  today: number
+  pass: number
+  fail: number
+  queue: number
+  fitness: FitnessCounts
+}
+
+export interface Dashboard {
+  date: string
+  scope: {
+    all: boolean
+    divisions: { id: string; code: string; name_bn: string; name_en: string }[]
+  }
+  bookings: {
+    waiting: number
+    unassigned: number
+    today: number
+    next_7_days: number
+    no_show_30_days: number
+  }
+  inspections: {
+    open: number
+    today: number
+    last_30_days: { pass: number; fail: number; pass_rate: number | null }
+  }
+  countersign_queue: { count: number; oldest_since: string | null }
+  fitness: FitnessCounts & { window_days: number }
+  renewals: { open: number }
+  by_division: DivisionRow[]
+  cases: { available: boolean }
+}
+
+export interface FleetMap {
+  date: string
+  window_days: number
+  divisions: {
+    id: string
+    code: string
+    name_bn: string
+    name_en: string
+    boundary: GeoJSON.MultiPolygon | null
+  }[]
+  places: {
+    id: string
+    division: string
+    name_bn: string
+    name_en: string
+    address_bn: string
+    address_en: string
+    lat: number
+    lon: number
+  }[]
+  garages: {
+    id: string
+    name_bn: string
+    name_en: string
+    lat: number
+    lon: number
+    counts: FitnessCounts
+    total: number
+    worst: FitnessState
+  }[]
 }

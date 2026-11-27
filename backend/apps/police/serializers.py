@@ -75,9 +75,21 @@ class PlaceSerializer(serializers.ModelSerializer):
             "name_en",
             "address_bn",
             "address_en",
+            "latitude",
+            "longitude",
             "is_active",
         ]
         read_only_fields = ["id"]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        # a place is either on the map (both numbers) or not (neither)
+        lat = attrs.get("latitude", getattr(self.instance, "latitude", None))
+        lon = attrs.get("longitude", getattr(self.instance, "longitude", None))
+        if (lat is None) != (lon is None):
+            raise serializers.ValidationError(
+                {"latitude": "Give both latitude and longitude, or neither."}
+            )
+        return attrs
 
 
 class SlotSerializer(serializers.ModelSerializer):

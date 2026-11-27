@@ -773,6 +773,30 @@ def _fitness_expired(payload: dict[str, Any]) -> EventContext | None:
 
 
 @event(
+    "fitness.renewal_due",
+    {
+        **FITNESS_VARS,
+        "valid_until": REG_VARS["valid_until"],
+        "days_left": ("Days left", "বাকি দিন"),
+    },
+)
+def _fitness_renewal_due(payload: dict[str, Any]) -> EventContext | None:
+    from datetime import date as date_cls
+
+    ctx = _fitness_context(
+        {"vehicle": _id(payload, "vehicle_id"), "cert_no": payload.get("cert_no")}
+    )
+    if ctx is None:
+        return None
+    until = payload.get("valid_until")
+    if until:
+        ctx.values["valid_until"] = date_cls.fromisoformat(str(until))
+    ctx.values["days_left"] = int(payload.get("days_left", 0))
+    ctx.citizen_path = "/citizen/vehicles"
+    return ctx
+
+
+@event(
     "registration.life_ending",
     {
         **REG_VARS,

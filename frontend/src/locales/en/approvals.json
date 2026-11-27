@@ -166,7 +166,8 @@
       "DUPLICATE_PLATE": "Duplicate plate",
       "DUPLICATE_BLUE_BOOK": "Duplicate Blue Book",
       "CANCEL": "Cancellation",
-      "DRIVER_CARD": "Driver card"
+      "DRIVER_CARD": "Driver card",
+      "FITNESS_RENEWAL": "Fitness renewal"
     }
   },
   "limit": {
