@@ -205,6 +205,10 @@ class Command(BaseCommand):
                     )
                 else:
                     kc_id = str(kc["id"])
+                    if spec["type"] == UserType.STAFF:
+                        keycloak_admin.unmark_citizen(kc_id)
+                if spec["type"] == UserType.CITIZEN:
+                    keycloak_admin.mark_citizen(kc_id)
                 if spec["role"]:
                     keycloak_admin.assign_realm_role(kc_id, spec["role"])
             except KeycloakAdminError as exc:

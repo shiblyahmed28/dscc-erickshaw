@@ -64,6 +64,8 @@ class Command(BaseCommand):
                 kc_state = "created"
             else:
                 kc_id = str(kc["id"])
+                if not User.objects.filter(email__iexact=email, user_type=UserType.CITIZEN):
+                    keycloak_admin.unmark_citizen(kc_id)
                 keycloak_admin.reset_password(kc_id, password, temporary=False)
                 kc_state = "password updated"
         except (KeycloakAdminError, OSError) as exc:

@@ -91,3 +91,13 @@ def test_granting_the_roles_is_audited(kc, monkeypatch):
     assert (
         AuditLog.objects.filter(entity="iam.user_role", after__via="seed_admins").count() == before
     )
+
+
+def test_a_reused_login_loses_the_citizen_mark(kc, monkeypatch):
+    """ADR-W-033: a login that becomes staff must be asked for the authenticator code."""
+    unmarked: list[str] = []
+    monkeypatch.setenv("SEED_ADMIN_EMAILS", "reused@example.com")
+    monkeypatch.setattr(keycloak_admin, "find_user_by_email", lambda e: {"id": "kc-left"})
+    monkeypatch.setattr(keycloak_admin, "unmark_citizen", unmarked.append)
+    call_command("seed_admins")
+    assert unmarked == ["kc-left"]

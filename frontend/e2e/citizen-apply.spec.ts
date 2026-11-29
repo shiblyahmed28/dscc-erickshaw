@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { apiJson, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
+import { apiJson, banglaTag, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
 import { makePng } from './images'
 
 // E4 (P3.1): a citizen signs up with an emailed code, sets up the profile from a NID, applies
@@ -45,7 +45,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   test.setTimeout(300_000)
   const tag = randomBytes(3).toString('hex')
   const myNid = nid()
-  const name = `পরীক্ষা নাগরিক ${tag}`
+  const name = `পরীক্ষা নাগরিক ${banglaTag(tag)}`
 
   // 1) sign up (emailed code) and set up the profile: a new NID creates and links the person
   await signUp(page, `e4.${tag}@example.com`, name)
@@ -58,8 +58,8 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   const other = await phoneContext(browser)
   const otherPage = await other.newPage()
   try {
-    await signUp(otherPage, `e4b.${tag}@example.com`, `পরীক্ষা দ্বিতীয় ${tag}`)
-    await setUpProfile(otherPage, myNid, `অন্য নাম ${tag}`, '1990-01-01')
+    await signUp(otherPage, `e4b.${tag}@example.com`, `পরীক্ষা দ্বিতীয় ${banglaTag(tag)}`)
+    await setUpProfile(otherPage, myNid, `অন্য নাম ${banglaTag(tag)}`, '1990-01-01')
     await expect(otherPage.getByText(/যাচাই করা যায়নি/)).toBeVisible({ timeout: 30_000 })
     await expect(otherPage.getByText(myNid)).toHaveCount(0)
   } finally {
@@ -106,7 +106,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
   const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
   await page.getByRole('button', { name: 'নতুন গ্যারেজ' }).click()
-  await page.getByLabel('নাম (বাংলা)').fill(`নাগরিক গ্যারেজ ${tag}`)
+  await page.getByLabel('নাম (বাংলা)').fill(`নাগরিক গ্যারেজ ${banglaTag(tag)}`)
   await page.getByLabel('নাম (ইংরেজি)').fill(`E4 Garage ${tag}`)
   await page.getByLabel('দ্রাঘিমাংশ').fill(String(lon))
   await page.getByLabel('অক্ষাংশ').fill(String(lat))

@@ -59,6 +59,8 @@ class Command(BaseCommand):
         try:
             found = keycloak_admin.find_user_by_email(email)
             if found is not None:
+                if not User.objects.filter(email__iexact=email, user_type=UserType.CITIZEN):
+                    keycloak_admin.unmark_citizen(str(found["id"]))  # staff (ADR-W-033)
                 return str(found["id"]), False
             kc_id = keycloak_admin.create_user(
                 email=email,

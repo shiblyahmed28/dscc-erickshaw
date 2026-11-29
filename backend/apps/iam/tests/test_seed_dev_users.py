@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def kc(monkeypatch):
-    state: dict[str, Any] = {"users": {}, "roles": []}
+    state: dict[str, Any] = {"users": {}, "roles": [], "unmarked": []}
 
     def find(email):
         return state["users"].get(email)
@@ -28,6 +28,7 @@ def kc(monkeypatch):
     monkeypatch.setattr(
         keycloak_admin, "assign_realm_role", lambda uid, role: state["roles"].append((uid, role))
     )
+    monkeypatch.setattr(keycloak_admin, "unmark_citizen", state["unmarked"].append)
     return state
 
 
@@ -57,10 +58,15 @@ def test_creates_users_once_and_is_idempotent(kc):
     assert by_email["admin@dscc.local"]["required_actions"] == ["CONFIGURE_TOTP"]
     assert by_email["e2e.officer@dscc.local"]["required_actions"] == []
     assert by_email["citizen@example.com"]["password"] is None  # passwordless
-    assert [
-        r for _, r in kc["roles"] if r == "mfa-exempt-e2e"
-    ]  # only the e2e user holds the exempt role
-    assert all(r == "mfa-exempt-e2e" for _, r in kc["roles"])
+    # only the e2e user holds the exempt role; ADR-W-033: citizen logins get the citizen role
+    holders = {role: {uid for uid, r in kc["roles"] if r == role} for _, role in kc["roles"]}
+    assert set(holders) == {"mfa-exempt-e2e", "citizen"}
+    e2e = kc["users"]["e2e.officer@dscc.local"]["id"]
+    assert holders["mfa-exempt-e2e"] == {e2e}
+    citizens = {str(u.keycloak_sub) for u in User.objects.filter(user_type="CITIZEN")}
+    assert holders["citizen"] == citizens
+    # a reused staff login loses the citizen mark on the second run
+    assert e2e in kc["unmarked"] and not citizens & set(kc["unmarked"])
 
 
 @override_settings(DEBUG=True, DEV_SEED_PASSWORD="Long-Enough-Pw-1")

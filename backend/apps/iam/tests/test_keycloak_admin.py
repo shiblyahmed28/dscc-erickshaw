@@ -128,3 +128,19 @@ def test_assign_role_is_idempotent_and_reports_unknown_roles(http):
     http["handler"] = none_available
     with pytest.raises(KeycloakAdminError, match="not found"):
         keycloak_admin.assign_realm_role("u1", "does-not-exist")
+
+
+@pytest.mark.parametrize(
+    ("actions", "credentials", "staff"),
+    [
+        ([], [{"type": "password"}], False),
+        ([], [{"type": "password"}, {"type": "otp"}], True),
+        (["CONFIGURE_TOTP"], [], True),
+        (["UPDATE_PASSWORD"], [], True),
+    ],
+)
+def test_which_logins_look_like_staff(http, actions, credentials, staff):
+    http["handler"] = lambda m, u: _Resp(
+        200, credentials if u.endswith("/credentials") else {"requiredActions": actions}
+    )
+    assert keycloak_admin.looks_like_staff_login("u1") is staff

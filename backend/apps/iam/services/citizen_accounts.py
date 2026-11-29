@@ -104,6 +104,7 @@ def complete_signup(
         logger.warning("citizen signup: keycloak create failed (%s)", exc.status)
         raise ServiceUnavailable() from exc
     try:
+        _kc(keycloak_admin.mark_citizen, kc_id)  # ADR-W-033: password only, no authenticator
         with transaction.atomic():
             user = User(
                 keycloak_sub=kc_id,
@@ -321,8 +322,11 @@ def ensure_counter_account(*, actor: User | None, person: Any, request: Any = No
         orphan_id = str(orphan["id"]) if orphan else ""
         if not orphan_id or User.objects.filter(keycloak_sub=orphan_id).exists():
             return None  # a real account holds this name: nothing to take over
+        if _kc(keycloak_admin.looks_like_staff_login, orphan_id):
+            return None  # a staff login with no Django row yet: never taken over
         kc_id = orphan_id  # a Keycloak user left behind by an earlier half-made account
     try:
+        _kc(keycloak_admin.mark_citizen, kc_id)
         with transaction.atomic():
             user = User(
                 keycloak_sub=kc_id,

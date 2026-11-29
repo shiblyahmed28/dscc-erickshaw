@@ -91,6 +91,7 @@ class FakeKeycloak:
         self.calls: list[tuple[str, tuple, dict]] = []
         self.fail: set[str] = set()
         self.existing: dict[str, dict] = {}
+        self.staff_logins: set[str] = set()
         self._n = 0
 
     def _do(self, name, *args, **kw):
@@ -131,10 +132,18 @@ def kc(monkeypatch):
         "reset_password",
         "execute_actions_email",
         "delete_user",
+        "mark_citizen",
+        "unmark_citizen",
     ):
         monkeypatch.setattr(ka, name, lambda *a, _n=name, **k: fake._do(_n, *a, **k))
     monkeypatch.setattr(ka, "find_user_by_email", find_user_by_email)
+
+    def looks_like_staff_login(user_id):
+        fake._do("looks_like_staff_login", user_id)
+        return user_id in fake.staff_logins
+
     monkeypatch.setattr(ka, "create_user", create_user)
+    monkeypatch.setattr(ka, "looks_like_staff_login", looks_like_staff_login)
     return fake
 
 

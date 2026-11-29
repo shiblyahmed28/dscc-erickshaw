@@ -77,6 +77,11 @@ def _request(method: str, path: str, **kwargs: Any) -> requests.Response:
     raise KeycloakAdminError("Keycloak admin request failed.")  # pragma: no cover
 
 
+# The realm role that exempts a login from the authenticator code (infra/keycloak, ADR-W-033).
+CITIZEN_ROLE = "citizen"
+STAFF_SETUP_ACTIONS = {"CONFIGURE_TOTP", "UPDATE_PASSWORD"}
+
+
 def find_user_by_username(username: str) -> dict[str, Any] | None:
     resp = _request("GET", "/users", params={"username": username, "exact": "true", "max": 2})
     users: list[dict[str, Any]] = resp.json()
@@ -223,6 +228,38 @@ def assign_realm_role(user_id: str, role_name: str) -> None:
         f"/users/{user_id}/role-mappings/realm",
         json=[{"id": role["id"], "name": role["name"]}],
     )
+
+
+def remove_realm_role(user_id: str, role_name: str) -> None:
+    """Take a realm role away. Idempotent."""
+    current = _request("GET", f"/users/{user_id}/role-mappings/realm").json()
+    role = next((r for r in current if r.get("name") == role_name), None)
+    if role is not None:
+        _request(
+            "DELETE",
+            f"/users/{user_id}/role-mappings/realm",
+            json=[{"id": role["id"], "name": role["name"]}],
+        )
+
+
+def mark_citizen(user_id: str) -> None:
+    """Let this login sign in without an authenticator code (ADR-W-033). Only for citizens."""
+    assign_realm_role(user_id, CITIZEN_ROLE)
+
+
+def unmark_citizen(user_id: str) -> None:
+    """A login that becomes (or may be) staff must be asked for the code again."""
+    remove_realm_role(user_id, CITIZEN_ROLE)
+
+
+def looks_like_staff_login(user_id: str) -> bool:
+    """True when the login has, or is waiting to set up, a staff sign-in (an authenticator or one
+    of the setup actions staff accounts are created with). Such a login is never marked citizen."""
+    user: dict[str, Any] = _request("GET", f"/users/{user_id}").json()
+    if STAFF_SETUP_ACTIONS & set(user.get("requiredActions") or []):
+        return True
+    credentials = _request("GET", f"/users/{user_id}/credentials").json()
+    return any(c.get("type") == "otp" for c in credentials)
 
 
 def list_events(

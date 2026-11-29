@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX2, part] — 2026-11-30 — Citizens can sign in (D8, ADR-W-033)
+### Fixed
+- Citizens were asked to set up an authenticator app after their password. The TOTP step now also skips logins with the new realm role `citizen`; sign-up and counter accounts give it (an account that cannot be marked is not kept). Staff are still asked.
+- Mobile-number citizens were stopped on "Update Account Information": the Keycloak user profile no longer requires an email.
+- A counter account never adopts a leftover login that has, or is waiting for, a staff sign-in; the four admin seed commands remove the `citizen` role from a login they turn into staff.
+### Changed
+- `configure.sh` updates a running realm (profile, role, TOTP condition) and fails if the result differs. New command `mark_citizen_logins` for existing accounts (DEPLOY.md §12).
+- `test_seed_dev_users`: the old rule "only `mfa-exempt-e2e` is ever assigned" is replaced: only the e2e officer holds it, and only citizen logins hold `citizen` (ADR-W-033).
+- `citizen-apply.spec.ts`: Bangla-only names (W5.3).
+### Known gaps
+- A citizen who already finished the forced authenticator setup keeps being asked for the code (2 skipped logins on the dev database, cause not checked).
+- `SignupIPThrottle` (60 requests an hour per address, fixed in code) is reached when the citizen e2e specs are rerun several times within an hour. Unchanged.
+- **Manual tests:** sign in as a citizen made at the counter (set-password link, then password only). Result: _pending_
+
 ## [FX2, part] — 2026-11-30 — Counter application e2e specs
 ### Changed
 - `e2e/applications.spec.ts` follows rules that changed after it was written: Bangla-only Bangla fields (W5.3); submit ends in `FITNESS_FEE_DUE` and the counter receipt is its own document row (W5.x). R1.3: no officer task is open right after submit (W5.1), so the spec now expects the area correction to be refused (403) there; the successful correction stays covered by `test_registration_area.py`, and the screen step returns with the new flow helper.

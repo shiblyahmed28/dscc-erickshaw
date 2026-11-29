@@ -690,3 +690,53 @@ def test_the_duplicate_phone_check_is_read_only_and_says_so_when_there_are_none(
 
     call_command("check_duplicate_phones")
     assert "no duplicate citizen mobile numbers" in capsys.readouterr().out
+
+
+# ----------------------------------------------------------------------- ADR-W-033: no TOTP
+
+
+def test_sign_up_marks_the_login_as_a_citizen(api_client, kc):
+    assert _signup(api_client, "mark@example.com").status_code == 201
+    assert kc.call("mark_citizen")[1] == ("kc-1",)
+
+
+def test_a_sign_up_that_cannot_be_marked_leaves_no_account(api_client, kc):
+    kc.fail.add("mark_citizen")
+    assert _signup(api_client, "unmarked@example.com").status_code == 503
+    assert not User.objects.filter(email="unmarked@example.com").exists()
+    assert kc.call("delete_user")[1] == ("kc-1",)
+
+
+def test_a_counter_account_is_marked_as_a_citizen(kc, rbac, make_actor):
+    actor = make_actor("data_entry_operator")
+    accounts.ensure_counter_account(actor=actor, person=make_person(actor, mobile="01712345678"))
+    assert kc.call("mark_citizen")[1] == ("kc-1",)
+
+
+def test_a_leftover_staff_login_is_never_adopted_or_marked(kc, rbac, make_actor, monkeypatch):
+    from apps.iam import keycloak_admin as ka
+    from apps.iam.keycloak_admin import KeycloakAdminError
+
+    actor = make_actor("data_entry_operator")
+
+    def conflict(**kw):
+        raise KeycloakAdminError("exists", status=409)
+
+    monkeypatch.setattr(ka, "create_user", conflict)
+    monkeypatch.setattr(ka, "find_user_by_username", lambda name: {"id": "kc-staff"})
+    kc.staff_logins.add("kc-staff")
+    person = make_person(actor, mobile="01712345678", email="")
+    assert accounts.ensure_counter_account(actor=actor, person=person) is None
+    assert "mark_citizen" not in kc.names()
+    assert not User.objects.filter(keycloak_sub="kc-staff").exists()
+
+
+def test_the_backfill_marks_citizens_only_and_skips_staff_looking_logins(kc, user_factory):
+    from django.core.management import call_command
+
+    user_factory(user_type="CITIZEN", keycloak_sub="cit-1")
+    user_factory(user_type="CITIZEN", keycloak_sub="cit-staff-like")
+    user_factory(user_type="STAFF", keycloak_sub="staff-1")
+    kc.staff_logins.add("cit-staff-like")
+    call_command("mark_citizen_logins")
+    assert [args for name, args, _ in kc.calls if name == "mark_citizen"] == [("cit-1",)]

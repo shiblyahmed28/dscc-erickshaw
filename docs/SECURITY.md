@@ -84,6 +84,7 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - [ ] CSP and headers verified with securityheaders-style check
 - [ ] Keycloak: brute-force detection on, admin console IP-restricted, realm export without secrets
 - [ ] **No user holds the realm role `mfa-exempt-e2e` in production** (dev/test e2e only; `KEYCLOAK_AUTOPROVISION_STAFF=false`, no `seed_dev_users`)
+- [ ] **No staff user holds the realm role `citizen`** (it skips TOTP, ADR-W-033); the realm roles `citizen` and `mfa-exempt-e2e` both exist (a missing one switches TOTP off for everyone)
 - [ ] Audit table grants append-only
 - [ ] Backup restore drill passed
 - [ ] Secrets rotated from demo values

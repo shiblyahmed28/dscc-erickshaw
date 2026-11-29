@@ -453,6 +453,12 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml restart worker be
 
 Check that `beat` is healthy and that `logs --tail 50 beat` shows the schedule loading without an error.
 
+**Citizen sign-in (ADR-W-033), once:** `up` runs `keycloak-config`, which adds the `citizen` role to the running realm; check that it exited 0. Then mark the existing citizen logins:
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec backend python manage.py mark_citizen_logins
+```
+Afterwards check by hand that a citizen signs in with the password alone and that a staff user is still asked for the authenticator code.
+
 ### 12.3 Check after the upgrade
 ```bash
 infra/scripts/smoke-prod.sh .env.prod

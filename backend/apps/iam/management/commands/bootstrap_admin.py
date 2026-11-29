@@ -61,6 +61,7 @@ class Command(BaseCommand):
                 )
             else:
                 kc_id = str(kc["id"])
+                keycloak_admin.unmark_citizen(kc_id)  # this login becomes staff (ADR-W-033)
         except KeycloakAdminError as exc:
             raise CommandError(f"Keycloak error: {exc}") from exc
 

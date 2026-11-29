@@ -97,7 +97,9 @@ JSON
 ensure_client officer-long "Officer Portal (long session, police)" true "$OFFICER_BASE_URL/officer/*"
 ensure_client officer-mobile "Officer mobile app (future)" false "bd.gov.dscc.erickshaw://callback"
 # W2.1 (ADR-W-016): citizens sign in with username (mobile number or email) + password through the
-# same form flow as staff; the role-conditional TOTP step never applies to them (they hold no role).
+# same form flow as staff; the TOTP step skips logins holding the citizen role (ADR-W-033, below).
+# One flow on purpose: the portals share the SSO cookie, so a password-only citizen flow would let
+# staff into the officer portal without TOTP.
 # The email-code flow `dscc-citizen-email-otp` stays in the realm and the provider stays in the image.
 for CID in officer-long officer-mobile citizen-portal; do # also repairs a client created without the flow binding
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
@@ -113,6 +115,47 @@ done
 # W2.1: a mobile-number citizen has the number as username and no email, so the username must not
 # be forced to equal the email (it would also be overwritten when an email is added later).
 $KCADM update "realms/$REALM" -s registrationEmailAsUsername=false
+
+# W2.1 / ADR-W-033: a mobile-number citizen has no email, so the user profile must not require one
+# (Keycloak otherwise stops them on "Update Account Information" after the password). Only the
+# email attribute's "required" entry is removed; staff accounts are always created with an email.
+$KCADM get users/profile -r "$REALM" | tr -d '\n' \
+  | sed 's/\("name" *: *"email".\{0,200\}\)"required" *: *{[^}]*} *,/\1/' > "$TMP/profile.json"
+$KCADM update users/profile -r "$REALM" -f "$TMP/profile.json" -n
+if $KCADM get users/profile -r "$REALM" | grep -q '"required"'; then
+  echo "keycloak-config: the user profile still requires an attribute; mobile-only citizens could not sign in" >&2
+  exit 1
+fi
+
+# --- ADR-W-033: citizens sign in with a password only. The authenticator code is asked of every
+# login that holds neither mfa-exempt-e2e nor citizen. The order matters: Keycloak treats a role
+# condition whose role or settings are missing as "not met", which would switch the code OFF for
+# everyone. So: role first, then the step (new steps start disabled), its settings, then enable.
+OTP_FLOW="authentication/flows/dscc-staff-browser%20otp/executions"
+CITIZEN_COND="dscc-skip-otp-for-citizen"
+$KCADM get "roles/citizen" -r "$REALM" >/dev/null 2>&1 || $KCADM create roles -r "$REALM" -s name=citizen \
+  -s 'description=Citizen login: signs in with a password, no authenticator code (ADR-W-033)'
+otp_records() { # one execution per line
+  $KCADM get "$OTP_FLOW" -r "$REALM" | tr -d '\n' | sed 's/}/}\n/g' | grep '"providerId"'
+}
+field() { sed -n "s/.*\"$1\" *: *\"\([^\"]*\)\".*/\1/p"; }
+COND_ID="$(otp_records | grep "\"$CITIZEN_COND\"" | field id || true)"
+if [ -z "$COND_ID" ]; then
+  # a role condition without settings is left over from a run that stopped half-way: reuse it
+  COND_ID="$(otp_records | grep '"conditional-user-role"' | grep -v '"authenticationConfig"' | field id | head -1 || true)"
+  if [ -z "$COND_ID" ]; then
+    COND_ID="$($KCADM create "$OTP_FLOW/execution" -r "$REALM" -s provider=conditional-user-role -i)"
+  fi
+  printf '{"alias": "%s", "config": {"condUserRole": "citizen", "negate": "true"}}' "$CITIZEN_COND" > "$TMP/cond.json"
+  $KCADM create "authentication/executions/$COND_ID/config" -r "$REALM" -f "$TMP/cond.json"
+fi
+printf '{"id": "%s", "requirement": "REQUIRED"}' "$COND_ID" > "$TMP/req.json"
+$KCADM update "$OTP_FLOW" -r "$REALM" -f "$TMP/req.json" -n
+# check the result: both conditions and the code form are required, or stop loudly
+CONFIG_ID="$(otp_records | grep "\"$CITIZEN_COND\"" | grep '"REQUIRED"' | field authenticationConfig || true)"
+[ -n "$CONFIG_ID" ] && $KCADM get "authentication/config/$CONFIG_ID" -r "$REALM" | grep -q '"condUserRole" *: *"citizen"' \
+  && [ "$(otp_records | grep -c '"REQUIRED"')" = 3 ] \
+  || { echo "keycloak-config: the authenticator-code step is not set up as expected; check the 'dscc-staff-browser otp' flow" >&2; exit 1; }
 
 # --- redirect URIs / web origins / post-logout URIs: officer clients on the officer origin, the
 # citizen client on the citizen origin ---
