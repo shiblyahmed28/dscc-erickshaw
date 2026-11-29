@@ -105,7 +105,8 @@ def _check_limits(*, thash: str, purpose: str, ip: str | None, now) -> None:
         raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
     if (
         ip
-        and Otp.objects.filter(ip=ip, created_at__gte=hour_ago).count() >= settings.OTP_MAX_PER_HOUR
+        and Otp.objects.filter(ip=ip, created_at__gte=hour_ago).count()
+        >= settings.OTP_MAX_PER_IP_PER_HOUR
     ):
         raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
 

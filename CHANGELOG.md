@@ -21,7 +21,11 @@ Entry template:
 ### Tests
 - Specs moved to current rules: citizen sign-in has a password (W2.1), Bangla fields refuse Latin letters (W5.3, `banglaTag`), the designated super administrator has its own refusal (ADR-W-025; the last-administrator rule itself is unchanged). `channels` now prints the server's answer when a payment is refused. New backend test for the channel choices.
 
+### Changed (decision D7)
+- New `OTP_MAX_PER_IP_PER_HOUR`: one-time codes per client address per hour, 5 as before. Only `config/settings/dev.py` reads it from the environment; production is fixed at 5. The limit per contact and the resend wait are unchanged. Tests added (54 citizen-account tests green, lint clean).
+
 ### Gaps
+- The local `.env` line (`OTP_MAX_PER_IP_PER_HOUR=200`) is not set yet: the human adds it.
 - 11 specs still red: old approval chain (4), counter wizard (2), one-time-code hourly limit (5, decision D7). `make e2e` has not been run as a whole after these fixes. `make ci` was not re-run after this change (lint and 96 payment and citizen tests green).
 
 ## [FX1] — 2026-11-30 — `make ci` fixes after the system inventory

@@ -271,7 +271,9 @@ OTP_LENGTH = 6
 OTP_TTL_SECONDS = 300
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_SECONDS = 60
-OTP_MAX_PER_HOUR = 5
+OTP_MAX_PER_HOUR = 5  # per contact (email or mobile)
+# per client address; fixed here so production cannot loosen it. Only dev.py reads an override
+OTP_MAX_PER_IP_PER_HOUR = OTP_MAX_PER_HOUR
 SET_PASSWORD_LINK_HOURS = 24
 # W1.3: the two portals have their own origins (two ports); empty = the same as PUBLIC_BASE_URL
 CITIZEN_BASE_URL = env.str("CITIZEN_BASE_URL", default="")

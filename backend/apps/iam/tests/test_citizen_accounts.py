@@ -164,6 +164,29 @@ def test_five_an_hour_per_address_across_contacts():
     otp.issue(purpose="SIGNUP", channel="EMAIL", target="u9@b.com", ip="203.0.113.10")
 
 
+def test_a_raised_address_limit_leaves_the_contact_limit_alone(settings):
+    """D7: local development may raise the per-address limit only."""
+    settings.OTP_MAX_PER_IP_PER_HOUR = 50
+    ip = "203.0.113.9"
+    for i in range(8):
+        otp.issue(purpose="SIGNUP", channel="EMAIL", target=f"v{i}@b.com", ip=ip)
+    for _ in range(4):
+        _age_codes(61)
+        otp.issue(purpose="SIGNUP", channel="EMAIL", target="v0@b.com", ip=ip)
+    _age_codes(61)
+    with pytest.raises(BusinessRuleError) as e:
+        otp.issue(purpose="SIGNUP", channel="EMAIL", target="v0@b.com", ip=ip)
+    assert e.value.code == "OTP_RATE_LIMIT"
+
+
+def test_only_the_development_settings_read_the_address_limit_from_the_environment():
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[3] / "config" / "settings"
+    reads = 'env.int("OTP_MAX_PER_IP_PER_HOUR"'
+    assert [p.name for p in sorted(folder.glob("*.py")) if reads in p.read_text()] == ["dev.py"]
+
+
 # ----------------------------------------------------------------------- sign-up
 
 

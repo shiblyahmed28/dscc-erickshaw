@@ -27,7 +27,7 @@ Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `m
 - [x] **D3** (accepted) Mock NID portal: restore the "NIDs start with 999" rule removed by `fc60c36`? Recommended: restore (all W prompts require synthetic data only).
 - [x] **D4** (accepted) Request numbers FIT / OWN / DRV share counters and format with certificates and profiles. Recommended: new request prefixes (FTR, OWC, DRC) for new numbers; old numbers unchanged.
 - [x] **D5** (accepted) Leftovers: retire the `OWNER_INFO_CHANGE` fee; move REGULARISE to the staged chain or retire it; GARAGE_LICENCE (no policy): refuse the type until licensing is built.
-- [ ] **D7** (new, FX2-3) The e2e suite needs more than 5 one-time codes an hour from one address. Options: (a) recommended: a separate per-address limit, default 5 as today, that only the dev settings may raise through an env variable (production unchanged, per-contact limit unchanged); (b) a dev-only command that clears codes before `make e2e`; this alone is not enough for one run.
+- [x] **D7** (accepted (a), 2026-11-30; FX2-3) The e2e suite needs more than 5 one-time codes an hour from one address. Options: (a) recommended: a separate per-address limit, default 5 as today, that only the dev settings may raise through an env variable (production unchanged, per-contact limit unchanged); (b) a dev-only command that clears codes before `make e2e`; this alone is not enough for one run.
 - [x] **D6** (accepted) Form-4: stay bilingual or Bangla only?
 
 #### FX0 — Safeguard
@@ -50,7 +50,7 @@ Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `m
 - [x] FX2-1 Causes recorded (2026-11-30). Re-run after FX1: the same 16 failed, so the person API error was not their cause
 - [x] FX2-1a Fixed and each run green on its own: `auth-guard` (W2.1 password sign-in), `fleet`, `profiles` (W5.3 Bangla-only names), `rbac` (ADR-W-025 protected super admin), `channels` (**product bug**: the pay request refused the 8 channels added by W3.1)
 - [ ] FX2-2 Old-flow specs: `appeals`, `approvals`, `billing`, `fitness` use the pre-W5.1 four-step chain (`workflow-helpers.ts issueViaApi`): rewrite the helper for fitness fee → booking → inspection → countersign → registration fee → verification → CRO → handover; `billing` also expects one combined invoice (W5.2 split). `applications` ×2: counter wizard stops after the owner step and the R1.3 ward notice count differs; cause not yet confirmed
-- [ ] FX2-3 Citizen specs (`auth-citizen` ×4, `citizen-apply`): confirmed on the page: "too many codes in one hour" (`OTP_MAX_PER_HOUR` = 5 per IP, and the whole suite is one IP) **(D7)**. Earlier in the run some timed out at the Keycloak password sign-in: check whether the TOTP condition catches citizens (not yet seen)
+- [ ] FX2-3 (D7 code done 2026-11-30; **needs the human**: add `OTP_MAX_PER_IP_PER_HOUR=200` to the local `.env` and run `docker compose up -d backend worker beat`; the agent was not permitted to edit `.env`) Citizen specs (`auth-citizen` ×4, `citizen-apply`): confirmed on the page: "too many codes in one hour" (`OTP_MAX_PER_HOUR` = 5 per IP, and the whole suite is one IP) **(D7)**. Earlier in the run some timed out at the Keycloak password sign-in: check whether the TOTP condition catches citizens (not yet seen)
 - [x] FX2-4 `channels` and `rbac` (see FX2-1a)
 - [ ] FX2-5 Verify: `make e2e` all green
 
