@@ -14,6 +14,7 @@ from django.db.models import QuerySet
 
 from apps.core import pii, rules
 from apps.core.permissions import user_has_permission
+from apps.enforcement import selectors as enforcement
 from apps.geo.models import Garage
 from apps.iam.scoping import scope_queryset
 from apps.person import selectors as person_selectors
@@ -271,6 +272,8 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
         "documents": documents_for(vehicle=vehicle),
         "applications": applications_for(user, vehicle=vehicle),
         "eligibility": blocks["eligibility"],
+        "violation_count": enforcement.vehicle_violation_count(vehicle),
+        "accident_count": enforcement.vehicle_accident_count(vehicle),
     }
 
 

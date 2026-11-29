@@ -4,7 +4,6 @@ from the audited reveal endpoint. Mobile numbers are masked unless the viewer ho
 
 from typing import Any
 
-from django.db.models import Q
 from rest_framework import serializers
 
 from apps.core import pii
@@ -145,26 +144,14 @@ class PersonDetailSerializer(_PersonBase):
         return verify_mode()
 
     def get_violation_count(self, obj: Person) -> int:
-        from apps.enforcement.models import EnfCase
+        from apps.enforcement import selectors as enforcement
 
-        return EnfCase.objects.filter(
-            Q(owner_person=obj)
-            | Q(driver_profile=obj.driver_profile)
-            | Q(registration__owner_person=obj)
-        ).count()
+        return enforcement.person_violation_count(obj)
 
     def get_accident_count(self, obj: Person) -> int:
-        from apps.enforcement.models import EnfAccident
+        from apps.enforcement import selectors as enforcement
 
-        return (
-            EnfAccident.objects.filter(
-                Q(owner_person=obj)
-                | Q(driver_profile=obj.driver_profile)
-                | Q(vehicle__registrations__owner_person=obj)
-            )
-            .distinct()
-            .count()
-        )
+        return enforcement.person_accident_count(obj)
 
     class Meta:
         model = Person

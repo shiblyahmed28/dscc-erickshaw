@@ -27,6 +27,8 @@ VEHICLE_KEYS = {
     "applications",
     "documents",
     "eligibility",
+    "violation_count",  # W10.2: violation history on the vehicle profile
+    "accident_count",
 }
 OWNER_KEYS = {
     "person",

@@ -159,6 +159,7 @@ for _code in (
     "form.expired",
     "application.reg_fee_cancelled",  # W7.1
     "registration.handed_over",  # W7.2
+    "registration.service_done",  # W8.1 services after registration, W9.2 driver licence
     "application.reg_fee_reversed",  # W7 audit
     "form.bought",  # W5.2: the application number is issued when the form fee is paid
 ):

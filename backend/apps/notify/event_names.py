@@ -35,6 +35,7 @@ NAMES: dict[str, tuple[str, str]] = {
         "Registration fee payment reversed",
     ),
     "registration.handed_over": ("নথি হস্তান্তর সম্পন্ন", "Documents handed over"),
+    "registration.service_done": ("সেবা সম্পন্ন", "Service completed"),
     "application.reg_fee_due_soon": (
         "নিবন্ধন ফির সময়সীমা ঘনিয়ে আসছে",
         "Registration fee deadline near",

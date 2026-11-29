@@ -13,6 +13,32 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX1] — 2026-11-30 — `make ci` fixes after the system inventory
+
+### Fixed
+- **Person API returned HTTP 500** for every person who is not a driver (create, edit, lookup, verify NID), since W10.2. The counts now filter on the driver profile only when there is one; filtering on `None` would also have credited driverless cases to that person.
+- **Vehicle profile always showed 0 violations and 0 accidents** (the serializer had `default=0` and nothing filled it). The counting now lives in `enforcement/selectors.py`, shared by the person, vehicle and profile payloads.
+- `purge_demo_data` failed on `person_driver_licence`; it now also removes enforcement cases, evidence, accidents and report export files (offence types and saved report definitions stay).
+- **Nobody could apply for a driver licence:** `driver.apply_licence` was not registered. Added, granted to `officer` and `data_entry_operator` (and the administrators).
+- `registration.service_done` was emitted but not in the notification catalogue; added with bn/en names and a default rule (applicant: e-mail + in-app).
+- `apps/enforcement/__init__.py` added.
+
+### Tests (each change moves a test to the current rule; none is loosened)
+- Permissions 124 → 126 (`report.export` rule set of W11.1 and the new `driver.apply_licence`); fee codes 16 → 17 (W10.1 added `FINE`); the frozen vehicle-profile keys gain `violation_count`, `accident_count` (W10.2). The two "thirteen codes" tests were renamed.
+- Migration reverse test: runs deferred constraint checks immediately, as separate real migrations would (checked on a scratch database: the migrations themselves reverse correctly, so no committed migration was edited).
+- Age-limit test: its birthday helper failed on the 29th–31st of a month; fixed, with month-end and leap-day cases.
+- Enforcement tests seed the offence types when missing: a flushing test plus `--reuse-db` left the next run without the rows migration 0002 seeds.
+- New: counts for an owner-only person ignore driverless rows.
+
+### Database
+No migration. Dev database: `seed_permissions`, `seed_roles --add-missing`, `seed_templates` run.
+
+### Checks
+`make ci` green: backend 2041 passed, 4 skipped, coverage 92.76 %; frontend 628 passed; lint, hygiene, migration check and build green. e2e is FX2.
+
+### Gaps / manual tests
+See TODO.md, FX1.
+
 ## [W8.2] — 2026-11-27 — Yearly renewal fee, dues on profiles, suspend/cancel
 **Added:** `apps/fleet/registration_services.py` (`suspend_registration`: sets ACTIVE → SUSPENDED with reason, appends `RegistrationStatusHistory`, audits, keeps QR tokens and driver assignments — reversible unlike cancellation, emits `registration.suspended` event); `workflow/registration_views.py` (`POST /api/v1/fleet/registrations/{id}/suspend/`, gated on `registration.suspend`, returns the updated registration); `apps/notify/event_names.py` + `apps/notify/catalogue.py` + `apps/notify/defaults.py` (`registration.suspended` event, bn/en); `workflow/tests/test_w82.py` (10 tests: suspend service, suspend API, permission refusal, non-active refusal, empty-reason refusal, suspension notification event, cycle 1 has no renewal invoice, cycle 2 renewal invoice amounts).
 **Changed:** none.

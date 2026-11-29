@@ -293,6 +293,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "See the mobile number unmasked",
     ),
     _p(
+        "driver.apply_licence",
+        "person",
+        ACTION,
+        "চালক লাইসেন্সের আবেদন",
+        "Apply for a driver licence",
+        "File a driver licence application for a driver",
+    ),
+    _p(
         "driver.issue_card",
         "person",
         ACTION,
@@ -1202,6 +1210,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "person.view_full_nid",
             "person.view_mobile",
             "driver.issue_card",
+            "driver.apply_licence",
             "page.garages",
             "garage.manage",
             "accident.record",
@@ -1232,6 +1241,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.revenue",
             "payment.record_counter",
             "payment.record_dscc",
+            "driver.apply_licence",
         },
     ),
     _role(

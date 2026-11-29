@@ -12,6 +12,11 @@ pytestmark = pytest.mark.django_db
 
 
 def _migrate(app: str, name: str) -> None:
+    # A real ``migrate`` commits each migration, so deferred foreign-key checks run between them.
+    # Here they share the test's transaction: without this, a data migration that deletes rows
+    # leaves pending trigger events and the next DROP TABLE fails (enforcement 0002, FX1-2).
+    with connection.cursor() as cur:
+        cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
     call_command("migrate", app, name, verbosity=0)
 
 

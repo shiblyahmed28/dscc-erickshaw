@@ -359,6 +359,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "registration.service_done": (
+        [("APPLICANT", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "সেবা সম্পন্ন: {{ application_no }}",
+                "Service completed: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ application_no }} আবেদনের সেবা সম্পন্ন হয়েছে।",
+                "Dear {{ recipient_name }},\n\nThe service you asked for in application {{ application_no }} is complete.",
+            ),
+            "IN_APP": Text(
+                "সেবা সম্পন্ন",
+                "Service completed",
+                "{{ application_no }}",
+                "{{ application_no }}",
+            ),
+        },
+    ),
     "registration.handed_over": (
         [("APPLICANT", ["EMAIL", "IN_APP"])],
         {

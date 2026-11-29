@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+import time_machine
 from django.test import override_settings
 from django.utils import timezone
 
@@ -23,7 +24,11 @@ def actor(admin_user):
 
 def born_years_ago(years, days=0):
     t = timezone.localdate()
-    return date(t.year - years, t.month, min(t.day, 28)) - timedelta(days=days)
+    try:
+        birthday = t.replace(year=t.year - years)
+    except ValueError:  # 29 February, and that year had none
+        birthday = date(t.year - years, 2, 28)
+    return birthday - timedelta(days=days)
 
 
 def make_file(purpose="PERSON_DOC"):
@@ -153,6 +158,18 @@ def test_age_limits_come_from_the_rules(actor):
     cache.clear()
     with pytest.raises(BusinessRuleError):
         services.ensure_driver_profile(actor=actor, person=ok)
+
+
+@pytest.mark.parametrize(
+    "today", ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-31", "2028-02-29", "2028-03-01"]
+)
+def test_the_age_limit_is_exact_at_month_ends(actor, today):
+    with time_machine.travel(f"{today} 12:00:00+06:00", tick=False):
+        young = make_person(actor, date_of_birth=born_years_ago(18, days=-1))
+        with pytest.raises(BusinessRuleError):
+            services.ensure_owner_profile(actor=actor, person=young)
+        of_age = make_person(actor, date_of_birth=born_years_ago(18))
+        assert services.ensure_owner_profile(actor=actor, person=of_age).owner_no
 
 
 def test_a_failed_profile_rolls_back_the_person(actor):

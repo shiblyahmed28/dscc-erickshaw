@@ -32,7 +32,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Applications | `page.applications`, `application.create_counter`, `application.view`, `application.edit_draft`, `application.verify_documents`, `application.return`, `application.request_clarification`, `application.withdraw` |
 | Approvals | `page.approvals`, `approval.act` (on tasks assigned to the user's roles), `approval.escalate`, `approval.reassign`, `approval.view_all` |
 | Registration | `page.vehicles`, `registration.approve_final`, `registration.reject`, `registration.issue_documents`, `registration.suspend`, `registration.cancel`, `registration.transfer`, `registration.print_plate` |
-| Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `person.view_full_nid` (FIELD), `person.view_mobile` (FIELD), `driver.issue_card` |
+| Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `person.view_full_nid` (FIELD), `person.view_mobile` (FIELD), `driver.issue_card`, `driver.apply_licence` (officer, data_entry_operator, administrators) |
 | Garage | `page.garages`, `garage.manage` |
 | Fitness | `page.fitness`, `inspection.record`, `fitness.countersign` |
 | Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.record_dscc`, `payment.record_police`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
@@ -64,7 +64,7 @@ Adding a permission = add it to the registry + `seed_permissions` + this table +
 | `admin` | অ্যাডমিন | DSCC system administrator | ALL | users, roles, settings, audit; all PAGE; no finance or approval actions |
 | `approver` | অনুমোদনকারী | Final decision on applications | OP_ZONE | `registration.approve_final`, `registration.reject`, `approval.act`, `approval.escalate`, `appeal.decide`, `registration.suspend` |
 | `reviewer` | পর্যালোচক | Document & eligibility check | OP_ZONE | `application.verify_documents`, `application.return`, `application.request_clarification`, `person.verify_nid`, `approval.act` |
-| `officer` | কর্মকর্তা | Processing, profiles, issuing documents | OP_ZONE | applications, persons, garages, `registration.issue_documents`, `registration.print_plate`, `driver.issue_card`, `approval.act` |
+| `officer` | কর্মকর্তা | Processing, profiles, issuing documents | OP_ZONE | applications, persons, garages, `registration.issue_documents`, `registration.print_plate`, `driver.issue_card`, `driver.apply_licence`, `approval.act` |
 | `operator` | অপারেটর | Counter data entry | OFFICE | `application.create_counter`, `application.edit_draft`, `person.create`, `payment.record_counter` |
 | `tax_officer` | কর কর্মকর্তা | Revenue & reconciliation | ALL or OP_ZONE | finance permissions, `report.revenue`, `report.export`, `finance.refund_decide`, `cycle.waive` |
 | `inspector` | পরিদর্শক | Fitness inspection & field scans | OP_ZONE | `inspection.record`, `scan.perform`, `violation.record`, `approval.act` |

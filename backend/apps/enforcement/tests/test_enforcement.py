@@ -7,8 +7,10 @@ API idempotency.
 
 import itertools
 from decimal import Decimal
+from importlib import import_module
 
 import pytest
+from django.apps import apps
 from django.core.management import call_command
 
 from apps.core.exceptions import BusinessRuleError
@@ -29,12 +31,20 @@ pytestmark = pytest.mark.django_db
 _n = itertools.count(1)
 
 
+def _ensure_offence_types():
+    """The offence types are seeded by migration 0002 only. A ``transaction=True`` test flushes
+    them, and ``--reuse-db`` keeps the emptied database for the next run (FX1)."""
+    if not EnfOffenceType.objects.exists():
+        import_module("apps.enforcement.migrations.0002_seed_offence_types").forwards(apps, None)
+
+
 @pytest.fixture(autouse=True)
 def seeds(db, masters):
     call_command("seed_rules", verbosity=0)
     call_command("seed_fees", verbosity=0)
     call_command("seed_police", verbosity=0)
     call_command("seed_settings", verbosity=0)
+    _ensure_offence_types()
 
 
 @pytest.fixture

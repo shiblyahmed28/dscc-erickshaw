@@ -27,8 +27,8 @@ def run_seed() -> str:
     return out.getvalue().strip().splitlines()[0]
 
 
-def test_seed_creates_all_thirteen_codes_and_is_idempotent():
-    assert run_seed() == "seed_fees: 16 created"
+def test_seed_creates_every_fee_code_and_is_idempotent():
+    assert run_seed() == "seed_fees: 17 created"  # W10.1 added FINE
     assert run_seed() == "seed_fees: 0 created"
     assert set(FeeType.objects.values_list("code", flat=True)) == set(FeeCode.values)
 

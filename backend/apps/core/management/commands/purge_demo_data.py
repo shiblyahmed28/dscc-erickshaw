@@ -8,7 +8,7 @@ sample masters; the demo data is rebuilt by ``seed_demo``).
 Number sequences restart at 1 only because every row that carries a number is deleted with them.
 Kept: roles, permissions, staff users and their assignments, offices, geography (zones, wards,
 routes, roads, slow areas, SAMPLE places), fees, rules, calendar, checklists, policies, templates,
-manufacturers and approved models, inspection centres.
+manufacturers and approved models, inspection centres, offence types, saved report definitions.
 
 Dev/demo only: refuses unless ``DEBUG`` is on and ``ALLOW_PURGE=true``; ``--yes`` is required.
 """
@@ -22,6 +22,7 @@ from django.db import connection, transaction
 from apps.compliance import models as compliance
 from apps.core import models as core
 from apps.core import storage
+from apps.enforcement import models as enforcement
 from apps.finance import models as finance
 from apps.fleet import models as fleet
 from apps.geo import models as geo
@@ -30,6 +31,7 @@ from apps.notify import models as notify
 from apps.ops import models as ops
 from apps.person import models as person
 from apps.police import models as police
+from apps.reports import models as reports
 from apps.workflow import models as workflow
 
 # Emptied in one statement without CASCADE (people and files by DELETE): if a master ever
@@ -42,6 +44,11 @@ TRANSACTIONAL_MODELS = (
     person.TrainingRecord,
     person.DriverCard,
     person.NidCheck,
+    person.DriverLicence,  # W9.2
+    enforcement.EnfCase,  # W10: cases, evidence and accidents; offence types are a master
+    enforcement.EnfEvidence,
+    enforcement.EnfAccident,
+    reports.ReportExport,  # W11.1: generated files; saved definitions stay
     fleet.Vehicle,
     fleet.VehiclePhoto,
     fleet.VehicleBattery,

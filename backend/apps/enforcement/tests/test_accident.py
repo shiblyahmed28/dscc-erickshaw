@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog
-from apps.enforcement import services
+from apps.enforcement import selectors, services
 from apps.enforcement.enums import AccidentStatus
 from apps.fleet.tests.factories import make_driver, make_person, make_row_vehicle
 from apps.iam import access
@@ -183,3 +183,22 @@ def test_person_detail_has_accident_count(officer, division, vehicle, owner_pers
         location_en="Gulshan",
     )
     assert owner_person.accidents.count() == 1
+
+
+def test_counts_do_not_credit_driverless_rows_to_a_person_who_is_not_a_driver(
+    officer, division, vehicle, owner_person
+):
+    """FX1-1: an owner-only person raised ``RelatedObjectDoesNotExist``; and filtering on
+    ``driver_profile=None`` would count every accident that has no driver."""
+    services.record_accident(
+        actor=officer,
+        vehicle_id=vehicle.pk,
+        police_division_id=division.pk,
+        accident_date=date(2026, 11, 15),
+        location_bn="গুলশান",
+        location_en="Gulshan",
+    )
+    assert not hasattr(owner_person, "driver_profile")
+    assert selectors.person_accident_count(owner_person) == 0
+    assert selectors.person_violation_count(owner_person) == 0
+    assert selectors.vehicle_accident_count(vehicle) == 1
