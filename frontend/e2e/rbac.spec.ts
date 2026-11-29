@@ -111,9 +111,11 @@ test('admin creates a role and a user; the user sees only what the role allows',
     await expect(page.getByRole('button', { name: 'বন্ধ করুন' })).toBeVisible()
     expect(await apiStatus(clerk, '/iam/me/')).toBe(200)
 
-    // 5) the last super administrator cannot be disabled (409 with a Bangla message)
+    // 5) the designated super administrator cannot be disabled (ADR-W-025; Bangla message)
     await disableUser(page, 'admin@dscc.local')
-    await expect(page.getByRole('alert').filter({ hasText: 'শেষ সক্রিয় অ্যাডমিন' })).toBeVisible()
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'নির্ধারিত সুপার অ্যাডমিন অ্যাকাউন্ট' }),
+    ).toBeVisible()
 
     // 6) everything above is in the audit log, and the logins in the login history
     await page.goto('/officer/admin/audit')

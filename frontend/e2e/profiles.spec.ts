@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { apiJson } from './helpers'
+import { banglaTag, apiJson } from './helpers'
 
 // 360° profiles (P2.4). The e2e officer has role `admin`, which cannot create vehicles or persons,
 // so the test temporarily gives it the `officer` role and ends that assignment at the end.
@@ -39,7 +39,7 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
     const person = async (label: string, over: Record<string, unknown>) => {
       const r = await apiJson(page, 'POST', '/person/persons/', {
         nid: nid(),
-        name_bn: `পরীক্ষা ${label} ${tag}`,
+        name_bn: banglaTag(`পরীক্ষা ${label} ${tag}`),
         name_en: `E2E ${label} ${tag}`,
         date_of_birth: '1988-03-12',
         gender: 'MALE',
@@ -78,11 +78,13 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
       'এখনও কোনো ফিটনেস সনদ নেই',
     )
     const ownerRegion = page.getByRole('region', { name: 'মালিক', exact: true })
-    await expect(ownerRegion.getByRole('link', { name: `পরীক্ষা owner ${tag}` })).toBeVisible()
+    await expect(
+      ownerRegion.getByRole('link', { name: banglaTag(`পরীক্ষা owner ${tag}`) }),
+    ).toBeVisible()
     await expect(page.getByRole('region', { name: 'ইতিহাস' })).toContainText('যানবাহন নিবন্ধিত')
 
     // 2) owner profile through the link: the NID meter and the vehicle list
-    await ownerRegion.getByRole('link', { name: `পরীক্ষা owner ${tag}` }).click()
+    await ownerRegion.getByRole('link', { name: banglaTag(`পরীক্ষা owner ${tag}`) }).click()
     await expect(page).toHaveURL(new RegExp(`/officer/owners/${ownerId}$`))
     await expect(page.getByRole('progressbar')).toBeVisible()
     await expect(page.getByRole('link', { name: chassis.replace(/-/g, '') })).toBeVisible()
@@ -122,7 +124,9 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
     page.on('request', (req) => urls.push(req.url()))
     await box.fill(ownerNid)
     await expect(
-      page.getByRole('option', { name: new RegExp(`owner ${tag}|পরীক্ষা owner ${tag}`) }),
+      page.getByRole('option', {
+        name: new RegExp(`owner ${tag}|${banglaTag(`পরীক্ষা owner ${tag}`)}`),
+      }),
     ).toBeVisible({
       timeout: 15_000,
     })

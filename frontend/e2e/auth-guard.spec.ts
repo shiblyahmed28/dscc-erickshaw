@@ -17,11 +17,12 @@ test('the field app is protected too', async ({ page }) => {
   await page.waitForURL(/localhost:8081\/realms\/dscc\/protocol\/openid-connect\/auth/)
 })
 
-test('the citizen protected area redirects to the passwordless citizen login', async ({ page }) => {
+// W2.1 (ADR-W-016): citizens sign in with their email or mobile number and a password
+test('the citizen protected area redirects to the citizen sign-in', async ({ page }) => {
   await page.goto(`${CITIZEN_URL}/citizen/home`)
   await page.waitForURL(/localhost:8081\/realms\/dscc\/protocol\/openid-connect\/auth/)
   await expect(page.locator('input[name=username]')).toBeVisible()
-  await expect(page.locator('input[name=password]')).toHaveCount(0)
+  await expect(page.locator('input[name=password]')).toBeVisible()
 })
 
 test('the public pages stay public', async ({ page }) => {

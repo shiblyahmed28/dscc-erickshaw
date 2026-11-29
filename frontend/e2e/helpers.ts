@@ -250,3 +250,12 @@ export async function pickE2eArea(page: Page): Promise<void> {
   await page.getByRole('option', { name: /ই-টু-ই পাড়া/ }).click()
   await expect(page.getByTestId('address-zone').first()).not.toHaveText('—')
 }
+
+/** A random tag written in Bangla letters and digits, for Bangla fields: since W5.3 the DSCC rule
+ * ``INPUT_LANGUAGE`` = BN_ONLY refuses Latin letters there. */
+export function banglaTag(text: string): string {
+  const letters = 'কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষ'
+  return [...text.toLowerCase()]
+    .map((c) => (c >= 'a' && c <= 'z' ? letters.charAt(c.charCodeAt(0) - 97) : c))
+    .join('')
+}

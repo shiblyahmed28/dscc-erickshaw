@@ -13,6 +13,17 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX2] — 2026-11-30 — e2e fixes (in progress: 5 of 16 failing specs fixed)
+
+### Fixed
+- **Payment:** the pay request (officer and citizen) accepted only BKASH, NAGAD, ROCKET and SSLCOMMERZ, so EkPay, Janata, Dhaka, BRAC, MTB, Community, Shimanto and DBBL Nexus could not be used (since W3.1). It now accepts every online channel except MOCK; the view still decides which are offered. API types regenerated.
+
+### Tests
+- Specs moved to current rules: citizen sign-in has a password (W2.1), Bangla fields refuse Latin letters (W5.3, `banglaTag`), the designated super administrator has its own refusal (ADR-W-025; the last-administrator rule itself is unchanged). `channels` now prints the server's answer when a payment is refused. New backend test for the channel choices.
+
+### Gaps
+- 11 specs still red: old approval chain (4), counter wizard (2), one-time-code hourly limit (5, decision D7). `make e2e` has not been run as a whole after these fixes. `make ci` was not re-run after this change (lint and 96 payment and citizen tests green).
+
 ## [FX1] — 2026-11-30 — `make ci` fixes after the system inventory
 
 ### Fixed

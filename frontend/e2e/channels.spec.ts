@@ -44,9 +44,9 @@ test('each online channel pays an invoice; the buttons are the channel master', 
       expect(made.status).toBe(201)
       const invoice = made.data as { id: string; payee: { code: string } }
       expect(invoice.payee.code).toBe('DSCC')
-      const started = (
-        await apiJson(page, 'POST', `/finance/invoices/${invoice.id}/pay/`, { channel })
-      ).data as { payment_no: string }
+      const pay = await apiJson(page, 'POST', `/finance/invoices/${invoice.id}/pay/`, { channel })
+      expect([200, 201], `${channel}: ${JSON.stringify(pay.data)}`).toContain(pay.status)
+      const started = pay.data as { payment_no: string }
       const path = `/api/v1/finance/mock-gateway/checkout/${started.payment_no}/`
       expect((await page.request.get(path)).status()).toBe(200)
       const back = await page.request.post(path, { form: { outcome: 'SUCCESS' }, maxRedirects: 0 })

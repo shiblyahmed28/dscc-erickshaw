@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { apiJson } from './helpers'
+import { banglaTag, apiJson } from './helpers'
 
 // Fleet journey (P2.2). The e2e officer has role `admin`, which cannot create vehicles, garages or
 // persons, so the test temporarily gives it the `officer` role and ends that assignment at the end.
@@ -44,7 +44,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
   const person = async (label: string, driver: boolean) => {
     const r = await apiJson(page, 'POST', '/person/persons/', {
       nid: nid(),
-      name_bn: `পরীক্ষা ${label} ${tag}`,
+      name_bn: banglaTag(`পরীক্ষা ${label} ${tag}`),
       name_en: `E2E ${label} ${tag}`,
       date_of_birth: '1988-03-12',
       gender: 'MALE',
@@ -65,7 +65,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     // 1) add the vehicle through the UI: owner picked by name, no zone, capacity 4
     await page.goto('/officer/vehicles/new')
     await page.getByLabel(/মালিক খুঁজুন/).fill(tag)
-    await page.getByRole('button', { name: new RegExp(`পরীক্ষা owner ${tag}`) }).click()
+    await page.getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা owner ${tag}`)) }).click()
     await page.getByLabel('চেসিস নম্বর').fill(chassis.toLowerCase().replace(/-/g, ' - '))
     await page.getByLabel('মোটর নম্বর').fill(`E2E-MT-${tag}`)
     await page.getByLabel('যাত্রী ধারণক্ষমতা').selectOption('4')
@@ -85,7 +85,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     // 2) the same chassis again shows a live warning; saving is refused by the server too
     await page.goto('/officer/vehicles/new')
     await page.getByLabel(/মালিক খুঁজুন/).fill(tag)
-    await page.getByRole('button', { name: new RegExp(`পরীক্ষা owner ${tag}`) }).click()
+    await page.getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা owner ${tag}`)) }).click()
     await page.getByLabel('চেসিস নম্বর').fill(chassis)
     await expect(page.getByRole('alert').first()).toContainText(
       'এই চেসিস নম্বরে আগেই একটি যানবাহন আছে',
@@ -119,7 +119,9 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
       await page.getByRole('button', { name: 'চালক নিযুক্ত করুন' }).first().click()
       const dialog = page.getByRole('dialog')
       await dialog.getByLabel(/চালক খুঁজুন/).fill(`${label} ${tag}`)
-      await dialog.getByRole('button', { name: new RegExp(`পরীক্ষা ${label} ${tag}`) }).click()
+      await dialog
+        .getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা ${label} ${tag}`)) })
+        .click()
       await dialog.getByLabel('শিফট').selectOption(shift)
       await dialog.getByRole('button', { name: 'নিযুক্ত করুন' }).click()
       return dialog
@@ -166,7 +168,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
     const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
     await page.goto('/officer/garages/new')
-    await page.getByLabel('নাম (বাংলা)').fill(`পরীক্ষা গ্যারেজ ${tag}`)
+    await page.getByLabel('নাম (বাংলা)').fill(banglaTag(`পরীক্ষা গ্যারেজ ${tag}`))
     await page.getByLabel('নাম (ইংরেজি)').fill(`E2E Garage ${tag}`)
     await page
       .getByRole('region', { name: 'পিন বসাতে মানচিত্রে ক্লিক করুন' })
@@ -176,7 +178,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await page.getByLabel('অক্ষাংশ').fill(String(lat))
     await expect(page.getByTestId('ward-note')).toContainText('ওয়ার্ড', { timeout: 15_000 })
     await page.getByLabel(/মালিক খুঁজুন/).fill(`owner ${tag}`)
-    await page.getByRole('button', { name: new RegExp(`পরীক্ষা owner ${tag}`) }).click()
+    await page.getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা owner ${tag}`)) }).click()
     await page.getByRole('button', { name: 'সংরক্ষণ', exact: true }).click()
     await expect(page).toHaveURL(/\/officer\/garages$/)
     const garages = (await apiJson(page, 'GET', '/geo/garages/')).data as Array<{

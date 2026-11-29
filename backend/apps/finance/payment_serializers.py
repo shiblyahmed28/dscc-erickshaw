@@ -4,6 +4,7 @@ from typing import Any
 
 from rest_framework import serializers as s
 
+from .enums import ONLINE_CHANNELS, PayChannel
 from .models import Payment
 
 
@@ -60,7 +61,9 @@ class CitizenPaymentSerializer(s.ModelSerializer[Payment]):
 
 
 class PayRequestSerializer(s.Serializer[None]):
-    channel = s.ChoiceField(choices=["BKASH", "NAGAD", "ROCKET", "SSLCOMMERZ"])
+    # Every online channel of the enum (W3.1 added banks, EkPay and DBBL); which of them are
+    # offered right now is checked by the view. MOCK is not something a payer picks.
+    channel = s.ChoiceField(choices=[c.value for c in ONLINE_CHANNELS if c != PayChannel.MOCK])
 
 
 class CashRequestSerializer(s.Serializer[None]):

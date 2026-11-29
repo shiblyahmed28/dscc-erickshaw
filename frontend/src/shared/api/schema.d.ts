@@ -11225,9 +11225,17 @@ export interface components {
          *     * `NAGAD` - NAGAD
          *     * `ROCKET` - ROCKET
          *     * `SSLCOMMERZ` - SSLCOMMERZ
+         *     * `EKPAY` - EKPAY
+         *     * `JANATA` - JANATA
+         *     * `DHAKA_BANK` - DHAKA_BANK
+         *     * `BRAC` - BRAC
+         *     * `MTB` - MTB
+         *     * `COMMUNITY` - COMMUNITY
+         *     * `SHIMANTO` - SHIMANTO
+         *     * `DBBL_NEXUS` - DBBL_NEXUS
          * @enum {string}
          */
-        PayRequestChannelEnum: "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ";
+        PayRequestChannelEnum: "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "EKPAY" | "JANATA" | "DHAKA_BANK" | "BRAC" | "MTB" | "COMMUNITY" | "SHIMANTO" | "DBBL_NEXUS";
         Payment: {
             /** Format: uuid */
             readonly id: string;
