@@ -221,6 +221,7 @@ def test_withdraw_case_cancels_fine_invoice(case_officer, division, vehicle):
         request=None,
     )
     invoice = case.fine_invoice
+    assert invoice is not None
     assert invoice.status == InvoiceStatus.UNPAID
 
     case = services.withdraw_case(
@@ -272,7 +273,9 @@ def test_fine_invoice_payee_is_treasury(case_officer, division, vehicle):
         police_division_id=division.pk,
         request=None,
     )
-    assert case.fine_invoice.payee.code == PayeeCode.GOB_TREASURY
+    invoice = case.fine_invoice
+    assert invoice is not None
+    assert invoice.payee.code == PayeeCode.GOB_TREASURY
 
 
 def test_case_audit_record(case_officer, division, vehicle):

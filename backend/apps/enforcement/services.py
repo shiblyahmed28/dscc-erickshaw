@@ -296,11 +296,12 @@ def withdraw_case(
                 "updated_by",
             ]
         )
-        if case.fine_invoice_id and case.fine_invoice.status not in (
+        invoice = case.fine_invoice
+        if invoice is not None and invoice.status not in (
             InvoiceStatus.PAID,
             InvoiceStatus.CANCELLED,
         ):
-            invoices.cancel_invoice(invoice=case.fine_invoice, actor=actor, reason="Case withdrawn")
+            invoices.cancel_invoice(invoice=invoice, actor=actor, reason="Case withdrawn")
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,

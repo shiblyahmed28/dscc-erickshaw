@@ -114,6 +114,8 @@ const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPag
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 const EnforcementPage = lazy(() => import('@/features/enforcement/pages/EnforcementPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
+const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
+const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
 
 const placeholderRoutes: RouteObject[] = ALL_MENU_ITEMS.filter(
   (i) => i.path !== '/' && !i.ready,
@@ -384,6 +386,15 @@ export const routes: RouteObject[] = [
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       guarded('enforcement', 'page.enforcement', <EnforcementPage />, 'nav:item.enforcement'),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
+      guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
+      guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),
+      guarded('reports/:id', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),
+      guarded(
+        'reports/revenue-by-payee',
+        'report.revenue',
+        <RevenueByPayeePage />,
+        'nav:item.reports',
+      ),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),
       ...placeholderRoutes,

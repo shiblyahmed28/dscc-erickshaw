@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
+import { Can } from '@/shared/auth/Can'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -65,6 +67,7 @@ export default function ReportsPage() {
         <PageHeader title={t('reports.title')} />
         <EmptyState title={t('reports.noneFound')} />
         <Button onClick={() => navigate('/reports/new')}>{t('reports.createFirst')}</Button>
+        <FixedReportsLinks />
       </div>
     )
   }
@@ -75,6 +78,7 @@ export default function ReportsPage() {
         <PageHeader title={t('reports.title')} />
         <Button onClick={() => navigate('/reports/new')}>{t('reports.createNew')}</Button>
       </div>
+      <FixedReportsLinks />
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-sm border-collapse">
           <thead>
@@ -129,5 +133,37 @@ export default function ReportsPage() {
         </table>
       </div>
     </div>
+  )
+}
+
+function FixedReportsLinks() {
+  const { t } = useTranslation('common')
+  return (
+    <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+      <h2 className="font-semibold">{t('reports.fixedReports')}</h2>
+      <div className="flex flex-wrap gap-3">
+        <Can perm="report.operations">
+          <Link
+            className="min-h-11 inline-flex items-center underline"
+            to="/applications/forms-outside-system"
+          >
+            {t('reports.outsideForms')}
+          </Link>
+        </Can>
+        <Can perm="finance.mushak_view">
+          <Link className="min-h-11 inline-flex items-center underline" to="/mushak">
+            {t('reports.mushak')}
+          </Link>
+        </Can>
+        <Can perm="report.revenue">
+          <Link
+            className="min-h-11 inline-flex items-center underline"
+            to="/reports/revenue-by-payee"
+          >
+            {t('reports.payeeRevenue')}
+          </Link>
+        </Can>
+      </div>
+    </section>
   )
 }

@@ -881,19 +881,19 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     ),
     # ---------------------------------------------------------------- Reports (W11.1)
     "export.ready": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("EVENT_REQUESTER", ["EMAIL", "IN_APP"])],
         {
             "EMAIL": Text(
                 "রপ্তানি প্রস্তুত: {{ export_id }}",
                 "Export ready: {{ export_id }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ definition_name }} রিপোর্টের রপ্তানি ({{ format }}) প্রস্তুত। লিংক Berlin মতো ব্যবহার করুন।",
-                "Dear {{ recipient_name }},\n\nThe {{ definition_name }} report export ({{ format }}) is ready. Download it from the report page.",
+                "প্রিয় {{ recipient_name }},\n\n{{ definition_name }} রিপোর্টের রপ্তানি ({{ format }}) প্রস্তুত। রিপোর্ট পৃষ্ঠা খুলুন: {{ link }}",
+                "Dear {{ recipient_name }},\n\nThe {{ definition_name }} report export ({{ format }}) is ready. Open the report page: {{ link }}",
             ),
             "IN_APP": Text(
                 "রপ্তানি প্রস্তুত: {{ export_id }}",
                 "Export ready: {{ export_id }}",
-                "{{ export_id }} ({{ format }})",
-                "{{ export_id }} ({{ format }})",
+                "{{ definition_name }} · {{ format }} · {{ link }}",
+                "{{ definition_name }} · {{ format }} · {{ link }}",
             ),
         },
     ),

@@ -10,6 +10,7 @@ from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from django.db.models import Count, Q, QuerySet, Sum
 from django.utils import timezone
@@ -18,8 +19,10 @@ from apps.core import rules
 from apps.core.permissions import user_has_permission
 from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
-from apps.fleet.models import Registration
+from apps.fleet.models import Registration, Vehicle
 from apps.geo.models import OpZone, Ward
+from apps.iam.enums import ScopeType
+from apps.iam.selectors import effective_access
 from apps.ops.enums import ScanResult
 from apps.ops.models import FieldScan
 from apps.person.models import Person
@@ -40,16 +43,41 @@ OPEN_FOR_SLA = IN_REVIEW_STATES  # W5.1: every stage status between submit and t
 # ------------------------------------------------------------------ base querysets
 
 
-def status_qs(user: Any, f: Filters) -> QuerySet[VehicleStatus]:
+def status_qs(
+    user: Any,
+    f: Filters,
+    *,
+    permission: str = DASHBOARD,
+) -> QuerySet[VehicleStatus]:
     """Registered vehicles (view rows) the user may see, narrowed by the filters."""
-    qs = VehicleStatus.objects.all()
-    if zone_scope(user) is not None:  # scope ALL sees every vehicle: no subquery needed
-        visible = fleet_selectors.scope_vehicles(user, permission=DASHBOARD).values("pk")
-        qs = qs.filter(vehicle_id__in=visible)
+    qs = VehicleStatus.objects.select_related("registration__op_zone")
+    scopes = effective_access(user).scopes_for(permission)
+    if not scopes:
+        return qs.none()
+    if not any(scope.type == ScopeType.ALL for scope in scopes):
+        condition = Q(pk__in=[])
+        for scope in scopes:
+            ids = [UUID(str(value)) for value in scope.ids]
+            if scope.type == ScopeType.OP_ZONE:
+                condition |= Q(op_zone_id__in=ids)
+            elif scope.type == ScopeType.WARD:
+                condition |= Q(ward_id__in=ids)
+            elif scope.type == ScopeType.POLICE_DIVISION:
+                applications = Application.objects.filter(police_division_id__in=ids)
+                registrations = Registration.objects.filter(
+                    application_id__in=applications.values("pk")
+                ).values("vehicle_id")
+                condition |= Q(vehicle_id__in=registrations)
+            elif scope.type == ScopeType.MANUFACTURER:
+                vehicles = Vehicle.objects.filter(
+                    model__manufacturer__organisation_id=user.organisation_id
+                ).values("pk")
+                condition |= Q(vehicle_id__in=vehicles)
+        qs = qs.filter(condition)
     if f.op_zones:
-        qs = qs.filter(op_zone_id__in=f.op_zones)
+        qs = qs.filter(op_zone_id__in=[UUID(value) for value in f.op_zones])
     if f.wards:
-        qs = qs.filter(ward_id__in=f.wards)
+        qs = qs.filter(ward_id__in=[UUID(value) for value in f.wards])
     if f.capacity:
         qs = qs.filter(capacity=f.capacity)
     return qs

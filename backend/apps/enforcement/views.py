@@ -1,6 +1,7 @@
 """Enforcement API views (W10.1). Designed for mobile: token auth, idempotency keys."""
 
 from typing import Any
+from uuid import UUID
 
 from django.db import transaction
 from drf_spectacular.utils import extend_schema
@@ -105,7 +106,7 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
                 )
         except BusinessRuleError as exc:
             bn, en = message_pair(exc.code)
-            raise BusinessRuleError(exc.code, bn, en, status=exc.status or 400) from exc
+            raise BusinessRuleError(exc.code, bn, en, status=exc.status_code) from exc
 
         if idem_key:
             from django.core.cache import cache
@@ -183,7 +184,12 @@ class EvidenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
         case_id = self.request.query_params.get("case")
         qs = EnfEvidence.objects.select_related("file", "captured_by")
         if case_id:
-            qs = qs.filter(case_id=case_id)
+            try:
+                case_uuid = UUID(case_id)
+            except ValueError, AttributeError:
+                case_uuid = None
+            if case_uuid is not None:
+                qs = qs.filter(case_id=case_uuid)
         return qs
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -205,17 +211,22 @@ class FinePayView(viewsets.ViewSet):
 
     @extend_schema(responses={200: dict})
     def create(self, request: Request) -> Response:
-        from apps.finance import payments
+        from decimal import Decimal
 
-        invoice_id = request.data.get("invoice_id")
-        amount = request.data.get("amount")
-        channel = request.data.get("channel", "COUNTER")
-        ref = request.data.get("ref", "")
+        from apps.finance import invoices
+        from apps.finance.models import Invoice
+
+        data = request.data
+        if not isinstance(data, dict):
+            raise BusinessRuleError("MISSING_FIELDS", "চলুন", "Missing fields", status=400)
+
+        invoice_id = data.get("invoice_id")
+        amount = data.get("amount")
+        channel = data.get("channel", "COUNTER")
+        ref = data.get("ref", "")
 
         if not invoice_id or not amount:
             raise BusinessRuleError("MISSING_FIELDS", "চলুন", "Missing fields", status=400)
-
-        from decimal import Decimal
 
         try:
             amt = Decimal(str(amount))
@@ -234,17 +245,22 @@ class FinePayView(viewsets.ViewSet):
 
         try:
             with transaction.atomic():
-                payments.settle(
-                    invoice_id=invoice_id,
+                invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
+                invoices.settle(
+                    invoice,
                     actor=request.user,
                     channel=channel,
                     ref=ref,
                     amount=amt,
                     request=request,
                 )
+        except Invoice.DoesNotExist as exc:
+            raise BusinessRuleError(
+                "INVOICE_NOT_FOUND", "চালান পাওয়া যায়নি।", "Invoice not found.", status=404
+            ) from exc
         except BusinessRuleError as exc:
             bn, en = message_pair(exc.code)
-            raise BusinessRuleError(exc.code, bn, en, status=exc.status or 400) from exc
+            raise BusinessRuleError(exc.code, bn, en, status=exc.status_code) from exc
 
         if idem_key:
             from django.core.cache import cache
@@ -317,7 +333,7 @@ class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
                 )
         except BusinessRuleError as exc:
             bn, en = message_pair(exc.code)
-            raise BusinessRuleError(exc.code, bn, en, status=exc.status or 400) from exc
+            raise BusinessRuleError(exc.code, bn, en, status=exc.status_code) from exc
 
         if idem_key:
             from django.core.cache import cache

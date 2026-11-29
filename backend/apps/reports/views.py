@@ -1,9 +1,10 @@
 """Reports API (docs/API.md `reports`). Dashboard endpoints need `page.dashboard`; a drill-down
 needs the page permission of the list it opens. Every answer is scoped to the caller."""
 
+from decimal import Decimal
 from typing import Any, cast
 
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -12,17 +13,20 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core import audit
+from apps.core.enums import AuditAction
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.core.storage import presign_get
 from apps.geo.models import OpZone
 from apps.iam.models import User
 
-from . import cache, dashboard, datasets, filters, selectors, services
+from . import cache, dashboard, datasets, filters, revenue, selectors, services
 from . import map as map_reads
 from .enums import ExportStatus
 from .models import ReportDefinition, ReportExport
 from .scope import DASHBOARD, zone_scope
 from .serializers import (
+    DatasetSerializer,
     ExportInputSerializer,
     ExportSerializer,
     FilterParams,
@@ -264,19 +268,64 @@ class FormsOutsideSystemView(GenericAPIView):
     def get_queryset(self) -> Any:  # pragma: no cover - pagination needs the attribute
         return []
 
+
+class RevenueByPayeeReport(_Dashboard):
+    """Fixed revenue report, grouped by payee and channel with refunds netted."""
+
+    @extend_schema(parameters=[FilterParams], responses={200: dict})
+    def get(self, request: Request) -> Response:
+        user = _user(request)
+        if not selectors.can_see_revenue(user):
+            raise PermissionDenied()
+        f = _filters(request)
+        rows = revenue.by_payee_channel(user, f)
+        totals = {
+            key: f"{sum((Decimal(row[key]) for row in rows), Decimal('0')):.2f}"
+            for key in ("gross", "refunded", "net")
+        }
+        return Response({"rows": rows, "totals": totals})
+
     # ------------------------------------------------------------------ saved report defs (W11.1)
 
 
-def _definition_queryset(user: Any) -> Any:
-    """Definitions a user may see: their own definitions plus shared ones. Data itself is scoped
-    to the caller's zones/division by the dataset row builders (zone_scope)."""
-    return ReportDefinition.objects.filter(Q(created_by=user) | Q(is_shared=True))
+def _definition_queryset(user: User) -> QuerySet[ReportDefinition]:
+    """Own and shared definitions, limited to the caller's organisation."""
+    if user.organisation_id is None:
+        return ReportDefinition.objects.none()
+    qs = ReportDefinition.objects.filter(organisation_id=user.organisation_id)
+    datasets_available = [item["id"] for item in datasets.accessible_registry(user)]
+    return qs.filter(Q(created_by=user) | Q(is_shared=True)).filter(dataset__in=datasets_available)
 
 
-def _can_access_definition(user: Any, definition: ReportDefinition) -> bool:
-    if definition.organisation_id != getattr(getattr(user, "organisation", None), "pk", None):
+def _can_access_definition(user: User, definition: ReportDefinition) -> bool:
+    if definition.organisation_id != user.organisation_id:
         return False
-    return definition.is_shared or definition.created_by_id == user.pk
+    return datasets.can_access_dataset(user, definition.dataset) and (
+        definition.is_shared or definition.created_by_id == user.pk
+    )
+
+
+def _definition_audit_data(definition: ReportDefinition) -> dict[str, Any]:
+    return {
+        "name_bn": definition.name_bn,
+        "name_en": definition.name_en,
+        "dataset": definition.dataset,
+        "columns": definition.columns,
+        "filters": definition.filters,
+        "period": definition.period,
+        "is_shared": definition.is_shared,
+    }
+
+
+class DatasetList(APIView):
+    """Metadata for the report builder's dataset and column whitelist."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": "page.dashboard"}
+
+    @extend_schema(responses={200: DatasetSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        return Response(datasets.accessible_registry(_user(request)))
 
 
 class SavedDefinitionListCreate(APIView):
@@ -290,9 +339,14 @@ class SavedDefinitionListCreate(APIView):
         responses={201: ReportDefinitionSerializer},
     )
     def post(self, request: Request) -> Response:
+        actor = _user(request)
         ser = ReportDefinitionInputSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
+        if not datasets.can_access_dataset(actor, d["dataset"]):
+            raise PermissionDenied()
+        if actor.organisation is None:
+            raise PermissionDenied()
         definition = ReportDefinition(
             name_bn=d["name_bn"],
             name_en=d["name_en"],
@@ -300,16 +354,24 @@ class SavedDefinitionListCreate(APIView):
             columns=d.get("columns") or list(datasets.column_ids(d["dataset"])),
             filters=d.get("filters") or {},
             period=d.get("period") or {},
-            created_by=request.user,
-            organisation=request.user.organisation,
+            created_by=actor,
+            organisation=actor.organisation,
         )
-        definition.stamp(request.user)
+        definition.stamp(actor)
         definition.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="reports.definition",
+            entity_id=definition.pk,
+            after=_definition_audit_data(definition),
+            request=request,
+        )
         return Response(ReportDefinitionSerializer(definition).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(responses={200: ReportDefinitionSerializer(many=True)})
     def get(self, request: Request) -> Response:
-        qs = _definition_queryset(request.user).order_by("-created_at")
+        qs = _definition_queryset(_user(request)).order_by("-created_at")
         return Response(ReportDefinitionSerializer(qs, many=True).data)
 
 
@@ -324,8 +386,9 @@ class SavedDefinitionDetail(APIView):
     }
 
     def _get(self, request: Request, pk: Any) -> ReportDefinition:
-        definition = _definition_queryset(request.user).filter(pk=pk).first()
-        if definition is None:
+        actor = _user(request)
+        definition = _definition_queryset(actor).filter(pk=pk).first()
+        if definition is None or not _can_access_definition(actor, definition):
             raise NotFound()
         return definition
 
@@ -338,25 +401,66 @@ class SavedDefinitionDetail(APIView):
         responses={200: ReportDefinitionSerializer},
     )
     def patch(self, request: Request, pk: Any) -> Response:
+        actor = _user(request)
         definition = self._get(request, pk)
-        if definition.created_by_id != request.user.pk:
+        if definition.created_by_id != actor.pk:
             raise PermissionDenied()
-        ser = ReportDefinitionInputSerializer(data=request.data, partial=True)
+        before = _definition_audit_data(definition)
+        ser = ReportDefinitionInputSerializer(
+            data=request.data, partial=True, context={"dataset": definition.dataset}
+        )
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
+        if not datasets.can_access_dataset(actor, d.get("dataset", definition.dataset)):
+            raise PermissionDenied()
         for field in ("name_bn", "name_en", "dataset", "columns", "filters", "period"):
             if field in d:
                 setattr(definition, field, d[field])
         if "dataset" in d and not d.get("columns"):
             definition.columns = list(datasets.column_ids(d["dataset"]))
-        definition.stamp(request.user)
+        definition.stamp(actor)
         definition.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="reports.definition",
+            entity_id=definition.pk,
+            before=before,
+            after=_definition_audit_data(definition),
+            request=request,
+        )
         return Response(ReportDefinitionSerializer(definition).data)
 
     def delete(self, request: Request, pk: Any) -> Response:
+        actor = _user(request)
         definition = self._get(request, pk)
-        if definition.created_by_id != request.user.pk:
+        if definition.created_by_id != actor.pk:
             raise PermissionDenied()
+        if definition.exports.filter(status=ExportStatus.PENDING).exists():
+            raise ValidationError({"detail": "Cannot delete while an export is pending"})
+        for export in definition.exports.exclude(definition__isnull=True):
+            before_export = {"definition_id": str(definition.pk)}
+            export.definition = None
+            export.stamp(actor)
+            export.save(update_fields=["definition", "updated_at", "updated_by"])
+            audit.record(
+                actor=actor,
+                action=AuditAction.UPDATE,
+                entity="reports.export",
+                entity_id=export.pk,
+                before=before_export,
+                after={"definition_id": None},
+                request=request,
+            )
+        before = _definition_audit_data(definition)
+        audit.record(
+            actor=actor,
+            action=AuditAction.DELETE,
+            entity="reports.definition",
+            entity_id=definition.pk,
+            before=before,
+            request=request,
+        )
         definition.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -369,11 +473,12 @@ class SavedDefinitionRun(APIView):
 
     @extend_schema(responses={200: ReportRunSerializer})
     def post(self, request: Request, pk: Any) -> Response:
-        definition = _definition_queryset(request.user).filter(pk=pk).first()
+        actor = _user(request)
+        definition = _definition_queryset(actor).filter(pk=pk).first()
         if definition is None:
             raise NotFound()
-        if not _can_access_definition(request.user, definition):
-            raise PermissionDenied()
+        if not _can_access_definition(actor, definition):
+            raise NotFound()
         rows = datasets.run_definition(
             {
                 "dataset": definition.dataset,
@@ -381,7 +486,7 @@ class SavedDefinitionRun(APIView):
                 "filters": definition.filters or {},
                 "period": definition.period or {},
             },
-            request.user,
+            actor,
         )
         return Response(
             ReportRunSerializer(
@@ -389,6 +494,7 @@ class SavedDefinitionRun(APIView):
                     "dataset": definition.dataset,
                     "columns": definition.columns or list(datasets.column_ids(definition.dataset)),
                     "rows": rows,
+                    "totals": datasets.totals(rows),
                 }
             ).data
         )
@@ -401,14 +507,24 @@ class SavedDefinitionShare(APIView):
     permission_map = {"post": "page.dashboard"}
 
     def post(self: Any, request: Request, pk: Any) -> Response:
-        definition = _definition_queryset(request.user).filter(pk=pk).first()
+        actor = _user(request)
+        definition = _definition_queryset(actor).filter(pk=pk).first()
         if definition is None:
             raise NotFound()
-        if definition.created_by_id != request.user.pk:
+        if definition.created_by_id != actor.pk:
             raise PermissionDenied()
         definition.is_shared = not definition.is_shared
-        definition.stamp(request.user)
+        definition.stamp(actor)
         definition.save(update_fields=["is_shared", "updated_at", "updated_by"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="reports.definition",
+            entity_id=definition.pk,
+            before={"is_shared": not definition.is_shared},
+            after={"is_shared": definition.is_shared},
+            request=request,
+        )
         return Response(ReportDefinitionSerializer(definition).data)
 
 
@@ -419,21 +535,22 @@ class ExportCreate(APIView):
     """Create (queue) an export for a saved definition."""
 
     permission_classes = [HasPermission]
-    permission_map = {"post": "page.dashboard"}
+    permission_map = {"post": "report.export"}
 
     @extend_schema(request=ExportInputSerializer, responses={201: ExportSerializer})
     def post(self, request: Request) -> Response:
+        actor = _user(request)
         ser = ExportInputSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
-        definition = _definition_queryset(request.user).filter(pk=d["definition_id"]).first()
+        definition = _definition_queryset(actor).filter(pk=d["definition_id"]).first()
         if definition is None:
             raise NotFound()
-        if not _can_access_definition(request.user, definition):
-            raise PermissionDenied()
+        if not _can_access_definition(actor, definition):
+            raise NotFound()
         export = services.create_export(
             definition_id=definition.pk,
-            actor=request.user,
+            actor=actor,
             fmt=d["format"],
             request=request,
         )
@@ -444,12 +561,20 @@ class ExportDetail(APIView):
     """Get the status of an export."""
 
     permission_classes = [HasPermission]
-    permission_map = {"get": "page.dashboard"}
+    permission_map = {"get": "report.export"}
 
     @extend_schema(responses={200: ExportSerializer})
     def get(self: Any, request: Request, pk: Any) -> Response:
-        export = ReportExport.objects.filter(created_by=request.user, pk=pk).first()
-        if export is None:
+        actor = _user(request)
+        export = (
+            ReportExport.objects.select_related("definition")
+            .filter(created_by=actor, pk=pk)
+            .first()
+        )
+        if export is None or (
+            export.definition is not None
+            and not datasets.can_access_dataset(actor, export.definition.dataset)
+        ):
             raise NotFound()
         return Response(ExportSerializer(export).data)
 
@@ -458,11 +583,19 @@ class ExportDownload(APIView):
     """Download an export file via a short-lived presigned URL."""
 
     permission_classes = [HasPermission]
-    permission_map = {"get": "page.dashboard"}
+    permission_map = {"get": "report.export"}
 
     def get(self: Any, request: Request, pk: Any) -> Response:
-        export = ReportExport.objects.filter(created_by=request.user, pk=pk).first()
-        if export is None:
+        actor = _user(request)
+        export = (
+            ReportExport.objects.select_related("definition")
+            .filter(created_by=actor, pk=pk)
+            .first()
+        )
+        if export is None or (
+            export.definition is not None
+            and not datasets.can_access_dataset(actor, export.definition.dataset)
+        ):
             raise NotFound()
         if export.status != ExportStatus.READY or export.file is None:
             raise ValidationError({"detail": "export not ready"})

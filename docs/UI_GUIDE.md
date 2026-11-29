@@ -87,6 +87,8 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 | | Settings hub (`/settings`): Regulatory rules · Fees · NID limit card · Working calendar · Geography · Offices; later approval policies and notification templates | `page.settings` (writes: `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`) |
 | | Audit log | `page.audit` |
 
+**Reports (W11.1):** the reports page lists saved definitions and fixed reports. The builder selects an accessible dataset, bilingual columns, supported filters, and a period; it can run and show totals, save/update/delete, and share a definition within the organisation. Export actions require `report.export` and display asynchronous status plus a download link when ready. Fixed reports include forms outside the system, Mushak register, and revenue by payee/channel.
+
 ### Citizen Portal
 Home (my e-rickshaws, dues, alerts) · New application · My applications (track, clarify, appeal) · My e-rickshaw (plate, QR, Blue Book download, drivers, garage) · Pay dues · Receipts · Complaints · Profile.
 

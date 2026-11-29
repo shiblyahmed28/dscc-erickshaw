@@ -117,6 +117,29 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
     }
 
 
+def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
+    """Fixed revenue report: gross payments, paid-out refunds and net by payee/channel."""
+    grouped: dict[tuple[str, str], dict[str, Decimal]] = {}
+    for payment in payments_in(user, f).select_related("invoice__payee"):
+        key = (payment.invoice.payee.code, payment.channel)
+        row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
+        row["gross"] += Decimal(payment.amount)
+    for refund in refunds_in(user, f).select_related("invoice__payee", "payment"):
+        key = (refund.invoice.payee.code, refund.payment.channel)
+        row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
+        row["refunded"] += Decimal(refund.amount)
+    return [
+        {
+            "payee": payee,
+            "channel": channel,
+            "gross": f"{amounts['gross']:.2f}",
+            "refunded": f"{amounts['refunded']:.2f}",
+            "net": f"{amounts['gross'] - amounts['refunded']:.2f}",
+        }
+        for (payee, channel), amounts in sorted(grouped.items())
+    ]
+
+
 def day_total(user: Any, day: date) -> Decimal:
     f = Filters(period="custom", start=day, end=day)
     paid = payments_in(user, f).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]

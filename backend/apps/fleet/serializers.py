@@ -263,9 +263,19 @@ class VehicleDetailSerializer(VehicleListSerializer):
         return PhotoSerializer(obj.photos.filter(is_current=True), many=True).data
 
     def get_violation_count(self, obj: Vehicle) -> int:
+        from django.db.models import Q
+
+        from apps.enforcement.enums import SubjectType
         from apps.enforcement.models import EnfCase
 
-        return EnfCase.objects.filter(vehicle=obj).count()
+        return (
+            EnfCase.objects.filter(
+                Q(subject_type=SubjectType.VEHICLE, subject_id=obj.pk)
+                | Q(registration__vehicle=obj)
+            )
+            .distinct()
+            .count()
+        )
 
     def get_accident_count(self, obj: Vehicle) -> int:
         from apps.enforcement.models import EnfAccident

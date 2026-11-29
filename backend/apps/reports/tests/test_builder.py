@@ -2,6 +2,7 @@
 """W11.1: reports builder - saved definitions, builder API, async exports (Excel/CSV/PDF)."""
 
 from datetime import date, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -9,6 +10,7 @@ from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.compliance.models import FitnessCertificate
 from apps.core import events
 from apps.core.models import EventLog
 from apps.enforcement.enums import CaseStatus
@@ -17,9 +19,10 @@ from apps.iam import access
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, UserRole
 from apps.iam.testing import user_kwargs_for_role
+from apps.notify import audiences, catalogue
 from apps.police.models import PoliceDivision
 from apps.reports import cache
-from apps.reports import selectors as report_selectors
+from apps.reports import filters as report_filters
 from apps.reports.models import ReportDefinition, ReportExport
 from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import masters  # noqa: F401  (fixture for seed data)
@@ -37,7 +40,7 @@ def api(user=None) -> APIClient:
 
 
 def f(**params):
-    return report_selectors.filters.parse({"period": "today", **params})
+    return report_filters.parse({"period": "today", **params})
 
 
 @pytest.fixture(autouse=True)
@@ -100,6 +103,66 @@ def police_officer(django_user_model, division):
         role=Role.objects.get(code="case_officer"),
         scope_type=ScopeType.POLICE_DIVISION,
         scope_ids=[division.pk],
+    )
+    access.bump_user_version(user.pk)
+    return user
+
+
+@pytest.fixture
+def police_inspector(django_user_model, division):
+    n = next(_n)
+    user = django_user_model.objects.create_user(
+        f"pi{n}@police.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        full_name_en=f"Police Inspector {n}",
+        **user_kwargs_for_role("police_inspector"),
+    )
+    UserRole.objects.create(
+        user=user,
+        role=Role.objects.get(code="police_inspector"),
+        scope_type=ScopeType.POLICE_DIVISION,
+        scope_ids=[division.pk],
+    )
+    access.bump_user_version(user.pk)
+    return user
+
+
+@pytest.fixture
+def report_viewer(django_user_model):
+    n = next(_n)
+    user = django_user_model.objects.create_user(
+        f"rv{n}@dscc.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        full_name_en=f"Report viewer {n}",
+        **user_kwargs_for_role("report_viewer"),
+    )
+    UserRole.objects.create(
+        user=user,
+        role=Role.objects.get(code="report_viewer"),
+        scope_type=ScopeType.ALL,
+        scope_ids=[],
+    )
+    access.bump_user_version(user.pk)
+    return user
+
+
+@pytest.fixture
+def same_org_admin(django_user_model):
+    n = next(_n)
+    user = django_user_model.objects.create_user(
+        f"admin{n}@dscc.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        full_name_en=f"Second admin {n}",
+        **user_kwargs_for_role("super_admin"),
+    )
+    UserRole.objects.create(
+        user=user,
+        role=Role.objects.get(code="super_admin"),
+        scope_type=ScopeType.ALL,
+        scope_ids=[],
     )
     access.bump_user_version(user.pk)
     return user
@@ -249,6 +312,172 @@ def test_cannot_update_another_users_definition(actor, police_officer):
     assert resp.status_code == 404  # cannot see another user's unshared definition
 
 
+def test_shared_definition_is_visible_only_inside_its_organisation(
+    actor, same_org_admin, police_officer
+):
+    definition = ReportDefinition.objects.create(
+        name_bn="শেয়ার করা",
+        name_en="Shared",
+        dataset="APPLICATIONS",
+        columns=["application_no"],
+        filters={},
+        period={},
+        created_by=actor,
+        organisation=actor.organisation,
+        is_shared=True,
+    )
+
+    same_org = api(same_org_admin).get(R + "saved/")
+    other_org = api(police_officer).get(R + "saved/")
+
+    assert same_org.status_code == 200
+    assert [row["id"] for row in same_org.json()] == [str(definition.pk)]
+    assert other_org.status_code == 200
+    assert other_org.json() == []
+
+
+def test_report_viewer_cannot_export_without_export_permission(report_viewer):
+    definition = ReportDefinition.objects.create(
+        name_bn="প্রতিবেদন",
+        name_en="Report",
+        dataset="APPLICATIONS",
+        columns=["application_no"],
+        filters={},
+        period={},
+        created_by=report_viewer,
+        organisation=report_viewer.organisation,
+    )
+
+    response = api(report_viewer).post(
+        R + "exports/",
+        {"definition_id": str(definition.pk), "format": "CSV"},
+        format="json",
+    )
+
+    assert response.status_code == 403
+
+
+def test_police_user_cannot_create_financial_dataset(police_officer):
+    response = api(police_officer).post(
+        R + "saved/",
+        {
+            "name_bn": "আর্থিক",
+            "name_en": "Financial",
+            "dataset": "PAYMENTS",
+            "columns": ["invoice_no"],
+        },
+        format="json",
+    )
+
+    assert response.status_code == 403
+
+
+def test_unpaid_invoice_appears_in_dues_with_exact_totals(actor, fleet):
+    definition = ReportDefinition.objects.create(
+        name_bn="বকেয়া",
+        name_en="Dues",
+        dataset="INVOICES_DUES",
+        columns=["invoice_no", "total", "paid_total", "due", "overdue"],
+        filters={},
+        period={"period": "30d"},
+        created_by=actor,
+        organisation=actor.organisation,
+    )
+
+    response = api(actor).post(f"{R}saved/{definition.pk}/run/", {}, format="json")
+
+    assert response.status_code == 200, response.content
+    rows = response.json()["rows"]
+    row = next(item for item in rows if item["invoice_no"] == fleet.owed.invoice_no)
+    assert row["due"] == str(fleet.owed.balance)
+    assert response.json()["totals"]["sums"]["due"] == f"{fleet.owed.balance:.2f}"
+
+
+def test_fitness_report_scopes_police_division(police_inspector, division, fleet):
+    other_division = PoliceDivision.objects.create(
+        code="W11-OTHER",
+        name_bn="অন্য বিভাগ",
+        name_en="Other division",
+    )
+    in_scope = Application.objects.create(
+        application_no="APP-R-FIT-IN",
+        type="NEW",
+        state="APPROVED",
+        vehicle=fleet.r1.vehicle,
+        op_zone=fleet.a,
+        police_division=division,
+        submitted_at=timezone.now(),
+    )
+    out_of_scope = Application.objects.create(
+        application_no="APP-R-FIT-OUT",
+        type="NEW",
+        state="APPROVED",
+        vehicle=fleet.r4.vehicle,
+        op_zone=fleet.b,
+        police_division=other_division,
+        submitted_at=timezone.now(),
+    )
+    in_scope_certificate = FitnessCertificate.objects.get(vehicle=fleet.r1.vehicle)
+    out_of_scope_certificate = FitnessCertificate.objects.get(vehicle=fleet.r4.vehicle)
+    in_scope_certificate.inspection.application_id = in_scope.pk
+    in_scope_certificate.inspection.save(update_fields=["application_id", "updated_at"])
+    out_of_scope_certificate.inspection.application_id = out_of_scope.pk
+    out_of_scope_certificate.inspection.save(update_fields=["application_id", "updated_at"])
+    fleet.r1.application_id = in_scope.pk
+    fleet.r1.save(update_fields=["application_id", "updated_at"])
+    fleet.r4.application_id = out_of_scope.pk
+    fleet.r4.save(update_fields=["application_id", "updated_at"])
+    definition = ReportDefinition.objects.create(
+        name_bn="ফিটনেস",
+        name_en="Fitness",
+        dataset="FITNESS",
+        columns=["cert_no"],
+        filters={},
+        period={"period": "30d"},
+        created_by=police_inspector,
+        organisation=police_inspector.organisation,
+    )
+
+    response = api(police_inspector).post(f"{R}saved/{definition.pk}/run/", {}, format="json")
+
+    assert response.status_code == 200, response.content
+    assert [row["cert_no"] for row in response.json()["rows"]] == [in_scope_certificate.cert_no]
+    export = api(police_inspector).post(
+        R + "exports/",
+        {"definition_id": str(definition.pk), "format": "CSV"},
+        format="json",
+    )
+    assert export.status_code == 201, export.content
+    vehicle_definition = ReportDefinition.objects.create(
+        name_bn="যানবাহন",
+        name_en="Vehicles",
+        dataset="VEHICLES",
+        columns=["registration_no"],
+        filters={},
+        period={"period": "30d"},
+        created_by=police_inspector,
+        organisation=police_inspector.organisation,
+    )
+    vehicle_response = api(police_inspector).post(
+        f"{R}saved/{vehicle_definition.pk}/run/", {}, format="json"
+    )
+    assert vehicle_response.status_code == 200, vehicle_response.content
+    assert [row["registration_no"] for row in vehicle_response.json()["rows"]] == [
+        fleet.r1.registration_no
+    ]
+
+
+def test_fixed_payee_revenue_report_returns_totals(actor, fleet):
+    response = api(actor).get(R + "fixed/revenue-by-payee/?period=30d")
+
+    assert response.status_code == 200, response.content
+    data = response.json()
+    assert data["rows"]
+    gross = sum((Decimal(row["gross"]) for row in data["rows"]), Decimal("0"))
+    assert data["totals"]["gross"] == f"{gross:.2f}"
+    assert data["totals"]["net"] == data["totals"]["gross"]
+
+
 # ------------------------------------------------------------------ exports
 
 
@@ -389,3 +618,7 @@ def test_export_ready_event(actor):
         actor=actor,
     )
     assert EventLog.objects.filter(code="export.ready", payload__export_id=str(export.pk)).exists()
+    context = catalogue.build("export.ready", {"export_id": str(export.pk)})
+    assert context is not None
+    recipients = audiences.resolve("EVENT_REQUESTER", context)
+    assert [recipient.user.pk for recipient in recipients if recipient.user] == [actor.pk]

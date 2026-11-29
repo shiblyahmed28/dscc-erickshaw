@@ -37,7 +37,9 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
     const list = (await apiJson(page, 'GET', `/finance/invoices/?search=INV`)).data as {
       results: InvoiceRow[]
     }
-    const invoice = list.results.find((i) => i.application_no === app.no)
+    const invoice = list.results.find(
+      (i) => i.application_no === app.no && i.kind === 'APPLICATION',
+    )
     expect(invoice, 'the application invoice').toBeTruthy()
     expect(invoice?.kind).toBe('APPLICATION')
     // form 100 + registration 10,000 = 10,100, + 15% VAT (no print fees since W0.2)

@@ -19,9 +19,15 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.FormsOutsideSystemView.as_view(),
         name="reports-forms-outside-system",
     ),
+    path(
+        "fixed/revenue-by-payee/",
+        views.RevenueByPayeeReport.as_view(),
+        name="reports-fixed-revenue-by-payee",
+    ),
     path("zone/<str:code>/", views.ZonePageView.as_view(), name="reports-zone"),
     path("drilldown/<str:kpi>/", views.DrilldownView.as_view(), name="reports-drilldown"),
     # ------------------------------------------------------------------ saved report defs (W11.1)
+    path("datasets/", views.DatasetList.as_view(), name="reports-datasets"),
     path("saved/", views.SavedDefinitionListCreate.as_view(), name="reports-saved-list-create"),
     path(
         "saved/<uuid:pk>/",

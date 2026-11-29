@@ -243,6 +243,21 @@ All need `page.dashboard` and are scoped to the caller (zone officer: their zone
 | `/reports/zone/{code}/` | GET | `page.zone_dashboard`, scoped (404 outside scope): zone info, its KPIs, ward table (registered, eligible, observed, garages) and top garages by vehicles | P5.2 |
 | `/reports/drilldown/{kpi}/` | GET | kpi: registered, eligible, not_eligible (`reason=registration|fitness|dues|status`), observed, overdue, fitness_expired, suspended, owners_over_limit, out_of_zone, in_review, sla_breached, revenue; paginated; needs the page permission of the list it opens (`page.vehicles`, `page.owners`, `page.applications`, `page.revenue`); same filters and counts as `kpis` | P5.1 |
 
+### Reports builder and fixed reports (W11.1)
+Dataset access is permission-specific and every result is additionally limited by the caller's organisation and effective zone, ward, or police-division scope. Available datasets are `APPLICATIONS`, `PAYMENTS`, `INVOICES_DUES`, `FITNESS`, `BOOKINGS`, `VEHICLES`, `OWNERS`, `DRIVERS`, `CHASSIS`, `CASES`, and `ACCIDENTS`. `GET /reports/datasets/` returns only datasets the caller may use, with their whitelisted bilingual columns. Saved definitions are visible to their creator or shared users in the same organisation; only the creator may edit, delete, or change sharing.
+
+| Endpoint | Methods | Notes |
+| --- | --- | --- |
+| `/reports/datasets/` | GET | Dataset catalogue filtered by the caller's dataset permissions |
+| `/reports/saved/` | GET, POST | List definitions or create `{name_bn, name_en, dataset, columns?, filters?, period?}`; column/filter/period values are validated |
+| `/reports/saved/{id}/` | GET, PATCH, DELETE | Read accessible definition; only its creator may update or delete |
+| `/reports/saved/{id}/run/` | POST | Returns `{dataset, columns, rows, totals}` using the current caller's permissions and scope |
+| `/reports/saved/{id}/share/` | POST | Creator toggles sharing with users of the same organisation |
+| `/reports/exports/` | POST | `{definition_id, format: XLSX\|CSV\|PDF}` queues an asynchronous export; requires `report.export` |
+| `/reports/exports/{id}/` | GET | Requester's export status |
+| `/reports/exports/{id}/download/` | GET | Requester-only short-lived download URL once READY and before expiry |
+| `/reports/fixed/revenue-by-payee/` | GET | `page.revenue` or `report.revenue`; returns gross, refunded, and net revenue by payee/channel with totals |
+
 ### compliance
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |

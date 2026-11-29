@@ -1496,6 +1496,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/enforcement/accidents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Traffic accidents recorded by police (Rule 18), scoped to the officer's police division. */
+        get: operations["enforcement_accidents_list"];
+        put?: never;
+        /** @description Record a new traffic accident (mobile-friendly: idempotency key in header). */
+        post: operations["enforcement_accidents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/accidents/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Traffic accidents recorded by police (Rule 18), scoped to the officer's police division. */
+        get: operations["enforcement_accidents_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        get: operations["enforcement_cases_list"];
+        put?: never;
+        /** @description File a new Rule 19 case (mobile-friendly: idempotency key in header). */
+        post: operations["enforcement_cases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        get: operations["enforcement_cases_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/{id}/attach-evidence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        post: operations["enforcement_cases_attach_evidence_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/{id}/forward-to-court/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        post: operations["enforcement_cases_forward_to_court_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/{id}/settle/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        post: operations["enforcement_cases_settle_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        post: operations["enforcement_cases_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/evidence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Evidence items (append-only: no create/update/delete here — use case.attach_evidence). */
+        get: operations["enforcement_evidence_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/evidence/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Evidence items (append-only: no create/update/delete here — use case.attach_evidence). */
+        get: operations["enforcement_evidence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/fines/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /enforcement/fines/pay/``: record a counter/pay-order payment for a fine invoice
+         *     (mobile-friendly: idempotency key).
+         */
+        post: operations["enforcement_fines_pay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/offence-types/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rule 19 offence types with their default fines (Police settings). */
+        get: operations["enforcement_offence_types_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/offence-types/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rule 19 offence types with their default fines (Police settings). */
+        get: operations["enforcement_offence_types_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/callbacks/{channel}/": {
         parameters: {
             query?: never;
@@ -3238,6 +3464,23 @@ export interface paths {
          *     change) from this registration. It follows the pay → DSCC verification → done flow.
          */
         post: operations["fleet_registrations_service_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/suspend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Suspend this registration (manual action by a DSCC officer with a reason). */
+        post: operations["fleet_registrations_suspend_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5253,6 +5496,26 @@ export interface paths {
         patch: operations["person_drivers_partial_update"];
         trace?: never;
     };
+    "/api/v1/person/drivers/{id}/apply-licence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Apply for a driver licence: creates a DRIVER_CARD application (DLC number) and starts
+         *     the officer verification policy.
+         */
+        post: operations["person_drivers_apply_licence_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/person/drivers/{id}/card-pdf/": {
         parameters: {
             query?: never;
@@ -5281,6 +5544,23 @@ export interface paths {
         put?: never;
         /** @description ``GET /person/drivers/`` and ``PATCH /person/drivers/{person_id}/`` (driver profile). */
         post: operations["person_drivers_issue_card_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/person/drivers/{id}/licence-pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A 5-minute link to the PDF of the active driver licence. */
+        get: operations["person_drivers_licence_pdf_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6063,6 +6343,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/datasets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Metadata for the report builder's dataset and column whitelist. */
+        get: operations["reports_datasets_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/drilldown/{kpi}/": {
         parameters: {
             query?: never;
@@ -6072,6 +6369,74 @@ export interface paths {
         };
         /** @description ``GET /reports/drilldown/{kpi}/``: the rows behind a KPI, paginated, same filters. */
         get: operations["reports_drilldown_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create (queue) an export for a saved definition. */
+        post: operations["reports_exports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exports/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Get the status of an export. */
+        get: operations["reports_exports_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exports/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download an export file via a short-lived presigned URL. */
+        get: operations["reports_exports_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fixed/revenue-by-payee/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Fixed revenue report, grouped by payee and channel with refunds netted. */
+        get: operations["reports_fixed_revenue_by_payee_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6209,6 +6574,77 @@ export interface paths {
         get: operations["reports_questions_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List the caller's saved report definitions or create one. */
+        get: operations["reports_saved_list"];
+        put?: never;
+        /** @description List the caller's saved report definitions or create one. */
+        post: operations["reports_saved_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Get, update or delete one saved definition. */
+        get: operations["reports_saved_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Get, update or delete one saved definition. */
+        delete: operations["reports_saved_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Get, update or delete one saved definition. */
+        patch: operations["reports_saved_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/reports/saved/{id}/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Run a saved definition and return the rows. */
+        post: operations["reports_saved_run_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/saved/{id}/share/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Toggle the shared flag on a saved definition. */
+        post: operations["reports_saved_share_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7263,6 +7699,59 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Accident: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly accident_no: string;
+            /** Format: uuid */
+            readonly vehicle: string | null;
+            readonly vehicle_chassis: string;
+            /** Format: uuid */
+            readonly driver_profile: string | null;
+            /** Format: uuid */
+            readonly owner_person: string | null;
+            /** Format: uuid */
+            readonly police_division: string;
+            /** Format: date */
+            readonly accident_date: string;
+            readonly location_bn: string;
+            readonly location_en: string;
+            readonly description_bn: string;
+            readonly description_en: string;
+            readonly status: components["schemas"]["StatusF8eEnum"];
+            readonly status_display: string;
+            /** Format: uuid */
+            readonly related_case: string | null;
+            /** Format: uuid */
+            readonly reported_by: string;
+            readonly reported_by_name: string;
+            /** Format: date-time */
+            readonly reported_at: string;
+            /** Format: uuid */
+            readonly resolved_by: string | null;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolution_note: string;
+            readonly is_closed: boolean;
+        };
+        AccidentInput: {
+            /** Format: uuid */
+            vehicle_id?: string | null;
+            /** Format: uuid */
+            driver_profile_id?: string | null;
+            /** Format: uuid */
+            owner_person_id?: string | null;
+            /** Format: uuid */
+            police_division_id: string;
+            /** Format: date */
+            accident_date: string;
+            location_bn: string;
+            location_en: string;
+            /** @default  */
+            description_bn: string;
+            /** @default  */
+            description_en: string;
+        };
         /**
          * @description * `NEW` - NEW
          *     * `MIGRATION` - MIGRATION
@@ -7414,6 +7903,16 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        Application: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            type: string;
+            kind: string;
+            state: string;
+            /** Format: date */
+            sla_due_on: string | null;
+        };
         ApplicationDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -7545,6 +8044,23 @@ export interface components {
          * @enum {string}
          */
         ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
+        /** @description Apply for a driver licence: the required items (photo, NID, training, medical, BRTA). */
+        ApplyLicence: {
+            /** Format: uuid */
+            photo_file_id?: string | null;
+            /** @default false */
+            nid_verified: boolean;
+            /** Format: uuid */
+            training_certificate_file_id?: string | null;
+            /** Format: uuid */
+            medical_certificate_file_id?: string | null;
+            /** @default  */
+            brta_licence_no: string;
+            /** Format: date */
+            brta_licence_expiry?: string | null;
+            /** @default NONE */
+            training_status: components["schemas"]["TrainingStatus821Enum"];
+        };
         ApprovalTask: {
             /** Format: uuid */
             readonly id: string;
@@ -7726,6 +8242,9 @@ export interface components {
          * @enum {string}
          */
         AssignmentSourceEnum: "MAP_JUDGEMENT" | "CONFIRMED" | "MANUAL";
+        AttachEvidenceInput: {
+            file_ids: string[];
+        };
         AuditLog: {
             readonly id: number;
             /** Format: date-time */
@@ -7943,6 +8462,10 @@ export interface components {
          * @enum {string}
          */
         CardStatusEnum: "NOT_ISSUED" | "ACTIVE" | "LOST" | "REVOKED";
+        CaseActionInput: {
+            /** @default  */
+            resolution_note: string;
+        };
         CashRequest: {
             /** Format: uuid */
             invoice_id: string;
@@ -8467,9 +8990,10 @@ export interface components {
          *     * `PLATE_PRINT` - Number plate print
          *     * `CARD_PRINT` - Registration card print
          *     * `OWNER_INFO_CHANGE` - Owner information change
+         *     * `FINE` - Fine (enforcement)
          * @enum {string}
          */
-        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE";
+        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE" | "FINE";
         Comment: {
             /** @default  */
             comment: string;
@@ -8496,6 +9020,32 @@ export interface components {
             /** @default  */
             note: string;
         };
+        Dataset: {
+            id: string;
+            label_bn: string;
+            label_en: string;
+            columns: components["schemas"]["DatasetColumn"][];
+        };
+        DatasetColumn: {
+            id: string;
+            label_bn: string;
+            label_en: string;
+        };
+        /**
+         * @description * `APPLICATIONS` - Applications
+         *     * `PAYMENTS` - Payments
+         *     * `INVOICES_DUES` - Invoices & dues
+         *     * `FITNESS` - Fitness
+         *     * `BOOKINGS` - Inspection bookings
+         *     * `VEHICLES` - Vehicles
+         *     * `OWNERS` - Owners
+         *     * `DRIVERS` - Drivers
+         *     * `CHASSIS` - Chassis
+         *     * `CASES` - Enforcement cases
+         *     * `ACCIDENTS` - Accidents
+         * @enum {string}
+         */
+        DatasetEnum: "APPLICATIONS" | "PAYMENTS" | "INVOICES_DUES" | "FITNESS" | "BOOKINGS" | "VEHICLES" | "OWNERS" | "DRIVERS" | "CHASSIS" | "CASES" | "ACCIDENTS";
         Decide: {
             approve: boolean;
             chassis?: string[];
@@ -8744,17 +9294,10 @@ export interface components {
             readonly brta_licence_no: string;
             /** Format: date */
             readonly brta_licence_expiry: string | null;
-            readonly training_status: components["schemas"]["DriverProfileTrainingStatusEnum"];
+            readonly training_status: components["schemas"]["TrainingStatus821Enum"];
             readonly card_no: string | null;
             readonly card_status: components["schemas"]["CardStatusEnum"];
         };
-        /**
-         * @description * `NONE` - কিছু না
-         *     * `ENROLLED` - Enrolled
-         *     * `COMPLETED` - Completed
-         * @enum {string}
-         */
-        DriverProfileTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
         DriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
             brta_licence_no?: string;
@@ -8835,6 +9378,76 @@ export interface components {
             assignment: string;
             reason: string;
         };
+        EnfCase: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly case_no: string;
+            readonly offence: components["schemas"]["EnfOffenceType"];
+            readonly offence_code: string;
+            readonly subject_type: components["schemas"]["SubjectTypeEnum"];
+            /** Format: uuid */
+            readonly subject_id: string;
+            /** Format: uuid */
+            readonly registration: string | null;
+            /** Format: uuid */
+            readonly driver_profile: string | null;
+            /** Format: uuid */
+            readonly owner_person: string | null;
+            /** Format: uuid */
+            readonly police_division: string;
+            readonly status: components["schemas"]["StatusF8eEnum"];
+            readonly status_display: string;
+            /** Format: decimal */
+            readonly fine_amount: string;
+            /** Format: uuid */
+            readonly fine_invoice: string | null;
+            readonly invoice: components["schemas"]["Invoice"];
+            readonly evidence: components["schemas"]["EnfEvidence"][];
+            /**
+             * @description DSCC action links for this case: suspend/cancel the registration when the subject is a
+             *     vehicle with a live registration and the case is still open.
+             */
+            readonly actions: {
+                [key: string]: string;
+            }[];
+            /** Format: uuid */
+            readonly filed_by: string;
+            /** Format: date-time */
+            readonly filed_at: string;
+            /** Format: uuid */
+            readonly resolved_by: string | null;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolution_note: string;
+            readonly is_closed: boolean;
+        };
+        EnfEvidence: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly case: string;
+            /** Format: uuid */
+            readonly file_id: string;
+            readonly file_name: string;
+            readonly sha256: string;
+            /** Format: date-time */
+            readonly captured_at: string;
+            readonly captured_by_name: string;
+            readonly description_bn: string;
+            readonly description_en: string;
+        };
+        EnfOffenceType: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly offence_code: string;
+            readonly title_bn: string;
+            readonly title_en: string;
+            readonly description_bn: string;
+            readonly description_en: string;
+            /** Format: decimal */
+            readonly fine_amount: string;
+            readonly is_active: boolean;
+        };
         /**
          * @description * `DRAFT` - Draft
          *     * `FORM_BOUGHT` - Form bought
@@ -8899,6 +9512,29 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        Export: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly definition_id: string | null;
+            readonly format: string;
+            readonly status: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            readonly error: string;
+            /** Format: uuid */
+            readonly created_by: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: uuid */
+            readonly file_id: string | null;
+            readonly download_url: string | null;
+        };
+        ExportInput: {
+            /** Format: uuid */
+            definition_id: string;
+            format: components["schemas"]["FormatEnum"];
+        };
         FeeChange: {
             amount: unknown;
             /** Format: date */
@@ -8944,6 +9580,17 @@ export interface components {
             grounds: string;
             file_ids?: string[];
         };
+        FileCaseInput: {
+            offence_code: string;
+            subject_type: components["schemas"]["SubjectTypeEnum"];
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: uuid */
+            police_division_id: string;
+            evidence_file_ids?: string[];
+            /** @default  */
+            resolution_note: string;
+        };
         FileRef: {
             /** Format: uuid */
             file_id: string;
@@ -8953,6 +9600,13 @@ export interface components {
             file: string;
             purpose: components["schemas"]["PurposeF2aEnum"];
         };
+        /**
+         * @description * `XLSX` - Excel (.xlsx)
+         *     * `CSV` - Comma-separated values
+         *     * `PDF` - PDF report
+         * @enum {string}
+         */
+        FormatEnum: "XLSX" | "CSV" | "PDF";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         Garage: {
             /** Format: uuid */
@@ -8987,6 +9641,9 @@ export interface components {
             readonly charging_licence_no: string;
             /** Format: date */
             readonly charging_licence_valid_to: string | null;
+            readonly photo_file_id: string | null;
+            readonly occupied_count: number;
+            readonly over_capacity: boolean;
         };
         GarageChange: {
             /** Format: uuid */
@@ -9698,6 +10355,21 @@ export interface components {
             applications: components["schemas"]["ProfileApplicationRow"][];
             totals: unknown;
         };
+        PaginatedAccidentList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Accident"][];
+        };
         PaginatedAnnualCycleList: {
             /** @example 123 */
             count: number;
@@ -9847,6 +10519,51 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["DuesRow"][];
+        };
+        PaginatedEnfCaseList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["EnfCase"][];
+        };
+        PaginatedEnfEvidenceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["EnfEvidence"][];
+        };
+        PaginatedEnfOffenceTypeList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["EnfOffenceType"][];
         };
         PaginatedInspectionList: {
             /** @example 123 */
@@ -10368,6 +11085,18 @@ export interface components {
             posting_office_id?: string | null;
             nid?: string | null;
         };
+        PatchedReportDefinitionInput: {
+            name_bn?: string;
+            name_en?: string;
+            dataset?: components["schemas"]["DatasetEnum"];
+            columns?: string[];
+            filters?: {
+                [key: string]: unknown;
+            };
+            period?: {
+                [key: string]: unknown;
+            };
+        };
         PatchedRestrictedRoad: {
             /** Format: uuid */
             readonly id?: string;
@@ -10657,6 +11386,8 @@ export interface components {
             readonly owner_profile: components["schemas"]["OwnerProfile"];
             readonly driver_profile: components["schemas"]["DriverProfile"];
             readonly nid_verify_mode: string;
+            readonly violation_count: number;
+            readonly accident_count: number;
         };
         PersonList: {
             /** Format: uuid */
@@ -11438,6 +12169,49 @@ export interface components {
             /** Format: date */
             installed_on?: string;
         };
+        ReportDefinition: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+            dataset: string;
+            columns: string[];
+            filters: {
+                [key: string]: unknown;
+            };
+            period: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            readonly created_by: string;
+            /** Format: uuid */
+            readonly organisation: string;
+            is_shared: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ReportDefinitionInput: {
+            name_bn: string;
+            name_en: string;
+            dataset: components["schemas"]["DatasetEnum"];
+            columns?: string[];
+            filters?: {
+                [key: string]: unknown;
+            };
+            period?: {
+                [key: string]: unknown;
+            };
+        };
+        ReportRun: {
+            readonly dataset: string;
+            readonly columns: string[];
+            readonly rows: {
+                [key: string]: unknown;
+            }[];
+            readonly totals: {
+                [key: string]: unknown;
+            };
+        };
         /** @description A TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL request from a registration. */
         Request: {
             type: components["schemas"]["RequestTypeEnum"];
@@ -11941,6 +12715,21 @@ export interface components {
          * @enum {string}
          */
         StatusF38Enum: "PENDING" | "APPROVED" | "REJECTED" | "RETURNED" | "SKIPPED" | "ESCALATED" | "CANCELLED";
+        /**
+         * @description * `FILED` - Filed
+         *     * `SETTLED` - Settled
+         *     * `FORWARDED_TO_COURT` - Forwarded to court
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        StatusF8eEnum: "FILED" | "SETTLED" | "FORWARDED_TO_COURT" | "WITHDRAWN";
+        /**
+         * @description * `VEHICLE` - Vehicle
+         *     * `DRIVER` - Driver
+         *     * `OWNER` - Owner
+         * @enum {string}
+         */
+        SubjectTypeEnum: "VEHICLE" | "DRIVER" | "OWNER";
         Target: {
             /** Format: uuid */
             to_user_id: string;
@@ -12177,6 +12966,13 @@ export interface components {
             file_id?: string | null;
         };
         /**
+         * @description * `NONE` - কিছু না
+         *     * `ENROLLED` - Enrolled
+         *     * `COMPLETED` - Completed
+         * @enum {string}
+         */
+        TrainingStatus821Enum: "NONE" | "ENROLLED" | "COMPLETED";
+        /**
          * @description * `NEW` - NEW
          *     * `REGULARISE` - REGULARISE
          * @enum {string}
@@ -12373,6 +13169,8 @@ export interface components {
             readonly garage: unknown;
             readonly drivers: unknown;
             readonly photos: unknown;
+            readonly violation_count: number;
+            readonly accident_count: number;
         };
         VehicleDriverBlock: {
             /** Format: uuid */
@@ -12486,6 +13284,10 @@ export interface components {
             documents: components["schemas"]["ProfileDocument"][];
             applications: components["schemas"]["ProfileApplicationRow"][];
             eligibility: components["schemas"]["ProfileEligibility"];
+            /** @default 0 */
+            violation_count: number;
+            /** @default 0 */
+            accident_count: number;
         };
         /** @description The inspector's ticks (documents, NID, chassis) and notes (W6.2). */
         Verification: {
@@ -14950,6 +15752,381 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    enforcement_accidents_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAccidentList"];
+                };
+            };
+        };
+    };
+    enforcement_accidents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccidentInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccidentInput"];
+                "multipart/form-data": components["schemas"]["AccidentInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accident"];
+                };
+            };
+        };
+    };
+    enforcement_accidents_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accident"];
+                };
+            };
+        };
+    };
+    enforcement_cases_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEnfCaseList"];
+                };
+            };
+        };
+    };
+    enforcement_cases_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileCaseInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["FileCaseInput"];
+                "multipart/form-data": components["schemas"]["FileCaseInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_cases_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_cases_attach_evidence_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachEvidenceInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AttachEvidenceInput"];
+                "multipart/form-data": components["schemas"]["AttachEvidenceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_cases_forward_to_court_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CaseActionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseActionInput"];
+                "multipart/form-data": components["schemas"]["CaseActionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_cases_settle_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CaseActionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseActionInput"];
+                "multipart/form-data": components["schemas"]["CaseActionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_cases_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CaseActionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseActionInput"];
+                "multipart/form-data": components["schemas"]["CaseActionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_evidence_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEnfEvidenceList"];
+                };
+            };
+        };
+    };
+    enforcement_evidence_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfEvidence"];
+                };
+            };
+        };
+    };
+    enforcement_fines_pay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    enforcement_offence_types_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEnfOffenceTypeList"];
+                };
+            };
+        };
+    };
+    enforcement_offence_types_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfOffenceType"];
                 };
             };
         };
@@ -18101,6 +19278,34 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    fleet_registrations_suspend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
                 };
             };
         };
@@ -22152,6 +23357,34 @@ export interface operations {
             };
         };
     };
+    person_drivers_apply_licence_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyLicence"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApplyLicence"];
+                "multipart/form-data": components["schemas"]["ApplyLicence"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Application"];
+                };
+            };
+        };
+    };
     person_drivers_card_pdf_retrieve: {
         parameters: {
             query?: never;
@@ -22200,6 +23433,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriverCard"];
+                };
+            };
+        };
+    };
+    person_drivers_licence_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this person. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -23629,6 +24886,25 @@ export interface operations {
             };
         };
     };
+    reports_datasets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"][];
+                };
+            };
+        };
+    };
     reports_drilldown_retrieve: {
         parameters: {
             query?: {
@@ -23658,6 +24934,114 @@ export interface operations {
             path: {
                 kpi: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_exports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExportInput"];
+                "multipart/form-data": components["schemas"]["ExportInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    reports_exports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    reports_exports_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_fixed_revenue_by_payee_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -23923,6 +25307,159 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    reports_saved_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"][];
+                };
+            };
+        };
+    };
+    reports_saved_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportDefinitionInput"];
+                "multipart/form-data": components["schemas"]["ReportDefinitionInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+        };
+    };
+    reports_saved_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+        };
+    };
+    reports_saved_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_saved_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportDefinitionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportDefinitionInput"];
+                "multipart/form-data": components["schemas"]["PatchedReportDefinitionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
+            };
+        };
+    };
+    reports_saved_run_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRun"];
+                };
+            };
+        };
+    };
+    reports_saved_share_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

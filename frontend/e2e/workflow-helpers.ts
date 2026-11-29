@@ -43,7 +43,7 @@ export async function submitCounterApplication(
   // W5.2: the form is bought first (cash at the counter), which issues the application number
   const draft = await apiJson(page, 'POST', '/workflow/drafts/', {
     type: 'NEW',
-    basic: { name_bn: `পরীক্ষা মালিক ${tag}`, name_en: `E5 Owner ${tag}`, mobile: '01712344521' },
+    basic: { name_bn: 'পরীক্ষা মালিক', name_en: `E5 Owner ${tag}`, mobile: '01712344521' },
   })
   expect(draft.status).toBe(201)
   const id = (draft.data as Id).id
@@ -80,7 +80,7 @@ export async function submitCounterApplication(
       mode: 'new',
       person: {
         nid: nid(),
-        name_bn: `পরীক্ষা মালিক ${tag}`,
+        name_bn: 'পরীক্ষা মালিক',
         name_en: `E5 Owner ${tag}`,
         date_of_birth: '1988-03-12',
         gender: 'MALE',
@@ -98,7 +98,7 @@ export async function submitCounterApplication(
       owner_is_garage_owner: true,
       garage: {
         mode: 'new',
-        garage: { name_bn: `গ্যারেজ ${tag}`, name_en: `E5 Garage ${tag}`, lon, lat, capacity: 5 },
+        garage: { name_bn: 'গ্যারেজ', name_en: `E5 Garage ${tag}`, lon, lat, capacity: 5 },
       },
     },
     drivers: { drivers: [{ shift: 'DAY', who: 'owner' }] },

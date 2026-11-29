@@ -479,9 +479,26 @@ EXPORT_VARS = {
 }
 
 
-@event("export.ready", {**APP_VARS, **EXPORT_VARS})
+@event("export.ready", EXPORT_VARS)
 def _export_ready(payload: dict[str, Any]) -> EventContext | None:
-    return _simple_application(payload)
+    from apps.reports.models import ReportExport
+
+    export = (
+        ReportExport.objects.select_related("definition", "created_by")
+        .filter(pk=_id(payload, "export_id"))
+        .first()
+    )
+    if export is None or export.created_by is None or export.definition is None:
+        return None
+    return EventContext(
+        values={
+            "export_id": str(export.pk),
+            "definition_name": export.definition.name_en or export.definition.name_bn,
+            "format": export.format,
+            "requester_id": str(export.created_by_id),
+        },
+        officer_path=f"/reports?export={export.pk}",
+    )
 
 
 FITNESS_VARS = {

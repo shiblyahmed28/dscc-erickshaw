@@ -155,6 +155,12 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
         out = [for_user(u) for u in users_of_organisation(code)] if code else []
     elif audience == "ESCALATION_SOURCE":
         out = [for_user(ctx.from_user)] if ctx.from_user else []
+    elif audience == "EVENT_REQUESTER":
+        requester_id = str(ctx.values.get("requester_id") or "")
+        user = (
+            User.objects.filter(pk=requester_id, is_active=True).first() if requester_id else None
+        )
+        out = [for_user(user)] if user else []
     elif audience == "DIVISION_STAFF":  # W6.1: the officers of the booking's police division
         out = [for_user(u) for u in _division_staff(ctx)]
     elif audience.startswith("ZONE_ROLE:"):

@@ -1027,6 +1027,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "appeal.decide",
             "page.reports",
             "report.operations",
+            "report.export",
             "gps.view_live",
         },
     ),
@@ -1047,6 +1048,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.approvals",
             "approval.act",
             "page.vehicles",
+            "page.reports",
+            "report.operations",
+            "report.export",
         },
     ),
     _role(
@@ -1103,6 +1107,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.approvals",
             "approval.act",
             "page.vehicles",
+            "page.reports",
+            "report.operations",
+            "report.export",
         },
     ),
     _role(
@@ -1129,6 +1136,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "gps.view_tracks",
             "page.reports",
             "report.operations",
+            "report.export",
             "settings.police.enforcement",
         },
     ),
@@ -1199,6 +1207,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "accident.record",
             "page.reports",
             "report.operations",
+            "report.export",
         },
     ),
     _role(

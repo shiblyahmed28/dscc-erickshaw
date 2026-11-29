@@ -3,7 +3,6 @@
 import csv
 import io
 import logging
-from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any
 
@@ -14,9 +13,11 @@ from django.utils import timezone
 from openpyxl import Workbook
 from weasyprint import HTML  # type: ignore[import-untyped]
 
-from apps.core import events, files
-from apps.core.enums import FilePurpose
+from apps.core import audit, events, files
+from apps.core.enums import AuditAction, FilePurpose
+from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
+from apps.iam.models import User
 
 from . import datasets
 from .enums import ExportFormat, ExportStatus
@@ -62,7 +63,7 @@ def _build_csv(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
 
 
 def _build_pdf(
-    definition: Mapping[str, Any],
+    definition: ReportDefinition,
     columns: tuple[str, ...],
     rows: list[dict[str, Any]],
 ) -> bytes:
@@ -88,15 +89,13 @@ def _build_pdf(
 def generate_export(
     *,
     definition: ReportDefinition,
-    actor: Any,
+    actor: User,
     fmt: str,
     request: Any = None,
 ) -> File:
     """Build an export file (XLSX/CSV/PDF) from a saved definition, store it and return the
     ``core_file`` row. Raises ``BusinessRuleError`` if the definition has no rows or the format is
     unknown."""
-    from apps.core.exceptions import BusinessRuleError
-
     dataset = definition.dataset
     columns = tuple(definition.columns or datasets.column_ids(dataset))
     invalid = [cid for cid in columns if cid not in set(datasets.column_ids(dataset))]
@@ -140,7 +139,7 @@ def generate_export(
 def create_export(
     *,
     definition_id: Any,
-    actor: Any,
+    actor: User,
     fmt: str,
     request: Any = None,
 ) -> ReportExport:
@@ -163,6 +162,14 @@ def create_export(
     )
     export.stamp(actor)
     export.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="reports.export",
+        entity_id=export.pk,
+        after={"definition_id": str(definition.pk), "format": fmt, "status": export.status},
+        request=request,
+    )
 
     generate_export_task.delay(str(export.pk), fmt)
     return export
@@ -174,6 +181,10 @@ def finalize_export(export_id: Any, fmt: str) -> None:
     export = ReportExport.objects.select_related("definition", "created_by").get(pk=export_id)
     definition = export.definition
     actor = export.created_by
+    if definition is None:
+        raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND")
+    if actor is None:
+        raise RuntimeError("Report export has no requester")
 
     file_row = generate_export(definition=definition, actor=actor, fmt=fmt, request=None)
     export.file = file_row
@@ -181,6 +192,18 @@ def finalize_export(export_id: Any, fmt: str) -> None:
     export.expires_at = timezone.now() + timedelta(seconds=settings.FILE_URL_EXPIRES_SECONDS)
     export.stamp(actor)
     export.save(update_fields=["file", "status", "expires_at", "updated_at", "updated_by"])
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="reports.export",
+        entity_id=export.pk,
+        before={"status": ExportStatus.PENDING},
+        after={
+            "status": export.status,
+            "file_id": str(file_row.pk),
+            "expires_at": export.expires_at.isoformat(),
+        },
+    )
 
     events.emit(
         "export.ready",
@@ -190,6 +213,7 @@ def finalize_export(export_id: Any, fmt: str) -> None:
             "definition_name": definition.name_en or definition.name_bn,
             "format": fmt,
             "file_id": str(file_row.pk),
+            "requester_id": str(actor.pk),
         },
         actor=actor,
     )

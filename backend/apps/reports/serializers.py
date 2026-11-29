@@ -34,6 +34,52 @@ class ReportDefinitionInputSerializer(s.Serializer[Any]):
     filters = s.DictField(required=False, default=dict)
     period = s.DictField(required=False, default=dict)
 
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        dataset = attrs.get("dataset") or self.context.get("dataset")
+        columns = attrs.get("columns")
+        if dataset and columns is not None:
+            from .datasets import column_ids
+
+            invalid = sorted(set(columns) - set(column_ids(dataset)))
+            if invalid:
+                raise s.ValidationError({"columns": f"Unknown columns: {', '.join(invalid)}"})
+        allowed_filters = {
+            "op_zone",
+            "ward",
+            "capacity",
+            "period",
+            "from",
+            "to",
+            "start",
+            "end",
+            "status",
+        }
+        invalid_filters = sorted(set(attrs.get("filters", {})) - allowed_filters)
+        if invalid_filters:
+            raise s.ValidationError(
+                {"filters": f"Unsupported filters: {', '.join(invalid_filters)}"}
+            )
+        allowed_period = {"period", "from", "to", "start", "end"}
+        invalid_period = sorted(set(attrs.get("period", {})) - allowed_period)
+        if invalid_period:
+            raise s.ValidationError(
+                {"period": f"Unsupported period fields: {', '.join(invalid_period)}"}
+            )
+        try:
+            from .datasets import _definition_filters
+
+            _definition_filters(
+                {
+                    "filters": attrs.get("filters", {}),
+                    "period": attrs.get("period", {}),
+                }
+            )
+        except (TypeError, ValueError) as exc:
+            raise s.ValidationError(
+                {"period": f"Invalid saved report period/filter: {exc}"}
+            ) from exc
+        return attrs
+
 
 class ReportDefinitionSerializer(s.Serializer[Any]):
     id = s.UUIDField()
@@ -53,6 +99,20 @@ class ReportRunSerializer(s.Serializer[Any]):
     dataset = s.CharField(read_only=True)
     columns = s.ListField(child=s.CharField(), read_only=True)
     rows = s.ListField(child=s.DictField(), read_only=True)
+    totals = s.DictField(read_only=True)
+
+
+class DatasetColumnSerializer(s.Serializer[Any]):
+    id = s.CharField()
+    label_bn = s.CharField()
+    label_en = s.CharField()
+
+
+class DatasetSerializer(s.Serializer[Any]):
+    id = s.CharField()
+    label_bn = s.CharField()
+    label_en = s.CharField()
+    columns = DatasetColumnSerializer(many=True)
 
 
 # ------------------------------------------------------------------ exports (W11.1)
@@ -65,7 +125,7 @@ class ExportInputSerializer(s.Serializer[Any]):
 
 class ExportSerializer(s.Serializer[Any]):
     id = s.UUIDField(read_only=True)
-    definition_id = s.UUIDField(read_only=True)
+    definition_id = s.UUIDField(read_only=True, allow_null=True)
     format = s.CharField(read_only=True)
     status = s.CharField(read_only=True)
     expires_at = s.DateTimeField(read_only=True)
@@ -78,6 +138,7 @@ class ExportSerializer(s.Serializer[Any]):
 
 __all__ = [
     "DRILLDOWNS",
+    "DatasetSerializer",
     "ExportInputSerializer",
     "ExportSerializer",
     "FilterParams",
