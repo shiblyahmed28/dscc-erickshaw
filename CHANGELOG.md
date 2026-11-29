@@ -13,6 +13,15 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX2, part] — 2026-11-30 — Counter application e2e specs
+### Changed
+- `e2e/applications.spec.ts` follows rules that changed after it was written: Bangla-only Bangla fields (W5.3); submit ends in `FITNESS_FEE_DUE` and the counter receipt is its own document row (W5.x). R1.3: no officer task is open right after submit (W5.1), so the spec now expects the area correction to be refused (403) there; the successful correction stays covered by `test_registration_area.py`, and the screen step returns with the new flow helper.
+### Known gaps
+- **Bug, open (FX2-3a, D8):** citizens cannot sign in: Keycloak demands authenticator-app setup after the password. The D7 code limit works.
+- **Bug, open:** the application page shows "correct area" even when no officer task is open, and the API then refuses it.
+- **Tests:** `applications` 2 passed; the citizen specs 4 failed, 1 passed (FX2-3a). Full `make e2e` and `make ci` not run.
+- **Manual tests:** none new.
+
 ## [FX2] — 2026-11-30 — e2e fixes (in progress: 5 of 16 failing specs fixed)
 
 ### Fixed

@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { makePng } from './images'
-import { apiJson, pickE2eArea } from './helpers'
+import { apiJson, banglaTag, pickE2eArea } from './helpers'
 import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-helpers'
 
 // E3: a counter operator enters a complete application in one guided flow and resumes a draft.
@@ -33,7 +33,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
 }) => {
   test.setTimeout(240_000)
   const tag = randomBytes(3).toString('hex')
-  const ownerName = `পরীক্ষা মালিক ${tag}`
+  const ownerName = `পরীক্ষা মালিক ${banglaTag(tag)}`
 
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
@@ -122,13 +122,13 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
     const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
     await page.getByRole('button', { name: 'নতুন গ্যারেজ' }).click()
-    await page.getByLabel('নাম (বাংলা)').fill(`পরীক্ষা গ্যারেজ ${tag}`)
+    await page.getByLabel('নাম (বাংলা)').fill(`পরীক্ষা গ্যারেজ ${banglaTag(tag)}`)
     await page.getByLabel('নাম (ইংরেজি)').fill(`E3 Garage ${tag}`)
     await page.getByLabel('দ্রাঘিমাংশ').fill(String(lon))
     await page.getByLabel('অক্ষাংশ').fill(String(lat))
     await expect(page.getByTestId('ward-note')).toContainText('ওয়ার্ড', { timeout: 15_000 })
     await page.getByRole('button', { name: 'এই গ্যারেজ ব্যবহার করুন' }).click()
-    await expect(page.getByText(`পরীক্ষা গ্যারেজ ${tag}`)).toBeVisible()
+    await expect(page.getByText(`পরীক্ষা গ্যারেজ ${banglaTag(tag)}`)).toBeVisible()
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
     // 6) drivers: the owner by day, a new person by night
@@ -136,8 +136,10 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await page.getByRole('button', { name: 'এই চালককে ব্যবহার করুন' }).click()
     await expect(page.getByRole('list', { name: 'চালক' })).toContainText('মালিক নিজেই চালান')
     await page.getByLabel('কে চালাবেন').selectOption('other')
-    await enterPerson(page, nid(), `পরীক্ষা চালক ${tag}`, true)
-    await expect(page.getByRole('list', { name: 'চালক' })).toContainText(`পরীক্ষা চালক ${tag}`)
+    await enterPerson(page, nid(), `পরীক্ষা চালক ${banglaTag(tag)}`, true)
+    await expect(page.getByRole('list', { name: 'চালক' })).toContainText(
+      `পরীক্ষা চালক ${banglaTag(tag)}`,
+    )
     await expect(page.getByRole('list', { name: 'চালক' })).toContainText('রাত')
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
@@ -177,7 +179,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await expect(page.getByTestId('application-no')).toContainText('APP-')
     await expect(page.getByText(/সিদ্ধান্তের সময়সীমা/)).toBeVisible()
 
-    // 9) the application exists, SUBMITTED, with its records created at submit
+    // 9) the application exists, waiting for the fitness fee (W5.1), with its records created at submit
     const app = (await apiJson(page, 'GET', `/workflow/applications/${draftId}/`)).data as {
       state: string
       sla_due_on: string
@@ -186,11 +188,12 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
       applicant_person_id: string
       documents: unknown[]
     }
-    expect(app.state).toBe('SUBMITTED')
+    expect(app.state).toBe('FITNESS_FEE_DUE')
     expect(app.sla_due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(app.flags).toContain('MISSING_FITNESS')
     expect(app.vehicle_id).toBeTruthy()
-    expect(app.documents).toHaveLength(5)
+    // five uploads, plus the counter receipt number kept as its own FEE_RECEIPT row (no file)
+    expect(app.documents).toHaveLength(6)
     const vehicle = (await apiJson(page, 'GET', `/fleet/vehicles/${app.vehicle_id}/`)).data as {
       status: string
       drivers: Array<{ shift: string }>
@@ -211,7 +214,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
   }
 })
 
-test('R1.3: the owner area is the registration area; a changed ward shows a notice and the officer can correct it', async ({
+test('R1.3: the owner area is the registration area; a changed ward shows a notice', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -244,15 +247,16 @@ test('R1.3: the owner area is the registration area; a changed ward shows a noti
   await expect(panel).toContainText('ই-টু-ই পাড়া')
   await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toBeVisible()
 
-  // an officer with approval rights corrects the area (audited, with a reason)
+  // W5.1: a submitted form waits for the fitness fee and no officer task is open yet, so even an
+  // officer with approval rights cannot correct the area at this point. The correction itself is
+  // covered by test_registration_area.py. TODO(FX2-2): correct it in the screen at a task stage.
   const grant = await grantRoles(page, ['cro'])
   try {
-    await page.reload()
-    await page.getByRole('button', { name: 'এলাকা সংশোধন' }).click()
-    await pickE2eArea(page)
-    await page.getByLabel('সংশোধনের কারণ').fill('e2e: ward restored')
-    await page.getByRole('button', { name: 'সংশোধন সংরক্ষণ' }).click()
-    await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toHaveCount(0)
+    const early = await apiJson(page, 'POST', `/workflow/applications/${id}/registration-area/`, {
+      area: area?.id,
+      reason: 'e2e: too early',
+    })
+    expect(early.status).toBe(403)
   } finally {
     await revokeRoles(page, grant.me, grant.grants)
   }
