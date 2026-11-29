@@ -79,7 +79,7 @@ def photo_of(person: Person) -> tuple[str, str] | None:
 
 # registered by the compliance app: vehicle -> {registration, fitness, eligibility} (fleet sits
 # below compliance and cannot import it)
-VehicleBlocks = Callable[[Vehicle], dict[str, Any]]
+VehicleBlocks = Callable[[Vehicle, Any], dict[str, Any]]
 _vehicle_blocks_providers: list[VehicleBlocks] = []
 
 
@@ -89,7 +89,7 @@ def register_vehicle_blocks_provider(provider: VehicleBlocks) -> None:
 
 
 # person totals (dues, revenue) come from finance, which sits above fleet
-PersonTotals = Callable[[Person], dict[str, Any]]
+PersonTotals = Callable[[Person, Any], dict[str, Any]]
 _person_totals_providers: list[PersonTotals] = []
 
 
@@ -98,14 +98,14 @@ def register_person_totals_provider(provider: PersonTotals) -> None:
         _person_totals_providers.append(provider)
 
 
-def _person_totals(person: Person) -> dict[str, Any] | None:
+def _person_totals(person: Person, user: Any) -> dict[str, Any] | None:
     totals: dict[str, Any] = {}
     for provider in _person_totals_providers:
-        totals.update(provider(person))
+        totals.update(provider(person, user))
     return totals or None
 
 
-def _vehicle_blocks(vehicle: Vehicle) -> dict[str, Any]:
+def _vehicle_blocks(vehicle: Vehicle, user: Any) -> dict[str, Any]:
     blocks: dict[str, Any] = {
         "registration": None,
         "fitness": None,
@@ -113,7 +113,7 @@ def _vehicle_blocks(vehicle: Vehicle) -> dict[str, Any]:
         "eligibility": {"status": "NOT_REGISTERED", "reasons": []},
     }
     for provider in _vehicle_blocks_providers:
-        blocks.update(provider(vehicle))
+        blocks.update(provider(vehicle, user))
     return blocks
 
 
@@ -260,7 +260,7 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
         }
         for p in vehicle.photos.filter(is_current=True)
     ]
-    blocks = _vehicle_blocks(vehicle)
+    blocks = _vehicle_blocks(vehicle, user)
     return {
         "vehicle": detail,
         "chassis": _chassis_block(vehicle),
@@ -361,7 +361,7 @@ def owner_summary(person: Person, user: Any) -> dict[str, Any]:
         "is_driver": getattr(person, "driver_profile", None) is not None,
         "documents": documents_for(person=person),
         "applications": applications_for(user, person=person),
-        "totals": _person_totals(person),
+        "totals": _person_totals(person, user),
     }
 
 

@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX3-SEC, part] — 2026-11-30 — Security and money fixes from the W8.1–W11.1 check
+### Fixed
+- **Critical:** `POST /enforcement/fines/pay/` could mark any invoice paid. Removed; fines are recorded through the finance payment services.
+- **Critical:** cases, evidence and accidents were not scoped by police division or zone; filing accepted any division.
+- Evidence accepted any file id and the same file twice; now only the officer's own `EVIDENCE` upload, audited, with the case row locked. Officers who may manage a case can open its evidence.
+- Retry keys were shared between users, not tied to the body, not claimed before the work and never expired.
+- Report export files could be downloaded through the generic file route without the expiry or requester check.
+- Typed text could run as a formula in XLSX and CSV exports; an id value no longer crashes the XLSX export.
+- Police users saw DSCC invoices in profile dues (ADR-W-018).
+### Changed
+- `test_evidence_immutability` now attaches an `EVIDENCE` file uploaded by the officer: the old rule (any file) was the hole. The unused `enforcement/permissions.py` is removed.
+### Known gaps
+- Report item 7 (licence requirement bypass; scope of garage writes, service requests and suspend) is still open, as are the rest of the check's findings.
+- **Tests:** affected apps 1208 passed, 4 skipped (before the last 8 tests, which pass). `make ci` not run.
+- **Manual tests:** none new.
+
 ## [FX2, part] — 2026-11-30 — Citizens can sign in (D8, ADR-W-033)
 ### Fixed
 - Citizens were asked to set up an authenticator app after their password. The TOTP step now also skips logins with the new realm role `citizen`; sign-up and counter accounts give it (an account that cannot be marked is not kept). Staff are still asked.

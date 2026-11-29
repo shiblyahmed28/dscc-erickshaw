@@ -23,7 +23,7 @@ def invoice_reversed(invoice: Invoice) -> None:
     invoice_paid(invoice)
 
 
-def vehicle_dues(vehicle: Any) -> dict[str, Any]:
+def vehicle_dues(vehicle: Any, user: Any) -> dict[str, Any]:
     """The ``dues`` block of the vehicle profile: arrears, open invoices, the 12 annual cycles."""
     reg = (
         Registration.objects.filter(vehicle=vehicle, status__in=LIVE_REGISTRATION_STATUSES).first()
@@ -31,13 +31,13 @@ def vehicle_dues(vehicle: Any) -> dict[str, Any]:
     )
     if reg is None:
         return {"dues": None}
-    open_invoices = Invoice.objects.filter(
-        registration=reg, status__in=OPEN_INVOICE_STATUSES
-    ).order_by("due_date")
+    visible = selectors.payee_scope(user, Invoice.objects.filter(registration=reg))
+    open_invoices = visible.filter(status__in=OPEN_INVOICE_STATUSES).order_by("due_date")
+    seen = set(visible.values_list("pk", flat=True))
     return {
         "dues": {
             "registration_id": str(reg.pk),
-            "arrears": f"{selectors.arrears(reg):.2f}",
+            "arrears": f"{selectors.open_balance(visible):.2f}",
             "invoices": [
                 {
                     "id": str(i.pk),
@@ -58,8 +58,12 @@ def vehicle_dues(vehicle: Any) -> dict[str, Any]:
                     "period_start": c.period_start.isoformat(),
                     "period_end": c.period_end.isoformat(),
                     "due_on": c.renewal_due_on.isoformat() if c.renewal_due_on else None,
-                    "invoice_no": c.invoice.invoice_no if c.invoice else None,
-                    "invoice_status": c.invoice.status if c.invoice else None,
+                    "invoice_no": c.invoice.invoice_no
+                    if c.invoice and c.invoice.pk in seen
+                    else None,
+                    "invoice_status": (
+                        c.invoice.status if c.invoice and c.invoice.pk in seen else None
+                    ),
                 }
                 for c in reg.cycles.select_related("invoice").order_by("cycle_no")
             ],

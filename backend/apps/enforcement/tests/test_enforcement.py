@@ -179,6 +179,8 @@ def test_evidence_immutability(case_officer, division, vehicle):
         mime_type="image/jpeg",
         sha256="abc123",
         size_bytes=1024,
+        uploaded_by=case_officer,  # only the officer's own EVIDENCE upload may be attached
+        purpose="EVIDENCE",
     )
     f.stamp(case_officer)
     f.save()

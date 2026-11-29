@@ -3,6 +3,7 @@
 import hashlib
 import logging
 import re
+from collections.abc import Callable
 from typing import Any
 
 import filetype
@@ -166,12 +167,25 @@ def _store(
     return record
 
 
+AccessRule = Callable[[Any, File], bool]
+_access_rules: dict[str, AccessRule] = {}
+
+
+def register_access_rule(purpose: str, rule: AccessRule) -> None:
+    """A later app says who else may download files of one purpose (core never imports it)."""
+    _access_rules[purpose] = rule
+
+
 def can_access(user: Any, file: File) -> bool:
     """Who may download a file: its uploader, or staff who may read the audit log. Person documents
     are also readable by staff who may open the owner or driver lists, vehicle photos by staff who
     may open the vehicle list, application documents by staff who may open the applications list
     (later modules add theirs)."""
     if not getattr(user, "is_authenticated", False):
+        return False
+    if file.purpose == FilePurpose.REPORT_EXPORT:
+        # never through the generic file route, not even for the requester or an auditor: only
+        # /reports/exports/{id}/download/ checks the requester, the expiry and the dataset (W11.1)
         return False
     if file.uploaded_by_id == user.pk:
         return True
@@ -189,6 +203,9 @@ def can_access(user: Any, file: File) -> bool:
             .exists()
         )
     if user_has_permission(user, "page.audit"):
+        return True
+    rule = _access_rules.get(str(file.purpose))
+    if rule is not None and rule(user, file):
         return True
     if file.purpose in (FilePurpose.STAFF_PHOTO, FilePurpose.STAFF_SIGNATURE):
         # private bucket: the uploader (above), the staff member it belongs to, and the people who

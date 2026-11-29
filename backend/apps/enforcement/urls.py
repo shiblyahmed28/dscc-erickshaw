@@ -43,7 +43,6 @@ urlpatterns = [
         views.EvidenceViewSet.as_view({"get": "retrieve"}),
         name="evidence-detail",
     ),
-    path("fines/pay/", views.FinePayView.as_view({"post": "create"}), name="fine-pay"),
     path(
         "accidents/",
         views.AccidentViewSet.as_view({"get": "list", "post": "create"}),

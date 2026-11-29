@@ -7,14 +7,17 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core import audit, events, numbering
-from apps.core.enums import AuditAction
+from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
 from apps.core.models import File
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.finance.models import FeeType
 from apps.iam import selectors as iam_selectors
+from apps.iam.enums import ScopeType
 from apps.person.models import DriverProfile, Person
+from apps.police.models import PoliceDivision
 
 from .enums import AccidentStatus, CaseStatus, SubjectType
 from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
@@ -27,6 +30,54 @@ def _require_permission(actor: Any, code: str) -> None:
     if not (iam_selectors.is_super_admin(actor) or iam_selectors.effective_access(actor).has(code)):
         bn, en = "অনুমতি নেই।", "Permission required."
         raise BusinessRuleError("PERMISSION_REQUIRED", bn, en, status=403)
+
+
+def _require_area(actor: Any, code: str, division_id: Any, zone_id: Any = None) -> None:
+    """The division must be real, and inside the actor's scope for ``code`` (or the vehicle's
+    zone must be, for a zone-scoped DSCC officer)."""
+    if not PoliceDivision.objects.filter(pk=division_id, is_active=True).exists():
+        raise BusinessRuleError.from_code("POLICE_DIVISION_UNKNOWN")
+    if iam_selectors.is_super_admin(actor):
+        return
+    for scope in iam_selectors.effective_access(actor).scopes_for(code):
+        ids = {str(i) for i in scope.ids}
+        if scope.type == ScopeType.ALL:
+            return
+        if scope.type == ScopeType.POLICE_DIVISION and str(division_id) in ids:
+            return
+        if scope.type == ScopeType.OP_ZONE and zone_id is not None and str(zone_id) in ids:
+            return
+    bn, en = message_pair("OUTSIDE_YOUR_AREA")
+    raise BusinessRuleError("OUTSIDE_YOUR_AREA", bn, en, status=403)
+
+
+def _evidence_file(actor: Any, case: EnfCase, file_id: Any) -> File:
+    """Only the officer's own evidence uploads, each once per case: a bare file id must never pull
+    someone else's document into a case."""
+    f = File.objects.filter(pk=file_id, uploaded_by=actor, purpose=FilePurpose.EVIDENCE).first()
+    if f is None:
+        raise BusinessRuleError.from_code("EVIDENCE_FILE_NOT_FOUND")
+    if EnfEvidence.objects.filter(case=case, file=f).exists():
+        raise BusinessRuleError.from_code("EVIDENCE_ALREADY_ATTACHED")
+    return f
+
+
+def _add_evidence(actor: Any, case: EnfCase, file_id: Any, request: Any) -> EnfEvidence:
+    f = _evidence_file(actor, case, file_id)
+    evidence = EnfEvidence(
+        case=case, file=f, sha256=f.sha256 or "", captured_at=timezone.now(), captured_by=actor
+    )
+    evidence.stamp(actor)
+    evidence.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="enforcement.evidence",
+        entity_id=evidence.pk,
+        after={"case_no": case.case_no, "file_id": str(f.pk), "sha256": evidence.sha256},
+        request=request,
+    )
+    return evidence
 
 
 def _get_offence(offence_code: str) -> EnfOffenceType:
@@ -90,6 +141,12 @@ def file_case(
     else:
         raise BusinessRuleError.from_code("SUBJECT_TYPE_INVALID")
 
+    _require_area(
+        actor,
+        RECORD_VIOLATION,
+        police_division_id,
+        registration.op_zone_id if registration else None,
+    )
     fine_amount = offence.fine_amount
 
     with transaction.atomic():
@@ -113,17 +170,7 @@ def file_case(
 
         # attach evidence
         for file_id in evidence_file_ids:
-            try:
-                f = File.objects.get(pk=file_id)
-            except File.DoesNotExist as exc:
-                raise BusinessRuleError.from_code("EVIDENCE_FILE_NOT_FOUND") from exc
-            EnfEvidence.objects.create(
-                case=case,
-                file=f,
-                sha256=f.sha256 or "",
-                captured_at=timezone.now(),
-                captured_by=actor,
-            ).stamp(actor)
+            _add_evidence(actor, case, file_id, request)
 
         # issue fine invoice payable to the treasury
         _fine_fee_type()  # validate FINE fee type exists
@@ -330,24 +377,11 @@ def attach_evidence(
     _require_permission(actor, RECORD_VIOLATION)
     if case.is_closed:
         raise BusinessRuleError.from_code("CASE_ALREADY_CLOSED")
-    created: list[EnfEvidence] = []
     with transaction.atomic():
-        for file_id in file_ids:
-            try:
-                f = File.objects.get(pk=file_id)
-            except File.DoesNotExist as exc:
-                raise BusinessRuleError.from_code("EVIDENCE_FILE_NOT_FOUND") from exc
-            evidence = EnfEvidence.objects.create(
-                case=case,
-                file=f,
-                sha256=f.sha256 or "",
-                captured_at=timezone.now(),
-                captured_by=actor,
-            )
-            evidence.stamp(actor)
-            evidence.save()
-            created.append(evidence)
-    return created
+        locked = EnfCase.objects.select_for_update().get(pk=case.pk)
+        if locked.is_closed:  # it may have been closed while we waited
+            raise BusinessRuleError.from_code("CASE_ALREADY_CLOSED")
+        return [_add_evidence(actor, locked, file_id, request) for file_id in file_ids]
 
 
 def invoice_paid_hook(invoice: Any) -> None:
@@ -415,6 +449,10 @@ def record_accident(
             owner_person = Person.objects.get(pk=owner_person_id)
         except Person.DoesNotExist as exc:
             raise BusinessRuleError.from_code("OWNER_NOT_FOUND") from exc
+
+    _require_area(
+        actor, RECORD_ACCIDENT, police_division_id, vehicle.op_zone_id if vehicle else None
+    )
 
     with transaction.atomic():
         accident_no = numbering.accident_no(timezone.localdate().year)

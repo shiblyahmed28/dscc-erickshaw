@@ -39,10 +39,12 @@ def arrears(registration: Registration) -> Decimal:
     return open_balance(Invoice.objects.filter(registration=registration))
 
 
-def person_dues(person: Any) -> dict[str, Any]:
+def person_dues(person: Any, user: Any) -> dict[str, Any]:
     """Everything a person owes, across their vehicles and applications (payer = the person)."""
     today = timezone.localdate()
-    open_qs = Invoice.objects.filter(payer_person=person, status__in=OPEN_INVOICE_STATUSES)
+    open_qs = payee_scope(
+        user, Invoice.objects.filter(payer_person=person, status__in=OPEN_INVOICE_STATUSES)
+    )
     return {
         "open_invoices": open_qs.count(),
         "arrears": f"{open_balance(open_qs):.2f}",

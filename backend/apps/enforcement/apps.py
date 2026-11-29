@@ -8,6 +8,12 @@ class EnforcementConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
+        from apps.core import files
+        from apps.core.enums import FilePurpose
+
+        from . import selectors
+
+        files.register_access_rule(str(FilePurpose.EVIDENCE), selectors.may_read_evidence)
         from apps.finance import invoices
 
         from . import services

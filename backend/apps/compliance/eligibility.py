@@ -78,7 +78,7 @@ def public_status(registration: Registration, on: date | None = None) -> str:
     return "VALID" if eligibility(registration, on).eligible else "NOT_ELIGIBLE"
 
 
-def vehicle_blocks(vehicle: Any) -> dict[str, Any]:
+def vehicle_blocks(vehicle: Any, user: Any = None) -> dict[str, Any]:
     """Registration, fitness and eligibility parts of the vehicle profile (registered with
     ``fleet.profiles`` in ``ComplianceConfig.ready``)."""
     reg = (

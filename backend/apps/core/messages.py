@@ -601,6 +601,19 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "DRIVER_NOT_FOUND": ("চালক খুঁজে পাওয়া যায়নি।", "Driver not found."),
     "OWNER_NOT_FOUND": ("মালিক খুঁজে পাওয়া যায়নি।", "Owner not found."),
     "SUBJECT_TYPE_INVALID": ("বিষয়ের ধরণ সঠিক নয়।", "Subject type is not valid."),
+    "POLICE_DIVISION_UNKNOWN": ("পুলিশ বিভাগটি পাওয়া যায়নি।", "Police division not found."),
+    "OUTSIDE_YOUR_AREA": (
+        "এটি আপনার দায়িত্বের এলাকার বাইরে।",
+        "This is outside your area of responsibility.",
+    ),
+    "EVIDENCE_ALREADY_ATTACHED": (
+        "এই ফাইলটি মামলায় আগেই যুক্ত করা হয়েছে।",
+        "This file is already attached to the case.",
+    ),
+    "IDEMPOTENCY_CONFLICT": (
+        "এই অনুরোধ-চাবিটি অন্য একটি অনুরোধে ব্যবহার হয়েছে বা সেটি এখনও চলছে।",
+        "This idempotency key was used for a different request, or that request is still running.",
+    ),
     "EVIDENCE_FILE_NOT_FOUND": ("প্রমাণের ফাইল খুঁজে পাওয়া যায়নি।", "Evidence file not found."),
     "CASE_ALREADY_CLOSED": ("মামলাটি ইতিমাদি বন্ধ করা হয়েছে।", "Case already closed."),
     "FINE_FEE_NOT_CONFIGURED": ("জরিমানার ফি সেট করা হয়নি।", "Fine fee is not configured."),

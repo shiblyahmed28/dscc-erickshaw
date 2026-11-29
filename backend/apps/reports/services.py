@@ -5,6 +5,7 @@ import io
 import logging
 from datetime import timedelta
 from typing import Any
+from uuid import UUID
 
 from django.conf import settings
 from django.db import connection
@@ -41,13 +42,23 @@ def refresh_kpi_daily() -> None:
 # ------------------------------------------------------------------ export builders
 
 
+def _cell(value: Any) -> Any:
+    """A spreadsheet must show typed text, never run it: text that starts like a formula gets a
+    leading apostrophe. Values a sheet cannot hold (ids) become text."""
+    if isinstance(value, str):
+        return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+    if isinstance(value, UUID):
+        return str(value)
+    return value
+
+
 def _build_xlsx(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Report"
     ws.append(list(columns))
     for row in rows:
-        ws.append([row.get(cid) for cid in columns])
+        ws.append([_cell(row.get(cid)) for cid in columns])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -58,7 +69,7 @@ def _build_csv(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
     writer = csv.writer(buf)
     writer.writerow(list(columns))
     for row in rows:
-        writer.writerow([row.get(cid) for cid in columns])
+        writer.writerow([_cell(row.get(cid)) for cid in columns])
     return buf.getvalue().encode("utf-8")
 
 

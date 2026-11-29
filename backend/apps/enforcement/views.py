@@ -3,19 +3,16 @@
 from typing import Any
 from uuid import UUID
 
-from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.core.exceptions import BusinessRuleError
-from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission
 
-from . import services
-from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
+from . import idempotency, selectors, services
+from .models import EnfEvidence, EnfOffenceType
 from .serializers import (
     AccidentInput,
     AccidentSerializer,
@@ -28,7 +25,6 @@ from .serializers import (
 )
 
 CASE = "enforcement.case"
-FINE = "enforcement.fine"
 ACCIDENT = "enforcement.accident"
 
 
@@ -57,10 +53,8 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
     serializer_class = EnfCaseSerializer
 
     def get_queryset(self):
-        qs = EnfCase.objects.select_related(
-            "offence_type", "police_division", "fine_invoice", "filed_by"
-        ).prefetch_related("evidence__file")
-        return qs
+        code = self.permission_map.get(str(self.action), "case.manage")
+        return selectors.scoped_cases(self.request.user, code)
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         qs = self.filter_queryset(self.get_queryset())
@@ -78,44 +72,26 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
 
-        # idempotency: same key → same case
-        idem_key = request.META.get("HTTP_IDEMPOTENCY_KEY")
-        if idem_key:
-            from django.core.cache import cache
-
-            existing = cache.get(f"enf:idem:{idem_key}")
-            if existing is not None:
-                return Response(
-                    EnfCaseSerializer(
-                        EnfCase.objects.get(pk=existing), context={"request": request}
-                    ).data,
-                    status=status.HTTP_200_OK,
-                )
-
-        try:
-            with transaction.atomic():
-                case = services.file_case(
-                    actor=request.user,
-                    offence_code=d["offence_code"],
-                    subject_type=d["subject_type"],
-                    subject_id=d["subject_id"],
-                    police_division_id=d["police_division_id"],
-                    evidence_file_ids=d.get("evidence_file_ids") or [],
-                    resolution_note=d.get("resolution_note", ""),
-                    request=request,
-                )
-        except BusinessRuleError as exc:
-            bn, en = message_pair(exc.code)
-            raise BusinessRuleError(exc.code, bn, en, status=exc.status_code) from exc
-
-        if idem_key:
-            from django.core.cache import cache
-
-            cache.set(f"enf:idem:{idem_key}", str(case.pk), None)
-
+        user = request.user
+        case, replayed = idempotency.run_once(
+            request,
+            "case",
+            d,
+            lambda: services.file_case(
+                actor=user,
+                offence_code=d["offence_code"],
+                subject_type=d["subject_type"],
+                subject_id=d["subject_id"],
+                police_division_id=d["police_division_id"],
+                evidence_file_ids=d.get("evidence_file_ids") or [],
+                resolution_note=d.get("resolution_note", ""),
+                request=request,
+            ),
+            lambda pk: selectors.scoped_cases(user, "violation.record").filter(pk=pk).first(),
+        )
         return Response(
             EnfCaseSerializer(case, context={"request": request}).data,
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
         )
 
     @extend_schema(request=CaseActionInput, responses={200: EnfCaseSerializer})
@@ -181,16 +157,16 @@ class EvidenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     serializer_class = EnfEvidenceSerializer
 
     def get_queryset(self):
+        qs = EnfEvidence.objects.select_related("file", "captured_by").filter(
+            case__in=selectors.scoped_cases(self.request.user, "case.manage")
+        )
         case_id = self.request.query_params.get("case")
-        qs = EnfEvidence.objects.select_related("file", "captured_by")
         if case_id:
             try:
-                case_uuid = UUID(case_id)
-            except ValueError, AttributeError:
-                case_uuid = None
-            if case_uuid is not None:
-                qs = qs.filter(case_id=case_uuid)
-        return qs
+                qs = qs.filter(case_id=UUID(case_id))
+            except ValueError:
+                return qs.none()
+        return qs.order_by("captured_at", "pk")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         qs = self.filter_queryset(self.get_queryset())
@@ -200,74 +176,6 @@ class EvidenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
             return self.get_paginated_response(ser.data)
         ser = self.get_serializer(qs, many=True)
         return Response(ser.data)
-
-
-class FinePayView(viewsets.ViewSet):
-    """``POST /enforcement/fines/pay/``: record a counter/pay-order payment for a fine invoice
-    (mobile-friendly: idempotency key)."""
-
-    permission_classes = [HasPermission]
-    permission_map = {"create": "payment.record_police"}
-
-    @extend_schema(responses={200: dict})
-    def create(self, request: Request) -> Response:
-        from decimal import Decimal
-
-        from apps.finance import invoices
-        from apps.finance.models import Invoice
-
-        data = request.data
-        if not isinstance(data, dict):
-            raise BusinessRuleError("MISSING_FIELDS", "চলুন", "Missing fields", status=400)
-
-        invoice_id = data.get("invoice_id")
-        amount = data.get("amount")
-        channel = data.get("channel", "COUNTER")
-        ref = data.get("ref", "")
-
-        if not invoice_id or not amount:
-            raise BusinessRuleError("MISSING_FIELDS", "চলুন", "Missing fields", status=400)
-
-        try:
-            amt = Decimal(str(amount))
-        except Exception:
-            raise BusinessRuleError(
-                "INVALID_AMOUNT", "অবৈধ রকম", "Invalid amount", status=400
-            ) from None
-
-        idem_key = request.META.get("HTTP_IDEMPOTENCY_KEY")
-        if idem_key:
-            from django.core.cache import cache
-
-            existing = cache.get(f"enf:pay:idem:{idem_key}")
-            if existing is not None:
-                return Response({"status": "already_paid", "invoice_id": existing}, status=200)
-
-        try:
-            with transaction.atomic():
-                invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
-                invoices.settle(
-                    invoice,
-                    actor=request.user,
-                    channel=channel,
-                    ref=ref,
-                    amount=amt,
-                    request=request,
-                )
-        except Invoice.DoesNotExist as exc:
-            raise BusinessRuleError(
-                "INVOICE_NOT_FOUND", "চালান পাওয়া যায়নি।", "Invoice not found.", status=404
-            ) from exc
-        except BusinessRuleError as exc:
-            bn, en = message_pair(exc.code)
-            raise BusinessRuleError(exc.code, bn, en, status=exc.status_code) from exc
-
-        if idem_key:
-            from django.core.cache import cache
-
-            cache.set(f"enf:pay:idem:{idem_key}", str(invoice_id), None)
-
-        return Response({"status": "paid", "invoice_id": str(invoice_id)})
 
 
 class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
@@ -282,10 +190,7 @@ class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     serializer_class = AccidentSerializer
 
     def get_queryset(self):
-        qs = EnfAccident.objects.select_related(
-            "vehicle", "driver_profile", "owner_person", "police_division", "reported_by"
-        )
-        return qs
+        return selectors.scoped_accidents(self.request.user).order_by("-reported_at", "pk")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         qs = self.filter_queryset(self.get_queryset())
@@ -303,44 +208,27 @@ class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
 
-        idem_key = request.META.get("HTTP_IDEMPOTENCY_KEY")
-        if idem_key:
-            from django.core.cache import cache
-
-            existing = cache.get(f"enf:idem:accident:{idem_key}")
-            if existing is not None:
-                return Response(
-                    AccidentSerializer(
-                        EnfAccident.objects.get(pk=existing), context={"request": request}
-                    ).data,
-                    status=status.HTTP_200_OK,
-                )
-
-        try:
-            with transaction.atomic():
-                accident = services.record_accident(
-                    actor=request.user,
-                    vehicle_id=d.get("vehicle_id"),
-                    driver_profile_id=d.get("driver_profile_id"),
-                    owner_person_id=d.get("owner_person_id"),
-                    police_division_id=d["police_division_id"],
-                    accident_date=d["accident_date"],
-                    location_bn=d["location_bn"],
-                    location_en=d["location_en"],
-                    description_bn=d.get("description_bn", ""),
-                    description_en=d.get("description_en", ""),
-                    request=request,
-                )
-        except BusinessRuleError as exc:
-            bn, en = message_pair(exc.code)
-            raise BusinessRuleError(exc.code, bn, en, status=exc.status_code) from exc
-
-        if idem_key:
-            from django.core.cache import cache
-
-            cache.set(f"enf:idem:accident:{idem_key}", str(accident.pk), None)
-
+        user = request.user
+        accident, replayed = idempotency.run_once(
+            request,
+            "accident",
+            d,
+            lambda: services.record_accident(
+                actor=user,
+                vehicle_id=d.get("vehicle_id"),
+                driver_profile_id=d.get("driver_profile_id"),
+                owner_person_id=d.get("owner_person_id"),
+                police_division_id=d["police_division_id"],
+                accident_date=d["accident_date"],
+                location_bn=d["location_bn"],
+                location_en=d["location_en"],
+                description_bn=d.get("description_bn", ""),
+                description_en=d.get("description_en", ""),
+                request=request,
+            ),
+            lambda pk: selectors.scoped_accidents(user).filter(pk=pk).first(),
+        )
         return Response(
             AccidentSerializer(accident, context={"request": request}).data,
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
         )

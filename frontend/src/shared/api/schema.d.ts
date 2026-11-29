@@ -1668,26 +1668,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/enforcement/fines/pay/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description ``POST /enforcement/fines/pay/``: record a counter/pay-order payment for a fine invoice
-         *     (mobile-friendly: idempotency key).
-         */
-        post: operations["enforcement_fines_pay_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/enforcement/offence-types/": {
         parameters: {
             query?: never;
@@ -16065,27 +16045,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnfEvidence"];
-                };
-            };
-        };
-    };
-    enforcement_fines_pay_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };

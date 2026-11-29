@@ -20,5 +20,5 @@ class FinanceConfig(AppConfig):
         invoices.register_paid_hook(mushak.on_invoice_paid)  # R4.2: inside the paid transaction
         invoices.register_reversed_hook(mushak.on_invoice_reversed)  # P4.2: a reversed payment
         profiles.register_person_totals_provider(
-            lambda person: {"dues": selectors.person_dues(person)}
+            lambda person, user: {"dues": selectors.person_dues(person, user)}
         )

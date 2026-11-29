@@ -7,7 +7,7 @@ from django.db.models import Q
 from apps.iam.scoping import scope_queryset
 
 from .enums import SubjectType
-from .models import EnfAccident, EnfCase
+from .models import EnfAccident, EnfCase, EnfEvidence
 
 
 def case_queryset() -> Any:
@@ -16,11 +16,25 @@ def case_queryset() -> Any:
     ).prefetch_related("evidence__file")
 
 
+CASE_SCOPE = {"POLICE_DIVISION": "police_division_id", "OP_ZONE": "registration__op_zone_id"}
+ACCIDENT_SCOPE = {"POLICE_DIVISION": "police_division_id", "OP_ZONE": "vehicle__op_zone_id"}
+
+
 def scoped_cases(user: Any, permission: str = "case.manage") -> Any:
-    """Cases the user may see through ``permission``, narrowed by POLICE_DIVISION scope."""
-    return scope_queryset(
-        case_queryset(), user, permission, scope_paths={"POLICE_DIVISION": "police_division_id"}
+    """Cases the user may see through ``permission``, narrowed by their division or zone scope."""
+    return scope_queryset(case_queryset(), user, permission, scope_paths=CASE_SCOPE)
+
+
+def scoped_accidents(user: Any, permission: str = "accident.record") -> Any:
+    qs = EnfAccident.objects.select_related(
+        "vehicle", "driver_profile", "owner_person", "police_division", "reported_by"
     )
+    return scope_queryset(qs, user, permission, scope_paths=ACCIDENT_SCOPE)
+
+
+def may_read_evidence(user: Any, file: Any) -> bool:
+    cases = scoped_cases(user, "case.manage")
+    return bool(EnfEvidence.objects.filter(file_id=file.pk, case__in=cases).exists())
 
 
 def _person_filter(person: Any, owned: Q) -> Q:
