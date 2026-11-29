@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): W8.2 — Renewals and registration actions** (`docs/prompts/W8.2-renewals-registration-actions.md`) (W8.1 done; W0.1 to W8.1 done; Phase W7 complete; W order in `docs/REVISION_W.md` §9). Older line: **P4.3 — Finance operations (next; P4.2 done; R5.3 done, phase R5 closed (tag `phase-R5`); order changed 2026-11-24: R5.1 → R5.2 → R5.3 → P4.2 → P4.3 → R6.1 → P5.4). R5.2 done on `master`. Phases R2, R3, R4 closed (tags `phase-R2`, `phase-R3`, `phase-R4`). R4.2, R4.1, R3.3, R3.2, R3.1, R2.3, R2.2, R2.1, R1.3, R1.2, R1.1 and R0.1 done on `master`. P5.4 now runs after R6.1 (Revision R order). P5.3 done on `master`. P5.2 done on `master`. **P4.2 and P4.3 are skipped on purpose and come later.** Phase 3 complete (tag `phase-3`).
+**Current sub-phase (Revision W): remediation plan FX (section "Remediation plan FX" below), next stage FX0. W8.1–W11.1 are reopened for review against their prompts; W12.1/W12.2 follow the plan. Work stays on `kilocode` until the FX5 merge.**
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -14,6 +14,93 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 ---
 
 ## Revision W — workflow redesign (source of truth: `docs/REVISION_W.md`; order in §9; prompts in `docs/prompts/W*.md`)
+
+### Remediation plan FX (from `docs/reports/SYSTEM_INVENTORY.md`, 2026-11-30) — **this list is the tracker**
+
+Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `master`) → FX7. One stage at a time. A box is ticked only when its check has passed. `(Dn)` = waits for the decision below; `[!]` = blocked outside the code.
+
+#### Decisions (the human accepted all recommendations, 2026-11-30)
+- [x] **D1** (accepted) One checkpoint commit of the uncommitted W11.1 work on `kilocode` while the suite is still red (exception to "never commit red tests"). Recommended: yes; the fixes touch the same files (`iam/registry.py`, `notify/*`).
+- [x] **D2** (accepted) Merge before audit: `/audit-phase` works only on `master` with a clean tree. Recommended: merge after FX5 is green, then run FX6 on `master`.
+- [x] **D3** (accepted) Mock NID portal: restore the "NIDs start with 999" rule removed by `fc60c36`? Recommended: restore (all W prompts require synthetic data only).
+- [x] **D4** (accepted) Request numbers FIT / OWN / DRV share counters and format with certificates and profiles. Recommended: new request prefixes (FTR, OWC, DRC) for new numbers; old numbers unchanged.
+- [x] **D5** (accepted) Leftovers: retire the `OWNER_INFO_CHANGE` fee; move REGULARISE to the staged chain or retire it; GARAGE_LICENCE (no policy): refuse the type until licensing is built.
+- [x] **D6** (accepted) Form-4: stay bilingual or Bangla only?
+
+#### FX0 — Safeguard
+- [x] FX0-1 Check the uncommitted files (no secrets, server addresses or personal data included), then commit the checkpoint (D1). Done 2026-11-30: `NEW_DEPLOY.md` kept out of git (server addresses, SSH paths, emails; local `.git/info/exclude`), addresses removed from the added doc lines
+- [x] FX0-2 Correct the inventory report §10.2: the person-500 group is 8 tests, not 11; `test_age_limits_come_from_the_rules` is a separate date bug (FX1-7)
+
+#### FX1 — Make `make ci` green (33 failures on 2026-11-30; a regression test for each bug; never loosen a test)
+- [ ] FX1-1 Person create/edit/lookup/verify returns 500 for a non-driver (`person/serializers.py` `get_violation_count`; check `get_accident_count` too) — 8 tests
+- [ ] FX1-2 Migrations no longer reverse because of the enforcement seed migration (`enf_offence_type`, pending trigger events) — 12 tests. If the fix means editing a committed migration, ask first (hard rule 12)
+- [ ] FX1-3 `purge_demo_data` fails on `person_driver_licence`; check the other W9–W11 tables (`enf_*`, `reports_*`) — 6 tests
+- [ ] FX1-4 Register `driver.apply_licence` with a role grant; `seed_permissions`, `seed_roles --add-missing`; permission count — 1 test
+- [ ] FX1-5 Add `registration.service_done` to the notify catalogue, names and defaults (bn/en) — 1 test
+- [ ] FX1-6 Move the count tests to the new totals, with the reason in CHANGELOG (fee codes 17, permissions, vehicle-profile keys) — 4 tests
+- [ ] FX1-7 `test_age_limits_come_from_the_rules` fails on the 29th–31st (`born_years_ago` uses `min(day, 28)`): freeze the date with `time_machine`; confirm the service's age rule is right at month end — 1 test
+- [ ] FX1-8 Verify: `make ci` exits 0
+
+#### FX2 — Make `make e2e` green (16 failed / 27 passed; causes not yet confirmed one by one)
+- [ ] FX2-1 Re-run after FX1 and record the cause of each remaining failure
+- [ ] FX2-2 Counter-wizard specs (applications ×2, approvals, appeals, billing, fitness, fleet, profiles)
+- [ ] FX2-3 Citizen specs (auth-citizen ×4, auth-guard, citizen-apply): check live whether the TOTP condition catches citizens; `auth-guard` still expects passwordless login; do not weaken the OTP throttle
+- [ ] FX2-4 channels (checkout `undefined`) and rbac
+- [ ] FX2-5 Verify: `make e2e` all green
+
+#### FX3 — Review W8.1–W11.1 against the prompts, build what is missing, fix, verify
+For each: run `subphase-auditor` on the prompt file → checklist → build MISSING/PARTIAL, fix BROKEN (with tests) → run its Verify → `phase-reviewer` for ★ → commit. The known items below are the minimum; the auditor may find more.
+- [ ] FX3-W8.1 UI (officer and citizen) for owner-data, vehicle/battery and driver change; battery change must keep capacity, voltage, brand and history without a serial (`replace_battery`); settle "transfer" in the prompt title against the P3.5 path
+- [ ] FX3-W8.2 `REN-` request linked to the renewal cycle; check what the prompt says about reinstate after suspend (none exists; ask if undecided); dues and history on profiles in the UI
+- [ ] FX3-W9.1 Garage photos in the UI; possible race in capacity enforcement under concurrent assignment; fix the outdated "block setting not wired" note
+- [ ] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type
+- [ ] FX3-W10.1 ★ (never reviewed) UI to file a case, add evidence, settle / forward / withdraw, fine invoice; fix row click → 404 and blank title column; add `apps/enforcement/__init__.py`; review division scope, audit coverage, invoice-ID check, idempotency, PII
+- [ ] FX3-W10.2 UI for accidents and violation history on vehicle, owner and driver profiles (lists, not only counts); check the accident notification context; accident statuses reuse case statuses
+- [ ] FX3-W11.1 Finish and commit the builder UI; serializers for the report and fine views (9 OpenAPI errors in total, then `make api-types`); build, share, export, expiry and Police-scope checks
+
+#### FX4 — Other inventory findings
+- [ ] FX4-1 Remove the duplicated service-effect block in `engine.complete_application`
+- [ ] FX4-2 Request number prefixes (D4)
+- [ ] FX4-3 Mock NID 999 rule and the `make nidmock-seed` text (D3)
+- [ ] FX4-4 Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)
+- [ ] FX4-5 Events: emitted without a rule (6), catalogued without a default (11), `registration.reinstated` never emitted — decide each, document
+- [ ] FX4-6 Mushak VAT report ignores refunds (`finance/mushak.py` `TODO(P4.3)`); stale `TODO(P3)` in `core/calendar_services.py`, `core/versioning.py` (calendar change reports no affected deadlines)
+- [ ] FX4-7 Dead code and docstrings: unused shadcn components, unused `PLATE-<area>` and `CMP` sequences, unbound Keycloak email-code flow, `plate_print.py` and `requests.py` docstrings
+- [ ] FX4-8 `plate_form3.html` uses a font that is not bundled; Bangla-only hint in the browser before save; Form-4 language (D6)
+- [ ] FX4-9 Docs match the code: `DATABASE.md` (inventory §5.6), `docs/API.md`, `docs/RBAC.md`, `STATUS.md`
+- [ ] FX4-10 Dev DB: `seed_roles --add-missing`; ask before removing `zone_clerk_*` and `senior_approver`
+
+#### FX5 — Gate and merge
+- [ ] FX5-1 `make ci` and `make e2e` green, tree clean
+- [ ] FX5-2 Manual tests for W8.1–W11.1 by the human; results recorded
+- [ ] FX5-3 Merge `kilocode` into `master` (fast-forward: `master` has no commits of its own); push only after the human's yes
+- [ ] FX5-4 Run the stack from `master`; delete `kilocode` after the human's yes; from then on only `master` (STATUS.md exception removed)
+
+#### FX6 — Close and audit, on `master`
+- [ ] FX6-1 `/phase-done W8`, then `/audit-phase W8`
+- [ ] FX6-2 `/phase-done W9`, then `/audit-phase W9`
+- [ ] FX6-3 `/phase-done W10`, then `/audit-phase W10`
+- [ ] FX6-4 `/phase-done W11`, then `/audit-phase W11`
+- [ ] FX6-5 Take the pending W0–W7 follow-up result into account; refresh the inventory summary
+
+#### FX7 — Then continue
+- [ ] W12.1 demo data (ask before any `make demo-reset`), then W12.2 (includes the missing e2e specs for W4–W11)
+
+#### Outside this plan — blocked or later (not fixable by code alone)
+- [!] Real payment adapters (4 skeletons, 8 channels with none): provider documents and sandbox keys
+- [!] Real SMS provider and push provider: account and choice from DSCC; real NID access
+- [!] DSCC / Police data: ward → division map, inspection-place locations, official ward boundaries, treasury BIN, pending fees, holidays
+- [!] Public demo server: Gmail SMTP egress blocked
+- [!] 2 persons in the dev DB have non-999 NIDs: the human checks whether they are real
+- Later phases, not gaps: P7 (security, performance, operations, UAT), P10.1 (GitHub Actions); field-scan app (P6.1 superseded, no W replacement)
+
+### Resume checkpoint
+- Preserve the existing dirty worktree; the W11.1 report/deployment work and E2E helper edits are not committed. No W8.1 source changes have been made for the newly identified defect.
+- W8.1 defect confirmed by code inspection: `_apply_vehicle_change` updates vehicle battery type/count but does not persist requested capacity, voltage or brand through battery history, and only creates a battery record when a serial number is supplied. Continue by reusing `fleet.chassis_services.replace_battery` and adding a focused regression test.
+- Existing W11.1 checks: backend focused tests 31 passed; frontend tests 628 passed; typecheck and API type generation passed; E2E 25 passed / 18 failed; `make lint` remains red on 17 mypy findings in untouched fleet/enforcement files. These failures are not yet resolved.
+- Local email mode is Mailpit; the public demo's Gmail/SMTP egress issue is separate and remains unresolved. Do not raise the OTP throttle to work around the E2E rate-limit failure.
+- The W0–W7 read-only audit result is still pending. Audit follow-ups below are reported findings, not yet verified/fixed in this continuation: W8.2 has no `REN-` application linked to a renewal cycle; W9.1 garage-capacity enforcement may race under concurrent assignment; W9.2 needs review of uploaded-file ownership/verification, client-supplied `nid_verified`, unknown required-item handling, expiry-day clamping, and person-row locking; W10.1 needs review of division scope, audit coverage, invoice-ID validation, idempotency, and PII; W10.2 accident notifications may use application context instead of the accident ID, and profile history may show counts without lists.
+- W12.2 depends on W12.1. Do not run `make demo-reset` until the user confirms that resetting/rebuilding localhost demo data is acceptable.
 
 ## Open gaps, fixes and manual tests — Revision W (W0–W4), consolidated 2026-11-26
 
@@ -491,15 +578,20 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - **Bugs:** none open. Found and fixed: the citizen could download the card and the Blue Book although DSCC settings said no (the settings were not read).
 - **Manual tests (the human):** section C, W7.2-1 to W7.2-4. Result: not done yet.
 
-#### [x] W8.1 — Services: owner data, vehicle/battery change, driver change (transfer stays on P3.5)
+#### [~] W8.1 — Services: owner data, vehicle/battery change, driver change (transfer stays on P3.5)
 - [x] Service types + policies (pay → DSCC verification → done)
 - [x] Per-service fee settings (500 + VAT each, seeded)
 - [x] Documents per service
 - [x] Apply changes in one transaction with history
 - [x] New documents free/charged by setting
 - [x] Profiles updated with request numbers
+**In progress:** Audit remediation for battery changes. `_apply_vehicle_change` currently writes only `Vehicle.battery_type`/`battery_count`; capacity, voltage and brand are not persisted to a new `Battery` history record, and history creation is conditional on a serial number. Reuse `fleet.chassis_services.replace_battery`; add a focused regression test for complete battery details and history when serial is omitted. No W8.1 code change or test run for this fix yet.
+**Gaps:** Battery changes do not yet persist all supplied battery details/history (confirmed by code inspection); regression test and fix pending.
+**Bugs:** Open: the battery-change effect drops capacity, voltage and brand and skips battery history when serial number is absent.
+**Manual tests:** W8.1 manual checks remain pending; record results after human verification.
 
-#### [x] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
+#### [~] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
+_Reopened 2026-11-30 by the inventory: see FX3-W8.2. The ticks below record what was claimed then._
 - [x] Cycle changes (no renewal invoice in cycle 1, no print lines) — built in P4.1/W6.3 (cycles.py)
 - [ ] Renewal request number linked — gap: ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens
 - [x] Dues/history on profiles — built in P4.1/W6.3 (hooks.vehicle_dues + finance.person_dues)
@@ -509,7 +601,8 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** time-travel a year and pay a renewal (see section C below). Result: pending.
 
-#### [x] W9.1 — Garage management (admin)
+#### [~] W9.1 — Garage management (admin)
+_Reopened 2026-11-30 by the inventory: see FX3-W9.1. The ticks below record what was claimed then._
 - [x] Garage fields (owner, address, area/ward/zone, pin, capacity, charging points, solar, approval no.) — already existed (geo.Garage, GarageViewSet, place_services)
 - [x] Occupancy — occupied_count() + over_capacity on Garage; serializer + geojson fields
 - [x] Over-capacity warning — over_capacity property (warn only; block-setting is later)
@@ -520,7 +613,8 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** add a garage with a map pin; select it in Form-1. Result: pending.
 
-#### [x] W9.2 — Driver licence management
+#### [~] W9.2 — Driver licence management
+_Reopened 2026-11-30 by the inventory: see FX3-W9.2. The ticks below record what was claimed then._
 - [x] DRIVER_LICENCE request type + policy (verification → issue) — ApplicationType.DRIVER_CARD + ApplicationKind.DRIVER_LICENCE already seeded; policy seeded with one Officer step
 - [x] `person_driver_licence` — new model with licence_no (DL-YYYY-NNNNNN), issue/expiry dates, status, file (PDF), one-active-licence-per-driver constraint
 - [x] Requirement settings — DRIVER_LICENCE_REQUIRED_ITEMS (JSON, default []) + DRIVER_LICENCE_VALIDITY_MONTHS (INT, default 12) in settings_registry
@@ -533,7 +627,8 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** apply for a driver licence as a driver; officer approves; download PDF card. Result: pending.
 
-#### [x] W10.1 — Enforcement: Rule 19 cases, evidence, fines ★
+#### [~] W10.1 — Enforcement: Rule 19 cases, evidence, fines ★
+_Reopened 2026-11-30 by the inventory: see FX3-W10.1. The ticks below record what was claimed then._
 - [x] `enforcement` app: `enf_offence_type` (10 seeded offence types with fines from Police settings), `enf_case`, `enf_evidence` (append-only, sha256)
 - [x] Case statuses: FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN
 - [x] Fine invoices: payable to GOB_TREASURY, auto-SETTLES case when paid
@@ -544,7 +639,8 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** file a case as police case officer; verify division scoping; pay fine invoice; verify case auto-settles. Result: pending.
 
-#### [x] W10.2 — Accidents to DSCC, violation history on profiles
+#### [~] W10.2 — Accidents to DSCC, violation history on profiles
+_Reopened 2026-11-30 by the inventory: see FX3-W10.2. The ticks below record what was claimed then._
 - [x] `enf_accident` model: accident_no, vehicle/driver/owner FKs, police_division, accident_date, location, description, status, related_case, reported_by
 - [x] DSCC notification: `accident.recorded` event (event_names, catalogue, defaults) → OWNER (EMAIL + IN_APP)
 - [x] History panels: violation_count + accident_count on PersonDetailSerializer; violation_count + accident_count on VehicleDetailSerializer; violation_count + accident_count on VehicleProfile
@@ -557,12 +653,18 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 **Bugs:** none open
 **Manual tests:** record an accident as police case officer; check DSCC notification; verify accident appears on vehicle, owner and driver profiles; check police dashboard shows accident counts; check enforcement case shows suspend/cancel actions. Result: pending.
 
-#### [x] W11.1 — Reports and dynamic report builder
+#### [~] W11.1 — Reports and dynamic report builder
 - [x] Datasets (applications, payments by payee, invoices/dues, fitness, bookings, vehicles, owners, drivers, chassis, cases, accidents)
 - [x] Builder UI (saved definitions: create/list/get/update/delete/run/share)
-- [ ] Exports (Excel, CSV, PDF) async with expiry
-- [x] Saved definitions and sharing
-- [ ] Fixed reports incl. forms outside the system, Mushak register, revenue by payee/channel
+- [x] Exports (Excel, CSV, PDF) async with expiry
+- [x] Saved definitions and sharing UI
+- [x] Fixed reports incl. forms outside the system, Mushak register, revenue by payee/channel
+- [x] Scope regression tests, export permissions, fixed revenue totals, notification recipient assertions
+- [x] API docs, RBAC/UI docs, generated API types, and deployment guide
+**In progress:** Focused backend tests pass (31); frontend suite passes (628), typecheck and API type generation pass. `make lint` remains red on 17 mypy findings in untouched `fleet/serializers.py` and `enforcement/{services.py,views.py,tests/test_enforcement.py}`; no out-of-scope fixes have been made. `make e2e` completed with 25 passed and 18 failed across workflow, citizen-auth, payment, and RBAC specs (including draft API 400s and missing citizen codes); no report-module cause is confirmed. The user authorized a public demo with mock payments and synthetic data; it is not production. The demo runs on a separate server (details kept outside git). A separate `dscc-prod` Compose project is running from `/opt/dscc` with mode-600 `.env.prod`; application services are healthy and public Officer/Citizen routes return 200 after HTTPS redirects. The requested Gmail account is the designated super admin with 125 active permissions; the former bootstrap account's assignment was ended through the user-management service, and its Django admin flags were cleared. The other DSCC admin retains DSCC roles and 120 active permissions. Gmail is configured in Keycloak and Django as `smtp.gmail.com:587` with STARTTLS, but SMTP egress from the VM times out on ports 587, 465 and 25. The DSCC admin setup email was not delivered; have the VM/network provider allow outbound TCP 587, then resend the existing user's setup action (rerunning `seed_admins` does not resend it). Human sign-in/TOTP/act-as and report-page checks remain pending. The separate loopback-only `dscc-staging` Mailpit project and existing port-80 service remain untouched. The earlier `.107` public demo remains online with an unresolved admin mismatch and was not changed during this public deployment. No Git commit has been made because verification is red.
+**Gaps:** SMTP egress and the remaining DSCC admin setup email; human super-admin sign-in/TOTP/act-as and W11.1 report build/share/export/access/expiry/Police-scope checks; e2e failures and project-wide mypy findings must be resolved before production release. The demo uses mock payments and must not receive real personal data or payments.
+**Bugs:** Fixed: dataset-specific scope mismatches, police division vehicle report access, fitness report application scoping, VehicleStatus zone relation, and invalid enforcement serializer field blocking OpenAPI. No open W11.1 report defect confirmed; SMTP failure is an environment/network blocker.
+**Manual tests:** Build and save two reports, share one, export in supported formats, verify requester access/expiry and Police division scoping; sign in as the designated super admin and complete TOTP/act-as; sign in as the remaining DSCC admin after SMTP is restored. Public portal routes, the sole active super-admin assignment, its 125 permissions, and revocation of the former account's role and Django admin flags were verified; human checks and Gmail delivery remain pending.
 
 #### [ ] W12.1 — New demo data and demo script
 - [ ] `seed_demo` command (time travel through services), mock NID records for every demo person, `docs/demo/DEMO_SCRIPT.md`, `make demo-reset`
