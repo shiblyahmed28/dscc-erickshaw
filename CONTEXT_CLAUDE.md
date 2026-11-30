@@ -92,6 +92,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-11-30 22:15 — account unknown — X0.3
+- State: X0.3 done, committed and pushed. Nothing half built. Phase X0 is built (3/3) but not closed. Manual tests of X0.1–X0.3 are pending.
+- Last commit: `4e26670` docs: Revision X rules, ADR-X01 to X10, old prompts removed
+- Changed: `AGENTS.md` rules (2, 17, 19–23), ADR-X01…X10, 64 prompts removed (tag `pre-X`), old playbooks in `docs/archive/`, links and false 999 statements fixed, masking statements marked _(until X2.1)_. `make ci` green (2195 / 4 skipped, frontend 647); no application code changed; `make e2e` not run.
+- Next: `/catchup`, then `/phase-done X0`; then `/subphase X1.1` on Opus (★: account B reviews it before X1.2).
+- Open questions: for X2.1, what stays hidden outside staff screens (public receipt page, a driver's NID shown to a citizen); the two `stash@{0}` items with no X prompt (decide before X2.4).
+- Traps: code still masks until X2.1: do not remove or extend masking before that. The officer sign-in error seen during a stack restart (about 21:52) has not been confirmed fixed by the human. `DSCC_AGENT_ACCOUNT` was not set in this session. The containers now run from the current folder.
+
 ### 2026-11-30 21:50 — account unknown — X0.2
 - State: X0.1 and X0.2 done, committed and pushed. Nothing half built. Both manual tests are pending (`TODO.md`).
 - Last commit: `11e5a7f` docs: shared memory for two accounts; X-aware commands
