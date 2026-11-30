@@ -1,0 +1,66 @@
+"""W8 and W9 check: a garage write must stay inside the writer's zone (hard rule 3)."""
+
+import pytest
+from django.core.management import call_command
+from rest_framework.test import APIClient
+
+from apps.core.models import AuditLog
+from apps.fleet.tests.factories import make_ward, make_zone
+from apps.geo.models import Garage
+from apps.iam import access
+from apps.iam.enums import ScopeType
+from apps.iam.models import Role, UserRole
+from apps.iam.testing import user_kwargs_for_role
+
+pytestmark = pytest.mark.django_db
+URL = "/api/v1/geo/garages/"
+
+
+@pytest.fixture
+def two_zones(db):
+    call_command("seed_permissions", verbosity=0)
+    call_command("seed_roles", verbosity=0)
+    mine = make_zone("Z1", "ক", "KA")
+    other = make_zone("Z2", "খ", "KHA")
+    make_ward(1, mine, 90.40, 23.70)
+    make_ward(2, other, 90.42, 23.70)
+    return mine, other
+
+
+@pytest.fixture
+def officer(django_user_model, two_zones):
+    user = django_user_model.objects.create_user(
+        "zone@dscc.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        **user_kwargs_for_role("officer"),
+    )
+    UserRole.objects.create(
+        user=user,
+        role=Role.objects.get(code="officer"),
+        scope_type=ScopeType.OP_ZONE,
+        scope_ids=[two_zones[0].pk],
+    )
+    access.bump_user_version(user.pk)
+    c = APIClient()
+    c.force_authenticate(user)
+    return c
+
+
+def body(lon):
+    return {"name_bn": "গ্যারেজ", "name_en": "Garage", "lon": lon, "lat": 23.705}
+
+
+def test_a_garage_cannot_be_created_or_moved_into_another_zone(officer):
+    outside = officer.post(URL, body(90.425), format="json")
+    assert outside.status_code == 403, outside.content
+    assert not Garage.objects.exists()  # rolled back, with its audit row
+    assert not AuditLog.objects.filter(entity="geo.garage").exists()
+
+    made = officer.post(URL, body(90.405), format="json")
+    assert made.status_code == 201, made.content
+    pk = made.json()["id"]
+    before = Garage.objects.get(pk=pk).location
+    moved = officer.patch(f"{URL}{pk}/", {"lon": 90.425, "lat": 23.705}, format="json")
+    assert moved.status_code == 403, moved.content
+    assert Garage.objects.get(pk=pk).location == before

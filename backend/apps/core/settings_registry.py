@@ -383,6 +383,14 @@ _DEFS: list[SettingDef] = [
         "খালি মানে কিছুই বাধ্যতামূলক নয়।",
         "Empty means nothing is mandatory.",
         item="text",
+        choices=(
+            "photo",
+            "nid",
+            "training_certificate",
+            "medical_certificate",
+            "brta_licence",
+            "training",
+        ),
     ),
     _d(
         "DRIVER_LICENCE_VALIDITY_MONTHS",
@@ -839,4 +847,7 @@ def validate_value(definition: SettingDef, value: Any) -> Any:
         return sorted(set(value), reverse=True)
     if not all(isinstance(v, str) and v.strip() for v in value):
         raise _bad(key, "texts")
-    return [v.strip() for v in value]
+    texts = [v.strip() for v in value]
+    if definition.choices and not set(texts) <= set(definition.choices):
+        raise _bad(key, "only " + ", ".join(definition.choices))
+    return texts

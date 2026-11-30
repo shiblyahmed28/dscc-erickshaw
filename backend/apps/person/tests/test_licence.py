@@ -6,16 +6,23 @@ from uuid import uuid4
 import pytest
 from django.core.management import call_command
 from django.utils import timezone
+from rest_framework.test import APIClient
 
-from apps.core import settings_store, storage
+from apps.core import settings_registry, settings_store, storage
+from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError
-from apps.core.models import EventLog
+from apps.core.models import EventLog, File
+from apps.iam import access
+from apps.iam.models import Role, UserRole
+from apps.iam.testing import user_kwargs_for_role
+from apps.person import licences
 from apps.person.enums import LicenceStatus
 from apps.person.licences import apply_driver_licence, issue_driver_licence
-from apps.person.models import DriverLicence
+from apps.person.models import DriverLicence, DriverProfile, Person
 from apps.person.tests.factories import make_person
+from apps.workflow import approvals, limits
 from apps.workflow.enums import ApplicationState, ApplicationType, Channel
-from apps.workflow.models import Application
+from apps.workflow.models import Application, ApprovalTask
 
 pytestmark = pytest.mark.django_db
 MM = 72 / 25.4
@@ -48,6 +55,19 @@ def object_store(monkeypatch):
         ),
     )
     return objects
+
+
+def upload(user, purpose=FilePurpose.PERSON_DOC):
+    return File.objects.create(
+        bucket="b",
+        object_key=f"lic/{uuid4()}",
+        original_name="p.png",
+        mime_type="image/png",
+        size_bytes=1,
+        sha256="2" * 64,
+        purpose=purpose,
+        uploaded_by=user,
+    )
 
 
 @pytest.fixture
@@ -221,7 +241,114 @@ def test_apply_succeeds_when_required_items_present(actor, driver_person):
     app = apply_driver_licence(
         actor=actor,
         person=driver_person,
-        data={"photo_file_id": str(uuid4())},
+        data={"photo_file_id": str(upload(actor).pk)},  # a real upload, never a bare id
     )
     assert app.type == ApplicationType.DRIVER_CARD
     assert app.kind == "DRIVER_LICENCE"
+
+
+# ---------------------------------------------------------------- W8 to W11 check fixes
+
+
+def require(*items):
+    settings_store.save_current(
+        code="DRIVER_LICENCE_REQUIRED_ITEMS",
+        value=list(items),
+        group="DSCC",
+        owner_org="licence",
+    )
+
+
+@pytest.fixture
+def officer(django_user_model):
+    user = django_user_model.objects.create_user(
+        "root@dscc.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        **user_kwargs_for_role("dscc_admin"),
+    )
+    UserRole.objects.create(
+        user=user, role=Role.objects.get(code="dscc_admin"), scope_type="ALL", scope_ids=[]
+    )
+    access.bump_user_version(user.pk)
+    return user
+
+
+def test_apply_by_api_then_approval_issues_the_licence_and_its_pdf(
+    officer, driver_person, object_store, django_capture_on_commit_callbacks
+):
+    require("photo")
+    client = APIClient()
+    client.force_authenticate(officer)
+    url = f"/api/v1/person/drivers/{driver_person.pk}/"
+    made = client.post(
+        f"{url}apply-licence/", {"photo_file_id": str(upload(officer).pk)}, format="json"
+    )
+    assert made.status_code == 201, made.content
+    app = Application.objects.get(pk=made.json()["id"])
+    assert not DriverLicence.objects.exists()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        task = ApprovalTask.objects.get(application=app)
+        approvals.approve(actor=officer, task=task, comment="ok")
+
+    app.refresh_from_db()
+    licence = DriverLicence.objects.get(application_id=app.pk)
+    assert (app.state, app.decision) == (ApplicationState.COLLECTED, "APPROVED")
+    assert licence.status == LicenceStatus.ACTIVE and licence.file is not None
+    assert client.get(f"{url}licence-pdf/").status_code == 200
+    assert EventLog.objects.filter(code="registration.service_done").count() == 1
+    again = client.post(f"{url}apply-licence/", {}, format="json")
+    assert again.json()["code"] == "ACTIVE_LICENCE_EXISTS"
+    assert limits.check_nid(driver_person).count == 0  # a licence uses no vehicle slot
+
+
+@pytest.mark.parametrize("item", ["nid", "training", "brta_licence", "medical_certificate"])
+def test_what_the_caller_claims_never_satisfies_a_requirement(actor, driver_person, item):
+    require(item)
+    claims = {
+        "nid_verified": True,
+        "training_status": "COMPLETED",
+        "brta_licence_no": "FAKE-1",
+    }
+    with pytest.raises(BusinessRuleError) as e:
+        apply_driver_licence(actor=actor, person=driver_person, data=claims)
+    assert e.value.code == "REQUIRED_ITEM_MISSING"
+
+
+def test_the_records_satisfy_a_requirement(actor, driver_person):
+    require("nid", "training", "brta_licence")
+    Person.objects.filter(pk=driver_person.pk).update(nid_verify_status="MANUAL_VERIFIED")
+    DriverProfile.objects.filter(person=driver_person).update(
+        training_status="COMPLETED",
+        brta_licence_no="BRTA-9",
+        brta_licence_expiry=timezone.localdate(),
+    )
+    person = Person.objects.get(pk=driver_person.pk)
+    assert apply_driver_licence(actor=actor, person=person).kind == "DRIVER_LICENCE"
+
+
+def test_someone_elses_file_or_another_kind_of_file_is_refused(actor, officer, driver_person):
+    for bad in (upload(officer), upload(actor, FilePurpose.EVIDENCE)):
+        with pytest.raises(BusinessRuleError) as e:
+            apply_driver_licence(actor=actor, person=driver_person, data={"photo_file_id": bad.pk})
+        assert e.value.code == "DOCUMENT_NOT_FOUND"
+
+
+def test_a_misspelt_required_item_cannot_be_saved():
+    with pytest.raises(BusinessRuleError):
+        settings_registry.validate_value(
+            settings_registry.get_def("DRIVER_LICENCE_REQUIRED_ITEMS"), ["fotograph"]
+        )
+
+
+@pytest.mark.parametrize(
+    ("issued", "expires"),
+    [
+        (date(2026, 1, 31), date(2027, 1, 30)),
+        (date(2024, 2, 29), date(2025, 2, 27)),
+        (date(2026, 3, 1), date(2027, 2, 28)),
+    ],
+)
+def test_expiry_is_the_day_before_the_same_day_a_year_later(issued, expires):
+    assert licences._expiry_date(issued) == expires

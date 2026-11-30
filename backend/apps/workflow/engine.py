@@ -41,6 +41,7 @@ from apps.iam.selectors import effective_access
 from . import gates, sla, transitions
 from .enums import (
     OPEN_TASK_STATUSES,
+    ApplicationKind,
     ApplicationState,
     ApplicationType,
     CheckStatus,
@@ -814,21 +815,19 @@ def complete_application(*, app: Application, actor: Any) -> None:
 
         service_requests.apply_service_effect(application_id=app.pk, actor=actor)
         return
+    if app.type == ApplicationType.DRIVER_CARD and app.kind == ApplicationKind.DRIVER_LICENCE:
+        from apps.person import licences
+
+        if app.decision != Decision.APPROVED:
+            transitions.set_state(app, ApplicationState.REGISTERED, actor=actor)
+            _approve(app, actor)
+        licences.issue_driver_licence(application_id=app.pk, actor=actor)
+        app.refresh_from_db()
+        return
     if app.decision == Decision.APPROVED:
         return
     if app.type == ApplicationType.FITNESS_RENEWAL:
         _complete_renewal(app, actor)
-        return
-    # W8.1: services after registration (apply → pay → DSCC verification → done). The verification
-    # task's done state already set COLLECTED; applying the effect changes the records.
-    if app.type in (
-        ApplicationType.OWNER_CHANGE,
-        ApplicationType.VEHICLE_CHANGE,
-        ApplicationType.DRIVER_CHANGE,
-    ):
-        from . import service_requests
-
-        service_requests.apply_service_effect(application_id=app.pk, actor=actor)
         return
     transitions.set_state(app, ApplicationState.REGISTERED, actor=actor)
     _approve(app, actor)

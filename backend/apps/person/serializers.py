@@ -20,7 +20,6 @@ from .enums import (
     Education,
     Gender,
     MaritalStatus,
-    TrainingStatus,
 )
 from .models import (
     DriverCard,
@@ -419,21 +418,12 @@ class RelinkAccountSerializer(serializers.Serializer[None]):
 
 
 class ApplyLicenceSerializer(serializers.Serializer[None]):
-    """Apply for a driver licence: the required items (photo, NID, training, medical, BRTA)."""
+    """Apply for a driver licence. Only new uploads are sent; NID verification, training and the
+    BRTA licence are read from the records, never taken from the caller."""
 
     photo_file_id = serializers.UUIDField(required=False, allow_null=True)
-    nid_verified = serializers.BooleanField(required=False, default=False)
     training_certificate_file_id = serializers.UUIDField(required=False, allow_null=True)
     medical_certificate_file_id = serializers.UUIDField(required=False, allow_null=True)
-    brta_licence_no = serializers.CharField(
-        max_length=40, required=False, allow_blank=True, default=""
-    )
-    brta_licence_expiry = serializers.DateField(required=False, allow_null=True)
-    training_status = serializers.ChoiceField(
-        choices=TrainingStatus.choices,
-        required=False,
-        default=TrainingStatus.NONE,
-    )
 
 
 class ApplicationSerializer(serializers.Serializer[Application]):

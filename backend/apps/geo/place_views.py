@@ -6,6 +6,7 @@ are scoped by the place's ward: OP_ZONE scope â†’ the ward's zone, WARD scope â†
 
 from typing import Any, cast
 
+from django.db import transaction
 from django.db.models import QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
@@ -13,9 +14,11 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
-from apps.iam.scoping import ScopedQuerySetMixin
+from apps.iam.scoping import ScopedQuerySetMixin, scope_queryset
 
 from . import mapquery, place_services, selectors, serializers
 from .models import ChargingPoint, Garage, ParkingArea
@@ -73,30 +76,47 @@ class _PlaceViewSet(
             data["ward_id"] = data.pop("ward")
         return data
 
+    def _stays_in_scope(self, obj: Any) -> None:
+        """A new or moved place must lie inside the writer's area (hard rule 3); raising inside
+        the transaction undoes the write and its audit row."""
+        scoped = scope_queryset(
+            self.queryset.model.objects.all(),
+            self.request.user,
+            WRITE,
+            scope_paths=self.scope_paths,
+        )
+        if not scoped.filter(pk=obj.pk).exists():
+            bn, en = message_pair("OUTSIDE_YOUR_AREA")
+            raise BusinessRuleError("OUTSIDE_YOUR_AREA", bn, en, status=403)
+
     def _out(self, obj: Any) -> Response:
         fresh = self.get_queryset().get(pk=obj.pk)
         return Response(self.get_serializer(fresh).data)
 
     @extend_schema(request=serializers.PlaceWriteSerializer)
     def create(self, request: Request) -> Response:
-        obj = place_services.create_place(
-            actor=cast(User, request.user),
-            kind=self.kind,
-            request=request,
-            **self._data(request, False),
-        )
+        data = self._data(request, False)
+        with transaction.atomic():
+            obj = place_services.create_place(
+                actor=cast(User, request.user), kind=self.kind, request=request, **data
+            )
+            self._stays_in_scope(obj)
         fresh = self.get_queryset().model.objects.select_related("ward__op_zone").get(pk=obj.pk)
         return Response(self.get_serializer(fresh).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=serializers.PlaceWriteSerializer)
     def partial_update(self, request: Request, pk: str) -> Response:
-        obj = place_services.update_place(
-            actor=cast(User, request.user),
-            obj=self.get_object(),
-            kind=self.kind,
-            request=request,
-            **self._data(request, True),
-        )
+        current = self.get_object()
+        data = self._data(request, True)
+        with transaction.atomic():
+            obj = place_services.update_place(
+                actor=cast(User, request.user),
+                obj=current,
+                kind=self.kind,
+                request=request,
+                **data,
+            )
+            self._stays_in_scope(obj)
         return self._out(obj)
 
     @extend_schema(request=serializers.PlaceStatusSerializer)

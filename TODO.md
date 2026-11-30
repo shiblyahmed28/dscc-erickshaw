@@ -61,7 +61,7 @@ Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `m
 #### FX3 — Review W8.1–W11.1 against the prompts, build what is missing, fix, verify
 
 **Checked against the prompts 2026-11-30 (read-only): `docs/reports/check-W8.1-W11.1.md`: all seven BUGS, two critical authorisation holes in W10.1. The report's list adds to the boxes below; fix its security and money items first.**
-- [ ] FX3-SEC the report's "Fix first: security and money" items 1–7, each with a regression test
+- [x] FX3-SEC the report's "Fix first: security and money" items 1–7, each with a regression test (2026-11-30)
 For each: run `subphase-auditor` on the prompt file → checklist → build MISSING/PARTIAL, fix BROKEN (with tests) → run its Verify → `phase-reviewer` for ★ → commit. The known items below are the minimum; the auditor may find more.
 - [ ] FX3-W8.1 UI (officer and citizen) for owner-data, vehicle/battery and driver change; battery change must keep capacity, voltage, brand and history without a serial (`replace_battery`); settle "transfer" in the prompt title against the P3.5 path
 - [ ] FX3-W8.2 `REN-` request linked to the renewal cycle; check what the prompt says about reinstate after suspend (none exists; ask if undecided); dues and history on profiles in the UI
@@ -72,7 +72,7 @@ For each: run `subphase-auditor` on the prompt file → checklist → build MISS
 - [ ] FX3-W11.1 Finish and commit the builder UI; serializers for the report and fine views (9 OpenAPI errors in total, then `make api-types`); build, share, export, expiry and Police-scope checks
 
 #### FX4 — Other inventory findings
-- [ ] FX4-1 Remove the duplicated service-effect block in `engine.complete_application`
+- [x] FX4-1 Remove the duplicated service-effect block in `engine.complete_application` (the first, reachable one remains)
 - [ ] FX4-2 Request number prefixes (D4)
 - [ ] FX4-3 Mock NID 999 rule and the `make nidmock-seed` text (D3)
 - [ ] FX4-4 Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)

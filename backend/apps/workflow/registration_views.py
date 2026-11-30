@@ -70,8 +70,14 @@ class RegistrationViewSet(
     serializer_class = ser.RegistrationSerializer
 
     def get_queryset(self) -> QuerySet[Registration]:
-        # a handover is scoped by the permission that allows it, not by the vehicles page (W7 audit)
-        permission = HANDOVER if str(getattr(self, "action", "")).startswith("handover") else READ
+        # a write is scoped by the permission that allows it, never by the (often wider) vehicles
+        # page: handover (W7 audit), suspend and service requests (W8 check)
+        action_name = str(getattr(self, "action", ""))
+        permission = READ
+        if action_name.startswith("handover"):
+            permission = HANDOVER
+        elif action_name in ("suspend", "service_requests"):
+            permission = self.permission_map[action_name]
         visible = fleet_selectors.scope_vehicles(_user(self.request), permission=permission).values(
             "pk"
         )

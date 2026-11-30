@@ -24,7 +24,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.person import selectors as person_selectors
 from apps.person.models import Person
 
-from .enums import LIMIT_COUNTING_STATES, ApplicationState, ApplicationType
+from .enums import LIMIT_COUNTING_STATES, NOT_A_REGISTRATION, ApplicationState, ApplicationType
 from .models import Application
 
 
@@ -71,10 +71,10 @@ def check_nid(
         "other_cc": person_selectors.intercc_count(person),
     }
     if not registered_only:
-        # a fitness renewal registers nothing: it never counts against the limit (W6.3)
+        # renewals, services and driver licences register nothing: they never count
         others = Application.objects.filter(
             applicant_person=person, state__in=LIMIT_COUNTING_STATES
-        ).exclude(type=ApplicationType.FITNESS_RENEWAL)
+        ).exclude(type__in=NOT_A_REGISTRATION)
         if exclude_application is not None:
             others = others.exclude(pk=exclude_application.pk)
         breakdown["approved"] = others.filter(state=ApplicationState.REGISTERED).count()

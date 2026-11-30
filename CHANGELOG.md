@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX3-SEC, rest + W9.2 backend] — 2026-11-30 — Scope on writes; the driver licence flow works
+### Fixed
+- Suspend and service requests were scoped by the vehicles page, not by the permission that allows them. A garage could be created in, or moved into, another zone.
+- **No driver licence was ever issued:** approval now issues it (record, PDF, `COLLECTED`).
+- Licence requirements trusted the caller (NID verified, training, BRTA licence) and any file id; they now read the records and accept only the caller's own person-document upload or the person's own documents.
+- The apply API answered 500 with a file id or date; a misspelt required item broke every application (the setting now refuses it); expiry used `min(day, 28)`; the SLA used a setting that does not exist; two applications could be filed at once; no driver age check; a licence or after-registration service counted against the per-NID vehicle limit.
+- The licence PDF had corrupted text; Bangla dates were empty. The duplicated service branch in `complete_application` is gone (FX4-1).
+### Changed
+- `POST /person/drivers/{id}/apply-licence/` takes only the three upload ids.
+- `test_apply_succeeds_when_required_items_present` uploads a real file: a random id satisfying a requirement was the hole.
+### Known gaps
+- The rewritten Bangla wording of the licence needs a human check. Zone-scoped officers still cannot see licence requests (they have no zone); the licence screens, licence history on profiles, the 0-fee type and the `DRIVER_CARD` type/labels decision are open (FX3-W9.2).
+- **Tests:** workflow, person, core, notify, police, citizen: 1011 passed; geo 227 with w81/w82 passed. `make ci` not run.
+- **Manual tests:** apply for and approve a licence on localhost, read the PDF. Result: _pending_
+
 ## [FX3-SEC, part] — 2026-11-30 — Security and money fixes from the W8.1–W11.1 check
 ### Fixed
 - **Critical:** `POST /enforcement/fines/pay/` could mark any invoice paid. Removed; fines are recorded through the finance payment services.

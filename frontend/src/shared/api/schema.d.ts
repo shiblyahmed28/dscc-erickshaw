@@ -8024,22 +8024,17 @@ export interface components {
          * @enum {string}
          */
         ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
-        /** @description Apply for a driver licence: the required items (photo, NID, training, medical, BRTA). */
+        /**
+         * @description Apply for a driver licence. Only new uploads are sent; NID verification, training and the
+         *     BRTA licence are read from the records, never taken from the caller.
+         */
         ApplyLicence: {
             /** Format: uuid */
             photo_file_id?: string | null;
-            /** @default false */
-            nid_verified: boolean;
             /** Format: uuid */
             training_certificate_file_id?: string | null;
             /** Format: uuid */
             medical_certificate_file_id?: string | null;
-            /** @default  */
-            brta_licence_no: string;
-            /** Format: date */
-            brta_licence_expiry?: string | null;
-            /** @default NONE */
-            training_status: components["schemas"]["TrainingStatus821Enum"];
         };
         ApprovalTask: {
             /** Format: uuid */
@@ -9274,10 +9269,17 @@ export interface components {
             readonly brta_licence_no: string;
             /** Format: date */
             readonly brta_licence_expiry: string | null;
-            readonly training_status: components["schemas"]["TrainingStatus821Enum"];
+            readonly training_status: components["schemas"]["DriverProfileTrainingStatusEnum"];
             readonly card_no: string | null;
             readonly card_status: components["schemas"]["CardStatusEnum"];
         };
+        /**
+         * @description * `NONE` - কিছু না
+         *     * `ENROLLED` - Enrolled
+         *     * `COMPLETED` - Completed
+         * @enum {string}
+         */
+        DriverProfileTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
         DriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
             brta_licence_no?: string;
@@ -12953,13 +12955,6 @@ export interface components {
             /** Format: uuid */
             file_id?: string | null;
         };
-        /**
-         * @description * `NONE` - কিছু না
-         *     * `ENROLLED` - Enrolled
-         *     * `COMPLETED` - Completed
-         * @enum {string}
-         */
-        TrainingStatus821Enum: "NONE" | "ENROLLED" | "COMPLETED";
         /**
          * @description * `NEW` - NEW
          *     * `REGULARISE` - REGULARISE

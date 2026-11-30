@@ -176,6 +176,14 @@ LIMIT_COUNTING_STATES = tuple(
     s for s in (*OPEN_STATES, S.RETURNED, S.FITNESS_FAILED) if s != S.FORM_BOUGHT
 )
 # the application is over: nothing more happens to it
+# application types that register no vehicle: they never use up a per-NID limit slot or quota
+NOT_A_REGISTRATION = (
+    ApplicationType.FITNESS_RENEWAL,
+    ApplicationType.OWNER_CHANGE,
+    ApplicationType.VEHICLE_CHANGE,
+    ApplicationType.DRIVER_CHANGE,
+    ApplicationType.DRIVER_CARD,
+)
 TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN)
 # after the registration exists (issued)
 ISSUED_STATES = (S.READY_FOR_COLLECTION, S.COLLECTED)

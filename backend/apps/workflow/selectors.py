@@ -13,8 +13,8 @@ from .enums import (
     DRAFT_STATES,
     ISSUED_STATES,
     LIMIT_COUNTING_STATES,
+    NOT_A_REGISTRATION,
     ApplicationState,
-    ApplicationType,
     DocType,
 )
 from .models import Application, ApplicationDocument
@@ -53,7 +53,7 @@ def open_applications_of(person: Any) -> int:
     """Applications of this person that count against the per-NID limit."""
     return (
         Application.objects.filter(applicant_person=person, state__in=LIMIT_COUNTING_STATES)
-        .exclude(type=ApplicationType.FITNESS_RENEWAL)
+        .exclude(type__in=NOT_A_REGISTRATION)
         .count()
     )
 
