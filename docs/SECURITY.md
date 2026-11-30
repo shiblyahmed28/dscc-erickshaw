@@ -96,6 +96,16 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 
 ---
 
+## 9b. Revision X findings S1–S3 (fixed in X1.1)
+
+| # | Finding (Discovery-2) | Fix |
+| --- | --- | --- |
+| S1 | A citizen's form step revealed who holds an NID: `PERSON_EXISTS` carried the person's id and name, and `mode: existing` with any person id returned name, NID and age | For an ONLINE application a known NID and any person other than the citizen's own give one neutral refusal `CITIZEN_NEUTRAL_REFUSAL` (text from the DSCC settings `CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`); an unknown id gives the same answer. Staff steps are unchanged |
+| S2 | The vehicle step accepted any existing vehicle id from a citizen | Citizens cannot use `mode: existing` for a vehicle (neutral refusal); at submit an existing vehicle must belong to the application's owner, and an online application never uses one |
+| S3 | A manufacturer's own model was approved automatically, also with an expired licence | Portal models start `PENDING`, need a valid licence, and only a `model.review` holder (verification officer, CRO, DSCC admin) approves or rejects them (`/fleet/model-review/`, Chassis review → Models) |
+
+**Throttles (X1.1, ADR-X16):** every API call is throttled per user (`API_RATE_USER`, 600/min) and per address (`API_RATE_ANON`, 60/min); citizen Form-1 steps, submit and wizard lookups also per citizen (`CITIZEN_STEP_RATE`, 60/min). The answer is the neutral `throttled` text. The health checks are exempt. **Residual risk:** a neutral refusal on the NID field still says that the NID is not usable; the step limit bounds how many NIDs a citizen can try.
+
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 
 - **NID display (R2.2, ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). The `police` role sees the full NID without the reason prompt; the registration card prints the full NID (no audit for printing, R-D19). Everyone else keeps the masked form and the audited reveal. Never log or cache a NID. _(until X2.1)_

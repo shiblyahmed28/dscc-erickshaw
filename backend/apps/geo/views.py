@@ -342,6 +342,7 @@ class PublicZonesView(APIView):
     citizen portal. No geometry, no login."""
 
     permission_classes = [AllowAny]
+    throttle_classes: list[Any] = []  # public, cached and harmless; many citizens share one address
     authentication_classes: list[Any] = []
 
     @extend_schema(responses=serializers.PublicZoneSerializer(many=True))

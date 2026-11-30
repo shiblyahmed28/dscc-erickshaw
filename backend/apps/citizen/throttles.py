@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from rest_framework.throttling import SimpleRateThrottle
+
 from apps.iam.throttles import _RateInSeconds
 
 
@@ -10,6 +12,22 @@ class _PerUser(_RateInSeconds):
         if not getattr(request.user, "is_authenticated", False):
             return None
         return self.cache_format % {"scope": self.scope, "ident": str(request.user.pk)}
+
+
+class CitizenStepThrottle(_PerUser):
+    """X1.1: citizen Form-1 steps, submit and wizard lookups (``CITIZEN_STEP_RATE``, read at each
+    request so a test or a server can change it). Each answer to a step can say something, so
+    the number of tries is limited per citizen."""
+
+    scope = "citizen_step"
+
+    def get_rate(self) -> str:
+        from django.conf import settings
+
+        return str(settings.CITIZEN_STEP_RATE)
+
+    def parse_rate(self, rate: str | None) -> tuple[int | None, int | None]:
+        return SimpleRateThrottle.parse_rate(self, rate)
 
 
 class DraftCreateThrottle(_PerUser):

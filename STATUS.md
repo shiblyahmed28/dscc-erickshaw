@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | **X0 closed and audited** (tags `phase-X0`, `phase-X0-audited`) · next **X1 Stabilise** · progress **`Revision X: 3/36`** |
-| Last completed sub-phase | **X0.3** (2026-11-30): Revision X rules in `AGENTS.md`, ADR-X01…X10, old prompts removed |
+| Current phase | **X1 Stabilise** (1/5) · progress **`Revision X: 4/36`** |
+| Last completed sub-phase | **X1.1** (2026-12-01): S1–S3 fixed, per-NID allowlist, throttles, missing driver key, gender |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★** (`docs/prompts/X1.1-security-and-counting.md`, Opus; then its review in a fresh session) |
+| **Next sub-phase** | **Review X1.1 in a fresh session** (`/clear`, `phase-reviewer` on `Refs: X1.1`, footer `Refs: X1.1 review`), then **X1.2 — Garage integrity** (`docs/prompts/X1.2-garage-integrity.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-01 (speed fixes): all gates green — backend 2198 passed / 4 skipped, coverage 94 %, frontend 647, build green; 942 s.** `make e2e`: **44 of 44**, 340 s |
+| `make ci` on last commit | **2026-12-01 (X1.1): all gates green — backend 2227 passed / 4 skipped, coverage 94 %, frontend 648, build green; 923 s.** `make e2e`: **44 of 44**, 331 s |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. X1.1 on Opus, in a fresh session.
-- 2. Review X1.1 in another fresh session before X1.2.
-- 3. The human's manual tests of X0.1–X0.3 (and `/catchup`, the pending X0 exit check).
+- 1. Review X1.1 in a fresh session before X1.2 (ADR-X14).
+- 2. The human's manual tests of X1.1 and X0.1–X0.3.
+- 3. X1.2 Garage integrity.
 
 ## In progress (only when a sub-phase is half done)
 
@@ -28,6 +28,7 @@
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X1.1 | Security holes S1–S3, per-NID counting, throttles ★ | 2026-12-01 | see `git log` (Refs: X1.1) | phase-reviewer in-session: PASS WITH FIXES (fixed); fresh-session review pending | manual test pending |
 | X0.3 | Revision X rules, ADRs, old prompts removed | 2026-11-30 | see `git log` (Refs: X0.3) | self | 64 prompts removed (P and R: built or superseded, in tag `pre-X`; W9, W10, W12: replaced by X4, X6, X7, X9.2); manual test pending |
 | X0.2 | Shared memory, X-aware commands, shorter trackers | 2026-11-30 | see `git log` (Refs: X0.2) | self | `/catchup` instead of `/resume` (ADR-X-001); manual test pending |
 | X0.1 | Merge kilocode into master, clean the repository | 2026-11-30 | `18c2874`, `aa51aed` (Refs: X0.1) | self: `make ci` green | `kilocode` deleted; tag `pre-X`; `stash@{0}` kept; manual test pending |
@@ -37,7 +38,7 @@
 | Phase | Status | Tag |
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
-| X1 Stabilise | not started (0/5) | — |
+| X1 Stabilise | in progress (1/5) | — |
 | X2 Agreed changes and foundations | not started (0/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
@@ -65,6 +66,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X1.1 | S1–S3 fixed with regression tests, per-NID allowlist + lock test, throttles, missing driver key, gender; reviewer PASS WITH FIXES, all high and medium fixed. |
 | 2026-12-01 | Audit X0 | Pass with deferred items; fixes `5b4f5c4`; browser tests 44 of 44 after the e-mail cap reset; 8 test workers; all phases on account A. |
 | 2026-11-30 | Phase X0 closed | Exit checks passed except `/catchup` from both accounts (not tested; the human chose to close with it pending). Tag `phase-X0`. |
 | 2026-11-30 | X0.3 | AGENTS rules for Revision X, ADR-X01…X10, 64 old prompts removed, two playbooks archived, links and outdated statements fixed. |
@@ -74,4 +76,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-11-30 | FX2, W8.2, tooling | Browser tests rewritten for the current flow; W8.2 checked against its prompt and completed (owner renewal numbers, renewal window from the rules, cancel keeps two approvals). `make` test targets now hold performance mode. The sign-up limit (60 an hour) failed one repeat e2e run. |
 | 2026-11-30 | W8.1, FX3 G1–G3, tooling | Service requests, renewals and report builder fixed; W8.1 completed against its prompt (transfer 500 + VAT without the CRO, portal requests, reviewer view, ward renumbering, `enforcement` migration dependencies fixed with approval); backend tests now run in parallel (64 → 16 min, ADR-W-036). `make ci` green. |
 | 2026-11-30 | FX0–FX1 | Inventory written; plan FX added; W11.1 checkpoint committed; 33 backend failures fixed (person API 500, profile counts, purge, driver-licence permission, notify event, tests); `make ci` green |
-| 2026-11-28 | W11.1 public demo | Corrected the target server (details kept outside git), created a separate production-style Compose project with Gmail and mock payments, and left the existing port-80 service and loopback staging intact. Public portal routes return 200; seeded admin roles are correct. Gmail SMTP egress times out, so setup emails and human sign-in/report checks remain pending. |

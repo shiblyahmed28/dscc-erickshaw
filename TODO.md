@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review by account B.
 
-**Current sub-phase: X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★ (`docs/prompts/X1.1-security-and-counting.md`, Opus), after `/phase-done X0`.** Plan: `docs/REVISION_X.md` (order in §11), playbook `docs/prompts/X_PLAYBOOK.md`.
+**Current sub-phase: X1.1 review in a fresh session (ADR-X14), then X1.2 — Garage integrity (`docs/prompts/X1.2-garage-integrity.md`, Sonnet).**
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -18,7 +18,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X0.3** Revision X rules in AGENTS and docs, remove old prompts (Sonnet) — `docs/prompts/X0.3-revision-x-rules-cleanup.md`
 
 ### X1 Stabilise
-- [ ] **X1.1** Security holes S1–S3, per-NID counting, missing driver key, gender ★ (Opus) — `docs/prompts/X1.1-security-and-counting.md`
+- [x] **X1.1** Security holes S1–S3, per-NID counting, missing driver key, gender ★ (Opus) — `docs/prompts/X1.1-security-and-counting.md`
 - [ ] **X1.2** Garage integrity: capacity lock, freed places, purge, dropped fields, approval gate (Sonnet) — `docs/prompts/X1.2-garage-integrity.md`
 - [ ] **X1.3** Enforcement money: offence master, fine invoices, reversal, locks ★ (Opus) — `docs/prompts/X1.3-enforcement-money.md`
 - [ ] **X1.4** Loose ends: retired types, REGULARISE chain, dead code, small bugs (Sonnet) — `docs/prompts/X1.4-loose-ends.md`
@@ -113,6 +113,12 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 - **Gaps:** (1) code still masks (X2.1); (2) older history (CHANGELOG, audit reports, archive, accepted ADRs) keeps its old wording and old file names on purpose; (3) three Python docstrings still name removed prompts (no code changes here).
 - **Bugs:** found and fixed: `SECURITY.md` and `BUSINESS_RULES.md` said the mock NID portal refuses NIDs not starting with 999; it accepts any 10, 13 or 17 digits. Open: none.
 - **Manual tests:** read the `AGENTS.md` hard rules; `ls docs/prompts` shows W0.1–W8.2, W11.1, X*, README, X_README, X_PLAYBOOK. Result: _pending_
+
+### [x] X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★ (2026-12-01)
+- [x] S1, S2, S3, counting allowlist with lock test, throttles, missing drivers key, gender (details in CHANGELOG `[X1.1]`)
+- **Gaps:** (1) citizen vehicle step still reveals duplicate chassis/motor and chassis-master hits (X2.2); (2) not checked in a browser; (3) the fresh-session review (ADR-X14) is pending.
+- **Bugs:** found and fixed: the review's findings (see CHANGELOG). Open: the follow-ups under "New from X1.1".
+- **Manual tests:** citizen with a demo owner's NID as a new driver → neutral message; manufacturer adds a model → PENDING → DSCC approves; SECURITY.md lists S1–S3. Result: _pending_
 
 ### Phase X0 closed (2026-11-30, tag `phase-X0`)
 - **Gaps:** the code still masks (X2.1); `make e2e` last 43 of 44 (daily e-mail cap), rerun in the X0 audit: 44 of 44 (2026-12-01); `stash@{0}` local only.
@@ -224,6 +230,12 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
 - (X0.2) The browser sign-up helper does not fail on a 429, so the sign-up throttle costs a 5-minute timeout (`frontend/e2e/helpers.ts`, discovery §3.2).
+
+### New from X1.1 (review, low)
+- (X1.1) Portal DRIVER_CHANGE ADD answers `DRIVER_CHANGE_DRIVER_NOT_FOUND` for an unknown NID (`citizen/services.py`): make it neutral (rule 19).
+- (X1.1) A NID that becomes known between step check and submit returns 409 `PERSON_EXISTS` with person data to a citizen (`person/services.py`): turn it neutral for ONLINE.
+- (X1.1, X2.2) Citizen vehicle step: `DUPLICATE_CHASSIS/MOTOR` warnings, `duplicate_vehicle_ids` in `form_data`, `CHASSIS_IN_MASTER`, `CHASSIS_NOT_AVAILABLE` tell a citizen a vehicle or chassis exists; citizen garage step `GARAGE_NOT_FOUND/NOT_USABLE`.
+- (X1.1, X5.3) A REJECTED model's name cannot be used again (unique per maker).
 
 ### New from the X0 audit
 - (audit X0) The e-mail cap applies to Mailpit too, so a day of test runs makes `notifications.spec.ts` fail until 00:01: exempt non-Gmail mode or raise the dev cap (P3.6 code).

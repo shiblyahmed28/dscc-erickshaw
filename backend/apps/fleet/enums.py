@@ -10,7 +10,9 @@ class ManufacturerStatus(models.TextChoices):
 
 
 class ModelStatus(models.TextChoices):
+    PENDING = "PENDING", _("Pending DSCC approval")
     APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")
     WITHDRAWN = "WITHDRAWN", _("Withdrawn")
 
 

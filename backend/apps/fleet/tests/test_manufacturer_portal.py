@@ -126,11 +126,18 @@ def do_import(u, content, images=None, dry_run=False, name="list.xlsx"):
     return client(u).post(PORTAL + "batches/import/", data, format="multipart")
 
 
+def approved_model(admin, user, maker, name, seats=4):
+    """A model the manufacturer adds and DSCC approves (since X1.1 S3 a portal model starts
+    PENDING and cannot be used for chassis until then)."""
+    from apps.fleet import model_review
+
+    pending = submissions.add_model(actor=user, maker=maker, model_name=name, seats=seats)
+    return model_review.decide(actor=admin, model=pending, approve=True)
+
+
 @pytest.fixture
-def rider(user):
-    return submissions.add_model(
-        actor=user, maker=submissions.maker_for_user(user), model_name="Rider", seats=4
-    )
+def rider(admin, user):
+    return approved_model(admin, user, submissions.maker_for_user(user), "Rider")
 
 
 # ------------------------------------------------------------------ licence and capacities
@@ -406,7 +413,7 @@ def test_one_manufacturer_never_sees_or_touches_another(
     mine.refresh_from_db()
     assert mine.approval_status == ChassisApproval.DRAFT
     # a model of the other manufacturer cannot be used for a chassis
-    other_model = submissions.add_model(actor=stranger, maker=other, model_name="Only", seats=4)
+    other_model = approved_model(admin, stranger, other, "Only")
     with pytest.raises(BusinessRuleError) as e:
         submissions.add_chassis(
             actor=user, maker=acme, chassis_no="CH-0501", motor_no="MT-0501", model="Only"
@@ -478,7 +485,7 @@ def test_a_manufacturer_user_with_the_staff_page_still_sees_only_their_own_chass
     from apps.iam.models import Permission, Role, RolePermission
 
     other = make_maker(admin, "OMEGA")
-    submissions.add_model(actor=user, maker=acme, model_name="Own", seats=2)
+    approved_model(admin, user, acme, "Own", seats=2)
     mine = submissions.add_chassis(
         actor=user, maker=acme, chassis_no="CH-0900", motor_no="MT-0900", model="Own"
     )

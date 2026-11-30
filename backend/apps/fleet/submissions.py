@@ -100,9 +100,11 @@ def _limit(key: str) -> Decimal:
 def add_model(
     *, actor: Any, maker: Manufacturer, model_name: str, seats: Any, request: Any = None
 ) -> ApprovedModel:
-    """A manufacturer adds a model it builds; the seats must be one the admin allowed."""
+    """A manufacturer adds a model it builds; the seats must be one the admin allowed. It needs a
+    valid licence and stays PENDING until DSCC approves it (X1.1 S3, ``model_review``)."""
     from . import services
 
+    manufacturers.assert_licence_valid(maker)
     try:
         count = int(seats)
     except TypeError, ValueError:
@@ -117,6 +119,7 @@ def add_model(
         manufacturer_id=maker.pk,
         passenger_capacity=count,
         model_name=name[:100],
+        status=ModelStatus.PENDING,
         request=request,
     )
 

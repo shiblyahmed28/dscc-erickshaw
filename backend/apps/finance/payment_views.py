@@ -402,6 +402,7 @@ class MockCheckoutView(APIView):
 
     authentication_classes: list[Any] = []
     permission_classes = [AllowAny]
+    throttle_classes: list[Any] = []  # development mock only (refused outside mock mode)
 
     def _payment(self, payment_no: str) -> Payment:
         if settings.PAYMENT_MODE != "mock":

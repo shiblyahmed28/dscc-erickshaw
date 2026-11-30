@@ -20,6 +20,7 @@ from apps.fleet import services as fleet_services
 from apps.fleet.models import VehicleBattery
 from apps.person import services as person_services
 from apps.person.models import DriverProfile
+from apps.person.tests.factories import fake_nid
 from apps.workflow import approvals, engine, forms, issuance
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.enums import ApplicationType
@@ -266,12 +267,17 @@ def finish(issued, person, app, code):
     assert app.state == S.COLLECTED
 
 
-def a_driver(issued, nid="9990000101", born=date(1990, 1, 1)):
+_FRESH = object()
+
+
+def a_driver(issued, nid=_FRESH, born=date(1990, 1, 1)):
+    """A person to add as a driver. A fresh NID by default: a fixed one can equal a value that
+    ``fake_nid`` hands out elsewhere in the same test (seen in a full parallel run, X1.1)."""
     return person_services.create_person(
         actor=issued["world"].actor,
         name_bn="নতুন চালক",
         name_en="New Driver",
-        nid=nid,
+        nid=fake_nid() if nid is _FRESH else nid,
         date_of_birth=born,
     )
 

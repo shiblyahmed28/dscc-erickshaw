@@ -214,6 +214,7 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 | `manufacturer.chassis_manage` | `manufacturer_admin`, `manufacturer_user` (own organisation only), `dscc_admin` |
 | `chassis.view` | `dscc_admin`, `cro`, `verification_officer`, `officer`, `data_entry_operator`, `collection_desk`, `auditor`, `police_admin`, `police_operator`, `police_viewer` |
 | `chassis.verify` / `chassis.approve` | `verification_officer` / `cro` (and `dscc_admin`) |
+| `model.review` (X1.1) | `verification_officer`, `cro` (and `dscc_admin`, `super_admin`): approve or reject a model a manufacturer added |
 | `chassis.manage` | `dscc_admin` |
 | `page.garages` | `dscc_admin`, `officer`, `auditor` |
 | `garage.manage` (garages, charging points, parking areas, their status) | `dscc_admin`, `officer` |

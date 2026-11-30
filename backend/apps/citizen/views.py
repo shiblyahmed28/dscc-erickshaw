@@ -28,6 +28,7 @@ from apps.workflow.serializers import TrackerSerializer
 
 from . import selectors, serializers, services
 from .throttles import (
+    CitizenStepThrottle,
     DraftCreateThrottle,
     ProfileLinkThrottle,
     UploadThrottle,
@@ -151,6 +152,8 @@ class ApplicationDetailView(_CitizenView):
 
 
 class StepView(_CitizenView):
+    throttle_classes = [CitizenStepThrottle]
+
     @extend_schema(request=dict, responses={200: dict})
     def put(self, request: Request, pk: str, step: str) -> Response:
         app, result = services.save_online_step(
@@ -193,6 +196,8 @@ class BasicView(_CitizenView):
 class ConfirmView(_CitizenView):
     """``POST …/submit/``: submit Form-1 of a bought form (the fitness and registration fees come
     later, each at its own stage)."""
+
+    throttle_classes = [CitizenStepThrottle]
 
     @extend_schema(request=None, responses={200: serializers.CitizenApplicationSerializer})
     def post(self, request: Request, pk: str) -> Response:
@@ -910,18 +915,22 @@ class ApprovedGaragesView(_CitizenView):
 
 class ZonesView(workflow_views.WizardZonesView):
     permission_classes = [IsCitizenUser]
+    throttle_classes = [CitizenStepThrottle]
 
 
 class ModelsView(workflow_views.WizardModelsView):
     permission_classes = [IsCitizenUser]
+    throttle_classes = [CitizenStepThrottle]
 
 
 class ChassisLookupView(workflow_views.WizardChassisView):
     permission_classes = [IsCitizenUser]
+    throttle_classes = [CitizenStepThrottle]
 
 
 class WardsView(workflow_views.WizardWardsView):
     permission_classes = [IsCitizenUser]
+    throttle_classes = [CitizenStepThrottle]
 
 
 class FileUploadView(_CitizenView):

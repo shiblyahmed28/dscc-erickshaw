@@ -316,6 +316,11 @@ EMAIL_MODE = env.str("EMAIL_MODE", default="mailpit")
 globals().update(email_settings(env))
 
 # --- DRF ---
+# API throttles (X1.1, ADR-X16): technical limits, not regulated values
+API_RATE_USER = env.str("API_RATE_USER", default="600/min")
+API_RATE_ANON = env.str("API_RATE_ANON", default="60/min")
+CITIZEN_STEP_RATE = env.str("CITIZEN_STEP_RATE", default="60/min")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.iam.authentication.KeycloakJWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -326,8 +331,14 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
-    "DEFAULT_THROTTLE_CLASSES": [],
+    # X1.1: every API call is throttled per user / per address; rates from the environment
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.AnonRateThrottle",
+    ],
     "DEFAULT_THROTTLE_RATES": {
+        "user": API_RATE_USER,
+        "anon": API_RATE_ANON,
         "payment_callback": "120/min",
         "public_receipt": "60/min",
     },  # P4.2 public payment endpoints

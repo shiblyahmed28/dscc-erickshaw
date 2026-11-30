@@ -16,9 +16,8 @@ import {
   writeAddress,
   type AddressValue,
 } from '@/features/geo/address/address'
-import type { PersonBody, PersonDetail } from '../types'
+import { GENDERS, type PersonBody, type PersonDetail } from '../types'
 
-const GENDERS = ['MALE', 'FEMALE', 'THIRD_GENDER']
 const MARITAL = ['SINGLE', 'MARRIED', 'WIDOWED', 'DIVORCED', 'SEPARATED']
 // Schedule I item 9
 const EDUCATION = [

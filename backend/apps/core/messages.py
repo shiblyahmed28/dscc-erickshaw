@@ -671,6 +671,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "CASE_ALREADY_CLOSED": ("মামলাটি ইতিমধ্যে বন্ধ করা হয়েছে।", "Case already closed."),
     "FINE_FEE_NOT_CONFIGURED": ("জরিমানার ফি সেট করা হয়নি।", "Fine fee is not configured."),
     "MODEL_NOT_FOUND": ("মডেল খুঁজে পাওয়া যায়নি।", "Model not found."),
+    "VEHICLE_NOT_OWNERS": (
+        "এই যানবাহনটি আবেদনকারী মালিকের নামে নেই। নতুন যানবাহন হিসেবে লিখুন।",
+        "This vehicle is not held by the applicant owner. Enter it as a new vehicle.",
+    ),
+    "MODEL_NOT_PENDING": (
+        "এই মডেলের সিদ্ধান্ত আগেই নেওয়া হয়েছে।",
+        "A decision on this model has already been taken.",
+    ),
+    "CITIZEN_NEUTRAL_REFUSAL": (
+        "এই তথ্য দিয়ে আবেদন এগোনো যাচ্ছে না। সাহায্যের জন্য ডিএসসিসি অফিসে যোগাযোগ করুন।",
+        "The application cannot go ahead with this information. Please contact the DSCC office.",
+    ),
     "MODEL_WITHDRAWN": (
         "এই মডেলের অনুমোদন প্রত্যাহার করা হয়েছে।",
         "The approval of this model has been withdrawn.",

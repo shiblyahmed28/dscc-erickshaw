@@ -401,8 +401,16 @@ export default function FleetMastersPage() {
       header: t('masters.status'),
       cell: ({ row }) => (
         <span className="inline-flex items-center gap-2">
-          <StatusChip variant={row.original.status === 'APPROVED' ? 'good' : 'critical'}>
-            {t(row.original.status === 'APPROVED' ? 'masters.approved' : 'masters.withdrawnStatus')}
+          <StatusChip
+            variant={
+              row.original.status === 'APPROVED'
+                ? 'good'
+                : row.original.status === 'PENDING'
+                  ? 'warning'
+                  : 'critical'
+            }
+          >
+            {t(`masters.modelStatus.${row.original.status}`)}
           </StatusChip>
           {row.original.status === 'APPROVED' ? (
             <Can perm="settings.fleet_masters_manage">

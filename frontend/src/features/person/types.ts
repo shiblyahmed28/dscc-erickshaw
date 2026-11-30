@@ -133,3 +133,6 @@ export interface PersonBody {
 }
 
 export type DocumentType = 'NID_COPY' | 'PHOTO' | 'TRAINING_CERT' | 'MEDICAL' | 'OTHER'
+
+/** The gender master list (backend `person.enums.Gender`); labels in the `person` namespace. */
+export const GENDERS = ['MALE', 'FEMALE', 'THIRD_GENDER'] as const

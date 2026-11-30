@@ -4,7 +4,7 @@ import type { Chassis } from '../types'
 
 const ROOT = '/fleet/chassis-review'
 
-export type Stage = 'verify' | 'approve'
+export type Stage = 'verify' | 'approve' | 'models'
 export type VerifyDecision = 'VERIFIED' | 'RETURNED' | 'REJECTED'
 
 export interface ReviewBatch {
@@ -54,6 +54,38 @@ export function useDecide() {
   return useMutation({
     mutationFn: (b: { approve: boolean; chassis: string[]; note: string }) =>
       apiFetch<{ count: number }>(`${ROOT}/decide/`, { method: 'POST', body: b }),
+    onSuccess: done,
+  })
+}
+
+// ------------------------------------------------------------------ models (X1.1 S3)
+
+export interface ReviewModel {
+  id: string
+  model_name: string
+  seats: number
+  status: string
+  manufacturer_code: string
+  manufacturer_name_bn: string
+  manufacturer_name_en: string
+  created_at: string
+}
+
+export function usePendingModels() {
+  return useQuery({
+    queryKey: ['chassis-review', 'models'],
+    queryFn: () => apiFetch<{ results: ReviewModel[] }>('/fleet/model-review/'),
+  })
+}
+
+export function useDecideModel() {
+  const done = useRefresh()
+  return useMutation({
+    mutationFn: (b: { id: string; approve: boolean; note: string }) =>
+      apiFetch<ReviewModel>(`/fleet/model-review/${b.id}/decide/`, {
+        method: 'POST',
+        body: { approve: b.approve, note: b.note },
+      }),
     onSuccess: done,
   })
 }

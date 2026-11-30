@@ -101,6 +101,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X13 | Backend tests use one worker per CPU thread | Accepted (2026-11-30) |
 | ADR-X14 | All phases run on account A (changes ADR-X10) | Accepted (2026-11-30) |
 | ADR-X15 | Run only the checks a change needs; no daily e-mail cap on Mailpit | Accepted (2026-12-01) |
+| ADR-X16 | Throttle rates are environment settings | Accepted (X1.1) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -695,3 +696,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision (the human approved).** `AGENTS.md` §10a "Which checks to run": documents-only changes (`*.md`, `.claude/`) need `make hygiene` and a link check, not `make ci`; a green result is reused when only such paths changed since the tested commit; nothing is run twice; `make e2e` runs only for app or test-setup changes or when asked. The daily e-mail cap is not applied when `EMAIL_MODE=mailpit` (every other mode keeps it; the per-minute cap stays). Browser sign-up steps fail at once on a 429.
 
 **Consequences.** Changes the gate of ADR-029 for documents-only work. A reused result does not notice changes in data, services or the date. No pre-check of the e-mail limit was added to the browser tests: with Mailpit the cap can no longer block them.
+
+### ADR-X16 Throttle rates are environment settings (X1.1, 2026-12-01)
+
+**Context.** X1.1 asks for API throttles with rates "from settings". The master settings registry holds DSCC, Police and System values that administrators change by date; DRF reads throttle rates from Django settings.
+
+**Decision.** `API_RATE_USER` (600/min), `API_RATE_ANON` (60/min) and `CITIZEN_STEP_RATE` (60/min) are Django settings from the environment (`.env.example`). They are technical protection, not regulated values. The neutral citizen refusal text is a master setting (`CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`, DSCC citizen group). The health endpoints, the public zone list (cached, many citizens behind one address) and the development mock checkout are not throttled.
+
+**Consequences.** Changing a rate needs a restart, not the Settings page.

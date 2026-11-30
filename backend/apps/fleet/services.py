@@ -257,9 +257,11 @@ def create_model(
     actor: Any,
     manufacturer_id: Any,
     passenger_capacity: int,
+    status: str = ModelStatus.APPROVED,
     request: Any = None,
     **fields: Any,
 ) -> ApprovedModel:
+    """DSCC adds an approved model; a manufacturer's own model is created PENDING (X1.1 S3)."""
     unknown = set(fields) - set(MODEL_FIELDS)
     if unknown:
         raise TypeError(f"unknown model fields: {sorted(unknown)}")
@@ -269,7 +271,9 @@ def create_model(
     if maker is None:
         raise _err("MANUFACTURER_NOT_FOUND")
     with transaction.atomic():
-        obj = ApprovedModel(manufacturer=maker, passenger_capacity=passenger_capacity, **fields)
+        obj = ApprovedModel(
+            manufacturer=maker, passenger_capacity=passenger_capacity, status=status, **fields
+        )
         obj.stamp(actor)
         try:
             with transaction.atomic():
@@ -324,8 +328,10 @@ def _resolve_model(model_id: Any) -> ApprovedModel:
     model = ApprovedModel.objects.select_related("manufacturer").filter(pk=model_id).first()
     if model is None:
         raise _err("MODEL_NOT_FOUND")
-    if model.status != ModelStatus.APPROVED:
-        raise _err("MODEL_WITHDRAWN")
+    if model.status != ModelStatus.APPROVED:  # a pending or rejected model is not offered (X1.1)
+        raise _err(
+            "MODEL_WITHDRAWN" if model.status == ModelStatus.WITHDRAWN else "MODEL_NOT_FOUND"
+        )
     return model
 
 

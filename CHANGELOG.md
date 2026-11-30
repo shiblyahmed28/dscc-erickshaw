@@ -13,6 +13,28 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.1] — 2026-12-01 — Security holes S1–S3, per-NID counting, missing driver key, gender ★
+### Fixed
+- **S1:** a citizen's Form-1 step no longer reveals another person: a known NID or any person other than the citizen's own gets one neutral refusal `CITIZEN_NEUTRAL_REFUSAL` (DSCC settings `CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`); staff steps unchanged.
+- **S2:** citizens cannot attach an existing vehicle; at submit an existing vehicle must be the application owner's (`VEHICLE_NOT_OWNERS` for staff, neutral for citizens), also checked on the counter vehicle step.
+- **S3:** a manufacturer's own model starts `PENDING`, needs a valid licence and the allowed seats, and is approved or rejected by `model.review` (Chassis review → Models, `/fleet/model-review/`); `fleet 0018`.
+- **Counting:** only NEW and REGULARISE count toward the per-NID limit and the zone quota (allowlist `LIMIT_COUNTED_TYPES`); thread test: two parallel submits at limit − 1 under BLOCK, one passes.
+- A drivers step without the `drivers` key keeps the saved drivers; submit no longer fails without it.
+- The citizen driver form chooses gender from the master list (no preset `MALE`); model status labelled in the masters table and the manufacturer portal.
+### Added
+- API throttles (ADR-X16): `API_RATE_USER` 600/min, `API_RATE_ANON` 60/min, `CITIZEN_STEP_RATE` 60/min; health, public zones and the mock checkout exempt. Permission `model.review` (127 permissions; verification officer, CRO, DSCC admin). Two DSCC citizen settings.
+### Changed (tests moved to the new rule)
+- `fleet/tests/test_manufacturer_portal.py`: models a manufacturer adds are approved by DSCC (`approved_model` helper) before chassis use them, because S3 makes portal models PENDING. Count test 126 → 127.
+### Checks
+- `make migrate`: `fleet 0018` applied, reversed and applied again; dev DB seeded (`seed_permissions`, `seed_roles --add-missing`, `seed_settings`). `make ci` green in 923 s: backend 2227 passed / 4 skipped, coverage 94 %; frontend 648 passed (102 files); build green. `make e2e` 44 of 44 in 331 s.
+- Also fixed: `test_w81.py` gave its driver a fixed NID that `fake_nid` can also hand out (failed once in a full parallel run).
+### Review
+- `phase-reviewer` (★, in this session): PASS WITH FIXES. Fixed: formatting, staff vehicle check and its tests, default throttles on public views, model status labels, seat re-check at approval, pending model reported as not found, quota allowlist, missing key on counter drafts, docstring, UUID lookup, stronger tests. Follow-ups: see TODO.md. **A review in a fresh session (ADR-X14) is still required before X1.2.**
+### Known gaps
+- The citizen vehicle step still tells a citizen about duplicate chassis/motor numbers and the chassis master (X2.2 builds the silent chassis lookup). A portal driver-change NID refusal is not neutral yet.
+### Manual tests
+- As a citizen, type a demo owner's NID as a new driver: only the neutral message. As a manufacturer, add a model: PENDING; approve it as DSCC. `docs/SECURITY.md` lists S1–S3 as fixed. Result: pending.
+
 ## [Tooling] — 2026-12-01 — Faster checking (ADR-X15)
 ### Changed
 - `AGENTS.md` §10a: which checks to run (documents only, reuse, once, e2e only when needed); `/subphase`, `/audit-phase`, `/phase-done`, `CLAUDE.md`, the playbook point to it.

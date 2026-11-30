@@ -24,7 +24,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.person import selectors as person_selectors
 from apps.person.models import Person
 
-from .enums import LIMIT_COUNTING_STATES, NOT_A_REGISTRATION, ApplicationState, ApplicationType
+from .enums import LIMIT_COUNTED_TYPES, LIMIT_COUNTING_STATES, ApplicationState
 from .models import Application
 
 
@@ -71,10 +71,10 @@ def check_nid(
         "other_cc": person_selectors.intercc_count(person),
     }
     if not registered_only:
-        # renewals, services and driver licences register nothing: they never count
+        # only NEW and REGULARISE count (an allowlist, X1.1)
         others = Application.objects.filter(
-            applicant_person=person, state__in=LIMIT_COUNTING_STATES
-        ).exclude(type__in=NOT_A_REGISTRATION)
+            applicant_person=person, state__in=LIMIT_COUNTING_STATES, type__in=LIMIT_COUNTED_TYPES
+        )
         if exclude_application is not None:
             others = others.exclude(pk=exclude_application.pk)
         breakdown["approved"] = others.filter(state=ApplicationState.REGISTERED).count()
@@ -95,8 +95,9 @@ def check_quota(
     if not registered_only:
         from . import zones
 
-        pending = Application.objects.filter(state=ApplicationState.REGISTERED).exclude(
-            type=ApplicationType.FITNESS_RENEWAL
+        # only applications that register a vehicle take a place (the X1.1 allowlist)
+        pending = Application.objects.filter(
+            state=ApplicationState.REGISTERED, type__in=LIMIT_COUNTED_TYPES
         )
         if exclude_application is not None:
             pending = pending.exclude(pk=exclude_application.pk)

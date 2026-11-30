@@ -3,6 +3,7 @@ import { TextField } from '@/features/iam/components/fields'
 import { selectClass, Field } from '@/features/iam/components/fields'
 import { StepMessages } from '@/features/applications/components/Messages'
 import type { StepProps } from '@/features/applications/components/StepContext'
+import { GENDERS } from '@/features/person/types'
 import { NidInput } from '@/shared/components/NidInput'
 import { Button } from '@/shared/components/ui/button'
 
@@ -24,6 +25,7 @@ const MAX = 2
 export function CitizenDriversStep({ value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('citizen')
   const { t: tf } = useTranslation('fleet')
+  const { t: tp } = useTranslation('person')
   const drivers = (value.drivers as Entry[] | undefined) ?? []
   const self = drivers.find((d) => d.who === 'owner')
   const others = drivers.filter((d) => d.who !== 'owner')
@@ -96,6 +98,25 @@ export function CitizenDriversStep({ value, info, saving, onChange }: StepProps)
                 patch(index, { person: { ...d.person, date_of_birth: e.target.value } })
               }
             />
+            <Field label={tp('form.gender')}>
+              {(id) => (
+                <select
+                  id={id}
+                  className={selectClass}
+                  value={d.person?.gender ?? ''}
+                  onChange={(e) =>
+                    patch(index, { person: { ...d.person, gender: e.target.value } })
+                  }
+                >
+                  <option value="">—</option>
+                  {GENDERS.map((g) => (
+                    <option key={g} value={g}>
+                      {tp(`gender.${g}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <TextField
               label={t('drivers.mobile')}
               inputMode="tel"
@@ -127,12 +148,7 @@ export function CitizenDriversStep({ value, info, saving, onChange }: StepProps)
         <Button
           variant="outline"
           className="min-h-11 justify-self-start"
-          onClick={() =>
-            send([
-              ...drivers,
-              { shift: freeShift(drivers), who: 'new', person: { gender: 'MALE' } },
-            ])
-          }
+          onClick={() => send([...drivers, { shift: freeShift(drivers), who: 'new', person: {} }])}
         >
           {t('drivers.add')}
         </Button>

@@ -175,18 +175,13 @@ SUBMITTED_OPEN_STATES = (*IN_REVIEW_STATES, S.REGISTERED)
 LIMIT_COUNTING_STATES = tuple(
     s for s in (*OPEN_STATES, S.RETURNED, S.FITNESS_FAILED) if s != S.FORM_BOUGHT
 )
-# the application is over: nothing more happens to it
-# application types that register no vehicle: they never use up a per-NID limit slot or quota
-NOT_A_REGISTRATION = (
-    ApplicationType.FITNESS_RENEWAL,
-    ApplicationType.OWNER_CHANGE,
-    ApplicationType.VEHICLE_CHANGE,
-    ApplicationType.DRIVER_CHANGE,
-    ApplicationType.DRIVER_CARD,
-)
+# X1.1: the only types that count toward the per-NID e-rickshaw limit (an allowlist, so a new
+# type never counts by accident); requests on a registration, services, renewals never count
+LIMIT_COUNTED_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
 # an officer may correct the registration area while the application is on its way or returned
 # (never before Form-1 is submitted)
 AREA_CORRECTABLE_STATES = (*(x for x in IN_PROGRESS_STATES if x != S.FORM_BOUGHT), S.RETURNED)
+# the application is over: nothing more happens to it
 TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN)
 # after the registration exists (issued)
 ISSUED_STATES = (S.READY_FOR_COLLECTION, S.COLLECTED)

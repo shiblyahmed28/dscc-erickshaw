@@ -37,7 +37,7 @@ from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
 
 from . import limits, upload_quality
-from .enums import SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
+from .enums import LIMIT_COUNTED_TYPES, SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
 from .required_documents import documents_for
 
@@ -62,6 +62,23 @@ class StepResult:
 def issue(code: str, fld: str = "", **fmt: Any) -> dict[str, Any]:
     bn, en = message_pair(code, **fmt)
     return {"code": code, "field": fld, "message_bn": bn, "message_en": en}
+
+
+NEUTRAL_REFUSAL = "CITIZEN_NEUTRAL_REFUSAL"
+
+
+def neutral_issue(fld: str = "") -> dict[str, Any]:
+    """The one refusal a citizen sees whenever the true reason could tell them something about
+    another person, vehicle or record (X1.1 S1/S2). Text from the DSCC settings, never data."""
+    from apps.core import settings_store
+
+    bn, en = message_pair(NEUTRAL_REFUSAL)
+    return {
+        "code": NEUTRAL_REFUSAL,
+        "field": fld,
+        "message_bn": str(settings_store.get_value("CITIZEN_NEUTRAL_REFUSAL_TEXT_BN") or bn),
+        "message_en": str(settings_store.get_value("CITIZEN_NEUTRAL_REFUSAL_TEXT_EN") or en),
+    }
 
 
 def warning(flag: str, **fmt: Any) -> dict[str, Any]:
@@ -250,12 +267,25 @@ def _new_person_summary(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _citizen_person_id(app: Application) -> str | None:
+    """For an ONLINE application (a citizen's), the citizen's own person id ("" when unlinked);
+    None for a staff (counter) application."""
+    if app.channel != Channel.ONLINE:
+        return None
+    return str(getattr(app.created_by, "person_id", None) or "")
+
+
 def _person_block(
-    raw: dict[str, Any], prefix: str
+    raw: dict[str, Any], prefix: str, *, citizen_person: str | None = None
 ) -> tuple[dict[str, Any], Any, list[dict[str, Any]]]:
-    """(stored block, existing person or None, errors) for ``{"mode": "existing"|"new", ...}``."""
+    """(stored block, existing person or None, errors) for ``{"mode": "existing"|"new", ...}``.
+    For a citizen (``citizen_person`` not None) only their own person may be named, and a new
+    person whose NID is already known gets the neutral refusal: nothing about anyone else."""
     mode = raw.get("mode")
+    citizen = citizen_person is not None
     if mode == "existing":
+        if citizen and (not citizen_person or str(raw.get("person_id")) != citizen_person):
+            return {"mode": "existing"}, None, [neutral_issue(f"{prefix}person_id")]
         person = _lookup(person_selectors.get_person, raw.get("person_id"))
         if person is None:
             return {"mode": "existing"}, None, [issue("PERSON_NOT_FOUND", f"{prefix}person_id")]
@@ -266,6 +296,10 @@ def _person_block(
         )
     if mode == "new":
         data, errors = _new_person(raw.get("person") or {}, f"{prefix}person.")
+        if citizen:
+            errors = [
+                neutral_issue(e["field"]) if e["code"] == "PERSON_EXISTS" else e for e in errors
+            ]
         block: dict[str, Any] = {"mode": "new", "person": data or {}}
         if data:
             block["summary"] = _new_person_summary(data)
@@ -300,7 +334,11 @@ def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
     pre_errors: list[dict[str, Any]] = []
     if online:
         raw, pre_errors, link_verified = _online_owner(app)
-    block, person, errors = ({}, None, []) if online and not raw else _person_block(raw, "")
+    block, person, errors = (
+        ({}, None, [])
+        if online and not raw
+        else _person_block(raw, "", citizen_person=_citizen_person_id(app))
+    )
     errors = [*pre_errors, *errors]
     result = StepResult(block, errors)
     today = _today()
@@ -346,15 +384,31 @@ def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
     return result
 
 
+def vehicle_belongs_to_owner(app: Application, vehicle: Any, owner_id: Any = None) -> bool:
+    """S2 (X1.1): an existing vehicle may be used only by its current owner's application. The
+    owner is the one given, else the existing owner saved on the owner step."""
+    if owner_id is None:
+        owner = (app.form_data or {}).get("owner") or {}
+        owner_id = owner.get("person_id") if owner.get("mode") == "existing" else None
+    held = fleet_selectors.current_owner(vehicle)
+    return bool(owner_id) and held is not None and str(held.person_id) == str(owner_id)
+
+
 def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
     mode = raw.get("mode")
     notes = (
         str(raw.get("condition_notes", ""))[:500] if app.type == ApplicationType.REGULARISE else ""
     )
+    if mode == "existing" and app.channel == Channel.ONLINE:
+        # a citizen registers a vehicle that is new to the system (S2); an id is never accepted
+        return StepResult({}, [neutral_issue("vehicle_id")])
     if mode == "existing":
         vehicle = _lookup(fleet_selectors.get_vehicle, raw.get("vehicle_id"))
         if vehicle is None:
             return StepResult({"mode": "existing"}, [issue("VEHICLE_NOT_FOUND", "vehicle_id")])
+        # once an owner is chosen, say at once when the vehicle is not theirs (submit always checks)
+        if (app.form_data or {}).get("owner") and not vehicle_belongs_to_owner(app, vehicle):
+            return StepResult({"mode": "existing"}, [issue("VEHICLE_NOT_OWNERS", "vehicle_id")])
         existing: dict[str, Any] = {
             "mode": "existing",
             "vehicle_id": str(vehicle.pk),
@@ -389,7 +443,10 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
     if data.get("model"):
         model = _lookup(fleet_selectors.get_approved_model, data["model"])
         if model is None or model.status != "APPROVED":
-            errors.append(issue("MODEL_WITHDRAWN" if model else "MODEL_NOT_FOUND", "vehicle.model"))
+            withdrawn = model is not None and model.status == "WITHDRAWN"
+            errors.append(
+                issue("MODEL_WITHDRAWN" if withdrawn else "MODEL_NOT_FOUND", "vehicle.model")
+            )
         else:
             data["passenger_capacity"] = model.passenger_capacity
             data.setdefault("manufacturer_name_text", model.manufacturer.name_en)
@@ -547,8 +604,9 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
 
 def _zone_usage(app: Application, zone: Any) -> int:
     return (
-        Application.objects.filter(op_zone=zone, state__in=SUBMITTED_OPEN_STATES)
-        .exclude(type=ApplicationType.FITNESS_RENEWAL)
+        Application.objects.filter(
+            op_zone=zone, state__in=SUBMITTED_OPEN_STATES, type__in=LIMIT_COUNTED_TYPES
+        )
         .exclude(pk=app.pk)
         .count()
     )
@@ -645,7 +703,11 @@ _GARAGE_KEYS = (
 def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
+    if "drivers" not in raw:
+        # a body without the key changes nothing: keep what was saved (X1.1)
+        raw = (app.form_data or {}).get("drivers") or {"drivers": []}
     entries_raw = list(raw.get("drivers") or [])
+    citizen_person = _citizen_person_id(app)
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     min_age = rules.int_("MIN_DRIVER_AGE", _today())
@@ -661,6 +723,7 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
             block, person, errs = _person_block(
                 {"mode": who, "person_id": item.get("person_id"), "person": item.get("person")},
                 f"drivers.{i}.",
+                citizen_person=citizen_person,
             )
             errors += errs
             entry.update({k: v for k, v in block.items() if k != "mode"})

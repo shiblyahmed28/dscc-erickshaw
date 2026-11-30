@@ -31,7 +31,13 @@
     "add": "Add model",
     "saved": "Model added",
     "empty": "No models yet. Add the first one.",
-    "seatsOf": "{{seats}} seats"
+    "seatsOf": "{{seats}} seats",
+    "modelStatus": {
+      "PENDING": "Waiting for DSCC",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    }
   },
   "chassis": {
     "title": "My chassis",
@@ -98,7 +104,8 @@
     "subtitle": "Manufacturers' submitted chassis: verify first, then approval by the CRO",
     "stage": {
       "verify": "Verification",
-      "approve": "Approval"
+      "approve": "Approval",
+      "models": "Models"
     },
     "batch": "Batch",
     "allBatches": "All batches",
@@ -124,7 +131,14 @@
       "REJECTED": "Rejected",
       "APPROVED": "Approved",
       "DISAPPROVED": "Disapproved"
-    }
+    },
+    "modelsEmpty": "No model is waiting for a decision",
+    "modelSeats": "{{count}} seats",
+    "modelNote": "Reason (required to reject)",
+    "modelApprove": "Approve model",
+    "modelReject": "Reject model",
+    "modelApproved": "Model approved",
+    "modelRejected": "Model rejected"
   },
   "notManufacturer": {
     "title": "This page is for manufacturer accounts",

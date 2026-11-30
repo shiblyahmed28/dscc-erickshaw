@@ -383,6 +383,15 @@ describe('Wizard (mobile first)', () => {
     )
     await userEvent.click(screen.getByRole('button', { name: 'চালক যোগ করুন' }))
     expect(await screen.findByLabelText('নাম (বাংলা)')).toBeInTheDocument()
+    // X1.1: gender comes from the master list, nothing is chosen for the citizen
+    const gender = screen.getByLabelText('লিঙ্গ')
+    expect(gender).toHaveValue('')
+    expect([...(gender as HTMLSelectElement).options].map((o) => o.textContent)).toEqual([
+      '—',
+      'পুরুষ',
+      'নারী',
+      'তৃতীয় লিঙ্গ',
+    ])
   })
 
   it('review: confirm stays off until the declaration is ticked, then submits Form-1', async () => {

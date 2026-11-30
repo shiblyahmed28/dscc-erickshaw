@@ -117,7 +117,7 @@ export interface ApprovedModel {
   passenger_capacity: 2 | 4
   buet_ref: string
   approved_on: string | null
-  status: 'APPROVED' | 'WITHDRAWN'
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN'
   is_sample: boolean
 }
 

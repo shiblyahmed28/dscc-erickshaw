@@ -8,6 +8,7 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -92,7 +93,20 @@ export default function ManufacturerModelsPage() {
               data-testid="model"
             >
               <strong>{m.model_name}</strong>
-              <span>{t('models.seatsOf', { seats: digits(m.seats) })}</span>
+              <span className="flex items-center gap-2">
+                {t('models.seatsOf', { seats: digits(m.seats) })}
+                <StatusChip
+                  variant={
+                    m.status === 'APPROVED'
+                      ? 'good'
+                      : m.status === 'PENDING'
+                        ? 'warning'
+                        : 'critical'
+                  }
+                >
+                  {t(`models.modelStatus.${m.status}`)}
+                </StatusChip>
+              </span>
             </li>
           ))}
         </ul>

@@ -28,6 +28,7 @@ class LiveView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list[Any] = []
+    throttle_classes: list[Any] = []  # container health checks poll it
 
     def get(self, request: Request) -> Response:
         return Response({"status": "ok"})
@@ -38,6 +39,7 @@ class HealthView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list[Any] = []
+    throttle_classes: list[Any] = []  # container health checks and the frontend poll it
 
     def get(self, request: Request) -> Response:
         result = health.run_checks()

@@ -132,3 +132,38 @@ describe('Chassis review page', () => {
     expect(await screen.findByText(manufacturer.review.noAccess)).toBeInTheDocument()
   })
 })
+
+describe('model review (X1.1)', () => {
+  it('a model.review holder approves a pending model; reject needs a reason', async () => {
+    as(['page.chassis_review', 'model.review'])
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+      if (init?.method === 'POST') return Promise.resolve({ id: 'm1', status: 'APPROVED' })
+      if (url === '/fleet/model-review/')
+        return Promise.resolve({
+          results: [
+            {
+              id: 'm1',
+              model_name: 'Zip',
+              seats: 4,
+              status: 'PENDING',
+              manufacturer_code: 'ACME',
+              manufacturer_name_bn: 'একমি',
+              manufacturer_name_en: 'Acme',
+              created_at: '2026-12-01T00:00:00Z',
+            },
+          ],
+        })
+      return Promise.resolve({ results: [] })
+    })
+    renderWithProviders(<ChassisReviewPage />)
+    expect(await screen.findByText(/Zip · একমি/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: manufacturer.review.modelReject })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: manufacturer.review.modelApprove }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/fleet/model-review/m1/decide/',
+        expect.objectContaining({ method: 'POST', body: { approve: true, note: '' } }),
+      ),
+    )
+  })
+})

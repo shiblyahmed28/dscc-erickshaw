@@ -253,7 +253,13 @@
     "seatsOption": "{{n}} seats",
     "reactivate": "Re-activate (the licence is valid again)",
     "edit": "Edit",
-    "noLicence": "No licence recorded"
+    "noLicence": "No licence recorded",
+    "modelStatus": {
+      "PENDING": "Waiting for DSCC",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    }
   },
   "hub": {
     "title": "Manufacturers & models",

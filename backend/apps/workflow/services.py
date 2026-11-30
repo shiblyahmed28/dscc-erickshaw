@@ -346,6 +346,18 @@ def _resolve_person(
     )
 
 
+def _check_vehicle_belongs(app: Application, vehicle: Any, owner: Any) -> None:
+    """S2 (X1.1): an existing vehicle may be used only by its current owner's application; a
+    citizen never names one. Refused with the neutral text (nothing about the vehicle)."""
+    if app.channel == Channel.ONLINE:
+        err = steps.neutral_issue("vehicle_id")
+        raise BusinessRuleError(err["code"], err["message_bn"], err["message_en"])
+    if vehicle is None:
+        raise BusinessRuleError.from_code("VEHICLE_NOT_FOUND")
+    if not steps.vehicle_belongs_to_owner(app, vehicle, owner.pk):
+        raise BusinessRuleError.from_code("VEHICLE_NOT_OWNERS")
+
+
 def submit_application(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit a counter draft. One transaction: every step is re-validated, the owner, vehicle,
     garage, drivers and assignments are created or reused, the documents attached, the SLA date set
@@ -391,6 +403,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         with _in_step("vehicle"):
             if vehicle_data["mode"] == "existing":
                 vehicle = fleet_selectors.get_vehicle(vehicle_data["vehicle_id"])
+                _check_vehicle_belongs(app, vehicle, owner)
             elif not vehicle_data.get("duplicate_vehicle_ids"):
                 master_id = vehicle_data.get("chassis_master_id")
                 chassis = None
@@ -468,7 +481,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                 )
 
         with _in_step("drivers"):
-            for entry in form["drivers"]["drivers"]:
+            for entry in (form.get("drivers") or {}).get("drivers") or []:
                 who = entry["who"]
                 block = (
                     {"mode": "existing", "person_id": str(owner.pk)}

@@ -320,10 +320,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description ``POST …/submit/``: submit Form-1 of a bought form (the fitness and registration fees come
-         *     later, each at its own stage).
-         */
         post: operations["citizen_applications_submit_create"];
         delete?: never;
         options?: never;
@@ -2852,6 +2848,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["fleet_manufacturers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/fleet/model-review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``/api/v1/fleet/model-review/``: models a manufacturer added and that wait for DSCC. */
+        get: operations["fleet_model_review_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/model-review/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``/api/v1/fleet/model-review/``: models a manufacturer added and that wait for DSCC. */
+        post: operations["fleet_model_review_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/fleet/models/": {
@@ -8189,7 +8219,7 @@ export interface components {
             readonly buet_ref: string;
             /** Format: date */
             readonly approved_on: string | null;
-            readonly status: components["schemas"]["Status218Enum"];
+            readonly status: components["schemas"]["Status366Enum"];
             readonly is_sample: boolean;
         };
         Area: {
@@ -10219,6 +10249,11 @@ export interface components {
          * @enum {string}
          */
         ModeC52Enum: "ANY_ONE" | "ALL" | "MIN_N";
+        ModelDecide: {
+            approve: boolean;
+            /** @default  */
+            note: string;
+        };
         ModelWrite: {
             /** Format: uuid */
             manufacturer: string;
@@ -11805,7 +11840,7 @@ export interface components {
             readonly id: string;
             readonly model_name: string;
             readonly seats: number;
-            readonly status: components["schemas"]["Status218Enum"];
+            readonly status: components["schemas"]["Status366Enum"];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -12455,6 +12490,18 @@ export interface components {
             /** @default  */
             reason: string;
         };
+        ReviewModel: {
+            /** Format: uuid */
+            id: string;
+            model_name: string;
+            seats: number;
+            status: string;
+            manufacturer_code: string;
+            manufacturer_name_bn: string;
+            manufacturer_name_en: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         Role: {
             /** Format: uuid */
             readonly id: string;
@@ -12790,12 +12837,6 @@ export interface components {
          */
         StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
         /**
-         * @description * `APPROVED` - Approved
-         *     * `WITHDRAWN` - Withdrawn
-         * @enum {string}
-         */
-        Status218Enum: "APPROVED" | "WITHDRAWN";
-        /**
          * @description * `APPLIED` - Applied
          *     * `ROLLED_BACK` - Rolled back
          * @enum {string}
@@ -12807,6 +12848,14 @@ export interface components {
          * @enum {string}
          */
         Status2ecEnum: "ACTIVE" | "SUSPENDED";
+        /**
+         * @description * `PENDING` - Pending DSCC approval
+         *     * `APPROVED` - Approved
+         *     * `REJECTED` - Rejected
+         *     * `WITHDRAWN` - Withdrawn
+         * @enum {string}
+         */
+        Status366Enum: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
         /**
          * @description * `DRAFT` - Draft
          *     * `REGISTERED` - Registered
@@ -18269,6 +18318,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Manufacturer"];
+                };
+            };
+        };
+    };
+    fleet_model_review_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewModel"][];
+                };
+            };
+        };
+    };
+    fleet_model_review_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this approved model. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelDecide"];
+                "application/x-www-form-urlencoded": components["schemas"]["ModelDecide"];
+                "multipart/form-data": components["schemas"]["ModelDecide"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewModel"];
                 };
             };
         };
