@@ -50,7 +50,7 @@ Layering: `core` imports no other app; writes live in `services.py`, reads in `s
 - **Numbers:** `core/numbering.py` (inside a transaction; row-locked sequences). **Working days:** `core.calendar`.
 - **QR:** `fleet/qr.py`: opaque token, link `{OFFICER_BASE_URL}/q/<token>`, resolved only for signed-in staff.
 - **Files:** `core/files.py` (`upload`, `register_access_rule`, `can_access`); stored in MinIO. **Audit:** `core.audit.record` on every write.
-- **PII:** `core/pii.py`: NID stored encrypted + hash + last 4. Masking is still in the code and in `AGENTS.md`; Revision X removes it in X2.1 (X0.3 updates the rules). Secrets always stay hidden.
+- **PII:** `core/pii.py`: NID stored encrypted + hash + last 4. Revision X: no masking for staff (`AGENTS.md` §5, ADR-X01), but the code still masks until X2.1: do not remove it earlier, do not add more. Secrets always stay hidden.
 
 ### Auth and portals
 Keycloak realm `dscc` (`infra/keycloak/`); backend `iam.authentication`. Staff: password + TOTP. Citizens: email or mobile + password, one-time code for sign-up and reset. Two origins: citizen `:8080`, officer `:8090/officer/` (also `/field/`, `/q/`); Keycloak `:8081`, Mailpit `:8025`. Super admin `admin@dscc.local` can act as a manufacturer or citizen (audited). Passwords live in `.env`: never print them.
@@ -71,7 +71,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `make e2e` is one spec at a time and writes to the dev database; it needs `COUNTERSIGN_SAME_OFFICER_ALLOWED` on locally (never on a server). Sign-up routes allow 60 an hour per address (`OTP_MAX_PER_IP_PER_HOUR` does not raise this), so space full runs out.
 - Restart `worker` and `beat` after changing rules, jobs or subscribers.
 - `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests.
-- `.tools/`, the git hook and running containers keep absolute paths. If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
+- `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
 - Older documents can claim more than the code does: check `docs/reports/DISCOVERY-1-state.md` and `DISCOVERY-2-code.md` (30 Nov 2026), then the code.
 - `stash@{0}` is local only and holds work not in `master` (`TODO.md`, X0.1). Never `git stash clear`.

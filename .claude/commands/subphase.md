@@ -15,7 +15,7 @@ You are running one whole sub-phase of the DSCC E-Rickshaw project **without ste
 - For X IDs: the source of truth is `docs/REVISION_X.md` (it wins over `REVISION_W.md` and older docs), the prompt is `docs/prompts/<ID>-*.md`, and the playbook is `docs/prompts/X_PLAYBOOK.md` Part C (not `CLAUDE_CODE_PLAYBOOK.md`).
 - Older IDs. Turn the argument into an ID: `P0.2`, `0.2`, `02` → **P0.2**; `13` → **P1.3**; `R1.1`, `r11` → **R1.1** (Revision R); `W1.1`, `w11`, `W10.1` → **W…** (Revision W; its order is in `docs/REVISION_W.md` §9).
 - Prompt file: `docs/prompts/<ID>-*.md`. For original prompts, apply their section 0 "Amendments from Revision R" first; for R prompts, `docs/REVISION_R.md`; for W prompts, `docs/REVISION_W.md` (wins over everything older). Never build a prompt marked "Superseded by Revision W".
-- If the result does not exist in its playbook's Part C (`X_PLAYBOOK.md` for X IDs, `CLAUDE_CODE_PLAYBOOK.md` for older ones), or the argument is ambiguous, ask the human (one question) and stop.
+- If the result does not exist in its playbook's Part C (`X_PLAYBOOK.md` for X IDs, `docs/archive/CLAUDE_CODE_PLAYBOOK.md` for older ones), or the argument is ambiguous, ask the human (one question) and stop.
 
 ## 1. Load context (no output to the human yet)
 

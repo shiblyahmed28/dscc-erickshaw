@@ -1,20 +1,22 @@
 # SECURITY.md
 
+> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Lines marked _(until X2.1)_ describe how the code works today.
+
 > **Revision W (2026-11-25) wins** where it changes security: see **§11**. §2 (Authentication) describes the passwordless citizen login that W2.1 replaces.
 
 ## 1. Data classification
 
-> A person may exist without a NID (`nid_hash`, `nid_encrypted`, `nid_last4` all empty); everything that is stored is still encrypted, hashed and shown masked as before, and reveal/verify refuse a person who has none.
+> A person may exist without a NID (`nid_hash`, `nid_encrypted`, `nid_last4` all empty); everything that is stored is still encrypted, hashed and shown masked as before, and reveal/verify refuse a person who has none. _(until X2.1)_
 
 | Class | Examples | Handling |
 | --- | --- | --- |
-| Restricted PII | NID number | AES-256-GCM encrypted at rest + HMAC-SHA256 hash for lookup + last 4 for display; never logged; unmask needs `person.view_full_nid` and is audited (reason of 10+ characters) |
-| Personal | names, DOB, mobile, addresses, photos | masked mobile in lists (`017••••4521`) unless `person.view_mobile`; private file storage |
+| Restricted PII | NID number | AES-256-GCM encrypted at rest + HMAC-SHA256 hash for lookup + last 4 for display; never logged; unmask needs `person.view_full_nid` and is audited (reason of 10+ characters) _(until X2.1)_ |
+| Personal | names, DOB, mobile, addresses, photos | masked mobile in lists (`017••••4521`) unless `person.view_mobile`; private file storage _(until X2.1)_ |
 | Financial | payments, gateway payloads | secrets stripped from stored payloads; finance permissions only |
 | Operational | registrations, zones, KPIs | role + zone scope |
 | Public | verify page fields | plate, zone, status, valid until, owner initials only |
 
-**Implementation notes (P2.1):** the NID is normalised to ASCII digits, hashed with `HMAC-SHA256(PII_HASH_PEPPER)` and encrypted with AES-256-GCM (`core/pii.py`, blob format and key rotation in ADR-007). Lookup is a POST body, never a URL; search never matches a full NID; error messages and audit rows never carry it; the reveal response is `no-store`; production refuses to start without `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER`; synthetic test NIDs start with `999` and a fixture fails any test that leaks one into logs or audit rows. **Back up the two keys: without them stored NIDs cannot be read or found.**
+**Implementation notes (P2.1):** the NID is normalised to ASCII digits, hashed with `HMAC-SHA256(PII_HASH_PEPPER)` and encrypted with AES-256-GCM (`core/pii.py`, blob format and key rotation in ADR-007). Lookup is a POST body, never a URL; search never matches a full NID; error messages and audit rows never carry it; the reveal response is `no-store`; production refuses to start without `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER`; synthetic test NIDs start with `999` and a fixture fails any test that leaks one into logs or audit rows. **Back up the two keys: without them stored NIDs cannot be read or found.** _(until X2.1)_
 
 ## 2. Authentication (Keycloak)
 
@@ -45,8 +47,8 @@ Fail closed: every view declares its permission map; zone scope enforced in quer
 | Report exports (W11.1) | Dataset permission and organisation/scope checks apply when building rows. Exports are stored privately; status and download are requester-only, download links are short-lived and expire according to `FILE_URL_EXPIRES_SECONDS`, and notifications contain a link rather than an attachment. Exported owner data contains only the NID last four, never the full NID.. The generic file route refuses export files to everyone, the requester and auditors included. XLSX and CSV cells that start like a formula are prefixed with an apostrophe |
 | Enforcement | Cases, evidence and accidents are filtered by the officer's police-division (or zone) scope on read, and the division is checked on write. Evidence must be the officer's own `EVIDENCE` upload; it opens for the uploader, auditors and officers who may manage the case. `Idempotency-Key` belongs to one user and one request body for 24 hours. No enforcement endpoint records money: fines are paid through the finance payment services |
 | Chassis search (R3.2) | Open to the counter wizard and to citizens so they can pick their chassis; needs 4+ characters, returns at most 10 rows with manufacturer, model, year, colour and status only (no battery, photos or remarks), throttled to 60 a minute per user, so the master cannot be listed. The vehicle's numbers and master-filled fields are copied on the server, never trusted from the client; edits are audited. |
-| Form-1 PDF (W5.3) | The Schedule I PDF stores the applicant's data in the object store, so the **NID is printed masked** (dots and the last four digits); the full number stays behind the audited reveal (`person.view_full_nid`). The link is a five-minute presigned URL and each issue of it is audited (`workflow.form1`, document read). The signature picture is embedded in the PDF and is read only from the applicant's own upload. |
-| NID check and the mock NID portal (R3.3) | The mock portal (`nidmock/`) holds **synthetic NIDs only**: every NID must start with 999 (model, admin, import and seed all refuse others unless `NIDMOCK_ALLOW_ANY=true`, never in a demo); no photo; dev and demo only, not in the production compose stack; own database and user, own admin login, API key in `X-API-Key` (compared in constant time, 120 requests a minute). The main system sends the decrypted NID in the request body only (never in a URL, log line or error message); a failure says only "service unavailable". The check stores the result and the **names** of the differing fields, never the values; the values are shown once to the officer who pressed the button. Advisory: it never blocks an application. |
+| Form-1 PDF (W5.3) | The Schedule I PDF stores the applicant's data in the object store, so the **NID is printed masked** (dots and the last four digits); the full number stays behind the audited reveal (`person.view_full_nid`). The link is a five-minute presigned URL and each issue of it is audited (`workflow.form1`, document read). The signature picture is embedded in the PDF and is read only from the applicant's own upload. _(until X2.1)_ |
+| NID check and the mock NID portal (R3.3) | The mock portal (`nidmock/`) holds **invented data only** (ADR-X02): it accepts any NID of 10, 13 or 17 digits; its seeded records still start with 999; no photo; dev and demo only, not in the production compose stack; own database and user, own admin login, API key in `X-API-Key` (compared in constant time, 120 requests a minute). The main system sends the decrypted NID in the request body only (never in a URL, log line or error message); a failure says only "service unavailable". The check stores the result and the **names** of the differing fields, never the values; the values are shown once to the officer who pressed the button. Advisory: it never blocks an application. |
 | 30-day sessions (R2.2) | Keycloak cannot restrict a longer session to one role (ADR-R-004): Remember Me (30 days) is realm-wide and the `officer-long` client follows it, so any staff member who switches a device to it (`/officer/?long=1`) or ticks Remember Me gets a 30-day SSO session. MFA (TOTP) is still required at every login; `make kc-config` refuses to run unless `officer-long` is bound to the MFA login flow. Treat police devices accordingly. |
 | Brute force | throttles: OTP send 3/10 min per email address, QR resolve 60/min per user, login via Keycloak lockout |
 | Secrets | env/secret store only; `.env` git-ignored; rotate on staff exit |
@@ -59,11 +61,11 @@ Mark paid only after the gateway's server-side `query()` confirms status, amount
 
 ## 5. Audit
 
-`core_audit_log` for every create/update/delete/approve/reject/export/login/sensitive view; PII redacted in snapshots; DB role has no UPDATE/DELETE on the table (P7.1); retained ≥ 7 years (DSCC to confirm).
+`core_audit_log` for every create/update/delete/approve/reject/export/login/sensitive view; PII redacted in snapshots; DB role has no UPDATE/DELETE on the table (P7.1); retained ≥ 7 years (DSCC to confirm). _(until X2.1)_
 
 ## 5b. Notifications (P3.6)
 
-Messages never contain a NID or a mobile number: each event has a whitelisted context (`apps/notify/catalogue.py`) and templates may use only that event's variables (unknown variables, tags such as `load`/`include`, and syntax errors are refused at save and in preview). A test renders every seeded template with sample data and scans for NID-like digits. The delivery log shows addresses masked. Gmail is protected by per-minute and per-day caps (`EMAIL_MAX_PER_MINUTE` 20, `EMAIL_MAX_PER_DAY` 400); at 90% of the day cap holders of `notification.log_view` are told. Citizens read only their own notifications (object-level 404). `.env` with `EMAIL_MODE=gmail` sends **real** mail from every environment that uses it, including dev and e2e runs: run tests with `EMAIL_MODE=mailpit`.
+Messages never contain a NID or a mobile number: each event has a whitelisted context (`apps/notify/catalogue.py`) and templates may use only that event's variables (unknown variables, tags such as `load`/`include`, and syntax errors are refused at save and in preview). A test renders every seeded template with sample data and scans for NID-like digits. The delivery log shows addresses masked. Gmail is protected by per-minute and per-day caps (`EMAIL_MAX_PER_MINUTE` 20, `EMAIL_MAX_PER_DAY` 400); at 90% of the day cap holders of `notification.log_view` are told. Citizens read only their own notifications (object-level 404). `.env` with `EMAIL_MODE=gmail` sends **real** mail from every environment that uses it, including dev and e2e runs: run tests with `EMAIL_MODE=mailpit`. _(until X2.1)_
 
 ## 6. Infrastructure
 
@@ -96,10 +98,10 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 
-- **NID display (R2.2, ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). The `police` role sees the full NID without the reason prompt; the registration card prints the full NID (no audit for printing, R-D19). Everyone else keeps the masked form and the audited reveal. Never log or cache a NID.
+- **NID display (R2.2, ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). The `police` role sees the full NID without the reason prompt; the registration card prints the full NID (no audit for printing, R-D19). Everyone else keeps the masked form and the audited reveal. Never log or cache a NID. _(until X2.1)_
 - **QR (R2.2, ADR-R004):** a QR/link never shows personal data to a person who is not logged in; the public verify page and API are retired (neutral "sign in" answer). Citizens only see their own records. The token is random and resolved only on the server after login, so a forged QR finds nothing.
 - **Police sessions (R2.2):** staff login + MFA, 30-day sessions for the `police` role; revocation by disabling the user.
-- **Mock NID portal (R3.3, ADR-R007):** a separate service with its own admin login, synthetic data only (NIDs starting 999), never reachable from the public internet, no production data.
+- **Mock NID portal (R3.3, ADR-R007):** a separate service with its own admin login, invented data only (ADR-X02; any NID of 10, 13 or 17 digits), never reachable from the public internet, no production data.
 - **Documents/photos (R2.3):** visible to all logged-in staff incl. police in any zone (R-D40); presigned links stay short-lived and are created after the access check.
 - **Demo data purge (R0.1):** `purge_demo_data --yes` deletes data and MinIO objects; it refuses unless `DEBUG` and `ALLOW_PURGE=true` are set, so it cannot run in production (`DEBUG=False`).
 - **VAT / Mushak (R4.x):** BIN and rates are settings changed with a reason and audited; the Mushak serial is gap-free.

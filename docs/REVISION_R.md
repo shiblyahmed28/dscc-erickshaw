@@ -1,5 +1,7 @@
 # Revision R — DSCC change request (November 2026)
 
+> **Revision X (`docs/REVISION_X.md`) and Revision W change this file; where they differ, Revision X wins.**
+
 > **Superseded in part by Revision W (2026-11-25), see `docs/REVISION_W.md`.** Still valid: geography, areas, colour zones, login-only QR, chassis master, mock NID, VAT/Tax and Mushak, number format, plate and card layouts. Replaced: the owner information change (R6.1 → W8.1), the registration-fee timing (R7.1 → W7.1), the seat default (retired in W0.2) and print fees on first issue and renewals (free from W0.2).
 
 DSCC asked for new features after Phases 0–4.1 and 5.1–5.2 were built. This file is the **source of truth** for the change. Every R prompt (`docs/prompts/R*.md`) and every amended original prompt follows it. Where it conflicts with older docs, this file wins; R0.1 updates the older docs.
@@ -63,7 +65,7 @@ The whole system is a **demonstration**. All existing data is demo data and is r
 - **R-D30n** A separate mock NID portal with its **own admin login** stores NID records (NID, names, father, mother, DOB, address …; no photo).
 - **R-D31n** Results: **Verified** (found and matched), **Partially matched** (with details), **Not verified**.
 - **R-D32n** "Verify NID" button where the officer checks the applicant's NID (application review checklist), also on counter entry, person profile and change applications.
-- Synthetic data only (NIDs starting 999).
+- Synthetic data only (NIDs starting 999). _(Superseded by ADR-X02: invented, realistic data; no 999 prefix.)_
 
 ### VAT and Tax
 - **R-D1v** VAT and Tax are separate, configurable in master settings; VAT default 15% on top of the fee (1,000 → VAT 150 → total 1,150). Tax hidden when 0.

@@ -13,6 +13,26 @@ Entry template:
 ### Known gaps
 ```
 
+## [X0.3] — 2026-11-30 — Revision X rules in AGENTS and docs, old prompts removed
+### Added
+- ADR-X01…X10. `AGENTS.md` hard rules 19–23.
+### Changed
+- `AGENTS.md`: rules 2 and 17 (no masking for staff; secrets hidden), `REVISION_X.md` wins, Revision X is current. Masking in the code stays until X2.1.
+- `docs/prompts/README.md` rewritten; Revision X notes in `REVISION_W.md` (both copies), `REVISION_R.md`, `WORKPLAN.md`; links updated (paths only in `.claude/`).
+- Statements about today's masking marked _(until X2.1)_ in DATABASE, MANUALS, API, BUSINESS_RULES, SECURITY, UI_GUIDE, RBAC, PROJECT_STRUCTURE.
+### Removed
+- 64 prompts: all P (41) and R (17), W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 (git tag `pre-X`). `HOW_TO_USE.md` and `CLAUDE_CODE_PLAYBOOK.md` moved to `docs/archive/`.
+### Fixed
+- `SECURITY.md` and `BUSINESS_RULES.md` said the mock NID portal accepts only NIDs starting with 999; it accepts any 10, 13 or 17 digits.
+### Database
+- No migrations; no application code changed.
+### Checks
+- `make migrate`: nothing to apply. `make ci` (includes the backend and frontend tests and lint): all gates passed in 1072 s; backend 2195 passed, 4 skipped, coverage 94 %; frontend 647 passed (102 files); build green. `make e2e` not run. After the run only this result text was added to CHANGELOG and STATUS.
+### Known gaps
+- The code still masks (X2.1). History keeps its old wording and file names. Three Python docstrings name removed prompts (follow-up).
+### Manual tests
+- Read the `AGENTS.md` hard rules; `ls docs/prompts`. Result: pending.
+
 ## [X0.2] — 2026-11-30 — Shared memory for two Claude accounts, X-aware commands, shorter trackers
 ### Added
 - `CONTEXT_CLAUDE.md` (system map and handoff log), `/handoff`, `/catchup`; exact copies `docs/archive/TODO-before-X.md` and `STATUS-before-X.md`; ADR-X-001.

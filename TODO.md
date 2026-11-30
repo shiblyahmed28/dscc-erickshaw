@@ -2,7 +2,9 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review by account B.
 
-**Current sub-phase: X0.3 — Revision X rules in AGENTS and docs, remove old prompts (`docs/prompts/X0.3-revision-x-rules-cleanup.md`).** Plan: `docs/REVISION_X.md` (order in §11), playbook `docs/prompts/X_PLAYBOOK.md`.
+**Current sub-phase: X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★ (`docs/prompts/X1.1-security-and-counting.md`, Opus), after `/phase-done X0`.** Plan: `docs/REVISION_X.md` (order in §11), playbook `docs/prompts/X_PLAYBOOK.md`.
+
+**Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
 Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, manual-test steps and logs) is unchanged in [`docs/archive/TODO-before-X.md`](docs/archive/TODO-before-X.md). This file holds only the X plan and what is still open.
 
@@ -13,7 +15,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ### X0 Housekeeping and shared memory
 - [x] **X0.1** Merge kilocode into master and clean the repository (Sonnet) — `docs/prompts/X0.1-merge-and-clean.md`
 - [x] **X0.2** Shared memory for two Claude accounts, commands that know X, smaller TODO and STATUS (Sonnet) — `docs/prompts/X0.2-shared-memory-two-accounts.md`
-- [ ] **X0.3** Revision X rules in AGENTS and docs, remove old prompts (Sonnet) — `docs/prompts/X0.3-revision-x-rules-cleanup.md`
+- [x] **X0.3** Revision X rules in AGENTS and docs, remove old prompts (Sonnet) — `docs/prompts/X0.3-revision-x-rules-cleanup.md`
 
 ### X1 Stabilise
 - [ ] **X1.1** Security holes S1–S3, per-NID counting, missing driver key, gender ★ (Opus) — `docs/prompts/X1.1-security-and-counting.md`
@@ -103,6 +105,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - **Gaps:** (1) the new commands are checked by reading them against the repository; the human tries them in both accounts; (2) `DSCC_AGENT_ACCOUNT` is not set in the session that built this, so its handoff says `unknown`; (3) open follow-ups below are not yet assigned to X sub-phases (X0.3 and X1.x).
 - **Bugs:** found and fixed: the allow rule `git push origin master:*` also matched `git push origin master --force`. Open: see Follow-ups (`subphase-auditor` is allowed to run tests).
 - **Manual tests:** (1) in the other account's alias run `/catchup`: it names X0.3 and the last commit; (2) `echo $DSCC_AGENT_ACCOUNT` prints A in one alias and B in the other. Result: _pending_
+
+### [x] X0.3 — Revision X rules in AGENTS and docs, old prompts removed (2026-11-30)
+- [x] `AGENTS.md`: rules 2 and 17 replaced (no masking for staff; secrets hidden), rules 19–23 added (neutral citizen refusals, invented data, configuration and admin-only settings, modules, permissions); `REVISION_X.md` wins; ADR-X01…X10
+- [x] 64 prompts removed; `HOW_TO_USE.md` and the old playbook moved to `docs/archive/`; links fixed (paths only in `.claude/`); prompts README rewritten; notes in `REVISION_W.md` (both copies), `REVISION_R.md`, `WORKPLAN.md`
+- [x] The false "every NID starts with 999" statements corrected; statements that describe today's masking marked _(until X2.1)_
+- **Gaps:** (1) code still masks (X2.1); (2) older history (CHANGELOG, audit reports, archive, accepted ADRs) keeps its old wording and old file names on purpose; (3) three Python docstrings still name removed prompts (no code changes here).
+- **Bugs:** found and fixed: `SECURITY.md` and `BUSINESS_RULES.md` said the mock NID portal refuses NIDs not starting with 999; it accepts any 10, 13 or 17 digits. Open: none.
+- **Manual tests:** read the `AGENTS.md` hard rules; `ls docs/prompts` shows W0.1–W8.2, W11.1, X*, README, X_README, X_PLAYBOOK. Result: _pending_
 
 ---
 
@@ -195,7 +205,9 @@ Text unchanged from before Revision X. W9.1, W9.2, W10.1, W10.2 and W12 are supe
 
 ### New in Revision X
 - (X0.1) `stash@{0}` (local only): payment revenue cards with a date filter and `/finance/payments/kpis/`, and a guard for a missing photo on the registration card, have no X prompt yet; its Bangla Blue Book overlaps X2.4. Decide before X2.4.
-- (X0.1) The running containers were started from the old folder `dscc-erickshaw-kilocode`: run `make up` from this folder before a reboot or Docker restart.
+- (X0.3, for X2.1) Decide what stays hidden outside staff screens: the public receipt page's masked payer (`/public/receipts/{token}/`) and the masked NID a citizen sees for a driver being added (it stops the portal turning an NID into a name).
+- (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
+- (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
 - (X0.2) `.claude/agents/subphase-auditor.md` says it may run tests; `CLAUDE.md` says subagents must not (one pytest session at a time).
 - (X0.2) The browser sign-up helper does not fail on a 429, so the sign-up throttle costs a 5-minute timeout (`frontend/e2e/helpers.ts`, discovery §3.2).
 

@@ -82,6 +82,22 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-W-014 | Organisation kinds on roles, the role mapping, delegation and the database trigger as built | Accepted (W1.1) |
 | ADR-W-013 | Retirements and repo tidy before Revision W | Accepted (W0.2) |
 | ADR-W-000 | Clean baseline before Revision W | Accepted (W0.1) |
+
+**Revision X**
+
+| ID | Title | Status |
+| --- | --- | --- |
+| ADR-X01 | No masking anywhere | Accepted (X0.3) |
+| ADR-X02 | Invented but realistic sample data | Accepted (X0.3) |
+| ADR-X03 | One shared licensing engine | Accepted (X0.3) |
+| ADR-X04 | Per-NID limits with a national hub (mock) | Accepted (X0.3) |
+| ADR-X05 | DSCC e-rickshaw driving licence, not BRTA; driver card retired | Accepted (X0.3) |
+| ADR-X06 | The committee is an organisation | Accepted (X0.3) |
+| ADR-X07 | No manual chassis or garage entry; the citizen chassis check is silent | Accepted (X0.3) |
+| ADR-X08 | The driver is optional | Accepted (X0.3) |
+| ADR-X09 | City identity is configuration | Accepted (X0.3) |
+| ADR-X10 | Two Claude accounts, one repository as the memory | Accepted (X0.3) |
+| ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
 ### ADR-001 Stack and version pinning
@@ -563,3 +579,83 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision (the human).** The command is `/catchup` (`.claude/commands/catchup.md`). `README_X.md`, `docs/REVISION_X.md`, `docs/prompts/X_PLAYBOOK.md` and the X0.2 prompt use the new name.
 
 **Consequences.** Every Revision X session starts with `/catchup` and ends with `/handoff`.
+
+### ADR-X01 No masking anywhere (2026-11-30)
+
+**Context.** DSCC wants nothing hidden from its staff.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** Staff screens, PDFs, reports, exports and the audit log show NID, mobile, email and address in full. The reveal flow and the permissions `person.view_full_nid` and `person.view_mobile` are removed. Secrets (passwords, one-time codes, tokens, keys) stay hidden. NIDs stay encrypted at rest (encrypted + hash) and never go into URLs or cache keys. Citizens see only their own records and every refusal to them is neutral.
+
+**Consequences.** Built in X2.1; until then the code masks as before. Replaces the display and redaction parts of ADR-007 and ADR-R-005; encryption at rest stays.
+
+### ADR-X02 Invented but realistic sample data (2026-11-30)
+
+**Context.** Data that looks artificial (a 999 prefix) does not show the system as it will be used.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** Sample and test data are invented but realistic: NIDs of 10, 13 or 17 digits with no 999 prefix, Bangla names, `01XXXXXXXXX` mobiles, real-looking addresses. Never real people.
+
+**Consequences.** Replaces the 999 rule of ADR-R-007. The mock NID portal already accepts any valid length; its seeded records still start with 999 until new starter data replaces them.
+
+### ADR-X03 One shared licensing engine (2026-11-30)
+
+**Context.** Manufacturer, driving and garage or charging licences need the same record, applications, appointments, checklists and committees.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** One `licensing` app holds licences, appointments, scored checklists and committees; the modules build on it. Licence applications pay the fee first and run on the existing workflow engine.
+
+**Consequences.** Built in X3. New module apps are separate; existing working code is not moved.
+
+### ADR-X04 Per-NID limits with a national hub (mock) (2026-11-30)
+
+**Context.** Limits must hold across city corporations without sharing personal data.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** Limits per kind come from master settings (e-rickshaws 5 under Rule 4(8), WARN or BLOCK; one driving, garage, charging point and manufacturer licence, BLOCK). Only NEW and REGULARISE applications count toward the e-rickshaw limit. Each deployment reports counts per NID hash and kind, hashed with a national pepper shared by all cities, to a hub inside the mock NID service. Only hashes and counts are exchanged.
+
+**Consequences.** Counting allowlist in X1.1; hub in X2.6.
+
+### ADR-X05 DSCC e-rickshaw driving licence, not BRTA; driver card retired (2026-11-30)
+
+**Context.** DSCC licenses e-rickshaw drivers itself.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** One DSCC driving licence per NID: verification, learner permit, exam, fee, issuing officer; the licence says it is not a BRTA driving licence. The driver identity card is retired for new work and old cards stay readable.
+
+**Consequences.** Built in X6. Replaces ADR-W-011 where they differ (it has a fee, an exam and a learner permit).
+
+### ADR-X06 The committee is an organisation (2026-11-30)
+
+**Context.** Manufacturer decisions are made by members from several bodies.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** A new Committee organisation kind holds outside representatives; members may also be DSCC or Police users. An administrator forms committees with a chairman and a member-secretary; every vote and remark is recorded and the minutes are a PDF; the quorum is a setting.
+
+**Consequences.** Built in X3.4.
+
+### ADR-X07 No manual chassis or garage entry; the citizen chassis check is silent (2026-11-30)
+
+**Context.** Hand-typed chassis and garages bypass approval, and a talking lookup reveals which vehicles exist.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** No manual chassis entry and no manual garage creation anywhere. A citizen gives the chassis number with a sale code, or is the recorded buyer; the system accepts or refuses without saying why. Repeated failures freeze the chassis (a setting) and alert DSCC and Police. Officers see the full status.
+
+**Consequences.** Manual entry removed in X2.2; sale codes and freezing in X5.4. Replaces the manual-entry flag of ADR-R-006.
+
+### ADR-X08 The driver is optional (2026-11-30)
+
+**Context.** Not every owner has a named driver at registration.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** An application may have no driver, online and at the counter; the Blue Book and card say "চালক নেই".
+
+**Consequences.** Built in X2.2.
+
+### ADR-X09 City identity is configuration (2026-11-30)
+
+**Context.** Another city corporation should be able to deploy the same software.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** City name, code, logo and address are settings; "Dhaka South" means DSCC.
+
+**Consequences.** Built in X2.5.
+
+### ADR-X10 Two Claude accounts, one repository as the memory (2026-11-30)
+
+**Context.** Two accounts work on the same laptop, one at a time, and neither remembers the other's session.
+
+**Decision (agreed for Revision X, `docs/REVISION_X.md`).** `CONTEXT_CLAUDE.md` (system map and handoff log), `STATUS.md` and `TODO.md` are the shared memory. Every session starts with `/catchup` and ends with `/handoff`. Account A builds; account B reviews ★ sub-phases and audits phases. One branch, `master`.
+
+**Consequences.** Built in X0.2 (command name: ADR-X-001).

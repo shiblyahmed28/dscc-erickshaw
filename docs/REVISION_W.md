@@ -1,5 +1,7 @@
 # Revision W — workflow redesign (25 Nov 2026)
 
+> **Revision X (`docs/REVISION_X.md`) changes this file; where they differ, Revision X wins.**
+
 DSCC changed the workflow after Phases 0–3, P4.1–P4.2 (part), P5.1–P5.3, P7.3 (part) and R0.1–R5.3 were built. This file is the **source of truth** for every W prompt (`docs/prompts/W*.md`). Where it conflicts with older docs (WORKPLAN, REVISION_R, BUSINESS_RULES, RBAC, DATABASE, older prompts), this file wins. W0.2 re-baselines the other docs.
 
 Full design with diagrams: the Claude Doc "DSCC E-Rickshaw System — Redesign (Workflow W)". Inventory: `docs/reports/SYSTEM_INVENTORY.md`.

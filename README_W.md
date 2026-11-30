@@ -1,5 +1,7 @@
 # Revision W pack
 
+> History. Revision X replaces this plan (`README_X.md`); the old playbook is now `docs/archive/CLAUDE_CODE_PLAYBOOK.md`.
+
 Unzip into your repo root and allow overwrite. It contains:
 - `docs/REVISION_W.md` — source of truth for the redesign
 - `docs/prompts/W0.1 … W12.2` — 28 prompts; updated `README.md` index and `CLAUDE_CODE_PLAYBOOK.md`

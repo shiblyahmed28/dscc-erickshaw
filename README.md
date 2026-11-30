@@ -158,7 +158,7 @@ Work is committed directly to `master` (no branches or pull requests), so the on
 3. Leave **Require a pull request before merging** and **Require status checks** *off* for now.
 4. Under **Settings → General**, make sure the default branch is `master`.
 
-Checks run locally with `make ci` before each commit. Automated checks on GitHub (GitHub Actions, Dependabot, pull-request template, status badge) are planned as **Phase 10** (`docs/prompts/P10.1-github-actions-ci.md`, ADR-029); when they exist, the "Require status checks" option can be switched on.
+Checks run locally with `make ci` before each commit. Automated checks on GitHub (GitHub Actions, Dependabot, pull-request template, status badge) are planned as **Phase 10** (ADR-029; its prompt was removed in X0.3 and is in git tag `pre-X`); when they exist, the "Require status checks" option can be switched on.
 
 ## Configuration
 
@@ -202,9 +202,10 @@ Never commit `.env`. Secrets in production come from the server's secret store.
 | [`DEPLOY.md`](DEPLOY.md) | You deploy the system on a server (zip, scp, SSH tunnel, Docker Compose) |
 | [`MANUALS.md`](MANUALS.md) | You want to know how each feature works for its users |
 | [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md; the repository's skills `/subphase`, `/phase-done`, `/audit-phase`) |
-| [`docs/REVISION_W.md`](docs/REVISION_W.md) | The redesigned workflow (Revision W), the source of truth for lifecycle, roles, payments and settings |
+| [`docs/REVISION_X.md`](docs/REVISION_X.md) | The current plan and rules; it wins over everything older |
+| [`docs/REVISION_W.md`](docs/REVISION_W.md) | The Revision W workflow: lifecycle, roles, payments and settings, where Revision X does not change them |
 | [`docs/reports/`](docs/reports) | Phase audit reports (`audit-phase-W1.md` … `W8.md`), the check of W8.1–W11.1 and the system inventory |
-| [`docs/prompts/CLAUDE_CODE_PLAYBOOK.md`](docs/prompts/CLAUDE_CODE_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step |
+| [`docs/prompts/X_PLAYBOOK.md`](docs/prompts/X_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step (Revision X) |
 | [`TODO.md`](TODO.md) | Picking the next task; tracking progress |
 | [`STATUS.md`](STATUS.md) | Where the project stands now: last done, next sub-phase, blockers |
 | [`DATABASE.md`](DATABASE.md) | Touching models, migrations, queries |

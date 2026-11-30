@@ -1,5 +1,7 @@
 # WORKPLAN.md — phases, sub-phases and workflow
 
+> **History.** The current order and scope are in `docs/REVISION_X.md` §11. Where this file speaks of masking or 999 test NIDs, ADR-X01 and ADR-X02 replace it.
+
 > **Revision W (2026-11-25) replaces the plan below from W0.2.** The remaining work is the 28 W sub-phases in `docs/REVISION_W.md` §9, then Phase 7 (P7.1–P7.4) and the future phases. Superseded and not to be built: R6.1, R7.1, P4.3, P5.4, P5.5, P6.1–P6.3, P8.x, P9.x. The phase table and the M1 demo script below are history.
 
 The build has **11 phases (P0–P10)** and **41 sub-phases**. Each sub-phase is sized for one focused AI-coding session (sometimes two) and ends with a verifiable "done when" check. `TODO.md` tracks status; this file holds the detail.
@@ -171,7 +173,7 @@ Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 re
 
 ## 7. Prompt pack (to be written after approval)
 
-One prompt file per sub-phase in `docs/prompts/P<n.m>-<slug>.md`, each with: Goal · Context to read · Scope (in/out) · Steps · Files to create/change · Acceptance (done when) · Tests to write · Verification commands · Docs to update · Report format.
+Current prompts are `docs/prompts/X*.md` (index `X_README.md`). The P prompt files this work plan refers to were removed in X0.3 (git tag `pre-X`).
 
 
 ---

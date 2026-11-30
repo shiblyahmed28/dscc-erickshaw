@@ -1,5 +1,7 @@
 # MANUALS.md — how each feature works
 
+> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Lines marked _(until X2.1)_ describe how the code works today.
+
 A plain-language guide to the DSCC E-Rickshaw system: who uses each feature, the steps, and the rules the system applies for you. Features are marked **Available** (built and committed through P5.3) or **Planned** (phase in brackets; see `docs/WORKPLAN.md`). Rules, fees and limits quoted here are *values stored in the database* (Settings → Regulatory rules / Fees), not fixed in code; the numbers shown are today's defaults from S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
 
 Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applications · 6 Approvals · 7 Registration documents · 8 Profiles · 9 Garages · 10 Fitness inspection · 11 Fees, invoices and payments · 12 Appeals · 13 Notifications · 14 Settings and administration · 15 Citizen portal · 16 Public QR verification · 17 Planned features · 18 Running the system · 19 Troubleshooting
@@ -16,11 +18,11 @@ Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applica
 
 **Language and theme.** Top bar: **বাং / EN** switches the language; the theme (DSCC green, dark, light) is in your profile menu. Both choices are remembered on the server. Numbers and dates follow the language (Bangla digits in Bangla).
 
-**Search.** The top-bar search (`Ctrl/⌘ + K`) finds applications, vehicles, owners and drivers by plate, registration number, name, mobile or NID. A full NID is sent privately, never put in a URL, and results show it masked.
+**Search.** The top-bar search (`Ctrl/⌘ + K`) finds applications, vehicles, owners and drivers by plate, registration number, name, mobile or NID. A full NID is sent privately, never put in a URL, and results show it masked. _(until X2.1)_
 
 **What you see depends on your role and your area.** Every list, number and map layer is limited to your *scope*: all of DSCC, one office, or one operating zone. A page you have no permission for is not in your menu.
 
-**NID is private.** NIDs are stored encrypted and shown masked (`••••4417`). Only roles with the "view full NID" permission can reveal one, and each reveal is written to the audit log.
+**NID is private.** NIDs are stored encrypted and shown masked (`••••4417`). Only roles with the "view full NID" permission can reveal one, and each reveal is written to the audit log. _(until X2.1)_
 
 ---
 
@@ -152,7 +154,7 @@ Status words on a registration: **Valid**, **Expiring**, **Expired**, **Suspende
 
 ## 8. Profiles (Available, P2.1, P2.2, P2.4)
 
-**E-rickshaw profile (`/vehicles/<id>`).** Photos, registration and plate, QR, status, zone/ward, chassis/motor/controller, model and capacity, validity and economic-life end, this year's fitness (certificate number, valid until, countersigned by), renewal due, arrears, the owner (NID masked), the garage with a mini-map, drivers per shift, and a timeline of everything that happened. Vehicles outside your scope appear only as "+N in other zones".
+**E-rickshaw profile (`/vehicles/<id>`).** Photos, registration and plate, QR, status, zone/ward, chassis/motor/controller, model and capacity, validity and economic-life end, this year's fitness (certificate number, valid until, countersigned by), renewal due, arrears, the owner (NID masked), the garage with a mini-map, drivers per shift, and a timeline of everything that happened. Vehicles outside your scope appear only as "+N in other zones". _(until X2.1)_
 
 **Owner profile (`/owners/<id>`).** Identity, all vehicles with status and dues, the **5-vehicle meter** (neutral below the limit, amber at it, red above it — always with text), garages owned, drivers employed, totals paid and outstanding, applications.
 
@@ -240,7 +242,7 @@ The system sends email (SMS is available as an adapter and is not used for login
 - *Geography* — zones (colour, name, quota — a quota change needs the approval reference), wards, garages, routes, restricted roads, slow areas, charging and parking.
 - *Offices*, *approval policies* (the step chain per type/zone) and *notification templates*.
 
-**Audit log.** Every write (create, change, approval, payment, NID reveal) records who, when, what and the before/after values (personal data is redacted). Auditors and admins can filter and export it. Entries cannot be edited or deleted.
+**Audit log.** Every write (create, change, approval, payment, NID reveal) records who, when, what and the before/after values (personal data is redacted). Auditors and admins can filter and export it. Entries cannot be edited or deleted. _(until X2.1)_
 
 ---
 

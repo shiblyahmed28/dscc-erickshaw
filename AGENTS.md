@@ -1,16 +1,16 @@
 # AGENTS.md — rules for every AI coding agent
 
-This file is the single source of truth for how any AI agent (Claude Code, Codex, Gemini, Cursor, Copilot, local models) works in this repository. `CLAUDE.md` imports it. If a prompt conflicts with this file, stop and ask the human.
+This file is the single source of truth for how any AI agent (Claude Code, Codex, Gemini, Cursor, Copilot, local models) works in this repository. `CLAUDE.md` imports it. **`docs/REVISION_X.md` wins** over this file's older text, `docs/REVISION_W.md`, older documents and older prompts. If a prompt conflicts with this file or `REVISION_X.md` in a way they do not settle, stop and ask the human.
 
 ## 1. Project in one paragraph
 
-A bilingual (Bangla/English) web system for Dhaka South City Corporation to register e-rickshaws, link each registration to its owner (by NID), drivers, operating zone, ward and garage, collect fees, and monitor the fleet zone by zone. Three kinds of staff organisation (DSCC, the police, vehicle manufacturers) work in the Officer portal by role and scope; owners use the Citizen portal (the two portals can run on two origins); there is also a field PWA and a login-only QR page. All of it runs on one Django REST API with PostgreSQL/PostGIS and Keycloak. The application lifecycle (buy form → Form-1 → fitness → registration fee → DSCC verification → CRO → issuance → handover) is defined in `docs/REVISION_W.md`. Legal basis: S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
+A bilingual (Bangla/English) web system for Dhaka South City Corporation to register e-rickshaws, link each registration to its owner (by NID), drivers, operating zone, ward and garage, collect fees, and monitor the fleet zone by zone. Three kinds of staff organisation (DSCC, the police, vehicle manufacturers) work in the Officer portal by role and scope; owners use the Citizen portal (the two portals can run on two origins); there is also a field PWA and a login-only QR page. All of it runs on one Django REST API with PostgreSQL/PostGIS and Keycloak. The application lifecycle (buy form → Form-1 → fitness → registration fee → DSCC verification → CRO → issuance → handover) is defined in `docs/REVISION_W.md`, as changed by `docs/REVISION_X.md`, which also adds the licensing modules (§5, rule 22). "Dhaka South" means DSCC; the city's name, code, logo and address become settings (X2.5). Legal basis: S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
 
 ## 2. Read before you write
 
 | Before you… | Read |
 | --- | --- |
-| Start any task | `TODO.md` (find your sub-phase), `docs/WORKPLAN.md` (its scope and "done when") |
+| Start any task | `CONTEXT_CLAUDE.md`, `TODO.md`, `docs/REVISION_X.md`, the sub-phase's prompt (its scope and "done when") |
 | Touch a model or migration | `DATABASE.md` |
 | Implement a rule, status, fee, limit or deadline | `docs/BUSINESS_RULES.md` |
 | Add an endpoint | `docs/API.md` |
@@ -27,10 +27,10 @@ A bilingual (Bangla/English) web system for Dhaka South City Corporation to regi
 
 Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in the same session unless the human says so.
 
-1. **Orient** — read the sub-phase row in `TODO.md` and `docs/WORKPLAN.md`. List the files you will create or change. If scope is unclear, ask.
+1. **Orient** — read the sub-phase row in `TODO.md` and its prompt in `docs/prompts/`. List the files you will create or change. If scope is unclear, ask.
 2. **Plan** — write a short plan (models → services → API → UI → tests). For anything touching more than ~10 files, show the plan and wait for approval.
 3. **Develop** — follow the conventions below. Small, reviewable commits.
-4. **Verify** — run `make lint` and `make test`; run the sub-phase's manual check from `docs/WORKPLAN.md`; fix everything red.
+4. **Verify** — run `make lint` and `make test`; run the sub-phase prompt's Verify and manual checks; fix everything red.
 5. **Test** — add/extend tests as `docs/TESTING.md` requires (services ≥ 90% line coverage, every business rule has a test that fails if the rule is removed).
 6. **Document** — update `TODO.md` (tick items, add follow-ups), `CHANGELOG.md`, and any doc whose facts changed (`DATABASE.md`, `docs/API.md`, …).
 7. **Report** — finish with: what was built, files changed, commands run and their results, known gaps, suggested next sub-phase.
@@ -50,8 +50,10 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 
 ## 5. Hard rules (never break)
 
+Rules 2, 17 and 19–23 are Revision X (`docs/REVISION_X.md` §3). **Until X2.1 is built the code still masks NID and contacts:** do not remove existing masking before X2.1, and do not add new masking.
+
 1. **No regulated values in code.** Fees, the 5-per-NID limit, 12-year validity, working-day deadlines, speed limits, time windows → read from `core_regulatory_rule` / `finance_fee_type` via `apps.core.rules`. Tests may set them via fixtures.
-2. **NID is PII.** Store only `nid_encrypted` + `nid_hash` + `nid_last4`. Never log, print, put in URLs, cache keys, error messages, or test snapshots. Show masked (`••••4417`) unless the user holds `person.view_full_nid` — and that read is audited.
+2. **No masking for staff; the NID stays protected.** Staff screens, PDFs, reports, exports and the audit log show NID, mobile, email and address in full. Store the NID only as `nid_encrypted` + `nid_hash` + `nid_last4` (encrypted at rest). Never put a NID in a URL, query string, cache key, log line or error message; a NID search uses a POST body or a header. Zone and permission checks (rule 3) still decide **who** sees a record.
 3. **Zone scope on every query.** Officer endpoints must use `ScopedQuerySetMixin` (or `scope_queryset()` in selectors). A missing scope is a security bug.
 4. **Business logic lives in `services.py`** (writes) and `selectors.py` (reads). Views, serializers, signals and model `save()` stay thin. No business logic in signals.
 5. **Transactions and locks** for anything that checks a limit or quota (per-NID limit, zone quota, plate serial, number sequences): `transaction.atomic()` + `select_for_update()`.
@@ -66,8 +68,13 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 14. **Never weaken a test to make it pass.** Fix the code or ask.
 15. **Every status change goes through `workflow.transitions.set_state`** and every stage opens through the engine; no `Application.objects.update(state=…)` outside tests and data migrations. Gates (`workflow/gates.py`) guard steps that must not be clicked through (for example `HANDED_OVER`).
 16. **Lock order** when several rows are locked: person → zone → vehicle (issuance), and invoice → application (payments, the fee-deadline job). A new code path that takes them in another order can deadlock.
-17. **Contacts and codes are PII too.** Show an owner's email or mobile only masked (`iam.contact.mask`); never put a one-time code, a full contact or a token in a log, an audit row, an error or a response.
+17. **Secrets stay hidden.** Passwords, one-time codes, login and API tokens and encryption keys (the NID pepper included) are never shown and never written to a log, an audit row, an error or a response.
 18. **Dev tools never run in production:** simulators, `purge_demo_data`, mock outboxes and `PAYMENT_MODE=mock` are refused or guarded; do not add a path that makes them reachable.
+19. **Citizens see only their own records, and every refusal to a citizen is neutral:** it never reveals whether a person, chassis or record exists, or its status.
+20. **Sample and test data are invented but realistic:** NIDs of 10, 13 or 17 digits (no 999 prefix required), Bangla names, `01XXXXXXXXX` mobiles, real-looking addresses. Never real people.
+21. **Every value comes from configuration** (extends rule 1): every fee, limit, quota, validity, pass mark, deadline and time window is read from master settings, the fee table or the rules tables. **Only administrators** open or change master settings (super admin; DSCC admin for DSCC settings; police admin for Police settings).
+22. **Modules** (`REVISION_X.md` §4): Registration, Police fitness, Traffic enforcement, Manufacturer, Driving licence, Garage and charging, Finance, Reports, Administration, plus the shared licensing engine (`licensing`). New modules get their own Django apps (`manufacturing`, `driving`, `garages`, `licensing`); existing working code is not moved.
+23. **Every page and action is a permission** in `iam/registry.py`, so administrators can build custom roles. Register each new permission, setting, fee code, document type, notification event, role grant and menu item completely: registry, seed, migration where needed, the count tests that guard them, Bangla and English, and from X3.5 a `module` attribute.
 
 ## 6. Backend conventions (Django)
 
@@ -76,7 +83,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 - Models inherit `apps.core.models.BaseModel` (UUID `id`, `created_at/by`, `updated_at/by`). Masters add `is_active`.
 - Enums: `models.TextChoices` in `enums.py`, values UPPER_SNAKE, labels via `gettext_lazy` with Bangla in locale.
 - Services: plain functions with keyword-only args, typed, take `actor: User`, return model instances, raise `apps.core.exceptions.BusinessRuleError(code, message_bn, message_en, *, status=None, data=None)` (or `BusinessRuleError.from_code(code, **fmt)` for catalogue messages in `apps/core/messages.py`; `ConflictError` for 409).
-- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`.
+- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`. (Until X2.1 the audit log also redacts NID and contacts; after X2.1 it redacts secrets only.)
 - API: `/api/v1/…`, JSON snake_case, page-number pagination (`page`, `page_size` ≤ 100), filters via `django-filter`, errors in the shape in `docs/API.md`.
 - Celery tasks: idempotent, take IDs not objects, retry with backoff for network calls. A nightly job takes an explicit `today`, isolates one record's failure from the rest, and claims what it sends with a conditional update so a repeat sends nothing twice.
 - Settings: DSCC, Police and System values live in the settings registry (`core/settings_registry.py`, `settings_store`); regulated values (fees, limits, deadlines) stay in `core_regulatory_rule` / `finance_fee_type`.
@@ -125,11 +132,11 @@ Sessions are cleared often; these two files and `CONTEXT_CLAUDE.md` are the proj
 - **Stopping with unfinished work** (context long, human ends the day, blocked): fill the "In progress" section of `STATUS.md` (done so far, remaining, whether tests are red) and mark the sub-phase `[~]` in `TODO.md`. Commit this only if tests are green; otherwise leave it uncommitted and say so.
 - **End of a phase:** set the phase row to done with its tag.
 - **Gaps, bugs and manual tests are always recorded.** At the end of every sub-phase and phase, `TODO.md` (under the sub-phase) and `CHANGELOG.md` (in its entry) list: **Gaps** (what is missing or deferred, and why), **Bugs** (found and fixed, or open), **Manual tests** (what the human must check and, once done, the result). Update any other `.md` file whose facts changed.
-- **Revision W (current):** `docs/REVISION_W.md` is the source of truth for the redesigned workflow and wins over REVISION_R and older prompts; W prompts are `docs/prompts/W*.md`. Phases W0–W7 are built, closed and audited (`docs/reports/audit-phase-W*.md`). W8.1 and W8.2 are built and were audited on 2026-11-30 (manual tests pending); W9–W11 are partly built (remediation plan FX in `TODO.md`; manufacturers are done, garages and charging partly, driver licences server only); W12 is not started (`STATUS.md` has the live position).
-- **Revision R:** `docs/REVISION_R.md` is the source of truth for the DSCC change request; R prompts and the "Amendments from Revision R" sections of original prompts override older text.
+- **Revision X (current):** `docs/REVISION_X.md` is the source of truth; prompts are `docs/prompts/X*.md`, run as `docs/prompts/X_PLAYBOOK.md` says. Revision W stays valid for everything Revision X does not change. W9.1, W9.2, W10.1, W10.2, W12.1 and W12.2 are superseded (X4, X6, X7, X9.2). `STATUS.md` has the live position.
+- **Earlier revisions (history):** P and R prompts were built or superseded and were removed in X0.3 (git tag `pre-X` has them). W0.1–W8.2 and W11.1 prompts stay in `docs/prompts/` as the record of what was built.
 - **Every final report starts with:**
   ```
-  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · overall <x>/41; for W sub-phases: `Revision W <done>/28`)
+  ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> sub-phases · `Revision X: <done>/36`)
   ➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>)
   📋 Next to-do: 1) … 2) … 3) …
   ⚠️ Needs you: … (human checks, inputs from DSCC)
@@ -138,4 +145,4 @@ Sessions are cleared often; these two files and `CONTEXT_CLAUDE.md` are the proj
 
 ## 10. Multi-agent use
 
-Work is sequential: one sub-phase at a time on `master`, in the order of `TODO.md`. Sub-phases marked ★ in `docs/prompts/CLAUDE_CODE_PLAYBOOK.md` need an independent review (the `phase-reviewer` agent) before the commit; a **phase audit** (`/audit-phase`) checks a closed phase against its prompts with the `subphase-auditor` agent. A **reviewer session** (fresh session or different model) may check the latest sub-phase's commit(s) (`git show` / `git diff phase-<n>..HEAD`) against §4 and `docs/TESTING.md`; fixes become a new commit `fix(...): review findings, Refs: <ID>`.
+Work is sequential: one sub-phase at a time on `master`, in the order of `TODO.md`. Sub-phases marked ★ in `docs/prompts/X_PLAYBOOK.md` need an independent review by account B (the `phase-reviewer` agent) before the next sub-phase starts; a **phase audit** (`/audit-phase`) checks a closed phase against its prompts with the `subphase-auditor` agent. A **reviewer session** (fresh session or different model) may check the latest sub-phase's commit(s) (`git show` / `git diff phase-<n>..HEAD`) against §4 and `docs/TESTING.md`; fixes become a new commit `fix(...): review findings, Refs: <ID>`.
