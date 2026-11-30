@@ -19,7 +19,8 @@ DCA := docker compose --profile backend --profile frontend
 BEX := $(DCA) exec -T backend
 FEX := $(DCA) exec -T frontend
 # Backend tests run on every CPU thread, each worker with its own test database (ADR-W-036).
-PYTEST_WORKERS ?= auto
+# `logical` = one worker per thread; xdist's `auto` starts one per physical core only (ADR-X13).
+PYTEST_WORKERS ?= logical
 PYTEST_PARALLEL = -n $(PYTEST_WORKERS) --dist worksteal
 # Test runs use the whole machine (ADR-W-036): performance power mode for the length of the run
 # when on mains (infra/scripts/full-speed.sh; FULL_SPEED=0 switches it off).

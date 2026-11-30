@@ -13,6 +13,11 @@ Entry template:
 ### Known gaps
 ```
 
+## [Tooling] — 2026-11-30 — Eight test workers; one account
+### Changed
+- `PYTEST_WORKERS` defaults to `logical` (8 workers on this laptop, was 4): backend tests 781 s against 885–919 s, same results (ADR-X13).
+- All phases run on account A; reviews and audits stay required (ADR-X14).
+
 ## [Phase X0 complete] — 2026-11-30 — Housekeeping and shared memory
 ### Delivered
 - One branch `master` (tag `pre-X`); shared memory for two accounts (`CONTEXT_CLAUDE.md`, `/handoff`, `/catchup`); X-aware commands; short trackers; Revision X rules and ADR-X01…X10, X12; old prompts removed.

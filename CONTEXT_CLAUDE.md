@@ -63,7 +63,7 @@ Entry apps `apps/{officer,citizen,field}` (officer menu: `apps/officer/menu.ts`)
 
 ### Tests
 Backend: `backend/apps/<app>/tests/` (+ `backend/conftest.py`, which turns off automatic issuance, rejection letters and notification subscribers unless a test is marked). Frontend: `*.test.tsx` beside the code. Browser: `frontend/e2e/` (read its README).
-Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cacheprovider`. `make ci` is the gate (about 19 min, parallel, full speed on mains); it does not run e2e.
+Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cacheprovider`. `make ci` is the gate (about 16–18 min, 8 pytest workers, full speed on mains); it does not run e2e.
 
 ### Known traps
 - One pytest session at a time. Tell review and audit subagents not to run tests.

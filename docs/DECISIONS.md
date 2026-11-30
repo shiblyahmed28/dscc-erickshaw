@@ -98,6 +98,8 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X09 | City identity is configuration | Accepted (X0.3) |
 | ADR-X10 | Two Claude accounts, one repository as the memory | Accepted (X0.3) |
 | ADR-X12 | No exceptions to no masking: public receipt page and new-driver NID too | Accepted (audit X0) |
+| ADR-X13 | Backend tests use one worker per CPU thread | Accepted (2026-11-30) |
+| ADR-X14 | All phases run on account A (changes ADR-X10) | Accepted (2026-11-30) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -668,3 +670,19 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision (the human: "make sure there will be no masking").** Neither stays masked. X2.1 shows both in full. The driver's name stays hidden from the citizen until approval, as now: that is access control, not masking. Secrets stay hidden and NIDs stay encrypted at rest and out of URLs (ADR-X01).
 
 **Consequences.** Anyone holding a public receipt link will see the payer's details without signing in. The citizen sees the full NID that they typed themselves. Built in X2.1; until then the code masks.
+
+### ADR-X13 Backend tests use one worker per CPU thread (2026-11-30)
+
+**Context.** The human asked that test runs use the whole laptop. `pytest -n auto` (ADR-W-036) started 4 workers on 4 cores / 8 threads, because `psutil` makes xdist count physical cores.
+
+**Decision.** `PYTEST_WORKERS ?= logical` in the Makefile (8 workers here). Measured on the full suite with coverage: 781 s against 885–919 s in four runs with 4 workers; 2195 passed, 4 skipped, coverage 94 % in both; average CPU 91 %, peak RAM 16 of 30 GB, no swap. One 8-worker run so far.
+
+**Consequences.** `PYTEST_WORKERS=auto` or `0` still works. Browser tests stay one at a time (shared officer, mailbox and database).
+
+### ADR-X14 All phases run on account A (2026-11-30)
+
+**Context.** ADR-X10 and the playbook give reviews of ★ sub-phases and phase audits to account B.
+
+**Decision (the human).** They use account A for all phases unless they need to change.
+
+**Consequences.** Replaces the account split of ADR-X10; the repository stays the shared memory. Reviews and audits are still required, run on A in a fresh session with the read-only agents, which is less independent than a second account. The X0 exit check "`/catchup` from both accounts" stays pending.

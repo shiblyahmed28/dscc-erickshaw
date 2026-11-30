@@ -38,6 +38,8 @@ tests, run the Verify commands, commit with footer "Refs: <ID> review", then /ha
 
 Never run both accounts at the same time. Every session starts with `/catchup` (pulls and reads the handoff log) and ends with `/handoff` (commits and pushes).
 
+> **From 2026-11-30 (ADR-X14):** the human runs every phase on account A unless they say otherwise. The ★ reviews and phase audits stay required: run them on account A in a fresh session (`/clear`) with the read-only review agents, and record that they were done on A.
+
 ## Part C — Sub-phases
 
 **Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → X9.1 → X9.2.
