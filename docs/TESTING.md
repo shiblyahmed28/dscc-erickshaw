@@ -12,7 +12,7 @@
 | Load | k6 or Locust | dashboard + list endpoints | P7.2 targets |
 | Security | ZAP baseline, pip-audit, npm audit | | P7.1 |
 
-Coverage gates (enforced locally by `make ci`; on GitHub from Phase 10): backend **80%** (`pyproject.toml` `fail_under`), frontend **60%** lines/statements for `src/shared` (`vitest.config.ts` thresholds), raised toward the 70% target in P7. Never lower a gate without approval.
+Coverage gates (enforced locally by `make ci`): backend **80%** (`pyproject.toml` `fail_under`), frontend **60%** lines/statements for `src/shared` (`vitest.config.ts` thresholds), raised toward the 70% target in P7. Never lower a gate without approval.
 
 ## 2. Rules for tests
 
@@ -60,7 +60,7 @@ make api-types && git diff --exit-code frontend/src/shared/api/schema.d.ts   # t
 
 ## 5. Manual verification
 
-Each sub-phase in `docs/WORKPLAN.md` has a **Done when** check. The agent performs it (or describes exactly how the human performs it) and reports the result.
+Each sub-phase prompt in `docs/prompts/` has a **Done when** section. The agent performs it (or describes exactly how the human performs it) and reports the result.
 
 ## 6. Review checklist (reviewer agent / human)
 

@@ -29,7 +29,7 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 | Backend | Python 3.14, Django 5.2 LTS, Django REST Framework, GeoDjango, drf-spectacular, Celery |
 | Auth | Keycloak 26 (OIDC, Authorization Code + PKCE) |
 | Data | PostgreSQL 16 + PostGIS 3, Redis 7, MinIO (S3 API) |
-| Infra | Docker Compose, Nginx, Mailpit (dev mail); GitHub Actions CI/CD is planned for Phase 10 (until then `make ci` is the quality gate) |
+| Infra | Docker Compose, Nginx, Mailpit (dev mail); `make ci` is the quality gate (no GitHub Actions in Revision X) |
 
 Exact versions are pinned in `backend/requirements/*.txt` and `frontend/package-lock.json` during Phase 0.1.
 
@@ -92,7 +92,7 @@ With `frontend` in `COMPOSE_PROFILES`, `make up` also starts the Vite dev server
 | URL | App |
 | --- | --- |
 | `/officer/` (also `/`) | Officer Portal (sidebar, language and theme switches) |
-| `/citizen/` · `/field/` · `/verify/<token>` | Citizen portal · field PWA · public verify page |
+| `/citizen/` · `/field/` · `/q/<token>` | Citizen portal · field PWA · QR link (asks for a staff sign-in; the public verify page is retired) |
 
 Source is bind-mounted; `node_modules` lives in a Docker volume. After changing `package.json` run `docker compose exec frontend npm install`. Other scripts: `docker compose exec frontend npm run typecheck|build|coverage`.
 
@@ -158,7 +158,7 @@ Work is committed directly to `master` (no branches or pull requests), so the on
 3. Leave **Require a pull request before merging** and **Require status checks** *off* for now.
 4. Under **Settings → General**, make sure the default branch is `master`.
 
-Checks run locally with `make ci` before each commit. Automated checks on GitHub (GitHub Actions, Dependabot, pull-request template, status badge) are planned as **Phase 10** (ADR-029; its prompt was removed in X0.3 and is in git tag `pre-X`); when they exist, the "Require status checks" option can be switched on.
+Checks run locally with `make ci` before each commit. Revision X has no GitHub Actions (`docs/REVISION_X.md` §2), so "Require status checks" stays off.
 
 ## Configuration
 

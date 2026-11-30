@@ -27,7 +27,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | citizen | citizen portal API (own records only) · ops: field scans, QR resolutions |
 
 Outside systems only through `backend/integrations/` (`payments`, `sms`, `nid`, `intercc`); mock is the default. `nidmock/` is a separate mock NID service (Compose profile `nidmock`).
-Layering: `core` imports no other app; writes live in `services.py`, reads in `selectors.py`; some apps split these into named modules.
+Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` and test helpers import other apps); writes live in `services.py`, reads in `selectors.py`; some apps split these into named modules.
 
 ### Workflow engine (`workflow/`)
 1. Submit copies the active `ApprovalPolicy` for (type, zone, else all zones) onto the application as `ApplicationStep`s (`engine.select_policy`, `start_workflow`).
@@ -59,7 +59,7 @@ Keycloak realm `dscc` (`infra/keycloak/`); backend `iam.authentication`. Staff: 
 Entry apps `apps/{officer,citizen,field}` (officer menu: `apps/officer/menu.ts`); code per module in `features/`; shared UI in `shared/` (`api/client.ts`, generated `api/schema.d.ts`, `auth/Can.tsx`, `components/`, `files/`, `i18n/format.ts`, `map/`). Strings in `locales/{bn,en}/<namespace>.json`, both always. After an API change: `make api-types`.
 
 ### Make targets
-`up`, `migrate`, `makemigrations`, `seed`, `seed-dev-users`, `lint`, `fmt`, `test-be`, `test-fe`, `e2e`, `ci`, `api-types`, `setup-dev`, `nidmock-up`, `simulate-application` and `simulate-days` (**write to the dev database**). Nightly jobs: 19 beat entries in `config/settings/base.py`.
+`up`, `migrate`, `makemigrations`, `seed`, `seed-dev-users`, `lint`, `fmt`, `test-be`, `test-fe`, `e2e`, `ci`, `api-types`, `setup-dev`, `nidmock-up`, `simulate-application` and `simulate-days` (**write to the dev database**). Scheduled jobs: 19 beat entries in `config/settings/base.py` (from every minute to nightly).
 
 ### Tests
 Backend: `backend/apps/<app>/tests/` (+ `backend/conftest.py`, which turns off automatic issuance, rejection letters and notification subscribers unless a test is marked). Frontend: `*.test.tsx` beside the code. Browser: `frontend/e2e/` (read its README).
@@ -70,7 +70,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - Do not commit while tests run: temporary `backend/.coverage.*` files were once committed (now ignored).
 - `make e2e` is one spec at a time and writes to the dev database; it needs `COUNTERSIGN_SAME_OFFICER_ALLOWED` on locally (never on a server). Sign-up routes allow 60 an hour per address (`OTP_MAX_PER_IP_PER_HOUR` does not raise this), so space full runs out.
 - Restart `worker` and `beat` after changing rules, jobs or subscribers.
-- `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests.
+- `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests. The daily e-mail cap (`EMAIL_MAX_PER_DAY`, 400) applies to Mailpit too: after many test runs in a day, mail stays queued until 00:01 and `notifications.spec.ts` fails.
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
 - Older documents can claim more than the code does: check `docs/reports/DISCOVERY-1-state.md` and `DISCOVERY-2-code.md` (30 Nov 2026), then the code.

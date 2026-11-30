@@ -22,7 +22,7 @@ Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applica
 
 **What you see depends on your role and your area.** Every list, number and map layer is limited to your *scope*: all of DSCC, one office, or one operating zone. A page you have no permission for is not in your menu.
 
-**NID is private.** NIDs are stored encrypted and shown masked (`••••4417`). Only roles with the "view full NID" permission can reveal one, and each reveal is written to the audit log. _(until X2.1)_
+**NID is private.** NIDs are stored encrypted and shown masked (`••••4417`). Only roles with the "view full NID" permission can reveal one, and each reveal is written to the audit log. The printed registration card already shows the full NID, without an audit entry. _(until X2.1)_
 
 ---
 

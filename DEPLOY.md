@@ -487,9 +487,9 @@ After a registration is issued the application waits at **Ready for collection**
 ### 12.7 Going back
 Migrations are reversible (`docker compose … exec backend python manage.py migrate <app> <previous>`), but data created with the new features (bookings, handovers, refunds) would be lost and the older code does not know the new statuses. The supported way back is the backup from §12.1 restored into the previous release.
 
-## 13. Upgrading from W0–W7 to the W8 code (not yet merged to `master`)
+## 13. Upgrading from W0–W7 to the W8 code
 
-> **Not for a public server yet.** W9–W11 are partly built and the code is on the branch `kilocode`. A server that ran the **first** W10 code has an endpoint with which a police user could mark **any** invoice paid; it is removed in the current code. Update or stop such a server before real use.
+> **Not for a public server yet.** W9–W11 are partly built (Revision X rebuilds them); all code is on `master`. A server that ran the **first** W10 code has an endpoint with which a police user could mark **any** invoice paid; it is removed in the current code. Update or stop such a server before real use.
 
 After the normal upgrade steps of §12:
 

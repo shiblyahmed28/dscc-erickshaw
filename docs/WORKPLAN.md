@@ -173,7 +173,7 @@ Effort is counted in **agent sessions** (one sub-phase ≈ 1–2 sessions + 1 re
 
 ## 7. Prompt pack (to be written after approval)
 
-Current prompts are `docs/prompts/X*.md` (index `X_README.md`). The P prompt files this work plan refers to were removed in X0.3 (git tag `pre-X`).
+Current prompts are `docs/prompts/X*.md` (index `X_README.md`). The P and R prompt files this work plan refers to were removed in X0.3 (git tag `pre-X`).
 
 
 ---

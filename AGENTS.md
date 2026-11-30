@@ -18,7 +18,7 @@ A bilingual (Bangla/English) web system for Dhaka South City Corporation to regi
 | Add a permission or approval step | `docs/RBAC.md` |
 | Handle NID, files, auth, payments | `docs/SECURITY.md` |
 | Decide anything architectural | `docs/DECISIONS.md` — add an ADR if you change one |
-| Touch the lifecycle, a status, a stage or a gate | `docs/REVISION_W.md`, `backend/apps/workflow/engine.py`, `transitions.py`, `seed_policies.py` |
+| Touch the lifecycle, a status, a stage or a gate | `docs/REVISION_X.md`, `docs/REVISION_W.md`, `backend/apps/workflow/engine.py`, `transitions.py`, `seed_policies.py` |
 | Add a setting (DSCC, Police or System) | `backend/apps/core/settings_registry.py` (ADR-W-008): one `SettingDef` line, read with `settings_store.get_value` |
 | Add a notification event | `backend/apps/notify/` (`catalogue.py`, `event_names.py`, `defaults.py`: all three, bn and en; a completeness test fails otherwise) |
 | Deploy or upgrade a server | `DEPLOY.md` (§12 for the Revision W upgrade) |
@@ -38,7 +38,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 ## 4. Definition of done (all must be true)
 
 - [ ] Scope of the sub-phase complete; nothing outside it changed without saying so.
-- [ ] `make ci` green (the single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build). `make lint` alone must be clean as well (ruff, mypy, eslint, tsc, prettier). CI on GitHub arrives in Phase 10 (ADR-029); until then this is the gate.
+- [ ] `make ci` green (the single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build). `make lint` alone must be clean as well (ruff, mypy, eslint, tsc, prettier). This is the only gate: Revision X has no GitHub Actions (`REVISION_X.md` §2).
 - [ ] `make test` green; new code has tests; no skipped tests without a `TODO(Pn.m)` reason.
 - [ ] Migrations created, applied, and reversible (`migrate <app> <prev>` works).
 - [ ] Every new UI string exists in both `bn` and `en` locale files.
@@ -83,7 +83,7 @@ Rules 2, 17 and 19–23 are Revision X (`docs/REVISION_X.md` §3). **Until X2.1 
 - Models inherit `apps.core.models.BaseModel` (UUID `id`, `created_at/by`, `updated_at/by`). Masters add `is_active`.
 - Enums: `models.TextChoices` in `enums.py`, values UPPER_SNAKE, labels via `gettext_lazy` with Bangla in locale.
 - Services: plain functions with keyword-only args, typed, take `actor: User`, return model instances, raise `apps.core.exceptions.BusinessRuleError(code, message_bn, message_en, *, status=None, data=None)` (or `BusinessRuleError.from_code(code, **fmt)` for catalogue messages in `apps/core/messages.py`; `ConflictError` for 409).
-- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`. (Until X2.1 the audit log also redacts NID and contacts; after X2.1 it redacts secrets only.)
+- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`. (Until X2.1 the audit log also redacts NID, mobile and addresses; after X2.1 it redacts secrets only.)
 - API: `/api/v1/…`, JSON snake_case, page-number pagination (`page`, `page_size` ≤ 100), filters via `django-filter`, errors in the shape in `docs/API.md`.
 - Celery tasks: idempotent, take IDs not objects, retry with backoff for network calls. A nightly job takes an explicit `today`, isolates one record's failure from the rest, and claims what it sends with a conditional update so a repeat sends nothing twice.
 - Settings: DSCC, Police and System values live in the settings registry (`core/settings_registry.py`, `settings_store`); regulated values (fees, limits, deadlines) stay in `core_regulatory_rule` / `finance_fee_type`.

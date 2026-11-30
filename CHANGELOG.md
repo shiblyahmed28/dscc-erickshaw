@@ -13,6 +13,19 @@ Entry template:
 ### Known gaps
 ```
 
+## [Audit X0] — 2026-11-30 — Phase X0 audit
+### Fixed
+- Commands and review agents that would have reported unmasked data as a fault; agents no longer run tests; reviews can read commits.
+- `.claude/settings.json`: only the exact `git push origin master` and `git push origin --tags` are auto-allowed.
+- False statements in living documents (reveal reason, full-NID search, public verify page, mock NID, branch, GitHub Actions, removed prompts).
+- `TODO.md`: items lost when it was shortened are back; the stash record now lists a third change.
+### Added
+- ADR-X12 (the human): no masking anywhere, with no exception; X2.1 prompt and `REVISION_X.md` updated. `docs/reports/audit-phase-X0.md`.
+### Database
+- No migrations; no application code changed. Masking leaves the code in X2.1.
+### Known gaps
+- The daily e-mail cap also counts Mailpit mail (follow-up). Manual tests of X0.1–X0.3 pending.
+
 ## [X0.3] — 2026-11-30 — Revision X rules in AGENTS and docs, old prompts removed
 ### Added
 - ADR-X01…X10. `AGENTS.md` hard rules 19–23.

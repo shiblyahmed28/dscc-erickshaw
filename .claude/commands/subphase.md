@@ -68,7 +68,7 @@ Start with:
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: the "You check" items from the playbook + anything pending from DSCC
 ```
-Then the CLAUDE.md report (built, files, migrations, commands run with real results, review findings and what was fixed, deviations, gaps). If this was the last sub-phase of its phase, add: "Run `/phase-done <n>`" (`/phase-done X1`; older: `/phase-done R1` …).
+If the sub-phase is ★, say that account B must review it before the next one starts. Then the CLAUDE.md report (built, files, migrations, commands run with real results, review findings and what was fixed, deviations, gaps). If this was the last sub-phase of its phase, add: "Run `/phase-done <n>`" (`/phase-done X1`; older: `/phase-done R1` …).
 
 In `TODO.md` and the `CHANGELOG.md` entry always list **Gaps**, **Bugs** (found/fixed/open) and **Manual tests** (from the prompt's Manual test section, with result once the human reports it).
 

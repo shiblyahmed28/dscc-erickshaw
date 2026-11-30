@@ -31,7 +31,7 @@ Everything is a demonstration. All transactional data is demo data.
 
 | Rule | Revision X |
 | --- | --- |
-| Masking | **None anywhere.** NID, mobile, email and address are shown in full on every staff screen, PDF (Blue Book, card, Form-1, receipts, Mushak), report, export and in the audit log. The "reveal NID" flow and the `person.view_full_nid` / `person.view_mobile` permissions are removed. |
+| Masking | **None anywhere.** NID, mobile, email and address are shown in full on every staff screen, PDF (Blue Book, card, Form-1, receipts, Mushak), report, export and in the audit log. The "reveal NID" flow and the `person.view_full_nid` / `person.view_mobile` permissions are removed. No exceptions: this includes the public receipt page and the NID a citizen typed for a new driver (ADR-X12). |
 | What stays hidden | Secrets only: passwords, one-time codes, login and API tokens, encryption keys. NIDs stay **encrypted at rest** (encrypted + hash) and never go into URLs or cache keys. |
 | Citizens | See only their own records (access control, not masking). Refusals to citizens stay **neutral**: never reveal whether a person, chassis or record exists, or its status. |
 | Sample data | Invented but realistic: NIDs of 10, 13 or 17 digits (no 999 prefix), Bangla names, `01XXXXXXXXX` mobiles, real-looking addresses. Never real people. |

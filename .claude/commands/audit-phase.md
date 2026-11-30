@@ -9,7 +9,7 @@ Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and wo
 
 ## Revision X phases (`X0`…`X9`)
 
-Start with `git pull --ff-only` (if it fails, stop). For an X phase, wherever the steps below name older documents, use: `CONTEXT_CLAUDE.md` first; `docs/REVISION_X.md` (source of truth) instead of `REVISION_W.md`, `REVISION_R.md` and `docs/WORKPLAN.md`; `docs/prompts/X_PLAYBOOK.md` Part D for the exit check instead of `HOW_TO_USE.md`; prompts `ls docs/prompts/$ARGUMENTS.*.md`; report `docs/reports/audit-phase-$ARGUMENTS.md`; tag `phase-X<n>-audited`. Tell every `subphase-auditor` **not to run tests** (one pytest session at a time); you run them. Also check the X rules in `docs/REVISION_X.md` §3: no masking (from X2.1 on), neutral refusals to citizens, every value from settings, fees or rules, and complete registration of permissions, settings, fees and notification events. Finish by doing the `/handoff` steps.
+Start with `git pull --ff-only` (if it fails, stop). Write the phase in capitals (`x1` → `X1`) everywhere below, including file names and tags. For an X phase, wherever the steps below name older documents, use: `CONTEXT_CLAUDE.md` first; `docs/REVISION_X.md` (source of truth) instead of `REVISION_W.md`, `REVISION_R.md` and `docs/WORKPLAN.md`; `docs/prompts/X_PLAYBOOK.md` Part D for the exit check instead of `HOW_TO_USE.md`; prompts `ls docs/prompts/$ARGUMENTS.*.md`; report `docs/reports/audit-phase-$ARGUMENTS.md`; tag `phase-X<n>-audited`. Tell every `subphase-auditor` **not to run tests** (one pytest session at a time); you run them. Also check the X rules in `docs/REVISION_X.md` §3: no masking (from X2.1 on), neutral refusals to citizens, every value from settings, fees or rules, and complete registration of permissions, settings, fees and notification events. Finish by doing the `/handoff` steps.
 
 ## 0. Setup
 
@@ -37,7 +37,7 @@ Keep each fix inside the sub-phase it belongs to. If a fix needs something a **l
 
 1. Integration across the sub-phases: run the Phase $ARGUMENTS exit check from `HOW_TO_USE.md` end to end.
 2. Regression: full `make ci` (and `make e2e` if present) from a clean state (`make migrate`, seed). Everything that failed in the baseline must now pass, and nothing new may fail.
-3. Cross-cutting rules over the whole phase's code: permission map on every endpoint, zone scoping, audit on writes, no plain NID/mobile/address in logs or responses, no regulated values in code, bn+en strings complete, migrations reversible. Fix what you find (with tests).
+3. Cross-cutting rules over the whole phase's code: permission map on every endpoint, zone scoping, audit on writes, no secrets (passwords, codes, tokens, keys) in logs or responses, a NID never in a URL, query string, cache key or log line, citizens see only their own records and get neutral refusals, no regulated values in code, bn+en strings complete, migrations reversible. **Masking:** staff are meant to see NID, mobile, email and address in full (`AGENTS.md` rules 2 and 17). Never treat that as a fault and never add masking; until X2.1 is built, leave the existing masking alone. Fix what you find (with tests).
 4. Docs match reality: `TODO.md` ticks, `DATABASE.md`, `docs/API.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md`, `docs/DECISIONS.md` updated where facts changed.
 
 ## 3. Close

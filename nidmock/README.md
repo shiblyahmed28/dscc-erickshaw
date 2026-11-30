@@ -18,7 +18,7 @@ make nidmock-test     # the portal's own tests
 ```
 
 Settings (all optional in development): `NIDMOCK_API_KEY` (default `dev-key`; the backend sends the
-same value), `NIDMOCK_DB_PASSWORD` (default `nidmock-dev`), `NIDMOCK_ALLOW_ANY` (see below). Change
+same value), `NIDMOCK_DB_PASSWORD` (default `nidmock-dev`). The portal accepts any NID of 10, 13 or 17 digits. Change
 the key and the password for anything shared; put them in your own `.env`, never in git.
 
 ## The synthetic-data rule

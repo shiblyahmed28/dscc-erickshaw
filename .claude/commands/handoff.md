@@ -18,6 +18,6 @@ The repository is the only memory the other account has. Do every step in order.
    - If modules, apps, roles, settings groups, flows or traps changed, update the system map (≤ 150 lines).
    - Keep the newest 30 entries; move older ones, unchanged, to the top of `docs/archive/handoff-log.md` (create it if needed).
 5. `STATUS.md`: the "Now" table, "Next to-do" and "In progress" must match reality, plus one session-log line (keep 10). `TODO.md`: tick or `[~]` what changed; "Current sub-phase" matches STATUS.
-6. Commit only these tracking files: `chore(handoff): <sub-phase> <state>`, with the attribution lines of this session.
+6. Commit only these tracking files: `chore(handoff): <sub-phase> <state>`, with the attribution lines of this session. If a sub-phase is half built and its tests are red or were not run, **commit nothing** (AGENTS.md §10b): leave the tracking edits uncommitted too, say so, and skip step 7. When the session was an independent review of a ★ sub-phase, add the footer `Refs: <ID> review`, also when the review found nothing (`/catchup` looks for it).
 7. `git push origin master`. Never force. If the push is rejected, `git pull --ff-only`; if that fails, stop and tell the human (no rebase, no merge, no force).
 8. Reply with: the commit hash, pushed or not, any uncommitted files, and the exact first command of the next session (`/catchup`, then …).

@@ -76,8 +76,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] Revision X pack, `README_X.md` and discovery reports committed; `docs.zip` deleted (approved)
 - [x] `make ci` green on `18c2874` (backend 2195 passed / 4 skipped, coverage 94 %, frontend 647)
 - [x] `master` fast-forwarded and pushed, tag `pre-X` pushed, `kilocode` deleted locally and on GitHub
-- **Gaps:** (1) `make e2e` not run; (2) `make ci` not rerun after the cleanup (three temporary files and one `.gitignore` line); (3) **`stash@{0}` kept** (the human's decision). Not in `HEAD`: payment revenue cards with a date filter and `/finance/payments/kpis/` (no X prompt found for it), the Bangla-only Blue Book with full NID and mobile (X2.4 covers the topic), a guard for a missing photo on the registration card (no X prompt found), and the matching tests; the e2e helper name fix was redone another way. The stash is local only (not on GitHub).
-- **Bugs:** found and fixed: three `.coverage.*` files committed during the test run (`89d7caa`, now removed and ignored); the git hook pointed at the old folder name. Open: the running containers were started from `…/dscc-erickshaw-kilocode`; they read this checkout today (same inodes), but a restart without recreating them would use the old path: run `make up` from this folder.
+- **Gaps:** (1) `make e2e` not run; (2) `make ci` not rerun after the cleanup (three temporary files and one `.gitignore` line); (3) **`stash@{0}` kept** (the human's decision). Not in `HEAD`: **the counter form's Bangla-only error** (the stash removes `validate_name_bn` from the staff serializer, so the translated `BANGLA_ONLY` business error is returned; with its tests and an `API.md` line; no X prompt found), payment revenue cards with a date filter and `/finance/payments/kpis/` (no X prompt found for it), the Bangla-only Blue Book with full NID and mobile (X2.4 covers the topic), a guard for a missing photo on the registration card (no X prompt found), and the matching tests; the e2e helper name fix was redone another way. The stash is local only (not on GitHub).
+- **Bugs:** found and fixed: three `.coverage.*` files committed during the test run (`89d7caa`, now removed and ignored); the git hook pointed at the old folder name. Fixed later the same day by `make up`: the app containers now come from this folder. `db`'s neighbours keycloak-db, redis, mailpit and minio still carry the old folder label but have no bind mounts into it.
 - **Manual tests:** check `master` and `pre-X` on GitHub; `make up`, open both portals. Result: _pending_
 
 ### Where the build stands (30 Nov 2026)
@@ -118,18 +118,23 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ## Waiting for the human: manual tests
 
-- [ ] X0.1 and X0.2 (above).
+- [ ] X0.1, X0.2 and X0.3 (above).
 - [ ] W8.1: request a battery change and a transfer; an owner change to another ward in the portal (new number, old one on the card, free plate reprint); as `officer` and `data_entry_operator` start a service at the counter, verify the name proof, approve a transfer to "Collected". Services have no browser test.
 - [ ] W8.2: move a year ahead and pay a renewal (`make simulate-days DAYS=330` **writes to the dev database**); renew fitness on the first allowed day, pay, see the year "Compliant"; suspend and reinstate a vehicle and check the messages.
 - [ ] Revision W, W0.1–W7.2 and super admin S1–S9: steps in the archive, section "C. Manual tests" and each sub-phase.
 - [ ] Older Phase 0–5 and Revision R checks: archive, section D and each sub-phase.
-- Manual tests of W9.1–W11.1 are not run as written: those modules are rebuilt in X4, X6 and X7.
+- Manual tests of W9.1–W10.2 are not run as written: those modules are rebuilt in X4, X6 and X7. W11.1 (reports) is not rebuilt: its test is still pending (X1.5 writes the W8 and W11 lists again).
+- [ ] W11.1: build and save two reports, share one, export each format, check the requester's access, expiry and the Police division scope.
+- [ ] FX1: as `operator`, add and edit an owner who is not a driver (it saves); open a vehicle profile with a case or accident (the counts are not 0; no screen shows them yet, FX3-W10.2). Result: _pending_
+- [ ] G1 (API only then): from a registration, make a driver change adding a person who is not yet a driver, pay, verify. Result: _pending_ (no screen yet: API only)
+- [ ] G2: suspend a vehicle, check the officer's notice and the owner's mail show the reason, reinstate it. Result: _pending_
+- [ ] G3: export a vehicle report as PDF and XLSX from the browser; open the link in the "export ready" mail. Result: _pending_
 
 ---
 
 ## Open FX items carried into Revision X
 
-Text unchanged from before Revision X. W9.1, W9.2, W10.1, W10.2 and W12 are superseded (`docs/REVISION_X.md` §1), so lines about closing them stay only until X0.3 records the reasons. Check each line in the code before relying on it (`docs/reports/DISCOVERY-1-state.md` §4).
+Text unchanged from before Revision X. **Lines about building or closing W9.1, W9.2, W10.1, W10.2 and W12 are superseded** (`docs/REVISION_X.md` §1, recorded in X0.3): do not build them from this list. FX3-W9.x/W10.x, FX6-2 to FX6-4, FX7 and G4–G6 describe defects that X1.2, X1.3, X4, X6 and X7 must still cover. Check each line in the code before relying on it (`docs/reports/DISCOVERY-1-state.md` §4).
 
 - [ ] FX3-W9.1 Garage photos in the UI; possible race in capacity enforcement under concurrent assignment; fix the outdated "block setting not wired" note
 - [ ] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type
@@ -204,12 +209,20 @@ Text unchanged from before Revision X. W9.1, W9.2, W10.1, W10.2 and W12 are supe
 ## Follow-ups
 
 ### New in Revision X
-- (X0.1) `stash@{0}` (local only): payment revenue cards with a date filter and `/finance/payments/kpis/`, and a guard for a missing photo on the registration card, have no X prompt yet; its Bangla Blue Book overlaps X2.4. Decide before X2.4.
-- (X0.3, for X2.1) Decide what stays hidden outside staff screens: the public receipt page's masked payer (`/public/receipts/{token}/`) and the masked NID a citizen sees for a driver being added (it stops the portal turning an NID into a name).
+- (X0.1) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
-- (X0.2) `.claude/agents/subphase-auditor.md` says it may run tests; `CLAUDE.md` says subagents must not (one pytest session at a time).
 - (X0.2) The browser sign-up helper does not fail on a 429, so the sign-up throttle costs a 5-minute timeout (`frontend/e2e/helpers.ts`, discovery §3.2).
+
+### New from the X0 audit
+- (audit X0) The e-mail cap applies to Mailpit too, so a day of test runs makes `notifications.spec.ts` fail until 00:01: exempt non-Gmail mode or raise the dev cap (P3.6 code).
+- (audit X0) `nidmock/records/templates/admin/records/nidrecord/import.html` still says NIDs must start with 999 (code; FX4-3 / X2.6).
+- (audit X0) ADR-X07 says sale codes are built in X5.4; X2.2 already builds the lookup and fields.
+- (audit X0) Open parts of ticked lines: imports and seeds still bypass the Bangla rule; the battery comparison still needs a chassis-master field; (W8.1) a refusal for a driver named by NID says something about that person (rule 19).
+- **P1.1 follow-ups:** (a) `FILE_PURPOSE` access is staff-only upload; citizen uploads (P3.x) need a per-purpose rule. (b) Audit write-failure alerting and DB grants: P7.1. (c) Moveable 2026 holidays (Eid etc.) must be added by the human or via P1.4. (d) Audit list endpoint has no `ordering`/search params beyond the filters. (e) The dev DB holds one `minio-check.pdf` test file from verification.
+- **P1.2 follow-ups (remaining):** (a) Citizen uploads need their own `file.upload` rule (P3.x). (b) Each E2 run leaves one disabled Django user and one custom role in the dev DB (assignments are history). (c) Keycloak stays; replacing it for development is the human's decision. (d) `validate_ids` and the zone/ward pickers: done in P1.3.
+- **P1.3 follow-ups (remaining):** (a) Area-code immutability hook (`geo.services.register_area_code_check`) is wired but does nothing until P3.4. (b) Map tiles need internet (public OSM server, dev only; production needs its own tile provider, ADR-012). (c) The e2e leaves inactive test roads and audit rows in the dev DB (now hidden by default in the lists). (d) Admin zones have no boundaries yet.
+- **P1.4 follow-ups:** (a) The four undecided fees (`DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`) stay inactive until DSCC sets amounts; `RENEWAL_GRACE_DAYS`, refund rules and `REFUNDABLE_FEE_CODES` are also pending DSCC decisions (Settings → Rules). (b) `calendar.affected_deadlines()` returns an empty list until workflow deadlines exist (`TODO(P3)`). (c) Moveable 2026 holidays are still to be entered by a person (Settings → Calendar or CSV). (d) A rule/fee version that started today can only be changed from tomorrow; a wrong same-day entry needs a super admin back-dating. (e) Rule and fee names are stored in the database; changing seeded wording later needs an admin edit (seeds never overwrite). (f) Fee amounts are not yet used by anything (billing is Phase 4).
 
 ### Open items of earlier audits and sub-phases
 - [ ] The vehicle and person profiles list at most 20 applications (`workflow/selectors.py`), the prompt says all numbers [W11.1]
@@ -259,6 +272,55 @@ Text unchanged from before Revision X. W9.1, W9.2, W10.1, W10.2 and W12 are supe
 - **Keycloak realm file:** `infra/keycloak/realm/realm-dscc.json` is generated-style export JSON with explicit flow IDs for the two custom flows (client flow overrides need them); the builtin object IDs were stripped so it imports next to any other realm. Edit it carefully (validate with a throwaway import) and keep secrets/SMTP/users out of it.
 - **P10.1:** the MinIO image build takes ~17 min cold; CI must cache it (BuildKit/gha cache) or publish a prebuilt image to a registry, otherwise every e2e run pays it. (The Keycloak realm import is already checked by `smoke-p0.4.sh`.) The Keycloak image (`infra/keycloak/Dockerfile`) downloads the provider JAR from Maven Central at build time.
 - **P7.1/P7.3 (decide before P7.1):** MinIO upstream is archived (no security fixes). Accept the risk or move to a maintained S3-compatible store (new ADR).
+
+
+### Open gaps from before Revision X (text unchanged; some may be overtaken: check the code)
+- P5.2: pipeline is horizontal bars (follows the default approval policy); zone map has no click-to-filter or observed badges (zone cards filter); ward filter does not narrow applications/revenue; `shell.spec.ts` language/theme test flakes under load; only 4 of 12 screenshots inspected, mockup match is by eye; dev data is sparse; **review recommended** (revenue gate, activity scoping).
+- P5.1: **benchmark at 50,000 vehicles / 1,000,000 scans not completed** (host disk I/O error made Postgres restart; the disk is 96% full): measured only up to 20,000 / 200,000 (KPIs ≈ 160-250 ms, questions ≈ 780 ms, drill-down ≈ 145 ms, map summary ≈ 550 ms before the last optimisation); revenue is interim (invoices) until P4.2; Q10 `penalised` is null until P6.2; ward filter ignores applications/revenue; **review is mandatory for P5.1** (SQL/Python parity, scope, cache).
+- **Host: check disk health and free space** (Postgres PANIC `could not fsync ... Input/output error` at 2026-11-21 16:42 UTC; `/` at 96%).
+- P4.1: money is recorded only by the mock and by counter receipt numbers (honour system until P4.2); no manual-invoice form in the UI (API only); re-inspections are not billed again (DSCC to decide); approvals inbox lists only the oldest tasks on page 1 (needs paging/search; e2e works around it); dues reach officers through vehicles, so an application invoice shows only once its vehicle exists; dues API lives at `/compliance/dues/` (not `/finance/dues/`); `LATE_RENEWAL`, `TRANSFER`, `DUP_*` fees still need DSCC amounts; **reviewer session for P4.1 recommended** (invoice totals, gate change, job idempotency).
+- P3.6: real Gmail delivery untested (human check); `.env` has `EMAIL_MODE=gmail`, so dev runs send real mail (use `EMAIL_MODE=mailpit` for tests/e2e); payment/renewal notifications arrive with P4; unread count is polled every 60 s (no websockets); SMS is a mock; no per-user notification preferences; templates cannot be deleted (switch off); **reviewer session for P3.6 recommended** (template engine restriction, audiences, rate guard).
+- Optional NID: no merge tool for a no-NID person who later turns out to be an existing record (the NID add refuses with `PERSON_EXISTS`); citizen driver step still shows the NID field
+- P3.5: **reviewer session mandatory and pending** (concurrency, locks, rank rule).
+  - `declared_regs_other_cc` can only be set in the database: there is no API or UI to record a self-declared registration in another City Corporation (the count and the scan use it).
+  - e2e E8 covers rejection → letter → counter appeal → rank refusal only: the e2e officer is the only staff user, so a senior overturn/uphold, and NID WARN/BLOCK (needs five registrations or edited rule versions, which are history) are covered by backend tests and the threaded concurrency test, not by e2e.
+  - Owner profile shows the NID meter but not the component breakdown (registered / approved / open / declared / other-CC); the breakdown is shown to the approver and in the submit error.
+  - Inter-CC registry is a mock returning 0 (`integrations/intercc/mock.py`, tests set numbers); the real adapter is P9.3.
+  - The rejection letter's "where to appeal" text is generic until DSCC names the authority; the appeal decider rule is rank-based (strictly higher than the rejecter) and `admin` now holds `appeal.decide`.
+  - Overturn with one approver in the zone cannot exclude the rejecter: the final step reopens without exclusion and the decision note says so (flag for DSCC).
+  - A transfer made on the day the vehicle was registered leaves the old ownership period empty (`[today, today)`); the row stays as history.
+  - Fees for TRANSFER / duplicates are only looked up: an inactive fee sets `FEE_PENDING_DSCC` and the request continues (billing is P4).
+  - Grants changed by migration `iam/0006`: `officer` may start a transfer or cancellation, `admin` may decide appeals; databases that edited those roles may want to review.
+  - Live registrations now count toward the per-NID limit (they did not before P3.5), so owners already at the limit are flagged by the nightly scan.
+  - The worker and beat must be restarted after deploying (new subscribers: rejection letter, appeal letter, documents-needed).
+  - Test infrastructure: the `application.rejected` subscriber is also off by default in tests; threaded tests must silence async subscribers.
+- P3.4: **reviewer session mandatory and pending** (issuance, QR signing, public verify).
+  - Driver card has no QR yet: `person` cannot see the driver's vehicle without importing `fleet`; needs a provider hook like the profile blocks (follow-up).
+  - Plate size `PLATE_SIZE_MM` (300x150) and the plate artwork are placeholders until DSCC confirms Schedule III; the zone colour is SAMPLE.
+  - The QR encodes `{QR_VERIFY_BASE_URL}{token}?s=…`: the public **verify page** (P6.1) does not exist yet, only the API `/api/v1/public/verify/{token}/`.
+  - Certificates issued before P3.4 show no registration number until `regenerate` (Registrations → Regenerate documents).
+  - No Blue Book vehicle photo and no explicit "re-issue Blue Book" (a regenerate re-renders the same snapshot; a new snapshot row only on future owner/garage changes, P3.5).
+  - `QR_SIGNING_PRIVATE_KEY` is empty in `.env`: dev uses a fixed development key (warning in the log); **generate a real one with `infra/scripts/gen-secrets.sh` before any real plate is printed and back it up with the PII keys**; production refuses to start without it.
+  - Backend image rebuilt for `segno` (`docker compose build backend` then recreate `backend`, `worker`, `beat`); the worker must run the new code or issuance never runs.
+  - Issuance is asynchronous (Celery): if the worker is down the application stays APPROVED until it is back or an officer presses "Retry issuance".
+  - Verify answers `UNKNOWN` for both a bad signature and an unknown token (never confirms a token exists); no throttle on the QR public-key endpoint.
+  - Driver assignments and garage are taken as they are at issue time; NID-limit/quota re-checks at issuance wait for P3.5.
+  - Test infrastructure: automatic issuance is off in tests unless `@pytest.mark.automatic_issuance` (root `conftest.py`); Celery's join-block flag is process-wide, so eager tasks must not run in parallel threads in tests.
+- P3.3: reviewer session pending; (the profile `fitness` slot is now filled by P3.4); no "start inspection" from the Fitness page (task screen / API only); annual cycles P4.1; fitness fee `fee_status` is a placeholder until P4
+- P3.2: **reviewer session mandatory and pending**; no role holds `approval.reassign` except `super_admin`, only `approver` holds `approval.escalate`/`view_all`, `admin` lacks `approval.act` (DSCC decision); resubmission = documents and note only; E5 uses temporary grants; `FITNESS_COUNTERSIGNED` gate in P3.3
+- P3.1: reviewer session pending; NID existence can be probed by trial (limited 5/hour); detail page lacks a documents list; officers cannot mark `person_link_verified` until P3.2; `applications.spec`/`person.spec`/`shell.spec` flake under load
+- P2.4: reviewer session pending; NID meter counts declared-elsewhere + open applications only (direct vehicles count from P3.4); no `files.can_access` rule for card PDFs; Bangla PDF text cannot be asserted by extraction (screenshot checked); `person.spec` flakes under full-suite load
+- P2.3: reviewer session pending; a duplicate chassis/motor submits without creating a vehicle (Phase 3 must offer link/return/reject); no sidebar quick action (the button is on the Applications page); the acknowledgement is a browser print view, not a PDF (P3.4); `INSURANCE_REQUIRED` and fitness documents are not enforced (optional documents); person NID copies attached to an application are not copied to the person's own documents; E3 runs as `admin` + a temporary `operator` role (the API tests prove operator-only access); abandoned drafts stay in the dev DB (withdrawn by hand).
+- P2.2: reviewer session pending; `operator` can create vehicles but not list them (holds `vehicle.manage` without `page.vehicles`: decide for P2.3); every manufacturer, model, garage, charging point and parking area seeded is SAMPLE (replace with BUET-approved models and DSCC registries); no ownership transfer yet (P3.5); no vehicle status transitions (P3.x); photos need MinIO and are limited to the upload types/size of `FileUpload`; the e2e leaves vehicles, persons and one closed garage per run in the dev DB; place lists are not paginated (fine for hundreds).
+- P2.1: reviewer session is **mandatory** (PII) and pending; the Add-person form has no photo upload (add a PHOTO document); the seeded `admin` role has no `person.create/edit/verify_nid` (e2e grants itself `officer` for the run: one closed assignment row per run); `shell.spec.ts` is flaky (also on the previous commit); no key-rotation command yet (blob format supports it, runbook in P7.1); real NID service is P9.2; person list has no ward filter UI.
+- **DSCC decisions:** amounts for `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`; refund window and refundable fee codes; `RENEWAL_GRACE_DAYS`; moveable 2026 holidays; verification of the six fixed holidays; official copy of S.R.O. 392-Law/2026.
+- **All geography is SAMPLE** (zones, wards, routes, roads, slow areas, colours) and must be replaced with DSCC data.
+- **Reviewer sessions pending** for P1.2, P1.3, P1.4 (fresh session checks the commits against AGENTS.md §4).
+- `calendar.affected_deadlines()` is a stub until Phase 3; fee amounts are unused until Phase 4; area-code immutability enforced since P3.4.
+- Bangla names of permissions/roles/screens are my draft and need native review.
+- Keycloak: login-code mails through Gmail not yet checked by the human; whether to keep Keycloak was raised (kept; replacement would be its own sub-phase).
+- GitHub: protect `master`; GitHub Actions deferred to Phase 10 (ADR-029).
+- Production items waiting for P7.1: audit-write alerting, DB grants, GDAL 3.6.2 warning, MinIO upstream archived.
 
 ---
 

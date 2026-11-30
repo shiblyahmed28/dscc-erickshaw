@@ -1,5 +1,7 @@
 # ABOUT — what this system is
 
+> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking; secrets stay hidden. Lines marked _(until X2.1)_ describe how the code works today.
+
 > For DSCC staff and the project owner. Plain language. **Kept up to date by every sub-phase** (marked *planned [Wn.m]* until built). Technical detail: `README.md`, `docs/`. The change requests behind the items: `docs/REVISION_R.md` and, current since 25 Nov 2026, **`docs/REVISION_W.md`** (the workflow redesign; it wins).
 
 > **Revision W in one paragraph.** The registration flow changes: the citizen creates an account (email or mobile, one-time code, password), buys the form (BDT 100), fills Form-1, pays the fitness fee (to the Government treasury), books an inspection; Bangladesh Police (Traffic) inspect and countersign; the citizen pays the registration fee to DSCC; a DSCC verification officer and the CRO decide; the system issues the number, plate, card and Blue Book (free at first issue); the owner collects them with a one-time code. Manufacturers enter and submit chassis lists that DSCC verifies and the CRO approves. Organisations (DSCC, Police, Manufacturers) have their own users, roles and master settings. Citizen and officer portals run on two ports.
@@ -15,7 +17,7 @@ A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** 
 | Officer portal `/officer/` | DSCC staff, police, manufacturers (W1.x) | applications, approvals, profiles, fitness, fees, dashboards, map, reports, settings |
 | Citizen portal `/citizen/` | owners | apply, track, pay, see own vehicles and dues (email one-time code login today; **email or mobile + password from W2.1**; own port from W1.3) |
 | Field app `/field/` | inspectors, police | scan a QR or type a plate, see the result (QR needs login: (built, R2.2)) |
-| Verify page | — | the public verify page is being **retired**: a QR now asks staff to sign in (built, R2.2) |
+| Verify page | — | the public verify page is **retired**: a QR now asks staff to sign in (built, R2.2) |
 | Mock NID portal | demo only | a separate service with its own admin login and synthetic NIDs (built, R3.3) |
 | Flutter officer/police app | police | future (F1), same API |
 
@@ -127,7 +129,7 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 - **How an invoice is paid:** online through bKash, Nagad, Rocket or SSLCommerz (cards and other wallets), by cash at the counter, or by a bank deposit slip. The full invoice balance is paid in one go; there are no part-payments online.
 - **When it counts as paid:** only after the payment provider itself confirms the payment (status, amount, currency and our reference). A browser return or a notification alone never marks an invoice paid.
 - **Bank deposits:** the payer or an operator enters the slip; a **different** person (a tax officer) verifies it before the invoice is paid.
-- **Receipts:** every successful payment gets a receipt `RCP-YYYY-NNNNNN` (Bangla and English PDF, QR that opens a masked verify page). The e-mail carries a link to download it, not the PDF itself.
+- **Receipts:** every successful payment gets a receipt `RCP-YYYY-NNNNNN` (Bangla and English PDF, QR that opens a masked verify page _(until X2.1)_). The e-mail carries a link to download it, not the PDF itself.
 - **Reversal:** an authorised user can reverse a payment with a reason; the invoice becomes unpaid again and its Mushak-6.3 is cancelled. Reversal does not return money through the provider (refunds are P4.3).
 - **Print fees:** none for the first issue or at renewal; only a reprint needs a new paid print-fee invoice.
 - **Test mode:** the built-in test payment page is used while `PAYMENT_MODE=mock`. Production refuses test mode unless a demo install says so explicitly.

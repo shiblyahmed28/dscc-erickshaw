@@ -28,7 +28,7 @@ dscc-erickshaw/
 │   ├── legal/                      # Gazette PDFs (S.R.O. 384, 392) + English translation
 │   ├── ai/                         # assistant docs (TOOLS, LEXICON, RUNTIME, EVALUATION) + eval/ (200 bn/en questions) [P8]
 │   ├── design/                     # approved mockups (dashboard HTML), ERD exports
-│   ├── prompts/                    # P<n.m>-<slug>.md development prompts           [after approval]
+│   ├── prompts/                    # X*.md prompts and playbook; W0.1–W8.2 and W11.1 kept as history
 │   ├── runbooks/                   # deploy, backup/restore, incident               [P7.3]
 │   └── uat/                        # UAT scripts, training material (bn)            [P7.4]
 │

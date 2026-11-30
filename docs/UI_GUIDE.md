@@ -66,7 +66,7 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 - **Officer Portal:** left sidebar (grouped menu built from permissions), top bar (page title, language switch, notifications bell, user menu), content max 1440 px, footer (copyright, version, theme switch).
 - **Citizen Portal:** top bar only, large touch targets, Bangla first, step-by-step forms, mobile-first.
 - **Field app:** full-screen camera scan, big status card (green ELIGIBLE / amber DUES / red NOT ELIGIBLE / dark REVOKED), offline badge.
-- **Verify page:** single card: plate on zone colour, status, valid until, zone, masked owner; no login.
+- **Verify page:** retired in R2.2 (the old address answers 410 Gone); a QR link asks for a staff sign-in.
 - Breakpoints: sidebar collapses to top scroll menu < 820 px; grids stack < 600 px.
 
 ## 5. Page map

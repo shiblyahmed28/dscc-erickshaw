@@ -10,7 +10,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-004 | Apps as namespaces instead of Postgres schemas | Accepted |
 | ADR-005 | Citizen login by mobile + SMS OTP in Keycloak | Superseded by ADR-013 |
 | ADR-006 | Regulated values in data, not code | Accepted |
-| ADR-007 | NID protection (encrypt + hash + last4) | Accepted |
+| ADR-007 | NID protection (encrypt + hash + last4) | Accepted; masking replaced by ADR-X01 |
 | ADR-008 | Adapters with mock defaults for all external systems | Accepted |
 | ADR-009 | Annual renewal cycle within 12-year registration | Accepted |
 | ADR-010 | "Operating now" = observed scans until GPS | Accepted |
@@ -35,9 +35,9 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-R-002 | 4 colour zones as operating zones, 10 administrative zones shown with a tick box | Accepted (R0.1; built in R1.1) |
 | ADR-R-003 | Areas master and structured addresses | Accepted (R0.1; built in R1.2–R1.3) |
 | ADR-R-004 | QR codes show information only to logged-in staff; the public verify page is retired | Accepted (R0.1; built in R2.2) |
-| ADR-R-005 | Police role with all-zone view and full NID shown without a reason prompt | Accepted (R0.1; built in R2.2) |
+| ADR-R-005 | Police role with all-zone view and full NID shown without a reason prompt | Accepted (R0.1; built in R2.2); masking replaced by ADR-X01 |
 | ADR-R-006 | Chassis master and manual-entry flag | Accepted (R0.1; built in R3.1–R3.2) |
-| ADR-R-007 | Mock NID portal as a separate service with synthetic data | Accepted (R0.1; built in R3.3) |
+| ADR-R-007 | Mock NID portal as a separate service with synthetic data | Accepted (R0.1; built in R3.3); the 999 rule replaced by ADR-X02 |
 | ADR-R-008 | VAT and Tax engine | Accepted (R0.1; built in R4.1) |
 | ADR-R-009 | Mushak-6.3 as a separate PDF with an unbroken serial | Accepted (R0.1; built in R4.2) |
 | ADR-R-010 | Configurable registration number: 2-digit ward + 5-digit global serial | Accepted (R0.1; built in R5.1) |
@@ -60,7 +60,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-W-008 | Master settings split by organisation | Accepted (W0.2; built in W1.2) |
 | ADR-W-009 | Notification matrix and adapters | Accepted (W0.2; built in W2.2) |
 | ADR-W-010 | Two portal ports | Accepted (W0.2; built in W1.3) |
-| ADR-W-011 | Driver licence management | Accepted (W0.2; built in W9.2) |
+| ADR-W-011 | Driver licence management | Accepted (W0.2; built in W9.2); changed by ADR-X05 |
 | ADR-W-012 | Enforcement cases and accidents | Accepted (W0.2; built in W10.1–W10.2) |
 | ADR-W-021 | Manufacturer portal: licence gate, organisation per manufacturer, capacities, drafts and submission | Accepted (W4.1) |
 | ADR-W-022 | Chassis review: two steps on the chassis rows, not the application engine | Accepted (W4.2) |
@@ -97,6 +97,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X08 | The driver is optional | Accepted (X0.3) |
 | ADR-X09 | City identity is configuration | Accepted (X0.3) |
 | ADR-X10 | Two Claude accounts, one repository as the memory | Accepted (X0.3) |
+| ADR-X12 | No exceptions to no masking: public receipt page and new-driver NID too | Accepted (audit X0) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -659,3 +660,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision (agreed for Revision X, `docs/REVISION_X.md`).** `CONTEXT_CLAUDE.md` (system map and handoff log), `STATUS.md` and `TODO.md` are the shared memory. Every session starts with `/catchup` and ends with `/handoff`. Account A builds; account B reviews ★ sub-phases and audits phases. One branch, `master`.
 
 **Consequences.** Built in X0.2 (command name: ADR-X-001).
+
+### ADR-X12 No exceptions to "no masking" (2026-11-30)
+
+**Context.** X0.3 left open whether two places outside staff screens stay masked: the public receipt page and the NID a citizen sees for a driver being added. The agent recommended keeping both.
+
+**Decision (the human: "make sure there will be no masking").** Neither stays masked. X2.1 shows both in full. The driver's name stays hidden from the citizen until approval, as now: that is access control, not masking. Secrets stay hidden and NIDs stay encrypted at rest and out of URLs (ADR-X01).
+
+**Consequences.** Anyone holding a public receipt link will see the payer's details without signing in. The citizen sees the full NID that they typed themselves. Built in X2.1; until then the code masks.

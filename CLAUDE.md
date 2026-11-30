@@ -34,7 +34,7 @@ make test-be            # pytest (backend)
 make test-fe            # vitest (frontend)
 make e2e                # playwright
 make lint               # all linters + type checks
-make ci                 # the single local gate: health, hygiene, lint, migrations, tests + coverage gates, build (GitHub Actions: Phase 10)
+make ci                 # the single local gate: health, hygiene, lint, migrations, tests + coverage gates, build (no GitHub Actions in Revision X)
                         # ci, test-be, test-fe and e2e run at full CPU speed on mains power (AGENTS.md §10a)
 make fmt                # auto-format
 make api-types          # regenerate frontend API types after any API change
@@ -66,12 +66,12 @@ Inside containers: `docker compose exec backend python manage.py <cmd>`, `docker
 ## Report format at the end of a sub-phase
 
 ```
-✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · overall <x>/41; W sub-phases: `Revision W <done>/28`)
-➡️ Next sub-phase: P<n.m+1> — <name> (docs/prompts/<file>)
+✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · `Revision X: <done>/36`)
+➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>)
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: …
 
-## P<n.m> — <name>: done | partially done
+## <ID> — <name>: done | partially done
 Built: …
 Files: (grouped by backend / frontend / docs)
 Migrations: …
