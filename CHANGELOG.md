@@ -38,6 +38,7 @@ Entry template:
 - False statements in living documents (reveal reason, full-NID search, public verify page, mock NID, branch, GitHub Actions, removed prompts).
 - `TODO.md`: items lost when it was shortened are back; the stash record now lists a third change.
 ### Added
+- Checks: `make ci` green on the fixes; `make e2e` 44 of 44 on 2026-12-01 (the baseline failure was the daily e-mail cap).
 - ADR-X12 (the human): no masking anywhere, with no exception; X2.1 prompt and `REVISION_X.md` updated. `docs/reports/audit-phase-X0.md`.
 ### Database
 - No migrations; no application code changed. Masking leaves the code in X2.1.

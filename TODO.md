@@ -95,7 +95,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
-**Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
+Revision X has no GitHub Actions; `make ci` is the gate.
 
 ### [x] X0.2 — Shared memory for two accounts, X-aware commands, smaller trackers (2026-11-30)
 - [x] `CONTEXT_CLAUDE.md` (system map and handoff log); `/handoff` and `/catchup`; `/subphase`, `/where`, `/phase-done`, `/audit-phase` and both agents know X IDs
@@ -115,10 +115,15 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - **Manual tests:** read the `AGENTS.md` hard rules; `ls docs/prompts` shows W0.1–W8.2, W11.1, X*, README, X_README, X_PLAYBOOK. Result: _pending_
 
 ### Phase X0 closed (2026-11-30, tag `phase-X0`)
-- **Gaps:** the code still masks (X2.1); `make e2e` last 43 of 44 (daily e-mail cap), rerun pending in the X0 audit; `stash@{0}` local only.
+- **Gaps:** the code still masks (X2.1); `make e2e` last 43 of 44 (daily e-mail cap), rerun in the X0 audit: 44 of 44 (2026-12-01); `stash@{0}` local only.
 - **Bugs:** fixed ones are in `CHANGELOG.md` `[Phase X0 complete]`; open: the e-mail cap counts Mailpit mail.
 - **Pending exit check:** `/handoff` and `/catchup` work from both accounts (`/catchup` not tested; the human chose to close).
 - **Manual tests:** X0.1–X0.3 pending.
+
+### Phase X0 audit (2026-12-01, `docs/reports/audit-phase-X0.md`, tag `phase-X0-audited`): pass with deferred items
+- **Gaps:** masking is still in the code (X2.1); the whole of `make ci` not rerun after the 8-worker change (its backend stage was).
+- **Bugs:** found and fixed: see the report. Open: the follow-ups under "New from the X0 audit".
+- **Manual tests:** X0.1–X0.3 pending. `make e2e`: 44 of 44.
 
 ---
 
@@ -345,4 +350,4 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 
 ## Not in Revision X
 
-P and R sub-phases that were never built (P4.3, P5.4, P5.5, P6.x, P7.x, P8.x, P9.x, P10.1, R6.1, R07) are superseded or later phases; X0.3 removes their prompts and records why. After Revision X come M, D, C, I1, I2 and R (`docs/REVISION_X.md` §11). Per-sub-phase gaps of finished work are in the archive.
+P and R sub-phases that were never built (P4.3, P5.4, P5.5, P6.x, P7.x, P8.x, P9.x, P10.1, R6.1, R07) are superseded or later phases; X0.3 removed their prompts and recorded why. After Revision X come M, D, C, I1, I2 and R (`docs/REVISION_X.md` §11). Per-sub-phase gaps of finished work are in the archive.
