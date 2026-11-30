@@ -27,7 +27,7 @@ Read in this order: `CONTEXT_CLAUDE.md` (system map, newest 3 handoff entries), 
 - `git status` clean. If not: show the changes and ask whether they belong to an unfinished sub-phase (`STATUS.md` "In progress") — continue it — or should be discarded.
 - Every "Needs done" sub-phase is ticked in `TODO.md` and listed as completed in `STATUS.md`. If not, say which is missing and stop.
 - If this sub-phase is already marked done, say so and stop.
-- Revision order: X dependencies follow `docs/REVISION_X.md` §11 and the playbook's "Needs done"; a ★ sub-phase before this one needs its account-B review. Older R IDs follow `docs/REVISION_R.md` (e.g. P4.2 needs R4.2; R5.1 needs P4.3).
+- Revision order: X dependencies follow `docs/REVISION_X.md` §11 and the playbook's "Needs done"; a ★ sub-phase before this one needs its independent review first (ADR-X14). Older R IDs follow `docs/REVISION_R.md` (e.g. P4.2 needs R4.2; R5.1 needs P4.3).
 - If the playbook suggests Opus and you are not Opus, say so in one line and continue (do not stop).
 
 ## 3. Plan (internal — do not wait for approval)
@@ -68,7 +68,7 @@ Start with:
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: the "You check" items from the playbook + anything pending from DSCC
 ```
-If the sub-phase is ★, say that account B must review it before the next one starts. Then the CLAUDE.md report (built, files, migrations, commands run with real results, review findings and what was fixed, deviations, gaps). If this was the last sub-phase of its phase, add: "Run `/phase-done <n>`" (`/phase-done X1`; older: `/phase-done R1` …).
+If the sub-phase is ★, say that it must be reviewed in a fresh session (`/clear`, ADR-X14) before the next one starts. Then the CLAUDE.md report (built, files, migrations, commands run with real results, review findings and what was fixed, deviations, gaps). If this was the last sub-phase of its phase, add: "Run `/phase-done <n>`" (`/phase-done X1`; older: `/phase-done R1` …).
 
 In `TODO.md` and the `CHANGELOG.md` entry always list **Gaps**, **Bugs** (found/fixed/open) and **Manual tests** (from the prompt's Manual test section, with result once the human reports it).
 
