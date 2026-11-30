@@ -92,6 +92,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 00:10 — account A — Audit X0 finished
+- State: X0 built, closed (`phase-X0`) and audited (`phase-X0-audited`): pass with deferred items. Nothing half built, nothing uncommitted. Account "A" is what the human said (`DSCC_AGENT_ACCOUNT` is not set).
+- Last commit: `8689327` docs: Phase X0 audit report
+- Changed: audit fixes (see `docs/reports/audit-phase-X0.md`); ADR-X12 (no masking, no exception), ADR-X13 (8 pytest workers), ADR-X14 (all phases on account A). `make e2e` 44 of 44.
+- Next: `/clear`, `/catchup`, then `/subphase X1.1` on Opus. After it: `/clear` and review X1.1 with the `phase-reviewer` agent (footer `Refs: X1.1 review`) before X1.2.
+- Open questions: the three `stash@{0}` changes with no X prompt (decide before X2.4).
+- Traps: the daily e-mail cap also counts Mailpit (mail queued until 00:01). Code still masks until X2.1. Only the exact `git push origin master` and `git push origin --tags` are auto-allowed.
+
 ### 2026-11-30 23:09 — account unknown — Phase X0 closed, audit in progress
 - State: X0 closed (tag `phase-X0`) with one exit check pending: `/catchup` from both accounts. `/audit-phase X0` is half done: fixes committed (`5b4f5c4`, `make ci` green); its full `make e2e` rerun is queued for 00:04 in this session. `docs/reports/audit-phase-X0.md` is **uncommitted, on this laptop only**.
 - Last commit: `d0c34ff` chore: close phase X0
