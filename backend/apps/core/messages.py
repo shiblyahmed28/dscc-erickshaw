@@ -615,7 +615,19 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "This idempotency key was used for a different request, or that request is still running.",
     ),
     "EVIDENCE_FILE_NOT_FOUND": ("প্রমাণের ফাইল খুঁজে পাওয়া যায়নি।", "Evidence file not found."),
-    "CASE_ALREADY_CLOSED": ("মামলাটি ইতিমাদি বন্ধ করা হয়েছে।", "Case already closed."),
+    "REGISTRATION_NOT_ACTIVE": (
+        "শুধু সচল নিবন্ধন স্থগিত করা যায়।",
+        "Only an active registration can be suspended.",
+    ),
+    "ACCIDENT_SUBJECT_REQUIRED": (
+        "যানবাহন, চালক বা মালিকের অন্তত একটি দিন।",
+        "Name at least a vehicle, a driver or an owner.",
+    ),
+    "ACCIDENT_DATE_IN_FUTURE": (
+        "দুর্ঘটনার তারিখ ভবিষ্যতের হতে পারে না।",
+        "The accident date cannot be in the future.",
+    ),
+    "CASE_ALREADY_CLOSED": ("মামলাটি ইতিমধ্যে বন্ধ করা হয়েছে।", "Case already closed."),
     "FINE_FEE_NOT_CONFIGURED": ("জরিমানার ফি সেট করা হয়নি।", "Fine fee is not configured."),
     "MODEL_NOT_FOUND": ("মডেল খুঁজে পাওয়া যায়নি।", "Model not found."),
     "MODEL_WITHDRAWN": (

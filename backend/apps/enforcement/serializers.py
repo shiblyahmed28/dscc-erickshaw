@@ -48,7 +48,9 @@ class EnfEvidenceSerializer(serializers.ModelSerializer[EnfEvidence]):
 
     def get_captured_by_name(self, obj: EnfEvidence) -> str:
         user = obj.captured_by
-        return getattr(user, "name", "") or getattr(user, "email", "")
+        if user is None:
+            return ""
+        return user.full_name_en or user.full_name_bn  # never the email address
 
 
 class EnfCaseSerializer(serializers.ModelSerializer[EnfCase]):
@@ -102,15 +104,6 @@ class EnfCaseSerializer(serializers.ModelSerializer[EnfCase]):
                 "label_bn": "নিবন্ধন স্থগিত",
                 "label_en": "Suspend registration",
                 "url": f"/api/v1/fleet/registrations/{obj.registration_id}/suspend/",
-                "method": "POST",
-            }
-        )
-        actions.append(
-            {
-                "action": "cancel",
-                "label_bn": "নিবন্ধন বাতিল",
-                "label_en": "Cancel registration",
-                "url": f"/api/v1/fleet/registrations/{obj.registration_id}/cancel/",
                 "method": "POST",
             }
         )
@@ -175,7 +168,9 @@ class AccidentSerializer(serializers.ModelSerializer[EnfAccident]):
 
     def get_reported_by_name(self, obj: EnfAccident) -> str:
         user = obj.reported_by
-        return getattr(user, "name", "") or getattr(user, "email", "")
+        if user is None:
+            return ""
+        return user.full_name_en or user.full_name_bn  # never the email address
 
 
 class AccidentInput(serializers.Serializer[Any]):

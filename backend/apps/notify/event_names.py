@@ -59,7 +59,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "registration.issued": ("নিবন্ধন ইস্যু", "Registration issued"),
     "registration.transferred": ("নিবন্ধন হস্তান্তর", "Registration transferred"),
     "registration.cancelled": ("নিবন্ধন বাতিল", "Registration cancelled"),
-    "registration.suspended": ("নিবন্ধন বিলম্বিত", "Registration suspended"),
+    "registration.suspended": ("নিবন্ধন স্থগিত", "Registration suspended"),
     "registration.qr_reissued": ("কিউআর পুনরায় ইস্যু", "QR code re-issued"),
     "registration.life_ending": ("নিবন্ধনের মেয়াদ শেষ হচ্ছে", "Registration life ending"),
     "registration.documents_needed": ("নিবন্ধনের কাগজ প্রয়োজন", "Registration documents needed"),
@@ -83,7 +83,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "nid_limit.owner_flagged": ("মালিকের এনআইডি সীমা অতিক্রম", "Owner over the NID limit"),
     # ---------------------------------------------------------------- Enforcement (W10.1)
     "enforcement.case_filed": ("মামলা দায়ের", "Case filed"),
-    "enforcement.case_settled": ("মামলা বন্দি", "Case settled"),
+    "enforcement.case_settled": ("মামলা নিষ্পত্তি", "Case settled"),
     "enforcement.case_forwarded": ("আদালতে পাঠানো", "Case forwarded to court"),
     "enforcement.case_withdrawn": ("মামলা প্রত্যাহার", "Case withdrawn"),
     # ---------------------------------------------------------------- Accidents (W10.2)

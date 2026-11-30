@@ -13,6 +13,18 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX3, notifications] — 2026-11-30 — Accident and case messages; who is fined
+### Fixed
+- Accident and enforcement-case events built no message (their builder needed an application). DSCC (the zone's officers and CROs) now hears of accidents, besides the owner; a fine paid also announces the settlement.
+- After a transfer the owner at issue was fined, and accidents followed the old owner. The current owner is fined; an accident stores that day's owner.
+- An accident needs a vehicle, driver or owner and a date not in the future; officer names no longer fall back to the email address.
+- Bangla: "case settled" read as "imprisoned", "suspended" as "delayed"; one misspelling. Suspending an inactive registration answered "unexpected server error".
+- The case "cancel registration" link pointed at no route and is removed (cancelling is a CANCEL request).
+### Known gaps
+- Existing databases keep the old Bangla in stored templates (admins may have edited them): correct them in Settings → Notifications, or `seed_templates --reset`, which overwrites all edits. Accidents recorded before this change have no stored owner.
+- **Tests:** notify, enforcement, reports, fleet, person, w82: 373 passed. `make ci` not run.
+- **Manual tests:** record an accident, check the DSCC officer's notification. Result: _pending_
+
 ## [FX3-SEC, rest + W9.2 backend] — 2026-11-30 — Scope on writes; the driver licence flow works
 ### Fixed
 - Suspend and service requests were scoped by the vehicles page, not by the permission that allows them. A garage could be created in, or moved into, another zone.

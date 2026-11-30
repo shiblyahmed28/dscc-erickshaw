@@ -14,6 +14,8 @@ from apps.core.models import File
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
 from apps.finance.models import FeeType
+from apps.fleet import selectors as fleet_selectors
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.iam import selectors as iam_selectors
 from apps.iam.enums import ScopeType
 from apps.person.models import DriverProfile, Person
@@ -125,8 +127,14 @@ def file_case(
             vehicle = Vehicle.objects.get(pk=subject_id)
         except Vehicle.DoesNotExist as exc:
             raise BusinessRuleError.from_code("VEHICLE_NOT_FOUND") from exc
-        registration = vehicle.registrations.first()  # may be None
-        owner_person = registration.owner_person if registration else None
+        registration = (
+            vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
+            or vehicle.registrations.first()
+        )  # may be None
+        held = fleet_selectors.current_owner(vehicle)
+        owner_person = (
+            held.person if held else (registration.owner_person if registration else None)
+        )
     elif subject_type == SubjectType.DRIVER:
         try:
             driver_profile = DriverProfile.objects.get(pk=subject_id)
@@ -407,7 +415,13 @@ def invoice_paid_hook(invoice: Any) -> None:
             action=_AuditAction.UPDATE,
             entity="enforcement.case",
             entity_id=case.pk,
+            before={"status": CaseStatus.FILED},
             after={"status": CaseStatus.SETTLED, "settled_by": "fine_paid"},
+        )
+        events.emit(
+            "enforcement.case_settled",
+            payload={"case_id": case.pk, "case_no": case.case_no},
+            actor=None,
         )
 
 
@@ -453,6 +467,13 @@ def record_accident(
     _require_area(
         actor, RECORD_ACCIDENT, police_division_id, vehicle.op_zone_id if vehicle else None
     )
+    if vehicle is None and driver_profile is None and owner_person is None:
+        raise BusinessRuleError.from_code("ACCIDENT_SUBJECT_REQUIRED")
+    if accident_date > timezone.localdate():
+        raise BusinessRuleError.from_code("ACCIDENT_DATE_IN_FUTURE")
+    if owner_person is None and vehicle is not None:
+        held = fleet_selectors.current_owner(vehicle, accident_date)
+        owner_person = held.person if held else None
 
     with transaction.atomic():
         accident_no = numbering.accident_no(timezone.localdate().year)

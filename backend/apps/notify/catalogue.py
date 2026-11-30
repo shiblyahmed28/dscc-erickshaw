@@ -441,9 +441,44 @@ CASE_VARS = {
 }
 
 
+def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
+    """A case has no application: its message is built from the case itself."""
+    from apps.enforcement.models import EnfCase
+
+    case = (
+        EnfCase.objects.select_related(
+            "offence_type",
+            "owner_person",
+            "driver_profile__person",
+            "registration__vehicle__op_zone",
+        )
+        .filter(pk=_id(payload, "case_id"))
+        .first()
+    )
+    if case is None:
+        return None
+    vehicle = case.registration.vehicle if case.registration else None
+    zone = vehicle.op_zone if vehicle else None
+    who = case.owner_person or (case.driver_profile.person if case.driver_profile else None)
+    return EventContext(
+        values={
+            "case_no": case.case_no,
+            "offence_code": case.offence_type.offence_code,
+            "fine_amount": str(case.fine_amount),
+            "zone_name": _zone_name(zone),
+        },
+        zone=zone,
+        vehicle=vehicle,
+        registration=case.registration,
+        applicant=who,
+        owner=who,
+        officer_path="/officer/enforcement",
+    )
+
+
 @event("enforcement.case_filed", {**APP_VARS, **CASE_VARS})
 def _case_filed(payload: dict[str, Any]) -> EventContext | None:
-    return _simple_application(payload)
+    return _enforcement_case(payload)
 
 
 @event("enforcement.case_settled", {**APP_VARS, **CASE_VARS})
@@ -470,7 +505,36 @@ ACCIDENT_VARS = {
 
 @event("accident.recorded", {**APP_VARS, **ACCIDENT_VARS})
 def _accident_recorded(payload: dict[str, Any]) -> EventContext | None:
-    return _simple_application(payload)
+    from apps.enforcement.models import EnfAccident
+
+    accident = (
+        EnfAccident.objects.select_related(
+            "vehicle__op_zone", "owner_person", "driver_profile__person"
+        )
+        .filter(pk=_id(payload, "accident_id"))
+        .first()
+    )
+    if accident is None:
+        return None
+    vehicle = accident.vehicle
+    zone = vehicle.op_zone if vehicle else None
+    owner = accident.owner_person
+    if owner is None and vehicle is not None:
+        held = fleet_selectors.current_owner(vehicle, accident.accident_date)
+        owner = held.person if held else None
+    return EventContext(
+        values={
+            "accident_no": accident.accident_no,
+            "accident_date": accident.accident_date,
+            "vehicle_chassis": vehicle.chassis_no if vehicle else "-",
+            "zone_name": _zone_name(zone),
+        },
+        zone=zone,
+        vehicle=vehicle,
+        applicant=owner,
+        owner=owner,
+        officer_path="/officer/enforcement",
+    )
 
 
 EXPORT_VARS = {

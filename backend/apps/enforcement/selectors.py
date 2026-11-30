@@ -53,7 +53,7 @@ def person_violation_count(person: Any) -> int:
 
 
 def person_accident_count(person: Any) -> int:
-    mine = _person_filter(person, Q(vehicle__registrations__owner_person=person))
+    mine = _person_filter(person, Q(pk__in=[]))  # the accident keeps that day's owner
     return EnfAccident.objects.filter(mine).distinct().count()
 
 

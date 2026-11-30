@@ -796,13 +796,13 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         [("OWNER", ["EMAIL", "IN_APP"])],
         {
             "EMAIL": Text(
-                "নিবন্ধন বিলম্বিত: {{ plate_no }}",
+                "নিবন্ধন স্থগিত: {{ plate_no }}",
                 "Registration suspended: {{ plate_no }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের নিবন্ধন ({{ registration_no }}) বিলম্বিত করা হয়েছে। এটি নতুন করে চালু করা যাবে।",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের নিবন্ধন ({{ registration_no }}) স্থগিত করা হয়েছে। এটি নতুন করে চালু করা যাবে।",
                 "Dear {{ recipient_name }},\n\nThe registration ({{ registration_no }}) of plate {{ plate_no }} has been suspended. It can be re-activated.",
             ),
             "IN_APP": Text(
-                "নিবন্ধন বিলম্বিত: {{ plate_no }}",
+                "নিবন্ধন স্থগিত: {{ plate_no }}",
                 "Registration suspended: {{ plate_no }}",
                 "{{ registration_no }}",
                 "{{ registration_no }}",
@@ -831,13 +831,13 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         [("OWNER", ["EMAIL", "IN_APP"])],
         {
             "EMAIL": Text(
-                "মামলা বন্দি: {{ case_no }}",
+                "মামলা নিষ্পত্তি: {{ case_no }}",
                 "Case settled: {{ case_no }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা বন্দি করা হয়েছে।",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা নিষ্পত্তি করা হয়েছে।",
                 "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been settled.",
             ),
             "IN_APP": Text(
-                "মামলা বন্দি: {{ case_no }}",
+                "মামলা নিষ্পত্তি: {{ case_no }}",
                 "Case settled: {{ case_no }}",
                 "{{ case_no }}",
                 "{{ case_no }}",
@@ -880,7 +880,11 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     ),
     # ---------------------------------------------------------------- Accidents (W10.2)
     "accident.recorded": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [
+            ("OWNER", ["EMAIL", "IN_APP"]),
+            ("ZONE_ROLE:officer", ["EMAIL", "IN_APP"]),
+            ("ZONE_ROLE:cro", ["IN_APP"]),
+        ],
         {
             "EMAIL": Text(
                 "দুর্ঘটনা নথিভুক্ত: {{ accident_no }}",
