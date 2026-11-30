@@ -19,6 +19,8 @@ import {
 import type { Registration } from '../types'
 import { RequestDialog, type RequestKind } from './RequestDialog'
 import { RegistrationPlate } from './RegistrationPlate'
+import { type ServiceKind, ServiceRequestDialog } from './ServiceRequestDialog'
+import { StandingActions } from './StandingActions'
 import { StatusWordChip } from './StatusWordChip'
 
 /** One registration: plate with QR, dates, why it is not eligible, downloads and (permitted) actions. */
@@ -30,6 +32,7 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
   const reissue = useReissueQr(reg.id)
   const [asking, setAsking] = useState(false)
   const [requesting, setRequesting] = useState<RequestKind | null>(null)
+  const [service, setService] = useState<ServiceKind | null>(null)
   const live = reg.status === 'ACTIVE' || reg.status === 'SUSPENDED'
   const open = (kind: 'plate' | 'blue-book') =>
     void openPdf(registrationFile(reg.id, kind)).catch((e: unknown) => toast.error(apiError(e)))
@@ -63,6 +66,11 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
           <dd className="m-0">{d(reg.economic_life_end)}</dd>
         </div>
       </dl>
+      {reg.status === 'SUSPENDED' && reg.status_reason ? (
+        <p className="m-0 text-sm text-bad">
+          {t('standing.because', { reason: reg.status_reason })}
+        </p>
+      ) : null}
       {reg.reasons.length > 0 ? (
         <ul className="m-0 grid gap-1 ps-5 text-sm text-warn">
           {reg.reasons.map((r) => (
@@ -93,6 +101,31 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
           </Button>
         </Can>
       </div>
+      {live ? (
+        <Can perm="application.create_counter">
+          <div className="flex flex-wrap gap-2">
+            {(['OWNER_CHANGE', 'VEHICLE_CHANGE', 'DRIVER_CHANGE'] as const).map((kind) => (
+              <Button
+                key={kind}
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setService(kind)}
+              >
+                {t(`service.title.${kind}`)}
+              </Button>
+            ))}
+          </div>
+        </Can>
+      ) : null}
+      {service ? (
+        <ServiceRequestDialog
+          kind={service}
+          registrationId={reg.id}
+          vehicleId={reg.vehicle_id}
+          onClose={() => setService(null)}
+        />
+      ) : null}
+      <StandingActions reg={reg} />
       <Can perm="registration.print_plate">
         <DocPrint regId={reg.id} kind="plate" />
       </Can>

@@ -185,7 +185,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/registrations/{id}/reissue-qr/` | POST | `{reason}`: revokes the live token, issues a new one, regenerates documents | P3.4 |
 | `/workflow/applications/{id}/retry-issuance/` | POST | `registration.issue_documents`: issue an APPROVED application again (idempotent) | P3.4 |
 | `/citizen/vehicles/` | GET | now includes `registration` (plate, status word, valid until, QR image, `has_blue_book`, `has_plate`); `/citizen/vehicles/{id}/blue-book/` and `/plate/` return a 5-minute link for the citizen's own vehicle (404 otherwise), audited | P3.4 |
-| `/fleet/registrations/{id}/suspend/` `/reinstate/` `/cancel/` | A | | P6.2 |
+| `/fleet/registrations/{id}/suspend/` `/reinstate/` | POST | `{reason}`; both need `registration.suspend`, scoped by it. Suspend: ACTIVE only (422 `REGISTRATION_NOT_ACTIVE`). Reinstate: SUSPENDED only (`REGISTRATION_NOT_SUSPENDED`), not past the economic life (`REGISTRATION_LIFE_ENDED`). The owner and the zone's CROs and verification officers are notified. Cancelling is the `CANCEL` request on `/requests/` | W8.2 |
+| `/fleet/registrations/{id}/history/` | GET | every status change, oldest first: `from_status`, `to_status`, `reason`, `at`, `actor_name` (blank for the system); `page.vehicles` | W8.2 |
 
 ### finance and dues (P4.1)
 | Endpoint | Methods | Notes | Phase |

@@ -189,6 +189,8 @@ class AnnualCycle(BaseModel):
     invoice = models.ForeignKey(
         "finance.Invoice", null=True, blank=True, on_delete=models.PROTECT, related_name="cycles"
     )
+    # the number of this year's renewal request (``REN-…``), given when the cycle opens
+    request_no = models.CharField(max_length=30, blank=True)
     reminders_sent = models.JSONField(default=list, blank=True)  # day thresholds already sent
     overdue_notified = models.BooleanField(default=False)
     waive_reason = models.TextField(blank=True)
@@ -199,6 +201,11 @@ class AnnualCycle(BaseModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["registration", "cycle_no"], name="compliance_cycle_unique"
+            ),
+            models.UniqueConstraint(
+                fields=["request_no"],
+                condition=~Q(request_no=""),
+                name="compliance_cycle_request_no",
             ),
             models.CheckConstraint(
                 condition=Q(period_end__gt=models.F("period_start")),

@@ -36,6 +36,21 @@ export function DuesBlock({ dues }: { dues: DuesBlockData | null }) {
             </ul>
           ) : null}
           <CycleTimeline cycles={dues.cycles} />
+          {dues.cycles.some((c) => c.request_no) ? (
+            <ul className="m-0 grid list-none gap-1 p-0 text-sm" aria-label={t('cycle.requests')}>
+              {dues.cycles
+                .filter((c) => c.request_no)
+                .map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs">{c.request_no}</span>
+                    <span className="text-muted">
+                      {formatDate(c.period_start, lang)} – {formatDate(c.period_end, lang)}
+                    </span>
+                    <span>{t(`cycle.status.${c.status}`)}</span>
+                  </li>
+                ))}
+            </ul>
+          ) : null}
         </div>
       )}
     </Section>

@@ -284,6 +284,7 @@ class AnnualCycleSerializer(serializers.ModelSerializer[AnnualCycle]):
             "registration_id",
             "registration_no",
             "cycle_no",
+            "request_no",
             "period_start",
             "period_end",
             "renewal_due_on",

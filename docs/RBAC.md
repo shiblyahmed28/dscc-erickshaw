@@ -103,7 +103,7 @@ Assignment: a task is assigned to a role (anyone in that role whose scope covers
 ```python
 class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
     permission_map = {"list": "page.vehicles", "retrieve": "page.vehicles",
-                      "suspend": "registration.suspend"}
+                      "suspend": "registration.suspend", "reinstate": "registration.suspend"}
     scope_field = "op_zone_id"          # how this model maps to a scope
 ```
 

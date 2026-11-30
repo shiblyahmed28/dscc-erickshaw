@@ -60,6 +60,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "registration.transferred": ("নিবন্ধন হস্তান্তর", "Registration transferred"),
     "registration.cancelled": ("নিবন্ধন বাতিল", "Registration cancelled"),
     "registration.suspended": ("নিবন্ধন স্থগিত", "Registration suspended"),
+    "registration.reinstated": ("নিবন্ধন পুনরায় সচল", "Registration reinstated"),
     "registration.qr_reissued": ("কিউআর পুনরায় ইস্যু", "QR code re-issued"),
     "registration.life_ending": ("নিবন্ধনের মেয়াদ শেষ হচ্ছে", "Registration life ending"),
     "registration.documents_needed": ("নিবন্ধনের কাগজ প্রয়োজন", "Registration documents needed"),

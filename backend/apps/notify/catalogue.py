@@ -413,9 +413,33 @@ def _cancelled(payload: dict[str, Any]) -> EventContext | None:
     return _issued(payload)
 
 
-@event("registration.suspended", {**REG_VARS, "zone_name": APP_VARS["zone_name"]})
+REASON_VARS = {
+    **REG_VARS,
+    "zone_name": APP_VARS["zone_name"],
+    "reason": ("Reason given by the officer", "কর্মকর্তার দেওয়া কারণ"),
+}
+
+
+def _status_context(payload: dict[str, Any], status: str) -> EventContext | None:
+    """The registration with the reason of its last change to ``status`` (read from the history,
+    so a later change does not rewrite this message)."""
+    reg = _registration(payload)
+    if reg is None:
+        return None
+    ctx = _registration_context(reg)
+    row = reg.status_history.filter(to_status=status).order_by("-at", "-created_at").first()
+    ctx.values["reason"] = row.reason if row else ""
+    return ctx
+
+
+@event("registration.suspended", REASON_VARS)
 def _suspended(payload: dict[str, Any]) -> EventContext | None:
-    return _issued(payload)
+    return _status_context(payload, "SUSPENDED")
+
+
+@event("registration.reinstated", REASON_VARS)
+def _reinstated(payload: dict[str, Any]) -> EventContext | None:
+    return _status_context(payload, "ACTIVE")
 
 
 @event("registration.qr_reissued", {**REG_VARS, "zone_name": APP_VARS["zone_name"]})

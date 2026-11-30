@@ -67,7 +67,8 @@
       "COMPLIANT": "Compliant",
       "OVERDUE": "Overdue",
       "WAIVED": "Waived"
-    }
+    },
+    "requests": "Renewal request numbers"
   },
   "dues": {
     "title": "Dues",

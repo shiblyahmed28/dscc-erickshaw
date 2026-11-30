@@ -156,8 +156,8 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 
 ### App `compliance`
 
-- **compliance_annualcycle** (AnnualCycle): registration→fleet_registration; cycle_no:PositiveSmallIntegerField; period_start:DateField; period_end:DateField; renewal_due_on:DateField; fitness_certificate→compliance_fitnesscertificate; invoice→finance_invoice; reminders_sent:JSONField; overdue_notified:BooleanField; waive_reason:TextField; status:CharField[UPCOMING|OPEN|COMPLIANT|OVERDUE|WAIVED]
-  - constraints: Unique:compliance_cycle_unique, Check:compliance_cycle_range
+- **compliance_annualcycle** (AnnualCycle): registration→fleet_registration; cycle_no:PositiveSmallIntegerField; period_start:DateField; period_end:DateField; renewal_due_on:DateField; fitness_certificate→compliance_fitnesscertificate; invoice→finance_invoice; request_no:CharField (`REN-…`, given when the year opens); reminders_sent:JSONField; overdue_notified:BooleanField; waive_reason:TextField; status:CharField[UPCOMING|OPEN|COMPLIANT|OVERDUE|WAIVED]
+  - constraints: Unique:compliance_cycle_unique, Unique:compliance_cycle_request_no (non-blank), Check:compliance_cycle_range
 - **compliance_checklist** (Checklist): version:CharField(U); effective_from:DateField; effective_to:DateField; approved_ref:CharField
 - **compliance_checklistitem** (ChecklistItem): checklist→compliance_checklist; code:CharField; name_bn:CharField; name_en:CharField; criteria_bn:TextField; criteria_en:TextField; is_mandatory:BooleanField; sort_order:PositiveSmallIntegerField; measure_unit:CharField; limit_rule:CharField
   - constraints: Unique:compliance_item_unique

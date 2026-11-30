@@ -3294,6 +3294,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/registrations/{id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every status change of this registration, oldest first. */
+        get: operations["fleet_registrations_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/{id}/plate-pdf/": {
         parameters: {
             query?: never;
@@ -3388,6 +3405,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["fleet_registrations_regenerate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/reinstate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Lift a suspension (a DSCC officer, with a reason). */
+        post: operations["fleet_registrations_reinstate_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7822,6 +7856,7 @@ export interface components {
             readonly registration_id: string;
             registration_no: string;
             readonly cycle_no: number;
+            readonly request_no: string;
             /** Format: date */
             readonly period_start: string;
             /** Format: date */
@@ -12099,6 +12134,14 @@ export interface components {
             /** Format: uuid */
             ward?: string | null;
             reason: string;
+        };
+        RegistrationHistory: {
+            from_status: string;
+            to_status: string;
+            reason: string;
+            /** Format: date-time */
+            at: string;
+            readonly actor_name: string;
         };
         /**
          * @description * `ACTIVE` - Active
@@ -19018,6 +19061,33 @@ export interface operations {
             };
         };
     };
+    fleet_registrations_history_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationHistory"][];
+                };
+            };
+        };
+    };
     fleet_registrations_plate_pdf_retrieve: {
         parameters: {
             query?: never;
@@ -19149,6 +19219,34 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registration"];
+                };
+            };
+        };
+    };
+    fleet_registrations_reinstate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
+                "multipart/form-data": components["schemas"]["Reason"];
+            };
+        };
         responses: {
             200: {
                 headers: {

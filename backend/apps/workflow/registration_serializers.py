@@ -107,6 +107,20 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
         return qr.qr_url(token.token) if token else ""
 
 
+class RegistrationHistorySerializer(s.Serializer[Any]):
+    from_status = s.CharField()
+    to_status = s.CharField()
+    reason = s.CharField()
+    at = s.DateTimeField()
+    actor_name = s.SerializerMethodField()
+
+    def get_actor_name(self, obj: Any) -> str:
+        user = obj.actor
+        if user is None:
+            return ""  # the system (end of life)
+        return user.full_name_en or user.full_name_bn  # never the email address
+
+
 class ReasonSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=300)
 

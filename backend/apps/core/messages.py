@@ -615,6 +615,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "This idempotency key was used for a different request, or that request is still running.",
     ),
     "EVIDENCE_FILE_NOT_FOUND": ("প্রমাণের ফাইল খুঁজে পাওয়া যায়নি।", "Evidence file not found."),
+    "REGISTRATION_NOT_SUSPENDED": (
+        "শুধু স্থগিত নিবন্ধন পুনরায় সচল করা যায়।",
+        "Only a suspended registration can be reinstated.",
+    ),
+    "REGISTRATION_LIFE_ENDED": (
+        "যানবাহনের অর্থনৈতিক আয়ু শেষ হয়েছে।",
+        "The vehicle is past its economic life.",
+    ),
     "REGISTRATION_NOT_ACTIVE": (
         "শুধু সচল নিবন্ধন স্থগিত করা যায়।",
         "Only an active registration can be suspended.",

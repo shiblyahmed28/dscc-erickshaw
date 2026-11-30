@@ -80,6 +80,8 @@ export interface DuesFilters {
 export interface CycleBox {
   id: string
   cycle_no: number
+  /** The renewal request number of this year (``REN-…``), once the year has opened. */
+  request_no?: string
   status: CycleStatus
   period_start: string
   period_end: string

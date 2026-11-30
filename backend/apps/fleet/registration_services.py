@@ -17,7 +17,13 @@ from .models import Registration, RegistrationStatusHistory
 
 
 def set_status(
-    *, actor: Any, registration: Registration, to: str, reason: str, case_id: Any = None
+    *,
+    actor: Any,
+    registration: Registration,
+    to: str,
+    reason: str,
+    case_id: Any = None,
+    action: str = AuditAction.UPDATE,
 ) -> Registration:
     """Change the registration status and append the history row (caller holds the lock)."""
     before = registration.status
@@ -36,7 +42,7 @@ def set_status(
     )
     audit.record(
         actor=actor,
-        action=AuditAction.UPDATE,
+        action=action,
         entity="fleet.registration",
         entity_id=registration.pk,
         before={"status": before},
@@ -52,7 +58,13 @@ def cancel_registration(*, actor: Any, registration: Registration, reason: str) 
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
         if reg.status not in LIVE_REGISTRATION_STATUSES:
             raise services._err("REGISTRATION_NOT_LIVE")
-        set_status(actor=actor, registration=reg, to=RegistrationStatus.CANCELLED, reason=reason)
+        set_status(
+            actor=actor,
+            registration=reg,
+            to=RegistrationStatus.CANCELLED,
+            reason=reason,
+            action=AuditAction.CANCEL,
+        )
         reg.qr_tokens.filter(revoked_at__isnull=True).update(
             revoked_at=timezone.now(), revoke_reason=f"Registration cancelled: {reason}"[:300]
         )
@@ -74,13 +86,50 @@ def suspend_registration(*, actor: Any, registration: Registration, reason: str)
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
         if reg.status != RegistrationStatus.ACTIVE:
             raise BusinessRuleError.from_code("REGISTRATION_NOT_ACTIVE")
-        set_status(actor=actor, registration=reg, to=RegistrationStatus.SUSPENDED, reason=reason)
+        set_status(
+            actor=actor,
+            registration=reg,
+            to=RegistrationStatus.SUSPENDED,
+            reason=reason.strip(),
+            action=AuditAction.SUSPEND,
+        )
         vehicle = reg.vehicle
         vehicle.status = VehicleStatus.SUSPENDED
         vehicle.stamp(actor)
         vehicle.save(update_fields=["status", "updated_at", "updated_by"])
         events.emit(
             "registration.suspended",
+            payload={"registration_id": reg.pk},
+            actor=actor,
+        )
+    return reg
+
+
+def reinstate_registration(*, actor: Any, registration: Registration, reason: str) -> Registration:
+    """Lift a suspension: status ACTIVE (history), vehicle REGISTERED. Only a SUSPENDED
+    registration can be reinstated, and not one past its economic life. Whether it may operate
+    still depends on fitness and renewals (``compliance.eligibility``)."""
+    if not reason.strip():
+        raise BusinessRuleError.from_code("REASON_REQUIRED")
+    with transaction.atomic():
+        reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        if reg.status != RegistrationStatus.SUSPENDED:
+            raise BusinessRuleError.from_code("REGISTRATION_NOT_SUSPENDED")
+        if reg.economic_life_end < timezone.localdate():
+            raise BusinessRuleError.from_code("REGISTRATION_LIFE_ENDED")
+        set_status(
+            actor=actor,
+            registration=reg,
+            to=RegistrationStatus.ACTIVE,
+            reason=reason.strip(),
+            action=AuditAction.REINSTATE,
+        )
+        vehicle = reg.vehicle
+        vehicle.status = VehicleStatus.REGISTERED
+        vehicle.stamp(actor)
+        vehicle.save(update_fields=["status", "updated_at", "updated_by"])
+        events.emit(
+            "registration.reinstated",
             payload={"registration_id": reg.pk},
             actor=actor,
         )

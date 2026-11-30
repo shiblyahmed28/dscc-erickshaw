@@ -228,3 +228,60 @@ describe('Citizen: my e-rickshaws', () => {
     expect(screen.getAllByTestId('plate')).toHaveLength(1) // the unregistered one has no plate
   })
 })
+
+describe('Suspend and reinstate', () => {
+  it('suspends an active registration with the reason typed', async () => {
+    as(['page.vehicles', 'registration.suspend'])
+    mocks.apiFetch.mockResolvedValue(reg({ status: 'SUSPENDED' }))
+    const user = userEvent.setup()
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    await user.click(screen.getByRole('button', { name: 'নিবন্ধন স্থগিত করুন' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox'), 'unpaid fines')
+    await user.click(within(dialog).getByRole('button', { name: 'নিবন্ধন স্থগিত করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/suspend/', {
+        method: 'POST',
+        body: { reason: 'unpaid fines' },
+      }),
+    )
+  })
+
+  it('offers reinstatement for a suspended one and shows why it was suspended', () => {
+    as(['page.vehicles', 'registration.suspend'])
+    renderWithProviders(
+      <RegistrationCard reg={reg({ status: 'SUSPENDED', status_reason: 'unpaid fines' })} />,
+    )
+    expect(screen.getByRole('button', { name: 'নিবন্ধন পুনরায় সচল করুন' })).toBeInTheDocument()
+    expect(screen.getByText(/unpaid fines/)).toBeInTheDocument()
+  })
+
+  it('shows neither without the permission', () => {
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(screen.queryByRole('button', { name: 'নিবন্ধন স্থগিত করুন' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Service requests', () => {
+  it('sends only the battery values that were filled in', async () => {
+    as(['page.vehicles', 'application.create_counter'])
+    mocks.apiFetch.mockResolvedValue({ application_no: 'VEH-2026-000001' })
+    const user = userEvent.setup()
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    await user.click(screen.getByRole('button', { name: 'ব্যাটারি পরিবর্তন' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('ধারণক্ষমতা (Ah)'), '100')
+    await user.click(within(dialog).getByRole('button', { name: /পাঠান|জমা/ }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/service-requests/', {
+        method: 'POST',
+        body: { type: 'VEHICLE_CHANGE', payload: { capacity_ah: '100' }, files: {} },
+      }),
+    )
+  })
+
+  it('is not offered without the counter permission', () => {
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(screen.queryByRole('button', { name: 'ব্যাটারি পরিবর্তন' })).not.toBeInTheDocument()
+  })
+})

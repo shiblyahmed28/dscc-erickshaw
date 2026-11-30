@@ -54,6 +54,7 @@ def vehicle_dues(vehicle: Any, user: Any) -> dict[str, Any]:
                 {
                     "id": str(c.pk),
                     "cycle_no": c.cycle_no,
+                    "request_no": c.request_no,
                     "status": c.status,
                     "period_start": c.period_start.isoformat(),
                     "period_end": c.period_end.isoformat(),

@@ -121,7 +121,9 @@ def applications_for_profile(
             "created_at": a.created_at,
             "link": f"/applications/{a.pk}",
         }
-        for a in qs.exclude(state=ApplicationState.DRAFT).order_by("-created_at")[:20]
+        for a in qs.exclude(state=ApplicationState.DRAFT, submitted_at__isnull=True).order_by(
+            "-created_at"
+        )[:20]
     ]
 
 

@@ -11,8 +11,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.compliance.enums import CycleStatus
-from apps.compliance.models import AnnualCycle
+from apps.compliance import cycles as compliance_cycles
 from apps.core import audit, events, numbering
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
@@ -84,6 +83,9 @@ def _transfer(app: Application, reg: Registration, actor: Any) -> None:
     fleet_services.end_assignments(
         actor=actor, vehicle=vehicle, reason="Ownership transferred", only_driver_id=old_owner_id
     )
+    compliance_cycles.move_future_invoices(
+        registration=reg, today=timezone.localdate(), actor=actor
+    )
     _new_blue_book(reg, actor)
     events.emit(
         "registration.transferred",
@@ -109,8 +111,11 @@ def _cancel(app: Application, reg: Registration, actor: Any) -> None:
     reason = app.form_data.get("request", {}).get("reason", "") or "Cancelled on request"
     OpZone.objects.select_for_update().get(pk=reg.op_zone_id)
     fleet_registrations.cancel_registration(actor=actor, registration=reg, reason=reason)
-    AnnualCycle.objects.filter(registration=reg, period_start__gt=timezone.localdate()).update(
-        status=CycleStatus.WAIVED, updated_at=timezone.now()
+    compliance_cycles.close_cycles(
+        registration=reg,
+        reason="Registration cancelled",
+        actor=actor,
+        after=timezone.localdate(),
     )
     events.emit("registration.cancelled", payload={"registration_id": reg.pk}, actor=actor)
 

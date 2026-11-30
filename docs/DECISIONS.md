@@ -510,3 +510,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Rejected.** A password-only flow for `citizen-portal`: both portals share the Keycloak SSO cookie, so staff could sign in there with a password and open the officer portal without TOTP.
 
 **Consequences.** A role condition that names a missing role counts as not met, which switches TOTP **off** for everyone: never delete or rename the realm roles `citizen` or `mfa-exempt-e2e`. Nobody may give `citizen` to a staff login by hand (docs/SECURITY.md checklist). The super administrator keeps TOTP, also when acting as a citizen. A citizen who had already set up an authenticator keeps being asked for it.
+
+### ADR-W-034 Renewals: request number, open invoices, reinstatement (FX3, W8.2)
+
+**Context.** The check of W8.2 found: no `REN-` number for a yearly renewal; cancellation left invoices of future years payable; a transfer left the coming year's bill with the old owner; a suspension could not be lifted although the owner's message said it could.
+
+**Decision.** (1) The renewal request number lives on the cycle (`compliance_annualcycle.request_no`, series `REN-YYYY-NNNNNN`), linked to the vehicle's original application through the registration. A renewal is **not** an `Application` row: it has no steps, no officer decision and must not appear in application lists, limits or SLA figures. (2) `cycles.close_cycles` and `cycles.move_future_invoices` are the only places that waive years or move bills (rules in BUSINESS_RULES §4.3). (3) Reinstating uses the same authority as suspending (`registration.suspend`); no new permission. (4) Every nightly compliance job runs one record per transaction: a failure is logged, counted and does not stop the run.
+
+**Consequences.** If DSCC wants renewals to be applications (with their own page and tracker), the number can move to an application later. Years already waived keep their old invoices (no back-fill). Cycles opened before this change have no number.

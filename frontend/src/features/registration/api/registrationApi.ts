@@ -38,6 +38,31 @@ function useInvalidate() {
   }
 }
 
+export interface RegistrationHistoryRow {
+  from_status: string
+  to_status: string
+  reason: string
+  at: string
+  actor_name: string
+}
+
+export function useRegistrationHistory(id: string) {
+  return useQuery({
+    queryKey: ['registrations', id, 'history'],
+    queryFn: () => apiFetch<RegistrationHistoryRow[]>(`${ROOT}/${id}/history/`),
+  })
+}
+
+/** Suspend an active registration, or reinstate a suspended one; both need a reason. */
+export function useStanding(id: string) {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: ({ action, reason }: { action: 'suspend' | 'reinstate'; reason: string }) =>
+      apiFetch<Registration>(`${ROOT}/${id}/${action}/`, { method: 'POST', body: { reason } }),
+    onSuccess: done,
+  })
+}
+
 export function useRegenerate(id: string) {
   const done = useInvalidate()
   return useMutation({

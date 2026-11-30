@@ -66,6 +66,8 @@ class RegistrationViewSet(
         "handover_cancel": HANDOVER,
         "service_requests": "application.create_counter",
         "suspend": "registration.suspend",
+        "reinstate": "registration.suspend",
+        "history": READ,
     }
     serializer_class = ser.RegistrationSerializer
 
@@ -76,7 +78,7 @@ class RegistrationViewSet(
         permission = READ
         if action_name.startswith("handover"):
             permission = HANDOVER
-        elif action_name in ("suspend", "service_requests"):
+        elif action_name in ("suspend", "reinstate", "service_requests"):
             permission = self.permission_map[action_name]
         visible = fleet_selectors.scope_vehicles(_user(self.request), permission=permission).values(
             "pk"
@@ -365,6 +367,28 @@ class RegistrationViewSet(
             reason=body.validated_data["reason"],
         )
         return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
+
+    @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
+    @action(detail=True, methods=["post"], url_path="reinstate")
+    def reinstate(self, request: Request, pk: str) -> Response:
+        """Lift a suspension (a DSCC officer, with a reason)."""
+        from apps.fleet import registration_services
+
+        body = ser.ReasonSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = registration_services.reinstate_registration(
+            actor=_user(request),
+            registration=self.get_object(),
+            reason=body.validated_data["reason"],
+        )
+        return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
+
+    @extend_schema(responses={200: ser.RegistrationHistorySerializer(many=True)})
+    @action(detail=True, methods=["get"], url_path="history", pagination_class=None)
+    def history(self, request: Request, pk: str) -> Response:
+        """Every status change of this registration, oldest first."""
+        rows = self.get_object().status_history.select_related("actor").order_by("at", "created_at")
+        return Response(ser.RegistrationHistorySerializer(rows, many=True).data)
 
 
 REQUEST_PERMISSION = {

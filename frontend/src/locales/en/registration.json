@@ -113,5 +113,57 @@
       "CARD_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
       "CARD_FEE_REQUIRED": "The card print fee is not paid yet."
     }
+  },
+  "standing": {
+    "because": "Suspended because: {{reason}}",
+    "suspend": {
+      "button": "Suspend registration",
+      "title": "Suspend {{no}}",
+      "help": "The vehicle may not operate while its registration is suspended. The owner and the zone officers are told, with your reason.",
+      "done": "Registration suspended."
+    },
+    "reinstate": {
+      "button": "Reinstate registration",
+      "title": "Reinstate {{no}}",
+      "help": "The registration becomes active again. The vehicle may operate only if its fitness and renewals are also in order.",
+      "done": "Registration reinstated."
+    }
+  },
+  "history": {
+    "title": "Status history",
+    "system": "System"
+  },
+  "service": {
+    "title": {
+      "OWNER_CHANGE": "Change owner details",
+      "VEHICLE_CHANGE": "Change battery",
+      "DRIVER_CHANGE": "Change driver"
+    },
+    "help": {
+      "OWNER_CHANGE": "Name and address only; the NID never changes. Fill in only what changes. A service fee is invoiced.",
+      "VEHICLE_CHANGE": "The battery only; the chassis never changes. Fill in only what changes. A service fee is invoiced.",
+      "DRIVER_CHANGE": "Add or remove a driver. A service fee is invoiced."
+    },
+    "field": {
+      "name_bn": "Name (Bangla)",
+      "name_en": "Name (English)",
+      "present_address": "Present address (Bangla)",
+      "permanent_address": "Permanent address (Bangla)",
+      "battery_count": "Batteries in the set",
+      "capacity_ah": "Capacity (Ah)",
+      "voltage_v": "Voltage (V)",
+      "brand": "Brand",
+      "serial_no": "Serial no."
+    },
+    "unchanged": "No change",
+    "action": "What to do",
+    "add": "Add a driver",
+    "remove": "Remove a driver",
+    "newDriver": "Search the new driver",
+    "noPerson": "No person found. Register the person first.",
+    "currentDriver": "Driver to remove",
+    "choose": "Choose a driver",
+    "nidCopy": "NID copy of the new driver (optional)",
+    "done": "Request {{no}} made. It starts when the fee is paid."
   }
 }

@@ -1,6 +1,8 @@
 """Nightly compliance jobs (P4.1). Each takes ``today`` so tests and ``simulate_days`` can run any
 date; the Celery wrappers in ``tasks.py`` pass today in Asia/Dhaka. All are idempotent."""
 
+import logging
+from collections.abc import Callable, Iterable
 from datetime import date, timedelta
 from typing import Any
 
@@ -18,19 +20,44 @@ from . import cycles, renewals
 from .enums import CertStatus, CycleStatus
 from .models import AnnualCycle, FitnessCertificate
 
+logger = logging.getLogger(__name__)
+
 LIFE_WARNING_DAYS = (90, 30)
 END_OF_LIFE = "END_OF_LIFE"
+
+
+def _each(job: str, rows: Iterable[Any], step: Callable[[Any], int]) -> tuple[int, int]:
+    """``step`` for every row, each in a transaction of its own: one record that fails is logged
+    and left as it was, and the others still run. Returns (sum of the steps, failures)."""
+    total = failed = 0
+    for row in rows:
+        try:
+            with transaction.atomic():
+                done = step(row)
+        except Exception:
+            logger.exception("compliance job %s failed for record %s", job, row.pk)
+            failed += 1
+        else:
+            total += done
+    return total, failed
+
+
+def _result(counts: dict[str, int], failed: int) -> dict[str, int]:
+    return {**counts, "failed": failed} if failed else counts
 
 
 def generate_cycles(today: date | None = None) -> dict[str, int]:
     """01:00: create and open the cycles that are due for every live registration."""
     day = today or timezone.localdate()
-    touched = 0
-    for reg in Registration.objects.filter(status__in=LIVE_REGISTRATION_STATUSES).select_related(
+    rows = Registration.objects.filter(status__in=LIVE_REGISTRATION_STATUSES).select_related(
         "vehicle"
-    ):
-        touched += len(cycles.ensure_cycles(registration=reg, today=day))
-    return {"cycles": touched}
+    )
+    touched, failed = _each(
+        "generate_cycles",
+        rows,
+        lambda reg: len(cycles.ensure_cycles(registration=reg, today=day)),
+    )
+    return _result({"cycles": touched}, failed)
 
 
 def update_cycle_status(today: date | None = None) -> dict[str, int]:
@@ -42,44 +69,58 @@ def update_cycle_status(today: date | None = None) -> dict[str, int]:
         status__in=(CycleStatus.OPEN, CycleStatus.OVERDUE),
         registration__status__in=LIVE_REGISTRATION_STATUSES,
     ).select_related("registration", "invoice")
-    for cycle in qs:
+
+    def one(cycle: AnnualCycle) -> int:
+        nonlocal overdue, reminders
         before = cycle.status
         cycles.recompute_cycle_status(cycle=cycle, today=day)
-        overdue += int(before != CycleStatus.OVERDUE and cycle.status == CycleStatus.OVERDUE)
-        reminders += int(cycles.send_reminders(cycle=cycle, today=day) is not None)
-    return {"overdue": overdue, "reminders": reminders}
+        became_overdue = before != CycleStatus.OVERDUE and cycle.status == CycleStatus.OVERDUE
+        sent = cycles.send_reminders(cycle=cycle, today=day) is not None
+        overdue += int(became_overdue)
+        reminders += int(sent)
+        return 1
+
+    _, failed = _each("update_cycle_status", qs, one)
+    return _result({"overdue": overdue, "reminders": reminders}, failed)
 
 
 def expire_certificates(today: date | None = None) -> dict[str, int]:
     """02:30: valid certificates past ``valid_until`` become EXPIRED (event ``fitness.expired``)."""
     day = today or timezone.localdate()
-    done = 0
-    for cert in FitnessCertificate.objects.filter(
+    rows = FitnessCertificate.objects.filter(
         status=CertStatus.VALID, valid_until__lt=day
-    ).select_related("vehicle", "inspection"):
-        with transaction.atomic():
-            cert.status = CertStatus.EXPIRED
-            cert.save(update_fields=["status", "updated_at"])
-            audit.record(
-                actor=None,
-                action=AuditAction.UPDATE,
-                entity="compliance.fitness_certificate",
-                entity_id=cert.pk,
-                before={"status": CertStatus.VALID},
-                after={"status": CertStatus.EXPIRED},
-            )
-            if not _superseded(cert):  # an early renewal's old certificate expires quietly
-                events.emit(
-                    "fitness.expired",
-                    payload={
-                        "certificate_id": cert.pk,
-                        "vehicle_id": cert.vehicle_id,
-                        "inspection_id": cert.inspection_id,
-                        "valid_until": cert.valid_until.isoformat() if cert.valid_until else "",
-                    },
-                )
-        done += 1
-    return {"expired": done}
+    ).select_related("vehicle", "inspection")
+    done, failed = _each("expire_certificates", rows, _expire)
+    return _result({"expired": done}, failed)
+
+
+def _expire(cert: FitnessCertificate) -> int:
+    # claim: only the run that changes the status says so
+    claimed = FitnessCertificate.objects.filter(pk=cert.pk, status=CertStatus.VALID).update(
+        status=CertStatus.EXPIRED, updated_at=timezone.now()
+    )
+    if not claimed:
+        return 0
+    cert.status = CertStatus.EXPIRED
+    audit.record(
+        actor=None,
+        action=AuditAction.UPDATE,
+        entity="compliance.fitness_certificate",
+        entity_id=cert.pk,
+        before={"status": CertStatus.VALID},
+        after={"status": CertStatus.EXPIRED},
+    )
+    if not _superseded(cert):  # an early renewal's old certificate expires quietly
+        events.emit(
+            "fitness.expired",
+            payload={
+                "certificate_id": cert.pk,
+                "vehicle_id": cert.vehicle_id,
+                "inspection_id": cert.inspection_id,
+                "valid_until": cert.valid_until.isoformat() if cert.valid_until else "",
+            },
+        )
+    return 1
 
 
 def _superseded(cert: FitnessCertificate) -> bool:
@@ -109,45 +150,50 @@ def fitness_renewal_reminders(today: date | None = None) -> dict[str, int]:
     thresholds = renewals.reminder_days(day)
     if not thresholds:
         return {"fitness_reminders": 0}
-    sent = 0
     certs = FitnessCertificate.objects.filter(
         status=CertStatus.VALID,
         valid_until__gte=day,
         valid_until__lte=day + timedelta(days=thresholds[0]),
         vehicle__registrations__status__in=LIVE_REGISTRATION_STATUSES,
     ).distinct()
-    for cert in certs.select_related("vehicle"):
-        if cert.valid_until is None:  # a valid certificate always has its end date
-            continue
-        left = (cert.valid_until - day).days
-        # the smallest threshold that covers today; the larger ones are skipped (not sent late)
-        due = min((t for t in thresholds if left <= t), default=None)
-        if (
-            due is None
-            or _renewal_warned(cert, due)
-            or renewals.renewal_in_progress(cert)
-            or _superseded(cert)
-        ):
-            continue
-        with transaction.atomic():
-            # two runs at once (beat and a manual run): the second waits here and then sees the
-            # first one's message
-            FitnessCertificate.objects.select_for_update().get(pk=cert.pk)
-            if _renewal_warned(cert, due):
-                continue
-            events.emit(
-                "fitness.renewal_due",
-                payload={
-                    "certificate_id": cert.pk,
-                    "vehicle_id": cert.vehicle_id,
-                    "cert_no": cert.cert_no,
-                    "valid_until": cert.valid_until.isoformat(),
-                    "days_left": left,
-                    "threshold": due,
-                },
-            )
-        sent += 1
-    return {"fitness_reminders": sent}
+    sent, failed = _each(
+        "fitness_renewal_reminders",
+        certs.select_related("vehicle"),
+        lambda cert: _remind_fitness(cert, day, thresholds),
+    )
+    return _result({"fitness_reminders": sent}, failed)
+
+
+def _remind_fitness(cert: FitnessCertificate, day: date, thresholds: list[int]) -> int:
+    if cert.valid_until is None:  # a valid certificate always has its end date
+        return 0
+    left = (cert.valid_until - day).days
+    # the smallest threshold that covers today; the larger ones are skipped (not sent late)
+    due = min((t for t in thresholds if left <= t), default=None)
+    if (
+        due is None
+        or _renewal_warned(cert, due)
+        or renewals.renewal_in_progress(cert)
+        or _superseded(cert)
+    ):
+        return 0
+    # two runs at once (beat and a manual run): the second waits here and then sees the first
+    # one's message
+    FitnessCertificate.objects.select_for_update().get(pk=cert.pk)
+    if _renewal_warned(cert, due):
+        return 0
+    events.emit(
+        "fitness.renewal_due",
+        payload={
+            "certificate_id": cert.pk,
+            "vehicle_id": cert.vehicle_id,
+            "cert_no": cert.cert_no,
+            "valid_until": cert.valid_until.isoformat(),
+            "days_left": left,
+            "threshold": due,
+        },
+    )
+    return 1
 
 
 def _warned(reg: Registration, threshold: int) -> bool:
@@ -162,27 +208,13 @@ def end_of_life(today: date | None = None) -> dict[str, int]:
     """02:45: registrations past ``economic_life_end`` are cancelled (reason END_OF_LIFE: QR
     revoked, vehicle END_OF_LIFE, open cycles waived); owners are warned 90 and 30 days ahead."""
     day = today or timezone.localdate()
-    cancelled = warned = 0
+    warned = 0
     live = Registration.objects.filter(status__in=LIVE_REGISTRATION_STATUSES)
-    for reg in live.filter(economic_life_end__lt=day).select_related("vehicle"):
-        with transaction.atomic():
-            registration_services.cancel_registration(
-                actor=None, registration=reg, reason=END_OF_LIFE
-            )
-            vehicle = reg.vehicle
-            vehicle.status = VehicleStatus.END_OF_LIFE
-            vehicle.save(update_fields=["status", "updated_at"])
-            for cycle in reg.cycles.filter(
-                status__in=(CycleStatus.UPCOMING, CycleStatus.OPEN, CycleStatus.OVERDUE)
-            ):
-                cycle.status = CycleStatus.WAIVED
-                cycle.waive_reason = "End of economic life"
-                cycle.save(update_fields=["status", "waive_reason", "updated_at"])
-            events.emit(
-                "registration.cancelled",
-                payload={"registration_id": reg.pk, "reason": END_OF_LIFE},
-            )
-        cancelled += 1
+    cancelled, failed = _each(
+        "end_of_life",
+        live.filter(economic_life_end__lt=day).select_related("vehicle"),
+        _end_life,
+    )
     for threshold in LIFE_WARNING_DAYS:
         window = live.filter(
             economic_life_end__gte=day, economic_life_end__lte=day + timedelta(days=threshold)
@@ -204,7 +236,20 @@ def end_of_life(today: date | None = None) -> dict[str, int]:
                 },
             )
             warned += 1
-    return {"cancelled": cancelled, "warned": warned}
+    return _result({"cancelled": cancelled, "warned": warned}, failed)
+
+
+def _end_life(reg: Registration) -> int:
+    registration_services.cancel_registration(actor=None, registration=reg, reason=END_OF_LIFE)
+    vehicle = reg.vehicle
+    vehicle.status = VehicleStatus.END_OF_LIFE
+    vehicle.save(update_fields=["status", "updated_at"])
+    cycles.close_cycles(registration=reg, reason="End of economic life")
+    events.emit(
+        "registration.cancelled",
+        payload={"registration_id": reg.pk, "reason": END_OF_LIFE},
+    )
+    return 1
 
 
 def run_all(today: date | None = None) -> dict[str, Any]:

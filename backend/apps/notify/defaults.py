@@ -13,6 +13,12 @@ class Text(NamedTuple):
     body_en: str
 
 
+# the DSCC officers of the zone hear of every change of a registration's standing (W8.2)
+DSCC_OFFICERS: list[tuple[str, list[str]]] = [
+    ("ZONE_ROLE:cro", ["IN_APP"]),
+    ("ZONE_ROLE:verification_officer", ["IN_APP"]),
+]
+
 # (event code) -> ([(audience, [channels])], {channel: Text})
 DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "application.submitted": (
@@ -776,7 +782,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "registration.cancelled": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("OWNER", ["EMAIL", "IN_APP"]), *DSCC_OFFICERS],
         {
             "EMAIL": Text(
                 "নিবন্ধন বাতিল: {{ plate_no }}",
@@ -793,17 +799,34 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "registration.suspended": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("OWNER", ["EMAIL", "IN_APP"]), *DSCC_OFFICERS],
         {
             "EMAIL": Text(
                 "নিবন্ধন স্থগিত: {{ plate_no }}",
                 "Registration suspended: {{ plate_no }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের নিবন্ধন ({{ registration_no }}) স্থগিত করা হয়েছে। এটি নতুন করে চালু করা যাবে।",
-                "Dear {{ recipient_name }},\n\nThe registration ({{ registration_no }}) of plate {{ plate_no }} has been suspended. It can be re-activated.",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের নিবন্ধন ({{ registration_no }}) স্থগিত করা হয়েছে। কারণ: {{ reason }}। সিটি কর্পোরেশন এটি পুনরায় সচল করতে পারে।",
+                "Dear {{ recipient_name }},\n\nThe registration ({{ registration_no }}) of plate {{ plate_no }} has been suspended. Reason: {{ reason }}. The City Corporation can reinstate it.",
             ),
             "IN_APP": Text(
                 "নিবন্ধন স্থগিত: {{ plate_no }}",
                 "Registration suspended: {{ plate_no }}",
+                "{{ registration_no }}",
+                "{{ registration_no }}",
+            ),
+        },
+    ),
+    "registration.reinstated": (
+        [("OWNER", ["EMAIL", "IN_APP"]), *DSCC_OFFICERS],
+        {
+            "EMAIL": Text(
+                "নিবন্ধন পুনরায় সচল: {{ plate_no }}",
+                "Registration reinstated: {{ plate_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের নিবন্ধন ({{ registration_no }}) পুনরায় সচল করা হয়েছে। কারণ: {{ reason }}।",
+                "Dear {{ recipient_name }},\n\nThe registration ({{ registration_no }}) of plate {{ plate_no }} has been reinstated. Reason: {{ reason }}.",
+            ),
+            "IN_APP": Text(
+                "নিবন্ধন পুনরায় সচল: {{ plate_no }}",
+                "Registration reinstated: {{ plate_no }}",
                 "{{ registration_no }}",
                 "{{ registration_no }}",
             ),

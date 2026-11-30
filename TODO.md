@@ -125,12 +125,15 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 - **Manual tests:** from a registration, make a driver change adding a person who is not yet a driver, pay, verify. Result: _pending_ (no screen yet: API only)
 
 #### G2 — Renewals, suspend, cancel (W8.2)
-- [ ] G2-1 Reinstate after suspend (decided: build it); emit `registration.reinstated`; audit SUSPEND with its own action
-- [ ] G2-2 Cancel and end-of-life leave future renewal invoices open
-- [ ] G2-3 Transfer leaves the renewal invoice with the old owner
-- [ ] G2-4 The `REN-` request is never created or linked to the renewal cycle
-- [ ] G2-5 Status history is not exposed; officer notification rules; the suspend message has no reason
-- [ ] G2-6 Renewal job: one bad record stops the run; reminders are not claimed with a conditional update
+- [x] G2-1 Reinstate after suspend (decided: build it); emit `registration.reinstated`; audit SUSPEND with its own action
+- [x] G2-2 Cancel and end-of-life leave future renewal invoices open
+- [x] G2-3 Transfer leaves the renewal invoice with the old owner
+- [x] G2-4 The `REN-` request is never created or linked to the renewal cycle
+- [x] G2-5 Status history is not exposed; officer notification rules; the suspend message has no reason
+- [x] G2-6 Renewal job: one bad record stops the run; reminders are not claimed with a conditional update
+- Done 2026-11-30 (ADR-W-034; `test_w82_lifecycle.py` + `test_w82.py` 21 passed; compliance, notify, fleet, `test_requests.py` 272 passed). Dues and cycles were already on the vehicle profile; the profile's application list now also shows unpaid requests.
+- **Gaps:** years opened before this change have no `REN-` number; existing databases get the new `registration.reinstated` rule from `seed_templates`, but keep the old suspension text and audiences (edit in Settings → Notifications).
+- **Manual tests:** suspend a vehicle, check the officer's notice and the owner's mail show the reason, reinstate it. Result: _pending_
 
 #### G3 — Report builder (W11.1)
 - [ ] G3-1 PDF headers follow registry order, cells the saved order
@@ -162,8 +165,8 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 - [ ] G5-9 `__latest__` migration dependencies — **needs your yes** (editing committed migrations)
 
 #### G6 — Missing screens
-- [ ] G6-1 Service requests: officer and citizen request + review views, type labels, the three fees on the fees page
-- [ ] G6-2 Suspend and reinstate
+- [ ] G6-1 Service requests: officer and citizen request + review views, type labels, the three fees on the fees page (done 2026-11-30: officer request dialog, fees page; open: citizen view, review view, type labels, withdraw button)
+- [x] G6-2 Suspend and reinstate (vehicle page, with the status history and renewal numbers; 2026-11-30)
 - [ ] G6-3 Garage capacity, occupancy, warning, photos, approval number
 - [ ] G6-4 Driver licence: apply, PDF, history
 - [ ] G6-5 Enforcement: file a case, evidence, detail, settle, forward, withdraw; fix the blank title column and the row click (404)

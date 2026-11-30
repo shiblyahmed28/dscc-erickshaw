@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX3, renewals and suspension] — 2026-11-30 — Reinstate, open invoices, REN numbers (ADR-W-034)
+### Added
+- `POST /fleet/registrations/{id}/reinstate/` and `GET …/history/`; the event `registration.reinstated`.
+- Vehicle page: suspend and reinstate with a reason, the status history, the renewal request numbers; officer dialog for owner-data, battery and driver changes.
+- A `REN-` number for each renewal year.
+### Fixed
+- Cancellation and end of life left renewal invoices payable; a transfer left the coming year's invoice with the old owner.
+- The zone's officers heard nothing of a suspension or cancellation; the suspension message had no reason. Suspension is audited as `SUSPEND`.
+- One failing record stopped a nightly compliance job; two runs could send the same renewal reminder.
+- The profile's application list hid unpaid requests.
+### Database (migrations: compliance/0006_cycle_request_no)
+### Known gaps
+- Renewal years opened earlier have no number. Stored notification templates keep their old text and audiences. Not checked in a browser.
+- **Tests:** compliance, notify, fleet, requests: 272 passed; w82: 21 passed; registration, finance, profiles screens: 69 passed (then 13 registration tests with the new dialog). `make ci` not run.
+
 ## [FX3, service requests] — 2026-11-30 — Services after registration work through the API
 ### Fixed
 - A request with files answered 500; `files` is now `{document_key: file_id}` (the caller's own application-document upload).

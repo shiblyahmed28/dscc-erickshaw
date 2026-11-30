@@ -14,7 +14,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, events, rules
+from apps.core import audit, events, numbering, rules
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.finance import invoices
@@ -69,29 +69,32 @@ def _create(registration: Registration, cycle_no: int, status: str, *, actor: An
 
 def open_cycle(*, actor: Any, cycle: AnnualCycle, today: date) -> AnnualCycle:
     """UPCOMING → OPEN with the renewal invoice (none when no renewal fee is active)."""
-    reg = cycle.registration
-    code = invoices.renewal_code(reg.vehicle.passenger_capacity)
-    if cycle.invoice_id is None and invoices.billable(code, on=today):
-        lines = [(code, 1)]
-        # W0.2: yearly renewals carry no print fees (REVISION_W §3)
-        if today > due_date(cycle, today) and invoices.billable("LATE_RENEWAL", on=today):
-            lines.append(("LATE_RENEWAL", 1))  # flat, never compounding
-        owner = fleet_selectors.current_owner(reg.vehicle, today)
-        cycle.invoice = invoices.create_invoice(
-            actor=actor,
-            kind=InvoiceKind.RENEWAL,
-            lines=lines,
-            payer_person=owner.person if owner else None,
-            registration=reg,
-            issue_date=today,
-            due_date=max(due_date(cycle, today), today),
-            note=f"cycle {cycle.cycle_no}",
-        )
-    if cycle.status == CycleStatus.UPCOMING:
-        cycle.status = CycleStatus.OPEN
-    cycle.stamp(actor)
-    cycle.save()
-    return cycle
+    with transaction.atomic():
+        reg = cycle.registration
+        code = invoices.renewal_code(reg.vehicle.passenger_capacity)
+        if cycle.invoice_id is None and invoices.billable(code, on=today):
+            lines = [(code, 1)]
+            # W0.2: yearly renewals carry no print fees (REVISION_W §3)
+            if today > due_date(cycle, today) and invoices.billable("LATE_RENEWAL", on=today):
+                lines.append(("LATE_RENEWAL", 1))  # flat, never compounding
+            owner = fleet_selectors.current_owner(reg.vehicle, today)
+            cycle.invoice = invoices.create_invoice(
+                actor=actor,
+                kind=InvoiceKind.RENEWAL,
+                lines=lines,
+                payer_person=owner.person if owner else None,
+                registration=reg,
+                issue_date=today,
+                due_date=max(due_date(cycle, today), today),
+                note=f"cycle {cycle.cycle_no}",
+            )
+        if cycle.status == CycleStatus.UPCOMING:
+            cycle.status = CycleStatus.OPEN
+        if not cycle.request_no:
+            cycle.request_no = numbering.request_no("REN", today.year)
+        cycle.stamp(actor)
+        cycle.save()
+        return cycle
 
 
 def ensure_cycles(
@@ -188,26 +191,97 @@ def send_reminders(*, cycle: AnnualCycle, today: date, actor: Any = None) -> int
     left = (due_date(cycle, today) - today).days
     if left < 0:
         return None
-    sent = set(cycle.reminders_sent)
-    due = [d for d in reminder_days(today) if left <= d and d not in sent]
-    if not due:
-        return None
-    cycle.reminders_sent = sorted(sent | set(due))
-    cycle.save(update_fields=["reminders_sent", "updated_at"])
-    events.emit(
-        "renewal.due",
-        payload={
-            "registration_id": cycle.registration_id,
-            "cycle_id": cycle.pk,
-            "cycle_no": cycle.cycle_no,
-            "invoice_id": cycle.invoice_id,
-            "days_left": left,
-            "threshold": min(due),
-            "due_on": due_date(cycle, today).isoformat(),
-        },
-        actor=actor,
-    )
+    with transaction.atomic():
+        # the claim: two runs at once (beat and a manual run) cannot both send a threshold
+        locked = AnnualCycle.objects.select_for_update(of=("self",)).get(pk=cycle.pk)
+        if locked.status in (CycleStatus.UPCOMING, *CLOSED):
+            return None
+        sent = set(locked.reminders_sent)
+        due = [d for d in reminder_days(today) if left <= d and d not in sent]
+        if not due:
+            return None
+        locked.reminders_sent = sorted(sent | set(due))
+        locked.save(update_fields=["reminders_sent", "updated_at"])
+        cycle.reminders_sent = locked.reminders_sent
+        events.emit(
+            "renewal.due",
+            payload={
+                "registration_id": cycle.registration_id,
+                "cycle_id": cycle.pk,
+                "cycle_no": cycle.cycle_no,
+                "invoice_id": cycle.invoice_id,
+                "days_left": left,
+                "threshold": min(due),
+                "due_on": due_date(cycle, today).isoformat(),
+            },
+            actor=actor,
+        )
     return min(due)
+
+
+def close_cycles(
+    *, registration: Registration, reason: str, actor: Any = None, after: date | None = None
+) -> int:
+    """The registration ends: its unsettled cycles are waived and their unpaid invoices cancelled,
+    so nothing is left to pay for a year that will not happen. With ``after`` only the cycles that
+    start after that day; a year already begun stays owed. Returns how many were closed."""
+    with transaction.atomic():
+        rows = (
+            AnnualCycle.objects.select_for_update(of=("self",))
+            .select_related("invoice")
+            .filter(
+                registration=registration,
+                status__in=(CycleStatus.UPCOMING, CycleStatus.OPEN, CycleStatus.OVERDUE),
+            )
+        )
+        if after is not None:
+            rows = rows.filter(period_start__gt=after)
+        closed = 0
+        for cycle in rows:
+            _cancel_unpaid(cycle, reason=reason, actor=actor)
+            before = cycle.status
+            cycle.status = CycleStatus.WAIVED
+            cycle.waive_reason = reason
+            cycle.stamp(actor)
+            cycle.save()
+            audit.record(
+                actor=actor,
+                action=AuditAction.UPDATE,
+                entity="compliance.annual_cycle",
+                entity_id=cycle.pk,
+                before={"status": before},
+                after={"status": CycleStatus.WAIVED, "reason": reason},
+            )
+            closed += 1
+    return closed
+
+
+def _cancel_unpaid(cycle: AnnualCycle, *, reason: str, actor: Any) -> bool:
+    if cycle.invoice is None or cycle.invoice.status != InvoiceStatus.UNPAID:
+        return False
+    invoices.cancel_invoice(actor=actor, invoice=cycle.invoice, reason=reason)
+    cycle.invoice.refresh_from_db()
+    return True
+
+
+def move_future_invoices(*, registration: Registration, today: date, actor: Any = None) -> int:
+    """After a transfer: an unpaid renewal invoice of a year that has not begun is cancelled and
+    issued again, to the new owner. A year already begun stays with whoever was billed."""
+    with transaction.atomic():
+        rows = (
+            AnnualCycle.objects.select_for_update(of=("self",))
+            .select_related("invoice", "registration__vehicle")
+            .filter(registration=registration, status=CycleStatus.OPEN, period_start__gt=today)
+        )
+        moved = 0
+        for cycle in rows:
+            if not _cancel_unpaid(cycle, reason="Ownership transferred", actor=actor):
+                continue
+            cycle.invoice = None
+            cycle.reminders_sent = []  # the new owner has not been reminded yet
+            open_cycle(actor=actor, cycle=cycle, today=today)
+            moved += 1
+    return moved
 
 
 def waive_cycle(*, actor: Any, cycle: AnnualCycle, reason: str, request: Any = None) -> AnnualCycle:
