@@ -81,6 +81,21 @@ export async function lastMessageId(contact: string): Promise<string> {
 // a fresh random password per run (12+ characters with upper, lower and a digit)
 export const CITIZEN_PASSWORD = `Cz-${randomBytes(6).toString('hex')}-Aa1`
 
+/** Clicks a button that calls a public sign-up route and fails at once when the route refuses the
+ * call (429, `SignupIPThrottle`), instead of waiting minutes for a page that will not come. */
+export async function clickSignupButton(page: Page, name: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes('/api/v1/public/citizen/') && r.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name }).click(),
+  ])
+  if (response.status() === 429)
+    throw new Error(
+      `"${name}" answered 429: the sign-up limit, 60 an hour from one address (frontend/e2e/README.md)`,
+    )
+}
+
 /** Signs a citizen up through the real pages (code by email or mock SMS), then signs in with the
  * password at Keycloak and waits for the citizen home. */
 export async function registerCitizen(
@@ -94,12 +109,12 @@ export async function registerCitizen(
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(contact)
   await page.getByLabel('নাম (বাংলায়)').fill(nameBn)
   if (opts.nameEn) await page.getByLabel(/নাম \(ইংরেজিতে\)/).fill(opts.nameEn)
-  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  await clickSignupButton(page, 'কোড পাঠান')
   const { code } = await readCode(contact)
   await page.getByLabel('৬ সংখ্যার কোড').fill(code)
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(password)
   await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(password)
-  await page.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }).click()
+  await clickSignupButton(page, 'আমার অ্যাকাউন্ট খুলুন')
   await signInWithPassword(page, password)
 }
 

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   CITIZEN_PASSWORD,
   CITIZEN_URL,
+  clickSignupButton,
   lastMessageId,
   readCode,
   registerCitizen,
@@ -25,12 +26,12 @@ test('sign up with an email, the code comes in Bangla, sign in with the password
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
   await page.getByLabel('নাম (বাংলায়)').fill('রহিম উদ্দিন')
   await page.getByLabel(/নাম \(ইংরেজিতে\)/).fill('Rahim Uddin')
-  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  await clickSignupButton(page, 'কোড পাঠান')
   const { code } = await readCode(email)
   await page.getByLabel('৬ সংখ্যার কোড').fill(code)
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
   await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(CITIZEN_PASSWORD)
-  await page.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }).click()
+  await clickSignupButton(page, 'আমার অ্যাকাউন্ট খুলুন')
   // Keycloak: the username is filled in; only the password is asked
   await signInWithPassword(page, CITIZEN_PASSWORD)
   await expect(
@@ -63,13 +64,13 @@ test('forgot password: a code resets it and the new password works', async ({ pa
   const before = await lastMessageId(email)
   await page.goto(`${CITIZEN_URL}/citizen/forgot-password`)
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
-  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  await clickSignupButton(page, 'কোড পাঠান')
   const { code } = await readCode(email, before)
   const fresh = `Nw-${randomBytes(6).toString('hex')}-Bb2`
   await page.getByLabel('৬ সংখ্যার কোড').fill(code)
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(fresh)
   await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(fresh)
-  await page.getByRole('button', { name: 'নতুন পাসওয়ার্ড সংরক্ষণ করুন' }).click()
+  await clickSignupButton(page, 'নতুন পাসওয়ার্ড সংরক্ষণ করুন')
   await signInWithPassword(page, fresh)
 })
 
@@ -78,11 +79,11 @@ test('a wrong code is refused and creates no account', async ({ page }) => {
   await page.goto(`${CITIZEN_URL}/citizen/register`)
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
   await page.getByLabel('নাম (বাংলায়)').fill('ভুল কোড')
-  await page.getByRole('button', { name: 'কোড পাঠান' }).click()
+  await clickSignupButton(page, 'কোড পাঠান')
   await page.getByLabel('৬ সংখ্যার কোড').fill('000000')
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
   await page.getByLabel('পাসওয়ার্ডটি আবার লিখুন').fill(CITIZEN_PASSWORD)
-  await page.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }).click()
+  await clickSignupButton(page, 'আমার অ্যাকাউন্ট খুলুন')
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page).toHaveURL(/\/citizen\/register/)
 })

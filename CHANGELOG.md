@@ -16,8 +16,8 @@ Entry template:
 ## [Tooling] — 2026-12-01 — Faster checking (ADR-X15)
 ### Changed
 - `AGENTS.md` §10a: which checks to run (documents only, reuse, once, e2e only when needed); `/subphase`, `/audit-phase`, `/phase-done`, `CLAUDE.md`, the playbook point to it.
-### Pending (written, **not run**, not committed)
-- No daily e-mail cap with `EMAIL_MODE=mailpit`; browser sign-up steps fail at once on a 429.
+### Fixed
+- No daily e-mail cap with `EMAIL_MODE=mailpit`; browser sign-up steps fail at once on a 429. Checks: `make ci` green in 942 s (backend 2198 passed / 4 skipped, coverage 94 %, frontend 647); `make e2e` 44 of 44 in 340 s.
 
 ## [Tooling] — 2026-11-30 — Eight test workers; one account
 ### Changed

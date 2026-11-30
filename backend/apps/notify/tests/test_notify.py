@@ -430,6 +430,7 @@ def test_the_per_minute_cap_queues_the_rest_for_the_next_minute(world, app, sett
 
 
 def test_the_daily_cap_postpones_to_tomorrow_and_warns_once_near_the_cap(world, app, settings):
+    settings.EMAIL_MODE = "gmail"  # the day cap protects the Gmail account (ADR-X15)
     settings.EMAIL_MAX_PER_DAY = 10
     settings.EMAIL_MAX_PER_MINUTE = 100
     with time_machine.travel("2026-11-21 09:00:00+06:00", tick=False):
@@ -439,3 +440,12 @@ def test_the_daily_cap_postpones_to_tomorrow_and_warns_once_near_the_cap(world, 
         warned = EventLog.objects.filter(code="notify.daily_cap_near")
         assert warned.count() == 1 and warned.get().payload["cap"] == 10  # once, at 90 %
         assert guard.sent_today() == 10
+
+
+@pytest.mark.parametrize(("mode", "allowed"), [("mailpit", 5), ("gmail", 2), ("anything", 2)])
+def test_only_the_local_test_inbox_has_no_daily_cap(db, settings, mode, allowed):
+    settings.EMAIL_MODE = mode
+    settings.EMAIL_MAX_PER_DAY = 2
+    settings.EMAIL_MAX_PER_MINUTE = 100
+    with time_machine.travel("2026-11-21 09:00:00+06:00", tick=False):
+        assert sum(guard.allow_email().allowed for _ in range(5)) == allowed

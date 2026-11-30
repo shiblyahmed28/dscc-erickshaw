@@ -311,6 +311,8 @@ EMAIL_MAX_PER_MINUTE = env.int("EMAIL_MAX_PER_MINUTE", default=20)
 EMAIL_MAX_PER_DAY = env.int("EMAIL_MAX_PER_DAY", default=400)
 
 # --- Email (ADR-013) ---
+# Named here (not only inside email_settings) so code and the type checker can read it.
+EMAIL_MODE = env.str("EMAIL_MODE", default="mailpit")
 globals().update(email_settings(env))
 
 # --- DRF ---

@@ -1,6 +1,9 @@
 """Gmail rate guard: counters in Redis (the Django cache) per minute and per day. A message that
 would exceed a cap is not sent: it stays QUEUED with ``next_attempt_at`` set to when the window
-opens again (docs/SECURITY.md §2: Gmail free accounts stop at ~500 mails a day)."""
+opens again (docs/SECURITY.md §2: Gmail free accounts stop at ~500 mails a day). The day cap does
+not apply when ``EMAIL_MODE`` is ``mailpit`` (the local test inbox, refused in production): no
+Gmail account is behind it, and a day of test runs must not hold mail back until midnight. Every
+other mode keeps both caps."""
 
 import logging
 from dataclasses import dataclass
@@ -41,6 +44,8 @@ def allow_email() -> Verdict:
     day_key = f"notify:email:day:{now:%Y%m%d}"
     if not _take(minute_key, per_minute, 120):
         return Verdict(False, now.replace(second=0, microsecond=0) + timedelta(minutes=1))
+    if settings.EMAIL_MODE == "mailpit":
+        return Verdict(True)
     if not _take(day_key, per_day, 2 * 86400):
         cache.decr(minute_key)  # nothing was sent: give the minute slot back
         tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)

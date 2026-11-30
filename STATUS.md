@@ -11,7 +11,7 @@
 | In progress | Nothing is half built. Development is **localhost only**. |
 | **Next sub-phase** | **X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★** (`docs/prompts/X1.1-security-and-counting.md`, Opus; then its review in a fresh session) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **X0 audit fixes (`5b4f5c4`): all gates green — backend 2195 passed / 4 skipped, coverage 94 %, frontend 647 passed, build green.** Backend stage also green with 8 workers (781 s). `make e2e` 2026-12-01: **44 of 44**, no retry, 5.6 minutes |
+| `make ci` on last commit | **2026-12-01 (speed fixes): all gates green — backend 2198 passed / 4 skipped, coverage 94 %, frontend 647, build green; 942 s.** `make e2e`: **44 of 44**, 340 s |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -22,7 +22,7 @@
 
 ## In progress (only when a sub-phase is half done)
 
-**No sub-phase is half built.** One tooling change is **written but not run and not committed** (this laptop only; the human asked for no tests): no daily e-mail cap on Mailpit and fail-fast browser sign-up (`backend/apps/notify/guard.py` and its test, `backend/config/settings/base.py`, `frontend/e2e/helpers.ts`, `auth-citizen.spec.ts`, `frontend/e2e/README.md`, `README.md`, `docs/SECURITY.md`). Verify and commit it before `/subphase X1.1`, which needs a clean tree.
+**No sub-phase is half built.**
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 

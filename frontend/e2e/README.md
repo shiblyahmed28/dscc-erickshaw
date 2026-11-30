@@ -33,9 +33,8 @@ path with it on is tested in `apps/police/tests/test_w6_audit.py`.
 
 ## Limits that can make a repeated run fail
 
-The daily e-mail cap (`EMAIL_MAX_PER_DAY`, default 400) also counts mail sent to Mailpit. When it is
-reached, new mail stays queued until 00:01 (Dhaka) and `notifications.spec.ts` fails (seen
-2026-11-30 after several runs in one day).
+The daily e-mail cap (`EMAIL_MAX_PER_DAY`) does not apply with `EMAIL_MODE=mailpit` (ADR-X15), so a
+day of test runs no longer holds mail back. Restart `worker` after pulling a change to it.
 
 The sign-up, one-time code and set-password routes allow 60 requests an hour from one address
 (`SignupIPThrottle`). One full run uses about 20, plus any single-spec runs, so **a third full run
