@@ -14,11 +14,11 @@ from apps.core.models import AuditLog, EventLog, File
 from apps.fleet import services as fleet_services
 from apps.fleet.models import DocumentPrint, RegistrationNumberHistory
 from apps.geo.models import Area, Ward
-from apps.workflow import plate_print, selectors
+from apps.workflow import approvals, plate_print, selectors
 from apps.workflow.enums import ApplicationType
 from apps.workflow.models import Application
 from apps.workflow.serializers import ApplicationDetailSerializer
-from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
+from apps.workflow.tests.test_engine import masters, open_task, person, world  # noqa: F401
 from apps.workflow.tests.test_issuance import object_store  # noqa: F401
 from apps.workflow.tests.test_w81 import (  # noqa: F401  (fixtures and helpers)
     R_URL,
@@ -28,6 +28,7 @@ from apps.workflow.tests.test_w81 import (  # noqa: F401  (fixtures and helpers)
     finish,
     free_the_vehicle,
     issued,
+    pay_invoice,
     request_for,
     upload_for,
 )
@@ -337,3 +338,23 @@ def test_an_owner_sees_who_drives_and_asks_to_remove_one(issued, owner_login):
         format="json",
     )
     assert out.status_code == 201, out.content
+
+
+# ------------------------------------------------------------------ correcting the area (FX2-6)
+
+
+def test_the_screen_is_told_when_an_officer_may_correct_the_area(issued, person):
+    app = request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Changed Name"})
+    officer, other = person("verification_officer"), person("cro")
+
+    def may(user) -> bool:
+        app.refresh_from_db()
+        context = {"request": SimpleNamespace(user=user)}
+        return ApplicationDetailSerializer(context=context).get_can_correct_area(app)
+
+    assert may(officer) is False  # nothing is open: the fee is unpaid
+    pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
+    assert may(officer) is True
+    assert may(other) is False  # not their step
+    approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
+    assert may(officer) is False  # decided

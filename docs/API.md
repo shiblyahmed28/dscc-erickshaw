@@ -270,7 +270,7 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/citizen/applications/{id}/form4/` | GET | W6.2: 5-minute link to the valid Form-4 when `CITIZEN_CAN_SEE_FORM4`; else 404; audited | W6.2 |
 | `/compliance/inspections/{id}/results/` | PUT | `{results:[{item, passed, measured_value, remarks, photo_file}]}` while open | P3.3 |
 | `/compliance/inspections/{id}/complete/` | POST | computes PASS/FAIL (422 `INSPECTION_INCOMPLETE` lists missing items; 422 `INSPECTION_VERIFICATION_REQUIRED` for an application's inspection without the three ticks); PASS → certificate, FAIL → defect notice | P3.3 |
-| `/compliance/inspections/{id}/reinspect/` | POST | needs an earlier FAIL or refusal (422 `REINSPECTION_NOT_NEEDED`) | P3.3 |
+| `/compliance/inspections/{id}/reinspect/` | POST | needs an earlier FAIL or refusal (422 `REINSPECTION_NOT_NEEDED`) . With re-inspection off (the default) the answer is 422 `REINSPECTION_NOT_ALLOWED`; the inspection read says the same ahead of time in `reinspection_block{code, message_bn, message_en}` (null when a re-inspection may start or is not needed) | P3.3 |
 | `/compliance/inspections/{id}/defect-notice/` | GET | 5-minute PDF link | P3.3 |
 | `/compliance/certificates/` | R | filters `status`, `vehicle`, `application` | P3.3 |
 | `/compliance/certificates/{id}/countersign/` `/refuse/` `/revoke/` | POST | `fitness.countersign`; refuse and revoke need `{reason}`; 422 `CERT_NOT_PENDING` / `CERT_NOT_REVOCABLE` | P3.3 |
@@ -448,7 +448,7 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/geo/lookup/areas/`, `/geo/lookup/wards/` | GET | **Address lookups (R1.3), any signed-in user** (citizens, counter staff, person/garage screens): areas `?q=&ward=&id=&limit≤50` → `{id, name_bn, name_en, ward, ward_number, op_zone, op_zone_code, colour_hex}` (the effective zone); all 75 wards with their default zone | R1.3 |
 | `/geo/areas/geojson/` | GET | area label points in `?bbox=` for the map (zoom ≥ 15), scoped like the list; `/geo/areas/` rows now carry `lon` / `lat` | R1.3 |
 | `/geo/admin-zones/geojson/` | GET | the 10 administrative zones (outline, `code` 01–10, label `lat`/`lon`); `/geo/wards/geojson/` features carry label `lat`/`lon` | R1.3 |
-| `/workflow/applications/{id}/registration-area/` | POST | `{area, ward?, reason}`: an officer with `approval.act` corrects the owner's registration area while the application is SUBMITTED/IN_REVIEW/RETURNED; zone follows the area; audited with the reason; 422 `ADDRESS_*`, `APPLICATION_NOT_OPEN`, `REASON_REQUIRED` | R1.3 |
+| `/workflow/applications/{id}/registration-area/` | POST | `{area, ward?, reason}`: an officer with `approval.act` corrects the owner's registration area while the application is SUBMITTED/IN_REVIEW/RETURNED; zone follows the area; audited with the reason; 422 `ADDRESS_*`, `APPLICATION_NOT_OPEN`, `REASON_REQUIRED` . The application read says whether the caller may do this now in `can_correct_area` | R1.3 |
 | `/geo/areas/unlisted/` | GET | the "Other" queue, filter `status` (`PENDING`/`ADDED`/`DISMISSED`), `ward`; needs `geo.area_add_unlisted` or `geo.area_manage` | R1.2 |
 | `/geo/areas/unlisted/{id}/add/`, `/dismiss/` | POST | `{ward, name_en, name_bn}` creates an area (source `OFFICER_ADDED`) and links the request (an existing name is reused); 409 `UNLISTED_RESOLVED`. Requests arrive from R1.3 address forms through `area_services.report_unlisted` | R1.2 |
 | `/public/areas/?ward=` | GET | area names for address dropdowns (no personal data) | R1.3 |

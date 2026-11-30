@@ -1,6 +1,14 @@
 import { randomInt } from 'node:crypto'
-import { expect, type Page } from '@playwright/test'
-import { apiJson } from './helpers'
+import { expect, type Browser, type Page } from '@playwright/test'
+import {
+  apiJson,
+  banglaTag,
+  CITIZEN_PASSWORD,
+  CITIZEN_URL,
+  MAILPIT,
+  signInWithPassword,
+  toInternational,
+} from './helpers'
 import { makePng } from './images'
 
 // Shared by the approvals (E5) and fitness (E6) specs: a counter application submitted through the
@@ -10,6 +18,9 @@ const PNG_B64 = makePng(800, 600).toString('base64')
 const SIGNATURE_B64 = makePng(400, 120).toString('base64')
 const nid = () => `999${String(randomInt(1, 9_000_000)).padStart(7, '0')}`.replace(/0000$/, '1111')
 type Id = { id: string }
+const randomMobile = () => `017${String(randomInt(0, 99_999_999)).padStart(8, '0')}`
+/** The owner's mobile of each application made here: the counter account's link goes to it. */
+const ownerMobiles = new Map<string, string>()
 
 async function upload(page: Page, purpose: string, b64: string = PNG_B64): Promise<string> {
   return page.evaluate(
@@ -40,10 +51,12 @@ export async function submitCounterApplication(
   ownerEmail?: string,
   ownerExtra: Record<string, unknown> = {},
 ): Promise<{ id: string; no: string }> {
+  // a mobile nobody else has: the owner then gets a counter account (W2.1) to book with
+  const mobile = randomMobile()
   // W5.2: the form is bought first (cash at the counter), which issues the application number
   const draft = await apiJson(page, 'POST', '/workflow/drafts/', {
     type: 'NEW',
-    basic: { name_bn: 'পরীক্ষা মালিক', name_en: `E5 Owner ${tag}`, mobile: '01712344521' },
+    basic: { name_bn: 'পরীক্ষা মালিক', name_en: `E5 Owner ${tag}`, mobile },
   })
   expect(draft.status).toBe(201)
   const id = (draft.data as Id).id
@@ -84,7 +97,7 @@ export async function submitCounterApplication(
         name_en: `E5 Owner ${tag}`,
         date_of_birth: '1988-03-12',
         gender: 'MALE',
-        mobile: '01712344521',
+        mobile,
         ...(ownerEmail ? { email: ownerEmail } : {}),
         ...ownerExtra,
       },
@@ -98,7 +111,13 @@ export async function submitCounterApplication(
       owner_is_garage_owner: true,
       garage: {
         mode: 'new',
-        garage: { name_bn: 'গ্যারেজ', name_en: `E5 Garage ${tag}`, lon, lat, capacity: 5 },
+        garage: {
+          name_bn: `গ্যারেজ ${banglaTag(tag)}`,
+          name_en: `E5 Garage ${tag}`,
+          lon,
+          lat,
+          capacity: 5,
+        },
       },
     },
     drivers: { drivers: [{ shift: 'DAY', who: 'owner' }] },
@@ -112,6 +131,7 @@ export async function submitCounterApplication(
   }
   const done = await apiJson(page, 'POST', `/workflow/drafts/${id}/submit/`)
   expect(done.status).toBe(200)
+  ownerMobiles.set(id, mobile)
   return { id, no: (done.data as { application_no: string }).application_no }
 }
 
@@ -172,6 +192,20 @@ export async function fillInspection(
   }
 }
 
+/** The inspector's three checks (W6.2): documents, NID and chassis; a pass needs all three. */
+export async function tickInspectionChecks(page: Page): Promise<void> {
+  for (const label of [
+    'কাগজপত্র সঠিক ও আবেদনকারীর সঙ্গে মেলে',
+    'এনআইডি আবেদনকারীর সঙ্গে মেলে',
+    'যানের চেসিস ও মোটর নম্বর প্রস্তুতকারকের তথ্যের সঙ্গে মেলে',
+  ]) {
+    const box = page.getByRole('checkbox', { name: label })
+    // each tick is saved on the server and shows once it is back, so a plain check() is too early
+    await box.click()
+    await expect(box).toBeChecked({ timeout: 15_000 })
+  }
+}
+
 /** The fitness fee has to be paid before an inspection can be completed (P4.1): test payment. */
 export async function payFitnessFee(
   page: Page,
@@ -195,74 +229,229 @@ export async function taskFor(page: Page, appNo: string, role: string): Promise<
   return (task as TaskRow).id
 }
 
+type Detail = {
+  state: string
+  vehicle_id: string
+  applicant_person_id: string
+  documents: Array<{ id: string; file: string | null }>
+}
+
+export async function applicationDetail(page: Page, id: string): Promise<Detail> {
+  return (await apiJson(page, 'GET', `/workflow/applications/${id}/`)).data as Detail
+}
+
+async function waitForState(page: Page, id: string, state: string): Promise<void> {
+  await expect
+    .poll(async () => (await applicationDetail(page, id)).state, {
+      timeout: 60_000,
+      intervals: [1000],
+    })
+    .toBe(state)
+}
+
+/** Pays, by the mock channel, the open invoice of the payment stage the application waits at. */
+export async function payStageInvoice(page: Page, app: { id: string; no: string }): Promise<void> {
+  let invoiceId = ''
+  await expect
+    .poll(
+      async () => {
+        // the tracker names the invoice of the stage that is waiting (the invoice list can only
+        // be searched by invoice number)
+        const tracker = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/tracker/`))
+          .data as { steps: Array<{ status: string; invoice_id?: string }> }
+        invoiceId = tracker.steps.find((s) => s.status === 'ACTIVE')?.invoice_id ?? ''
+        return invoiceId
+      },
+      { timeout: 30_000, intervals: [1000] },
+    )
+    .not.toBe('')
+  const paid = await apiJson(page, 'POST', `/finance/invoices/${invoiceId}/mock-pay/`)
+  expect(paid.status, JSON.stringify(paid.data)).toBe(200)
+}
+
+/** The set-password link of the counter account, from the mock SMS in Mailpit. */
+async function counterLinkToken(mobile: string): Promise<string> {
+  const query = encodeURIComponent(`subject:"SMS to ${toInternational(mobile)}"`)
+  let token = ''
+  await expect
+    .poll(
+      async () => {
+        const list = (await (await fetch(`${MAILPIT}/api/v1/search?query=${query}`)).json()) as {
+          messages: { ID: string }[]
+        }
+        for (const m of list.messages) {
+          const full = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as {
+            Text: string
+          }
+          token = /token=([\w-]+)/.exec(full.Text)?.[1] ?? token
+        }
+        return token
+      },
+      { timeout: 60_000, intervals: [1000] },
+    )
+    .not.toBe('')
+  return token
+}
+
 /**
- * Walks a submitted NEW application through the whole default chain by API (reviewer, inspector
- * with a passing inspection, Traffic countersign, approver) and waits for the registration.
- * The e2e officer must hold the roles (see ``grantRoles``). Returns the registration id.
+ * The inspection booking, the way a counter applicant does it: set the password from the link,
+ * sign in on the citizen portal and propose tomorrow; then the police side confirms it.
  */
-export async function issueViaApi(page: Page, app: { id: string; no: string }): Promise<string> {
-  const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
-    vehicle_id: string
-    documents: Array<{ id: string; file: string | null }>
+export async function bookInspection(page: Page, app: { id: string; no: string }): Promise<void> {
+  const mobile = ownerMobiles.get(app.id)
+  expect(mobile, 'the application was made by submitCounterApplication').toBeTruthy()
+  const token = await counterLinkToken(mobile as string)
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(
+    Date.now() + 86_400_000,
+  )
+  const context = await (page.context().browser() as Browser).newContext({
+    storageState: { cookies: [], origins: [] },
+  })
+  try {
+    const citizen = await context.newPage()
+    await citizen.goto(`${CITIZEN_URL}/citizen/set-password?token=${token}`)
+    await citizen.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
+    await citizen.getByLabel('পাসওয়ার্ডটি আবার লিখুন', { exact: true }).fill(CITIZEN_PASSWORD)
+    const [saved] = await Promise.all([
+      citizen.waitForResponse(
+        (r) => r.url().includes('/public/citizen/set-password/') && r.request().method() === 'POST',
+        { timeout: 30_000 },
+      ),
+      citizen.getByRole('button', { name: 'পাসওয়ার্ড সংরক্ষণ করুন' }).click(),
+    ])
+    // without this a refused request leaves the sign-in below waiting until the test times out
+    expect(
+      saved.ok(),
+      `set-password answered ${saved.status()}; 429 is the sign-up limit (frontend/e2e/README.md)`,
+    ).toBeTruthy()
+    // Keycloak: the username is filled in; only the password is asked
+    await signInWithPassword(citizen, CITIZEN_PASSWORD)
+    const asked = await apiJson(citizen, 'POST', `/citizen/applications/${app.id}/booking/`, {
+      dates: [tomorrow],
+    })
+    expect(asked.status, JSON.stringify(asked.data)).toBe(201)
+  } finally {
+    await context.close()
   }
-  const reviewer = await taskFor(page, app.no, 'verification_officer')
-  for (const d of detail.documents.filter((x) => x.file)) {
+  const bookings = (await apiJson(page, 'GET', '/police/bookings/?status=REQUESTED&page_size=100'))
+    .data as {
+    results: Array<{ id: string; application: string; division: string }>
+    count: number
+  }
+  const booking = bookings.results.find((b) => b.application === app.id)
+  expect(booking, `a requested booking for ${app.no}`).toBeTruthy()
+  const places = (await apiJson(page, 'GET', '/police/places/')).data as Array<{
+    id: string
+    division: string
+    is_active: boolean
+  }>
+  const place = places.find((x) => x.division === booking?.division && x.is_active)
+  expect(place, 'an inspection place in the routed division').toBeTruthy()
+  const confirmed = await apiJson(page, 'POST', `/police/bookings/${booking?.id}/confirm/`, {
+    place: place?.id,
+    date: tomorrow,
+    start_time: '10:00',
+    end_time: '11:00',
+  })
+  expect(confirmed.status, JSON.stringify(confirmed.data)).toBe(200)
+}
+
+/** From a submitted application to an open inspection stage: fitness fee, then the booking. */
+export async function reachInspection(page: Page, app: { id: string; no: string }): Promise<void> {
+  await waitForState(page, app.id, 'FITNESS_FEE_DUE')
+  await payStageInvoice(page, app)
+  await bookInspection(page, app)
+  await waitForState(page, app.id, 'INSPECTION_SCHEDULED')
+}
+
+async function approveTask(
+  page: Page,
+  appNo: string,
+  role: string,
+  body: Record<string, unknown> = {},
+): Promise<void> {
+  const task = await taskFor(page, appNo, role)
+  const r = await apiJson(page, 'POST', `/workflow/approval-tasks/${task}/approve/`, body)
+  expect(r.status, `${role}: ${JSON.stringify(r.data)}`).toBe(200)
+}
+
+/** DSCC verification: every uploaded document verified (needs the open verification task). */
+export async function verifyDocuments(page: Page, id: string): Promise<void> {
+  for (const d of (await applicationDetail(page, id)).documents.filter((x) => x.file)) {
     const r = await apiJson(
       page,
       'POST',
-      `/workflow/applications/${app.id}/documents/${d.id}/verify/`,
-      { status: 'VERIFIED' },
+      `/workflow/applications/${id}/documents/${d.id}/verify/`,
+      {
+        status: 'VERIFIED',
+      },
     )
     expect(r.status, 'verify document').toBe(200)
   }
-  expect(
-    (await apiJson(page, 'POST', `/workflow/approval-tasks/${reviewer}/approve/`, {})).status,
-  ).toBe(200)
+}
 
+/**
+ * Walks a submitted NEW application through the W5–W7 chain (fitness fee, booking, a passing
+ * inspection, countersign, registration fee, DSCC verification, final approval) and waits for the
+ * registration. The e2e officer must hold the roles (see ``grantRoles``). Returns its id.
+ */
+export async function issueViaApi(page: Page, app: { id: string; no: string }): Promise<string> {
+  await reachInspection(page, app)
+  const { vehicle_id } = await applicationDetail(page, app.id)
   const started = (
     await apiJson(page, 'POST', '/compliance/inspections/', {
-      vehicle: detail.vehicle_id,
+      vehicle: vehicle_id,
       kind: 'INITIAL',
       application_id: app.id,
     })
-  ).data as { id: string; items: Array<{ code: string }>; fee?: { invoice_id: string } | null }
-  await payFitnessFee(page, started)
+  ).data as { id: string; items: Array<{ code: string }> }
   const results = started.items.map((i) => ({
     item: i.code,
     passed: true,
     measured_value: i.code === 'HORN' ? 38 : i.code === 'SPEED_CONTROLLER' ? 24 : null,
   }))
   await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/results/`, { results })
+  const ticked = await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/verification/`, {
+    verification: { documents: true, nid: true, chassis: true },
+  })
+  expect(ticked.status, JSON.stringify(ticked.data)).toBe(200)
   const done = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)
-  expect((done.data as { result: string }).result).toBe('PASS')
-  const inspector = await taskFor(page, app.no, 'police_inspector')
-  expect(
-    (await apiJson(page, 'POST', `/workflow/approval-tasks/${inspector}/approve/`, {})).status,
-  ).toBe(200)
-  const traffic = await taskFor(page, app.no, 'police_countersigner')
-  expect(
-    (await apiJson(page, 'POST', `/workflow/approval-tasks/${traffic}/countersign/`, {})).status,
-  ).toBe(200)
-  const approver = await taskFor(page, app.no, 'cro')
-  const finalApproval = await apiJson(
+  expect((done.data as { result: string }).result, JSON.stringify(done.data)).toBe('PASS')
+  await approveTask(page, app.no, 'police_inspector')
+  await waitForState(page, app.id, 'AWAITING_COUNTERSIGN')
+  const certificate = (done.data as { certificate: { id: string } }).certificate
+  const signed = await apiJson(
     page,
     'POST',
-    `/workflow/approval-tasks/${approver}/approve/`,
-    {
-      comment: 'ok',
-      // R3.2: the chassis is typed in by hand, so the final approver must decide about the master
-      chassis_decision: { add_to_master: false, reason: 'e2e: not added to the master' },
-    },
+    `/compliance/certificates/${certificate.id}/countersign/`,
   )
-  expect(finalApproval.status, JSON.stringify(finalApproval.data)).toBe(200)
+  // There is one test officer, who both inspects and countersigns. The Police rule forbids that
+  // by default, so the local development database needs the setting
+  // COUNTERSIGN_SAME_OFFICER_ALLOWED on (see frontend/e2e/README.md). The two-officer rule itself
+  // is tested by the backend (compliance/tests/test_w62.py).
+  const hint =
+    (signed.data as { code?: string }).code === 'COUNTERSIGN_SAME_OFFICER'
+      ? 'turn the development setting COUNTERSIGN_SAME_OFFICER_ALLOWED on: frontend/e2e/README.md'
+      : JSON.stringify(signed.data)
+  expect(signed.status, hint).toBe(200)
+  await approveTask(page, app.no, 'police_countersigner')
+  await waitForState(page, app.id, 'REGISTRATION_FEE_DUE')
+  await payStageInvoice(page, app)
+  await waitForState(page, app.id, 'UNDER_DSCC_VERIFICATION')
+  await verifyDocuments(page, app.id)
+  await approveTask(page, app.no, 'verification_officer')
+  await waitForState(page, app.id, 'AWAITING_FINAL_APPROVAL')
+  await approveTask(page, app.no, 'cro', {
+    comment: 'ok',
+    // R3.2: the chassis is typed in by hand, so the final approver must decide about the master
+    chassis_decision: { add_to_master: false, reason: 'e2e: not added to the master' },
+  })
   let id = ''
   await expect
     .poll(
       async () => {
         const r = (await apiJson(page, 'GET', `/fleet/registrations/?application=${app.id}`))
-          .data as {
-          results: Array<{ id: string }>
-        }
+          .data as { results: Array<{ id: string }> }
         id = r.results[0]?.id ?? ''
         return id
       },

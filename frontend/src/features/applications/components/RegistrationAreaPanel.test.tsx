@@ -17,6 +17,7 @@ const APP = {
   registration_ward: 'w15',
   registration_ward_number: 15,
   registration_ward_overridden: true,
+  can_correct_area: true, // the server's answer: this officer has an open task here
 } as unknown as ApplicationRow
 
 describe('RegistrationAreaPanel', () => {
@@ -28,10 +29,10 @@ describe('RegistrationAreaPanel', () => {
     expect(screen.getByRole('button', { name: 'এলাকা সংশোধন' })).toBeInTheDocument()
   })
 
-  it('has no notice when the ward is the area ward, and no correction once decided', () => {
+  it('has no notice when the ward is the area ward, and no correction when refused', () => {
     renderWithProviders(
       <RegistrationAreaPanel
-        app={{ ...APP, registration_ward_overridden: false, state: 'REGISTERED' } as ApplicationRow}
+        app={{ ...APP, registration_ward_overridden: false, can_correct_area: false } as typeof APP}
       />,
     )
     expect(screen.queryByText('আবেদনকারী ওয়ার্ড বদলেছেন')).not.toBeInTheDocument()

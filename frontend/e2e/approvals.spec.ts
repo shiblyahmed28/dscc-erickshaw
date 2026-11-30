@@ -4,22 +4,28 @@ import { apiJson } from './helpers'
 import {
   fillInspection,
   grantRoles,
+  payStageInvoice,
+  reachInspection,
   revokeRoles,
   submitCounterApplication,
+  tickInspectionChecks,
 } from './workflow-helpers'
 
-// E5 + E7 (P3.2, extended in P3.3 and P3.4): a counter application is submitted through the API, then walked
-// through the four default steps (reviewer → inspector → traffic countersigner → approver) in the
-// real inbox and review screens. The Inspector step needs a passing inspection (done in the form)
-// and the Traffic step countersigns the certificate. The e2e officer has role `admin` (no approval
-// rights), so the test temporarily grants it the roles it needs and ends those assignments at the
-// end. The final approval issues the registration (E7: plate, Blue Book, signed QR, public verify).
+// E5 + E7 (P3.2, extended in P3.3, P3.4 and moved to the W5–W7 flow): a counter application is
+// submitted through the API, pays the fitness fee and books an inspection, then its four officer
+// steps (inspector → Traffic countersigner → DSCC verification → CRO) are done in the real inbox
+// and review screens. The inspection step needs a passing inspection (filled in on screen), the
+// countersign step countersigns the certificate, the registration fee is paid between them and
+// DSCC verification, which needs the documents verified. The e2e officer has no approval rights of
+// its own, so the test temporarily grants it the roles it needs and ends those assignments at the
+// end. The final approval issues the registration (E7: plate, Blue Book, QR); collection by
+// one-time code (W7.2) stays open.
 // Persons, vehicles and garages are history and stay: each run adds synthetic rows.
 
-test('a counter application goes through the four approval steps in the inbox to APPROVED', async ({
+test('a counter application goes through the officer steps in the inbox to issuance', async ({
   page,
 }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(420_000)
   const tag = randomBytes(3).toString('hex')
 
   await page.goto('/officer/')
@@ -35,24 +41,40 @@ test('a counter application goes through the four approval steps in the inbox to
 
   try {
     const app = await submitCounterApplication(page, tag)
+    await reachInspection(page, app) // fitness fee, booking, police confirmation
 
     // The inbox lists the oldest tasks first and e2e runs leave tasks behind, so the task is found
-    // through the inbox search (the same API the list uses) and opened from there.
-    const openFromInbox = async () => {
+    // through the inbox search (the same API the list uses) and opened from there. A step's task
+    // appears when the step before it is done, so the search waits for the one of this role.
+    const openFromInbox = async (role: string) => {
       await page.goto('/officer/approvals')
-      const rows = (
-        (
-          await apiJson(
-            page,
-            'GET',
-            `/workflow/approval-tasks/?view=unclaimed&q=${app.no}&page_size=50`,
-          )
-        ).data as { results: Array<{ id: string }> }
-      ).results
-      expect(rows.length, `an open task for ${app.no}`).toBeGreaterThan(0)
-      await page.goto(`/officer/approvals/${rows[0]?.id}`)
+      let task = ''
+      await expect
+        .poll(
+          async () => {
+            const rows = (
+              (
+                await apiJson(
+                  page,
+                  'GET',
+                  `/workflow/approval-tasks/?view=unclaimed&q=${app.no}&page_size=50`,
+                )
+              ).data as { results: Array<{ id: string; step: { role_code: string } }> }
+            ).results
+            task = rows.find((r) => r.step.role_code === role)?.id ?? ''
+            return task
+          },
+          { timeout: 60_000, intervals: [1000], message: `an open ${role} task for ${app.no}` },
+        )
+        .not.toBe('')
+      await page.goto(`/officer/approvals/${task}`)
       await expect(page).toHaveURL(/\/officer\/approvals\/[0-9a-f-]{36}$/)
     }
+    const cancelDecision = () =>
+      page
+        .getByRole('region', { name: 'সিদ্ধান্ত' })
+        .getByRole('button', { name: 'বাতিল', exact: true })
+        .click()
     const approve = async (chassisDecision = false) => {
       await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
       if (chassisDecision) {
@@ -67,16 +89,43 @@ test('a counter application goes through the four approval steps in the inbox to
       })
     }
 
-    // 1) reviewer: the gate blocks approval until every document is verified
-    await openFromInbox()
+    // 1) inspector: approval is blocked until a PASS inspection exists, then the form is filled
+    await openFromInbox('police_inspector')
     await expect(page.getByRole('heading', { name: app.no, level: 2 })).toBeVisible()
+    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'কোনো উত্তীর্ণ ফিটনেস পরিদর্শন' }),
+    ).toBeVisible()
+    await cancelDecision()
+    await page.getByRole('button', { name: 'পরিদর্শন শুরু করুন' }).click()
+    await fillInspection(page, { horn: '38', speed: '24' })
+    await tickInspectionChecks(page)
+    await page.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' }).click()
+    await expect(page.getByRole('button', { name: 'সনদের পিডিএফ' })).toBeVisible({
+      timeout: 20_000,
+    })
+    await openFromInbox('police_inspector')
+    await approve()
+
+    // 2) Traffic: the certificate must be countersigned (which also approves the task)
+    await openFromInbox('police_countersigner')
+    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'প্রতিস্বাক্ষর করেনি' })).toBeVisible()
+    await cancelDecision()
+    await page.getByRole('button', { name: 'প্রতিস্বাক্ষর ও অনুমোদন করুন' }).click()
+    await expect(page.getByText('প্রতিস্বাক্ষর ও অনুমোদন সম্পন্ন').first()).toBeVisible({
+      timeout: 20_000,
+    })
+
+    // the registration fee is now due; paying it opens DSCC verification
+    await payStageInvoice(page, app)
+
+    // 3) DSCC verification: the gate blocks approval until every document is verified
+    await openFromInbox('verification_officer')
     await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'নথি যাচাই' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'নিশ্চিত করুন' })).toBeDisabled()
-    await page
-      .getByRole('region', { name: 'সিদ্ধান্ত' })
-      .getByRole('button', { name: 'বাতিল', exact: true })
-      .click()
+    await cancelDecision()
     const verify = page.getByRole('button', { name: 'যাচাই করুন', exact: true })
     await expect(verify.first()).toBeVisible({ timeout: 15_000 }) // the application has loaded
     const total = await verify.count()
@@ -85,56 +134,15 @@ test('a counter application goes through the four approval steps in the inbox to
     await expect(page.getByText('যাচাইকৃত', { exact: true })).toHaveCount(total, { timeout: 20_000 })
     await expect(page.getByRole('alert').filter({ hasText: 'অনুমোদনের আগে প্রয়োজন' })).toHaveCount(
       0,
-      {
-        timeout: 15_000,
-      },
+      { timeout: 15_000 },
     )
     await approve()
 
-    // 2) inspector: approval is blocked until a PASS inspection exists, then the form is filled
-    await openFromInbox()
-    await expect(page.getByRole('region', { name: 'অনুমোদনের ধাপ' })).toContainText('2.')
-    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'কোনো উত্তীর্ণ ফিটনেস পরিদর্শন' }),
-    ).toBeVisible()
-    await page
-      .getByRole('region', { name: 'সিদ্ধান্ত' })
-      .getByRole('button', { name: 'বাতিল', exact: true })
-      .click()
-    await page.getByRole('button', { name: 'পরিদর্শন শুরু করুন' }).click()
-    await fillInspection(page, { horn: '38', speed: '24' })
-    // the fitness fee is paid before the inspection can be completed (P4.1, test mode)
-    await page.getByRole('button', { name: 'পরিশোধ (পরীক্ষামূলক)' }).click()
-    await expect(
-      page.getByRole('region', { name: 'ফিটনেস ফি' }).getByText('পরিশোধিত', { exact: true }),
-    ).toBeVisible({ timeout: 20_000 })
-    await page.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' }).click()
-    await expect(page.getByRole('button', { name: 'সনদের পিডিএফ' })).toBeVisible({
-      timeout: 20_000,
-    })
-    await openFromInbox()
-    await approve()
-
-    // 3) traffic: the certificate must be countersigned (which also approves the task)
-    await openFromInbox()
-    await expect(page.getByRole('region', { name: 'অনুমোদনের ধাপ' })).toContainText('3.')
-    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
-    await expect(page.getByRole('alert').filter({ hasText: 'প্রতিস্বাক্ষর করেনি' })).toBeVisible()
-    await page
-      .getByRole('region', { name: 'সিদ্ধান্ত' })
-      .getByRole('button', { name: 'বাতিল', exact: true })
-      .click()
-    await page.getByRole('button', { name: 'প্রতিস্বাক্ষর ও অনুমোদন করুন' }).click()
-    await expect(page.getByText('প্রতিস্বাক্ষর ও অনুমোদন সম্পন্ন').first()).toBeVisible({
-      timeout: 20_000,
-    })
-
-    // 4) approver: the final step needs the documents verified and the fee paid (both hold)
-    await openFromInbox()
+    // 4) CRO: the final decision (the fee is paid and the documents verified)
+    await openFromInbox('cro')
     await approve(true)
 
-    // the final approval issues the registration (async subscriber): the application ends ISSUED
+    // the final approval issues the registration (async subscriber)
     await expect
       .poll(
         async () =>
@@ -143,19 +151,22 @@ test('a counter application goes through the four approval steps in the inbox to
               state: string
             }
           ).state,
-        { timeout: 60_000, intervals: [1000] },
+        { timeout: 90_000, intervals: [1000] },
       )
-      .toBe('ISSUED')
-    const flow = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/workflow/`))
-      .data as {
-      steps: Array<{ status: string }>
+      .toBe('READY_FOR_COLLECTION')
+    const flow = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/tracker/`)).data as {
+      steps: Array<{ code: string; status: string; role_code: string }>
     }
-    expect(flow.steps.map((s) => s.status)).toEqual(['DONE', 'DONE', 'DONE', 'DONE'])
+    const officerSteps = flow.steps.filter((s) =>
+      ['police_inspector', 'police_countersigner', 'verification_officer', 'cro'].includes(
+        s.role_code,
+      ),
+    )
+    expect(officerSteps.map((s) => s.status)).toEqual(['DONE', 'DONE', 'DONE', 'DONE'])
+    // only the handover to the owner is left, and only its one-time code can finish it
+    expect(flow.steps.filter((s) => s.status !== 'DONE').map((s) => s.code)).toEqual(['COLLECTION'])
     const timeline = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/timeline/`))
-      .data as Array<{
-      event: string
-    }>
-    expect(timeline.filter((e) => e.event === 'STEP_APPROVED')).toHaveLength(4)
+      .data as Array<{ event: string }>
     expect(timeline.map((e) => e.event)).toEqual(expect.arrayContaining(['APPROVED', 'ISSUED']))
 
     // E7 (P3.4): the registration, its documents and the public verify answer

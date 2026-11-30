@@ -1,0 +1,40 @@
+# Browser tests (Playwright)
+
+Run them with the stack up (`make up`, the frontend profile) after `make seed-dev-users`:
+
+```bash
+make e2e                                                   # every spec, one at a time
+docker compose --profile e2e run --rm e2e e2e/billing.spec.ts --retries=0   # one spec
+```
+
+They run **one spec at a time**: they sign in as the same test officer and share one mailbox,
+Keycloak session and development database. They write synthetic data into that database.
+
+## One development setting they need
+
+There is one test officer, who both inspects and countersigns. The Police rule forbids that by
+default, so `approvals`, `appeals`, `billing` (registration fee) and `fitness` need the setting
+**`COUNTERSIGN_SAME_OFFICER_ALLOWED` on in the local development database** (decided by the
+developer, 2026-11-30; never on a server). The test officer may not change Police settings, so set
+it once (again after a database reset):
+
+```bash
+docker compose exec -T backend python manage.py shell -c '
+from django.conf import settings
+assert settings.DEBUG, "development only"
+from apps.core import settings_services
+settings_services.change_setting(actor=None, key="COUNTERSIGN_SAME_OFFICER_ALLOWED", value=True,
+    effective_from=None, reason="local e2e: one test officer inspects and countersigns", dry_run=False)'
+```
+
+To turn it off again, run the same with `value=False`. The two-officer rule itself is tested by
+the backend (`apps/compliance/tests/test_w62.py`). Re-inspection stays at its default (off); the
+path with it on is tested in `apps/police/tests/test_w6_audit.py`.
+
+## Limits that can make a repeated run fail
+
+The sign-up, one-time code and set-password routes allow 60 requests an hour from one address
+(`SignupIPThrottle`). One full run uses about 20, plus any single-spec runs, so **a third full run
+within an hour is likely to fail** with 429 (seen 2026-11-30: `citizen-apply` showed "too many
+requests"; a spec that books an inspection fails at set-password). Wait for the hour to pass; do
+not raise or clear the limit. The one-time code limit per address is `OTP_MAX_PER_IP_PER_HOUR` (development).

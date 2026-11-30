@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { IN_PROGRESS_STATES } from '../states'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { AddressFields } from '@/features/geo/address/AddressFields'
@@ -14,12 +13,15 @@ import { useLang } from '@/shared/i18n/useLang'
 import { useCorrectRegistrationArea } from '../api/applicationApi'
 import type { ApplicationRow } from '../types'
 
-const CORRECTABLE = [...IN_PROGRESS_STATES, 'RETURNED']
-
 /** The owner's registration area (R-D9): shown on the application and the review screen, with a
  * yellow notice when the applicant changed the ward, and a correction form for reviewing
- * officers (audited, needs a reason). */
-export function RegistrationAreaPanel({ app }: { app: ApplicationRow }) {
+ * officers (audited, needs a reason). The server says whether this officer may correct it now
+ * (an open task of the application); the button is shown only then. */
+export function RegistrationAreaPanel({
+  app,
+}: {
+  app: ApplicationRow & { can_correct_area?: boolean }
+}) {
   const { t } = useTranslation('geo')
   const lang = useLang()
   const apiError = useApiError()
@@ -29,7 +31,7 @@ export function RegistrationAreaPanel({ app }: { app: ApplicationRow }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const name = pickLang(app as unknown as Record<string, unknown>, 'registration_area_name', lang)
-  if (!app.registration_area && !CORRECTABLE.includes(app.state)) return null
+  if (!app.registration_area && !app.can_correct_area) return null
 
   const save = () => {
     setError(null)
@@ -64,7 +66,7 @@ export function RegistrationAreaPanel({ app }: { app: ApplicationRow }) {
           <StatusChip variant="warning">{t('address.badge')}</StatusChip>
         ) : null}
       </p>
-      {CORRECTABLE.includes(app.state) ? (
+      {app.can_correct_area ? (
         <Can perm="approval.act">
           {editing ? (
             <div className="grid gap-3">

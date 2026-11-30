@@ -123,6 +123,8 @@ export interface ServiceRequestRow {
 }
 
 export interface ApplicationDetail extends ApplicationRow {
+  /** This officer may correct the registration area now (an open task of the application). */
+  can_correct_area?: boolean
   /** Set for service and transfer requests: what is asked to change. */
   service_request?: { rows: ServiceRequestRow[] } | null
   chassis_review?: ChassisReview | null

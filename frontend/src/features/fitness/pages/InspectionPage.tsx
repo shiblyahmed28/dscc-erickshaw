@@ -272,6 +272,7 @@ function InspectionForm({ data }: { data: Inspection }) {
 
 function Completed({ data, onReinspect }: { data: Inspection; onReinspect: () => void }) {
   const { t } = useTranslation('fitness')
+  const lang = useLang()
   const apiError = useApiError()
   const cert = data.certificate
   return (
@@ -315,9 +316,17 @@ function Completed({ data, onReinspect }: { data: Inspection; onReinspect: () =>
         </div>
       ) : null}
       {data.needs_reinspection ? (
-        <Button className="min-h-11 justify-self-start" onClick={onReinspect}>
-          {t('inspection.reinspect')}
-        </Button>
+        data.reinspection_block ? (
+          <p role="status" className="m-0 text-sm text-warn">
+            {lang === 'bn'
+              ? data.reinspection_block.message_bn
+              : data.reinspection_block.message_en}
+          </p>
+        ) : (
+          <Button className="min-h-11 justify-self-start" onClick={onReinspect}>
+            {t('inspection.reinspect')}
+          </Button>
+        )
       ) : null}
     </section>
   )

@@ -12,6 +12,7 @@ from rest_framework.test import APIClient
 
 from apps.compliance import jobs, renewals
 from apps.compliance import services as fitness_services
+from apps.compliance.models import Inspection
 from apps.core import settings_registry, settings_store
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog
@@ -291,3 +292,32 @@ def test_the_citizen_booking_page_reads_the_division_and_never_saves_it(
     Application.objects.filter(pk=app.pk).update(state=S.FITNESS_FAILED)
     got = c.get(f"/api/v1/citizen/applications/{app.pk}/booking/").json()
     assert got["reinspection_left"] == 3  # REINSPECTION_MAX of the test setting
+
+
+def test_a_failed_application_says_why_a_reinspection_cannot_start(
+    world, division, place, django_user_model, person
+):
+    """FX2 (2026-11-30): with re-inspection off (the default) the API answered "book a new
+    inspection first" and the screen offered a button, though booking was refused too."""
+    from apps.compliance.serializers import InspectionSerializer
+
+    call_command("seed_checklist", verbosity=0)
+    call_command("seed_inspection_centres", verbosity=0)
+    inspector = officer(django_user_model, "police_inspector", division)
+    app, _booking, _ = confirmed(world, division, place, inspector)
+    fail_inspection(app, inspector)
+    failed = Inspection.objects.get(application_id=app.pk)
+
+    def reason() -> str:
+        block = InspectionSerializer().get_reinspection_block(failed)
+        assert block is not None and block["message_bn"] and block["message_en"]
+        with pytest.raises(BusinessRuleError) as refused:
+            fitness_services.start_inspection(
+                actor=inspector, vehicle=app.vehicle, application_id=app.pk
+            )
+        assert refused.value.code == block["code"]
+        return str(block["code"])
+
+    assert reason() == "REINSPECTION_NOT_ALLOWED"
+    allow_reinspection()
+    assert reason() == "REINSPECTION_BOOKING_REQUIRED"

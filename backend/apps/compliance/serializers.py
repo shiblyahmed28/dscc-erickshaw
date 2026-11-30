@@ -2,10 +2,12 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core import rules
 
+from . import services
 from .enums import InspectionKind
 from .models import (
     AnnualCycle,
@@ -141,6 +143,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     has_defect_notice = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
     fee = serializers.SerializerMethodField()
+    reinspection_block = serializers.SerializerMethodField()
 
     class Meta:
         model = Inspection
@@ -161,6 +164,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
             "result",
             "defects_summary",
             "needs_reinspection",
+            "reinspection_block",
             "has_defect_notice",
             "certificate",
             "items",
@@ -171,6 +175,20 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
 
     def get_inspector_name(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.full_name_bn, "en": obj.inspector.full_name_en}
+
+    @extend_schema_field(dict)
+    def get_reinspection_block(self, obj: Inspection) -> dict[str, str] | None:
+        """For an inspection that calls for another one: why it cannot be started now."""
+        if not (obj.completed_at and obj.needs_reinspection):
+            return None
+        refused = services.reinspection_block(obj)
+        if refused is None:
+            return None
+        return {
+            "code": refused.code,
+            "message_bn": refused.message_bn,
+            "message_en": refused.message_en,
+        }
 
     def get_inspector_designation(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.designation_bn, "en": obj.inspector.designation_en}

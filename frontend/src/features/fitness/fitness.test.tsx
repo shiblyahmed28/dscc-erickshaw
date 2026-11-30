@@ -299,6 +299,23 @@ describe('Inspection form', () => {
     expect(screen.queryByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).not.toBeInTheDocument()
     expect(screen.getByTestId('item-HORN')).toHaveTextContent('পরিমাপকৃত: ৪৫ dB (সীমা ৪০ dB)')
   })
+
+  it('says why instead of offering a re-inspection that would be refused', async () => {
+    openForm(
+      inspection({
+        completed_at: '2026-11-21T11:00:00+06:00',
+        result: 'FAIL',
+        needs_reinspection: true,
+        reinspection_block: {
+          code: 'REINSPECTION_NOT_ALLOWED',
+          message_bn: 'পুনঃপরিদর্শনের অনুমতি নেই।',
+          message_en: 'Re-inspection is not allowed.',
+        },
+      }),
+    )
+    expect(await screen.findByText('পুনঃপরিদর্শনের অনুমতি নেই।')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' })).not.toBeInTheDocument()
+  })
 })
 
 const taskWith = (

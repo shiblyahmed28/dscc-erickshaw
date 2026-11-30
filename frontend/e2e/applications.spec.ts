@@ -2,7 +2,12 @@ import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { makePng } from './images'
 import { apiJson, banglaTag, pickE2eArea } from './helpers'
-import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-helpers'
+import {
+  grantRoles,
+  reachInspection,
+  revokeRoles,
+  submitCounterApplication,
+} from './workflow-helpers'
 
 // E3: a counter operator enters a complete application in one guided flow and resumes a draft.
 // The e2e officer has role `admin`; it is temporarily given the `operator` role (the counter role)
@@ -214,7 +219,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
   }
 })
 
-test('R1.3: the owner area is the registration area; a changed ward shows a notice', async ({
+test('R1.3: the owner area is the registration area; a changed ward shows a notice and an officer can correct it', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -229,7 +234,7 @@ test('R1.3: the owner area is the registration area; a changed ward shows a noti
   const area = areas[0]
   const other = wards.find((w) => w.id !== area?.ward)
   expect(area && other).toBeTruthy()
-  const { id } = await submitCounterApplication(page, tag, undefined, {
+  const { id, no: application_no } = await submitCounterApplication(page, tag, undefined, {
     present_area: area?.id,
     present_ward: other?.id,
   })
@@ -247,16 +252,28 @@ test('R1.3: the owner area is the registration area; a changed ward shows a noti
   await expect(panel).toContainText('ই-টু-ই পাড়া')
   await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toBeVisible()
 
-  // W5.1: a submitted form waits for the fitness fee and no officer task is open yet, so even an
-  // officer with approval rights cannot correct the area at this point. The correction itself is
-  // covered by test_registration_area.py. TODO(FX2-2): correct it in the screen at a task stage.
+  // a submitted form waits for the fitness fee and no officer task is open: the screen offers no
+  // correction and the API refuses one, even to an officer with approval rights
   const grant = await grantRoles(page, ['cro'])
   try {
+    await page.reload()
+    await expect(panel).toContainText('ই-টু-ই পাড়া')
+    await expect(page.getByRole('button', { name: 'এলাকা সংশোধন' })).toHaveCount(0)
     const early = await apiJson(page, 'POST', `/workflow/applications/${id}/registration-area/`, {
       area: area?.id,
       reason: 'e2e: too early',
     })
     expect(early.status).toBe(403)
+
+    // once the fee is paid and the inspection is booked there is an open task: an officer corrects
+    // the area on screen (audited, with a reason)
+    await reachInspection(page, { id, no: application_no })
+    await page.reload()
+    await page.getByRole('button', { name: 'এলাকা সংশোধন' }).click()
+    await pickE2eArea(page)
+    await page.getByLabel('সংশোধনের কারণ').fill('e2e: ward restored')
+    await page.getByRole('button', { name: 'সংশোধন সংরক্ষণ' }).click()
+    await expect(panel.getByText('আবেদনকারী ওয়ার্ড বদলেছেন')).toHaveCount(0)
   } finally {
     await revokeRoles(page, grant.me, grant.grants)
   }

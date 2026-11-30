@@ -96,6 +96,8 @@ def start_inspection(
         if application_id is not None:
             application_type = _check_application_of_vehicle(vehicle, application_id)
             if _application_failed(application_id):
+                # say why: with re-inspection off or used up, a new booking is refused too
+                check_reinspection_allowed(vehicle, application_id)
                 # the chain only reopens when the police confirm the new booking (W6.2)
                 raise BusinessRuleError.from_code("REINSPECTION_BOOKING_REQUIRED")
             if application_type == "FITNESS_RENEWAL" and kind == InspectionKind.INITIAL:
@@ -213,6 +215,20 @@ def check_reinspection_allowed(vehicle: Any, application_id: Any) -> None:
     maximum = int(settings_store.get_value("REINSPECTION_MAX"))
     if reinspections_used(vehicle, application_id) >= maximum:
         raise BusinessRuleError.from_code("REINSPECTION_LIMIT", max=maximum)
+
+
+def reinspection_block(inspection: Inspection) -> BusinessRuleError | None:
+    """Why a re-inspection after this one would be refused right now, or None. The screens show
+    the reason instead of a button that cannot work."""
+    if inspection.application_id is None and not _reinspection_needed(inspection.vehicle, None):
+        return BusinessRuleError.from_code("REINSPECTION_NOT_NEEDED")
+    try:
+        check_reinspection_allowed(inspection.vehicle_id, inspection.application_id)
+    except BusinessRuleError as refused:
+        return refused
+    if inspection.application_id and _application_failed(inspection.application_id):
+        return BusinessRuleError.from_code("REINSPECTION_BOOKING_REQUIRED")
+    return None
 
 
 def reinspection_left(vehicle: Any, application_id: Any) -> int:

@@ -1,27 +1,41 @@
 import { randomBytes } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { apiJson } from './helpers'
 import {
+  applicationDetail,
   fillInspection,
   grantRoles,
-  payFitnessFee,
+  reachInspection,
   revokeRoles,
   submitCounterApplication,
+  tickInspectionChecks,
 } from './workflow-helpers'
 
-// E6 (P3.3): a FAIL inspection (horn 45 dB) gives a defect notice and a re-inspection path; the
-// re-inspection passes (horn 38 dB), the certificate waits for the Traffic Division and is
-// countersigned from the Fitness page. As in E5 the e2e officer is granted the roles it needs for
-// the run; the grants are ended at the end. The inspection is linked to a real application.
+// E6 (P3.3, moved to the W5–W6 flow): fitness fee, booking, then the inspection. A FAIL (horn
+// 45 dB) gives a defect notice; re-inspection is OFF by default (Police setting), so the screen
+// says why instead of offering it. (The re-inspection path with the setting on is covered by the
+// backend: police/tests/test_w6_audit.py.) A passing inspection filled in on screen waits for the
+// Traffic Division and is countersigned from the Fitness page. As in E5 the e2e officer is
+// granted the roles it needs for the run; the grants are ended at the end.
 
 type Cert = { id: string; status: string; valid_until: string | null; cert_no: string }
 type Insp = { id: string; result: string; has_defect_notice: boolean; certificate: Cert | null }
 
-test('a failed inspection is repaired, re-inspected, passed and countersigned', async ({
+async function startInspection(page: Page, applicationId: string) {
+  const { vehicle_id } = await applicationDetail(page, applicationId)
+  const started = await apiJson(page, 'POST', '/compliance/inspections/', {
+    vehicle: vehicle_id,
+    kind: 'INITIAL',
+    application_id: applicationId,
+  })
+  expect(started.status, JSON.stringify(started.data)).toBe(201)
+  return started.data as { id: string; items: Array<{ code: string }> }
+}
+
+test('a failed inspection gives a defect notice; a passing one is countersigned', async ({
   page,
 }) => {
-  test.setTimeout(240_000)
-  const tag = randomBytes(3).toString('hex')
+  test.setTimeout(300_000)
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
@@ -30,24 +44,10 @@ test('a failed inspection is repaired, re-inspected, passed and countersigned', 
     'police_countersigner',
   ])
   try {
-    const app = await submitCounterApplication(page, tag)
-    const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
-      vehicle_id: string
-    }
-
-    // first inspection through the API with the horn above the limit: automatic FAIL
-    const started = await apiJson(page, 'POST', '/compliance/inspections/', {
-      vehicle: detail.vehicle_id,
-      kind: 'INITIAL',
-      application_id: app.id,
-    })
-    expect(started.status).toBe(201)
-    const first = started.data as {
-      id: string
-      items: Array<{ code: string }>
-      fee?: { invoice_id: string } | null
-    }
-    await payFitnessFee(page, first)
+    // 1) the horn above the limit: automatic FAIL
+    const app = await submitCounterApplication(page, randomBytes(3).toString('hex'))
+    await reachInspection(page, app)
+    const first = await startInspection(page, app.id)
     const results = first.items.map((i) => ({
       item: i.code,
       passed: true,
@@ -62,34 +62,41 @@ test('a failed inspection is repaired, re-inspected, passed and countersigned', 
     expect(failed.result).toBe('FAIL')
     expect(failed.has_defect_notice).toBe(true)
     expect(failed.certificate).toBeNull()
-
-    // the defect notice link works, and the form shows a completed failed inspection
     const notice = await apiJson(page, 'GET', `/compliance/inspections/${first.id}/defect-notice/`)
     expect(notice.status).toBe(200)
     expect((notice.data as { url: string }).url).toContain('http')
+
+    // re-inspection is off by default: the API refuses and the screen says why, with no button
+    const again = await apiJson(page, 'POST', `/compliance/inspections/${first.id}/reinspect/`)
+    expect(again.status, JSON.stringify(again.data)).toBe(422)
+    const refusal = again.data as { code: string; message_bn: string }
+    expect(refusal.code).toBe('REINSPECTION_NOT_ALLOWED')
     await page.goto(`/officer/fitness/inspections/${first.id}`)
     await expect(page.getByRole('button', { name: 'ত্রুটি নোটিশের পিডিএফ' })).toBeVisible({
       timeout: 20_000,
     })
     await expect(page.getByTestId('item-HORN')).toContainText('৪৫')
+    await expect(page.getByText(refusal.message_bn)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' })).toHaveCount(0)
 
-    // re-inspection after the repair: passes with the horn at 38 dB
-    await page.getByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' }).click()
-    await expect(page).toHaveURL(/\/officer\/fitness\/inspections\/[0-9a-f-]{36}$/)
+    // 2) another vehicle passes, filled in on screen with the inspector's three checks
+    const other = await submitCounterApplication(page, randomBytes(3).toString('hex'))
+    await reachInspection(page, other)
+    const second = await startInspection(page, other.id)
+    await page.goto(`/officer/fitness/inspections/${second.id}`)
     await fillInspection(page, { horn: '38', speed: '24' })
+    await tickInspectionChecks(page)
     await expect(page.getByText('উত্তীর্ণ হবে')).toBeVisible()
     await page.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' }).click()
     await expect(page.getByRole('button', { name: 'সনদের পিডিএফ' })).toBeVisible({
       timeout: 20_000,
     })
-    const inspections = (
-      (await apiJson(page, 'GET', `/compliance/inspections/?application=${app.id}`)).data as {
+    const passed = (
+      (await apiJson(page, 'GET', `/compliance/inspections/?application=${other.id}`)).data as {
         results: Insp[]
       }
-    ).results
-    const passed = inspections.find((i) => i.result === 'PASS')
+    ).results.find((i) => i.result === 'PASS')
     expect(passed?.certificate?.status).toBe('PENDING_COUNTERSIGN')
-    expect(inspections.filter((i) => i.result === 'FAIL')).toHaveLength(1)
 
     // the Traffic Division countersigns from the Fitness page: valid for a year minus a day
     await page.goto('/officer/fitness')
@@ -107,8 +114,12 @@ test('a failed inspection is repaired, re-inspected, passed and countersigned', 
     issued.setUTCFullYear(until.getUTCFullYear() - 1)
     issued.setUTCDate(issued.getUTCDate() + 1)
     expect(Math.abs(Date.now() - issued.getTime())).toBeLessThan(2 * 86_400_000)
-    const pdf = await apiJson(page, 'GET', `/compliance/certificates/${cert.id}/pdf/`)
-    expect(pdf.status).toBe(200)
+    await expect
+      .poll(
+        async () => (await apiJson(page, 'GET', `/compliance/certificates/${cert.id}/pdf/`)).status,
+        { timeout: 60_000, intervals: [1000] },
+      )
+      .toBe(200)
   } finally {
     await revokeRoles(page, me, grants)
   }

@@ -14,8 +14,8 @@ from apps.core.permissions import user_has_permission
 from apps.person.models import NidCheck
 from apps.person.serializers import NidCheckSerializer
 
-from . import chassis_review, letters, service_view
-from .enums import DRAFT_STATES, ApplicationType
+from . import approval_selectors, chassis_review, letters, service_view
+from .enums import AREA_CORRECTABLE_STATES, DRAFT_STATES, ApplicationType
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
 
@@ -198,11 +198,13 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     )
     checks = s.SerializerMethodField()
     service_request = s.SerializerMethodField()
+    can_correct_area = s.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = [
             *ApplicationListSerializer.Meta.fields,
             "service_request",
+            "can_correct_area",
             "root_application_no",
             "formally_received_on",
             "checks",
@@ -245,6 +247,19 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             .first()
         )
         return dict(NidCheckSerializer(row).data) if row else None
+
+    def get_can_correct_area(self, obj: Application) -> bool:
+        """May this officer correct the registration area now? The same test as the action: the
+        right to act, an open task of this application they may act on, and an open application."""
+        user = self._user()
+        if getattr(user, "user_type", "") != "STAFF" or not user_has_permission(
+            user, "approval.act"
+        ):
+            return False
+        return (
+            obj.state in AREA_CORRECTABLE_STATES
+            and approval_selectors.acting_task_for(user, obj) is not None
+        )
 
     @extend_schema_field(dict)
     def get_service_request(self, obj: Application) -> dict[str, Any] | None:

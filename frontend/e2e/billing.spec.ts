@@ -1,12 +1,19 @@
 import { randomBytes } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { apiJson } from './helpers'
-import { grantRoles, revokeRoles, submitCounterApplication, taskFor } from './workflow-helpers'
+import {
+  applicationDetail,
+  grantRoles,
+  issueViaApi,
+  revokeRoles,
+  submitCounterApplication,
+} from './workflow-helpers'
 
-// E10 (P4.1): a counter application raises its invoice (form 100 + registration 10,000 = ৳ ১০,১০০)
-// that the receipt number records as paid; the fitness fee (৳ ১,০০০) is invoiced when the
-// inspection starts and the inspection cannot be completed until it is paid; the Dues & invoices
-// page lists the invoices. Renewal cycles, reminders and OVERDUE are covered by the backend time
+// E10 (P4.1, moved to the W5.2 billing rules): a counter application has three separate bills.
+// The form fee (৳ ১০০, no VAT) is paid by the counter receipt; the fitness fee (৳ ১,০০০ + VAT) is
+// due after the submit and an inspection cannot be completed until it is paid; the registration
+// fee (৳ ৮,০০০ or ১০,০০০ by the seats, + VAT) is billed only after the countersign. The Dues &
+// invoices page lists them. Renewal cycles, reminders and OVERDUE are covered by the backend time
 // travel tests (`make simulate-days` for the dev stack).
 
 type InvoiceRow = {
@@ -18,53 +25,56 @@ type InvoiceRow = {
   paid_channel: string
   paid_ref: string
   application_no: string | null
+  lines: Array<{ code: string }>
 }
 
-test('the application invoice is paid by the receipt and the fitness fee blocks the inspection', async ({
+async function invoicesOf(page: Page, appNo: string): Promise<InvoiceRow[]> {
+  const list = (await apiJson(page, 'GET', '/finance/invoices/?page_size=100')).data as {
+    results: InvoiceRow[]
+  }
+  return list.results.filter((i) => i.application_no === appNo)
+}
+
+const withLine = (rows: InvoiceRow[], prefix: string) =>
+  rows.find((i) => i.lines.some((l) => l.code.startsWith(prefix)))
+
+async function officer(page: Page) {
+  await page.goto('/officer/')
+  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  return grantRoles(page, ['data_entry_operator', 'verification_officer', 'police_inspector'])
+}
+
+test('the form fee is paid by the receipt and an unpaid fitness fee blocks the inspection', async ({
   page,
 }) => {
   test.setTimeout(240_000)
   const tag = randomBytes(3).toString('hex')
-  await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-  const { me, grants } = await grantRoles(page, [
-    'data_entry_operator',
-    'verification_officer',
-    'police_inspector',
-  ])
+  const { me, grants } = await officer(page)
   try {
     const app = await submitCounterApplication(page, tag)
-    const list = (await apiJson(page, 'GET', `/finance/invoices/?search=INV`)).data as {
-      results: InvoiceRow[]
-    }
-    const invoice = list.results.find(
-      (i) => i.application_no === app.no && i.kind === 'APPLICATION',
-    )
-    expect(invoice, 'the application invoice').toBeTruthy()
-    expect(invoice?.kind).toBe('APPLICATION')
-    // form 100 + registration 10,000 = 10,100, + 15% VAT (no print fees since W0.2)
-    expect(invoice?.total).toBe('11615.00')
-    expect(invoice?.status).toBe('PAID')
-    expect(invoice?.paid_channel).toBe('COUNTER')
-    // P4.2: paid_ref is the payment number; the paper receipt number is the payment's reference
-    expect(invoice?.paid_ref).toMatch(/^PAY-\d{4}-\d{6}$/)
+    await expect
+      .poll(async () => (await applicationDetail(page, app.id)).state, { timeout: 30_000 })
+      .toBe('FITNESS_FEE_DUE')
 
-    // the reviewer step, then the inspection: its fee is invoiced and blocks completion
-    const detail = (await apiJson(page, 'GET', `/workflow/applications/${app.id}/`)).data as {
-      vehicle_id: string
-      documents: Array<{ id: string; file: string | null }>
-    }
-    for (const d of detail.documents.filter((x) => x.file))
-      await apiJson(page, 'POST', `/workflow/applications/${app.id}/documents/${d.id}/verify/`, {
-        status: 'VERIFIED',
-      })
-    const reviewer = await taskFor(page, app.no, 'verification_officer')
-    expect(
-      (await apiJson(page, 'POST', `/workflow/approval-tasks/${reviewer}/approve/`, {})).status,
-    ).toBe(200)
+    const bills = await invoicesOf(page, app.no)
+    const form = withLine(bills, 'FORM')
+    expect(form, 'the form fee invoice').toBeTruthy()
+    expect(form?.total).toBe('100.00')
+    expect(form?.status).toBe('PAID')
+    expect(form?.paid_channel).toBe('COUNTER')
+    // P4.2: paid_ref is the payment number; the paper receipt number is the payment's reference
+    expect(form?.paid_ref).toMatch(/^PAY-\d{4}-\d{6}$/)
+    const fitness = withLine(bills, 'FITNESS')
+    expect(fitness?.total).toBe('1150.00') // 1,000 + 15% VAT
+    expect(fitness?.status).toBe('UNPAID')
+    // the registration fee is not billed yet
+    expect(withLine(bills, 'REG_')).toBeUndefined()
+
+    // an inspection uses the fee already raised and cannot be completed until it is paid
+    const { vehicle_id } = await applicationDetail(page, app.id)
     const started = (
       await apiJson(page, 'POST', '/compliance/inspections/', {
-        vehicle: detail.vehicle_id,
+        vehicle: vehicle_id,
         kind: 'INITIAL',
         application_id: app.id,
       })
@@ -73,8 +83,7 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
       items: Array<{ code: string }>
       fee: { invoice_id: string; total: string; blocks_completion: boolean } | null
     }
-    // fitness fee 1,000 + 15% VAT (R4.1)
-    expect(started.fee?.total).toBe('1150.00')
+    expect(started.fee?.invoice_id, 'not billed twice').toBe(fitness?.id)
     expect(started.fee?.blocks_completion).toBe(true)
     const results = started.items.map((i) => ({
       item: i.code,
@@ -82,6 +91,9 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
       measured_value: i.code === 'HORN' ? 38 : i.code === 'SPEED_CONTROLLER' ? 24 : null,
     }))
     await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/results/`, { results })
+    await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/verification/`, {
+      verification: { documents: true, nid: true, chassis: true },
+    })
     const refused = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)
     expect(refused.status).toBe(422)
     expect((refused.data as { code: string }).code).toBe('FITNESS_FEE_UNPAID')
@@ -96,13 +108,35 @@ test('the application invoice is paid by the receipt and the fitness fee blocks 
     const done = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)
     expect(done.status, JSON.stringify(done.data)).toBe(200)
 
-    // the Dues & invoices page lists the invoices (only paid ones here: no overdue vehicle)
+    // the Dues & invoices page lists the invoices
     await page.goto('/officer/revenue')
     await page.getByRole('tab', { name: 'সব চালান' }).click()
     await expect(page.getByRole('list', { name: 'সব চালান' })).toContainText(
-      invoice?.invoice_no ?? '',
+      form?.invoice_no ?? '',
       { timeout: 20_000 },
     )
+  } finally {
+    await revokeRoles(page, me, grants)
+  }
+})
+
+test('the registration fee is its own invoice, billed after the countersign', async ({ page }) => {
+  test.setTimeout(300_000)
+  const tag = randomBytes(3).toString('hex')
+  const { me, grants } = await officer(page)
+  try {
+    const app = await submitCounterApplication(page, tag)
+    await issueViaApi(page, app)
+    const bills = await invoicesOf(page, app.no)
+    const registration = withLine(bills, 'REG_')
+    const code = registration?.lines.find((l) => l.code.startsWith('REG_'))?.code
+    // ৳ ৮,০০০ (two seats) or ৳ ১০,০০০ (four), + 15% VAT; no print fees since W0.2
+    expect(registration?.total).toBe(code === 'REG_2P' ? '9200.00' : '11500.00')
+    expect(registration?.lines).toHaveLength(1)
+    expect(
+      new Set([withLine(bills, 'FORM')?.id, withLine(bills, 'FITNESS')?.id, registration?.id]),
+    ).toHaveProperty('size', 3)
+    expect(bills.every((i) => i.status === 'PAID')).toBe(true)
   } finally {
     await revokeRoles(page, me, grants)
   }

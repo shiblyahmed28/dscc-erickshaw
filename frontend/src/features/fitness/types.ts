@@ -68,6 +68,8 @@ export interface Inspection {
   result: InspectionResultCode
   defects_summary: string
   needs_reinspection: boolean
+  /** Why a re-inspection cannot be started now (Police settings, or a booking is needed). */
+  reinspection_block?: { code: string; message_bn: string; message_en: string } | null
   has_defect_notice: boolean
   certificate: Certificate | null
   items: InspectionItem[]

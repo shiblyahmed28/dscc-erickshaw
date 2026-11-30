@@ -34,8 +34,8 @@ from apps.person.models import Person
 
 from . import billing, form1, forms, limits, steps, transitions
 from .enums import (
+    AREA_CORRECTABLE_STATES,
     DRAFT_STATES,
-    IN_PROGRESS_STATES,
     NUMBER_PREFIX,
     ApplicationState,
     ApplicationType,
@@ -169,10 +169,7 @@ def correct_registration_area(
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
-        if app.state in DRAFT_STATES or app.state not in (
-            *IN_PROGRESS_STATES,
-            ApplicationState.RETURNED,
-        ):
+        if app.state not in AREA_CORRECTABLE_STATES:
             raise BusinessRuleError.from_code("APPLICATION_NOT_OPEN")
         resolved = geo_address.resolve_address(
             area_id=area_id, ward_id=ward_id, require_inside=True

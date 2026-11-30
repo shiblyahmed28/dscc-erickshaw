@@ -184,6 +184,9 @@ NOT_A_REGISTRATION = (
     ApplicationType.DRIVER_CHANGE,
     ApplicationType.DRIVER_CARD,
 )
+# an officer may correct the registration area while the application is on its way or returned
+# (never before Form-1 is submitted)
+AREA_CORRECTABLE_STATES = (*(x for x in IN_PROGRESS_STATES if x != S.FORM_BOUGHT), S.RETURNED)
 TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN)
 # after the registration exists (issued)
 ISSUED_STATES = (S.READY_FOR_COLLECTION, S.COLLECTED)

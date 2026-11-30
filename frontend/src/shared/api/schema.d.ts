@@ -8011,6 +8011,11 @@ export interface components {
             readonly service_request: {
                 [key: string]: unknown;
             };
+            /**
+             * @description May this officer correct the registration area now? The same test as the action: the
+             *     right to act, an open task of this application they may act on, and an open application.
+             */
+            readonly can_correct_area: boolean;
             readonly root_application_no: string;
             /** Format: date */
             readonly formally_received_on: string | null;
@@ -8880,6 +8885,11 @@ export interface components {
             readonly service_request: {
                 [key: string]: unknown;
             };
+            /**
+             * @description May this officer correct the registration area now? The same test as the action: the
+             *     right to act, an open task of this application they may act on, and an open application.
+             */
+            readonly can_correct_area: boolean;
             readonly root_application_no: string;
             /** Format: date */
             readonly formally_received_on: string | null;
@@ -9293,6 +9303,11 @@ export interface components {
             readonly service_request: {
                 [key: string]: unknown;
             };
+            /**
+             * @description May this officer correct the registration area now? The same test as the action: the
+             *     right to act, an open task of this application they may act on, and an open application.
+             */
+            readonly can_correct_area: boolean;
             readonly root_application_no: string;
             /** Format: date */
             readonly formally_received_on: string | null;
@@ -9800,6 +9815,10 @@ export interface components {
             result?: components["schemas"]["InspectionResultEnum"] | components["schemas"]["BlankEnum"];
             defects_summary?: string;
             needs_reinspection?: boolean;
+            /** @description For an inspection that calls for another one: why it cannot be started now. */
+            readonly reinspection_block: {
+                [key: string]: unknown;
+            };
             readonly has_defect_notice: boolean;
             readonly certificate: {
                 [key: string]: unknown;
