@@ -18,6 +18,9 @@ DCA := docker compose --profile backend --profile frontend
 # (a gate must never pass because the stack is down).
 BEX := $(DCA) exec -T backend
 FEX := $(DCA) exec -T frontend
+# Backend tests run on every CPU thread, each worker with its own test database (ADR-W-036).
+PYTEST_WORKERS ?= auto
+PYTEST_PARALLEL = -n $(PYTEST_WORKERS) --dist worksteal
 # BE/FE run a command in the backend/frontend container when it is running; otherwise they
 # print a notice and succeed (until P0.2/P0.3 add the services). $(1)=phase, $(2)=command.
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
@@ -100,8 +103,8 @@ seed-dev-users: ## Create the dev users in Keycloak and Django (DJANGO_DEBUG=tru
 celery-ping: ## Ping the Celery worker
 	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
 test: test-be test-fe ## Backend + frontend unit tests (fast, no coverage gate)
-test-be: ## Backend tests (pytest)
-	$(BEX) pytest -q
+test-be: ## Backend tests (pytest, in parallel; PYTEST_WORKERS=0 runs them one at a time)
+	$(BEX) pytest -q $(PYTEST_PARALLEL)
 test-fe: ## Frontend unit tests (vitest)
 	$(FEX) npm run test
 simulate-application: ## Dev only (W5.1): one synthetic application walked through every status (PAUSE=2 to watch)
@@ -130,7 +133,7 @@ check-migrations: ## No missing migrations; Django system check
 	$(BEX) python manage.py makemigrations --check --dry-run
 	$(BEX) python manage.py check
 test-be-ci: ## Backend tests with the coverage gate (pyproject [tool.coverage.report] fail_under); writes backend/coverage.xml + htmlcov/
-	$(BEX) pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=html
+	$(BEX) pytest -q $(PYTEST_PARALLEL) --cov --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=html
 test-fe-ci: ## Frontend tests with the coverage thresholds (vitest.config.ts)
 	$(FEX) npm run coverage
 build-fe: ## Production build of the four frontend apps

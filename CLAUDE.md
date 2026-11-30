@@ -8,7 +8,7 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 1. Read `STATUS.md`, then `TODO.md`; tell the human the last completed sub-phase, anything in progress, and the next sub-phase (AGENTS.md §10b). Work on the sub-phase the human names (or the next one, after confirming).
 2. Read that sub-phase in `docs/WORKPLAN.md` and the docs it points to.
-3. Run `git status` (it must be clean). Do **not** start with a full `make test-be` (about 40–50 minutes): the last `make ci` result is in `STATUS.md`; run targeted tests for what you touch and `make ci` once at the end (AGENTS.md §10a).
+3. Run `git status` (it must be clean). Do **not** start with a full `make test-be` (about a quarter of an hour on the dev laptop): the last `make ci` result is in `STATUS.md`; run targeted tests for what you touch and `make ci` once at the end (AGENTS.md §10a).
 4. Use **plan mode** for any sub-phase that creates models, migrations, or more than ~10 files. Show the plan; wait for approval.
 
 ## Skills and agents (this repository)

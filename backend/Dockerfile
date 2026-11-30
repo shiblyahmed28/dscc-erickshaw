@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # GeoDjango libs, psql client libs, curl (healthcheck), WeasyPrint deps (PDF cards, plates, certificates).
 RUN apt-get update && apt-get install -y --no-install-recommends \
       gdal-bin libgdal-dev libgeos-dev libproj-dev binutils libpq5 curl \
-      libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b fonts-noto-core \
+      libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 fonts-noto-core \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 1000 app

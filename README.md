@@ -128,7 +128,7 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make shell` | Django shell_plus |
 | `make migrate` / `make makemigrations` | Database migrations |
 | `make test` | Backend + frontend unit tests |
-| `make test-be` / `make test-fe` / `make e2e` | One suite (`e2e` runs Playwright in Docker against Nginx) |
+| `make test-be` / `make test-fe` / `make e2e` | One suite (`test-be` runs in parallel on every CPU thread, `PYTEST_WORKERS=0` for one at a time; `e2e` runs Playwright in Docker against Nginx, one spec at a time) |
 | `make lint` | ruff, mypy, eslint, tsc, prettier --check |
 | `make ci` | **The local quality gate:** stack healthy → hygiene (pre-commit, gitleaks, Compose validation) → lint → migration check → backend tests (coverage ≥ 80%) → frontend tests (`src/shared` ≥ 60%) → production build. Run it before every commit; the stack must be up (`make up`) |
 | `make wait-healthy`, `make hygiene`, `make lint-be`/`lint-fe`, `make check-migrations`, `make test-be-ci`/`test-fe-ci`, `make build-fe`, `make compose-check` | The individual `make ci` stages |
