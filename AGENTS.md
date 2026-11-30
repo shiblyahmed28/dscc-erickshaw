@@ -117,8 +117,10 @@ Stop and ask when: a Gazette rule is ambiguous, a change would alter a table in 
 
 ## 10b. Progress tracking (TODO.md + STATUS.md)
 
-Sessions are cleared often; these two files are the project's memory.
-- **Session start:** read `STATUS.md` first, then `TODO.md`. Tell the human in 3 lines: last completed sub-phase, what is in progress, the next sub-phase.
+Sessions are cleared often; these two files and `CONTEXT_CLAUDE.md` are the project's memory.
+- **Two accounts, one repository, never at the same time** (Revision X): account A builds; account B reviews ★ sub-phases and runs phase audits. The repository is the only shared memory. If you find changes you cannot explain, ask before touching them.
+- **Handoff rule:** every session starts with `/catchup` (or reads `CONTEXT_CLAUDE.md` → `STATUS.md` → the current part of `TODO.md` → `docs/REVISION_X.md`) and ends with `/handoff` (handoff entry, STATUS, TODO, commit, push). Update the system map in `CONTEXT_CLAUDE.md` when its facts change.
+- **Session start:** after `CONTEXT_CLAUDE.md`, read `STATUS.md`, then `TODO.md`. Tell the human in 3 lines: last completed sub-phase, what is in progress, the next sub-phase.
 - **End of every sub-phase** (before the commit, included in it): tick the items in `TODO.md`, set its "Current sub-phase" line to the next sub-phase; update `STATUS.md` (Now table, Next to-do top 3, Completed row with date/commit/review, Phases table, blockers, decisions, gaps, one session-log line). The two files must agree.
 - **Stopping with unfinished work** (context long, human ends the day, blocked): fill the "In progress" section of `STATUS.md` (done so far, remaining, whether tests are red) and mark the sub-phase `[~]` in `TODO.md`. Commit this only if tests are green; otherwise leave it uncommitted and say so.
 - **End of a phase:** set the phase row to done with its tag.

@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [X0.2] — 2026-11-30 — Shared memory for two Claude accounts, X-aware commands, shorter trackers
+### Added
+- `CONTEXT_CLAUDE.md` (system map and handoff log), `/handoff`, `/catchup`; exact copies `docs/archive/TODO-before-X.md` and `STATUS-before-X.md`; ADR-X-001.
+### Changed
+- `/subphase`, `/where`, `/phase-done`, `/audit-phase` and both agents handle X IDs; the older ID handling stays. `CLAUDE.md` read order; `AGENTS.md` §10b (two accounts, handoff).
+- `TODO.md` 1539 → 271 lines (the X checklist and open items); `STATUS.md` 199 → 71 lines.
+- `/resume` renamed to `/catchup` in `README_X.md`, `REVISION_X.md`, the playbook and the X0.2 prompt.
+### Fixed
+- `.claude/settings.json`: the allow rule for `git push origin master` also matched its `--force` forms; they are now denied. `git pull --ff-only` is allowed.
+### Database
+- No migrations; no application code changed.
+### Known gaps
+- The new commands still have to be tried in both accounts. `subphase-auditor` still says it may run tests (follow-up).
+### Manual tests
+- `/catchup` in the other account names X0.3 and the last commit; `echo $DSCC_AGENT_ACCOUNT` prints A and B. Result: pending.
+
 ## [X0.1] — 2026-11-30 — Merge kilocode into master and clean the repository
 ### Added
 - The Revision X pack (`README_X.md`, `docs/REVISION_X.md`, `docs/prompts/X*.md`) and the two discovery reports. Tag `pre-X`.

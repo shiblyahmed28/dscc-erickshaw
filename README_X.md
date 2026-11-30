@@ -47,13 +47,13 @@ way (follow the steps of .claude/commands/subphase.md by hand). At the end,
 /handoff exists: run it.
 ```
 
-Then check the other account: close Claude, start `claude2` and run `/resume`. It must name X0.3 as next.
+Then check the other account: close Claude, start `claude2` and run `/catchup`. It must name X0.3 as next.
 
 ## 4. From X0.3 on
 
 Follow `docs/prompts/X_PLAYBOOK.md` Part B:
 
-- **Account A** builds: `/resume` → `/subphase next` → manual test → `/handoff`.
+- **Account A** builds: `/catchup` → `/subphase next` → manual test → `/handoff`.
 - **Account B** reviews each ★ sub-phase and runs the phase audits.
 
 Never run both accounts at the same time.

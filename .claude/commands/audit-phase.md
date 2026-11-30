@@ -1,11 +1,15 @@
 ---
 description: Audit a finished DSCC phase against its prompts, sub-phase by sub-phase; build missing parts and fix bugs on master
-argument-hint: <phase: W0-W12, R0-R6 or 0-9>
+argument-hint: <phase: X0-X9 (older: W0-W12, R0-R6 or 0-9)>
 ---
 
 # Audit Phase $ARGUMENTS
 
 Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and works. Where something is missing, build it; where something is broken, fix it. Work only on `master`; never create branches. Stop and ask the human only for the cases in "When to ask" at the end.
+
+## Revision X phases (`X0`…`X9`)
+
+Start with `git pull --ff-only` (if it fails, stop). For an X phase, wherever the steps below name older documents, use: `CONTEXT_CLAUDE.md` first; `docs/REVISION_X.md` (source of truth) instead of `REVISION_W.md`, `REVISION_R.md` and `docs/WORKPLAN.md`; `docs/prompts/X_PLAYBOOK.md` Part D for the exit check instead of `HOW_TO_USE.md`; prompts `ls docs/prompts/$ARGUMENTS.*.md`; report `docs/reports/audit-phase-$ARGUMENTS.md`; tag `phase-X<n>-audited`. Tell every `subphase-auditor` **not to run tests** (one pytest session at a time); you run them. Also check the X rules in `docs/REVISION_X.md` §3: no masking (from X2.1 on), neutral refusals to citizens, every value from settings, fees or rules, and complete registration of permissions, settings, fees and notification events. Finish by doing the `/handoff` steps.
 
 ## 0. Setup
 
@@ -47,7 +51,7 @@ Keep each fix inside the sub-phase it belongs to. If a fix needs something a **l
 Sub-phases checked: <list> · Gaps built: N · Bugs fixed: N · Tests before → after: a → b (all green?)
 ⏳ Deferred (needs DSCC/you): …
 ⚠️ Needs you: manual checks to repeat (browser/phone), decisions taken (ADRs)
-➡️ Next: /subphase <first ID of the next phase>   (or /audit-phase <n> if a phase was skipped)
+➡️ Next: /handoff, then /subphase <first ID of the next phase>   (or /audit-phase <n> if a phase was skipped)
 ```
 
 ## When to ask the human (only these)

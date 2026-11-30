@@ -6,8 +6,8 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 ## Session start checklist
 
-1. Read `STATUS.md`, then `TODO.md`; tell the human the last completed sub-phase, anything in progress, and the next sub-phase (AGENTS.md §10b). Work on the sub-phase the human names (or the next one, after confirming).
-2. Read that sub-phase in `docs/WORKPLAN.md` and the docs it points to.
+1. Run `/catchup`, or read in this order: `CONTEXT_CLAUDE.md` (system map, newest handoff entries) → `STATUS.md` → the current part of `TODO.md` → `docs/REVISION_X.md` → the sub-phase prompt; tell the human the last completed sub-phase, anything in progress, and the next sub-phase (AGENTS.md §10b). Work on the sub-phase the human names (or the next one, after confirming).
+2. For X sub-phases read the prompt, its "Read first" files and its row in `docs/prompts/X_PLAYBOOK.md` Part C (older sub-phases: `docs/WORKPLAN.md`).
 3. Run `git status` (it must be clean). Do **not** start with a full `make test-be` (about a quarter of an hour on the dev laptop): the last `make ci` result is in `STATUS.md`; run targeted tests for what you touch and `make ci` once at the end (AGENTS.md §10a).
 4. Use **plan mode** for any sub-phase that creates models, migrations, or more than ~10 files. Show the plan; wait for approval.
 
@@ -15,7 +15,9 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 | Command | What it does |
 | --- | --- |
-| `/where` | Read-only: where the build stands (last done, in progress, next) |
+| `/catchup` | Start of a session: `git pull --ff-only`, read the shared memory, name the next command (not `/resume`, which is built into Claude Code) |
+| `/handoff` | End of a session: handoff entry, STATUS and TODO, commit and push |
+| `/where` | Where the build stands (last done, in progress, next) |
 | `/subphase <ID>` | Build one sub-phase end to end on `master` (plan, build, verify, review, track, commit); ★ sub-phases get the `phase-reviewer` agent |
 | `/phase-done <phase>` | Exit check, `STATUS.md`, CHANGELOG, commit and tag `phase-<phase>` |
 | `/audit-phase <phase>` | Audit a closed phase against its prompts with `subphase-auditor` agents; fixes, `docs/reports/audit-phase-<phase>.md`, tag `phase-<phase>-audited` |

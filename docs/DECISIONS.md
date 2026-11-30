@@ -555,3 +555,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision.** (1) A renewal year counts any countersigned fitness certificate that is still valid on the year's first day, or a later one issued during that year. The earlier "issued within N days before the year" window refused certificates renewed on time, because a fitness renewal is timed by the old certificate and not by the registration anniversary. (2) Both counter roles use the services: `officer` gets `application.create_counter`, `data_entry_operator` gets `page.vehicles`. (3) The admin override stays for cancellations: see the correction to ADR-W-037. (4) A change of the owner's name needs an uploaded document that the officer marks verified; address and battery changes need none. (The question put to the human also named parents' names; the service cannot change those, which was said to the human afterwards.)
 
 **Made while fixing, without a question.** The approval checks of a request are fixed by its type in the code and added to whatever its policy step lists, so requests already open are covered and an edit of the policy cannot drop them. Only requests nobody has paid for are withdrawn automatically; money is never dropped by a job.
+
+### ADR-X-001 The start-of-session command is `/catchup`, not `/resume` (2026-11-30)
+
+**Context.** X0.2 and the playbook named the new project command `/resume`. Claude Code has its own `/resume` (reopen an earlier conversation), which was expected to take its place. This was not tried before deciding.
+
+**Decision (the human).** The command is `/catchup` (`.claude/commands/catchup.md`). `README_X.md`, `docs/REVISION_X.md`, `docs/prompts/X_PLAYBOOK.md` and the X0.2 prompt use the new name.
+
+**Consequences.** Every Revision X session starts with `/catchup` and ends with `/handoff`.

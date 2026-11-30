@@ -20,7 +20,7 @@ This is the manual for **you**. Claude Code reads the repository by itself; you 
 ```
 /clear
 /model opus        (only when Part C says Opus)
-/resume
+/catchup
 /subphase next
 ```
 When it reports ✅, do the Manual test of the prompt, tell it the result (or `Fix: <what you saw>`), then `/handoff`.
@@ -28,7 +28,7 @@ When it reports ✅, do the Manual test of the prompt, tell it the result (or `F
 **Account B (reviewer)** after every ★ sub-phase, before A starts the next one:
 ```
 /clear
-/resume
+/catchup
 Review sub-phase <ID> independently. Run the phase-reviewer agent on the commit(s)
 with footer "Refs: <ID>" (git log --grep "Refs: <ID>"), against the prompt file,
 docs/REVISION_X.md and AGENTS.md. Fix high and medium findings with regression
@@ -36,7 +36,7 @@ tests, run the Verify commands, commit with footer "Refs: <ID> review", then /ha
 ```
 **End of a phase** (account B): `/phase-done X<n>` → `/clear` → `/audit-phase X<n>` → `/handoff`.
 
-Never run both accounts at the same time. Every session starts with `/resume` (pulls and reads the handoff log) and ends with `/handoff` (commits and pushes).
+Never run both accounts at the same time. Every session starts with `/catchup` (pulls and reads the handoff log) and ends with `/handoff` (commits and pushes).
 
 ## Part C — Sub-phases
 
@@ -892,7 +892,7 @@ In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
 ### X0 Housekeeping and shared memory
 
 - [ ] Only `master` exists locally and on GitHub; tag `pre-X` pushed.
-- [ ] `CONTEXT_CLAUDE.md`, `/handoff`, `/resume` work from both accounts.
+- [ ] `CONTEXT_CLAUDE.md`, `/handoff`, `/catchup` work from both accounts.
 - [ ] Old prompts removed with reasons; AGENTS rules match REVISION_X §3.
 - [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
 - [ ] Tag `phase-X0` pushed.
@@ -958,11 +958,11 @@ In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
 
 ## Part E — Recovery messages
 
-- **Session died mid-sub-phase:** `/resume`, then `Continue sub-phase <ID> from STATUS "In progress". Show git status first.`
+- **Session died mid-sub-phase:** `/catchup`, then `Continue sub-phase <ID> from STATUS "In progress". Show git status first.`
 - **Checks red after 3 tries:** `Stop. Explain the root cause and two options.`
 - **Out of scope work appeared:** `Put it in TODO Follow-ups and continue.`
 - **Wrong account's changes uncommitted:** `Show git status and the last handoff entry; ask me before touching them.`
-- **Usage limit reached on one account:** let it finish the current step if it can, then `/handoff`; switch to the other alias and `/resume`.
+- **Usage limit reached on one account:** let it finish the current step if it can, then `/handoff`; switch to the other alias and `/catchup`.
 
 ## Part F — Rules you enforce
 

@@ -1,0 +1,93 @@
+# CONTEXT_CLAUDE.md — shared memory of the two Claude accounts
+
+Two accounts (A builds, B reviews and audits) work here **one at a time**; neither remembers the other's session. Start with `/catchup`, end with `/handoff`.
+
+**Read order:** this file → `STATUS.md` → current part of `TODO.md` → `docs/REVISION_X.md` (wins over `REVISION_W.md`, older docs and prompts) → the sub-phase prompt. `AGENTS.md` holds the rules.
+
+## System map (keep it ≤ 150 lines; update it when a fact here changes)
+
+### Stack
+Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · PostgreSQL/PostGIS, Redis, MinIO, Keycloak 26, Nginx, Mailpit. Everything runs in Docker Compose (project `dscc`; `docker-compose.prod.yml` for a server). A demonstration build: all data is synthetic.
+
+### Backend apps (`backend/apps/`; API under `/api/v1/<app>/`, mounted in `config/api_router.py`)
+| App | Owns |
+| --- | --- |
+| core | base models, rules, settings, calendar, numbering, files, audit, events, PDF, PII crypto, links |
+| iam | organisations, users, roles, permissions, scopes, Keycloak admin, one-time codes, staff profiles, act-as |
+| geo | colour and admin zones, wards, areas, roads, garages, charging and parking places |
+| person | persons (NID), owner and driver profiles, documents, driver card, driver licence (server only) |
+| fleet | manufacturers, models, chassis, vehicles, ownership/garage/driver periods, registrations, plate/card/Blue Book, QR, handover |
+| workflow | applications, form purchase, approval engine, statuses, appeals, limits, issuance, service requests |
+| compliance | inspections, fitness certificates, annual cycles, renewals, eligibility |
+| police | divisions, ward map, inspection places, slots, bookings, police dashboard |
+| finance | payees, channels, fees, tax, invoices, payments, receipts, Mushak, refunds, reconciliation, counter day |
+| enforcement | offence types, cases, evidence, accidents (partly built) |
+| notify | event names, templates, rules, matrix, email/in-app/SMS, push placeholder |
+| reports | status view, KPIs, dashboard, map data, report builder and exports |
+| citizen | citizen portal API (own records only) · ops: field scans, QR resolutions |
+
+Outside systems only through `backend/integrations/` (`payments`, `sms`, `nid`, `intercc`); mock is the default. `nidmock/` is a separate mock NID service (Compose profile `nidmock`).
+Layering: `core` imports no other app; writes live in `services.py`, reads in `selectors.py`; some apps split these into named modules.
+
+### Workflow engine (`workflow/`)
+1. Submit copies the active `ApprovalPolicy` for (type, zone, else all zones) onto the application as `ApplicationStep`s (`engine.select_policy`, `start_workflow`).
+2. Seeded chains: `management/commands/seed_policies.py` (idempotent; an existing active policy is left alone).
+3. Steps have a kind, organisation, optional fee code and auto-skip rule; tasks go to eligible role holders (`engine.eligible_users`).
+4. **Every status change** goes through `transitions.set_state` (allowed table + status history).
+5. `gates.py` holds named conditions a step needs; apps register their own.
+6. A paid invoice advances a payment step (`engine.on_invoice_paid`; stalled ones are retried by a job).
+7. Issuance (`issuance.py`) is one transaction with row locks; PDFs are made after commit.
+8. `limits.py` counts the per-NID limit and the zone quota. Lock order: person → zone → vehicle; payments: invoice → application.
+9. Service requests: `service_requests.py`, `requests.py`; reversals: `reversals.py`. 20 states; types in `enums.ApplicationType`.
+
+### Registries and shared services (reuse these; no parallel versions)
+- **Settings:** one `SettingDef` in `core/settings_registry.py` (67 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
+- **Regulated values:** `core.rules.get` (`core_regulatory_rule`); fees only via `finance.fees.get_fee` (`finance_fee_type`); versioning `core/versioning.py`. Money is `Decimal`.
+- **Permissions:** `iam/registry.py` (126 permissions, 18 default roles) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
+- **Notify:** a new event needs `notify/event_names.py`, `catalogue.py` (whitelisted values) and `defaults.py`, bn + en; a completeness test enforces it. `seed_templates`.
+- **Events:** `core.events.emit`; subscribers run after commit and may be asynchronous.
+- **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).
+- **Numbers:** `core/numbering.py` (inside a transaction; row-locked sequences). **Working days:** `core.calendar`.
+- **QR:** `fleet/qr.py`: opaque token, link `{OFFICER_BASE_URL}/q/<token>`, resolved only for signed-in staff.
+- **Files:** `core/files.py` (`upload`, `register_access_rule`, `can_access`); stored in MinIO. **Audit:** `core.audit.record` on every write.
+- **PII:** `core/pii.py`: NID stored encrypted + hash + last 4. Masking is still in the code and in `AGENTS.md`; Revision X removes it in X2.1 (X0.3 updates the rules). Secrets always stay hidden.
+
+### Auth and portals
+Keycloak realm `dscc` (`infra/keycloak/`); backend `iam.authentication`. Staff: password + TOTP. Citizens: email or mobile + password, one-time code for sign-up and reset. Two origins: citizen `:8080`, officer `:8090/officer/` (also `/field/`, `/q/`); Keycloak `:8081`, Mailpit `:8025`. Super admin `admin@dscc.local` can act as a manufacturer or citizen (audited). Passwords live in `.env`: never print them.
+
+### Frontend (`frontend/src/`)
+Entry apps `apps/{officer,citizen,field}` (officer menu: `apps/officer/menu.ts`); code per module in `features/`; shared UI in `shared/` (`api/client.ts`, generated `api/schema.d.ts`, `auth/Can.tsx`, `components/`, `files/`, `i18n/format.ts`, `map/`). Strings in `locales/{bn,en}/<namespace>.json`, both always. After an API change: `make api-types`.
+
+### Make targets
+`up`, `migrate`, `makemigrations`, `seed`, `seed-dev-users`, `lint`, `fmt`, `test-be`, `test-fe`, `e2e`, `ci`, `api-types`, `setup-dev`, `nidmock-up`, `simulate-application` and `simulate-days` (**write to the dev database**). Nightly jobs: 19 beat entries in `config/settings/base.py`.
+
+### Tests
+Backend: `backend/apps/<app>/tests/` (+ `backend/conftest.py`, which turns off automatic issuance, rejection letters and notification subscribers unless a test is marked). Frontend: `*.test.tsx` beside the code. Browser: `frontend/e2e/` (read its README).
+Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cacheprovider`. `make ci` is the gate (about 19 min, parallel, full speed on mains); it does not run e2e.
+
+### Known traps
+- One pytest session at a time. Tell review and audit subagents not to run tests.
+- Do not commit while tests run: temporary `backend/.coverage.*` files were once committed (now ignored).
+- `make e2e` is one spec at a time and writes to the dev database; it needs `COUNTERSIGN_SAME_OFFICER_ALLOWED` on locally (never on a server). Sign-up routes allow 60 an hour per address (`OTP_MAX_PER_IP_PER_HOUR` does not raise this), so space full runs out.
+- Restart `worker` and `beat` after changing rules, jobs or subscribers.
+- `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests.
+- `.tools/`, the git hook and running containers keep absolute paths. If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
+- Never edit a committed migration without asking (hard rule 12).
+- Older documents can claim more than the code does: check `docs/reports/DISCOVERY-1-state.md` and `DISCOVERY-2-code.md` (30 Nov 2026), then the code.
+- `stash@{0}` is local only and holds work not in `master` (`TODO.md`, X0.1). Never `git stash clear`.
+
+## Handoff log (newest first; keep 30, move older entries to `docs/archive/handoff-log.md`)
+
+Entry template (written by `/handoff`):
+
+```
+### <YYYY-MM-DD HH:MM> — account <A|B|unknown> — <sub-phase>
+- State: done / in progress (what is half built, are tests red)
+- Last commit: <short hash> <subject> (the commit before this handoff)
+- Changed: …
+- Next: <exact command or prompt>
+- Open questions: …
+- Traps: …
+```
+
+<!-- newest entry goes directly below this line -->

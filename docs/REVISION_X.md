@@ -21,7 +21,7 @@ Everything is a demonstration. All transactional data is demo data.
 - **One branch, `master`.** `kilocode` is merged and deleted in X0.1. Push `master` and tags to GitHub after every sub-phase.
 - **Two Claude accounts, one repository, never at the same time.** The repository is the only shared memory:
   - `CONTEXT_CLAUDE.md` (root): a short **system map** kept current, and a **handoff log** (newest first, one entry per session).
-  - `/handoff` at the end of every session (writes the entry, updates STATUS and TODO, commits, pushes). `/resume` at the start of a session.
+  - `/handoff` at the end of every session (writes the entry, updates STATUS and TODO, commits, pushes). `/catchup` at the start of a session.
   - Account **A** builds. Account **B** runs the independent reviews of ★ sub-phases and the phase audits.
 - **Read order in every session:** `CONTEXT_CLAUDE.md` → `STATUS.md` → the current part of `TODO.md` → this file → the prompt.
 - **Models:** ★ sub-phases on Opus, the rest on Sonnet (`docs/prompts/X_PLAYBOOK.md` Part C).

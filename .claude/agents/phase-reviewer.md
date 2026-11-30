@@ -16,3 +16,9 @@ Report, ranked by severity (high / medium / low), each with file:line and a one-
 5. Migrations: irreversible, unsafe on large tables, data loss.
 6. Risks for later sub-phases.
 End with a verdict: PASS, PASS WITH FIXES, or FAIL.
+
+**Revision X (IDs `X…`).** Read `CONTEXT_CLAUDE.md` first and `docs/REVISION_X.md` (the source of truth; it wins over `REVISION_W.md`, `AGENTS.md` where it says so, and older prompts). Use `docs/prompts/X_PLAYBOOK.md` Part C (and Part D for a phase) instead of `CLAUDE_CODE_PLAYBOOK.md` and `HOW_TO_USE.md`. Check the X rules and report each breach:
+- **No masking** (§3): from X2.1 on, staff screens, PDFs, reports, exports and the audit log show NID, mobile, email and address in full, and this replaces the masking rules of `AGENTS.md` §5 (2, 17). Before X2.1 is built, existing masking is not a finding. Secrets (passwords, codes, tokens, keys) stay hidden; NIDs stay encrypted at rest and never go into URLs or cache keys.
+- **Neutral refusals to citizens:** never reveal whether a person, chassis or record exists, or its status; citizens see only their own records.
+- **Every value from settings, the fee table or the rules tables;** nothing regulated is hard-coded.
+- **Complete registration** of each new permission, setting, fee code, document type, notification event, role grant and menu item (registry, seed, migration where needed, count tests, bn and en).

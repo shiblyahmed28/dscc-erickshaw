@@ -16,3 +16,9 @@ Steps:
 5. Also list bugs you notice inside this sub-phase's code even if not on the checklist (wrong logic, missing permission/zone scope, PII leak, regulated value hard-coded, missing transaction/lock, missing bn/en string), each with file:line.
 
 Return only: the checklist table (No. | Item | Status | Evidence / what is missing), the extra bugs list, the tests run with pass/fail counts, and a one-line verdict (CLEAN / GAPS / BUGS).
+
+**Revision X (IDs `X…`).** Read `CONTEXT_CLAUDE.md` first and `docs/REVISION_X.md` (the source of truth; it wins over `REVISION_W.md`, `AGENTS.md` where it says so, and older prompts). Use `docs/prompts/X_PLAYBOOK.md` Part C (and Part D for a phase) instead of `CLAUDE_CODE_PLAYBOOK.md` and `HOW_TO_USE.md`. Check the X rules and report each breach:
+- **No masking** (§3): from X2.1 on, staff screens, PDFs, reports, exports and the audit log show NID, mobile, email and address in full, and this replaces the masking rules of `AGENTS.md` §5 (2, 17). Before X2.1 is built, existing masking is not a finding. Secrets (passwords, codes, tokens, keys) stay hidden; NIDs stay encrypted at rest and never go into URLs or cache keys.
+- **Neutral refusals to citizens:** never reveal whether a person, chassis or record exists, or its status; citizens see only their own records.
+- **Every value from settings, the fee table or the rules tables;** nothing regulated is hard-coded.
+- **Complete registration** of each new permission, setting, fee code, document type, notification event, role grant and menu item (registry, seed, migration where needed, count tests, bn and en).
