@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): remediation plan FX (section "Remediation plan FX" below): W8.1 completed against its prompt (stays [~] until e2e and the manual test); next `make e2e` (FX2), then FX3 groups G4–G7. W8.2–W11.1 are reopened for review against their prompts; W12.1/W12.2 follow the plan. Work stays on `kilocode` until the FX5 merge.**
+**Current sub-phase (Revision W): remediation plan FX (section "Remediation plan FX" below). W8.1 and W8.2 are completed against their prompts and `make e2e` is green (FX2); both stay [~] until the human's manual tests. Next: W9.1 (garages, FX3 G4). W9.1–W11.1 are reopened for review against their prompts; W12.1/W12.2 follow the plan. Work stays on `kilocode` until the FX5 merge.**
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -50,13 +50,13 @@ Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `m
 #### FX2 — Make `make e2e` green (16 failed / 27 passed; causes not yet confirmed one by one)
 - [x] FX2-1 Causes recorded (2026-11-30). Re-run after FX1: the same 16 failed, so the person API error was not their cause
 - [x] FX2-1a Fixed and each run green on its own: `auth-guard` (W2.1 password sign-in), `fleet`, `profiles` (W5.3 Bangla-only names), `rbac` (ADR-W-025 protected super admin), `channels` (**product bug**: the pay request refused the 8 channels added by W3.1)
-- [ ] FX2-2 Old-flow specs: `appeals`, `approvals`, `billing`, `fitness` use the pre-W5.1 four-step chain (`workflow-helpers.ts issueViaApi`): rewrite the helper for fitness fee → booking → inspection → countersign → registration fee → verification → CRO → handover; `billing` also expects one combined invoice (W5.2 split). `applications` ×2 fixed 2026-11-30, both green (see FX2-1b). The other four wait for FX2-3a: booking an inspection needs a citizen (`request_booking` is called only by the citizen API)
+- [x] FX2-2 Old-flow specs rewritten for the current flow, with a working `workflow-helpers.ts` (2026-11-30). Needs `COUNTERSIGN_SAME_OFFICER_ALLOWED` on in the dev database (`frontend/e2e/README.md`; the human chose this)
 - [x] FX2-1b `applications` (stale specs): the W5.3 Bangla-only rule refused the hex tag in Bangla fields (`banglaTag`); submit now ends in `FITNESS_FEE_DUE`; six document rows (the counter receipt is its own row). R1.3: the area correction is refused (403) while no officer task is open, so that spec no longer corrects in the screen (success stays covered by `test_registration_area.py`); restore the screen step once the FX2-2 helper reaches a task stage
 - [x] FX2-3a **Product bug fixed (D8, ADR-W-033): citizens could not sign in.** (1) The TOTP step asked every login without `mfa-exempt-e2e`, citizens included. (2) Found next: mobile-only citizens were stopped on Keycloak's "Update Account Information" because the user profile required an email (now optional). Verified 2026-11-30: email, mobile and reset sign-in specs pass; `auth-totp` and `auth-staff` pass; `make kc-config` run twice. Dev DB: `mark_citizen_logins` marked 56, skipped 2 as staff-looking
 - [x] FX2-3 Citizen specs (`auth-citizen` ×4, `citizen-apply`) all pass (2026-11-30, the last two after waiting out `SignupIPThrottle`, 60 requests an hour per address)
 - [x] FX2-4 `channels` and `rbac` (see FX2-1a)
-- [ ] FX2-5 Verify: `make e2e` all green
-- [ ] FX2-6 UI follow-up: hide or explain "correct area" on the application page when no officer task is open (the API answers 403)
+- [x] FX2-5 Verify: `make e2e` all green (2026-11-30: 44 passed, retries off, about 6 minutes)
+- [x] FX2-6 "Correct area" shows only when the server would allow it (`can_correct_area`), and the R1.3 step is back in the spec; a failed inspection says why a re-inspection cannot start
 
 #### FX3 — Review W8.1–W11.1 against the prompts, build what is missing, fix, verify
 
@@ -64,7 +64,7 @@ Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `m
 - [x] FX3-SEC the report's "Fix first: security and money" items 1–7, each with a regression test (2026-11-30)
 For each: run `subphase-auditor` on the prompt file → checklist → build MISSING/PARTIAL, fix BROKEN (with tests) → run its Verify → `phase-reviewer` for ★ → commit. The known items below are the minimum; the auditor may find more.
 - [x] FX3-W8.1 (2026-11-30, see the W8.1 section below): screens, battery history, transfer follows the prompt
-- [ ] FX3-W8.2 `REN-` request linked to the renewal cycle; check what the prompt says about reinstate after suspend (none exists; ask if undecided); dues and history on profiles in the UI
+- [x] FX3-W8.2 (2026-11-30, see the W8.2 section below): `REN-` numbers (G2), suspend/reinstate screens (G6-2), renewal numbers on the owner profile, the renewal window from the rules
 - [ ] FX3-W9.1 Garage photos in the UI; possible race in capacity enforcement under concurrent assignment; fix the outdated "block setting not wired" note
 - [ ] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type
 - [ ] FX3-W10.1 ★ (never reviewed) UI to file a case, add evidence, settle / forward / withdraw, fine invoice; fix row click → 404 and blank title column; add `apps/enforcement/__init__.py`; review division scope, audit coverage, invoice-ID check, idempotency, PII
@@ -175,7 +175,7 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 - [ ] G6-5 Enforcement: file a case, evidence, detail, settle, forward, withdraw; fix the blank title column and the row click (404)
 - [ ] G6-6 Accidents: entry, and history on the profiles
 - [x] G6-7 Report export recovery and the missing builder parts (2026-11-30: failed/expired exports can be made again, the notification link opens the export, "all dates", zone and ward lists, "preview is cut" notice; not checked in a browser)
-- [ ] G6-8 Hide or explain "correct area" when no officer task is open (was FX2-6)
+- [x] G6-8 "Correct area" only when allowed (2026-11-30, FX2-6)
 
 #### G7 — Docs and weak tests
 - [ ] G7-1 Replace the hollow tests (W9.1 approved-only and zone, W10.1 scope and idempotency, W9.2 history, W10.2 history and notifications)
@@ -679,15 +679,17 @@ Checked against the prompt and completed on 2026-11-30 (`/subphase W8.1`, ADR-W-
 - **Follow-up (not W8.1):** `enforcement/0001_initial.py` uses `CheckConstraint(check=…)`, which Django 6 removes (a deprecation warning in every test run).
 
 #### [~] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
-_Reopened 2026-11-30 by the inventory: see FX3-W8.2. The ticks below record what was claimed then._
-- [x] Cycle changes (no renewal invoice in cycle 1, no print lines) — built in P4.1/W6.3 (cycles.py)
-- [ ] Renewal request number linked — gap: ApplicationKind.RENEWAL_FEE exists but no REN- application is created when a cycle renewal invoice opens
-- [x] Dues/history on profiles — built in P4.1/W6.3 (hooks.vehicle_dues + finance.person_dues)
-- [x] Suspend/cancel actions — cancel (P3.5) + suspend (W8.2, registration.suspend)
-- [x] Notifications — `registration.suspended` event added (event_names.py, catalogue.py, defaults.py); renewals already have `renewal.due`/`renewal.overdue` (P4.1)
-**Gaps:** renewal request number not linked to cycles; notify completeness test has pre-existing `registration.service_done` gap (not caused by this sub-phase)
-**Bugs:** none open
-**Manual tests:** time-travel a year and pay a renewal (see section C below). Result: pending.
+_Checked against the prompt and completed 2026-11-30 (ADR-W-034, ADR-W-037). Stays [~] until the manual test._
+- [x] Renewal invoices from the second year only, none in the first, no print lines; amounts `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT from the fee table
+- [x] Each renewal year gets its own request number `REN-…`; vehicle and owner profiles list them
+- [x] Dues on profiles; status history on the vehicle page
+- [x] Overdue: flag and notification, no automatic suspension
+- [x] Suspend and reinstate with a reason (screens included); cancel with a reason through officer then CRO (ADR-W-037)
+- [x] Notifications: suspended, cancelled, reinstated (owner and DSCC officers), renewal due and overdue
+- [x] Verify: `make migrate` (nothing to apply), `make simulate-days` for 330 days in a rolled-back transaction (15 renewal invoices, all `RENEW_4P` with `REN-` numbers, none in year 1, none suspended, one paid), `make e2e`; `make ci` (result in `STATUS.md`)
+- **Bugs found and fixed:** the fitness window of a renewal year was a fixed 60 days; the owner profile had no renewal numbers; `ABOUT.md` said renewal invoices carry print fees. (Earlier the same day, FX3 G2: renewal bills on reinstate, cancel, end of life and transfer; `REN-` numbers.)
+- **Gaps:** no browser test of renewals; the owner profile list not looked at in a browser; the end-of-life warning days are fixed in the code (follow-up); an earlier-seeded database keeps the old suspension message.
+- **Manual tests (the human):** move a year ahead and pay a renewal (prompt §10; `make simulate-days DAYS=330` **writes to the dev database**). Result: _pending_
 
 #### [~] W9.1 — Garage management (admin)
 _Reopened 2026-11-30 by the inventory: see FX3-W9.1. The ticks below record what was claimed then._
@@ -1154,6 +1156,11 @@ _(Phase R5 closed, tag `phase-R5`; gaps, bugs and manual tests of R5.1–R5.3 ar
 ---
 
 ## Follow-ups (found during work, not yet scheduled)
+
+- (W8.2, 2026-11-30) `compliance/jobs.py` `LIFE_WARNING_DAYS = (90, 30)` is fixed in the code; make it a rule or a setting.
+- (W8.2) `registration.suspended` templates saved by an earlier seed are stale (no `{{ reason }}`, wrong Bangla word); a data migration or a per-event reset would fix existing databases without overwriting edited templates.
+- (FX2) `frontend/playwright.config.ts` has `retries: 1`, so `make e2e` can hide a flaky spec (the green runs above used `--retries=0`); decide whether to set it to 0.
+- (FX2) Time each e2e spec, find the independent ones and run those in parallel only if the same tests still pass; today all run one at a time.
 
 - ~~R5.2 must switch the plate PDF to the new number~~ done in R5.2 (`fleet/plates.py` removed).
 - Fee band boundary (more than 2 passengers = the 4-passenger fee) should come from `core_regulatory_rule`; DSCC to confirm. (found in R5.1)

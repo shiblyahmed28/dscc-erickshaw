@@ -534,3 +534,14 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision.** (1) `pytest-xdist` 3.8.0 (development only); `make test-be` and `make ci` use every thread (`-n auto --dist worksteal`); each worker has its own test database. `PYTEST_WORKERS=0` turns it off. (2) `libharfbuzz-subset0` in the backend image: WeasyPrint warned that it was missing and fell back to fontTools (the image is also the production image). (3) Browser tests stay at one worker: every spec signs in as the same officer and shares one mailbox, Keycloak session and database. (4) Coverage already used its fast `sys.monitoring` engine: nothing changed there.
 
 **Consequences.** First measurement: 2156 passed, 4 skipped, 16 minutes, coverage 93.60 % (one at a time: 2155 passed, 1 failed on a test since fixed, 4 skipped, 64 minutes, 93.59 %). That run also had `performance` power mode and the new library, so the gain cannot be split between the changes. One clean run does not prove that no test depends on order: such a failure is fixed in the test. A rebuilt image is needed (`docker compose build backend`). The slowest tests are the migration reversal tests (up to 85 s each under load).
+
+**Amendment (2026-11-30).** The human asked that every session use the whole machine for `make ci` and e2e. `make ci`, `make test-be`, `make test-fe` and `make e2e` now run through `infra/scripts/full-speed.sh`, which holds the performance power mode for the run when on mains (`FULL_SPEED=0` turns it off) and passes the exit code on; `make lint` runs the backend and frontend checks side by side. No new dependency. Containers have no CPU or memory limits. The e2e specs stay at one worker until they are shown to be independent.
+
+
+### ADR-W-037 A manual cancellation keeps its two approvals (2026-11-30)
+
+**Context.** W8.2 says DSCC officers can "suspend or cancel a registration manually with a reason". Suspend is one officer's immediate action. Cancel was already an application: an officer starts it with a reason, an officer approves, then the CRO.
+
+**Decision** (the human's). Cancellation stays an application with two approvals. A cancelled registration cannot be reinstated and its QR stops working, so one person must not be able to do it alone. Suspend stays immediate, because it can be lifted.
+
+**Consequences.** "Manually, with a reason" is met by the officer starting the cancellation; it takes effect when the CRO approves. The same chain serves an owner's own cancellation request.

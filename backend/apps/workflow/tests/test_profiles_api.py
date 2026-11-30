@@ -38,6 +38,7 @@ OWNER_KEYS = {
     "hidden_vehicle_count",
     "garages",
     "drivers",
+    "renewals",  # W8.2: the owner's REN- numbers (numbers, dates and state; no money, no PII)
     "is_driver",
     "applications",
     "documents",

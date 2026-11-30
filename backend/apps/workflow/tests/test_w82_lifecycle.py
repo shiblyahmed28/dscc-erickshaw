@@ -12,16 +12,18 @@ from rest_framework.test import APIClient
 
 from apps.compliance import cycles, jobs
 from apps.compliance.enums import CycleStatus
+from apps.compliance.models import Checklist, FitnessCertificate, Inspection, InspectionCentre
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, EventLog
 from apps.finance.enums import InvoiceStatus
-from apps.fleet import registration_services
+from apps.fleet import profiles, registration_services
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import RegistrationStatus, VehicleStatus
 from apps.notify import catalogue
 from apps.notify.defaults import DEFAULTS
 from apps.person import services as person_services
 from apps.workflow import effects
+from apps.workflow.models import ApprovalPolicy
 from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
 from apps.workflow.tests.test_w82 import R, api, fees, issued  # noqa: F401
 
@@ -182,3 +184,107 @@ def test_a_reminder_is_claimed_before_it_is_sent(issued):
     stale = type(cycle).objects.get(pk=cycle.pk)  # a second run holding the same old row
     assert cycles.send_reminders(cycle=cycle, today=today) is not None
     assert cycles.send_reminders(cycle=stale, today=today) is None
+
+
+# ------------------------------------------------------------------ against the prompt
+
+
+@pytest.mark.parametrize(("seats", "code", "total"), [(2, "RENEW_2P", 4600), (4, "RENEW_4P", 5750)])
+def test_the_renewal_amount_follows_the_seats_from_the_fee_table(issued, seats, code, total):
+    """RENEW_2P 4,000 and RENEW_4P 5,000, each + 15 % VAT."""
+    reg = issued["reg"]
+    type(reg.vehicle).objects.filter(pk=reg.vehicle_id).update(passenger_capacity=seats)
+    cycle, _ = open_second_year(type(reg).objects.select_related("vehicle").get(pk=reg.pk))
+    assert [str(line.code) for line in cycle.invoice.lines.all()] == [code]
+    assert cycle.invoice.total == total
+
+
+def test_an_overdue_year_is_flagged_and_told_but_never_suspends(issued):
+    reg = issued["reg"]
+    cycle, _ = open_second_year(reg)
+    late = cycle.period_start + timedelta(days=200)
+    assert jobs.update_cycle_status(late)["overdue"] == 1
+    jobs.run_all(late + timedelta(days=1))
+    cycle.refresh_from_db()
+    reg.refresh_from_db()
+    assert cycle.status == CycleStatus.OVERDUE
+    assert EventLog.objects.filter(code="renewal.overdue").count() == 1
+    assert reg.status == RegistrationStatus.ACTIVE  # no automatic suspension
+    assert not reg.status_history.filter(to_status="SUSPENDED").exists()
+
+
+def test_cancelling_needs_the_permission_and_two_approvals(issued, person, django_user_model):
+    """ADR-W-037: a cancellation cannot be undone, so it keeps its two approvals."""
+    reg = issued["reg"]
+    url = f"{R}{reg.pk}/requests/"
+    body = {"type": "CANCEL", "reason": "vehicle scrapped"}
+    nobody = django_user_model.objects.create_user(
+        "nobody3@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    assert api(nobody).post(url, body, format="json").status_code == 403
+    assert api(person("verification_officer")).post(url, body, format="json").status_code == 403
+    policy = ApprovalPolicy.objects.get(
+        application_type="CANCEL", is_active=True, op_zone__isnull=True
+    )
+    assert [s.role.code for s in policy.steps.order_by("step_no")] == ["officer", "cro"]
+    res = api(person("officer")).post(url, body, format="json")
+    assert res.status_code == 201, res.json()
+    reg.refresh_from_db()
+    assert reg.status == RegistrationStatus.ACTIVE  # starting it cancels nothing yet
+
+
+def paid_certificate(cycle, actor, days_before: int):
+    """A countersigned certificate issued ``days_before`` the cycle starts, reaching into it."""
+    centre, checklist = InspectionCentre.objects.first(), Checklist.objects.first()
+    inspection = Inspection.objects.create(
+        inspection_no=f"INS-W82-{days_before}", vehicle=cycle.registration.vehicle,
+        centre=centre, inspector=actor, checklist=checklist, kind="ANNUAL",
+        completed_at=timezone.now(), result="PASS",
+    )  # fmt: skip
+    return FitnessCertificate.objects.create(
+        cert_no=f"FIT-W82-{days_before}", vehicle=cycle.registration.vehicle,
+        inspection=inspection, status="VALID",
+        issued_on=cycle.period_start - timedelta(days=days_before),
+        valid_until=cycle.period_start + timedelta(days=200),
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(("reminders", "counts"), [([60, 30, 7], False), ([90, 30, 7], True)])
+def test_the_fitness_window_before_a_renewal_year_follows_the_reminder_rule(
+    issued, reminders, counts
+):
+    """The window was a fixed 60 days in the code; it is the renewal window of the rules."""
+    from apps.core import rules
+    from apps.core.models import RegulatoryRule
+
+    call_command("seed_checklist", verbosity=0)
+    call_command("seed_inspection_centres", verbosity=0)
+    RegulatoryRule.objects.filter(code="RENEWAL_REMINDER_DAYS").update(value=reminders)
+    rules.bump_version()
+    cycle, _ = open_second_year(issued["reg"])
+    certificate = paid_certificate(cycle, issued["world"].actor, days_before=75)
+    found = cycles._fitness_covering(cycle)
+    assert (found == certificate) is counts
+
+
+def test_the_owner_profile_lists_the_renewal_numbers_the_viewer_may_see(
+    issued, person, django_user_model
+):
+    reg = issued["reg"]
+    cycle, _ = open_second_year(reg)
+    rows = profiles.owner_summary(reg.owner_person, person("cro"))["renewals"]
+    assert [(r["request_no"], r["registration_no"]) for r in rows] == [
+        (cycle.request_no, reg.registration_no)
+    ]
+    assert set(rows[0]) == {
+        "request_no",
+        "registration_no",
+        "vehicle_id",
+        "status",
+        "period_start",
+        "period_end",
+    }  # fmt: skip  (no money: dues are narrowed by payee elsewhere)
+    nobody = django_user_model.objects.create_user(
+        "nobody4@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    assert profiles.owner_summary(reg.owner_person, nobody)["renewals"] == []

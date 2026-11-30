@@ -88,6 +88,20 @@ def register_vehicle_blocks_provider(provider: VehicleBlocks) -> None:
         _vehicle_blocks_providers.append(provider)
 
 
+# yearly renewal requests come from compliance: (person, user) -> list of rows
+PersonRenewals = Callable[[Person, Any], list[dict[str, Any]]]
+_person_renewals_providers: list[PersonRenewals] = []
+
+
+def register_person_renewals_provider(provider: PersonRenewals) -> None:
+    if provider not in _person_renewals_providers:
+        _person_renewals_providers.append(provider)
+
+
+def _person_renewals(person: Person, user: Any) -> list[dict[str, Any]]:
+    return [row for provider in _person_renewals_providers for row in provider(person, user)]
+
+
 # person totals (dues, revenue) come from finance, which sits above fleet
 PersonTotals = Callable[[Person, Any], dict[str, Any]]
 _person_totals_providers: list[PersonTotals] = []
@@ -361,6 +375,7 @@ def owner_summary(person: Person, user: Any) -> dict[str, Any]:
         "is_driver": getattr(person, "driver_profile", None) is not None,
         "documents": documents_for(person=person),
         "applications": applications_for(user, person=person),
+        "renewals": _person_renewals(person, user),
         "totals": _person_totals(person, user),
     }
 

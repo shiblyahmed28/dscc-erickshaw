@@ -16,7 +16,7 @@ import { NidMeter } from '../components/NidMeter'
 import { ProfileDocuments, ProfilePhoto } from '../components/ProfileDocuments'
 import { PrintStamp, Section } from '../components/parts'
 import { PersonFacts } from '../components/PersonFacts'
-import type { OwnerSummary } from '../types'
+import type { OwnerSummary, ProfileRenewal } from '../types'
 
 const rec = (o: unknown) => o as Record<string, unknown>
 
@@ -192,6 +192,7 @@ function Profile({ s }: { s: OwnerSummary }) {
           </ul>
         )}
       </Section>
+      <OwnerRenewals rows={s.renewals ?? []} />
       <OwnerDues
         totals={
           s.totals as { dues?: { open_invoices: number; arrears: string; overdue: string } } | null
@@ -204,6 +205,31 @@ function Profile({ s }: { s: OwnerSummary }) {
         <History id={p.person_id} />
       </Can>
     </div>
+  )
+}
+
+/** The yearly renewal requests billed to this owner (their ``REN-`` numbers). */
+function OwnerRenewals({ rows }: { rows: ProfileRenewal[] }) {
+  const { t } = useTranslation('finance')
+  const lang = useLang()
+  if (rows.length === 0) return null
+  return (
+    <Section title={t('cycle.requests')}>
+      <ul className="m-0 grid list-none gap-1 p-0 text-sm" aria-label={t('cycle.requests')}>
+        {rows.map((r) => (
+          <li key={r.request_no} className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs">{r.request_no}</span>
+            <Link to={`/vehicles/${r.vehicle_id}`} dir="ltr">
+              {r.registration_no}
+            </Link>
+            <span className="text-muted">
+              {formatDate(r.period_start, lang)} – {formatDate(r.period_end, lang)}
+            </span>
+            <span>{t(`cycle.status.${r.status}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   )
 }
 

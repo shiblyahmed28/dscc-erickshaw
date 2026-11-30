@@ -65,6 +65,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Plate background colour, plate size, which dates to show, calendars (English/Bangla) | yellow, per DSCC layout | Settings → Plate & card | planned [R5.2] |
 | Card size (A6 / CR80), back-side rules text (Bangla, editable) | A6, drafted from S.R.O. 384 | Settings → Plate & card | planned [R5.3] |
 | Plate print fee, card print fee | BDT 100 + VAT each, **only for a reprint** (first issue and renewals are free since W0.2) | Settings → Fees | built [R5.2, R5.3] |
+| Yearly renewal fee, from the second year (`RENEW_2P` / `RENEW_4P`), VAT on or off | BDT 4,000 / 5,000 + VAT | Settings → Fees | built [P4.1, W8.2] |
+| Renewal reminders (`RENEWAL_REMINDER_DAYS`: days before the year starts; the largest is when the bill opens and how early a new fitness certificate counts) and grace days after the due date (`RENEWAL_GRACE_DAYS`) | 60, 30, 7 / 0 | Settings → Rules | built [P4.1, W8.2] |
 | Owner information change fee | replaced by the service fees below | — | superseded by W8.1 |
 | Service fees `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER` | 500 + VAT each | Settings → Fees | built [W8.1] |
 | New documents after a service are free (`SERVICE_DOCS_FREE`) | on | Settings → DSCC | built [W8.1] |
@@ -92,7 +94,7 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 - **Bank deposits:** the payer or an operator enters the slip; a **different** person (a tax officer) verifies it before the invoice is paid.
 - **Receipts:** every successful payment gets a receipt `RCP-YYYY-NNNNNN` (Bangla and English PDF, QR that opens a masked verify page). The e-mail carries a link to download it, not the PDF itself.
 - **Reversal:** an authorised user can reverse a payment with a reason; the invoice becomes unpaid again and its Mushak-6.3 is cancelled. Reversal does not return money through the provider (refunds are P4.3).
-- **Print fees:** the plate and card fees are on the registration and renewal invoices; a reprint needs a new paid print-fee invoice.
+- **Print fees:** none for the first issue or at renewal; only a reprint needs a new paid print-fee invoice.
 - **Test mode:** the built-in test payment page is used while `PAYMENT_MODE=mock`. Production refuses test mode unless a demo install says so explicitly.
 - **Not yet available:** real merchant accounts (no real channel is connected: DSCC must supply accounts and the providers' documentation), reconciliation with provider statements, refunds, counter day closing (P4.3). The Rocket route is undecided.
 - **Open for R07:** any change to who may pay, how much, in what instalments, which channels are offered, deadlines and refunds. Nothing in this list is fixed by law in the Gazette; the amounts come from the fee table.

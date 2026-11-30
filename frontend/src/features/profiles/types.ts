@@ -5,6 +5,7 @@ type S = components['schemas']
 // Response shapes come straight from the generated API schema (the contract frozen in P2.4).
 export type VehicleProfile = S['VehicleProfile']
 export type OwnerSummary = S['OwnerSummary']
+export type ProfileRenewal = S['ProfileRenewalRow']
 export type DriverSummary = S['DriverSummary']
 export type TimelinePage = S['TimelinePage']
 export type TimelineItem = S['TimelineItemOut']

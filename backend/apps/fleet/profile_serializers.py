@@ -183,6 +183,15 @@ class ProfileEmployedDriver(s.Serializer[Any]):
     vehicle_id = s.UUIDField()
 
 
+class ProfileRenewalRow(s.Serializer[Any]):
+    request_no = s.CharField()
+    registration_no = s.CharField()
+    vehicle_id = s.UUIDField()
+    status = s.CharField()
+    period_start = s.DateField()
+    period_end = s.DateField()
+
+
 class OwnerSummary(s.Serializer[Any]):
     person = ProfilePersonBlock()
     over_limit_flag = s.BooleanField()
@@ -194,6 +203,7 @@ class OwnerSummary(s.Serializer[Any]):
     is_driver = s.BooleanField()
     documents = ProfileDocument(many=True)
     applications = ProfileApplicationRow(many=True)
+    renewals = ProfileRenewalRow(many=True)  # W8.2
     totals = s.JSONField(allow_null=True)  # P4
 
 

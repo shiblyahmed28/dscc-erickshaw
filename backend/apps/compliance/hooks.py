@@ -2,9 +2,12 @@
 
 from typing import Any
 
+from django.db.models import Q
+
 from apps.finance import selectors
 from apps.finance.enums import OPEN_INVOICE_STATUSES
 from apps.finance.models import Invoice
+from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
 
@@ -70,3 +73,32 @@ def vehicle_dues(vehicle: Any, user: Any) -> dict[str, Any]:
             ],
         }
     }
+
+
+def person_renewals(person: Any, user: Any) -> list[dict[str, Any]]:
+    """The renewal requests (``REN-…``) of a person, newest year first, for the owner profile:
+    the years billed to them (and, where no invoice was raised, those of registrations they
+    hold), only for vehicles the viewer may see. Numbers and states, no money: what is owed is
+    in the dues, which are narrowed by who may see which payee's money."""
+    mine = Q(invoice__payer_person=person) | Q(
+        invoice__isnull=True, registration__owner_person=person
+    )
+    rows = (
+        AnnualCycle.objects.filter(
+            mine, registration__vehicle__in=fleet_selectors.scope_vehicles(user).values("pk")
+        )
+        .exclude(request_no="")
+        .select_related("registration")
+        .order_by("-period_start", "request_no")
+    )
+    return [
+        {
+            "request_no": c.request_no,
+            "registration_no": c.registration.registration_no,
+            "vehicle_id": str(c.registration.vehicle_id),
+            "status": c.status,
+            "period_start": c.period_start,
+            "period_end": c.period_end,
+        }
+        for c in rows[:50]
+    ]

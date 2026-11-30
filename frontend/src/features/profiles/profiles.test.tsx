@@ -162,6 +162,7 @@ function owner(over: Record<string, unknown> = {}) {
     is_driver: false,
     documents: [],
     applications: [],
+    renewals: [],
     totals: null,
     ...over,
   }
@@ -379,6 +380,28 @@ describe('Owner profile', () => {
     await screen.findByText('৬/৫')
     expect(screen.getAllByText('এনআইডি সীমা ছাড়িয়েছে').length).toBeGreaterThan(0)
     expect(screen.getByText('সীমা ছাড়িয়েছে')).toBeInTheDocument()
+  })
+
+  it('lists the renewal request numbers with their vehicle', async () => {
+    open(
+      owner({
+        renewals: [
+          {
+            request_no: 'REN-2027-000001',
+            registration_no: 'DSCC-ER-2026-000001',
+            vehicle_id: 'v1',
+            status: 'OPEN',
+            period_start: '2027-11-01',
+            period_end: '2028-10-31',
+          },
+        ],
+      }),
+    )
+    expect(await screen.findByText('REN-2027-000001')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'DSCC-ER-2026-000001' })).toHaveAttribute(
+      'href',
+      '/vehicles/v1',
+    )
   })
 })
 

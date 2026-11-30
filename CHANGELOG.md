@@ -13,6 +13,47 @@ Entry template:
 ### Known gaps
 ```
 
+## [W8.2] — 2026-11-30 — Renewals and registration actions, checked against the prompt (ADR-W-037)
+### Added
+- The owner profile lists the owner's renewal request numbers (`REN-…`) with the vehicle, the year and its state (`renewals[]` in the owner summary; only vehicles the officer may see, no money).
+- The exact-field test of the owner profile (`test_profiles_api.py`) now expects `renewals`; it still requires the exact list.
+- Tests for the 4,000 + VAT renewal, for "overdue never suspends", for who may start a cancellation and that starting one cancels nothing, for the renewal window and for the owner profile.
+### Changed
+- A new fitness certificate counts for a renewal year when issued inside the renewal window of the rules (`RENEWAL_REMINDER_DAYS`, largest value). The code had a fixed 60 days.
+### Docs
+- `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/DECISIONS.md` (ADR-W-037: a manual cancellation keeps its two approvals), `ABOUT.md` (renewal settings; it wrongly said renewal invoices carry print fees).
+### Bugs
+- **Fixed:** the fixed 60-day window; the owner profile showed no renewal numbers; the `ABOUT.md` print-fee line.
+- **Open:** none known in W8.2.
+### Known gaps
+- The one-year simulation ran inside a transaction that was rolled back, so it left no data in the development database.
+- No browser test of renewals; the owner profile list was not looked at in a browser. It shows at most 50 years.
+- The end-of-life warnings (90 and 30 days) are still fixed in `compliance/jobs.py`.
+- A database seeded earlier keeps its old `registration.suspended` message (no reason in it, and Bangla "বিলম্বিত" where "স্থগিত" is meant). `seed_templates --reset` restores **all** templates, edited ones too.
+### Manual tests
+- Move a year ahead and pay a renewal: _pending (human)_. Paying alone leaves the year open; it is compliant only with a new fitness certificate as well.
+
+## [FX2] — 2026-11-30 — Browser tests green (44 of 44)
+### Changed
+- The booking helper now fails at once, naming the status, when set-password is refused (it used to wait out the 5-minute test limit).
+- `appeals`, `approvals`, `billing` and `fitness` follow the current flow (separate invoices, fitness fee before booking, verification then CRO); the R1.3 area correction is done on the screen again.
+- `frontend/e2e/README.md`: the suite needs the police setting `COUNTERSIGN_SAME_OFFICER_ALLOWED` on in the **development** database (one test officer inspects and countersigns; the human's choice). The two-officer rule stays tested by the backend.
+### Bugs fixed
+- A failed inspection offered a re-inspection button that always failed; the page now says why (`reinspection_block`), and with re-inspection off the server no longer asks for a booking that would be refused too.
+- "Correct area" was offered when the server would refuse it; it follows `can_correct_area`.
+### Known gaps
+- The browser `fitness` test checks that a re-inspection is refused; a successful one is covered by the backend only (it is off by default and the test officer cannot change police settings).
+- The specs still run one at a time (shared officer, mailbox and development database).
+
+## [tooling] — 2026-11-30 — Test runs use the whole machine in every session (ADR-W-036 amendment)
+### Changed
+- `make ci`, `make test-be`, `make test-fe` and `make e2e` hold the CPU's performance mode while they run, when on mains power (`infra/scripts/full-speed.sh`; `FULL_SPEED=0` turns it off). Your previous power mode comes back afterwards.
+- `make lint` runs the backend and frontend checks side by side.
+- `AGENTS.md` §10a tells every session to run tests this way.
+- Measured: the frontend tests took 60 s at full speed and 71 s in `balanced` mode. Side-by-side lint saved little (50 s → 48 s); more vitest workers saved nothing (59 s both ways), so that was not added.
+### Known gaps
+- The browser tests still run one at a time: they share one test officer, one mailbox and the development database.
+
 ## [tooling] — 2026-11-30 — Faster test runs (ADR-W-036)
 ### Changed
 - Backend tests run in parallel on every CPU thread (`pytest-xdist` 3.8.0, development only); `PYTEST_WORKERS=0` runs them one at a time. The backend image has `libharfbuzz-subset0`. Rebuild it: `docker compose build backend`.

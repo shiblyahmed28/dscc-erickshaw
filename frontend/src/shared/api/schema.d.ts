@@ -10473,6 +10473,7 @@ export interface components {
             is_driver: boolean;
             documents: components["schemas"]["ProfileDocument"][];
             applications: components["schemas"]["ProfileApplicationRow"][];
+            renewals: components["schemas"]["ProfileRenewalRow"][];
             totals: unknown;
         };
         PaginatedAccidentList: {
@@ -12043,6 +12044,17 @@ export interface components {
             lon: number;
             /** Format: double */
             lat: number;
+        };
+        ProfileRenewalRow: {
+            request_no: string;
+            registration_no: string;
+            /** Format: uuid */
+            vehicle_id: string;
+            status: string;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
         };
         ProfileTrainingRow: {
             /** Format: uuid */

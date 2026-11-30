@@ -125,13 +125,16 @@ def ensure_cycles(
 
 
 def _fitness_covering(cycle: AnnualCycle) -> FitnessCertificate | None:
-    """A countersigned certificate issued in the 60 days before the cycle or during it, that
-    reaches ``period_start`` (the initial certificate of a registration cannot be reused)."""
+    """A countersigned certificate that reaches ``period_start``, issued during the cycle or in
+    the renewal window before it: as many days as the earliest renewal reminder, which is also
+    when the cycle opens (rule ``RENEWAL_REMINDER_DAYS``; 60 as seeded). The initial certificate
+    of a registration is a year older and cannot be reused."""
+    window = timedelta(days=open_ahead(cycle.period_start))
     return (
         FitnessCertificate.objects.filter(
             vehicle_id=cycle.registration.vehicle_id,
             status__in=(CertStatus.VALID, CertStatus.EXPIRED),
-            issued_on__gte=cycle.period_start - timedelta(days=60),
+            issued_on__gte=cycle.period_start - window,
             issued_on__lte=cycle.period_end,
             valid_until__gte=cycle.period_start,
         )
