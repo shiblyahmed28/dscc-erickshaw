@@ -1305,6 +1305,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ব্যাটারির বিবরণ সঠিক নয়।",
         "The battery details are not valid.",
     ),
+    "DRIVER_CHANGE_DRIVER_NOT_FOUND": (
+        "এই এনআইডিতে কোনো ব্যক্তি পাওয়া যায়নি। অফিসে চালককে নিবন্ধন করান।",
+        "No person was found for this NID. Register the driver at the office first.",
+    ),
     "DRIVER_CHANGE_NOT_ASSIGNED": (
         "এই চালক এই যানবাহনে নিযুক্ত নন।",
         "This driver is not assigned to this vehicle.",

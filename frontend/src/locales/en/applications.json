@@ -76,7 +76,10 @@
     "CANCEL": "Cancellation",
     "DRIVER_CARD": "Driver card",
     "GARAGE_LICENCE": "Garage licence",
-    "FITNESS_RENEWAL": "Fitness renewal"
+    "FITNESS_RENEWAL": "Fitness renewal",
+    "OWNER_CHANGE": "Owner data change",
+    "VEHICLE_CHANGE": "Battery change",
+    "DRIVER_CHANGE": "Driver change"
   },
   "state": {
     "DRAFT": "Draft",
@@ -392,6 +395,37 @@
       "markedBy": "Marked by",
       "markedAt": "Marked on",
       "state": "State"
+    }
+  },
+  "requested": {
+    "title": "Requested change",
+    "item": "Item",
+    "current": "When requested",
+    "new": "Requested",
+    "feeDue": "Fee due",
+    "withdraw": "Withdraw request",
+    "withdrawHelp": "The request is closed and its unpaid fee invoice is cancelled.",
+    "withdrawn": "Request withdrawn.",
+    "key": {
+      "name_bn": "Name (Bangla)",
+      "name_en": "Name (English)",
+      "present_address": "Present address",
+      "permanent_address": "Permanent address",
+      "present_area": "Area (present address)",
+      "present_area_other_text": "Present area (other)",
+      "permanent_area_other_text": "Permanent area (other)",
+      "present_address_line": "House and road",
+      "battery_type": "Battery type",
+      "battery_count": "Batteries in the set",
+      "capacity_ah": "Capacity (Ah)",
+      "voltage_v": "Voltage (V)",
+      "brand": "Brand",
+      "serial_no": "Serial no.",
+      "action": "What to do",
+      "driver": "Driver",
+      "shift": "Shift",
+      "owner": "Owner",
+      "present_ward": "Ward"
     }
   }
 }

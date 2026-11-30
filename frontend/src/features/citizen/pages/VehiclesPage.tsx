@@ -17,6 +17,10 @@ import { StatusWordChip } from '@/features/registration/components/StatusWordChi
 import { formatDate } from '@/shared/i18n/format'
 import { Button } from '@/shared/components/ui/button'
 import { RequestDialog, type RequestKind } from '@/features/registration/components/RequestDialog'
+import {
+  ServiceRequestDialog,
+  type ServiceKind,
+} from '@/features/registration/components/ServiceRequestDialog'
 import { useMyVehicles, useStartFitnessRenewal } from '../api/citizenApi'
 import type { CitizenFitness } from '@/features/registration/types'
 
@@ -74,6 +78,7 @@ export default function VehiclesPage() {
   const apiError = useApiError()
   const q = useMyVehicles()
   const [requesting, setRequesting] = useState<{ id: string; kind: RequestKind } | null>(null)
+  const [service, setService] = useState<{ id: string; kind: ServiceKind } | null>(null)
   if (q.isLoading) return <LoadingState />
   if (q.isError) return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const rows = q.data ?? []
@@ -129,6 +134,16 @@ export default function VehiclesPage() {
                         {tr('citizen.blueBook')}
                       </Button>
                     ) : null}
+                    {(['OWNER_CHANGE', 'VEHICLE_CHANGE', 'DRIVER_CHANGE'] as const).map((kind) => (
+                      <Button
+                        key={kind}
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() => setService({ id: v.id, kind })}
+                      >
+                        {tr(`service.title.${kind}`)}
+                      </Button>
+                    ))}
                     {(
                       ['DUPLICATE_PLATE', 'DUPLICATE_BLUE_BOOK', 'TRANSFER', 'CANCEL'] as const
                     ).map((kind) => (
@@ -176,6 +191,14 @@ export default function VehiclesPage() {
           ))}
         </ul>
       )}
+      {service ? (
+        <ServiceRequestDialog
+          citizen
+          kind={service.kind}
+          vehicleId={service.id}
+          onClose={() => setService(null)}
+        />
+      ) : null}
       {requesting ? (
         <RequestDialog
           kind={requesting.kind}

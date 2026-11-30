@@ -76,7 +76,10 @@
     "CANCEL": "বাতিলকরণ",
     "DRIVER_CARD": "চালক কার্ড",
     "GARAGE_LICENCE": "গ্যারেজ লাইসেন্স",
-    "FITNESS_RENEWAL": "ফিটনেস নবায়ন"
+    "FITNESS_RENEWAL": "ফিটনেস নবায়ন",
+    "OWNER_CHANGE": "মালিকের তথ্য পরিবর্তন",
+    "VEHICLE_CHANGE": "ব্যাটারি পরিবর্তন",
+    "DRIVER_CHANGE": "চালক পরিবর্তন"
   },
   "state": {
     "DRAFT": "খসড়া",
@@ -392,6 +395,37 @@
       "markedBy": "চিহ্নিতকারী",
       "markedAt": "তারিখ",
       "state": "অবস্থা"
+    }
+  },
+  "requested": {
+    "title": "যে পরিবর্তন চাওয়া হয়েছে",
+    "item": "বিষয়",
+    "current": "আবেদনের সময়",
+    "new": "চাওয়া হয়েছে",
+    "feeDue": "ফি বাকি",
+    "withdraw": "আবেদন প্রত্যাহার করুন",
+    "withdrawHelp": "আবেদনটি বন্ধ হবে এবং অপরিশোধিত ফি-র চালান বাতিল হবে।",
+    "withdrawn": "আবেদন প্রত্যাহার করা হয়েছে।",
+    "key": {
+      "name_bn": "নাম (বাংলা)",
+      "name_en": "নাম (ইংরেজি)",
+      "present_address": "বর্তমান ঠিকানা",
+      "permanent_address": "স্থায়ী ঠিকানা",
+      "present_area": "এলাকা (বর্তমান ঠিকানা)",
+      "present_area_other_text": "বর্তমান এলাকা (অন্যান্য)",
+      "permanent_area_other_text": "স্থায়ী এলাকা (অন্যান্য)",
+      "present_address_line": "বাড়ি ও সড়ক",
+      "battery_type": "ব্যাটারির ধরন",
+      "battery_count": "সেটে ব্যাটারির সংখ্যা",
+      "capacity_ah": "ধারণক্ষমতা (Ah)",
+      "voltage_v": "ভোল্টেজ (V)",
+      "brand": "ব্র্যান্ড",
+      "serial_no": "ক্রমিক নম্বর",
+      "action": "কী করা হবে",
+      "driver": "চালক",
+      "shift": "শিফট",
+      "owner": "মালিক",
+      "present_ward": "ওয়ার্ড"
     }
   }
 }

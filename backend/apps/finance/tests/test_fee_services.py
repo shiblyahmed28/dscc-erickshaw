@@ -133,13 +133,13 @@ def test_a_pending_fee_is_activated_with_a_change(admin_user):
 def test_a_change_keeps_a_pending_fee_pending_unless_switched_on(admin_user):
     change_fee(
         actor=admin_user,
-        code="TRANSFER",
+        code="LATE_RENEWAL",
         amount="300",
         effective_from=days(1),
         gazette_ref=REF,
         reason="priced but not live",
     )
-    assert rows("TRANSFER")[-1].is_active is False and rows("TRANSFER")[-1].note_en
+    assert rows("LATE_RENEWAL")[-1].is_active is False and rows("LATE_RENEWAL")[-1].note_en
 
 
 def test_same_day_and_back_dating_rules_apply_to_fees(admin_user, super_admin_user):

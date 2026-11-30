@@ -66,6 +66,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Card size (A6 / CR80), back-side rules text (Bangla, editable) | A6, drafted from S.R.O. 384 | Settings → Plate & card | planned [R5.3] |
 | Plate print fee, card print fee | BDT 100 + VAT each, **only for a reprint** (first issue and renewals are free since W0.2) | Settings → Fees | built [R5.2, R5.3] |
 | Owner information change fee | replaced by the service fees below | — | superseded by W8.1 |
+| Service fees `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER` | 500 + VAT each | Settings → Fees | built [W8.1] |
+| New documents after a service are free (`SERVICE_DOCS_FREE`) | on | Settings → DSCC | built [W8.1] |
 
 ## Demo data
 

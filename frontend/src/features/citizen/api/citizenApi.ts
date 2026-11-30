@@ -200,3 +200,19 @@ export function useMyVehicles() {
     queryFn: () => apiFetch<CitizenVehicle[]>(`${ROOT}/vehicles/`),
   })
 }
+
+export interface CitizenVehicleDriver {
+  person_id: string
+  name_bn: string
+  name_en: string
+  shift: 'DAY' | 'NIGHT' | 'FULL'
+}
+
+/** Who drives one of my vehicles (to ask for one to be removed). */
+export function useMyVehicleDrivers(vehicleId: string | undefined) {
+  return useQuery({
+    queryKey: ['citizen', 'vehicles', vehicleId, 'drivers'],
+    queryFn: () => apiFetch<CitizenVehicleDriver[]>(`/citizen/vehicles/${vehicleId}/drivers/`),
+    enabled: Boolean(vehicleId),
+  })
+}

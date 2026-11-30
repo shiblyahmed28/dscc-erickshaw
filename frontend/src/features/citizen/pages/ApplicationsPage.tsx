@@ -24,7 +24,7 @@ export function ApplicationCard({ a }: { a: CitizenApplicationRow }) {
         <Link to={target} className="min-h-11 content-center font-semibold">
           {a.application_no}
         </Link>
-        <StateChip state={a.state} />
+        <StateChip state={a.state} submittedAt={a.submitted_at} />
       </div>
       <p className="m-0 text-sm text-muted">
         {ta(`type.${a.type}`)}

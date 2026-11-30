@@ -763,6 +763,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/vehicles/{id}/drivers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The current drivers of one's own vehicle (to ask for one to be removed). */
+        get: operations["citizen_vehicles_drivers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/vehicles/{id}/fitness-renewal/": {
         parameters: {
             query?: never;
@@ -801,6 +818,26 @@ export interface paths {
          *     vehicle must be currently theirs (404 otherwise); the request follows the approval chain.
          */
         post: operations["citizen_vehicles_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/vehicles/{id}/service-requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The owner asks for their own details, battery or drivers to be changed (W8.1): the same
+         *     request and chain as at the counter.
+         */
+        post: operations["citizen_vehicles_service_requests_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7970,6 +8007,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** @description What a service or transfer request wants to change (current beside requested). */
+            readonly service_request: {
+                [key: string]: unknown;
+            };
             readonly root_application_no: string;
             /** Format: date */
             readonly formally_received_on: string | null;
@@ -8835,6 +8876,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** @description What a service or transfer request wants to change (current beside requested). */
+            readonly service_request: {
+                [key: string]: unknown;
+            };
             readonly root_application_no: string;
             /** Format: date */
             readonly formally_received_on: string | null;
@@ -8946,6 +8991,23 @@ export interface components {
             readonly created_at: string;
             readonly receipt_id: string | null;
         };
+        /** @description ``payload`` as at the counter, except a new driver: ``driver_nid`` instead of an id. */
+        CitizenServiceRequest: {
+            type: components["schemas"]["CitizenServiceRequestTypeEnum"];
+            payload?: {
+                [key: string]: unknown;
+            };
+            files?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description * `OWNER_CHANGE` - OWNER_CHANGE
+         *     * `VEHICLE_CHANGE` - VEHICLE_CHANGE
+         *     * `DRIVER_CHANGE` - DRIVER_CHANGE
+         * @enum {string}
+         */
+        CitizenServiceRequestTypeEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
         CitizenSignup: {
             contact: string;
             code: string;
@@ -8981,6 +9043,13 @@ export interface components {
             readonly registration: {
                 [key: string]: unknown;
             } | null;
+        };
+        CitizenVehicleDriver: {
+            /** Format: uuid */
+            person_id: string;
+            name_bn: string;
+            name_en: string;
+            shift: string;
         };
         ClarificationAnswer: {
             answer: string;
@@ -9220,6 +9289,10 @@ export interface components {
             readonly created_at: string;
             /** Format: date-time */
             readonly updated_at: string;
+            /** @description What a service or transfer request wants to change (current beside requested). */
+            readonly service_request: {
+                [key: string]: unknown;
+            };
             readonly root_application_no: string;
             /** Format: date */
             readonly formally_received_on: string | null;
@@ -11794,6 +11867,12 @@ export interface components {
             /** @default 1 */
             serial: number;
         };
+        PreviousNumber: {
+            plate_no_bn: string;
+            plate_no_en: string;
+            /** Format: date-time */
+            until: string;
+        };
         /**
          * @description * `LOST` - LOST
          *     * `REVOKED` - REVOKED
@@ -12097,6 +12176,7 @@ export interface components {
             reason: string;
         };
         Registration: {
+            readonly previous_numbers: components["schemas"]["PreviousNumber"][];
             /** Format: uuid */
             readonly id: string;
             registration_no: string;
@@ -14596,6 +14676,27 @@ export interface operations {
             };
         };
     };
+    citizen_vehicles_drivers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenVehicleDriver"][];
+                };
+            };
+        };
+    };
     citizen_vehicles_fitness_renewal_retrieve: {
         parameters: {
             query?: never;
@@ -14662,6 +14763,35 @@ export interface operations {
                 "multipart/form-data": {
                     [key: string]: unknown;
                 };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_vehicles_service_requests_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitizenServiceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CitizenServiceRequest"];
+                "multipart/form-data": components["schemas"]["CitizenServiceRequest"];
             };
         };
         responses: {

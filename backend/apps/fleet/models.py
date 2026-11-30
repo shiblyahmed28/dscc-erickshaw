@@ -309,6 +309,26 @@ class RegistrationStatusHistory(BaseModel):
         ordering = ["at", "created_at"]
 
 
+class RegistrationNumberHistory(BaseModel):
+    """Append-only: the plate number a registration carried before it was re-formatted, for
+    example when the owner moved to another ward (W8.1). The serial never changes."""
+
+    registration = models.ForeignKey(
+        Registration, on_delete=models.PROTECT, related_name="number_history"
+    )
+    old_plate_no_bn = models.CharField(max_length=40)
+    old_plate_no_en = models.CharField(max_length=40)
+    new_plate_no_bn = models.CharField(max_length=40)
+    new_plate_no_en = models.CharField(max_length=40)
+    reason = models.CharField(max_length=200)
+    application_id = models.UUIDField(null=True, blank=True)
+    actor = models.ForeignKey("iam.User", null=True, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["at", "created_at"]
+
+
 class QrToken(BaseModel):
     """The opaque token printed as a QR code (R2.2). ``target_type`` VEHICLE (the plate: a
     registration) or OWNER (the card: a person); ``target_id`` is that vehicle's or person's id.

@@ -7,6 +7,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.core import audit, pii
 from apps.core.enums import AuditAction
@@ -14,6 +15,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.finance import invoices as finance_invoices
 from apps.finance import tax
 from apps.finance.enums import FeeCode, InvoiceStatus
+from apps.fleet import selectors as fleet_selectors
 from apps.iam.models import User
 from apps.person import services as person_services
 from apps.person.models import Person
@@ -336,3 +338,49 @@ def resubmit(
     *, user: User, application: Application, note: str, request: Any = None
 ) -> Application:
     return approvals.resubmit(actor=user, application=application, note=note, request=request)
+
+
+def vehicle_drivers(registration: Any) -> list[dict[str, Any]]:
+    """Who drives the vehicle today: names and shifts only."""
+    return [
+        {
+            "person_id": a.driver_person_id,
+            "name_bn": a.driver_person.name_bn,
+            "name_en": a.driver_person.name_en,
+            "shift": a.shift,
+        }
+        for a in fleet_selectors.current_drivers(registration.vehicle, timezone.localdate())
+    ]
+
+
+def service_request(
+    *,
+    user: User,
+    registration: Any,
+    type: str,
+    payload: dict[str, Any],
+    files: dict[str, Any],
+    request: Any = None,
+) -> Application:
+    """A service the owner asks for in the portal. A new driver is named by NID: the portal never
+    searches people and never accepts a person id for someone to add. The NID is used for the
+    exact match and not stored on the request."""
+    from apps.person import selectors as person_selectors
+    from apps.workflow import service_requests
+
+    nid = payload.pop("driver_nid", None)
+    if type == "DRIVER_CHANGE" and str(payload.get("action", "")).upper() == "ADD":
+        payload.pop("driver_person_id", None)
+        driver = person_selectors.lookup_by_nid(str(nid)) if nid else None
+        if driver is None:
+            raise BusinessRuleError.from_code("DRIVER_CHANGE_DRIVER_NOT_FOUND")
+        payload["driver_person_id"] = str(driver.pk)
+    return service_requests.create_service_request(
+        actor=user,
+        type=type,
+        registration=registration,
+        data=payload,
+        files=files,
+        channel="ONLINE",
+        request=request,
+    )

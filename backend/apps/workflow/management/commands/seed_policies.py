@@ -17,7 +17,6 @@ from apps.workflow.enums import (
     ApplicationState,
     ApplicationType,
     StageKind,
-    StageOrganisation,
     StepMode,
 )
 from apps.workflow.models import ApprovalPolicy, ApprovalStep
@@ -74,22 +73,6 @@ DEFAULTS: dict[str, tuple[str, str, list[Step]]] = {
         "Regularisation",
         [REVIEW, INSPECT, TRAFFIC, APPROVE],
     ),
-    ApplicationType.TRANSFER: (
-        "মালিকানা হস্তান্তর",
-        "Ownership transfer",
-        [
-            (
-                1,
-                REVIEW[1],
-                REVIEW[2],
-                "verification_officer",
-                StepMode.ANY_ONE,
-                5,
-                ["DOCS_VERIFIED"],
-            ),
-            (2, APPROVE[1], APPROVE[2], "cro", StepMode.ANY_ONE, 5, []),
-        ],
-    ),
     ApplicationType.DUPLICATE_PLATE: (
         "ডুপ্লিকেট প্লেট",
         "Duplicate plate",
@@ -119,21 +102,28 @@ S = ApplicationState
 
 # W8.1: services after registration — apply → pay → DSCC verification → done (no police, no CRO).
 # Each service type gets one all-zones policy: a payment stage (its own fee) then a DSCC
-# verification task whose done state ends the application at COLLECTED.
-SERVICE_POLICIES: dict[str, list[dict]] = {}
-for _app_type, _fee in (
-    (ApplicationType.OWNER_CHANGE, "OWNER_CHANGE"),
-    (ApplicationType.VEHICLE_CHANGE, "VEHICLE_CHANGE"),
-    (ApplicationType.DRIVER_CHANGE, "DRIVER_CHANGE"),
-):
-    SERVICE_POLICIES[_app_type] = [
+# verification task. A transfer is one of them (REVISION_W §3); its signed consent must be
+# verified before the officer can approve.
+SERVICES: tuple[tuple[str, str, str, str, list[str]], ...] = (
+    (ApplicationType.OWNER_CHANGE, "OWNER_CHANGE", "মালিকের তথ্য পরিবর্তন",
+     "Owner data change", []),
+    (ApplicationType.VEHICLE_CHANGE, "VEHICLE_CHANGE", "যানবাহনের তথ্য পরিবর্তন",
+     "Vehicle data change", []),
+    (ApplicationType.DRIVER_CHANGE, "DRIVER_CHANGE", "চালক পরিবর্তন", "Driver change", []),
+    (ApplicationType.TRANSFER, "TRANSFER", "মালিকানা হস্তান্তর", "Ownership transfer",
+     ["DOCS_VERIFIED"]),
+)  # fmt: skip
+
+
+def _service_steps(fee: str, gates: list[str]) -> list[dict]:
+    return [
         dict(
             code="SERVICE_FEE",
             name_bn="সেবার ফি",
             name_en="Service fee",
             stage_kind=StageKind.PAYMENT,
             organisation_kind="DSCC",
-            fee_code=_fee,
+            fee_code=fee,
             entry_state="",
             done_state=S.UNDER_DSCC_VERIFICATION,
         ),
@@ -144,6 +134,8 @@ for _app_type, _fee in (
             stage_kind=StageKind.TASK,
             organisation_kind="DSCC",
             role="verification_officer",
+            gates=gates,
+            allow_reject=True,
             entry_state=S.UNDER_DSCC_VERIFICATION,
             done_state=S.REGISTERED,
         ),
@@ -151,48 +143,13 @@ for _app_type, _fee in (
 
 
 def seed_service_policies(stdout: Any = None) -> int:
-    """Seed the W8.1 service policies (safe to run again). Returns how many were created."""
-    created = 0
-    for app_type, steps in SERVICE_POLICIES.items():
-        if ApprovalPolicy.objects.filter(
-            application_type=app_type, op_zone__isnull=True, is_active=True
-        ).exists():
-            continue
-        codes = {st["role"] for st in steps if st.get("role")}
-        roles = {r.code: r for r in Role.objects.filter(code__in=codes)}
-        if codes - set(roles):
-            if stdout is not None:
-                stdout.write(
-                    f"{app_type}: roles missing {sorted(codes - set(roles))} (run seed_roles)"
-                )
-            continue
-        with transaction.atomic():
-            policy = ApprovalPolicy.objects.create(
-                application_type=app_type,
-                version=1,
-                name_bn=steps[0]["name_bn"],
-                name_en=steps[0]["name_en"],
-            )
-            for no, st in enumerate(steps, start=1):
-                ApprovalStep.objects.create(
-                    policy=policy,
-                    step_no=no,
-                    name_bn=st["name_bn"],
-                    name_en=st["name_en"],
-                    role=roles.get(st.get("role", "")),
-                    mode=StepMode.ANY_ONE,
-                    sla_working_days=st.get("sla", 5),
-                    gates=st.get("gates", []),
-                    allow_reject=st.get("allow_reject", False),
-                    code=st.get("code", ""),
-                    stage_kind=st.get("stage_kind", StageKind.TASK),
-                    organisation_kind=st.get("organisation_kind", StageOrganisation.DSCC),
-                    fee_code=st.get("fee_code", ""),
-                    entry_state=st.get("entry_state", ""),
-                    done_state=st.get("done_state", ""),
-                )
-            created += 1
-    return created
+    """Seed the service chains (safe to run again). An older chain without a payment stage, such
+    as the P3.5 transfer with its CRO step, is closed and replaced by a new version; requests
+    already on the way keep the steps they started with. Returns how many were created."""
+    return sum(
+        _seed_chain(app_type, name_bn, name_en, _service_steps(fee, gates), stdout)
+        for app_type, fee, name_bn, name_en, gates in SERVICES
+    )
 
 
 NEW_REGISTRATION: list[dict] = [

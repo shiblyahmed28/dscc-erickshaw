@@ -47,7 +47,13 @@ def test_seed_amounts_references_and_pending_fees(seeded):
         assert str(row.amount) == amount and row.is_active
     assert FeeType.objects.get(code="REG_2P").gazette_ref == "S.R.O. 384-Law/2026, Schedule II"
     assert FeeType.objects.get(code="FORM").effective_from == D("2026-11-03")
-    for code in ("DUP_PLATE", "DUP_BLUE_BOOK", "TRANSFER", "LATE_RENEWAL"):
+    transfer = FeeType.objects.get(code="TRANSFER")  # W8.1: 500 + VAT by default
+    assert (str(transfer.amount), transfer.is_active, transfer.vat_applicable) == (
+        "500.00",
+        True,
+        True,
+    )
+    for code in ("DUP_PLATE", "DUP_BLUE_BOOK", "LATE_RENEWAL"):
         row = FeeType.objects.get(code=code)
         assert row.amount == 0 and row.is_active is False and "DSCC" in row.note_en and row.note_bn
     assert {FeeType.objects.get(code=c).passenger_capacity for c in ("REG_2P", "RENEW_2P")} == {2}

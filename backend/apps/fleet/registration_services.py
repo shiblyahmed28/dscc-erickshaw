@@ -11,9 +11,9 @@ from apps.core import audit, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from . import services
+from . import numbering_format, services
 from .enums import LIVE_REGISTRATION_STATUSES, RegistrationStatus, VehicleStatus
-from .models import Registration, RegistrationStatusHistory
+from .models import Registration, RegistrationNumberHistory, RegistrationStatusHistory
 
 
 def set_status(
@@ -134,3 +134,60 @@ def reinstate_registration(*, actor: Any, registration: Registration, reason: st
             actor=actor,
         )
     return reg
+
+
+def previous_numbers(registration: Registration) -> list[dict[str, Any]]:
+    """The numbers this registration carried before, oldest first, with when each one ended."""
+    return [
+        {"plate_no_bn": row.old_plate_no_bn, "plate_no_en": row.old_plate_no_en, "until": row.at}
+        for row in registration.number_history.all()
+    ]
+
+
+def move_ward(
+    *,
+    actor: Any,
+    registration: Registration,
+    ward_number: int,
+    reason: str,
+    application_id: Any = None,
+) -> bool:
+    """Re-format the plate number for another ward with the **same serial** (W8.1, REVISION_W:
+    the ward digits follow the owner's address; the zone letter and the serial stay). The old
+    number is kept in the history. The caller holds the registration lock. Returns True when the
+    number changed."""
+    number_bn, number_en = numbering_format.format_number(
+        numbering_format.get_format(),
+        letter_bn=registration.area_code_bn,
+        letter_en=registration.area_code_en,
+        zone_number=registration.op_zone.zone_number,
+        ward_number=ward_number,
+        serial=registration.plate_serial,
+    )
+    old_bn, old_en = registration.plate_no_bn, registration.plate_no_en
+    if (number_bn, number_en) == (old_bn, old_en):
+        return False
+    registration.plate_no_bn = number_bn
+    registration.plate_no_en = number_en
+    registration.stamp(actor)
+    registration.save(update_fields=["plate_no_bn", "plate_no_en", "updated_at", "updated_by"])
+    RegistrationNumberHistory.objects.create(
+        registration=registration,
+        old_plate_no_bn=old_bn,
+        old_plate_no_en=old_en,
+        new_plate_no_bn=number_bn,
+        new_plate_no_en=number_en,
+        reason=reason[:200],
+        application_id=application_id,
+        actor=actor if getattr(actor, "pk", None) else None,
+        at=timezone.now(),
+    )
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="fleet.registration",
+        entity_id=registration.pk,
+        before={"plate_no_en": old_en},
+        after={"plate_no_en": number_en, "reason": reason},
+    )
+    return True

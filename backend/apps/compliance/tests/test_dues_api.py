@@ -82,7 +82,7 @@ def test_the_finance_officer_raises_cancels_and_a_counter_pays(overdue, person):
     assert inv["kind"] == "MANUAL" and inv["total"] == "2300.00"
     assert api(boss).post(F + "invoices/", {**body, "lines": []}, format="json").status_code == 400
     bad = api(boss).post(
-        F + "invoices/", {**body, "lines": [{"code": "TRANSFER", "quantity": 1}]}, format="json"
+        F + "invoices/", {**body, "lines": [{"code": "DUP_PLATE", "quantity": 1}]}, format="json"
     )
     assert bad.status_code == 422 and bad.json()["code"] == "FEE_NOT_CONFIGURED"
     cancelled = api(boss).post(

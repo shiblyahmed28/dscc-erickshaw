@@ -64,6 +64,17 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="citizen-vehicle-fitness-renewal",
     ),
     path(
+        "vehicles/<uuid:pk>/drivers/",
+        views.VehicleDriversView.as_view(),
+        name="citizen-vehicle-drivers",
+    ),
+    path(
+        "vehicles/<uuid:pk>/service-requests/",
+        views.VehicleServiceRequestView.as_view(),
+        name="citizen-vehicle-service-requests",
+    ),
+    # last of the vehicle routes: it catches any other second segment
+    path(
         "vehicles/<str:pk>/<str:kind>/",
         views.VehicleDocumentView.as_view(),
         name="citizen-vehicle-document",

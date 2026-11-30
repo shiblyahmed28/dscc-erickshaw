@@ -11,6 +11,7 @@ import { Button } from '@/shared/components/ui/button'
 import { RegistrationAreaPanel } from '@/features/applications/components/RegistrationAreaPanel'
 import { useApplication } from '@/features/applications/api/applicationApi'
 import { ChassisReviewBanner } from '@/features/applications/components/ChassisReviewBanner'
+import { ServiceRequestPanel } from '@/features/applications/components/ServiceRequestPanel'
 import { ApplicationSections, Section } from '@/features/applications/pages/ApplicationDetailPage'
 import type { ApplicationDetail } from '@/features/applications/types'
 import { pickLang } from '@/shared/i18n/format'
@@ -176,10 +177,13 @@ export default function TaskReviewPage() {
             <LoadingState />
           ) : (
             <>
+              {app.data.service_request ? (
+                <ServiceRequestPanel rows={app.data.service_request.rows} />
+              ) : null}
               <Documents app={app.data} canVerify={d.can_act && d.status === 'PENDING'} />
               <ApplicantChecks app={app.data} task={d} />
               <RegistrationAreaPanel app={app.data} />
-              <ApplicationSections app={app.data} documents={<></>} />
+              <ApplicationSections app={app.data} documents={<></>} requestShownAbove />
             </>
           )}
         </div>

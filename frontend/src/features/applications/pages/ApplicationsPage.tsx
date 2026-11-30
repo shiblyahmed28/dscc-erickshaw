@@ -41,7 +41,7 @@ import {
   type SellBody,
 } from '../api/applicationApi'
 import { FlagChips } from '../components/Messages'
-import { APPLICATION_STATES, STATE_VARIANT } from '../states'
+import { APPLICATION_STATES, STATE_VARIANT, stateLabelKey } from '../states'
 import { STEP_ORDER, type ApplicationRow, type BasicDetails, type Draft } from '../types'
 
 const VARIANT = STATE_VARIANT
@@ -372,7 +372,7 @@ export default function ApplicationsPage() {
       header: t('list.columns.state'),
       cell: ({ row }) => (
         <StatusChip variant={VARIANT[row.original.state]}>
-          {t(`state.${row.original.state}`)}
+          {t(stateLabelKey(row.original))}
         </StatusChip>
       ),
     }),

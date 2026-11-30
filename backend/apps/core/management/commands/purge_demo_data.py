@@ -57,6 +57,7 @@ TRANSACTIONAL_MODELS = (
     fleet.DriverAssignment,
     fleet.Registration,
     fleet.RegistrationStatusHistory,
+    fleet.RegistrationNumberHistory,
     fleet.QrToken,
     fleet.BlueBook,
     fleet.DocumentPrint,

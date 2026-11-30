@@ -14,7 +14,7 @@ from apps.core.permissions import user_has_permission
 from apps.person.models import NidCheck
 from apps.person.serializers import NidCheckSerializer
 
-from . import chassis_review, letters
+from . import chassis_review, letters, service_view
 from .enums import DRAFT_STATES, ApplicationType
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
@@ -197,10 +197,12 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         source="root_application.application_no", default=None, read_only=True
     )
     checks = s.SerializerMethodField()
+    service_request = s.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = [
             *ApplicationListSerializer.Meta.fields,
+            "service_request",
             "root_application_no",
             "formally_received_on",
             "checks",
@@ -243,6 +245,12 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             .first()
         )
         return dict(NidCheckSerializer(row).data) if row else None
+
+    @extend_schema_field(dict)
+    def get_service_request(self, obj: Application) -> dict[str, Any] | None:
+        """What a service or transfer request wants to change (current beside requested)."""
+        staff = getattr(self._user(), "user_type", "") == "STAFF"
+        return service_view.describe(obj, staff=staff)
 
     @extend_schema_field(s.ListField(child=s.DictField()))
     def get_checks(self, obj: Application) -> list[dict[str, Any]]:

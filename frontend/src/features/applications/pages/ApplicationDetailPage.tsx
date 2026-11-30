@@ -1,11 +1,14 @@
 import { ChassisReviewBanner } from '../components/ChassisReviewBanner'
 import { DocumentList } from '../components/DocumentList'
 import { RegistrationAreaPanel } from '../components/RegistrationAreaPanel'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
 import { useApiError } from '@/shared/api/useApiError'
+import { Can } from '@/shared/auth/Can'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -13,7 +16,9 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { useApplication, useTimeline } from '../api/applicationApi'
+import { useApplication, useTimeline, useWithdrawDraft } from '../api/applicationApi'
+import { ServiceRequestPanel } from '../components/ServiceRequestPanel'
+import { stateLabelKey } from '../states'
 import { RejectionActions } from '@/features/appeals/components/RejectionActions'
 import { RegistrationPanel } from '@/features/registration/components/RegistrationPanel'
 import { FlagChips } from '../components/Messages'
@@ -33,9 +38,12 @@ export function Section({ title, children }: { title: string; children: React.Re
 export function ApplicationSections({
   app,
   documents,
+  requestShownAbove = false,
 }: {
   app: ApplicationDetail
   documents?: React.ReactNode
+  /** The review page shows the requested change first, above the documents. */
+  requestShownAbove?: boolean
 }) {
   const { t } = useTranslation('applications')
   const { t: tf } = useTranslation('fleet')
@@ -53,6 +61,9 @@ export function ApplicationSections({
   }> = form.drivers?.drivers ?? []
   return (
     <>
+      {app.service_request && !requestShownAbove ? (
+        <ServiceRequestPanel rows={app.service_request.rows} />
+      ) : null}
       <Section title={t('detail.flags')}>
         {app.flags.length > 0 ? (
           <FlagChips flags={app.flags} />
@@ -60,45 +71,50 @@ export function ApplicationSections({
           <span className="text-muted">{t('detail.noFlags')}</span>
         )}
       </Section>
-      <Section title={t('detail.owner')}>
-        {name(form.owner?.summary)} ·{' '}
-        <span dir="ltr">{digits(form.owner?.summary?.nid_masked) || '—'}</span>
-        {app.applicant_person_id ? (
-          <>
-            {' '}
-            <Link to={`/persons/${app.applicant_person_id}`}>›</Link>
-          </>
-        ) : null}
-      </Section>
-      <Section title={t('detail.vehicle')}>
-        {app.vehicle_id ? (
-          <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
-            {form.vehicle?.summary?.chassis_no ?? app.chassis_no}
-          </Link>
-        ) : (
-          <span>
-            <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}
-            {t('detail.vehicleMissing')}
-          </span>
-        )}
-        {form.vehicle?.condition_notes ? (
-          <p className="m-0 mt-1 text-muted">{form.vehicle.condition_notes}</p>
-        ) : null}
-      </Section>
-      <Section title={t('detail.garage')}>
-        {name(form.zone_garage?.garage?.summary)}
-        {form.zone_garage?.owner_is_garage_owner ? ` · ${t('zone.ownerIsGarageOwner')}` : ''}
-      </Section>
-      <Section title={t('detail.drivers')}>
-        {drivers.length === 0
-          ? '—'
-          : drivers.map((d, i) => (
-              <span key={i} className="me-4 inline-flex items-center gap-1">
-                <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
-                {d.who === 'owner' ? t('review.owner_driver') : name(d.summary)}
+      {/* a service request carries no Form-1: only what it asks to change is shown */}
+      {app.service_request ? null : (
+        <>
+          <Section title={t('detail.owner')}>
+            {name(form.owner?.summary)} ·{' '}
+            <span dir="ltr">{digits(form.owner?.summary?.nid_masked) || '—'}</span>
+            {app.applicant_person_id ? (
+              <>
+                {' '}
+                <Link to={`/persons/${app.applicant_person_id}`}>›</Link>
+              </>
+            ) : null}
+          </Section>
+          <Section title={t('detail.vehicle')}>
+            {app.vehicle_id ? (
+              <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
+                {form.vehicle?.summary?.chassis_no ?? app.chassis_no}
+              </Link>
+            ) : (
+              <span>
+                <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}
+                {t('detail.vehicleMissing')}
               </span>
-            ))}
-      </Section>
+            )}
+            {form.vehicle?.condition_notes ? (
+              <p className="m-0 mt-1 text-muted">{form.vehicle.condition_notes}</p>
+            ) : null}
+          </Section>
+          <Section title={t('detail.garage')}>
+            {name(form.zone_garage?.garage?.summary)}
+            {form.zone_garage?.owner_is_garage_owner ? ` · ${t('zone.ownerIsGarageOwner')}` : ''}
+          </Section>
+          <Section title={t('detail.drivers')}>
+            {drivers.length === 0
+              ? '—'
+              : drivers.map((d, i) => (
+                  <span key={i} className="me-4 inline-flex items-center gap-1">
+                    <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
+                    {d.who === 'owner' ? t('review.owner_driver') : name(d.summary)}
+                  </span>
+                ))}
+          </Section>
+        </>
+      )}
       {documents ?? (
         <Section title={t('detail.documents')}>
           {app.documents.length === 0 ? (
@@ -109,6 +125,44 @@ export function ApplicationSections({
         </Section>
       )}
     </>
+  )
+}
+
+/** A service request nobody has paid yet can still be withdrawn (it is not in the drafts list). */
+function WithdrawRequest({ app }: { app: ApplicationDetail }) {
+  const { t } = useTranslation('applications')
+  const apiError = useApiError()
+  const withdraw = useWithdrawDraft()
+  const [asking, setAsking] = useState(false)
+  if (app.state !== 'DRAFT' || !app.submitted_at) return null
+  return (
+    <Can perm={['application.create_counter', 'application.edit_draft']}>
+      <div>
+        <Button
+          variant="destructive"
+          className="min-h-11"
+          disabled={withdraw.isPending}
+          onClick={() => setAsking(true)}
+        >
+          {t('requested.withdraw')}
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        requireReason
+        destructive
+        title={t('requested.withdraw')}
+        description={t('requested.withdrawHelp')}
+        onCancel={() => setAsking(false)}
+        onConfirm={(reason) => {
+          setAsking(false)
+          withdraw
+            .mutateAsync({ id: app.id, reason })
+            .then(() => toast.success(t('requested.withdrawn')))
+            .catch((e: unknown) => toast.error(apiError(e)))
+        }}
+      />
+    </Can>
   )
 }
 
@@ -154,7 +208,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
       >
         <div>
           <p className="m-0 text-xs text-muted">{t('detail.state')}</p>
-          <StatusChip variant="neutral">{t(`state.${app.state}`)}</StatusChip>
+          <StatusChip variant="neutral">{t(stateLabelKey(app))}</StatusChip>
         </div>
         <div>
           <p className="m-0 text-xs text-muted">{t('detail.sla')}</p>
@@ -183,6 +237,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
         </div>
       </section>
 
+      <WithdrawRequest app={app} />
       <RegistrationAreaPanel app={app} />
       <RegistrationPanel application={app} />
       <RejectionActions application={app} />

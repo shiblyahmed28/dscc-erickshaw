@@ -147,7 +147,6 @@
     "field": {
       "name_bn": "Name (Bangla)",
       "name_en": "Name (English)",
-      "present_address": "Present address (Bangla)",
       "permanent_address": "Permanent address (Bangla)",
       "battery_count": "Batteries in the set",
       "capacity_ah": "Capacity (Ah)",
@@ -164,6 +163,10 @@
     "currentDriver": "Driver to remove",
     "choose": "Choose a driver",
     "nidCopy": "NID copy of the new driver (optional)",
-    "done": "Request {{no}} made. It starts when the fee is paid."
-  }
+    "done": "Request {{no}} made. It starts when the fee is paid.",
+    "newAddress": "New present address (leave empty if it does not change)",
+    "wardNote": "If the new address is in another ward, the plate number changes (same serial) and a new plate is needed.",
+    "driverNid": "New driver's NID number"
+  },
+  "previousNumber": "Earlier number {{number}} (until {{until}})"
 }

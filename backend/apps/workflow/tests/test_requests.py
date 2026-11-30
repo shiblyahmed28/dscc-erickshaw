@@ -1,18 +1,21 @@
 # ruff: noqa: F811
-"""P3.5: transfer, duplicate plate, duplicate Blue Book and cancel: creation and effects."""
+"""P3.5: transfer, duplicate plate, duplicate Blue Book and cancel: creation and effects. Since
+W8.1 a transfer is a service: its fee, then DSCC verification only."""
 
 from datetime import date, timedelta
 
 import pytest
+from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from apps.compliance.models import AnnualCycle
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog, File
+from apps.finance import invoices
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import QrToken, Registration, VehicleOwnership
 from apps.workflow import approvals, effects, issuance, requests
-from apps.workflow.models import Application
+from apps.workflow.models import Application, ApprovalPolicy
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     open_task,
@@ -47,6 +50,19 @@ def upload(actor) -> File:
         bucket="b", object_key=f"r/{n}.pdf", original_name="c.pdf", mime_type="application/pdf",
         size_bytes=1, sha256="0" * 64, purpose="APPLICATION_DOC", uploaded_by=actor,
     )  # fmt: skip
+
+
+@pytest.fixture
+def priced(issued):
+    """The fee table, seeded once the vehicle is registered (the transfer fee is charged)."""
+    call_command("seed_fees", verbosity=0)
+
+
+def pay_fee(app):
+    """Pay the request's service fee: the finance paid hook opens the next step."""
+    invoice = app.invoices.get(status="UNPAID")
+    invoices.mock_pay(actor=app.created_by, invoice_id=invoice.pk)
+    app.refresh_from_db()
 
 
 def walk(app, person, callbacks, *, roles):
@@ -146,6 +162,7 @@ def test_transfer_validates_the_new_owner_the_consent_and_the_limit(issued, pers
 # ------------------------------------------------------------------ effects
 
 
+@pytest.mark.usefixtures("priced")
 def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book(
     issued, person, django_capture_on_commit_callbacks
 ):
@@ -157,7 +174,8 @@ def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book
         actor=actor, type="TRANSFER", registration=reg,
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
-    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
+    pay_fee(app)
+    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer"])
     assert app.state == "REGISTERED"
     result = effects.apply_effect(application_id=app.pk)
     assert result.pk == reg.pk
@@ -183,6 +201,7 @@ def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book
     assert again.pk == reg.pk and reg.blue_books.count() == 2
 
 
+@pytest.mark.usefixtures("priced")
 def test_a_driver_who_was_the_old_owner_stops_driving_for_the_new_owner(
     issued, person, django_capture_on_commit_callbacks
 ):
@@ -207,13 +226,15 @@ def test_a_driver_who_was_the_old_owner_stops_driving_for_the_new_owner(
         actor=actor, type="TRANSFER", registration=reg,
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
-    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
+    pay_fee(app)
+    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer"])
     effects.apply_effect(application_id=app.pk)
     after = {d.driver_person_id for d in fleet_selectors.current_drivers(reg.vehicle)}
     assert old_owner.pk not in after and set(others) <= after
     assert owner_drives and others  # the fixture has the owner and one more driver
 
 
+@pytest.mark.usefixtures("priced")
 def test_a_transfer_whose_buyer_reached_the_limit_meanwhile_fails_safely(
     issued, person, django_capture_on_commit_callbacks
 ):
@@ -223,7 +244,8 @@ def test_a_transfer_whose_buyer_reached_the_limit_meanwhile_fails_safely(
         actor=actor, type="TRANSFER", registration=reg,
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
-    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer", "cro"])
+    pay_fee(app)
+    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer"])
     for _ in range(5):
         register(buyer, issued["world"].zone)  # five registrations appeared after the approval
     set_mode("BLOCK")
@@ -349,3 +371,83 @@ def test_the_citizen_starts_requests_only_for_their_own_vehicle(issued, django_u
         401,
         403,
     )
+
+
+# ------------------------------------------------------------------ W8.1: transfer is a service
+
+
+def transfer_to(issued, buyer):
+    actor = issued["world"].actor
+    return requests.create_request(
+        actor=actor, type="TRANSFER", registration=issued["reg"],
+        data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
+    )  # fmt: skip
+
+
+@pytest.mark.usefixtures("priced")
+def test_a_transfer_charges_its_fee_before_dscc_sees_it_and_has_no_cro_step(issued):
+    app = transfer_to(issued, owner_of(issued["world"], "buyer5"))
+    invoice = app.invoices.get()
+    assert [str(line.code) for line in invoice.lines.all()] == ["TRANSFER"]
+    assert str(invoice.total) == "575.00" and invoice.status == "UNPAID"  # 500 + 15 % VAT
+    assert "FEE_PENDING_DSCC" not in app.flags
+    assert app.state == "DRAFT" and not app.approval_tasks.exists()
+    pay_fee(app)
+    assert app.state == "UNDER_DSCC_VERIFICATION"
+    steps = [
+        (s.code, s.role.code if s.role else None) for s in app.workflow_steps.order_by("step_no")
+    ]
+    assert steps == [("SERVICE_FEE", None), ("VERIFICATION", "verification_officer")]
+
+
+@pytest.mark.usefixtures("priced")
+def test_the_consent_must_be_verified_before_a_transfer_is_approved(issued, person):
+    app = transfer_to(issued, owner_of(issued["world"], "buyer6"))
+    pay_fee(app)
+    officer = person("verification_officer")
+    with pytest.raises(BusinessRuleError):
+        approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
+    verify_docs(app)
+    approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
+    app.refresh_from_db()
+    assert app.state == "REGISTERED"
+
+
+def test_seeding_replaces_the_old_two_officer_transfer_chain():
+    current = ApprovalPolicy.objects.get(
+        application_type="TRANSFER", is_active=True, op_zone__isnull=True
+    )
+    current.steps.all().delete()
+    current.is_active = True
+    current.save()
+    old_version = current.version
+    call_command("seed_policies", verbosity=0)
+    new = ApprovalPolicy.objects.get(
+        application_type="TRANSFER", is_active=True, op_zone__isnull=True
+    )
+    assert new.version == old_version + 1
+    assert [s.code for s in new.steps.order_by("step_no")] == ["SERVICE_FEE", "VERIFICATION"]
+    current.refresh_from_db()
+    assert current.is_active is False
+    call_command("seed_policies", verbosity=0)  # safe to run again
+    assert ApprovalPolicy.objects.filter(application_type="TRANSFER", is_active=True).count() == 1
+
+
+@pytest.mark.parametrize("touched", [False, True])
+def test_seed_fees_prices_the_pending_transfer_fee_only_if_nobody_edited_it(
+    touched, django_user_model
+):
+    from apps.finance.management.commands.seed_fees import PENDING_BN
+    from apps.finance.models import FeeType
+
+    call_command("seed_fees", verbosity=0)
+    row = FeeType.objects.get(code="TRANSFER")
+    editor = None
+    if touched:
+        editor = django_user_model.objects.create_user("e@dscc.local", "pw-12345-test")
+    FeeType.objects.filter(pk=row.pk).update(
+        amount=0, is_active=False, note_bn=PENDING_BN, updated_by=editor
+    )
+    call_command("seed_fees", verbosity=0)
+    row.refresh_from_db()
+    assert (str(row.amount), row.is_active) == (("0.00", False) if touched else ("500.00", True))

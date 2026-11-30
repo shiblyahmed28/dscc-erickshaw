@@ -27,7 +27,12 @@ from apps.workflow.models import Application
 from apps.workflow.serializers import TrackerSerializer
 
 from . import selectors, serializers, services
-from .throttles import DraftCreateThrottle, ProfileLinkThrottle, UploadThrottle
+from .throttles import (
+    DraftCreateThrottle,
+    ProfileLinkThrottle,
+    UploadThrottle,
+    VehicleRequestThrottle,
+)
 
 
 def _user(request: Request) -> User:
@@ -708,6 +713,9 @@ class VehicleRequestView(_CitizenView):
     """The owner starts a duplicate, a cancellation or a transfer of their own registration. The
     vehicle must be currently theirs (404 otherwise); the request follows the approval chain."""
 
+    def get_throttles(self) -> list[Any]:
+        return [VehicleRequestThrottle()]
+
     @extend_schema(request=dict, responses={201: dict})
     def post(self, request: Request, pk: str) -> Response:
         from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
@@ -733,6 +741,57 @@ class VehicleRequestView(_CitizenView):
             registration=reg,
             data={k: str(v) for k, v in data.items()},
             channel="ONLINE",
+            request=request,
+        )
+        return Response(
+            {"id": str(app.pk), "application_no": app.application_no, "flags": app.flags},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+def _my_live_registration(request: Request, pk: str) -> Any:
+    """The live registration of a vehicle that is currently the caller's own (404 otherwise)."""
+    from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+
+    vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
+    reg = (
+        vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
+        if vehicle
+        else None
+    )
+    if reg is None:
+        raise NotFound()
+    return reg
+
+
+class VehicleDriversView(_CitizenView):
+    """The current drivers of one's own vehicle (to ask for one to be removed)."""
+
+    @extend_schema(responses={200: serializers.CitizenVehicleDriverSerializer(many=True)})
+    def get(self, request: Request, pk: str) -> Response:
+        reg = _my_live_registration(request, pk)
+        rows = services.vehicle_drivers(reg)
+        return Response(serializers.CitizenVehicleDriverSerializer(rows, many=True).data)
+
+
+class VehicleServiceRequestView(_CitizenView):
+    """The owner asks for their own details, battery or drivers to be changed (W8.1): the same
+    request and chain as at the counter."""
+
+    def get_throttles(self) -> list[Any]:
+        return [VehicleRequestThrottle()]
+
+    @extend_schema(request=serializers.CitizenServiceRequestSerializer, responses={201: dict})
+    def post(self, request: Request, pk: str) -> Response:
+        reg = _my_live_registration(request, pk)
+        body = serializers.CitizenServiceRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = services.service_request(
+            user=_user(request),
+            registration=reg,
+            type=body.validated_data["type"],
+            payload=dict(body.validated_data.get("payload") or {}),
+            files=dict(body.validated_data["files"]),
             request=request,
         )
         return Response(

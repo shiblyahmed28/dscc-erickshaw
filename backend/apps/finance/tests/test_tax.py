@@ -396,7 +396,7 @@ def test_the_calculator_and_the_quote_agree_with_the_invoice(django_user_model, 
         single["amount"] == "1000.00" and single["vat"] == "150.00" and single["total"] == "1150.00"
     )
     inactive = api(user).post(
-        F + "quote/", {"lines": [{"code": "TRANSFER", "quantity": 1}]}, format="json"
+        F + "quote/", {"lines": [{"code": "DUP_PLATE", "quantity": 1}]}, format="json"
     )
     assert inactive.status_code == 422 and inactive.json()["code"] == "FEE_NOT_CONFIGURED"
 

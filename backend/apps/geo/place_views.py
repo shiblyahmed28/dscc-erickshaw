@@ -80,7 +80,7 @@ class _PlaceViewSet(
         """A new or moved place must lie inside the writer's area (hard rule 3); raising inside
         the transaction undoes the write and its audit row."""
         scoped = scope_queryset(
-            self.queryset.model.objects.all(),
+            type(obj)._default_manager.all(),
             self.request.user,
             WRITE,
             scope_paths=self.scope_paths,

@@ -116,7 +116,15 @@ export interface ChassisReview {
   manufacturers: { id: string; name_bn: string; name_en: string }[]
 }
 
+export interface ServiceRequestRow {
+  key: string
+  before: string
+  after: string
+}
+
 export interface ApplicationDetail extends ApplicationRow {
+  /** Set for service and transfer requests: what is asked to change. */
+  service_request?: { rows: ServiceRequestRow[] } | null
   chassis_review?: ChassisReview | null
   nid_check?: {
     result: 'VERIFIED' | 'PARTIAL' | 'NOT_FOUND' | 'BLOCKED'

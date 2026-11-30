@@ -76,7 +76,7 @@ def test_the_fee_table_has_every_code_with_current_next_and_pending(admin_user):
         and reg["current"]["editable"] is False
         and reg["next"]["editable"] is True
     )
-    for code in ("DUP_PLATE", "DUP_BLUE_BOOK", "TRANSFER", "LATE_RENEWAL"):
+    for code in ("DUP_PLATE", "DUP_BLUE_BOOK", "LATE_RENEWAL"):
         assert (
             rows[code]["pending"] is True
             and rows[code]["current"]["is_active"] is False

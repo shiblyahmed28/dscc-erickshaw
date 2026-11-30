@@ -91,9 +91,9 @@ def test_a_later_fee_change_does_not_alter_an_issued_invoice(seeded, actor):
 
 def test_an_inactive_fee_cannot_be_invoiced_and_nothing_is_created(seeded, actor):
     with pytest.raises(BusinessRuleError) as exc:
-        invoices.create_invoice(actor=actor, kind=InvoiceKind.REQUEST, lines=[("TRANSFER", 1)])
+        invoices.create_invoice(actor=actor, kind=InvoiceKind.REQUEST, lines=[("DUP_PLATE", 1)])
     assert exc.value.code == "FEE_NOT_CONFIGURED" and Invoice.objects.count() == 0
-    assert invoices.billable("FORM") and not invoices.billable("TRANSFER")
+    assert invoices.billable("FORM") and not invoices.billable("DUP_PLATE")
     with pytest.raises(BusinessRuleError):
         invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[])
 

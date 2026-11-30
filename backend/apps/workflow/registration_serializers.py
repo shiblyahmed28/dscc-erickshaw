@@ -2,12 +2,19 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.compliance import eligibility
 from apps.core.permissions import user_has_permission
-from apps.fleet import documents, qr
+from apps.fleet import documents, qr, registration_services
 from apps.fleet.models import Registration
+
+
+class PreviousNumberSerializer(s.Serializer[Any]):
+    plate_no_bn = s.CharField()
+    plate_no_en = s.CharField()
+    until = s.DateTimeField()
 
 
 class RegistrationSerializer(s.ModelSerializer[Registration]):
@@ -21,10 +28,12 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
     documents = s.SerializerMethodField()
     qr_svg = s.SerializerMethodField()
     qr_url = s.SerializerMethodField()
+    previous_numbers = s.SerializerMethodField()
 
     class Meta:
         model = Registration
         fields = [
+            "previous_numbers",
             "id",
             "registration_no",
             "vehicle_id",
@@ -55,6 +64,11 @@ class RegistrationSerializer(s.ModelSerializer[Registration]):
     def _user(self) -> Any:
         request = self.context.get("request")
         return getattr(request, "user", None)
+
+    @extend_schema_field(PreviousNumberSerializer(many=True))
+    def get_previous_numbers(self, obj: Registration) -> list[dict[str, Any]]:
+        rows = registration_services.previous_numbers(obj)
+        return list(PreviousNumberSerializer(rows, many=True).data)
 
     def get_zone(self, obj: Registration) -> dict[str, str]:
         z = obj.op_zone

@@ -22,6 +22,14 @@ class UploadThrottle(_PerUser):
     rate = "30/3600"
 
 
+class VehicleRequestThrottle(_PerUser):
+    """Requests about one's own vehicle. A buyer or a new driver is named by NID, so the number
+    of tries is limited: the answer must not be usable to find which NIDs are known."""
+
+    scope = "citizen_vehicle_request"
+    rate = "10/3600"
+
+
 class ProfileLinkThrottle(_PerUser):
     """Limits NID-linking attempts so the refusal cannot be used to probe which NIDs are known."""
 

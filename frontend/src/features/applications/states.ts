@@ -65,3 +65,9 @@ export const IN_PROGRESS_STATES: readonly string[] = [
   'UNDER_DSCC_VERIFICATION',
   'AWAITING_FINAL_APPROVAL',
 ]
+
+/** The translation key (namespace ``applications``) of an application's state. A service request
+ * waiting for its fee is DRAFT in the records, but it is not a draft to the people who read it. */
+export function stateLabelKey(a: { state: string; submitted_at?: string | null }): string {
+  return a.state === 'DRAFT' && a.submitted_at ? 'requested.feeDue' : `state.${a.state}`
+}

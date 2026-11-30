@@ -6,7 +6,7 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): remediation plan FX (section "Remediation plan FX" below): FX0 and FX1 done, next FX2. W8.1–W11.1 are reopened for review against their prompts; W12.1/W12.2 follow the plan. Work stays on `kilocode` until the FX5 merge.**
+**Current sub-phase (Revision W): remediation plan FX (section "Remediation plan FX" below): W8.1 completed against its prompt (stays [~] until e2e and the manual test); next `make e2e` (FX2), then FX3 groups G4–G7. W8.2–W11.1 are reopened for review against their prompts; W12.1/W12.2 follow the plan. Work stays on `kilocode` until the FX5 merge.**
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -63,7 +63,7 @@ Order: FX0 → FX1 → FX2 → FX3 → FX4 → FX5 (merge) → FX6 (audit, on `m
 **Checked against the prompts 2026-11-30 (read-only): `docs/reports/check-W8.1-W11.1.md`: all seven BUGS, two critical authorisation holes in W10.1. The report's list adds to the boxes below; fix its security and money items first.**
 - [x] FX3-SEC the report's "Fix first: security and money" items 1–7, each with a regression test (2026-11-30)
 For each: run `subphase-auditor` on the prompt file → checklist → build MISSING/PARTIAL, fix BROKEN (with tests) → run its Verify → `phase-reviewer` for ★ → commit. The known items below are the minimum; the auditor may find more.
-- [ ] FX3-W8.1 UI (officer and citizen) for owner-data, vehicle/battery and driver change; battery change must keep capacity, voltage, brand and history without a serial (`replace_battery`); settle "transfer" in the prompt title against the P3.5 path
+- [x] FX3-W8.1 (2026-11-30, see the W8.1 section below): screens, battery history, transfer follows the prompt
 - [ ] FX3-W8.2 `REN-` request linked to the renewal cycle; check what the prompt says about reinstate after suspend (none exists; ask if undecided); dues and history on profiles in the UI
 - [ ] FX3-W9.1 Garage photos in the UI; possible race in capacity enforcement under concurrent assignment; fix the outdated "block setting not wired" note
 - [ ] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type
@@ -165,10 +165,10 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 - [ ] G5-6 Accident status life cycle
 - [ ] G5-7 Zone-limited officers cannot see licence requests; licence history, past vehicles and cases on the driver profile
 - [ ] G5-8 Licence expiry, suspend and renew (the licence PDF shows an expired licence as active); 0-value inactive fee type; `DRIVER_CARD` type and labels against ADR-W-011
-- [ ] G5-9 `__latest__` migration dependencies — **needs your yes** (editing committed migrations)
+- [x] G5-9 `__latest__` migration dependencies fixed (2026-11-30, approved by the human)
 
 #### G6 — Missing screens
-- [ ] G6-1 Service requests: officer and citizen request + review views, type labels, the three fees on the fees page (done 2026-11-30: officer request dialog, fees page; open: citizen view, review view, type labels, withdraw button)
+- [x] G6-1 Service requests: officer and portal request dialogs, the requested change on the review and application pages, type names, fees on the fees page, withdraw (2026-11-30; not checked in a browser)
 - [x] G6-2 Suspend and reinstate (vehicle page, with the status history and renewal numbers; 2026-11-30)
 - [ ] G6-3 Garage capacity, occupancy, warning, photos, approval number
 - [ ] G6-4 Driver licence: apply, PDF, history
@@ -184,7 +184,7 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 
 Then: FX2 (old-flow e2e specs, R1.3 screen step, full `make e2e`), FX4 (other boxes below), `make ci`.
 
-**Waiting for your decision (not fixed until answered):** transfer path (keep verification + CRO with no fee, or fee + DSCC verification only); citizen self-service for service requests, ward-change renumbering, charging for new documents (`SERVICE_DOCS_FREE`); may a pending garage go through to registration.
+**Waiting for your decision (not fixed until answered):** may a pending garage go through to registration. (Decided 2026-11-30: transfer follows the W8.1 prompt; portal requests, ward renumbering and document charging are in the prompt and are built.)
 
 ## Open gaps, fixes and manual tests — Revision W (W0–W4), consolidated 2026-11-26
 
@@ -662,17 +662,21 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 - **Bugs:** none open. Found and fixed: the citizen could download the card and the Blue Book although DSCC settings said no (the settings were not read).
 - **Manual tests (the human):** section C, W7.2-1 to W7.2-4. Result: not done yet.
 
-#### [~] W8.1 — Services: owner data, vehicle/battery change, driver change (transfer stays on P3.5)
-- [x] Service types + policies (pay → DSCC verification → done)
-- [x] Per-service fee settings (500 + VAT each, seeded)
-- [x] Documents per service
+#### [~] W8.1 — Services: owner data, vehicle data, transfer, driver change
+Checked against the prompt and completed on 2026-11-30 (`/subphase W8.1`, ADR-W-035). Earlier ticks overstated it: no portal, no reviewer view, `SERVICE_DOCS_FREE` never read, no ward change, driver profiles without the requests. Stays `[~]` until `make e2e` is green and the manual test is done. `make ci` 2026-11-30: green (backend 2156 passed / 4 skipped, coverage 93.60 %, frontend 643).
+- [x] Service types and policies (pay → DSCC verification → done), **transfer included** (500 + VAT, no CRO; decided by the human)
+- [x] Per-service fee settings (500 + VAT each); existing databases through `seed_fees` and `seed_policies`
+- [x] Documents per service (signed consent for a transfer, verified before approval)
 - [x] Apply changes in one transaction with history
-- [x] New documents free/charged by setting
-- [x] Profiles updated with request numbers
-**In progress:** Audit remediation for battery changes. `_apply_vehicle_change` currently writes only `Vehicle.battery_type`/`battery_count`; capacity, voltage and brand are not persisted to a new `Battery` history record, and history creation is conditional on a serial number. Reuse `fleet.chassis_services.replace_battery`; add a focused regression test for complete battery details and history when serial is omitted. No W8.1 code change or test run for this fix yet.
-**Gaps:** Battery changes do not yet persist all supplied battery details/history (confirmed by code inspection); regression test and fix pending.
-**Bugs:** Open: the battery-change effect drops capacity, voltage and brand and skips battery history when serial number is absent.
-**Manual tests:** W8.1 manual checks remain pending; record results after human verification.
+- [x] New documents free or charged by setting; a new Blue Book after an owner or driver change
+- [x] Ward change: number re-formatted with the same serial, old number kept (`fleet 0017`; `enforcement 0001/0002` dependencies fixed with the human's approval)
+- [x] Owners ask in the portal; the officer sees old and requested values; unpaid requests can be withdrawn
+- [x] Profiles show the request numbers, the driver's included
+- **Bugs found and fixed:** files → 500; a new driver failed after payment; battery values lost; duplicate unpaid requests; unpaid requests shown as editable drafts, and then hidden from their own creator; the reviewer could not see what was requested; type names missing; a new area kept the old ward; the portal showed the name behind an NID; the `__latest__` migration break.
+- **Gaps:** a transfer's fee is billed to the new owner, so an old owner who starts it in the portal does not see or pay it there; a ward change renumbers only the registration the request is made on (the owner's other vehicles keep their ward digits); a refusal for a driver named by NID says something about that person; no e2e spec for the services; nothing checked in a browser.
+- **Manual tests (the human):** request a battery change and a transfer (prompt §10); also an owner change to another ward in the portal, then check the new number, the old one on the registration card and the free plate reprint. Result: _pending_
+
+- **Follow-up (not W8.1):** `enforcement/0001_initial.py` uses `CheckConstraint(check=…)`, which Django 6 removes (a deprecation warning in every test run).
 
 #### [~] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
 _Reopened 2026-11-30 by the inventory: see FX3-W8.2. The ticks below record what was claimed then._

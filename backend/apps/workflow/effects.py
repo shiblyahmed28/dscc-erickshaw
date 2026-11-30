@@ -37,7 +37,7 @@ EFFECT_TYPES = (
 )
 
 
-def _new_blue_book(reg: Registration, actor: Any) -> BlueBook:
+def new_blue_book(reg: Registration, actor: Any) -> BlueBook:
     """A new Blue Book row from the current records; the previous one is superseded."""
     today = timezone.localdate()
     previous = reg.blue_books.filter(superseded_by__isnull=True).first()
@@ -86,7 +86,7 @@ def _transfer(app: Application, reg: Registration, actor: Any) -> None:
     compliance_cycles.move_future_invoices(
         registration=reg, today=timezone.localdate(), actor=actor
     )
-    _new_blue_book(reg, actor)
+    new_blue_book(reg, actor)
     events.emit(
         "registration.transferred",
         payload={
@@ -104,7 +104,7 @@ def _duplicate_plate(app: Application, reg: Registration, actor: Any) -> None:
 
 
 def _duplicate_blue_book(app: Application, reg: Registration, actor: Any) -> None:
-    _new_blue_book(reg, actor)
+    new_blue_book(reg, actor)
 
 
 def _cancel(app: Application, reg: Registration, actor: Any) -> None:

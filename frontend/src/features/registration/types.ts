@@ -26,6 +26,8 @@ export interface Registration {
   documents: { plate: boolean; card: boolean; blue_book: boolean }
   qr_svg: string
   created_at: string
+  /** Plate numbers carried before (a ward change re-formats the number). */
+  previous_numbers?: { plate_no_bn: string; plate_no_en: string; until: string }[]
 }
 
 export interface Paged<T> {

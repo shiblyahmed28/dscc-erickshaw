@@ -20,7 +20,7 @@ from apps.core import audit, calendar, events, language, rules
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
-from apps.fleet import chassis_services
+from apps.fleet import chassis_services, registration_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, BatteryType, Shift
@@ -31,7 +31,7 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import billing, engine, transitions
+from . import billing, engine, service_view, transitions
 from .enums import (
     KIND_OF_TYPE,
     TERMINAL_STATES,
@@ -52,6 +52,9 @@ SERVICE_TYPES = (
 
 ADD, REMOVE = "ADD", "REMOVE"
 
+# what the Blue Book prints and these requests change (it does not show the battery)
+DOCUMENT_CHANGING = (ApplicationType.OWNER_CHANGE, ApplicationType.DRIVER_CHANGE)
+
 
 def _validate_type(type: str) -> None:
     if type not in SERVICE_TYPES:
@@ -71,7 +74,15 @@ OWNER_ADDRESS_FIELDS = (
     "permanent_address",
     "present_area_other_text",
     "permanent_area_other_text",
+    # the structured present address: choosing an area also sets the ward (R1.3); an area typed
+    # under "other" needs a ward chosen by hand
+    "present_area",
+    "present_ward",
+    "present_address_line",
 )
+# any of these in a request means the present address, and perhaps the ward, changes
+WARD_MOVING_FIELDS = frozenset({"present_area", "present_area_other_text", "present_ward"})
+_ID_FIELDS = {"present_area": "ADDRESS_AREA_UNKNOWN", "present_ward": "ADDRESS_WARD_UNKNOWN"}
 OWNER_FIELDS = (*OWNER_NAME_FIELDS, *OWNER_ADDRESS_FIELDS)
 _ADDRESS_MAX = 500  # a sanity limit of a free-text address, not a regulated value
 
@@ -93,8 +104,14 @@ def _owner_change_body(data: dict[str, Any], person: Person) -> dict[str, Any]:
         value = value.strip()
         if not value:
             continue
+        if key in _ID_FIELDS:  # an id, not typed text
+            try:
+                body[key] = str(UUID(value))
+            except ValueError:
+                raise BusinessRuleError.from_code(_ID_FIELDS[key]) from None
+            continue
         limit = _ADDRESS_MAX
-        if key in OWNER_NAME_FIELDS or key.endswith("_other_text"):
+        if key in OWNER_NAME_FIELDS or key.endswith(("_other_text", "_line")):
             limit = _column_size(Person, key) or _ADDRESS_MAX
         if len(value) > limit:
             raise BusinessRuleError.from_code("OWNER_CHANGE_INVALID_VALUE", field=key)
@@ -103,8 +120,21 @@ def _owner_change_body(data: dict[str, Any], person: Person) -> dict[str, Any]:
         body[key] = value
     if not body:
         raise BusinessRuleError.from_code("OWNER_CHANGE_NOTHING_TO_CHANGE")
-    addresses.expand(dict(body), person)  # raises if the address cannot be saved later
+    addresses.expand(_person_fields(body), person)  # raises if it cannot be saved later
     return body
+
+
+def _person_fields(request: dict[str, Any]) -> dict[str, Any]:
+    """The request as fields of the person. A new area (listed or "other") replaces the whole
+    present block: otherwise the saved area, ward or text would win and the address would not
+    move. A ward on its own keeps the area and overrides its ward (R1.3)."""
+    fields = {k: v for k, v in request.items() if k in OWNER_FIELDS and v}
+    if {"present_area", "present_area_other_text"} & fields.keys():
+        fields.setdefault("present_area", None)
+        fields.setdefault("present_ward", None)
+        fields.setdefault("present_area_other_text", "")
+        fields.setdefault("present_address_line", "")
+    return fields
 
 
 def _positive_number(value: str, *, below: int) -> str:
@@ -246,10 +276,13 @@ def create_service_request(
         vehicle = _lock(reg, current.person)
 
         body: dict[str, Any] = {}
+        before: dict[str, str] = {}
         if type == ApplicationType.OWNER_CHANGE:
             body = _owner_change_body(data, current.person)
+            before = service_view.owner_before(current.person, body)
         elif type == ApplicationType.VEHICLE_CHANGE:
             body = _vehicle_change_body(data)
+            before = service_view.battery_before(vehicle)
         elif type == ApplicationType.DRIVER_CHANGE:
             body = _driver_change_body(data, vehicle)
 
@@ -268,6 +301,7 @@ def create_service_request(
                 "schema_version": 1,
                 "requested_by": str(current.person_id),
                 "request": {**body, "application_no": ""},
+                "before": before,
             },
             state=ApplicationState.DRAFT,
             submitted_at=timezone.now(),
@@ -351,6 +385,12 @@ def apply_service_effect(*, application_id: Any, actor: Any = None) -> None:
             _apply_vehicle_change(app, reg, actor, request)
         elif app.type == ApplicationType.DRIVER_CHANGE:
             _apply_driver_change(app, reg, actor, request)
+        if app.type in DOCUMENT_CHANGING:
+            from . import effects
+
+            # the Blue Book shows the owner and the drivers: a new one supersedes the old
+            effects.new_blue_book(reg, actor)
+            events.emit("registration.documents_needed", payload={"registration_id": reg.pk})
         transitions.set_state(app, ApplicationState.COLLECTED, actor=actor)
         app.decision = "APPROVED"
         app.decided_at = timezone.now()
@@ -384,13 +424,21 @@ def apply_service_effect(*, application_id: Any, actor: Any = None) -> None:
 
 def _apply_owner_change(app: Application, reg: Registration, actor: Any, request: dict) -> None:
     person = Person.objects.select_for_update().get(pk=reg.owner_person_id)
-    person_services.update_person(
-        actor=actor,
-        person=person,
-        reason="Owner data change (service " + str(app.application_no) + ")",
-        **{k: v for k, v in request.items() if k in OWNER_FIELDS and v},
+    ward_before = person.present_ward_id
+    reason = "Owner data change (service " + str(app.application_no) + ")"
+    person = person_services.update_person(
+        actor=actor, person=person, reason=reason, **_person_fields(request)
     )
     person_services.ensure_owner_profile(actor=actor, person=person)
+    ward = person.present_ward
+    if WARD_MOVING_FIELDS & request.keys() and ward is not None and ward.pk != ward_before:
+        registration_services.move_ward(
+            actor=actor,
+            registration=reg,
+            ward_number=ward.number,
+            reason=reason,
+            application_id=app.pk,
+        )
 
 
 def _apply_vehicle_change(app: Application, reg: Registration, actor: Any, request: dict) -> None:

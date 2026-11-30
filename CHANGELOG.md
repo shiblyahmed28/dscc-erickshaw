@@ -13,6 +13,28 @@ Entry template:
 ### Known gaps
 ```
 
+## [tooling] — 2026-11-30 — Faster test runs (ADR-W-036)
+### Changed
+- Backend tests run in parallel on every CPU thread (`pytest-xdist` 3.8.0, development only); `PYTEST_WORKERS=0` runs them one at a time. The backend image has `libharfbuzz-subset0`. Rebuild it: `docker compose build backend`.
+- First full run: 16 minutes instead of 64 (same dev laptop; the faster run also had `performance` power mode).
+
+## [W8.1] — 2026-11-30 — Services after registration, completed against the prompt (ADR-W-035)
+### Added
+- Owners ask for owner-data, battery and driver changes in the portal; the officer sees the old and requested values on the review page; unpaid requests can be withdrawn; type names in both languages.
+- A ward change re-formats the plate number with the same serial and keeps the old one; `SERVICE_DOCS_FREE` is applied; owner and driver changes issue a new Blue Book; driver profiles list driver-change requests.
+### Changed
+- **A transfer is charged 500 + VAT and needs only DSCC verification** (was: no fee, verification officer and CRO). `test_requests.py` follows the new chain; tests that used `TRANSFER` as the example of a pending fee use another pending fee.
+### Fixed
+- A submitted unpaid request was hidden from its creator by an earlier change today; an address with a new area kept the old ward; the portal would have shown the name behind a typed NID.
+- Any new migration in six apps broke existing databases (`enforcement 0001/0002` depended on `__latest__`; fixed with the human's approval, no table or data change).
+### Database (migrations: fleet/0017_registration_number_history; dependency lines of enforcement/0001, 0002)
+### Upgrade
+- Run `migrate`, `seed_fees` (prices the untouched TRANSFER fee), `seed_policies` (new transfer chain), `seed_templates`.
+### Known gaps
+- See TODO.md W8.1: who pays a transfer started online, other vehicles after a ward move, no e2e spec, not checked in a browser.
+- **Tests:** `make ci` green: backend 2156 passed / 4 skipped, coverage 93.60 %, frontend 643 passed, build green. e2e not yet run.
+- **Manual tests:** pending.
+
 ## [FX3, report builder] — 2026-11-30 — Exports that are right (W11.1)
 ### Fixed
 - The PDF's headings followed another column order than its cells; its header text was corrupt Bangla.

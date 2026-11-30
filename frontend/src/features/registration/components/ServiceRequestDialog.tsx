@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BATTERY_TYPES } from '@/features/chassis/types'
+import { useMyVehicleDrivers } from '@/features/citizen/api/citizenApi'
+import { AddressFields } from '@/features/geo/address/AddressFields'
+import { EMPTY_ADDRESS, type AddressValue } from '@/features/geo/address/address'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { PersonPicker } from '@/features/person/components/PersonPicker'
 import type { PersonRow } from '@/features/person/types'
 import { useVehicleProfile } from '@/features/profiles/api/profileApi'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
+import { NidInput } from '@/shared/components/NidInput'
 import { Button } from '@/shared/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { FileUpload } from '@/shared/files/FileUpload'
@@ -16,21 +20,30 @@ import { useLang } from '@/shared/i18n/useLang'
 
 export type ServiceKind = 'OWNER_CHANGE' | 'VEHICLE_CHANGE' | 'DRIVER_CHANGE'
 
-const OWNER_FIELDS = ['name_bn', 'name_en', 'present_address', 'permanent_address'] as const
+const OWNER_FIELDS = ['name_bn', 'name_en', 'permanent_address'] as const
 const BATTERY_NUMBERS = ['battery_count', 'capacity_ah', 'voltage_v'] as const
 const BATTERY_TEXTS = ['brand', 'serial_no'] as const
 const SHIFTS = ['DAY', 'NIGHT', 'FULL'] as const
 
 interface Props {
   kind: ServiceKind
-  registrationId: string
+  /** Counter only: the registration the request is made from. */
+  registrationId?: string
   vehicleId: string
+  /** The owner in the portal: names a new driver by NID and uploads through the portal. */
+  citizen?: boolean
   onClose: () => void
 }
 
-/** Start a service on a registration (counter): owner data, battery or driver change. The fee is
- * invoiced; after payment a DSCC officer verifies and the change is applied. */
-export function ServiceRequestDialog({ kind, registrationId, vehicleId, onClose }: Props) {
+/** Start a service: owner data, battery or driver change, at the counter or by the owner. The
+ * fee is invoiced; after payment a DSCC officer verifies and the change is applied. */
+export function ServiceRequestDialog({
+  kind,
+  registrationId,
+  vehicleId,
+  citizen = false,
+  onClose,
+}: Props) {
   const { t } = useTranslation('registration')
   const { t: tf } = useTranslation('fleet')
   const apiError = useApiError()
@@ -43,34 +56,56 @@ export function ServiceRequestDialog({ kind, registrationId, vehicleId, onClose 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lang = useLang()
-  const profile = useVehicleProfile(kind === 'DRIVER_CHANGE' ? vehicleId : undefined)
-  const current = profile.data?.drivers ?? []
+  const [nid, setNid] = useState('')
+  const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS)
+  const driverChange = kind === 'DRIVER_CHANGE'
+  const profile = useVehicleProfile(driverChange && !citizen ? vehicleId : undefined)
+  const mine = useMyVehicleDrivers(driverChange && citizen ? vehicleId : undefined)
+  const current = citizen ? (mine.data ?? []) : (profile.data?.drivers ?? [])
 
-  const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''))
-  const ready =
-    kind === 'DRIVER_CHANGE'
-      ? action === 'ADD'
-        ? driver !== null
-        : removing !== ''
-      : Object.keys(filled).length > 0
+  const typed = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''))
+  // the present address goes as the area picker's parts; the server works the ward out of them
+  const moved = address.area !== null || address.area_other_text.trim() !== ''
+  const filled: Record<string, string> =
+    kind === 'OWNER_CHANGE' && moved
+      ? {
+          ...typed,
+          ...(address.area
+            ? { present_area: address.area }
+            : { present_area_other_text: address.area_other_text.trim() }),
+          ...(address.ward ? { present_ward: address.ward } : {}),
+          ...(address.address_line.trim()
+            ? { present_address_line: address.address_line.trim() }
+            : {}),
+        }
+      : typed
+  const ready = driverChange
+    ? action === 'ADD'
+      ? citizen
+        ? nid.replace(/\D/g, '') !== ''
+        : driver !== null
+      : removing !== ''
+    : Object.keys(filled).length > 0
   const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }))
 
   const submit = () => {
     setBusy(true)
     setError(null)
-    const payload: Record<string, string> =
-      kind !== 'DRIVER_CHANGE'
-        ? filled
-        : action === 'ADD'
-          ? { action, driver_person_id: driver?.id ?? '', shift }
-          : { action, driver_person_id: removing }
-    apiFetch<{ application_no: string }>(
-      `/fleet/registrations/${registrationId}/service-requests/`,
-      {
-        method: 'POST',
-        body: { type: kind, payload, files: nidCopy ? { nid_copy: nidCopy } : {} },
-      },
-    )
+    const added: Record<string, string> = citizen
+      ? { action, driver_nid: nid.replace(/\D/g, ''), shift }
+      : { action, driver_person_id: driver?.id ?? '', shift }
+    const payload: Record<string, string> = !driverChange
+      ? filled
+      : action === 'ADD'
+        ? added
+        : { action, driver_person_id: removing }
+    const endpoint = citizen
+      ? `/citizen/vehicles/${vehicleId}/service-requests/`
+      : `/fleet/registrations/${registrationId}/service-requests/`
+    apiFetch<{ application_no: string }>(endpoint, {
+      method: 'POST',
+      body: { type: kind, payload, files: nidCopy ? { nid_copy: nidCopy } : {} },
+    })
       .then((r) => {
         toast.success(t('service.done', { no: r.application_no }))
         onClose()
@@ -93,16 +128,24 @@ export function ServiceRequestDialog({ kind, registrationId, vehicleId, onClose 
           }}
         >
           <p className="m-0 text-sm text-muted">{t(`service.help.${kind}`)}</p>
-          {kind === 'OWNER_CHANGE'
-            ? OWNER_FIELDS.map((key) => (
+          {kind === 'OWNER_CHANGE' ? (
+            <>
+              {OWNER_FIELDS.map((key) => (
                 <TextField
                   key={key}
                   label={t(`service.field.${key}`)}
                   value={values[key] ?? ''}
                   onChange={(e) => set(key, e.target.value)}
                 />
-              ))
-            : null}
+              ))}
+              <AddressFields
+                legend={t('service.newAddress')}
+                value={address}
+                onChange={setAddress}
+              />
+              <p className="m-0 text-sm text-muted">{t('service.wardNote')}</p>
+            </>
+          ) : null}
           {kind === 'VEHICLE_CHANGE' ? (
             <>
               <Field label={tf('battery.type')}>
@@ -159,7 +202,9 @@ export function ServiceRequestDialog({ kind, registrationId, vehicleId, onClose 
               </Field>
               {action === 'ADD' ? (
                 <>
-                  {driver ? (
+                  {citizen ? (
+                    <NidInput label={t('service.driverNid')} value={nid} onValueChange={setNid} />
+                  ) : driver ? (
                     <p className="m-0 flex flex-wrap items-center gap-2">
                       <strong>
                         {pickLang(driver as unknown as Record<string, unknown>, 'name', lang)}
@@ -194,7 +239,11 @@ export function ServiceRequestDialog({ kind, registrationId, vehicleId, onClose 
                   </Field>
                   <div className="grid gap-1">
                     <span className="text-sm">{t('service.nidCopy')}</span>
-                    <FileUpload purpose="APPLICATION_DOC" onUploaded={(f) => setNidCopy(f.id)} />
+                    <FileUpload
+                      purpose="APPLICATION_DOC"
+                      {...(citizen ? { endpoint: '/citizen/files/' } : {})}
+                      onUploaded={(f) => setNidCopy(f.id)}
+                    />
                   </div>
                 </>
               ) : (
@@ -208,7 +257,7 @@ export function ServiceRequestDialog({ kind, registrationId, vehicleId, onClose 
                     >
                       <option value="">{t('service.choose')}</option>
                       {current.map((d) => (
-                        <option key={d.assignment_id} value={d.person_id}>
+                        <option key={`${d.person_id}-${d.shift}`} value={d.person_id}>
                           {pickLang(d as unknown as Record<string, unknown>, 'name', lang)} ·{' '}
                           {tf(`shift.${d.shift}`)}
                         </option>

@@ -12,12 +12,15 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("fleet", "__latest__"),
-        ("person", "__latest__"),
-        ("police", "__latest__"),
-        ("iam", "__latest__"),
-        ("core", "__latest__"),
-        ("finance", "__latest__"),
+        # fixed 2026-11-30 (G5-9, approved by the human): "__latest__" made every later
+        # migration of these apps a dependency of this applied one and broke existing databases.
+        # These are the versions that existed when this migration was written.
+        ("fleet", "0016_w72_handover"),
+        ("person", "0008_w92_driver_licence"),
+        ("police", "0002_w63_place_location"),
+        ("iam", "0012_w72_handover"),
+        ("core", "0011_w12_versioned_settings"),
+        ("finance", "0015_w81_service_fee_types"),
     ]
 
     operations = [

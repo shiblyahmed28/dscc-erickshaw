@@ -83,8 +83,10 @@ class RegistrationViewSet(
         visible = fleet_selectors.scope_vehicles(_user(self.request), permission=permission).values(
             "pk"
         )
-        qs = Registration.objects.select_related("op_zone", "vehicle", "owner_person").filter(
-            vehicle__in=visible
+        qs = (
+            Registration.objects.select_related("op_zone", "vehicle", "owner_person")
+            .prefetch_related("number_history")
+            .filter(vehicle__in=visible)
         )
         p = self.request.query_params
         if p.get("zone"):

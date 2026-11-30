@@ -66,6 +66,18 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
           <dd className="m-0">{d(reg.economic_life_end)}</dd>
         </div>
       </dl>
+      {reg.previous_numbers && reg.previous_numbers.length > 0 ? (
+        <ul className="m-0 grid list-none gap-1 p-0 text-sm text-muted">
+          {reg.previous_numbers.map((old) => (
+            <li key={old.until}>
+              {t('previousNumber', {
+                number: lang === 'bn' ? old.plate_no_bn : old.plate_no_en,
+                until: d(old.until),
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {reg.status === 'SUSPENDED' && reg.status_reason ? (
         <p className="m-0 text-sm text-bad">
           {t('standing.because', { reason: reg.status_reason })}

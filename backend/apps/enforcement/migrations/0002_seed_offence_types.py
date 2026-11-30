@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("enforcement", "0001_initial"),
-        ("core", "__latest__"),
+        ("core", "0011_w12_versioned_settings"),  # was "__latest__" (G5-9)
     ]
 
     operations = [

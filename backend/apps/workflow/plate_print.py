@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance.models import AnnualCycle
-from apps.core import audit, bangla_calendar, storage
+from apps.core import audit, bangla_calendar, settings_store, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -35,6 +35,8 @@ from apps.fleet.enums import DocumentPrintType, RegistrationStatus
 from apps.fleet.models import DocumentPrint, Registration
 from apps.geo.models import OpZone
 from apps.iam import signatory
+
+from .enums import ApplicationType, Decision
 
 MAX_SIGNATURE_BYTES = 2_000_000
 
@@ -96,10 +98,34 @@ def _fee_invoices(registration: Registration, kind: PrintKind) -> QuerySet[Invoi
 def _fee_required(registration: Registration, today: date, kind: PrintKind) -> bool:
     """The first plate and the first card of a registration are free (W7.2, REVISION_W §2 step
     11); only a reprint pays the print fee, and only when the fee is configured."""
-    first = not DocumentPrint.objects.filter(
-        registration=registration, doc_type=kind.doc_type
+    last = (
+        DocumentPrint.objects.filter(registration=registration, doc_type=kind.doc_type)
+        .order_by("-printed_at")
+        .first()
+    )
+    if last is None:
+        return False
+    if settings_store.get_value("SERVICE_DOCS_FREE") and _changed_since(registration, kind, last):
+        return False
+    return invoices.billable(kind.fee, on=today)
+
+
+def _changed_since(registration: Registration, kind: PrintKind, last: DocumentPrint) -> bool:
+    """Did a service change what this document shows after it was last printed? A new number
+    changes the plate and the card; new owner data or a new owner changes the card. One free
+    reprint per change: the next print is newer than the change."""
+    if registration.number_history.filter(at__gt=last.printed_at).exists():
+        return True
+    if kind.doc_type != CARD.doc_type:
+        return False
+    from .models import Application
+
+    return Application.objects.filter(
+        registration_id=registration.pk,
+        type__in=(ApplicationType.OWNER_CHANGE, ApplicationType.TRANSFER),
+        decision=Decision.APPROVED,
+        decided_at__gt=last.printed_at,
     ).exists()
-    return False if first else invoices.billable(kind.fee, on=today)
 
 
 def _unused_paid_fee(registration: Registration, kind: PrintKind) -> Invoice | None:

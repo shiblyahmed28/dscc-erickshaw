@@ -20,8 +20,7 @@ from apps.fleet import services as fleet_services
 from apps.fleet.models import VehicleBattery
 from apps.person import services as person_services
 from apps.person.models import DriverProfile
-from apps.workflow import approvals, engine, forms, issuance, selectors
-from apps.workflow import services as workflow_services
+from apps.workflow import approvals, engine, forms, issuance
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.enums import ApplicationType
 from apps.workflow.models import Application, ApprovalPolicy
@@ -36,6 +35,7 @@ from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F4
 from apps.workflow.tracker import _state_text as tracker_text
 
 pytestmark = pytest.mark.django_db
+R_URL = "/api/v1/fleet/registrations/"
 
 
 @pytest.fixture(autouse=True)
@@ -53,6 +53,12 @@ def issued(world, person, django_capture_on_commit_callbacks, object_store):
     reg = issuance.issue_registration(application_id=app.pk)
     owner = fleet_selectors.current_owner(reg.vehicle).person
     return {"reg": reg, "world": world, "owner": owner, "original": app}
+
+
+def api(user) -> APIClient:
+    client = APIClient()
+    client.force_authenticate(user)
+    return client
 
 
 def service_invoice(app, code):
@@ -406,17 +412,32 @@ def test_bad_owner_values_are_refused(issued, data, code):
     assert err.value.code == code
 
 
-def test_an_unpaid_request_blocks_a_second_one_and_is_not_a_draft(issued):
-    app = request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "First"})
+def test_an_unpaid_request_blocks_a_second_one_and_is_not_listed_as_a_draft(issued, person):
+    operator = person("data_entry_operator")
+    app = create_service_request(
+        actor=operator,
+        type=ApplicationType.OWNER_CHANGE,
+        registration=issued["reg"],
+        data={"name_en": "First"},
+    )
     with pytest.raises(BusinessRuleError) as err:
         request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Second"})
     assert err.value.code == "REQUEST_OPEN_EXISTS"
-    assert app not in selectors.my_drafts(issued["world"].actor)
+    client = APIClient()
+    client.force_authenticate(operator)
+    drafts = client.get("/api/v1/workflow/drafts/").json()
+    assert str(app.pk) not in [d["id"] for d in drafts]
+    listed = client.get("/api/v1/workflow/applications/").json()["results"]
+    assert str(app.pk) in [a["id"] for a in listed]
     assert tracker_text(app)["label"]["en"] == "Fee due"
-    withdrawn = workflow_services.withdraw_draft(
-        actor=issued["world"].actor, application=app, reason="wrong"
+    # its creator withdraws it by its id, which the drafts list does not show
+    out = client.post(
+        f"/api/v1/workflow/drafts/{app.pk}/withdraw/", {"reason": "wrong"}, format="json"
     )
-    assert withdrawn.state == S.WITHDRAWN
+    assert out.status_code == 200, out.content
+    app.refresh_from_db()
+    assert app.state == S.WITHDRAWN
+    assert app.invoices.get().status == "CANCELLED"
     assert request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Second"})
 
 

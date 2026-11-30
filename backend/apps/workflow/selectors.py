@@ -15,6 +15,7 @@ from .enums import (
     LIMIT_COUNTING_STATES,
     NOT_A_REGISTRATION,
     ApplicationState,
+    ApplicationType,
     DocType,
 )
 from .models import Application, ApplicationDocument
@@ -46,9 +47,7 @@ def scope_applications(
 
 
 def my_drafts(user: Any) -> QuerySet[Application]:
-    return application_queryset().filter(
-        created_by=user, state__in=DRAFT_STATES, submitted_at__isnull=True
-    )
+    return application_queryset().filter(created_by=user, state__in=DRAFT_STATES)
 
 
 def open_applications_of(person: Any) -> int:
@@ -109,7 +108,14 @@ def applications_for_profile(
     if vehicle is not None:
         qs = qs.filter(vehicle=vehicle)
     elif person is not None:
-        qs = qs.filter(applicant_person=person)
+        # theirs, and the driver changes that name them (the applicant of those is the owner)
+        qs = qs.filter(
+            Q(applicant_person=person)
+            | Q(
+                type=ApplicationType.DRIVER_CHANGE,
+                form_data__request__driver_person_id=str(person.pk),
+            )
+        )
     else:
         return []
     return [

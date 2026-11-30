@@ -83,7 +83,14 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
         FROM_GAZETTE,
         False,
     ),
-    FeeCode.TRANSFER: ("মালিকানা হস্তান্তর ফি", "Ownership transfer fee", "0", "", FROM_GAZETTE, False),
+    FeeCode.TRANSFER: (
+        "মালিকানা হস্তান্তর ফি",
+        "Ownership transfer fee",
+        "500",
+        DSCC_REVISION_R,
+        FROM_GAZETTE,
+        True,
+    ),
     FeeCode.LATE_RENEWAL: ("বিলম্বে নবায়ন ফি", "Late renewal fee", "0", "", FROM_GAZETTE, False),
     # R4.1: new fees, all amounts editable in master settings; VAT is added on top
     FeeCode.PLATE_PRINT: (
@@ -147,6 +154,22 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
 }
 
 
+def _adopt_default(code: str) -> bool:
+    """A fee seeded as "pending" gets the default DSCC has since decided, but only while nobody
+    has touched the row: amount 0, inactive, the pending note, never saved by a person."""
+    _bn, _en, amount, ref, start, active = FEES[code]
+    return bool(
+        FeeType.objects.filter(
+            code=code,
+            effective_from=start,
+            amount=0,
+            is_active=False,
+            note_bn=PENDING_BN,
+            updated_by__isnull=True,
+        ).update(amount=Decimal(amount), is_active=active, gazette_ref=ref, note_bn="", note_en="")
+    )
+
+
 class Command(BaseCommand):
     help = (
         "Seed the fee types (Schedule II, FORM from 2026-11-03, 4 pending fees inactive, "
@@ -179,6 +202,8 @@ class Command(BaseCommand):
             )
             created += was_created
         self.stdout.write(f"seed_fees: {created} created")
+        if _adopt_default(FeeCode.TRANSFER):
+            self.stdout.write("seed_fees: the pending TRANSFER fee got its default amount (W8.1)")
         # the tax setting (VAT 15 %, Tax 0) is part of the fee configuration (R4.1)
         if not TaxSetting.objects.exists():
             TaxSetting.objects.create(

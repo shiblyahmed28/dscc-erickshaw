@@ -288,3 +288,18 @@ class AddDocumentSerializer(s.Serializer[None]):
     )
     file_id = s.UUIDField()
     subtype = s.CharField(max_length=30, required=False, allow_blank=True, default="")
+
+
+class CitizenVehicleDriverSerializer(s.Serializer[Any]):
+    person_id = s.UUIDField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    shift = s.CharField()
+
+
+class CitizenServiceRequestSerializer(s.Serializer[None]):
+    """``payload`` as at the counter, except a new driver: ``driver_nid`` instead of an id."""
+
+    type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE"])
+    payload = s.DictField(required=False)
+    files = s.DictField(child=s.UUIDField(), required=False, default=dict)

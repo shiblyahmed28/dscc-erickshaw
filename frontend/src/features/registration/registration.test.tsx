@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/utils'
 import VehiclesPage from '@/features/citizen/pages/VehiclesPage'
 import { RegistrationCard } from './components/RegistrationCard'
 import { RegistrationPanel } from './components/RegistrationPanel'
+import { ServiceRequestDialog } from './components/ServiceRequestDialog'
 import RegistrationsPage from './pages/RegistrationsPage'
 import type { Registration } from './types'
 
@@ -283,5 +284,30 @@ describe('Service requests', () => {
   it('is not offered without the counter permission', () => {
     renderWithProviders(<RegistrationCard reg={reg()} />)
     expect(screen.queryByRole('button', { name: 'ব্যাটারি পরিবর্তন' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Service requests in the citizen portal', () => {
+  it('names a new driver by NID and sends it to the portal route', async () => {
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith('/drivers/') ? [] : { application_no: 'DRC-2026-000001' }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(
+      <ServiceRequestDialog citizen kind="DRIVER_CHANGE" vehicleId="v1" onClose={() => {}} />,
+    )
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('নতুন চালকের এনআইডি নম্বর'), '9990000123')
+    await user.click(within(dialog).getByRole('button', { name: 'অনুরোধ জমা দিন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/vehicles/v1/service-requests/', {
+        method: 'POST',
+        body: {
+          type: 'DRIVER_CHANGE',
+          payload: { action: 'ADD', driver_nid: '9990000123', shift: 'DAY' },
+          files: {},
+        },
+      }),
+    )
   })
 })
