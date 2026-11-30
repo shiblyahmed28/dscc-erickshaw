@@ -21,12 +21,15 @@ FEX := $(DCA) exec -T frontend
 # Backend tests run on every CPU thread, each worker with its own test database (ADR-W-036).
 PYTEST_WORKERS ?= auto
 PYTEST_PARALLEL = -n $(PYTEST_WORKERS) --dist worksteal
+# Test runs use the whole machine (ADR-W-036): performance power mode for the length of the run
+# when on mains (infra/scripts/full-speed.sh; FULL_SPEED=0 switches it off).
+FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 # BE/FE run a command in the backend/frontend container when it is running; otherwise they
 # print a notice and succeed (until P0.2/P0.3 add the services). $(1)=phase, $(2)=command.
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: simulate-application mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
+.PHONY: ci-gates simulate-application mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
@@ -104,9 +107,9 @@ celery-ping: ## Ping the Celery worker
 	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
 test: test-be test-fe ## Backend + frontend unit tests (fast, no coverage gate)
 test-be: ## Backend tests (pytest, in parallel; PYTEST_WORKERS=0 runs them one at a time)
-	$(BEX) pytest -q $(PYTEST_PARALLEL)
+	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL)
 test-fe: ## Frontend unit tests (vitest)
-	$(FEX) npm run test
+	$(FULL_SPEED_RUN) $(FEX) npm run test
 simulate-application: ## Dev only (W5.1): one synthetic application walked through every status (PAUSE=2 to watch)
 	$(BEX) python manage.py simulate_application --pause $(or $(PAUSE),0)
 mock-statement: ## A mock channel statement (CSV) from our own payments: make mock-statement CHANNEL=bkash DATE=2026-11-26
@@ -116,8 +119,9 @@ nginx-test: ## `nginx -t` on the dev and production configuration (two portal or
 	@infra/nginx/test.sh
 
 e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
-	$(DC) --profile e2e run --rm e2e
-lint: lint-be lint-fe ## All linters + type checks
+	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm e2e
+lint: ## All linters + type checks (backend and frontend side by side)
+	@$(MAKE) --no-print-directory -j2 --output-sync=target lint-be lint-fe
 fmt: ## Auto-format
 	$(call BE,P0.2,sh -c 'ruff check --fix . && ruff format .')
 	$(call FE,P0.3,sh -c 'npm run lint:fix && npm run format')
@@ -160,6 +164,8 @@ audit: ## Dependency audit, report only (never fails; blocking scanners arrive i
 	-docker run --rm -v "$(CURDIR)/backend/requirements:/r:ro" python:3.14-slim sh -c 'pip install -q pip-audit >/dev/null 2>&1 && pip-audit -r /r/prod.txt'
 	-$(FEX) npm audit --omit=dev --audit-level=high
 ci: ## The single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build
+	@$(FULL_SPEED_RUN) $(MAKE) --no-print-directory ci-gates
+ci-gates: # the gate itself, run through "make ci"
 	@$(MAKE) --no-print-directory wait-healthy
 	@$(MAKE) --no-print-directory hygiene
 	@$(MAKE) --no-print-directory lint
