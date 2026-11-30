@@ -615,6 +615,39 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "This idempotency key was used for a different request, or that request is still running.",
     ),
     "EVIDENCE_FILE_NOT_FOUND": ("প্রমাণের ফাইল খুঁজে পাওয়া যায়নি।", "Evidence file not found."),
+    "INVALID_COLUMN": (
+        "এই ডেটাসেটে এমন কলাম নেই।",
+        "This dataset has no such column.",
+    ),
+    "EMPTY_EXPORT": (
+        "রপ্তানি করার মতো কোনো সারি নেই। ফিল্টার বা সময়কাল বদলান।",
+        "There are no rows to export. Change the filters or the period.",
+    ),
+    "UNKNOWN_EXPORT_FORMAT": ("এই ফাইলের ধরন নেই।", "There is no such file format."),
+    "REPORT_DEFINITION_NOT_FOUND": (
+        "সংরক্ষিত প্রতিবেদনটি পাওয়া যায়নি।",
+        "The saved report was not found.",
+    ),
+    "REPORT_FILTER_UNSUPPORTED": (
+        "এই ডেটাসেটে এই ফিল্টার চলে না ({filters})।",
+        "This dataset cannot be filtered by: {filters}.",
+    ),
+    "REPORT_FILTER_INVALID": (
+        "প্রতিবেদনের ফিল্টার বা সময়কাল সঠিক নয়।",
+        "A filter or the period of the report is not valid.",
+    ),
+    "REPORT_TOO_LARGE": (
+        "প্রতিবেদনটি অনেক বড় (সর্বোচ্চ {max_rows} সারি)। সময়কাল বা ফিল্টার সীমিত করুন।",
+        "The report is too large (at most {max_rows} rows). Narrow the period or the filters.",
+    ),
+    "REPORT_EXPORT_FAILED": (
+        "রপ্তানি তৈরি করা যায়নি। আবার চেষ্টা করুন।",
+        "The export could not be made. Try again.",
+    ),
+    "REPORT_EXPORT_EXPIRED": (
+        "রপ্তানির মেয়াদ শেষ। আবার তৈরি করুন।",
+        "The export has expired. Make it again.",
+    ),
     "REGISTRATION_NOT_SUSPENDED": (
         "শুধু স্থগিত নিবন্ধন পুনরায় সচল করা যায়।",
         "Only a suspended registration can be reinstated.",

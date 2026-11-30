@@ -6640,7 +6640,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Run a saved definition and return the rows. */
+        /**
+         * @description Run a saved definition and return the rows (the first ``RUN_MAX_ROWS``; the totals count
+         *     every row).
+         */
         post: operations["reports_saved_run_create"];
         delete?: never;
         options?: never;
@@ -9172,6 +9175,11 @@ export interface components {
          * @enum {string}
          */
         DoneStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
+        DownloadLink: {
+            download_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         /** @description A draft plus the validity (errors and warnings) of each step, for the stepper. */
         Draft: {
             /** Format: uuid */
@@ -9535,10 +9543,13 @@ export interface components {
             /** Format: uuid */
             readonly definition_id: string | null;
             readonly format: string;
+            /** @description PENDING, READY, FAILED, or EXPIRED once a ready file's time is over. */
             readonly status: string;
             /** Format: date-time */
             readonly expires_at: string;
             readonly error: string;
+            readonly error_bn: string;
+            readonly error_en: string;
             /** Format: uuid */
             readonly created_by: string;
             /** Format: date-time */
@@ -12244,6 +12255,7 @@ export interface components {
             readonly totals: {
                 [key: string]: unknown;
             };
+            readonly truncated: boolean;
         };
         /** @description A TRANSFER / DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK / CANCEL request from a registration. */
         Request: {
@@ -25071,12 +25083,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DownloadLink"];
+                };
             };
         };
     };
@@ -25518,12 +25531,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReportDefinition"];
+                };
             };
         };
     };

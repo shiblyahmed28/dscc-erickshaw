@@ -143,6 +143,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     # P5.1 KPI materialised view
     "reports-refresh-kpi-daily": {"task": "reports.refresh_kpi_daily", "schedule": 900.0},
+    "reports-purge-expired-exports": {
+        "task": "reports.purge_expired_exports",
+        "schedule": 24 * 60 * 60.0,
+    },
     # 07:00 Asia/Dhaka: the 30-working-day decision clock (W5.1)
     "workflow-decision-clock": {
         "task": "workflow.decision_clock",

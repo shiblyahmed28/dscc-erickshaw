@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any, cast
 
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -15,10 +16,12 @@ from rest_framework.views import APIView
 
 from apps.core import audit
 from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.core.storage import presign_get
 from apps.geo.models import OpZone
-from apps.iam.models import User
+from apps.iam.models import User, organisation_kind_of
+from apps.iam.selectors import is_super_admin
 
 from . import cache, dashboard, datasets, filters, revenue, selectors, services
 from . import map as map_reads
@@ -27,6 +30,7 @@ from .models import ReportDefinition, ReportExport
 from .scope import DASHBOARD, zone_scope
 from .serializers import (
     DatasetSerializer,
+    DownloadLinkSerializer,
     ExportInputSerializer,
     ExportSerializer,
     FilterParams,
@@ -260,7 +264,10 @@ class FormsOutsideSystemView(GenericAPIView):
     def get(self, request: Request) -> Response:
         from apps.workflow import forms
 
-        qs = forms.outside_system_rows(_user(request))
+        user = _user(request)
+        if organisation_kind_of(user) != "DSCC" and not is_super_admin(user):
+            raise PermissionDenied()
+        qs = forms.outside_system_rows(user)
         page = self.paginate_queryset(qs)
         rows = [forms.outside_system_row(p) for p in (page if page is not None else qs[:100])]
         return self.get_paginated_response(rows)
@@ -392,6 +399,8 @@ class SavedDefinitionDetail(APIView):
             raise NotFound()
         return definition
 
+    serializer_class = ReportDefinitionSerializer
+
     @extend_schema(responses={200: ReportDefinitionSerializer})
     def get(self, request: Request, pk: Any) -> Response:
         return Response(ReportDefinitionSerializer(self._get(request, pk)).data)
@@ -431,6 +440,7 @@ class SavedDefinitionDetail(APIView):
         )
         return Response(ReportDefinitionSerializer(definition).data)
 
+    @extend_schema(request=None, responses={204: None})
     def delete(self, request: Request, pk: Any) -> Response:
         actor = _user(request)
         definition = self._get(request, pk)
@@ -466,12 +476,14 @@ class SavedDefinitionDetail(APIView):
 
 
 class SavedDefinitionRun(APIView):
-    """Run a saved definition and return the rows."""
+    """Run a saved definition and return the rows (the first ``RUN_MAX_ROWS``; the totals count
+    every row)."""
 
+    serializer_class = ReportRunSerializer
     permission_classes = [HasPermission]
     permission_map = {"post": "page.dashboard"}
 
-    @extend_schema(responses={200: ReportRunSerializer})
+    @extend_schema(request=None, responses={200: ReportRunSerializer})
     def post(self, request: Request, pk: Any) -> Response:
         actor = _user(request)
         definition = _definition_queryset(actor).filter(pk=pk).first()
@@ -493,8 +505,9 @@ class SavedDefinitionRun(APIView):
                 {
                     "dataset": definition.dataset,
                     "columns": definition.columns or list(datasets.column_ids(definition.dataset)),
-                    "rows": rows,
+                    "rows": rows[: datasets.RUN_MAX_ROWS],
                     "totals": datasets.totals(rows),
+                    "truncated": len(rows) > datasets.RUN_MAX_ROWS,
                 }
             ).data
         )
@@ -503,9 +516,11 @@ class SavedDefinitionRun(APIView):
 class SavedDefinitionShare(APIView):
     """Toggle the shared flag on a saved definition."""
 
+    serializer_class = ReportDefinitionSerializer
     permission_classes = [HasPermission]
     permission_map = {"post": "page.dashboard"}
 
+    @extend_schema(request=None, responses={200: ReportDefinitionSerializer})
     def post(self: Any, request: Request, pk: Any) -> Response:
         actor = _user(request)
         definition = _definition_queryset(actor).filter(pk=pk).first()
@@ -582,9 +597,11 @@ class ExportDetail(APIView):
 class ExportDownload(APIView):
     """Download an export file via a short-lived presigned URL."""
 
+    serializer_class = DownloadLinkSerializer
     permission_classes = [HasPermission]
     permission_map = {"get": "report.export"}
 
+    @extend_schema(responses={200: DownloadLinkSerializer})
     def get(self: Any, request: Request, pk: Any) -> Response:
         actor = _user(request)
         export = (
@@ -597,11 +614,23 @@ class ExportDownload(APIView):
             and not datasets.can_access_dataset(actor, export.definition.dataset)
         ):
             raise NotFound()
+        if export.status == ExportStatus.READY and (
+            export.expires_at <= timezone.now() or export.file is None
+        ):
+            raise BusinessRuleError.from_code("REPORT_EXPORT_EXPIRED")
         if export.status != ExportStatus.READY or export.file is None:
             raise ValidationError({"detail": "export not ready"})
-        from django.utils import timezone
-
-        if export.expires_at and export.expires_at <= timezone.now():
-            raise ValidationError({"detail": "export expired"})
-        url, _expires = presign_get(export.file.object_key, export.file.original_name)
-        return Response({"download_url": url, "expires_at": export.expires_at.isoformat()})
+        url, link_expires = presign_get(export.file.object_key, export.file.original_name)
+        audit.record(
+            actor=actor,
+            action=AuditAction.EXPORT,
+            entity="reports.export",
+            entity_id=export.pk,
+            after={
+                "dataset": export.definition.dataset if export.definition else None,
+                "format": export.format,
+                "file_id": str(export.file_id),
+            },
+            request=request,
+        )
+        return Response({"download_url": url, "expires_at": link_expires.isoformat()})

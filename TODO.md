@@ -136,14 +136,17 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 - **Manual tests:** suspend a vehicle, check the officer's notice and the owner's mail show the reason, reinstate it. Result: _pending_
 
 #### G3 — Report builder (W11.1)
-- [ ] G3-1 PDF headers follow registry order, cells the saved order
-- [ ] G3-2 Corrupt Bangla in `report_export.html`
-- [ ] G3-3 Joins duplicate rows and inflate totals (owners, cases, accidents, chassis); seat capacity is totalled
-- [ ] G3-4 Filters silently ignored; a bad filter value returns 500; a vehicle ward shows a UUID
-- [ ] G3-5 Default period "today" hides dues and stock reports; editing a report loses the capacity filter (capacity part fixed 2026-11-30)
-- [ ] G3-6 Export: expiry, dead notification link `/reports?export=`, no purge, failure and retry, missing message codes
-- [ ] G3-7 Scope and audit: revenue uses the dashboard scope; forms-outside-system has no organisation check; Police see all payees' arrears; no EXPORT audit; unbounded run
-- [ ] G3-8 Serializers and OpenAPI errors for the report and fine views (`make api-types`)
+- [x] G3-1 PDF headers follow registry order, cells the saved order
+- [x] G3-2 Corrupt Bangla in `report_export.html`
+- [x] G3-3 Joins duplicate rows and inflate totals (owners, cases, accidents, chassis); seat capacity is totalled
+- [x] G3-4 Filters silently ignored; a bad filter value returns 500; a vehicle ward shows a UUID
+- [x] G3-5 Default period "today" hides dues and stock reports; editing a report loses the capacity filter
+- [x] G3-6 Export: expiry, dead notification link `/reports?export=`, no purge, failure and retry, missing message codes
+- [x] G3-7 Scope and audit: revenue uses the dashboard scope; forms-outside-system has no organisation check; Police see all payees' arrears; no EXPORT audit; unbounded run
+- [x] G3-8 Serializers and OpenAPI errors for the report and fine views (`make api-types`)
+- Done 2026-11-30 (`test_report_fixes.py`; `apps/reports` 84 passed; sample PDF looked at: Bangla shapes correctly, headings over their cells). An export is kept 24 hours; a preview shows 1,000 rows and an export holds 20,000 (technical limits in code, not regulated values).
+- **Gaps:** the "chassis-review" and "manufacturer" notification links have no `/officer` prefix and were not checked (follow-up).
+- **Manual tests:** export a vehicle report as PDF and XLSX from the browser; open the link in the "export ready" mail. Result: _pending_
 
 #### G4 — Garages (W9.1)
 - [ ] G4-1 Capacity block race (check runs before the transaction, no garage lock); it also blocks re-saving and non-primary links
@@ -171,7 +174,7 @@ From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are con
 - [ ] G6-4 Driver licence: apply, PDF, history
 - [ ] G6-5 Enforcement: file a case, evidence, detail, settle, forward, withdraw; fix the blank title column and the row click (404)
 - [ ] G6-6 Accidents: entry, and history on the profiles
-- [ ] G6-7 Report export recovery and the missing builder parts
+- [x] G6-7 Report export recovery and the missing builder parts (2026-11-30: failed/expired exports can be made again, the notification link opens the export, "all dates", zone and ward lists, "preview is cut" notice; not checked in a browser)
 - [ ] G6-8 Hide or explain "correct area" when no officer task is open (was FX2-6)
 
 #### G7 — Docs and weak tests

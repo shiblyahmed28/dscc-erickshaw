@@ -3,18 +3,18 @@
 import csv
 import io
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
-from django.db import connection
+from django.db import connection, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 from openpyxl import Workbook
 from weasyprint import HTML  # type: ignore[import-untyped]
 
-from apps.core import audit, events, files
+from apps.core import audit, events, files, storage
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
@@ -26,6 +26,9 @@ from .models import ReportDefinition, ReportExport
 from .tasks import generate_export_task
 
 logger = logging.getLogger(__name__)
+
+# how long a finished export can be fetched (each download link itself lasts 5 minutes)
+EXPORT_KEPT_FOR = timedelta(hours=24)
 
 
 def refresh_kpi_daily() -> None:
@@ -78,23 +81,26 @@ def _build_pdf(
     columns: tuple[str, ...],
     rows: list[dict[str, Any]],
 ) -> bytes:
-    column_labels = [
-        label for _cid, _lb, label in datasets.column_labels(definition.dataset) if _cid in columns
-    ]
-    rows_as_lists = [[row.get(cid) for cid in columns] for row in rows]
+    # the headings in the order of the cells (the saved order), not of the column registry
+    labels = {cid: (bn, en) for cid, bn, en in datasets.column_labels(definition.dataset)}
     html = render_to_string(
         "pdf/report_export.html",
         {
             "font_dir": settings.BASE_DIR / "static" / "fonts",
-            "title": definition.name_en or definition.name_bn or "Report",
-            "generated_on": timezone.now().strftime("%d %B %Y, %I:%M %p"),
+            "title_bn": definition.name_bn,
+            "title_en": definition.name_en,
+            "generated_on": timezone.localtime().strftime("%d %B %Y, %I:%M %p"),
             "column_count": len(columns),
             "row_count": len(rows),
-            "column_labels": column_labels,
-            "rows": rows_as_lists,
+            "headings": [labels[cid] for cid in columns],
+            "rows": [[_text(row.get(cid)) for cid in columns] for row in rows],
         },
     )
     return HTML(string=html, base_url=str(settings.BASE_DIR)).write_pdf()
+
+
+def _text(value: Any) -> str:
+    return "" if value is None else str(value)
 
 
 def generate_export(
@@ -123,6 +129,8 @@ def generate_export(
     )
     if not rows:
         raise BusinessRuleError.from_code("EMPTY_EXPORT")
+    if len(rows) > datasets.EXPORT_MAX_ROWS:
+        raise BusinessRuleError.from_code("REPORT_TOO_LARGE", max_rows=datasets.EXPORT_MAX_ROWS)
 
     if fmt == ExportFormat.XLSX:
         data = _build_xlsx(columns, rows)
@@ -163,7 +171,7 @@ def create_export(
         raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND") from exc
 
     # scope check handled by the view before calling here
-    expires_at = timezone.now() + timedelta(seconds=settings.FILE_URL_EXPIRES_SECONDS)
+    expires_at = timezone.now() + EXPORT_KEPT_FOR
     export = ReportExport(
         definition=definition,
         format=fmt,
@@ -182,7 +190,8 @@ def create_export(
         request=request,
     )
 
-    generate_export_task.delay(str(export.pk), fmt)
+    # after the commit: the worker must find the row
+    transaction.on_commit(lambda: generate_export_task.delay(str(export.pk), fmt))
     return export
 
 
@@ -190,6 +199,8 @@ def finalize_export(export_id: Any, fmt: str) -> None:
     """Celery task body: build the file, store it, mark READY, emit ``export.ready``."""
 
     export = ReportExport.objects.select_related("definition", "created_by").get(pk=export_id)
+    if export.status != ExportStatus.PENDING:
+        return  # already done (the task may be delivered twice)
     definition = export.definition
     actor = export.created_by
     if definition is None:
@@ -200,7 +211,7 @@ def finalize_export(export_id: Any, fmt: str) -> None:
     file_row = generate_export(definition=definition, actor=actor, fmt=fmt, request=None)
     export.file = file_row
     export.status = ExportStatus.READY
-    export.expires_at = timezone.now() + timedelta(seconds=settings.FILE_URL_EXPIRES_SECONDS)
+    export.expires_at = timezone.now() + EXPORT_KEPT_FOR
     export.stamp(actor)
     export.save(update_fields=["file", "status", "expires_at", "updated_at", "updated_by"])
     audit.record(
@@ -228,3 +239,52 @@ def finalize_export(export_id: Any, fmt: str) -> None:
         },
         actor=actor,
     )
+
+
+def fail_export(export_id: Any, code: str) -> None:
+    """The export will not be made. Only a message code is kept: an exception's text may hold
+    data."""
+    export = ReportExport.objects.get(pk=export_id)
+    before = {"status": export.status}
+    export.status = ExportStatus.FAILED
+    export.error = code
+    export.stamp(export.created_by)
+    export.save(update_fields=["status", "error", "updated_at", "updated_by"])
+    audit.record(
+        actor=export.created_by,
+        action=AuditAction.UPDATE,
+        entity="reports.export",
+        entity_id=export.pk,
+        before=before,
+        after={"status": export.status, "error": code},
+    )
+
+
+def purge_expired_exports(now: datetime | None = None) -> int:
+    """Remove the stored files of exports whose time is over; the export rows stay as history.
+    A file that cannot be removed is kept for the next run."""
+    moment = now or timezone.now()
+    removed = 0
+    rows = ReportExport.objects.select_related("file").filter(
+        status=ExportStatus.READY, expires_at__lte=moment, file__isnull=False
+    )
+    for export in rows:
+        stored = export.file
+        if stored is None:
+            continue
+        try:
+            storage.delete_object(stored.object_key)
+        except Exception:
+            logger.exception("export file not removed for export %s", export.pk)
+            continue
+        export.file = None
+        export.save(update_fields=["file", "updated_at"])
+        audit.record(
+            actor=None,
+            action=AuditAction.DELETE,
+            entity="reports.export_file",
+            entity_id=export.pk,
+            after={"file_id": str(stored.pk)},
+        )
+        removed += 1
+    return removed

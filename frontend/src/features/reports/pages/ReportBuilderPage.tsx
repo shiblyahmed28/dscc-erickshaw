@@ -14,23 +14,17 @@ import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   createReportDefinition,
-  createReportExport,
   deleteReportDefinition,
   getReportDatasets,
   getReportDefinition,
-  getReportDownloadUrl,
-  getReportExport,
   runReport,
   toggleReportSharing,
   updateReportDefinition,
 } from '../api/reportsApi'
-import type {
-  ReportDataset,
-  ReportDefinition,
-  ReportDefinitionInput,
-  ReportExport,
-  ReportRun,
-} from '../types'
+import type { ReportDataset, ReportDefinition, ReportDefinitionInput, ReportRun } from '../types'
+import { ExportPanel } from '../components/ExportPanel'
+import { AreaSelect } from '../components/AreaSelect'
+import { useWards, useZones } from '@/features/geo/api/geoApi'
 
 type Props = { newReport?: boolean }
 
@@ -53,7 +47,7 @@ const EMPTY_EDITOR: EditorState = {
   name_en: '',
   dataset: '',
   columns: [],
-  period: 'today',
+  period: 'all',
   from: '',
   to: '',
   op_zone: '',
@@ -62,7 +56,7 @@ const EMPTY_EDITOR: EditorState = {
   status: '',
 }
 
-const PERIODS = ['today', '7d', '30d', 'month', 'fy', 'custom'] as const
+const PERIODS = ['all', 'today', '7d', '30d', 'month', 'fy', 'custom'] as const
 const MONEY_COLUMNS = new Set([
   'amount',
   'total',
@@ -84,7 +78,7 @@ function fromDefinition(definition: ReportDefinition): EditorState {
     name_en: definition.name_en,
     dataset: definition.dataset,
     columns: definition.columns,
-    period: typeof period.period === 'string' ? period.period : 'today',
+    period: typeof period.period === 'string' ? period.period : 'all',
     from: typeof period.from === 'string' ? period.from : '',
     to: typeof period.to === 'string' ? period.to : '',
     op_zone: typeof filters.op_zone === 'string' ? filters.op_zone : '',
@@ -126,6 +120,11 @@ function isEditorStateValid(editor: EditorState): boolean {
   )
 }
 
+/** The API answers a list or a page of rows; anything else (still loading, refused) is empty. */
+function toOptions<T extends { id: string }>(data: T[] | undefined, label: (row: T) => string) {
+  return Array.isArray(data) ? data.map((row) => ({ id: row.id, label: label(row) })) : []
+}
+
 function ReportResults({ result, dataset }: { result: ReportRun; dataset?: ReportDataset }) {
   const { t } = useTranslation('common')
   const lang = useLang()
@@ -157,6 +156,11 @@ function ReportResults({ result, dataset }: { result: ReportRun; dataset?: Repor
           </div>
         ))}
       </div>
+      {result.truncated ? (
+        <p role="status" className="m-0 text-sm text-warn">
+          {t('reports.truncated', { shown: formatNumber(result.rows.length, lang) })}
+        </p>
+      ) : null}
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full border-collapse text-sm">
           <thead>
@@ -191,92 +195,6 @@ function ReportResults({ result, dataset }: { result: ReportRun; dataset?: Repor
   )
 }
 
-function ExportPanel({ definitionId, canExport }: { definitionId: string; canExport: boolean }) {
-  const { t } = useTranslation('common')
-  const apiError = useApiError()
-  const [format, setFormat] = useState<ReportExport['format']>('XLSX')
-  const [exportId, setExportId] = useState('')
-  const [downloadUrl, setDownloadUrl] = useState('')
-  const create = useMutation({
-    mutationFn: () => createReportExport(definitionId, format),
-    onSuccess: (reportExport) => {
-      setExportId(reportExport.id)
-      setDownloadUrl('')
-    },
-    onError: (error: unknown) => toast.error(apiError(error)),
-  })
-  const exportStatus = useQuery({
-    queryKey: ['reports', 'exports', exportId],
-    queryFn: () => getReportExport(exportId),
-    enabled: Boolean(exportId),
-    refetchInterval: (query) => (query.state.data?.status === 'PENDING' ? 2000 : false),
-  })
-  const download = useMutation({
-    mutationFn: () => getReportDownloadUrl(exportId),
-    onSuccess: ({ download_url }) => setDownloadUrl(download_url),
-    onError: (error: unknown) => toast.error(apiError(error)),
-  })
-  const status = exportStatus.data
-
-  if (!canExport) return null
-  return (
-    <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
-      <h2 className="font-semibold">{t('reports.export')}</h2>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm">
-          {t('reports.format')}
-          <select
-            className="min-h-11 rounded-md border border-line bg-canvas px-3"
-            value={format}
-            onChange={(event) => setFormat(event.target.value as ReportExport['format'])}
-          >
-            <option value="XLSX">{t('reports.xlsx')}</option>
-            <option value="CSV">{t('reports.csv')}</option>
-            <option value="PDF">{t('reports.pdf')}</option>
-          </select>
-        </label>
-        <Button
-          className="min-h-11"
-          disabled={create.isPending || status?.status === 'PENDING'}
-          onClick={() => create.mutate()}
-        >
-          {t('reports.createExport')}
-        </Button>
-        {status ? (
-          <span role="status" className="text-sm">
-            {t(`reports.exportStatus.${status.status}`)}
-          </span>
-        ) : null}
-        {status?.status === 'READY' && !downloadUrl ? (
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={download.isPending}
-            onClick={() => download.mutate()}
-          >
-            {t('reports.prepareDownload')}
-          </Button>
-        ) : null}
-        {downloadUrl ? (
-          <a
-            className="inline-flex min-h-11 items-center rounded-md border border-line px-4 text-sm font-medium underline"
-            href={downloadUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t('reports.download')}
-          </a>
-        ) : null}
-        {status?.status === 'FAILED' && status.error ? (
-          <span role="alert" className="text-sm text-bad">
-            {status.error}
-          </span>
-        ) : null}
-      </div>
-    </section>
-  )
-}
-
 export default function ReportBuilderPage({ newReport = false }: Props) {
   const { t } = useTranslation('common')
   const lang = useLang()
@@ -286,6 +204,10 @@ export default function ReportBuilderPage({ newReport = false }: Props) {
   const navigate = useNavigate()
   const apiError = useApiError()
   const queryClient = useQueryClient()
+  const zones = useZones()
+  const wards = useWards()
+  const name = (row: { name_bn: string; name_en: string }) =>
+    lang === 'bn' ? row.name_bn : row.name_en
   const isRun = location.pathname.endsWith('/run')
   const [editorOverride, setEditorOverride] = useState<{
     key: string
@@ -502,24 +424,23 @@ export default function ReportBuilderPage({ newReport = false }: Props) {
               </label>
             </>
           ) : null}
-          <label className="grid gap-1 text-sm">
-            {t('reports.zoneIds')}
-            <input
-              className="min-h-11 rounded-md border border-line bg-canvas px-3"
-              value={editor.op_zone}
-              onChange={(event) => updateEditor({ op_zone: event.target.value })}
-              placeholder={t('reports.commaSeparated')}
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            {t('reports.wardIds')}
-            <input
-              className="min-h-11 rounded-md border border-line bg-canvas px-3"
-              value={editor.ward}
-              onChange={(event) => updateEditor({ ward: event.target.value })}
-              placeholder={t('reports.commaSeparated')}
-            />
-          </label>
+          <AreaSelect
+            label={t('reports.zones')}
+            hint={t('reports.noneMeansAll')}
+            options={toOptions(zones.data, (zone) => `${zone.code} · ${name(zone)}`)}
+            value={editor.op_zone}
+            onChange={(op_zone) => updateEditor({ op_zone })}
+          />
+          <AreaSelect
+            label={t('reports.wards')}
+            hint={t('reports.noneMeansAll')}
+            options={toOptions(
+              wards.data,
+              (ward) => `${formatNumber(ward.number, lang)} · ${name(ward)}`,
+            )}
+            value={editor.ward}
+            onChange={(ward) => updateEditor({ ward })}
+          />
           <label className="grid gap-1 text-sm">
             {t('reports.capacity')}
             <select

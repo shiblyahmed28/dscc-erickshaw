@@ -10,6 +10,7 @@
   body { font-family: "Noto Sans Bengali", sans-serif; font-size: 8.5pt; color: #111; }
   .head { text-align: center; border-bottom: 1.5mm solid #0b6b4f; padding-bottom: 3mm; margin-bottom: 5mm }
   .head .title { font-weight: 700; font-size: 13pt }
+  .head .title-en { font-size: 10pt; margin-bottom: 1mm }
   table { width: 100%; border-collapse: collapse; font-size: 8pt }
   th { background: #0b6b4f; color: #fff; padding: 2mm; text-align: left; font-size: 7.5pt }
   td { padding: 1.5mm; border-bottom: 0.2mm solid #ddd; vertical-align: top }
@@ -21,15 +22,16 @@
 </head>
 <body>
 <div class="head">
-  <div class="title">{{ title }}</div>
-  <div class="meta">প হয়েছে: {{ generated_on }} · কলাম: {{ column_count }} · সারি: {{ row_count }}</div>
+  <div class="title">{{ title_bn }}</div>
+  <div class="title-en">{{ title_en }}</div>
+  <div class="meta">প্রস্তুত হয়েছে: {{ generated_on }} · কলাম: {{ column_count }} · সারি: {{ row_count }}</div>
 </div>
 {% if rows %}
 <table>
   <thead>
     <tr>
-      {% for label in column_labels %}
-      <th>{{ label }}</th>
+      {% for label_bn, label_en in headings %}
+      <th>{{ label_bn }}<br>{{ label_en }}</th>
       {% endfor %}
     </tr>
   </thead>

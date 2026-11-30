@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { Link } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -11,6 +10,7 @@ import { apiFetch } from '@/shared/api/client'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { Button } from '@/shared/components/ui/button'
 import { useLang } from '@/shared/i18n/useLang'
+import { ExportPanel } from '../components/ExportPanel'
 
 type Definition = {
   id: string
@@ -37,6 +37,14 @@ export default function ReportsPage() {
   const lang = useLang()
   const navigate = useNavigate()
   const apiError = useApiError()
+  // the "export ready" notification links here with ?export=<id>
+  const [params] = useSearchParams()
+  const linked = params.get('export')
+  const linkedPanel = linked ? (
+    <Can perm="report.export">
+      <ExportPanel key={linked} definitionId="" canExport initialExportId={linked} />
+    </Can>
+  ) : null
   const {
     data: rows,
     isLoading,
@@ -65,6 +73,7 @@ export default function ReportsPage() {
     return (
       <div className="grid gap-4">
         <PageHeader title={t('reports.title')} />
+        {linkedPanel}
         <EmptyState title={t('reports.noneFound')} />
         <Button onClick={() => navigate('/reports/new')}>{t('reports.createFirst')}</Button>
         <FixedReportsLinks />
@@ -78,6 +87,7 @@ export default function ReportsPage() {
         <PageHeader title={t('reports.title')} />
         <Button onClick={() => navigate('/reports/new')}>{t('reports.createNew')}</Button>
       </div>
+      {linkedPanel}
       <FixedReportsLinks />
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-sm border-collapse">

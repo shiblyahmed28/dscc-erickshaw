@@ -7,22 +7,25 @@ saved definition cannot leak a field the caller is not entitled to see.
 """
 
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, F, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.compliance.models import FitnessCertificate
+from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
 from apps.enforcement import selectors as enforcement_selectors
 from apps.enforcement.models import EnfAccident
 from apps.finance import selectors as finance_selectors
-from apps.finance.enums import InvoiceStatus, PaymentStatus
+from apps.finance.enums import OPEN_INVOICE_STATUSES, InvoiceStatus, PaymentStatus
 from apps.finance.models import Invoice, Payment
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import ChassisMaster, DriverAssignment, Registration
+from apps.geo.models import Ward
 from apps.iam.enums import ScopeType
 from apps.iam.models import User, organisation_kind_of
 from apps.iam.scoping import scope_queryset
@@ -35,6 +38,8 @@ from . import filters as report_filters
 from . import selectors as report_selectors
 from .filters import Filters
 from .scope import DASHBOARD
+
+ALL_DATES = "all"
 
 # ------------------------------------------------------------------ column registry
 
@@ -186,8 +191,6 @@ def _scope_zone_ids(user: User, permission: str) -> list[str] | None:
     ids = {str(i) for scope in scopes if scope.type == ScopeType.OP_ZONE for i in scope.ids}
     for scope in scopes:
         if scope.type == ScopeType.WARD:
-            from apps.geo.models import Ward
-
             ids.update(
                 str(i)
                 for i in Ward.objects.filter(pk__in=_uuid_ids(scope.ids)).values_list(
@@ -200,13 +203,37 @@ def _scope_zone_ids(user: User, permission: str) -> list[str] | None:
             wards = PoliceDivisionWard.objects.filter(division_id__in=_uuid_ids(scope.ids)).values(
                 "ward_id"
             )
-            from apps.geo.models import Ward
-
             ids.update(
                 str(i)
                 for i in Ward.objects.filter(pk__in=wards).values_list("op_zone_id", flat=True)
             )
     return sorted(ids)
+
+
+# which saved filters each dataset really applies; any other is refused, never ignored
+SUPPORTED_FILTERS: dict[str, frozenset[str]] = {
+    "APPLICATIONS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "PAYMENTS": frozenset({"op_zone", "ward", "capacity"}),  # only successful payments
+    "INVOICES_DUES": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "FITNESS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "BOOKINGS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "VEHICLES": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "OWNERS": frozenset({"op_zone", "ward", "capacity"}),
+    "DRIVERS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "CHASSIS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "CASES": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "ACCIDENTS": frozenset({"op_zone", "ward", "capacity", "status"}),
+}
+NARROWING_FILTERS = ("op_zone", "ward", "capacity", "status")
+
+# technical limits (not regulated values): what one preview shows and one export file holds
+RUN_MAX_ROWS = 1000
+EXPORT_MAX_ROWS = 20_000
+
+
+def unsupported_filters(dataset: str, saved: Mapping[str, Any]) -> list[str]:
+    used = {key for key in NARROWING_FILTERS if saved.get(key) not in (None, "", [])}
+    return sorted(used - SUPPORTED_FILTERS.get(dataset, frozenset()))
 
 
 def _definition_filters(definition: Mapping[str, Any]) -> tuple[Filters, dict[str, Any]]:
@@ -221,8 +248,14 @@ def _definition_filters(definition: Mapping[str, Any]) -> tuple[Filters, dict[st
         params["from"] = params["start"]
     if "end" in params and "to" not in params:
         params["to"] = params["end"]
-    params.setdefault("period", "today")
-    return report_filters.parse(params), params
+    # no period means all dates: "today" hid dues and stock, which are not events of a day
+    params.setdefault("period", ALL_DATES)
+    if params["period"] == ALL_DATES:
+        parsed = replace(report_filters.parse({**params, "period": "today"}), period=ALL_DATES)
+    else:
+        parsed = report_filters.parse(params)
+    _uuid_ids((*parsed.op_zones, *parsed.wards))  # a bad id is a ValueError here, not a 500 later
+    return parsed, params
 
 
 def _apply_period(
@@ -232,6 +265,8 @@ def _apply_period(
     *,
     datetime_field: bool = False,
 ) -> QuerySet[Any]:
+    if f.period == ALL_DATES:
+        return qs
     lower, upper = (f.start_dt, f.end_dt) if datetime_field else (f.start, f.end)
     return qs.filter(
         **{f"{field}__gte": lower, f"{field}__lt" if datetime_field else f"{field}__lte": upper}
@@ -372,7 +407,7 @@ def _report_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "arrears",
         "fine_amount",
     }
-    count_columns = {"capacity", "vehicle_count"}
+    count_columns = {"vehicle_count"}  # not "capacity": adding seat counts means nothing
     sums: dict[str, str | int] = {}
     for column in amount_columns:
         values = [row[column] for row in rows if row.get(column) not in (None, "")]
@@ -422,20 +457,38 @@ def rows_applications(user: User, definition: Mapping[str, Any]) -> list[dict[st
     return out
 
 
+def _narrow_invoices(qs: QuerySet[Invoice], f: Filters) -> QuerySet[Invoice]:
+    """The zone, ward and capacity filters on invoices. The ward reaches through the garage links,
+    so the result is made distinct: an invoice must be counted once."""
+    if f.op_zones:
+        ids = _uuid_ids(f.op_zones)
+        qs = qs.filter(Q(registration__op_zone_id__in=ids) | Q(application__op_zone_id__in=ids))
+    if f.wards:
+        ids = _uuid_ids(f.wards)
+        qs = qs.filter(
+            Q(application__registration_ward_id__in=ids)
+            | Q(
+                registration__vehicle__garage_links__is_primary=True,
+                registration__vehicle__garage_links__period__contains=timezone.localdate(),
+                registration__vehicle__garage_links__garage__ward_id__in=ids,
+            )
+        )
+    if f.capacity:
+        qs = qs.filter(registration__vehicle__passenger_capacity=f.capacity)
+    return qs.distinct()
+
+
 def rows_payments(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, _params = _definition_filters(definition)
     permission = _scope_permission(user, "report.revenue", "page.revenue")
     invoices = _scoped_invoices(user, permission)
+    invoices = _narrow_invoices(invoices, f)
     qs = (
-        Payment.objects.filter(
-            invoice__in=invoices,
-            status=PaymentStatus.SUCCESS,
-            paid_at__gte=f.start_dt,
-            paid_at__lt=f.end_dt,
-        )
+        Payment.objects.filter(invoice__in=invoices.values("pk"), status=PaymentStatus.SUCCESS)
         .select_related("invoice__registration", "invoice__application", "invoice__payee")
         .order_by("-paid_at")
     )
+    qs = _apply_period(qs, "paid_at", f, datetime_field=True)
     out = []
     for p in qs:
         reg = p.invoice.registration if p.invoice else None
@@ -461,22 +514,7 @@ def rows_invoices_dues(user: User, definition: Mapping[str, Any]) -> list[dict[s
         .exclude(status=InvoiceStatus.CANCELLED)
         .select_related("registration__op_zone", "application__op_zone", "payee")
     )
-    if f.op_zones:
-        qs = qs.filter(
-            Q(registration__op_zone_id__in=_uuid_ids(f.op_zones))
-            | Q(application__op_zone_id__in=_uuid_ids(f.op_zones))
-        )
-    if f.wards:
-        qs = qs.filter(
-            Q(application__registration_ward_id__in=_uuid_ids(f.wards))
-            | Q(
-                registration__vehicle__garage_links__is_primary=True,
-                registration__vehicle__garage_links__period__contains=timezone.localdate(),
-                registration__vehicle__garage_links__garage__ward_id__in=_uuid_ids(f.wards),
-            )
-        )
-    if f.capacity:
-        qs = qs.filter(registration__vehicle__passenger_capacity=f.capacity)
+    qs = _narrow_invoices(qs, f)
     qs = _apply_period(qs, "issue_date", f)
     qs = _status_filter(qs, params)
     today = timezone.localdate()
@@ -586,23 +624,47 @@ def rows_bookings(user: User, definition: Mapping[str, Any]) -> list[dict[str, A
     return out
 
 
+def _visible_arrears(user: User, registration_ids: list[Any]) -> dict[Any, Decimal]:
+    """What is owed per registration, of the money this organisation may see: the Police see the
+    treasury's invoices only, never DSCC's (ADR-W-018)."""
+    owed = (
+        finance_selectors.payee_scope(
+            user,
+            Invoice.objects.filter(
+                registration_id__in=registration_ids, status__in=OPEN_INVOICE_STATUSES
+            ),
+        )
+        .order_by()
+        .values("registration_id")
+        .annotate(owed=Sum(F("total") - F("paid_total")))
+    )
+    return {row["registration_id"]: row["owed"] for row in owed}
+
+
 def rows_vehicles(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
     qs = report_selectors.status_qs(user, f, permission="page.vehicles")
     qs = _status_filter(qs, params, "registration_status")
     qs = _apply_period(qs, "valid_from", f)
+    rows = list(qs.order_by("registration_no")[: EXPORT_MAX_ROWS + 1])
+    wards = dict(
+        Ward.objects.filter(pk__in={r.ward_id for r in rows if r.ward_id}).values_list(
+            "pk", "number"
+        )
+    )
+    arrears = _visible_arrears(user, [r.pk for r in rows])
     out = []
-    for r in qs.order_by("registration_no"):
+    for r in rows:
         out.append(
             {
                 "registration_no": r.registration_no,
                 "plate_no": r.plate_no_en,
                 "zone": r.registration.op_zone.code,
-                "ward": r.ward_id or "",
+                "ward": wards.get(r.ward_id, "") if r.ward_id else "",
                 "capacity": r.capacity,
                 "registration_status": r.registration_status,
                 "legally_eligible": r.legally_eligible,
-                "arrears": str(r.arrears),
+                "arrears": f"{arrears.get(r.pk, Decimal('0')):.2f}",
             }
         )
     return out
@@ -631,7 +693,8 @@ def rows_owners(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any
         registrations = registrations.filter(vehicle__passenger_capacity=f.capacity)
     qs = Person.objects.filter(owner_profile__isnull=False)
     if _scope_zone_ids(user, permission) is not None:
-        qs = qs.filter(registrations__in=registrations)
+        # through a subquery: a join would repeat an owner once per registration
+        qs = qs.filter(pk__in=Person.objects.filter(registrations__in=registrations).values("pk"))
     qs = _apply_period(qs, "created_at", f, datetime_field=True)
     out = []
     for p in qs.order_by("name_en"):
@@ -722,12 +785,14 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
         )
     if f.op_zones:
         qs = qs.filter(used_by_vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
+    if f.wards:
+        qs = qs.filter(used_by_vehicle__applications__registration_ward_id__in=_uuid_ids(f.wards))
     if f.capacity:
         qs = qs.filter(seat_capacity=f.capacity)
     qs = _apply_period(qs, "created_at", f, datetime_field=True)
     qs = _status_filter(qs, params)
     out = []
-    for c in qs.order_by("chassis_no"):
+    for c in qs.distinct().order_by("chassis_no"):
         out.append(
             {
                 "chassis_no": c.chassis_no,
@@ -742,24 +807,22 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
 def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
     permission = _scope_permission(user, "page.enforcement", "case.manage")
-    qs = scope_queryset(
-        enforcement_selectors.case_queryset(),
-        user,
-        permission,
-        scope_paths={
-            ScopeType.OP_ZONE.value: "police_division__wards__ward__op_zone_id",
-            ScopeType.WARD.value: "police_division__wards__ward_id",
-            ScopeType.POLICE_DIVISION.value: "police_division_id",
-        },
-    )
+    # the same scope as the case list of the API
+    qs = enforcement_selectors.scoped_cases(user, permission)
     if f.op_zones:
-        qs = qs.filter(police_division__wards__ward__op_zone_id__in=_uuid_ids(f.op_zones))
+        qs = qs.filter(registration__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
-        qs = qs.filter(police_division__wards__ward_id__in=_uuid_ids(f.wards))
+        qs = qs.filter(
+            registration__vehicle__applications__registration_ward_id__in=_uuid_ids(f.wards)
+        )
+    if f.capacity:
+        qs = qs.filter(registration__vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "filed_at", f, datetime_field=True)
     qs = _status_filter(qs, params)
+    # filtered through ids: a join must never list (and add up) a case twice
+    rows = enforcement_selectors.case_queryset().filter(pk__in=qs.values("pk"))
     out = []
-    for c in qs.order_by("-filed_at"):
+    for c in rows.order_by("-filed_at"):
         out.append(
             {
                 "case_no": c.case_no,
@@ -776,24 +839,19 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
 def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
     permission = _scope_permission(user, "page.enforcement", "accident.record")
-    qs = EnfAccident.objects.select_related("vehicle", "police_division")
-    qs = _scope(
-        qs,
-        user,
-        zone="vehicle__op_zone_id",
-        ward="vehicle__applications__registration_ward_id",
-        division="police_division_id",
-        permission=permission,
-    )
+    qs = enforcement_selectors.scoped_accidents(user, permission)
     if f.op_zones:
         qs = qs.filter(vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
         qs = qs.filter(vehicle__applications__registration_ward_id__in=_uuid_ids(f.wards))
+    if f.capacity:
+        qs = qs.filter(vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "accident_date", f)
     qs = _status_filter(qs, params)
-    plates = _plate_numbers(list(qs.values_list("vehicle_id", flat=True)))
+    rows = EnfAccident.objects.select_related("vehicle").filter(pk__in=qs.values("pk"))
+    plates = _plate_numbers(list(rows.values_list("vehicle_id", flat=True)))
     out = []
-    for a in qs.order_by("-reported_at"):
+    for a in rows.order_by("-reported_at"):
         v = a.vehicle
         out.append(
             {
@@ -832,6 +890,13 @@ def run_definition(definition: Mapping[str, Any], user: User) -> list[dict[str, 
     columns = [cid for cid in definition.get("columns", []) if cid in allowed_ids]
     if not columns:
         columns = list(_COLUMN_IDS[dataset])
+    ignored = unsupported_filters(dataset, definition.get("filters") or {})
+    if ignored:
+        raise BusinessRuleError.from_code("REPORT_FILTER_UNSUPPORTED", filters=", ".join(ignored))
+    try:
+        _definition_filters(definition)
+    except (TypeError, ValueError) as exc:
+        raise BusinessRuleError.from_code("REPORT_FILTER_INVALID") from exc
     rows = builder(user, definition)
     return [{cid: row.get(cid) for cid in columns} for row in rows]
 

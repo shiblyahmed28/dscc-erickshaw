@@ -34,6 +34,8 @@ export type ReportRun = {
   dataset: string
   columns: string[]
   rows: Record<string, unknown>[]
+  /** The preview stopped at the server's row limit; the totals still count every row. */
+  truncated?: boolean
   totals: {
     row_count: number
     sums: Record<string, string | number>
@@ -44,9 +46,11 @@ export type ReportExport = {
   id: string
   definition_id: string | null
   format: 'XLSX' | 'CSV' | 'PDF'
-  status: 'PENDING' | 'READY' | 'FAILED'
+  status: 'PENDING' | 'READY' | 'FAILED' | 'EXPIRED'
   expires_at: string
   error: string
+  error_bn: string
+  error_en: string
   created_by: string
   created_at: string
   file_id: string | null

@@ -197,13 +197,11 @@
       "30d": "Last 30 days",
       "month": "This month",
       "fy": "This financial year",
-      "custom": "Custom dates"
+      "custom": "Custom dates",
+      "all": "All dates"
     },
     "from": "From",
     "to": "To",
-    "zoneIds": "Zone IDs",
-    "wardIds": "Ward IDs",
-    "commaSeparated": "Separate multiple IDs with commas",
     "capacity": "Passenger capacity",
     "status": "Status",
     "all": "All",
@@ -235,6 +233,12 @@
     "refunded": "Refunded",
     "net": "Net collected",
     "payee": "Payee",
-    "channel": "Payment channel"
+    "channel": "Payment channel",
+    "availableUntil": "Available until {{when}}",
+    "exportAgain": "Prepare it again",
+    "zones": "Operating zones",
+    "wards": "Wards",
+    "noneMeansAll": "Nothing selected means all.",
+    "truncated": "Only the first {{shown}} rows are shown. The totals count every row."
   }
 }

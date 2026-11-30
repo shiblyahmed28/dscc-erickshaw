@@ -11,12 +11,15 @@ from typing import Any
 from django.db.models import DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 
+from apps.core.permissions import user_has_permission
 from apps.finance import selectors as finance_selectors
 from apps.finance.enums import InvoiceStatus, PaymentStatus, RefundStatus
 from apps.finance.models import Invoice, Payment, Refund
 from apps.reports.filters import Filters
 
-from .scope import zone_scope
+from .scope import DASHBOARD, zone_scope
+
+REVENUE_PERMISSIONS = ("report.revenue", "page.revenue")
 
 SOURCE = {
     "bn": "সফল পেমেন্ট থেকে ফেরত বাদ দিয়ে (ফেরত দেওয়ার তারিখে)",
@@ -27,31 +30,33 @@ _ZERO = Value(Decimal("0"), output_field=DecimalField(max_digits=14, decimal_pla
 PAID = (InvoiceStatus.PAID, InvoiceStatus.PARTIAL)
 
 
-def _in_scope(qs: QuerySet[Any], user: Any, f: Filters, prefix: str) -> QuerySet[Any]:
+def _in_scope(
+    qs: QuerySet[Any], user: Any, f: Filters, prefix: str, permission: str = DASHBOARD
+) -> QuerySet[Any]:
     """Zone and payee scope on a queryset whose invoice is reached through ``prefix``."""
     reg, app = f"{prefix}registration__op_zone_id", f"{prefix}application__op_zone_id"
     if f.op_zones:
         qs = qs.filter(Q(**{f"{reg}__in": f.op_zones}) | Q(**{f"{app}__in": f.op_zones}))
-    allowed = zone_scope(user)
+    allowed = zone_scope(user, permission)
     if allowed is not None:
         qs = qs.filter(Q(**{f"{reg}__in": allowed}) | Q(**{f"{app}__in": allowed}))
     return finance_selectors.payee_scope(user, qs, f"{prefix}payee__code")
 
 
-def payments_in(user: Any, f: Filters) -> QuerySet[Payment]:
+def payments_in(user: Any, f: Filters, permission: str = DASHBOARD) -> QuerySet[Payment]:
     """SUCCESS payments made in the period inside the user's scope."""
     qs = Payment.objects.filter(
         status=PaymentStatus.SUCCESS, paid_at__gte=f.start_dt, paid_at__lt=f.end_dt
     ).select_related("invoice__registration", "invoice__application")
-    return _in_scope(qs, user, f, "invoice__")
+    return _in_scope(qs, user, f, "invoice__", permission)
 
 
-def refunds_in(user: Any, f: Filters) -> QuerySet[Refund]:
+def refunds_in(user: Any, f: Filters, permission: str = DASHBOARD) -> QuerySet[Refund]:
     """Refunds paid out in the period inside the user's scope."""
     qs = Refund.objects.filter(
         status=RefundStatus.PAID_OUT, paid_out_at__gte=f.start_dt, paid_out_at__lt=f.end_dt
     ).select_related("invoice__registration", "invoice__application", "payment")
-    return _in_scope(qs, user, f, "invoice__")
+    return _in_scope(qs, user, f, "invoice__", permission)
 
 
 def _zone(invoice: Invoice) -> str:
@@ -119,12 +124,17 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
 
 def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
     """Fixed revenue report: gross payments, paid-out refunds and net by payee/channel."""
+    # scoped by the permission that opens the revenue, not by the (often wider) dashboard
+    permission = next(
+        (code for code in REVENUE_PERMISSIONS if user_has_permission(user, code)),
+        REVENUE_PERMISSIONS[0],
+    )
     grouped: dict[tuple[str, str], dict[str, Decimal]] = {}
-    for payment in payments_in(user, f).select_related("invoice__payee"):
+    for payment in payments_in(user, f, permission).select_related("invoice__payee"):
         key = (payment.invoice.payee.code, payment.channel)
         row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
         row["gross"] += Decimal(payment.amount)
-    for refund in refunds_in(user, f).select_related("invoice__payee", "payment"):
+    for refund in refunds_in(user, f, permission).select_related("invoice__payee", "payment"):
         key = (refund.invoice.payee.code, refund.payment.channel)
         row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
         row["refunded"] += Decimal(refund.amount)

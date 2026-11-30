@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import common from '@/locales/bn/common.json'
 import { renderWithProviders } from '@/test/utils'
 import ReportBuilderPage from './pages/ReportBuilderPage'
+import ReportsPage from './pages/ReportsPage'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -47,6 +48,9 @@ beforeEach(() => {
         },
       ])
     }
+    if (path === '/geo/op-zones/') {
+      return Promise.resolve([{ id: 'z-1', code: 'Z1', name_bn: 'গ', name_en: 'GA' }])
+    }
     if (path === '/reports/saved/' && init?.method === 'POST') {
       return Promise.resolve({ id: 'saved-report' })
     }
@@ -61,6 +65,18 @@ beforeEach(() => {
         period: { period: 'today' },
         is_shared: false,
         created_by: 'report-user',
+      })
+    }
+    if (path === '/reports/exports/e1/') {
+      return Promise.resolve({
+        id: 'e1',
+        definition_id: 'with-capacity',
+        format: 'PDF',
+        status: 'EXPIRED',
+        expires_at: '2026-11-30T10:00:00+06:00',
+        error: '',
+        error_bn: '',
+        error_en: '',
       })
     }
     return Promise.resolve([])
@@ -85,9 +101,27 @@ describe('ReportBuilderPage', () => {
           dataset: 'APPLICATIONS',
           columns: ['application_no', 'state'],
           filters: {},
-          period: { period: 'today' },
+          period: { period: 'all' },
         },
       }),
+    )
+  })
+
+  it('saves the chosen zones as ids', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<ReportBuilderPage newReport />)
+    await user.type(await screen.findByLabelText(common.reports.nameBn), 'অঞ্চল')
+    await user.type(screen.getByLabelText(common.reports.nameEn), 'Zone report')
+    const zones = screen.getByLabelText(common.reports.zones)
+    await user.selectOptions(zones, await screen.findByRole('option', { name: 'Z1 · গ' }))
+    await user.click(screen.getByRole('button', { name: common.reports.save }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        '/reports/saved/',
+        expect.objectContaining({
+          body: expect.objectContaining({ filters: { op_zone: 'z-1' } }),
+        }),
+      ),
     )
   })
 
@@ -99,5 +133,24 @@ describe('ReportBuilderPage', () => {
       { route: '/reports/with-capacity' },
     )
     expect(await screen.findByLabelText(common.reports.capacity)).toHaveValue('4')
+  })
+})
+
+describe('ReportsPage', () => {
+  it('opens the export named in the notification link and can make it again', async () => {
+    mocks.me.data = {
+      ...(mocks.me.data as object),
+      permissions: ['page.reports', 'report.export'],
+      all_scope_codes: ['page.reports', 'report.export'],
+    }
+    const user = userEvent.setup()
+    renderWithProviders(<ReportsPage />, { route: '/reports?export=e1' })
+    await user.click(await screen.findByRole('button', { name: common.reports.exportAgain }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/reports/exports/', {
+        method: 'POST',
+        body: { definition_id: 'with-capacity', format: 'PDF' },
+      }),
+    )
   })
 })

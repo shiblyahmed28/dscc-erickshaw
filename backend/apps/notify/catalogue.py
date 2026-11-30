@@ -586,7 +586,7 @@ def _export_ready(payload: dict[str, Any]) -> EventContext | None:
             "format": export.format,
             "requester_id": str(export.created_by_id),
         },
-        officer_path=f"/reports?export={export.pk}",
+        officer_path=f"/officer/reports?export={export.pk}",
     )
 
 

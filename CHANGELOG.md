@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX3, report builder] — 2026-11-30 — Exports that are right (W11.1)
+### Fixed
+- The PDF's headings followed another column order than its cells; its header text was corrupt Bangla.
+- Owners, cases, accidents, chassis and invoice reports could list a record more than once and inflate totals; seat capacities were added up; the vehicle ward showed an id.
+- Filters were silently ignored (now applied, or refused); a bad id answered 500; "today" was the default and hid dues and stock reports; editing lost the capacity filter.
+- An export expired after 5 minutes; the "export ready" link led nowhere; a retried export showed FAILED then READY and stored the exception text; several error codes had no message (500).
+- Scope: the revenue report used the dashboard's scope; the paper-forms report was open to other organisations; vehicle arrears showed the Police DSCC's money; downloads were not audited.
+### Changed
+- New defaults: period "all dates"; exports kept 24 hours, their files then removed daily; limits 1,000 preview rows and 20,000 export rows. Case and accident reports use the same scope as the lists. `reports.test.tsx` expects the new default period.
+### Added
+- Zone and ward lists in the report builder (instead of typed ids); a notice when a preview is cut.
+### Known gaps
+- Not checked in a browser.
+- **Tests:** `apps/reports` 84 passed; report screens 4 passed. `make ci` not run.
+- **Manual tests:** PDF and XLSX export in the browser. Result: _pending_
+
 ## [FX3, renewals and suspension] — 2026-11-30 — Reinstate, open invoices, REN numbers (ADR-W-034)
 ### Added
 - `POST /fleet/registrations/{id}/reinstate/` and `GET …/history/`; the event `registration.reinstated`.

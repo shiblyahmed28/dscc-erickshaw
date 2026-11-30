@@ -2,9 +2,12 @@
 
 from typing import Any
 
+from django.utils import timezone
 from rest_framework import serializers as s
 
-from .enums import DatasetKind, ExportFormat
+from apps.core.messages import MESSAGES, message_pair
+
+from .enums import DatasetKind, ExportFormat, ExportStatus
 from .filters import PERIODS
 from .selectors import DRILLDOWNS, METRICS
 
@@ -59,6 +62,14 @@ class ReportDefinitionInputSerializer(s.Serializer[Any]):
             raise s.ValidationError(
                 {"filters": f"Unsupported filters: {', '.join(invalid_filters)}"}
             )
+        if dataset:
+            from .datasets import unsupported_filters
+
+            ignored = unsupported_filters(dataset, attrs.get("filters", {}))
+            if ignored:
+                raise s.ValidationError(
+                    {"filters": f"This dataset cannot be filtered by: {', '.join(ignored)}"}
+                )
         allowed_period = {"period", "from", "to", "start", "end"}
         invalid_period = sorted(set(attrs.get("period", {})) - allowed_period)
         if invalid_period:
@@ -100,6 +111,7 @@ class ReportRunSerializer(s.Serializer[Any]):
     columns = s.ListField(child=s.CharField(), read_only=True)
     rows = s.ListField(child=s.DictField(), read_only=True)
     totals = s.DictField(read_only=True)
+    truncated = s.BooleanField(read_only=True)
 
 
 class DatasetColumnSerializer(s.Serializer[Any]):
@@ -127,13 +139,39 @@ class ExportSerializer(s.Serializer[Any]):
     id = s.UUIDField(read_only=True)
     definition_id = s.UUIDField(read_only=True, allow_null=True)
     format = s.CharField(read_only=True)
-    status = s.CharField(read_only=True)
+    status = s.SerializerMethodField()
     expires_at = s.DateTimeField(read_only=True)
-    error = s.CharField(read_only=True, allow_blank=True)
+    error = s.CharField(read_only=True, allow_blank=True)  # a message code, never internal text
+    error_bn = s.SerializerMethodField()
+    error_en = s.SerializerMethodField()
     created_by = s.UUIDField(source="created_by_id", read_only=True)
     created_at = s.DateTimeField(read_only=True)
     file_id = s.UUIDField(read_only=True, allow_null=True)
     download_url = s.CharField(read_only=True, allow_null=True)
+
+    def get_status(self, obj: Any) -> str:
+        """PENDING, READY, FAILED, or EXPIRED once a ready file's time is over."""
+        if obj.status == ExportStatus.READY and (
+            obj.expires_at <= timezone.now() or obj.file_id is None
+        ):
+            return "EXPIRED"
+        return str(obj.status)
+
+    def _message(self, obj: Any, index: int) -> str:
+        if not obj.error:
+            return ""
+        return message_pair(obj.error if obj.error in MESSAGES else "REPORT_EXPORT_FAILED")[index]
+
+    def get_error_bn(self, obj: Any) -> str:
+        return self._message(obj, 0)
+
+    def get_error_en(self, obj: Any) -> str:
+        return self._message(obj, 1)
+
+
+class DownloadLinkSerializer(s.Serializer[Any]):
+    download_url = s.CharField()
+    expires_at = s.DateTimeField()
 
 
 __all__ = [

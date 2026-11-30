@@ -252,11 +252,11 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/reports/datasets/` | GET | Dataset catalogue filtered by the caller's dataset permissions |
 | `/reports/saved/` | GET, POST | List definitions or create `{name_bn, name_en, dataset, columns?, filters?, period?}`; column/filter/period values are validated |
 | `/reports/saved/{id}/` | GET, PATCH, DELETE | Read accessible definition; only its creator may update or delete |
-| `/reports/saved/{id}/run/` | POST | Returns `{dataset, columns, rows, totals}` using the current caller's permissions and scope |
+| `/reports/saved/{id}/run/` | POST | Returns `{dataset, columns, rows, totals, truncated}` using the current caller's permissions and scope; at most 1,000 rows are returned, the totals count every row. No period means all dates (`all`). A filter the dataset cannot apply (`status` on `PAYMENTS` and `OWNERS`) is refused: 400 on save, 422 `REPORT_FILTER_UNSUPPORTED` on run; a bad id or date is 422 `REPORT_FILTER_INVALID` |
 | `/reports/saved/{id}/share/` | POST | Creator toggles sharing with users of the same organisation |
 | `/reports/exports/` | POST | `{definition_id, format: XLSX\|CSV\|PDF}` queues an asynchronous export; requires `report.export` |
-| `/reports/exports/{id}/` | GET | Requester's export status |
-| `/reports/exports/{id}/download/` | GET | Requester-only short-lived download URL once READY and before expiry |
+| `/reports/exports/{id}/` | GET | Requester's export: `status` `PENDING\|READY\|FAILED\|EXPIRED`, `error` (a message code) with `error_bn`/`error_en`, `expires_at` (24 hours after it is ready). An export holds at most 20,000 rows (`REPORT_TOO_LARGE`) |
+| `/reports/exports/{id}/download/` | GET | Requester-only 5-minute download URL once READY and before expiry (422 `REPORT_EXPORT_EXPIRED` after it); audited as `EXPORT`. A daily job removes the files of expired exports; the rows stay |
 | `/reports/fixed/revenue-by-payee/` | GET | `page.revenue` or `report.revenue`; returns gross, refunded, and net revenue by payee/channel with totals |
 
 ### compliance
@@ -289,7 +289,7 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/workflow/drafts/{id}/sell/` | POST | W5.2: the counter takes the form fee: `{method: COUNTER, receipt_no}` or `{method: PAY_ORDER, pay_order: {order_no, bank_name, bank_branch, order_date, scan_file_id?}}`; needs `payment.record_counter` and an operator of the payee (`payment.record_dscc`); issues the number, state FORM_BOUGHT. 422 `RECEIPT_REQUIRED`, `PAY_ORDER_DUPLICATE`, `FORM_FEE_NOT_DUE`; 403 `PAYEE_OPERATOR_REQUIRED` | W5.2 |
 | `/workflow/drafts/{id}/basic/` | PUT | change the basic details of a draft or a bought form | W5.2 |
 | `/workflow/drafts/legacy/` | POST | W5.2: `{type, basic, remark}` marks a paper form sold before the system: number issued, flag `FORM_FEE_OUTSIDE_SYSTEM`, no invoice or payment; `form.mark_legacy_paid`; 422 `LEGACY_REMARK_REQUIRED` | W5.2 |
-| `/reports/forms-outside-system/` | GET | W5.2: paginated paper forms marked paid (application number, buyer, masked mobile, remark, who and when); `report.operations` or `form.mark_legacy_paid`, scoped | W5.2 |
+| `/reports/forms-outside-system/` | GET | W5.2: paginated paper forms marked paid (application number, buyer, masked mobile, remark, who and when); `report.operations` or `form.mark_legacy_paid`, scoped; DSCC users only | W5.2 |
 | `/workflow/drafts/{id}/` | GET | one draft (404 once submitted or withdrawn) | P2.3 |
 | `/workflow/drafts/{id}/steps/{step}/` | PUT | `step` ∈ `owner, vehicle, zone_garage, drivers, documents, declaration`; body is the step's data; **always stores** the normalised data and answers `{step, data, valid, errors[], warnings[], flags[], draft}` (errors: `{code, field, message_bn, message_en}`; warnings: `{flag, message_bn, message_en}`). A new person's NID may be sent in plain once; it is stored encrypted only. 422 `STEP_UNKNOWN`, `APPLICATION_NOT_DRAFT` | P2.3 |
 | `/workflow/drafts/{id}/submit/` | POST | one transaction creating/reusing owner, vehicle, garage, drivers, assignments and documents, setting `sla_due_on` (30 working days) and state SUBMITTED; 422 `STEP_INVALID` with `data.steps{step: [errors]}`; a failing sub-step adds `data.step`; full rollback on any failure | P2.3 |
