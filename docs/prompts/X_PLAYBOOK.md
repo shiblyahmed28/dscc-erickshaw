@@ -1,0 +1,973 @@
+# Revision X playbook — running the 36 sub-phases with two Claude accounts
+
+This is the manual for **you**. Claude Code reads the repository by itself; you start one sub-phase at a time. Source of truth: `docs/REVISION_X.md`. Index: `docs/prompts/X_README.md`.
+
+## Part A — One-time setup
+
+1. Unpack the pack into the repository root on branch `kilocode` (see `README_X.md`) and keep your `.claude/` folder as it is.
+2. Aliases in `~/.bashrc` (one GitHub account for both):
+   ```bash
+   alias claude='DSCC_AGENT_ACCOUNT=A BROWSER=google-chrome command claude'
+   alias claude2='DSCC_AGENT_ACCOUNT=B BROWSER=firefox CLAUDE_CONFIG_DIR=$HOME/.claude-account-b command claude'
+   ```
+   Adjust to how you already defined them; the only new part is `DSCC_AGENT_ACCOUNT`.
+3. Local `.env` for e2e runs: `OTP_MAX_PER_IP_PER_HOUR=200`. Never commit `.env`.
+4. Run X0.1 and X0.2 with the kickoff messages in `README_X.md` (the commands learn X IDs in X0.2). From X0.3 on, use the routine below.
+
+## Part B — Routine
+
+**Account A (builder)** for every sub-phase:
+```
+/clear
+/model opus        (only when Part C says Opus)
+/resume
+/subphase next
+```
+When it reports ✅, do the Manual test of the prompt, tell it the result (or `Fix: <what you saw>`), then `/handoff`.
+
+**Account B (reviewer)** after every ★ sub-phase, before A starts the next one:
+```
+/clear
+/resume
+Review sub-phase <ID> independently. Run the phase-reviewer agent on the commit(s)
+with footer "Refs: <ID>" (git log --grep "Refs: <ID>"), against the prompt file,
+docs/REVISION_X.md and AGENTS.md. Fix high and medium findings with regression
+tests, run the Verify commands, commit with footer "Refs: <ID> review", then /handoff.
+```
+**End of a phase** (account B): `/phase-done X<n>` → `/clear` → `/audit-phase X<n>` → `/handoff`.
+
+Never run both accounts at the same time. Every session starts with `/resume` (pulls and reads the handoff log) and ends with `/handoff` (commits and pushes).
+
+## Part C — Sub-phases
+
+**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → X9.1 → X9.2.
+
+★ = Opus and an independent review by account B.
+
+### Phase X0 Housekeeping and shared memory
+
+#### 1. X0.1 — Merge kilocode into master and clean the repository
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X0.1-merge-and-clean.md` |
+| Model | Sonnet |
+| Needs done | — (start with the kickoff message in `README_X.md`) |
+| Extra instruction | You start on branch kilocode; fast-forward only. Never force or reset. |
+| Say no to | Rebasing, force-pushing, clearing all stashes, code changes. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X0.1`. Commit footer `Refs: X0.1`.
+
+#### 2. X0.2 — Shared memory for two Claude accounts, commands that know X, smaller TODO and STATUS
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X0.2-shared-memory-two-accounts.md` |
+| Model | Sonnet |
+| Needs done | X0.1 |
+| Extra instruction | Edit the .claude files in place; archives must be identical to the originals. |
+| Say no to | Application code; overwriting commands with new files that lose P/R/W handling. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X0.2`. Commit footer `Refs: X0.2`.
+
+#### 3. X0.3 — Revision X rules in AGENTS and docs, remove old prompts
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X0.3-revision-x-rules-cleanup.md` |
+| Model | Sonnet |
+| Needs done | X0.2 |
+| Extra instruction | Grep for links before deleting or moving any file. |
+| Say no to | Code changes; deleting W0.1–W8.2 or W11.1 prompts. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X0.3`. Commit footer `Refs: X0.3`.
+
+### Phase X1 Stabilise
+
+#### 4. X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X1.1-security-and-counting.md` |
+| Model | Opus |
+| Needs done | X0.3 |
+| Extra instruction | Write the failing tests first for S1, S2, S3 and the counting defect. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X1.1`. Commit footer `Refs: X1.1`.
+
+#### 5. X1.2 — Garage integrity: capacity lock, freed places, purge, dropped fields, approval gate
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X1.2-garage-integrity.md` |
+| Model | Sonnet |
+| Needs done | X1.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X1.2`. Commit footer `Refs: X1.2`.
+
+#### 6. X1.3 — Enforcement money: offence master, fine invoices, reversal, locks ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X1.3-enforcement-money.md` |
+| Model | Opus |
+| Needs done | X1.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X1.3`. Commit footer `Refs: X1.3`.
+
+#### 7. X1.4 — Loose ends: retired types, REGULARISE chain, dead code, small bugs
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X1.4-loose-ends.md` |
+| Model | Sonnet |
+| Needs done | X1.3 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X1.4`. Commit footer `Refs: X1.4`.
+
+#### 8. X1.5 — Close W8 and W11, make the documents true
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X1.5-close-w8-w11-docs-true.md` |
+| Model | Sonnet |
+| Needs done | X1.4 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X1.5`. Commit footer `Refs: X1.5`.
+
+### Phase X2 Agreed changes and foundations
+
+#### 9. X2.1 — No masking anywhere ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X2.1-no-masking.md` |
+| Model | Opus |
+| Needs done | X1.5 |
+| Extra instruction | Build the full checklist from Discovery-2 §B1 before changing code. |
+| Say no to | Masking anything 'just in case'; removing secret redaction. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X2.1`. Commit footer `Refs: X2.1`.
+
+#### 10. X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X2.2-registration-changes.md` |
+| Model | Sonnet |
+| Needs done | X2.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X2.2`. Commit footer `Refs: X2.2`.
+
+#### 11. X2.3 — Counter payments from the application screen
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X2.3-counter-payments.md` |
+| Model | Sonnet |
+| Needs done | X2.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X2.3`. Commit footer `Refs: X2.3`.
+
+#### 12. X2.4 — Blue Book in Bangla with cases and fines
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X2.4-blue-book-bangla.md` |
+| Model | Sonnet |
+| Needs done | X2.3 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X2.4`. Commit footer `Refs: X2.4`.
+
+#### 13. X2.5 — City identity settings
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X2.5-city-identity.md` |
+| Model | Sonnet |
+| Needs done | X2.4 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X2.5`. Commit footer `Refs: X2.5`.
+
+#### 14. X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X2.6-nid-limits-hub-nid-portal.md` |
+| Model | Opus |
+| Needs done | X2.5 |
+| Extra instruction | Only NID hashes and counts go to the hub; check the payload in a test. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X2.6`. Commit footer `Refs: X2.6`.
+
+### Phase X3 Shared licensing engine
+
+#### 15. X3.1 — Licence core: one licence record for all modules ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X3.1-licence-core.md` |
+| Model | Opus |
+| Needs done | X2.6 |
+| Extra instruction | This record is used by every module; keep it generic. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X3.1`. Commit footer `Refs: X3.1`.
+
+#### 16. X3.2 — Licence applications on the workflow engine ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X3.2-licence-applications.md` |
+| Model | Opus |
+| Needs done | X3.1 |
+| Extra instruction | Do not change the registration state words; add neutral ones for licence types. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X3.2`. Commit footer `Refs: X3.2`.
+
+#### 17. X3.3 — Appointments and scored checklists ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X3.3-appointments-checklists.md` |
+| Model | Opus |
+| Needs done | X3.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X3.3`. Commit footer `Refs: X3.3`.
+
+#### 18. X3.4 — Committees: members, votes, chair decision, minutes ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X3.4-committees.md` |
+| Model | Opus |
+| Needs done | X3.3 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X3.4`. Commit footer `Refs: X3.4`.
+
+#### 19. X3.5 — Modules in the menu, settings and roles
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X3.5-modules-menu-settings.md` |
+| Model | Sonnet |
+| Needs done | X3.4 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X3.5`. Commit footer `Refs: X3.5`.
+
+### Phase X4 Traffic enforcement
+
+#### 20. X4.1 — Traffic cases and fines: filing, payer rules, citizen page ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X4.1-cases-and-fines.md` |
+| Model | Opus |
+| Needs done | X3.5 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X4.1`. Commit footer `Refs: X4.1`.
+
+#### 21. X4.2 — Accidents and enforcement records on profiles and reports
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X4.2-accidents-and-records.md` |
+| Model | Sonnet |
+| Needs done | X4.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X4.2`. Commit footer `Refs: X4.2`.
+
+### Phase X5 Manufacturer licence and model approval
+
+#### 22. X5.1 — Manufacturer licence application (company, documents, first model) ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X5.1-manufacturer-application.md` |
+| Model | Opus |
+| Needs done | X4.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X5.1`. Commit footer `Refs: X5.1`.
+
+#### 23. X5.2 — Manufacturer: committee, factory visit, licence and account ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X5.2-manufacturer-committee-licence.md` |
+| Model | Opus |
+| Needs done | X5.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X5.2`. Commit footer `Refs: X5.2`.
+
+#### 24. X5.3 — Manufacturer renewal, more models, quota
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X5.3-renewal-models-quota.md` |
+| Model | Sonnet |
+| Needs done | X5.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X5.3`. Commit footer `Refs: X5.3`.
+
+#### 25. X5.4 — Chassis protection: quota, components, sale code, silent check, freeze ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X5.4-chassis-protection.md` |
+| Model | Opus |
+| Needs done | X5.3 |
+| Extra instruction | Store only hashes of sale codes; identical responses for every citizen failure. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X5.4`. Commit footer `Refs: X5.4`.
+
+#### 26. X5.5 — Manufacturer reports
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X5.5-manufacturer-reports.md` |
+| Model | Sonnet |
+| Needs done | X5.4 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X5.5`. Commit footer `Refs: X5.5`.
+
+### Phase X6 Driving licence
+
+#### 27. X6.1 — Driving licence: application, verification, learner permit ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X6.1-driving-application-learner.md` |
+| Model | Opus |
+| Needs done | X5.5 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X6.1`. Commit footer `Refs: X6.1`.
+
+#### 28. X6.2 — Driving exam: slots, scores, retakes
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X6.2-driving-exam.md` |
+| Model | Sonnet |
+| Needs done | X6.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X6.2`. Commit footer `Refs: X6.2`.
+
+#### 29. X6.3 — Driving licence issue and lifecycle; retire the driver card
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X6.3-driving-licence-lifecycle.md` |
+| Model | Sonnet |
+| Needs done | X6.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X6.3`. Commit footer `Refs: X6.3`.
+
+### Phase X7 Garage and charging licence
+
+#### 30. X7.1 — Garage and charging point licence: application and verification
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X7.1-garage-charging-application.md` |
+| Model | Sonnet |
+| Needs done | X6.3 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X7.1`. Commit footer `Refs: X7.1`.
+
+#### 31. X7.2 — Garage and charging: site visit, CRO decision, licences
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X7.2-garage-site-visit-licence.md` |
+| Model | Sonnet |
+| Needs done | X7.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X7.2`. Commit footer `Refs: X7.2`.
+
+#### 32. X7.3 — Garage licences in registration and the map
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X7.3-garage-registration-integration.md` |
+| Model | Sonnet |
+| Needs done | X7.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X7.3`. Commit footer `Refs: X7.3`.
+
+### Phase X8 Reports and notifications
+
+#### 33. X8.1 — Pre-built reports (13) and exports
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X8.1-prebuilt-reports.md` |
+| Model | Sonnet |
+| Needs done | X7.3 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X8.1`. Commit footer `Refs: X8.1`.
+
+#### 34. X8.2 — Notification defaults and SMS readiness
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X8.2-notification-defaults.md` |
+| Model | Sonnet |
+| Needs done | X8.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X8.2`. Commit footer `Refs: X8.2`.
+
+### Phase X9 Final check and documents
+
+#### 35. X9.1 — End-to-end check of every module ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X9.1-end-to-end.md` |
+| Model | Opus |
+| Needs done | X8.2 |
+| Extra instruction | Fix bugs with unit tests; do not skip or loosen specs. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — account B runs `phase-reviewer` on the commit (Part B) |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X9.1`. Commit footer `Refs: X9.1`.
+
+#### 36. X9.2 — Starter data, manuals and final documents
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X9.2-starter-data-manuals-docs.md` |
+| Model | Sonnet |
+| Needs done | X9.1 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
+| Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make migrate
+make test-be && make test-fe
+make lint
+make e2e
+make ci
+```
+
+In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
+
+## Part D — Phase exit checks (used by `/phase-done`)
+
+### X0 Housekeeping and shared memory
+
+- [ ] Only `master` exists locally and on GitHub; tag `pre-X` pushed.
+- [ ] `CONTEXT_CLAUDE.md`, `/handoff`, `/resume` work from both accounts.
+- [ ] Old prompts removed with reasons; AGENTS rules match REVISION_X §3.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X0` pushed.
+
+### X1 Stabilise
+
+- [ ] S1–S3 fixed with regression tests; counting allowlist in place.
+- [ ] Garage G4 items closed; fines versioned with reversal hook.
+- [ ] W8 and W11 ticked; API, RBAC, DATABASE, BUSINESS_RULES true. Tag `phase-W-closed` as well.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X1` pushed.
+
+### X2 Agreed changes and foundations
+
+- [ ] No masking anywhere; secrets still hidden.
+- [ ] Driver optional; no manual chassis or garage; silent chassis lookup.
+- [ ] Counter payments from the application screen; Blue Book Bangla; city settings; per-NID limits with hub.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X2` pushed.
+
+### X3 Shared licensing engine
+
+- [ ] Licence record, applications, appointments, checklists and committees each proven by a test application.
+- [ ] Menu, settings and roles grouped by module.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X3` pushed.
+
+### X4 Traffic enforcement
+
+- [ ] Vehicle and licence cases bill the right payer; citizens pay fines; history on every profile and the Blue Book.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X4` pushed.
+
+### X5 Manufacturer licence and model approval
+
+- [ ] A manufacturer goes from application to portal login; models and quota; chassis sale codes; freeze and alert; reports.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X5` pushed.
+
+### X6 Driving licence
+
+- [ ] A driver goes from application to licence with exam rules; renewal; QR to file a case; driver card retired.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X6` pushed.
+
+### X7 Garage and charging licence
+
+- [ ] Garage and charging licences issued from one application; pickers show only licensed garages.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X7` pushed.
+
+### X8 Reports and notifications
+
+- [ ] 13 reports with exports and consistent revenue; notification policy applied without overwriting edits.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X8` pushed.
+
+### X9 Final check and documents
+
+- [ ] `make ci` and `make e2e` green twice; starter data; manuals; tag `revision-X`.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X9` pushed.
+
+## Part E — Recovery messages
+
+- **Session died mid-sub-phase:** `/resume`, then `Continue sub-phase <ID> from STATUS "In progress". Show git status first.`
+- **Checks red after 3 tries:** `Stop. Explain the root cause and two options.`
+- **Out of scope work appeared:** `Put it in TODO Follow-ups and continue.`
+- **Wrong account's changes uncommitted:** `Show git status and the last handoff entry; ask me before touching them.`
+- **Usage limit reached on one account:** let it finish the current step if it can, then `/handoff`; switch to the other alias and `/resume`.
+
+## Part F — Rules you enforce
+
+- Master only, push after every sub-phase, no force-push, no branch.
+- No secrets in chat or commits; you type secrets into `.env` yourself.
+- Ask before anything destructive (`docker compose down -v`, dropping databases).
+- `COUNTERSIGN_SAME_OFFICER_ALLOWED` stays a development-only setting; never on for a server.
+- No masking; realistic invented data; every value from settings.
