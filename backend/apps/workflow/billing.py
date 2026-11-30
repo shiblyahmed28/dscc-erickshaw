@@ -156,6 +156,9 @@ def fee_cleared(app: Application) -> bool:
 
 
 def cancel_unpaid(*, actor: Any, app: Application, reason: str, request: Any = None) -> None:
-    """A withdrawn application: its unpaid invoices are cancelled (paid ones stay for P4.3)."""
+    """A withdrawn application: its unpaid invoices are cancelled (paid ones stay for P4.3). One
+    with a payment on its way stays too: if the money arrives, it can then be refunded."""
     for invoice in Invoice.objects.filter(application=app, status=InvoiceStatus.UNPAID):
+        if invoices.payment_on_its_way(invoice):
+            continue
         invoices.cancel_invoice(actor=actor, invoice=invoice, reason=reason, request=request)

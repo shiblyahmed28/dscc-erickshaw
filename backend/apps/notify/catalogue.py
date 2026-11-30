@@ -408,11 +408,6 @@ def _issued(payload: dict[str, Any]) -> EventContext | None:
     return _registration_context(reg) if reg else None
 
 
-@event("registration.cancelled", {**REG_VARS, "zone_name": APP_VARS["zone_name"]})
-def _cancelled(payload: dict[str, Any]) -> EventContext | None:
-    return _issued(payload)
-
-
 REASON_VARS = {
     **REG_VARS,
     "zone_name": APP_VARS["zone_name"],
@@ -429,6 +424,18 @@ def _status_context(payload: dict[str, Any], status: str) -> EventContext | None
     ctx = _registration_context(reg)
     row = reg.status_history.filter(to_status=status).order_by("-at", "-created_at").first()
     ctx.values["reason"] = row.reason if row else ""
+    return ctx
+
+
+# reasons the jobs write as codes
+_REASON_WORDS = {"END_OF_LIFE": {"bn": "অর্থনৈতিক আয়ু শেষ", "en": "End of economic life"}}
+
+
+@event("registration.cancelled", REASON_VARS)
+def _cancelled(payload: dict[str, Any]) -> EventContext | None:
+    ctx = _status_context(payload, "CANCELLED")
+    if ctx is not None:
+        ctx.values["reason"] = _REASON_WORDS.get(ctx.values["reason"], ctx.values["reason"])
     return ctx
 
 
@@ -930,8 +937,13 @@ def _cycle_context(payload: dict[str, Any]) -> EventContext | None:
     if cycle is None:
         return None
     ctx = _registration_context(cycle.registration)
-    current = fleet_selectors.current_owner(cycle.registration.vehicle)
-    ctx.owner = current.person if current else ctx.owner
+    # the money is asked of whoever was billed (after a transfer, a year already begun stays
+    # with the former owner, who alone can see and pay it)
+    payer = cycle.invoice.payer_person if cycle.invoice else None
+    if payer is None:
+        current = fleet_selectors.current_owner(cycle.registration.vehicle)
+        payer = current.person if current else ctx.owner
+    ctx.owner = payer
     due_on = payload.get("due_on")
     ctx.values.update(
         {

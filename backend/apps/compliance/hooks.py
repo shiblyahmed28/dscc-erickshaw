@@ -4,6 +4,7 @@ from typing import Any
 
 from django.db.models import Q
 
+from apps.core.exceptions import BusinessRuleError
 from apps.finance import selectors
 from apps.finance.enums import OPEN_INVOICE_STATUSES
 from apps.finance.models import Invoice
@@ -12,6 +13,7 @@ from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
 
 from . import cycles
+from .enums import CycleStatus
 from .models import AnnualCycle
 
 
@@ -73,6 +75,17 @@ def vehicle_dues(vehicle: Any, user: Any) -> dict[str, Any]:
             ],
         }
     }
+
+
+def guard_renewal_invoice(invoice: Invoice) -> None:
+    """The invoice of a renewal year that is still running is the year's only way to be paid:
+    cancelled by hand it would leave the year overdue for good. A waiver cancels it."""
+    if (
+        AnnualCycle.objects.filter(invoice_id=invoice.pk)
+        .exclude(status=CycleStatus.WAIVED)
+        .exists()
+    ):
+        raise BusinessRuleError.from_code("INVOICE_OF_RENEWAL_YEAR")
 
 
 def person_renewals(person: Any, user: Any) -> list[dict[str, Any]]:

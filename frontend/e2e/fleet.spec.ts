@@ -78,9 +78,13 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
       page.getByRole('heading', { name: chassis.replace(/-/g, ''), level: 2 }),
     ).toBeVisible() // stored normalised
     await expect(page.getByText(/খসড়া/).first()).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'মালিক', exact: true }).getByText(/••••••/),
-    ).toBeVisible() // owner NID masked
+    // the owner's NID: this viewer holds `person.view_full_nid`, so the full number appears by
+    // itself (ADR-R-004; the page shows the mask only until it arrives). Hidden, only the mask
+    // is left: no run of digits long enough to be an NID.
+    const owner = page.getByRole('region', { name: 'মালিক', exact: true })
+    await owner.getByRole('button', { name: 'লুকান' }).click()
+    await expect(owner.getByTestId('nid-value')).toContainText('••••••')
+    await expect(owner.getByTestId('nid-value')).not.toContainText(/[0-9০-৯]{10}/)
 
     // 2) the same chassis again shows a live warning; saving is refused by the server too
     await page.goto('/officer/vehicles/new')

@@ -246,6 +246,8 @@ def reissue_qr(*, registration: Registration, reason: str, actor: Any) -> QrToke
         raise BusinessRuleError.from_code("CERT_REASON_REQUIRED")
     with transaction.atomic():
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        if reg.status not in LIVE_REGISTRATION_STATUSES:
+            raise BusinessRuleError.from_code("REGISTRATION_QR_NOT_LIVE")
         now = timezone.now()
         reg.qr_tokens.filter(revoked_at__isnull=True).update(
             revoked_at=now, revoke_reason=reason.strip()[:300]

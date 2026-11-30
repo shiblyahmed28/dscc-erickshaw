@@ -64,6 +64,13 @@ def _create(registration: Registration, cycle_no: int, status: str, *, actor: An
     )
     cycle.stamp(actor)
     cycle.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="compliance.annual_cycle",
+        entity_id=cycle.pk,
+        after={"registration_id": str(registration.pk), "cycle_no": cycle_no, "status": status},
+    )
     return cycle
 
 
@@ -88,12 +95,26 @@ def open_cycle(*, actor: Any, cycle: AnnualCycle, today: date) -> AnnualCycle:
                 due_date=max(due_date(cycle, today), today),
                 note=f"cycle {cycle.cycle_no}",
             )
+        before = cycle.status
         if cycle.status == CycleStatus.UPCOMING:
             cycle.status = CycleStatus.OPEN
         if not cycle.request_no:
             cycle.request_no = numbering.request_no("REN", today.year)
         cycle.stamp(actor)
         cycle.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="compliance.annual_cycle",
+            entity_id=cycle.pk,
+            before={"status": before},
+            after={
+                "status": cycle.status,
+                "cycle_no": cycle.cycle_no,
+                "request_no": cycle.request_no,
+                "invoice_id": str(cycle.invoice_id) if cycle.invoice_id else None,
+            },
+        )
         return cycle
 
 
@@ -106,6 +127,15 @@ def ensure_cycles(
     touched: list[AnnualCycle] = []
     ahead = open_ahead(today)
     with transaction.atomic():
+        # one run at a time per registration (a cancellation holds the same lock): two runs
+        # could otherwise both find a year without an invoice and bill it twice
+        registration = (
+            Registration.objects.select_for_update(of=("self",))
+            .select_related("vehicle")
+            .get(pk=registration.pk)
+        )
+        if registration.status not in LIVE_REGISTRATION_STATUSES:
+            return []
         n = 2
         while True:
             start, _ = period_of(registration.valid_from, n)
@@ -125,16 +155,13 @@ def ensure_cycles(
 
 
 def _fitness_covering(cycle: AnnualCycle) -> FitnessCertificate | None:
-    """A countersigned certificate that reaches ``period_start``, issued during the cycle or in
-    the renewal window before it: as many days as the earliest renewal reminder, which is also
-    when the cycle opens (rule ``RENEWAL_REMINDER_DAYS``; 60 as seeded). The initial certificate
-    of a registration is a year older and cannot be reused."""
-    window = timedelta(days=open_ahead(cycle.period_start))
+    """A countersigned certificate still valid on the year's first day, or a later one issued
+    during that year (ADR-W-038). When it was issued before the year does not matter: a fitness
+    renewal is timed by the certificate it replaces, not by the registration anniversary."""
     return (
         FitnessCertificate.objects.filter(
             vehicle_id=cycle.registration.vehicle_id,
             status__in=(CertStatus.VALID, CertStatus.EXPIRED),
-            issued_on__gte=cycle.period_start - window,
             issued_on__lte=cycle.period_end,
             valid_until__gte=cycle.period_start,
         )
@@ -144,7 +171,20 @@ def _fitness_covering(cycle: AnnualCycle) -> FitnessCertificate | None:
 
 
 def recompute_cycle_status(*, cycle: AnnualCycle, today: date, actor: Any = None) -> AnnualCycle:
-    """Status from the facts: invoice paid + fitness → COMPLIANT; past the due date → OVERDUE."""
+    """Status from the facts: invoice paid + fitness → COMPLIANT; past the due date → OVERDUE.
+    Works on the locked, current row: the caller's copy may be older than a waiver or a
+    transfer."""
+    with transaction.atomic():
+        AnnualCycle.objects.select_for_update().filter(pk=cycle.pk).values_list(
+            "pk", flat=True
+        ).get()
+        cycle.refresh_from_db()
+        if cycle.invoice is not None:
+            cycle.invoice.refresh_from_db()
+        return _recompute(cycle=cycle, today=today, actor=actor)
+
+
+def _recompute(*, cycle: AnnualCycle, today: date, actor: Any) -> AnnualCycle:
     if cycle.status in (CycleStatus.WAIVED, CycleStatus.UPCOMING) or cycle.cycle_no == 1:
         return cycle
     paid = cycle.invoice is None or cycle.invoice.status == InvoiceStatus.PAID
@@ -199,6 +239,8 @@ def send_reminders(*, cycle: AnnualCycle, today: date, actor: Any = None) -> int
         locked = AnnualCycle.objects.select_for_update(of=("self",)).get(pk=cycle.pk)
         if locked.status in (CycleStatus.UPCOMING, *CLOSED):
             return None
+        if locked.invoice is not None and locked.invoice.status == InvoiceStatus.PAID:
+            return None  # the year may still wait for fitness: the police reminders say that
         sent = set(locked.reminders_sent)
         due = [d for d in reminder_days(today) if left <= d and d not in sent]
         if not due:
@@ -262,6 +304,8 @@ def close_cycles(
 def _cancel_unpaid(cycle: AnnualCycle, *, reason: str, actor: Any) -> bool:
     if cycle.invoice is None or cycle.invoice.status != InvoiceStatus.UNPAID:
         return False
+    if invoices.payment_on_its_way(cycle.invoice):
+        return False  # it stays: money that arrives on it can still be refunded
     invoices.cancel_invoice(actor=actor, invoice=cycle.invoice, reason=reason)
     cycle.invoice.refresh_from_db()
     return True

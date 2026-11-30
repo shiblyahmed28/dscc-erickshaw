@@ -4,14 +4,17 @@ date; the Celery wrappers in ``tasks.py`` pass today in Asia/Dhaka. All are idem
 import logging
 from collections.abc import Callable, Iterable
 from datetime import date, timedelta
+from functools import partial
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core import audit, events, rules
 from apps.core.enums import AuditAction
 from apps.core.models import EventLog
+from apps.finance.enums import InvoiceStatus
 from apps.fleet import registration_services
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, VehicleStatus
 from apps.fleet.models import Registration
@@ -66,8 +69,10 @@ def update_cycle_status(today: date | None = None) -> dict[str, int]:
     day = today or timezone.localdate()
     overdue = reminders = 0
     qs = AnnualCycle.objects.filter(
+        # also a year still owed on a registration that has ended
+        Q(registration__status__in=LIVE_REGISTRATION_STATUSES)
+        | Q(invoice__status__in=(InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL)),
         status__in=(CycleStatus.OPEN, CycleStatus.OVERDUE),
-        registration__status__in=LIVE_REGISTRATION_STATUSES,
     ).select_related("registration", "invoice")
 
     def one(cycle: AnnualCycle) -> int:
@@ -219,24 +224,33 @@ def end_of_life(today: date | None = None) -> dict[str, int]:
         window = live.filter(
             economic_life_end__gte=day, economic_life_end__lte=day + timedelta(days=threshold)
         )
-        for reg in window:
-            smaller = [
-                t
-                for t in LIFE_WARNING_DAYS
-                if t < threshold and reg.economic_life_end <= day + timedelta(days=t)
-            ]
-            if smaller or _warned(reg, threshold):
-                continue  # a nearer threshold applies, or this one was sent
-            events.emit(
-                "registration.life_ending",
-                payload={
-                    "registration_id": reg.pk,
-                    "threshold": threshold,
-                    "life_end": reg.economic_life_end.isoformat(),
-                },
-            )
-            warned += 1
+        sent, errors = _each(
+            "life_warning", window, partial(_warn_life, threshold=threshold, day=day)
+        )
+        warned += sent
+        failed += errors
     return _result({"cancelled": cancelled, "warned": warned}, failed)
+
+
+def _warn_life(reg: Registration, *, threshold: int, day: date) -> int:
+    if any(
+        t < threshold and reg.economic_life_end <= day + timedelta(days=t)
+        for t in LIFE_WARNING_DAYS
+    ):
+        return 0  # a nearer threshold applies
+    # the claim: of two runs at once only one finds the warning unsent
+    Registration.objects.select_for_update().filter(pk=reg.pk).values_list("pk", flat=True).get()
+    if _warned(reg, threshold):
+        return 0
+    events.emit(
+        "registration.life_ending",
+        payload={
+            "registration_id": reg.pk,
+            "threshold": threshold,
+            "life_end": reg.economic_life_end.isoformat(),
+        },
+    )
+    return 1
 
 
 def _end_life(reg: Registration) -> int:

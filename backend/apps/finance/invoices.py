@@ -21,6 +21,7 @@ from apps.core.exceptions import BusinessRuleError
 from . import fees, payees, tax
 from .enums import (
     OPEN_INVOICE_STATUSES,
+    OPEN_PAYMENT_STATUSES,
     FeeCode,
     InvoiceKind,
     InvoiceStatus,
@@ -284,6 +285,30 @@ def record_counter_payment(
     return Invoice.objects.get(pk=invoice.pk)
 
 
+def payment_on_its_way(invoice: Invoice) -> bool:
+    """A bank slip, pay order or online payment not yet settled either way."""
+    return bool(invoice.payments.filter(status__in=OPEN_PAYMENT_STATUSES).exists())
+
+
+# an invoice another record depends on may not be cancelled by hand: (invoice) -> raises
+_manual_cancel_guards: list[Callable[[Invoice], None]] = []
+
+
+def register_manual_cancel_guard(guard: Callable[[Invoice], None]) -> None:
+    if guard not in _manual_cancel_guards:
+        _manual_cancel_guards.append(guard)
+
+
+def cancel_invoice_by_hand(
+    *, actor: Any, invoice: Invoice, reason: str, request: Any = None
+) -> Invoice:
+    """A finance officer cancels an invoice. Invoices that only their own process may cancel
+    (a renewal year's) are refused."""
+    for guard in _manual_cancel_guards:
+        guard(invoice)
+    return cancel_invoice(actor=actor, invoice=invoice, reason=reason, request=request)
+
+
 def cancel_invoice(*, actor: Any, invoice: Invoice, reason: str, request: Any = None) -> Invoice:
     """Cancel an invoice nobody has paid (for example the application was withdrawn)."""
     if not reason.strip():
@@ -292,6 +317,9 @@ def cancel_invoice(*, actor: Any, invoice: Invoice, reason: str, request: Any = 
         locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
         if locked.status != InvoiceStatus.UNPAID:
             raise BusinessRuleError.from_code("INVOICE_CANCEL_NOT_ALLOWED")
+        if payment_on_its_way(locked):
+            # its success would land on a cancelled invoice, where nothing can be refunded
+            raise BusinessRuleError.from_code("INVOICE_PAYMENT_PENDING")
         locked.status = InvoiceStatus.CANCELLED
         locked.cancel_reason = reason.strip()
         locked.stamp(actor)

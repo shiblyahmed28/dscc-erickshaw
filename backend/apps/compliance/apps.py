@@ -22,3 +22,4 @@ class ComplianceConfig(AppConfig):
         invoices.register_reversed_hook(hooks.invoice_reversed)
         profiles.register_vehicle_blocks_provider(hooks.vehicle_dues)
         profiles.register_person_renewals_provider(hooks.person_renewals)
+        invoices.register_manual_cancel_guard(hooks.guard_renewal_invoice)

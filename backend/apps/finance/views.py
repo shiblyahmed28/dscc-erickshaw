@@ -423,7 +423,7 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     def cancel(self, request: Request, pk: str) -> Response:
         body = InvoiceCancelSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        invoice = invoices.cancel_invoice(
+        invoice = invoices.cancel_invoice_by_hand(
             actor=request.user,
             invoice=self.get_object(),
             reason=body.validated_data["reason"],

@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import DecimalField, Exists, F, OuterRef, QuerySet, Subquery, Sum, Value
+from django.db.models import DecimalField, Exists, F, OuterRef, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -34,9 +34,9 @@ def dues_queryset(
     search: str | None = None,
     today: date | None = None,
 ) -> QuerySet[Registration]:
-    """Live registrations with what they owe, newest debt first. ``tab``: ``overdue`` (a cycle is
-    OVERDUE), ``due_soon`` (an unpaid cycle falls due within ``due_in`` days), ``all`` (any open
-    invoice)."""
+    """Live registrations, and ended ones that still owe, with what they owe, newest debt
+    first. ``tab``: ``overdue`` (a cycle is OVERDUE), ``due_soon`` (an unpaid cycle falls due
+    within ``due_in`` days), ``all`` (any open invoice)."""
     day = today or timezone.localdate()
     visible = fleet_selectors.scope_vehicles(user, permission=REVENUE_PAGE).values("pk")
     open_invoices = Invoice.objects.filter(
@@ -59,7 +59,11 @@ def dues_queryset(
         invoice__status__in=(InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL),
     )
     qs = (
-        Registration.objects.filter(vehicle__in=visible, status__in=LIVE_REGISTRATION_STATUSES)
+        Registration.objects.filter(
+            # a debt does not leave the list because the registration ended
+            Q(status__in=LIVE_REGISTRATION_STATUSES) | Q(Exists(open_invoices)),
+            vehicle__in=visible,
+        )
         .select_related("op_zone", "vehicle", "owner_person")
         .annotate(
             arrears=Coalesce(

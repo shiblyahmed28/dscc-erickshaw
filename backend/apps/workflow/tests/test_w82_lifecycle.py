@@ -10,21 +10,24 @@ from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.compliance import cycles, jobs
+from apps.compliance import cycles, dues, jobs
+from apps.compliance import services as compliance_services
 from apps.compliance.enums import CycleStatus
 from apps.compliance.models import Checklist, FitnessCertificate, Inspection, InspectionCentre
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, EventLog
+from apps.finance import invoices
 from apps.finance.enums import InvoiceStatus
+from apps.finance.models import Payment
 from apps.fleet import profiles, registration_services
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import RegistrationStatus, VehicleStatus
 from apps.notify import catalogue
 from apps.notify.defaults import DEFAULTS
 from apps.person import services as person_services
-from apps.workflow import effects
-from apps.workflow.models import ApprovalPolicy
-from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
+from apps.workflow import approvals, effects, issuance, requests
+from apps.workflow.models import Application, ApprovalPolicy
+from apps.workflow.tests.test_engine import masters, open_task, person, world  # noqa: F401
 from apps.workflow.tests.test_w82 import R, api, fees, issued  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -149,12 +152,28 @@ def test_a_transfer_moves_the_coming_years_bill_to_the_new_owner(issued):
     assert cycle.invoice.status == InvoiceStatus.UNPAID
 
 
-def test_the_effects_use_the_same_rules():
-    """The approved CANCEL and TRANSFER requests go through the two functions tested above."""
-    import inspect
-
-    assert "close_cycles" in inspect.getsource(effects._cancel)
-    assert "move_future_invoices" in inspect.getsource(effects._transfer)
+def test_an_approved_cancellation_waives_the_coming_year_and_keeps_the_begun_one(issued, person):
+    reg = issued["reg"]
+    # registered 13 months ago: the second year has begun, the third has not
+    started = timezone.localdate() - timedelta(days=396)
+    type(reg).objects.filter(pk=reg.pk).update(valid_from=started)
+    reg.refresh_from_db()
+    third_start = cycles.period_of(reg.valid_from, 3)[0]
+    cycles.ensure_cycles(registration=reg, today=third_start - timedelta(days=60))
+    second, third = reg.cycles.get(cycle_no=2), reg.cycles.get(cycle_no=3)
+    assert second.period_start < timezone.localdate() < third.period_start
+    app = requests.create_request(
+        actor=issued["world"].actor, type="CANCEL", registration=reg,
+        data={"reason": "vehicle scrapped"},
+    )  # fmt: skip
+    for role in ("officer", "cro"):
+        approvals.approve(actor=person(role), task=open_task(app, role))
+    effects.apply_effect(application_id=app.pk)
+    for row in (second, third):
+        row.refresh_from_db()
+        row.invoice.refresh_from_db()
+    assert (third.status, third.invoice.status) == (CycleStatus.WAIVED, InvoiceStatus.CANCELLED)
+    assert second.status != CycleStatus.WAIVED and second.invoice.status == InvoiceStatus.UNPAID
 
 
 def test_the_suspension_message_carries_its_reason_and_reaches_officers(issued):
@@ -231,40 +250,64 @@ def test_cancelling_needs_the_permission_and_two_approvals(issued, person, djang
     assert res.status_code == 201, res.json()
     reg.refresh_from_db()
     assert reg.status == RegistrationStatus.ACTIVE  # starting it cancels nothing yet
+    app = Application.objects.get(pk=res.json()["id"])
+    approvals.approve(actor=person("officer"), task=open_task(app, "officer"))
+    with pytest.raises(BusinessRuleError):  # nothing to apply after one approval
+        effects.apply_effect(application_id=app.pk)
+    reg.refresh_from_db()
+    assert reg.status == RegistrationStatus.ACTIVE
+    approvals.approve(actor=person("cro"), task=open_task(app, "cro"))
+    effects.apply_effect(application_id=app.pk)
+    reg.refresh_from_db()
+    assert reg.status == RegistrationStatus.CANCELLED
 
 
-def paid_certificate(cycle, actor, days_before: int):
-    """A countersigned certificate issued ``days_before`` the cycle starts, reaching into it."""
-    centre, checklist = InspectionCentre.objects.first(), Checklist.objects.first()
+def seed_fitness():
+    call_command("seed_checklist", verbosity=0)
+    call_command("seed_inspection_centres", verbosity=0)
+
+
+def paid_certificate(cycle, actor, *, issued_on, valid_until):
+    """A countersigned certificate of the cycle's vehicle."""
+    n = FitnessCertificate.objects.count() + 1
     inspection = Inspection.objects.create(
-        inspection_no=f"INS-W82-{days_before}", vehicle=cycle.registration.vehicle,
-        centre=centre, inspector=actor, checklist=checklist, kind="ANNUAL",
+        inspection_no=f"INS-W82-{n}", vehicle=cycle.registration.vehicle,
+        centre=InspectionCentre.objects.first(), inspector=actor,
+        checklist=Checklist.objects.first(), kind="ANNUAL",
         completed_at=timezone.now(), result="PASS",
     )  # fmt: skip
     return FitnessCertificate.objects.create(
-        cert_no=f"FIT-W82-{days_before}", vehicle=cycle.registration.vehicle,
-        inspection=inspection, status="VALID",
-        issued_on=cycle.period_start - timedelta(days=days_before),
-        valid_until=cycle.period_start + timedelta(days=200),
+        cert_no=f"FIT-W82-{n}", vehicle=cycle.registration.vehicle, inspection=inspection,
+        status="VALID", issued_on=issued_on, valid_until=valid_until,
     )  # fmt: skip
 
 
-@pytest.mark.parametrize(("reminders", "counts"), [([60, 30, 7], False), ([90, 30, 7], True)])
-def test_the_fitness_window_before_a_renewal_year_follows_the_reminder_rule(
-    issued, reminders, counts
-):
-    """The window was a fixed 60 days in the code; it is the renewal window of the rules."""
-    from apps.core import rules
-    from apps.core.models import RegulatoryRule
+def test_a_fitness_renewed_on_the_first_allowed_day_covers_the_renewal_year(issued):
+    """The first certificate is countersigned before the registration, so its renewal opens more
+    than 60 days before the anniversary. It must still count (ADR-W-038)."""
+    seed_fitness()
+    cycle, today = open_second_year(issued["reg"])
+    first_ends = cycle.period_start - timedelta(days=20)  # registered 19 days after it was issued
+    renewed_on = first_ends - timedelta(days=60)
+    assert renewed_on < cycle.period_start - timedelta(days=60)  # outside the old window
+    certificate = paid_certificate(
+        cycle, issued["world"].actor, issued_on=renewed_on,
+        valid_until=compliance_services.validity_end(renewed_on),
+    )  # fmt: skip
+    invoices.mock_pay(actor=issued["world"].actor, invoice_id=cycle.invoice_id)
+    cycles.recompute_cycle_status(cycle=cycle, today=today)
+    assert cycle.status == CycleStatus.COMPLIANT
+    assert cycle.fitness_certificate == certificate
 
-    call_command("seed_checklist", verbosity=0)
-    call_command("seed_inspection_centres", verbosity=0)
-    RegulatoryRule.objects.filter(code="RENEWAL_REMINDER_DAYS").update(value=reminders)
-    rules.bump_version()
+
+def test_a_certificate_that_ends_before_the_year_does_not_count(issued):
+    seed_fitness()
     cycle, _ = open_second_year(issued["reg"])
-    certificate = paid_certificate(cycle, issued["world"].actor, days_before=75)
-    found = cycles._fitness_covering(cycle)
-    assert (found == certificate) is counts
+    paid_certificate(
+        cycle, issued["world"].actor, issued_on=cycle.period_start - timedelta(days=370),
+        valid_until=cycle.period_start - timedelta(days=1),
+    )  # fmt: skip
+    assert cycles._fitness_covering(cycle) is None
 
 
 def test_the_owner_profile_lists_the_renewal_numbers_the_viewer_may_see(
@@ -288,3 +331,145 @@ def test_the_owner_profile_lists_the_renewal_numbers_the_viewer_may_see(
         "nobody4@dscc.local", "pw-12345-test", user_type="STAFF"
     )
     assert profiles.owner_summary(reg.owner_person, nobody)["renewals"] == []
+
+
+# ------------------------------------------------------------------ Phase W8 audit
+
+
+def pending_payment(invoice, actor):
+    """A bank slip waiting to be checked."""
+    return Payment.objects.create(
+        payment_no=f"PAY-W82-{invoice.pk}"[:30], invoice=invoice, channel="BANK_SLIP",
+        amount=invoice.total, status="PENDING", payer_person=invoice.payer_person,
+    )  # fmt: skip
+
+
+def test_no_invoice_is_cancelled_while_its_payment_is_on_the_way(issued, person):
+    reg, actor = issued["reg"], issued["world"].actor
+    cycle, today = open_second_year(reg)
+    invoice = cycle.invoice
+    pending_payment(invoice, actor)
+    with pytest.raises(BusinessRuleError) as err:
+        invoices.cancel_invoice(actor=actor, invoice=invoice, reason="x")
+    assert err.value.code == "INVOICE_PAYMENT_PENDING"
+    with pytest.raises(BusinessRuleError) as waived:
+        cycles.waive_cycle(actor=actor, cycle=cycle, reason="goodwill")
+    assert waived.value.code == "INVOICE_PAYMENT_PENDING"
+    assert cycles.move_future_invoices(registration=reg, today=today) == 0
+    assert cycles.close_cycles(registration=reg, reason="Registration cancelled", after=today)
+    invoice.refresh_from_db()
+    assert invoice.status == InvoiceStatus.UNPAID  # money that arrives can still be refunded
+
+
+def test_a_renewal_invoice_is_not_cancelled_by_hand(issued):
+    actor = issued["world"].actor
+    cycle, _ = open_second_year(issued["reg"])
+    with pytest.raises(BusinessRuleError) as err:
+        invoices.cancel_invoice_by_hand(actor=actor, invoice=cycle.invoice, reason="mistake")
+    assert err.value.code == "INVOICE_OF_RENEWAL_YEAR"
+    cycle.invoice.refresh_from_db()
+    assert cycle.invoice.status == InvoiceStatus.UNPAID
+
+
+def test_a_cancelled_registration_gets_no_new_qr(issued):
+    reg, actor = issued["reg"], issued["world"].actor
+    registration_services.cancel_registration(actor=actor, registration=reg, reason="scrapped")
+    with pytest.raises(BusinessRuleError) as err:
+        issuance.reissue_qr(registration=reg, reason="lost plate", actor=actor)
+    assert err.value.code == "REGISTRATION_QR_NOT_LIVE"
+    assert not reg.qr_tokens.filter(revoked_at__isnull=True).exists()
+
+
+def test_a_stale_copy_never_reopens_or_rewrites_a_year(issued):
+    """What two runs at once, or a run beside an officer, would do with an old copy."""
+    reg, actor = issued["reg"], issued["world"].actor
+    cycle, _ = open_second_year(reg)
+    stale = type(cycle).objects.select_related("invoice", "registration").get(pk=cycle.pk)
+    stale_reg = type(reg).objects.select_related("vehicle").get(pk=reg.pk)
+    cycles.waive_cycle(actor=actor, cycle=cycle, reason="goodwill")
+    cycles.recompute_cycle_status(cycle=stale, today=cycle.period_start + timedelta(days=200))
+    cycle.refresh_from_db()
+    assert cycle.status == CycleStatus.WAIVED
+    registration_services.cancel_registration(actor=actor, registration=reg, reason="scrapped")
+    later = cycles.period_of(reg.valid_from, 3)[0]
+    assert cycles.ensure_cycles(registration=stale_reg, today=later) == []
+
+
+def test_the_renewal_notice_goes_to_whoever_was_billed(issued):
+    reg, actor = issued["reg"], issued["world"].actor
+    cycle, _ = open_second_year(reg)
+    billed = cycle.invoice.payer_person
+    buyer = person_services.create_person(
+        actor=actor, name_bn="ক্রেতা", name_en="Buyer", nid="9990000556",
+        date_of_birth=timezone.localdate().replace(year=1990, day=1),
+    )  # fmt: skip
+    fleet_services.transfer_ownership(
+        actor=actor, vehicle=reg.vehicle, new_owner_id=buyer.pk, application_id=None
+    )
+    # the year has begun, so the bill stays where it was
+    context = catalogue.build(
+        "renewal.overdue", {"registration_id": str(reg.pk), "cycle_id": str(cycle.pk)}
+    )
+    assert context is not None and context.owner == billed
+
+
+def test_a_paid_year_is_not_reminded(issued):
+    cycle, _ = open_second_year(issued["reg"])
+    invoices.mock_pay(actor=issued["world"].actor, invoice_id=cycle.invoice_id)
+    assert cycles.send_reminders(cycle=cycle, today=cycle.period_start - timedelta(days=7)) is None
+
+
+def test_a_debt_stays_on_the_dues_list_after_cancellation(issued, person):
+    reg, actor = issued["reg"], issued["world"].actor
+    cycle, _ = open_second_year(reg)
+    registration_services.cancel_registration(actor=actor, registration=reg, reason="scrapped")
+    cycles.close_cycles(registration=reg, reason="cancelled", after=cycle.period_start)
+    late = cycle.period_start + timedelta(days=40)
+    assert jobs.update_cycle_status(late)["overdue"] == 1
+    listed = dues.dues_queryset(person("finance_officer"), tab="overdue", today=late)
+    assert [r.pk for r in listed] == [reg.pk]
+
+
+def test_one_failing_end_of_life_warning_does_not_stop_the_job(issued, monkeypatch):
+    reg = issued["reg"]
+    day = reg.economic_life_end - timedelta(days=20)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("bad record")
+
+    monkeypatch.setattr(jobs.events, "emit", boom)
+    assert jobs.end_of_life(day) == {"cancelled": 0, "warned": 0, "failed": 1}
+
+
+def test_every_status_notice_says_why(issued):
+    reg, actor = issued["reg"], issued["world"].actor
+    for code in ("registration.suspended", "registration.cancelled", "registration.reinstated"):
+        for channel, text in DEFAULTS[code][1].items():
+            assert "{{ reason }}" in str(text), (code, channel)
+    registration_services.cancel_registration(actor=actor, registration=reg, reason="END_OF_LIFE")
+    context = catalogue.build("registration.cancelled", {"registration_id": str(reg.pk)})
+    assert context is not None
+    assert context.values["reason"]["en"] == "End of economic life"
+
+
+def test_creating_and_opening_a_year_is_audited(issued):
+    cycle, _ = open_second_year(issued["reg"])
+    actions = list(
+        AuditLog.objects.filter(entity="compliance.annual_cycle", entity_id=str(cycle.pk))
+        .order_by("at")
+        .values_list("action", flat=True)
+    )
+    assert actions[:2] == ["CREATE", "UPDATE"]
+
+
+def test_police_see_no_renewal_invoice_on_a_cycle(issued, person):
+    cycle, _ = open_second_year(issued["reg"])
+    url = f"/api/v1/compliance/annual-cycles/{cycle.pk}/"
+    officer = api(person("cro")).get(url)
+    assert officer.status_code == 200
+    assert officer.json()["invoice_no"] == cycle.invoice.invoice_no
+    police = api(person("police_admin")).get(url)
+    assert police.status_code == 200, police.content  # the year is shown, DSCC's money is not
+    body = police.json()
+    assert (body["invoice_no"], body["invoice_id"], body["invoice_status"]) == (None,) * 3
+    assert body["request_no"] == cycle.request_no

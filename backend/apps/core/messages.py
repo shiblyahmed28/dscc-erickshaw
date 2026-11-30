@@ -923,6 +923,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "This invoice cannot be paid now.",
     ),
     "INVOICE_ALREADY_PAID": ("চালানটি আগেই পরিশোধ হয়েছে।", "This invoice is already paid."),
+    "INVOICE_PAYMENT_PENDING": (
+        "এই চালানের একটি পরিশোধ প্রক্রিয়াধীন; আগে সেটি নিষ্পত্তি করুন।",
+        "A payment on this invoice is still being processed; settle it first.",
+    ),
+    "INVOICE_OF_RENEWAL_YEAR": (
+        "এটি নবায়ন বছরের চালান; বাতিল না করে কারণসহ ঐ বছর মওকুফ করুন।",
+        "This is the invoice of a renewal year; waive the year with a reason instead.",
+    ),
+    "REGISTRATION_QR_NOT_LIVE": (
+        "বাতিল বা মেয়াদোত্তীর্ণ নিবন্ধনের নতুন কিউআর দেওয়া যায় না।",
+        "No new QR code can be issued for a registration that is not live.",
+    ),
     "INVOICE_CANCEL_NOT_ALLOWED": (
         "পরিশোধিত বা বাতিল চালান বাতিল করা যায় না।",
         "A paid or cancelled invoice cannot be cancelled.",

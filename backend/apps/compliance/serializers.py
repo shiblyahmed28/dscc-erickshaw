@@ -6,6 +6,8 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core import rules
+from apps.finance import selectors as finance_selectors
+from apps.finance.models import Invoice
 
 from . import services
 from .enums import InspectionKind
@@ -313,6 +315,18 @@ class AnnualCycleSerializer(serializers.ModelSerializer[AnnualCycle]):
             "waive_reason",
         ]
         read_only_fields = fields
+
+    def to_representation(self, instance: AnnualCycle) -> dict[str, Any]:
+        data = dict(super().to_representation(instance))
+        request = self.context.get("request")
+        invoice = instance.invoice
+        if invoice is not None and request is not None:
+            shown = finance_selectors.payee_scope(
+                request.user, Invoice.objects.filter(pk=invoice.pk)
+            )
+            if not shown.exists():  # another payee's money (W3.1)
+                data["invoice_id"] = data["invoice_no"] = data["invoice_status"] = None
+        return data
 
 
 class VerificationSerializer(serializers.Serializer[Any]):

@@ -108,9 +108,11 @@ export function RegistrationCard({ reg }: { reg: Registration }) {
           >
             {t('regenerate')}
           </Button>
-          <Button variant="outline" className="min-h-11" onClick={() => setAsking(true)}>
-            {t('reissueQr')}
-          </Button>
+          {live ? (
+            <Button variant="outline" className="min-h-11" onClick={() => setAsking(true)}>
+              {t('reissueQr')}
+            </Button>
+          ) : null}
         </Can>
       </div>
       {live ? (
