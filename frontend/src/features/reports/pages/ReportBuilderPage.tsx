@@ -89,7 +89,8 @@ function fromDefinition(definition: ReportDefinition): EditorState {
     to: typeof period.to === 'string' ? period.to : '',
     op_zone: typeof filters.op_zone === 'string' ? filters.op_zone : '',
     ward: typeof filters.ward === 'string' ? filters.ward : '',
-    capacity: filters.capacity === 2 || filters.capacity === 4 ? String(filters.capacity) : '',
+    // saved as text by this page, as a number by an API client: keep both
+    capacity: ['2', '4'].includes(String(filters.capacity)) ? String(filters.capacity) : '',
     status: typeof filters.status === 'string' ? filters.status : '',
   }
 }

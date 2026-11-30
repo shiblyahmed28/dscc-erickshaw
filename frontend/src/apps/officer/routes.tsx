@@ -113,6 +113,7 @@ const AcknowledgementPage = lazy(() => import('@/features/applications/pages/Ack
 const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPage'))
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 const EnforcementPage = lazy(() => import('@/features/enforcement/pages/EnforcementPage'))
+const CaseDetailPage = lazy(() => import('@/features/enforcement/pages/CaseDetailPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
@@ -385,6 +386,7 @@ export const routes: RouteObject[] = [
       ),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       guarded('enforcement', 'page.enforcement', <EnforcementPage />, 'nav:item.enforcement'),
+      guarded('enforcement/:id', 'case.manage', <CaseDetailPage />, 'nav:item.enforcement'),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
       guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),

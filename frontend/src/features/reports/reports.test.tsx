@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import common from '@/locales/bn/common.json'
 import { renderWithProviders } from '@/test/utils'
@@ -49,6 +50,19 @@ beforeEach(() => {
     if (path === '/reports/saved/' && init?.method === 'POST') {
       return Promise.resolve({ id: 'saved-report' })
     }
+    if (path === '/reports/saved/with-capacity/') {
+      return Promise.resolve({
+        id: 'with-capacity',
+        name_bn: 'আবেদন',
+        name_en: 'Applications',
+        dataset: 'APPLICATIONS',
+        columns: ['application_no'],
+        filters: { capacity: '4' },
+        period: { period: 'today' },
+        is_shared: false,
+        created_by: 'report-user',
+      })
+    }
     return Promise.resolve([])
   })
 })
@@ -75,5 +89,15 @@ describe('ReportBuilderPage', () => {
         },
       }),
     )
+  })
+
+  it('keeps a saved capacity filter when the report is edited', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/reports/:id" element={<ReportBuilderPage />} />
+      </Routes>,
+      { route: '/reports/with-capacity' },
+    )
+    expect(await screen.findByLabelText(common.reports.capacity)).toHaveValue('4')
   })
 })

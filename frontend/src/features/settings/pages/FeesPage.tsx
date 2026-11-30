@@ -35,7 +35,7 @@ const GROUPS: Array<[string, string[]]> = [
   ['renewal', ['RENEW_2P', 'RENEW_4P', 'LATE_RENEWAL']],
   ['fitness', ['FITNESS']],
   ['print', ['PLATE_PRINT', 'CARD_PRINT']],
-  ['change', ['OWNER_INFO_CHANGE']],
+  ['change', ['OWNER_CHANGE', 'VEHICLE_CHANGE', 'DRIVER_CHANGE', 'OWNER_INFO_CHANGE']],
   ['other', ['DUP_PLATE', 'DUP_BLUE_BOOK', 'TRANSFER']],
 ]
 const AMOUNT = /^\d+(\.\d{1,2})?$/

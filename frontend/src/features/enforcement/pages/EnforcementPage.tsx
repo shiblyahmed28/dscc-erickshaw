@@ -1,45 +1,22 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
+import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
-import { formatDateTime } from '@/shared/i18n/format'
-import { formatNumber } from '@/shared/i18n/format'
+import { StatusChip } from '@/shared/components/StatusChip'
+import { formatDateTime, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { apiFetch } from '@/shared/api/client'
-import { EmptyState } from '@/shared/components/EmptyState'
-
-type Case = {
-  case_no: string
-  offence_code: string
-  title_en: string
-  title_bn: string
-  subject_type: string
-  status: string
-  fine_amount: string | number
-  filed_at: string | null
-}
-
-type CasePage = {
-  results: Case[]
-  count: number
-}
+import { useCases } from '../api/enforcementApi'
+import { CASE_STATUS_VARIANT } from '../status'
 
 /** Enforcement cases (Rule 19): filed by police, fines payable to the treasury. */
 export default function EnforcementPage() {
   const { t } = useTranslation('common')
   const lang = useLang()
-  const navigate = useNavigate()
   const apiError = useApiError()
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['enforcement', 'cases'],
-    queryFn: async () => {
-      const res = await apiFetch<CasePage | Case[]>('/enforcement/cases/')
-      return Array.isArray(res) ? { results: res, count: res.length } : res
-    },
-  })
+  const { data, isLoading, isError, error, refetch } = useCases()
 
   if (isLoading) return <LoadingState />
   if (isError || !data) {
@@ -90,18 +67,23 @@ export default function EnforcementPage() {
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr
-                key={c.case_no}
-                className="border-t border-line hover:bg-soft cursor-pointer"
-                onClick={() => navigate(`/enforcement/${c.case_no}`)}
-              >
-                <td className="p-2 font-mono text-sm">{c.case_no}</td>
-                <td className="p-2">{lang === 'bn' ? c.title_bn : c.title_en}</td>
-                <td className="p-2 text-sm">{c.subject_type}</td>
-                <td className="p-2 text-sm">{c.status}</td>
-                <td className="p-2 text-right text-sm">
-                  {formatNumber(Number(c.fine_amount), lang)}
+              <tr key={c.id} className="border-t border-line hover:bg-soft">
+                <td className="p-2 font-mono text-sm">
+                  <Link
+                    to={`/enforcement/${c.id}`}
+                    className="inline-block min-h-11 content-center underline"
+                  >
+                    {c.case_no}
+                  </Link>
                 </td>
+                <td className="p-2">{lang === 'bn' ? c.offence.title_bn : c.offence.title_en}</td>
+                <td className="p-2 text-sm">{t(`enforcement.subjects.${c.subject_type}`)}</td>
+                <td className="p-2 text-sm">
+                  <StatusChip variant={CASE_STATUS_VARIANT[c.status]}>
+                    {t(`enforcement.statuses.${c.status}`)}
+                  </StatusChip>
+                </td>
+                <td className="p-2 text-right text-sm">{formatMoney(c.fine_amount, lang)}</td>
                 <td className="p-2 text-sm">
                   {c.filed_at ? formatDateTime(c.filed_at, lang) : '—'}
                 </td>
@@ -110,7 +92,9 @@ export default function EnforcementPage() {
           </tbody>
         </table>
       </div>
-      <p className="m-0 text-sm text-muted">{t('enforcement.count', { n: data.count })}</p>
+      <p className="m-0 text-sm text-muted">
+        {t('enforcement.count', { n: formatNumber(data.count, lang) })}
+      </p>
     </div>
   )
 }

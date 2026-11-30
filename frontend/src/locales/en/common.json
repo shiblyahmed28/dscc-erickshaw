@@ -128,7 +128,45 @@
     "fine": "Fine",
     "filed": "Filed",
     "count": "{{n}} cases",
-    "loadFailed": "Failed to load cases"
+    "loadFailed": "Failed to load cases",
+    "subjects": {
+      "VEHICLE": "Vehicle",
+      "DRIVER": "Driver",
+      "OWNER": "Owner"
+    },
+    "statuses": {
+      "FILED": "Filed",
+      "SETTLED": "Settled",
+      "FORWARDED_TO_COURT": "Sent to court",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "invoiceStatus": {
+      "UNPAID": "Unpaid",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled",
+      "PARTIAL": "Partly paid",
+      "REFUNDED": "Refunded"
+    },
+    "invoice": "Fine invoice",
+    "resolved": "Closed on",
+    "note": "Note",
+    "back": "Back to cases",
+    "evidence": "Evidence",
+    "noEvidence": "No evidence is attached yet.",
+    "open": "Open file",
+    "evidenceAdded": "Evidence added.",
+    "move": {
+      "settle": "Mark settled",
+      "forward-to-court": "Send to court",
+      "withdraw": "Withdraw case"
+    },
+    "moveHelp": {
+      "settle": "The case is closed. An unpaid fine invoice stays payable.",
+      "forward-to-court": "The case is closed here and goes to court.",
+      "withdraw": "The case is closed and its unpaid fine invoice is cancelled."
+    },
+    "suspendHelp": "The vehicle may not operate while its registration is suspended.",
+    "suspended": "Registration suspended."
   },
   "reports": {
     "title": "Reports",
