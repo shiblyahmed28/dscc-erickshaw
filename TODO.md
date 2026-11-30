@@ -6,7 +6,17 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): remediation plan FX. W8.1 and W8.2 are done and the Phase W8 audit is finished (2026-11-30, `docs/reports/audit-phase-W8.md`); both stay [~] until the human's manual tests. Next: W9.1 (garages, group G4). W9.1–W11.1 are partly built; W12.1/W12.2 follow. Work stays on `kilocode` until the FX5 merge.**
+**Current sub-phase: X0.2 — shared memory for two accounts (`docs/prompts/X0.2-shared-memory-two-accounts.md`). Revision X (`docs/REVISION_X.md`) is the current plan: W9.1, W9.2, W10.1, W10.2, W12.1 and W12.2 are superseded and will not be built. All work is on `master`. The W8.1 and W8.2 manual tests are still pending. The sections below are older history until X0.2 archives them.**
+
+## Revision X (order: `docs/REVISION_X.md` §11; the full checklist arrives with X0.2)
+
+### [x] X0.1 — Merge kilocode into master and clean the repository (2026-11-30)
+- [x] Revision X pack, `README_X.md` and discovery reports committed; `docs.zip` deleted (approved)
+- [x] `make ci` green on `18c2874` (backend 2195 passed / 4 skipped, coverage 94 %, frontend 647)
+- [x] `master` fast-forwarded and pushed, tag `pre-X` pushed, `kilocode` deleted locally and on GitHub
+- **Gaps:** (1) `make e2e` not run; (2) `make ci` not rerun after the cleanup (three temporary files and one `.gitignore` line); (3) **`stash@{0}` kept** (the human's decision). Not in `HEAD`: payment revenue cards with a date filter and `/finance/payments/kpis/` (no X prompt found for it), the Bangla-only Blue Book with full NID and mobile (X2.4 covers the topic), a guard for a missing photo on the registration card (no X prompt found), and the matching tests; the e2e helper name fix was redone another way. The stash is local only (not on GitHub).
+- **Bugs:** found and fixed: three `.coverage.*` files committed during the test run (`89d7caa`, now removed and ignored); the git hook pointed at the old folder name. Open: the running containers were started from `…/dscc-erickshaw-kilocode`; they read this checkout today (same inodes), but a restart without recreating them would use the old path: run `make up` from this folder.
+- **Manual tests:** check `master` and `pre-X` on GitHub; `make up`, open both portals. Result: _pending_
 
 ### Where the build stands (30 Nov 2026)
 
@@ -100,8 +110,8 @@ For each: run `subphase-auditor` on the prompt file → checklist → build MISS
 #### FX5 — Gate and merge
 - [ ] FX5-1 `make ci` and `make e2e` green, tree clean
 - [ ] FX5-2 Manual tests for W8.1–W11.1 by the human; results recorded
-- [ ] FX5-3 Merge `kilocode` into `master` (fast-forward: `master` has no commits of its own); push only after the human's yes
-- [ ] FX5-4 Run the stack from `master`; delete `kilocode` after the human's yes; from then on only `master` (STATUS.md exception removed)
+- [x] FX5-3 Merge `kilocode` into `master` (fast-forward: `master` has no commits of its own); push only after the human's yes — done in X0.1 (2026-11-30), ahead of FX5-1 and FX5-2
+- [x] FX5-4 Run the stack from `master`; delete `kilocode` after the human's yes; from then on only `master` (STATUS.md exception removed) — done in X0.1
 
 #### FX6 — Close and audit, on `master`
 - [ ] FX6-1 `/phase-done W8` (after the manual tests). `/audit-phase W8` was run early, on `kilocode`, on 2026-11-30 (`docs/reports/audit-phase-W8.md`, tag `phase-W8-audited`); after the merge only the closing is left

@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [X0.1] — 2026-11-30 — Merge kilocode into master and clean the repository
+### Added
+- The Revision X pack (`README_X.md`, `docs/REVISION_X.md`, `docs/prompts/X*.md`) and the two discovery reports. Tag `pre-X`.
+### Changed
+- `master` fast-forwarded by 42 commits and pushed; `kilocode` deleted locally and on GitHub. No history was rewritten.
+### Removed
+- The untracked `docs.zip` (with the human's approval: 116 of 123 files identical to the repository, 5 differed by one blank line, 2 were drafts with unfilled placeholders).
+- Three temporary `backend/.coverage.*` files. They were committed and pushed in `89d7caa` ("Starting X") while `make ci` was running; that commit stays in history.
+### Fixed
+- `.gitignore` now ignores `.coverage.*`.
+- This laptop only: the git hook and `.tools/` pointed at the old folder `dscc-erickshaw-kilocode`; rebuilt with `make setup-dev`.
+### Checks
+- `make ci` on `18c2874`: all gates passed in 1108 s; backend 2195 passed, 4 skipped, coverage 94 %; frontend 647 passed (102 files); build green. After it, only the three temporary files and one `.gitignore` line changed; it was not run again. `make e2e` was not run.
+### Known gaps
+- `stash@{0}` is kept: it was not fully redone (see `TODO.md`, X0.1).
+### Manual tests
+- Check `master` and tag `pre-X` on GitHub; run `make up` and open both portals. Result: pending.
+
 ## [Docs] — 2026-11-30 — Documentation brought up to date through W8
 ### Changed
 - `docs/reports/SYSTEM_INVENTORY.md` refreshed (summary, a new section on manufacturers, garages and charging stations and driver licences, build status, counts, quality, gaps, recommendations; sections not surveyed again are named in its header).
