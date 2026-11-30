@@ -2,7 +2,7 @@
 
 Digital registration, revenue and zone-wise monitoring of battery-operated rickshaws (e-rickshaws) for **Dhaka South City Corporation (DSCC)**, built on the *Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026* (S.R.O. 384-Law/2026, amended by S.R.O. 392-Law/2026).
 
-> Status: **demo build**, redesigned in **Revision W** (`docs/REVISION_W.md`): phases W0–W7 are built, closed and audited (organisations and roles, accounts, payments, manufacturers and chassis, the new application lifecycle, police fitness inspection, DSCC verification and CRO decision, issuance and handover). W8 onwards (services after registration, renewals, drivers, enforcement, reports) are next. See [`STATUS.md`](STATUS.md) and [`TODO.md`](TODO.md) for live progress.
+> Status (30 Nov 2026): **demo build, not for production**, redesigned in **Revision W** (`docs/REVISION_W.md`). **W0–W7** are built, closed and audited (organisations and roles, accounts, payments, manufacturers and chassis, the application lifecycle, police fitness, DSCC verification and CRO decision, issuance and handover). **W8** (services after registration, renewals, suspend and cancel) is built and was audited on 30 Nov 2026; the manual tests are pending. **W9–W11** are partly built: garages and charging stations (screens, with open rules), driver licences (**server only, no screen**), enforcement (case screens partly), accidents (server only), reports. **W12** is not started. The work is on the branch `kilocode`, not yet merged. Details: [`ABOUT.md`](ABOUT.md), [`STATUS.md`](STATUS.md), [`TODO.md`](TODO.md).
 
 ## What it does
 
@@ -11,6 +11,9 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 | Registration | Citizen account (email or mobile + code), buy the form, Form-1 in Bangla, fitness fee and police inspection booking, registration fee, DSCC verification, CRO decision, then issuance (number, plate in the DSCC or Gazette Form-3 design, card, Blue Book, QR) and a handover to the owner with a one-time code; online and counter applications follow the same flow |
 | Police | Divisions routed by the garage's ward, inspection places and slots, bookings, inspection with a comparison against the manufacturer's data, countersign, Form-4, fitness renewal with reminders, dashboard and map |
 | Manufacturers | Licensed manufacturers add models and chassis (by hand, Excel or ZIP); DSCC verifies and the CRO approves them before a citizen can pick the chassis |
+| After registration | Owner data, vehicle (battery) and driver changes and ownership transfer (fee, then DSCC verification); yearly renewal from the second year; suspend, reinstate and cancel |
+| Garages and charging stations | Garage, charging-point and parking registers on a map, capacity, solar and charging licence fields, optional block of a full garage (partly built: no photo upload, approval number or occupancy on screen) |
+| Driver licence | Counter application, one officer approval, licence number and PDF. **Server only: no screen yet, no licence fee** (a driver identity card, with its screen, is separate) |
 | Relationships | Registration No. ↔ Vehicle ↔ Owner (NID) ↔ Driver(s) ↔ Zone/Ward ↔ Garage, with full history |
 | Compliance | 12-year registration, yearly fitness check + renewal fee, 5-vehicles-per-NID rule (warn or block) |
 | Revenue | Fees from a configurable fee table, each with its payee (DSCC or Government treasury); eleven payment buttons (mock until real channels are connected), pay orders, receipts, Mushak-6.3, refunds decided by an administrator, reconciliation, counter day-close |
@@ -129,6 +132,7 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make migrate` / `make makemigrations` | Database migrations |
 | `make test` | Backend + frontend unit tests |
 | `make test-be` / `make test-fe` / `make e2e` | One suite (`test-be` runs in parallel on every CPU thread, `PYTEST_WORKERS=0` for one at a time; `e2e` runs Playwright in Docker against Nginx, one spec at a time) |
+| Full speed | `make ci`, `make test-be`, `make test-fe` and `make e2e` hold the CPU's performance mode while they run when on mains power (`infra/scripts/full-speed.sh`; `FULL_SPEED=0` turns it off); your previous power mode comes back. The browser tests need one dev-only setting: [`frontend/e2e/README.md`](frontend/e2e/README.md) |
 | `make lint` | ruff, mypy, eslint, tsc, prettier --check |
 | `make ci` | **The local quality gate:** stack healthy → hygiene (pre-commit, gitleaks, Compose validation) → lint → migration check → backend tests (coverage ≥ 80%) → frontend tests (`src/shared` ≥ 60%) → production build. Run it before every commit; the stack must be up (`make up`) |
 | `make wait-healthy`, `make hygiene`, `make lint-be`/`lint-fe`, `make check-migrations`, `make test-be-ci`/`test-fe-ci`, `make build-fe`, `make compose-check` | The individual `make ci` stages |
@@ -199,7 +203,7 @@ Never commit `.env`. Secrets in production come from the server's secret store.
 | [`MANUALS.md`](MANUALS.md) | You want to know how each feature works for its users |
 | [`CLAUDE.md`](CLAUDE.md) | You are Claude Code (imports AGENTS.md; the repository's skills `/subphase`, `/phase-done`, `/audit-phase`) |
 | [`docs/REVISION_W.md`](docs/REVISION_W.md) | The redesigned workflow (Revision W), the source of truth for lifecycle, roles, payments and settings |
-| [`docs/reports/`](docs/reports) | Phase audit reports (`audit-phase-W1.md` … `W7.md`) and the system inventory |
+| [`docs/reports/`](docs/reports) | Phase audit reports (`audit-phase-W1.md` … `W8.md`), the check of W8.1–W11.1 and the system inventory |
 | [`docs/prompts/CLAUDE_CODE_PLAYBOOK.md`](docs/prompts/CLAUDE_CODE_PLAYBOOK.md) | You are the human driving Claude Code: what to type at every step |
 | [`TODO.md`](TODO.md) | Picking the next task; tracking progress |
 | [`STATUS.md`](STATUS.md) | Where the project stands now: last done, next sub-phase, blockers |

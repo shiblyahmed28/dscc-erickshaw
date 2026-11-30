@@ -204,3 +204,18 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 **Request approval checks (Phase W8 audit).** Whatever a policy step lists, a request on an existing registration is refused at approval unless the registration is still live; a service request also needs its fee paid (a reversed payment counts as unpaid) and the same owner as when it was made; a transfer needs its fee paid and a buyer who may take it; a change of the owner's name needs its proof document marked verified. These checks cannot be removed by editing a policy.
 
 **Counter services (Phase W8 audit, ADR-W-038):** `officer` also holds `application.create_counter` and `data_entry_operator` also holds `page.vehicles`, so both reach the service buttons on the vehicle page. A transfer or cancellation, a QR re-issue, a document regeneration and a counter fitness renewal are scoped by their own permission, never by the (often wider) vehicles page. An existing database gets the grants with `seed_roles --add-missing`.
+
+## Manufacturers, garages, driver licences — who holds what by default (read from `iam/registry.py`, 30 Nov 2026; `super_admin` holds everything)
+
+| Permission | Default roles |
+| --- | --- |
+| `manufacturer.chassis_manage` | `manufacturer_admin`, `manufacturer_user` (own organisation only), `dscc_admin` |
+| `chassis.view` | `dscc_admin`, `cro`, `verification_officer`, `officer`, `data_entry_operator`, `collection_desk`, `auditor`, `police_admin`, `police_operator`, `police_viewer` |
+| `chassis.verify` / `chassis.approve` | `verification_officer` / `cro` (and `dscc_admin`) |
+| `chassis.manage` | `dscc_admin` |
+| `page.garages` | `dscc_admin`, `officer`, `auditor` |
+| `garage.manage` (garages, charging points, parking areas, their status) | `dscc_admin`, `officer` |
+| `driver.apply_licence` | `dscc_admin`, `officer`, `data_entry_operator` |
+| `driver.issue_card` | `dscc_admin`, `officer` |
+
+There is no separate permission to approve a garage, and the licence's one approval step is the `officer` role's. Zone-limited officers cannot see driver-licence requests (open item).

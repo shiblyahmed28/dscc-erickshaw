@@ -36,8 +36,10 @@ Use these exact terms in UI strings, PDFs, notifications and code comments. Code
 | Inspection | পরিদর্শন | inspection | |
 | Blue Book | ব্লু-বুক | blue_book | |
 | Garage | গ্যারেজ | garage | |
-| Charging station | চার্জিং স্টেশন | charging_point | |
+| Charging station (screens say "Charging points" / চার্জিং পয়েন্ট) | চার্জিং স্টেশন | charging_point | |
 | Parking area | পার্কিং এলাকা | parking_area | |
+| Driver licence (not the driver identity card) | চালক লাইসেন্স | driver_licence | `DL-YYYY-NNNNNN`; server only (W9.2) |
+| Manufacturer licence | প্রস্তুতকারকের লাইসেন্স | manufacturer licence_no | required to add or submit chassis |
 | Application | আবেদন | application | |
 | Approve / Reject | অনুমোদন / প্রত্যাখ্যান | approve / reject | |
 | Return for correction | সংশোধনের জন্য ফেরত | return | |

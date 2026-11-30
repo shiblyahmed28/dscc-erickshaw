@@ -502,3 +502,24 @@ Same conventions as §1 (snake_case JSON, pagination, error envelope, permission
 | Garages, licences (W9.x) | garage admin and approval, `/person/driver-licences/` |
 | Enforcement (W10.x) | `/ops/offence-types/`, `/ops/cases/`, evidence, accidents; web now, the same API serves the mobile app (phase M) |
 | Reports (W11.1) | dataset registry, report builder, exports as links |
+
+**Phase W8 audit.** `POST /finance/invoices/{id}/cancel/` answers 422 `INVOICE_OF_RENEWAL_YEAR` for the invoice of a renewal year that is not waived, and any cancellation answers 422 `INVOICE_PAYMENT_PENDING` while a payment on the invoice is on its way (a cycle waiver too). `POST /fleet/registrations/{id}/reissue-qr/` answers 422 `REGISTRATION_QR_NOT_LIVE` unless the registration is active or suspended. On `/compliance/annual-cycles/` the invoice fields are null for a user whose organisation may not see that payee's money.
+
+## Manufacturers, garages and charging stations, driver licences, enforcement — endpoint list (from the OpenAPI export, 30 Nov 2026)
+
+All under `/api/v1`. "Screen" says whether a page uses it.
+
+| Endpoints | Methods | Who | Screen |
+| --- | --- | --- | --- |
+| `/fleet/manufacturers/`, `/{id}/` | GET POST; PUT PATCH | staff (masters) | yes |
+| `/fleet/portal/me/`, `/models/`, `/chassis/`, `/chassis/{id}/`, `/chassis/{id}/photos/`, `/chassis/submit/`, `/batches/`, `/batches/{id}/`, `/batches/import/`, `/template/` | as exported | a manufacturer's own records (`manufacturer.chassis_manage` to write) | yes |
+| `/fleet/chassis-review/`, `/batches/`, `/verify/`, `/decide/` | GET; POST | `chassis.verify` / `chassis.approve` | yes |
+| `/iam/act-as/manufacturers/` | GET | super admin | yes |
+| `/geo/garages/`, `/{id}/`, `/{id}/status/`, `/{id}/vehicles/`, `/geojson/` | GET POST PATCH; POST | read `page.garages` (or `page.map`), write `garage.manage` | yes (list, form, map) |
+| `/geo/charging-points/…`, `/geo/parking-areas/…` (list, one, `status/`, `geojson/`) | GET POST PATCH; POST | same | yes |
+| `/citizen/garages/approved/` | GET | signed-in citizen | in the application wizard |
+| `/person/drivers/{id}/apply-licence/` | POST | `driver.apply_licence` | **no** |
+| `/person/drivers/{id}/licence-pdf/` | GET | `page.drivers` | **no** |
+| `/person/drivers/{id}/issue-card/`, `/card-pdf/` (identity card, not a licence) | POST; GET | `driver.issue_card`; `page.drivers` | yes |
+| `/enforcement/offence-types/`, `/cases/`, `/cases/{id}/` + `settle/`, `forward-to-court/`, `withdraw/`, `attach-evidence/`, `/evidence/` | GET POST | enforcement permissions, police-division scope | list and case page; **no form to file a case** |
+| `/enforcement/accidents/`, `/{id}/` | GET POST | enforcement permissions | **no** |

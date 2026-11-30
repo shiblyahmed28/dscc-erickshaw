@@ -13,6 +13,32 @@ Entry template:
 ### Known gaps
 ```
 
+## [Docs] — 2026-11-30 — Documentation brought up to date through W8
+### Changed
+- `docs/reports/SYSTEM_INVENTORY.md` refreshed (summary, a new section on manufacturers, garages and charging stations and driver licences, build status, counts, quality, gaps, recommendations; sections not surveyed again are named in its header).
+- `README.md`, `ABOUT.md`, `STATUS.md`, `TODO.md`, `DATABASE.md`, `AGENTS.md` (live position), `CLAUDE.md` (full-speed note), `MANUALS.md`, `DEPLOY.md` (§13, upgrade to the W8 code and a warning), and in `docs/`: API, BUSINESS_RULES, ARCHITECTURE, RBAC, WORKPLAN, TESTING, PROJECT_STRUCTURE, UI_GUIDE, GLOSSARY.
+- Not changed on purpose: dated audit reports, prompt files, agent command files. Decisions of the day are ADR-W-034 to ADR-W-038 in `docs/DECISIONS.md`.
+### Fixed (documents that said more than the code does)
+- `DATABASE.md`: the driver-licence table name and columns; there is **no** licence fee type; there is no garage approval-number column.
+- The inventory's earlier "EXISTS" for garage and charging-point management is now PARTIAL.
+- `ABOUT.md` and `MANUALS.md` listed built features as planned.
+
+## [Audit W8.2] — 2026-11-30 — Renewals and registration actions (docs/reports/audit-phase-W8.md)
+This corrects the `[W8.2]` entry below, which said no bug was known.
+### Fixed
+- An owner who renewed fitness on time could be marked overdue and blocked from renewing for months: the year counted only a certificate issued within 60 days before the anniversary (the human's rule now: valid on the year's first day, or issued during the year).
+- An invoice could be cancelled while its payment was on the way; the money then could not be refunded.
+- Finance could cancel a renewal invoice and leave the year unpayable; a cancelled registration could get a new live QR.
+- Two job runs could bill a year twice, and a run beside an officer could overwrite a waiver or a moved invoice.
+- Renewal notices went to the current owner for a bill only the former one could pay, and paid years were reminded; a debt left the officer dues when the registration ended; one failing end-of-life warning stopped the rest; in-app and cancellation notices gave no reason; opening a year was not audited; police saw DSCC invoice numbers on renewal years.
+### Changed
+- A racing browser test (`fleet.spec.ts`) now checks the rule of ADR-R-004: a viewer who may see the full NID gets it without a prompt, and after "Hide" only the mask is left. It expected the mask at once and passed only when it looked before the number arrived (it failed in this audit's first browser run).
+- Weak tests replaced: a search of the source text, a two-approval test that approved nothing, a window test on a hand-made certificate (its rule is gone).
+### Gaps
+- Waiting for DSCC: the end of the economic life also waives overdue years and cancels their unpaid invoices.
+- Follow-ups: `CycleTimeline` shows 12 years from a fixed number; a possible lock-order deadlock between payment and waiver (suspected, not reproduced); the earlier-seeded notification texts do not change.
+- Cancellation can still be completed by one admin (the human's decision).
+
 ## [Audit W8.1] — 2026-11-30 — Services after registration (docs/reports/audit-phase-W8.md, ADR-W-038)
 ### Fixed
 - A request pending across a transfer could be applied to the **new** owner; it is now refused at approval and unpaid ones are withdrawn.

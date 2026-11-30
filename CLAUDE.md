@@ -33,6 +33,7 @@ make test-fe            # vitest (frontend)
 make e2e                # playwright
 make lint               # all linters + type checks
 make ci                 # the single local gate: health, hygiene, lint, migrations, tests + coverage gates, build (GitHub Actions: Phase 10)
+                        # ci, test-be, test-fe and e2e run at full CPU speed on mains power (AGENTS.md §10a)
 make fmt                # auto-format
 make api-types          # regenerate frontend API types after any API change
 make seed                # masters (zones, wards, fees, rules, roles, permissions, policies, settings, police divisions)

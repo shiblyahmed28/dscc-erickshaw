@@ -216,4 +216,18 @@ Source of truth `docs/REVISION_W.md`; prompts `docs/prompts/W*.md`; ADR-W-001…
 | W8–W10 After registration | W8.1 services, W8.2 renewals and suspend/cancel, W9.1 garages, W9.2 driver licences, W10.1 enforcement ★, W10.2 accidents and history | services, garages, cases |
 | W11–W12 Close | W11.1 reports builder, W12.1 demo data, W12.2 full end-to-end check | demo and audit |
 
+### Where each group stands (30 Nov 2026)
+
+| Sub-phases | State |
+| --- | --- |
+| W0.1–W7.2 | built, closed and audited (tags to `phase-W7-audited`) |
+| W8.1 services, W8.2 renewals and suspend/cancel | built against their prompts and audited (`docs/reports/audit-phase-W8.md`); `[~]` until the human's manual tests; not tagged |
+| W9.1 garages and charging | partly built (screens and registers work; capacity, release, photo, approval-number items open) |
+| W9.2 driver licence | server only; no screen, no fee, no expiry or renewal |
+| W10.1 enforcement ★, W10.2 accidents | partly built; case list and case page only; accidents have no screen; W10.1 has not had its ★ review |
+| W11.1 reports | built and its export defects fixed; human checks pending |
+| W12.1, W12.2 | not started |
+
+Manufacturers (W4.1, W4.2) are built and audited. Remediation plan FX (`TODO.md`) orders the rest: W9.1, then enforcement, accidents and licences, missing screens, docs and weak tests, merge of `kilocode`, then phase close and audits.
+
 ★ = strongest model plus a reviewer session. Future (not built in W): I real integrations, M Flutter mobile app, A AI assistant (old Phase 8 on the new data model), G garage licensing, optional GPS and DNCC sharing, chassis misuse protection.

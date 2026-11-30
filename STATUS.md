@@ -6,30 +6,32 @@
 
 | | |
 | --- | --- |
-| Current phase | **Revision W audit remediation (plan FX).** W8.1 and W8.2 completed against their prompts (manual tests pending); W9.1–W11.1 reopened; W12.1 and W12.2 pending · Revision R — R0 done, R1 done, R2 3 / 3, R3 3 / 3, R4 2 / 2, R5 3 / 3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 superseded) |
-| Last completed sub-phase | W8.2 — Renewals and registration actions, checked and completed against its prompt (2026-11-30; [~] until the manual test); earlier records: W10.2 — Accidents to DSCC, violation history on profiles (2026-11-27); before it W10.1 — Enforcement: Rule 19 cases, evidence, fines ★ (2026-11-27); before it W9.2 — Driver licence management (2026-11-27); before it W9.1 — Garage management (admin) (2026-11-27); before it W8.2 — Renewals and registration actions (2026-11-27); before it W7.2 — Issuance, Form-3 plate template and OTP handover (2026-11-28); before it W7.1 — Registration fee, DSCC verification and CRO decision ★; before it W6.3 — Fitness renewal, police dashboard and map; before it W6.2 — Inspection, countersign and Form-4 PDF ★; before it W6.1 — Police divisions, routing, inspection slots and booking (2026-11-27); before it W5.3 — Form-1 (Schedule I) application and Bangla PDF (2026-11-27); before it W5.2 — Buy Form (2026-11-26); W5.1 — Workflow engine for the new flow ★; W4.2 — Chassis approval; W4.1 — Manufacturer portal; W3.2 — Refunds, reconciliation, day-close; W3.1; W2.2 |
+| Current phase | **Revision W audit remediation (plan FX).** W8 built and **audited 2026-11-30** (manual tests pending); W9.1–W11.1 partly built; W12 not started · Revision R — R0, R1, R2 3/3, R3 3/3, R4 2/2, R5 3/3 (tag `phase-R5`) (14 / 16 R sub-phases); Phase 5 — Insight 3 / 5; Phase 4 — Revenue 2 / 3 (P4.3 superseded) |
+| Last completed sub-phase | **Phase W8 audit** (2026-11-30, `docs/reports/audit-phase-W8.md`): W8.1 and W8.2 had 5 high and many medium bugs that the green tests did not show; the high ones are fixed with tests (leftovers listed in the report). Before it: W8.2 and W8.1 completed against their prompts the same day; earlier history in the table below and `git log`. |
 | In progress | **Remediation plan FX** (see "In progress" below). Development is **localhost only**. |
-| **Next sub-phase** | **W9.1 — Garage management** (`docs/prompts/W9.1-*.md`, FX3 group G4), then G5 (enforcement, accidents, licences), the rest of the screens (G6) and docs (G7). W8.1 and W8.2 close when their manual tests are done. |
-| Progress | 28 / 41 sub-phases · Phase 0: 5 / 5 · Phase 1: 4 / 4 · Phase 2: 4 / 4 (tag `phase-2`) · Phase 3: 6 / 6 (tag `phase-3`) · Milestone M1 (demo) needs 28 · Phase 10 (GitHub Actions) planned |
+| **Next sub-phase** | **W9.1 — Garage management** (`docs/prompts/W9.1-garage-management.md`, TODO.md group G4), then G5 (enforcement, accidents, driver licences), the screens (G6) and docs/weak tests (G7). |
+| Progress | **Revision W: 19 / 28 closed** (W0–W7); W8.1 and W8.2 done and audited, waiting for manual tests; 5 partial (W9.1, W9.2, W10.1, W10.2, W11.1); W12.1, W12.2 not started. Original prompts: 28 / 41 (the rest superseded or later phases). |
 | Git | branch `kilocode` for this session (human-authorized exception) · prior edits preserved in `stash@{0}` · P5.3 commits: see Completed table / `git log` (Refs: P5.3) · P5.2 commits: see Completed table / `git log` (Refs: P5.2) · P5.1 commits: see Completed table / `git log` (Refs: P5.1) · P4.1 commits: see Completed table / `git log` (Refs: P4.1) · P3.6 commits: see Completed table / `git log` (Refs: P3.6), tag `phase-3` · P3.5 commits: see Completed table / `git log` (Refs: P3.5) · P3.4 commits: see Completed table / `git log` (Refs: P3.4) · P3.3 commits: see Completed table / `git log` (Refs: P3.3) · P3.2 commits: see Completed table / `git log` (Refs: P3.2) · P3.1 commits: see Completed table / `git log` (Refs: P3.1) · P2.4 commits: see Completed table / `git log` (Refs: P2.4) · P2.3 commits `f3196a4` (workflow) + `77507c8` (ui) + `56d630b` (docs), pushed · P2.2 commits `4e5c769` (fleet) + `5fad7cc` (ui) + `5a1acae` (docs), pushed · P2.1 commits `94ddf81` (person) + `57ce36c` (ui) + `2c68810` (docs), pushed · P1.4 commits: see Completed table, pushed, tag `phase-1` · P1.3 commits `75f0a63` (geo) + `5de5174` (frontend) + `0efcfca` (docs), pushed · P1.2 commits `0197f73` (iam) + `5a6e0b8` (frontend) + `8d94e60` (docs), pushed · P1.1 commits `6d79c81` (core) + `23f3bb6` (frontend) + `70981c3` (docs), pushed · tag `phase-0` |
-| `make ci` on last commit | **2026-11-30 (FX2 + W8.2): all gates green — backend 2165 passed / 4 skipped, coverage 93.60 %, frontend 645 passed (102 files), build green; 18 minutes. `make e2e`: 44 passed, retries off, 5.8 minutes** |
+| `make ci` on last commit | **2026-11-30 (W8 audit): all gates green — backend 2195 passed / 4 skipped, coverage 93.63 %, frontend 647 passed (102 files), build green; 19 minutes. `make e2e`: 44 of 44 passed, retries off, 6.3 minutes** |
+| Manufacturers · garages & charging · driver licence | **Manufacturers:** built and audited (W4), with screens. **Garages and charging stations:** partly built (registers and screens work; photos, approval number, occupancy on screen, freeing places and the capacity race are open). **Driver licence:** server only — no screen, no fee, no expiry or renewal (`ABOUT.md`) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. W9.1 garages (FX3 group G4: capacity race, links never closed, photo checks, wizard drops area fields, settings) with tests.
-- 2. FX3 group G5 (enforcement, accidents, licences), each with tests.
-- 3. The remaining screens (G6), docs and weak tests (G7); then FX4, FX5 (merge, needs the human), FX6.
+- 1. The human's manual tests of W8.1 and W8.2 (TODO.md), then `/phase-done W8`.
+- 2. W9.1 garages (group G4) with tests.
+- 3. Group G5 (enforcement, accidents, driver licences), then the screens (G6), docs (G7); FX4, FX5 (merge, needs the human), FX6.
 
 ## In progress (only when a sub-phase is half done)
 
-**No sub-phase is half built.** W8.1 (ADR-W-035) and W8.2 (ADR-W-034, ADR-W-037) are committed with `make ci` green and stay `[~]` only until the human's manual tests (TODO.md).
+**No sub-phase is half built.** W8.1 and W8.2 (ADR-W-034, 035, 037, 038) are committed with `make ci` green and stay `[~]` only until the human's manual tests (TODO.md). W9.1–W11.1 stay `[~]` as partly built.
 
-**Remediation plan FX** (tracker: TODO.md "FX open fix list"): FX2 done; groups G1–G3, G5-9, G6-1, G6-2, G6-7, G6-8 done. Left: G4, G5-1…G5-8, G6-3…G6-6, G7, FX4, FX5, FX6.
+**Remediation plan FX** (tracker: TODO.md "FX open fix list"): FX2 done; G1–G3, G5-9, G6-1, G6-2, G6-7, G6-8 done; the W8 audit done (on `kilocode`, ahead of FX6). Left: G4, G5-1…G5-8, G6-3…G6-6, G7, FX4, FX5, FX6.
 
 ## Completed sub-phases
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| Audit W8 | Phase W8 audit (W8.1, W8.2) | 2026-11-30 | `db8396f`, `a4a502c` (Refs: W8.1/W8.2, audit) | two `subphase-auditor` runs, every accepted finding read in the code; `make ci` green; `make e2e` 44 of 44 passed, retries off, 6.3 minutes | PASS WITH DEFERRED ITEMS; ADR-W-038; manual tests pending |
 | W8.2 | Renewals and registration actions (checked against the prompt) | 2026-11-30 | see `git log` (Refs: W8.2) | self (not ★): `make ci` green; `make e2e` 44 passed, retries off, 5.8 minutes; 330-day simulation in a rolled-back transaction | owner profile lists `REN-` numbers, renewal window from `RENEWAL_REMINDER_DAYS`, ADR-W-037 (cancel keeps two approvals); manual test pending |
 | W7.2 | Issuance, Form-3 plate template and OTP handover | 2026-11-28 | see `git log` (Refs: W7.2) | self (not ★): `make ci` all gates green: backend 1940 passed, 4 skipped, 2 warnings, coverage 94.27%; frontend 625 passed; lint (ruff, mypy, eslint, tsc, prettier), hygiene, migrations check and build green; e2e not run | zone source, `PLATE_TEMPLATE` (DSCC / Form-3), first plate and card free, registration number on Form-1 and Form-4, OTP handover (`fleet_document_handover`, `registration.handover`, gate `HANDED_OVER`), citizen download settings enforced; ADR-W-032; `fleet 0016`, `iam 0012` |
 | W8.1 | Services after registration (owner data, vehicle/battery, driver change) | 2026-11-27 | see `git log` (Refs: W8.1) | self (not ★): ruff check/format + mypy clean on changed files; `make check-migrations` and `manage.py check` clean; backend `test_w81.py` 7 passed, `test_requests.py` 11 passed, `test_engine.py` 25 passed; finance fee tests 22 passed; lint and format green | service types `OWNER_CHANGE`/`VEHICLE_CHANGE`/`DRIVER_CHANGE` (+ policies, fees 500+VAT, documents), `apply_service_effect` in one transaction with history, pay → DSCC verification → `COLLECTED`, NID never changeable; `TRANSFER` intentionally stays on P3.5; `finance 0015_w81_service_fee_types`, `workflow 0017_w81_service_application_types`; ADR none (no decision changed) |
@@ -107,7 +109,11 @@
 | W5 Application lifecycle | **done 3/3, audited 2026-11-27** (W5.1, W5.2, W5.3) | `phase-W5`, `phase-W5-audited` |
 | W6 Police fitness | **done 3/3, audited 2026-11-27** (W6.1, W6.2, W6.3) | `phase-W6`, `phase-W6-audited` |
 | W7 DSCC decision & issuance | **done 2/2, audited 2026-11-28** (W7.1, W7.2) | `phase-W7`, `phase-W7-audited` |
-| W8–W12 (Revision W) | not started (9 sub-phases) | — |
+| W8 After registration (services, renewals) | **built, audited 2026-11-30** on `kilocode`; manual tests pending, not closed with `/phase-done` | `phase-W8-audited` |
+| W9 Garages, driver licences | partly built (garages: screens with open rules; licences: server only) | — |
+| W10 Enforcement, accidents | partly built | — |
+| W11 Reports | partly built (export defects fixed) | — |
+| W12 Demo data, final check | not started | — |
 | R0 Alignment (Revision R) | done (1/1) | — |
 | R1 Geography | done (3/3) | — |
 | R2 Users, access, documents | done (3/3) | `phase-R2` |
@@ -125,6 +131,7 @@
 
 ## Blockers / waiting on DSCC or the human
 
+- **Revision W (2026-11-30):** manual tests of W8.1 and W8.2. **DSCC to decide:** does the end of the economic life forgive overdue renewal years (today: yes); the driver licence fee, renewal and suspension; may a pending garage be used in a registration. A server running the first W10 code must be updated or stopped (a police user could mark any invoice paid).
 - **Revision R (2026-11-23):** waiting on the human: confirm wards 7, 63, 73 and view the ward preview (R1.1; geodash.gov.bd is unreachable, ask DSCC for official GIS data); DSCC's BIN (R4.2, placeholder until then); official text of the e-rickshaw rules for the card back (R5.3, drafted from S.R.O. 384); DSCC finance to confirm Tax = 0 (R-D34v); new total number of sub-phases.
 - **Deferred by the human (2026-11-21):** P4.2 Payment channels and P4.3 Finance operations. Until then the system has no real payments: money is recorded only by the mock and by counter receipt numbers, and P5.x revenue is read from paid invoices (interim, labelled as such). Do P4.2 then P4.3 before the demo milestone M1 and before any production use; `phase-4` is not tagged until both are done.
 
@@ -180,6 +187,7 @@
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-30 | Audit W8, docs | Independent audit of W8.1 and W8.2; the human decided four rules (ADR-W-038); fixes with tests (approval re-checks, wrong-owner and reversed-payment holes, on-time renewals no longer overdue, no cancel while paying, job locks). Documentation brought up to date, with manufacturers, garages/charging and driver licences as they are. |
 | 2026-11-30 | FX2, W8.2, tooling | Browser tests rewritten for the current flow; W8.2 checked against its prompt and completed (owner renewal numbers, renewal window from the rules, cancel keeps two approvals). `make` test targets now hold performance mode. The sign-up limit (60 an hour) failed one repeat e2e run. |
 | 2026-11-30 | W8.1, FX3 G1–G3, tooling | Service requests, renewals and report builder fixed; W8.1 completed against its prompt (transfer 500 + VAT without the CRO, portal requests, reviewer view, ward renumbering, `enforcement` migration dependencies fixed with approval); backend tests now run in parallel (64 → 16 min, ADR-W-036). `make ci` green. |
 | 2026-11-30 | FX0–FX1 | Inventory written; plan FX added; W11.1 checkpoint committed; 33 backend failures fixed (person API 500, profile counts, purge, driver-licence permission, notify event, tests); `make ci` green |
@@ -189,4 +197,3 @@
 | 2026-11-27 | W10.1 | Enforcement: Rule 19 cases, evidence, fines ★. `enforcement` app: `EnfOffenceType` (10 seeded offence types), `EnfCase` (FILED→SETTLED/FORWARDED_TO_COURT/WITHDRAWN), `EnfEvidence` (append-only, sha256). Services: `file_case`, `settle_case`, `forward_to_court`, `withdraw_case`, `attach_evidence`, `invoice_paid_hook` (auto-settles case when fine invoice paid). API: `/api/v1/enforcement/` — offence-types, cases (file/settle/forward/withdraw/attach-evidence), evidence, fines/pay — division-scoped, idempotency keys. Fixed W10.1 gaps: all enforcement error codes registered in messages.py (`PERMISSION_REQUIRED`, `OFFENCE_NOT_FOUND`, `DRIVER_NOT_FOUND`, `OWNER_NOT_FOUND`, `SUBJECT_TYPE_INVALID`, `EVIDENCE_FILE_NOT_FOUND`, `CASE_ALREADY_CLOSED`, `FINE_FEE_NOT_CONFIGURED`); enforcement notification events registered (`enforcement.case_filed/settled/forwarded/withdrawn` in event_names/catalogue/defaults); `payments.settle()` verified. 15 tests in `test_enforcement.py`, ruff clean. |
 | 2026-11-27 | W9.2 | Driver licence management: `DriverLicence` model (DL-YYYY-NNNNNN, one-active-per-driver), `driver_licence_no()` numbering, `DRIVER_LICENCE_VALIDITY_MONTHS` setting, `apply_driver_licence` + `issue_driver_licence` services, API endpoints (apply-licence, licence-pdf), PDF template. Fixed W9 gaps: licence requirement validation via `DRIVER_LICENCE_REQUIRED_ITEMS` in `apply_driver_licence` (`REQUIRED_ITEM_MISSING` error); BRTA verification not applicable (DSCC issues licences directly, no external adapter). 10 tests in `test_licence.py`, ruff clean. Also W9.1 gaps: garage `photo_file` + `photo_file_id` serializer field, `GARAGE_BLOCK_AT_CAPACITY` setting + enforcement in `assign_garage`, all tests pass (8 licence + 8 card + 33 geo), ruff clean. |
 | 2026-11-27 | W9.1 | Garage occupancy (`Garage.occupied_count()`, `over_capacity`) + serializer/geojson fields; zone derivation from garage ward (ZONE_SOURCE); approved-only list test; 5 tests in `test_occupancy.py`; ruff/mypy clean; no geo test regressions (28 passed). |
-| 2026-11-27 | W8.2 | Suspend registration (`registration.suspend`) service + API action on `RegistrationViewSet`; `suspend_registration` sets ACTIVE→SUSPENDED with reason, appends `RegistrationStatusHistory`, audits, keeps QR tokens and driver assignments; 9 tests in `test_w82.py`; ruff/mypy clean; `make ci` not yet run for this sub-phase. |

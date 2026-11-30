@@ -162,9 +162,24 @@ Status words on a registration: **Valid**, **Expiring**, **Expired**, **Suspende
 
 ---
 
-## 9. Garages and charging (Available, P1.3, P2.2)
+## 9. Garages and charging stations (Available in part, P1.3, P2.2, W9.1)
 
-**Garages & charging** lists garages with ward, capacity, charging availability and approval status. A garage is placed by clicking on the map (the ward and zone are found from the position). Charging points and parking areas are also maps layers. Editing a garage keeps the previous version in history; a garage that has vehicles cannot be removed, only deactivated.
+**Garages & charging** has lists for garages, charging points (charging stations) and parking areas, and each is also a map layer. You place one by clicking on the map; the ward and zone come from the position, and choosing another ward needs a reason.
+
+- A **garage** has an owner, address, capacity, "charging available", "solar", and a charging licence number and expiry date. Its status is approved, suspended or closed (suspending or closing needs a reason). Citizens can pick only approved garages. A vehicle's operating zone is its garage's zone.
+- A **charging point** has capacity, a licence number and expiry date, an operator and a status. The system stores the expiry date but **does not warn or act** when it passes.
+- DSCC can set *block at capacity* (off by default): a full garage then takes no new vehicle.
+- **Not on the screens yet:** how full a garage is and the full warning, garage photos, an approval number. A garage place is not freed when its application is cancelled or rejected.
+
+### 9A. Manufacturers and chassis (Available, W4.1, W4.2)
+
+For a **manufacturer's user** (officer portal): add your models; enter chassis by hand, or import the Excel template with a ZIP of photos; submit them. You can do this only while your licence is valid. A returned chassis can be corrected and sent again; a rejected or disapproved one is final.
+
+For **DSCC**: the verification officer opens the chassis review page and verifies, returns or rejects; the CRO then approves or disapproves. A reason is needed for anything but approval. Only approved chassis of a licensed manufacturer can be chosen in an application. The administrator records each maker's licence number, expiry and allowed seats under Settings → Manufacturers & models; the first user of a new manufacturer is added by the super admin.
+
+### 9B. Driver licence (no screen yet, W9.2)
+
+The server can take a driver-licence application, have an officer approve it and make the licence PDF, but **there is no page for it yet**, no fee, and no renewal or suspension. The **driver identity card** is a different document: issue and re-issue it from the driver's profile.
 
 ---
 
@@ -243,20 +258,18 @@ Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are
 
 ---
 
-## 17. Planned features (not built yet)
+## 17. Not built yet (30 Nov 2026)
 
-| Phase | Feature | What it will do |
-| --- | --- | --- |
-| P4.2 | Payment channels | Pay online (bKash, Nagad, Rocket, SSLCommerz) or record bank slips; one receipt per payment even if the gateway calls twice |
-| P4.3 | Finance operations | Upload bank statements, auto-match payments, handle unmatched rows, decide refunds with two people |
-| P5.4 | Reports | Report catalogue; export to Bangla PDF and Excel/CSV with expiry; save, share to roles and schedule reports (emailed link) |
-| P5.5 | Demo data and demo mode | About 1,500 owners and 2,000 vehicles of synthetic data, live "operating now" simulation, presenter accounts, a bilingual demo script |
-| P6.1 | Field app and verify page | Camera QR scan and manual plate entry, result card, sightings with GPS, checkpoint mode, offline queue, out-of-zone alerts |
-| P6.2 | Enforcement | Violations with evidence, cases, warning/fine/suspend/seize/release/cancel, auto-reinstatement, fines as invoices |
-| P6.3 | Complaints and accidents | Public complaint form with emailed code, routing to the right zone, SLA, accident register |
-| P7.x | Hardening, performance, deployment, UAT | Security checklist, load tests, production deployment (TLS, encrypted backups, monitoring), training material and the legacy data importer |
-| P8.x | AI assistant | Ask questions in Bangla or English; answers come from the same reports, respect your permissions and cite their source |
-| P9.x | Optional GPS, geofencing, inter-CC sharing | Live positions and track replay; leave-zone alerts (no automatic penalty); a combined ownership count with other city corporations |
+| Area | What is missing |
+| --- | --- |
+| Garages (W9.1) | photos, approval number, occupancy on screen, freeing places, some capacity rules |
+| Driver licence (W9.2) | all screens, citizen application, fee, expiry, suspension, renewal |
+| Enforcement and accidents (W10) | a form to file a case, accident entry, violation and accident lists on profiles |
+| Demo data and final check (W12) | the demo data set, demo script, end-to-end audit |
+| Real integrations | payment providers, SMS and push providers, real NID service (all are mocks today) |
+| Later phases | security and performance hardening, deployment pipeline, AI assistant, optional GPS |
+
+Sections elsewhere in this manual that still describe older plans (field app, complaints) were replaced by Revision W (`docs/REVISION_W.md`).
 
 ---
 

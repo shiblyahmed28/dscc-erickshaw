@@ -403,17 +403,20 @@ Source: `docs/REVISION_W.md` and the `docs/prompts/W*.md` prompt of each ID. Exi
 | [W7.1] | fees `REG_2P` 8,000 / `REG_4P` 10,000 + VAT chosen by chassis seats; no print fees; warnings at 15/7/5 working days; rejection letter ≤7 working days, appeal ≤10, refund request for admin decision |
 | [W7.2] | **fleet_handover**: `registration`, `officer`, `channel` [EMAIL\|SMS], `items` (plate, card, Blue Book, …), `otp_id→iam_otp`, `attempts`, `delivered_at`; Form-3 plate template (white text on the zone colour, `[City]-[Area code]-[Number]`, "E-RICKSHAW", QR); permission `registration.handover`; citizens cannot download the card or Blue Book by default |
 | [W8.1] | **workflow_application.type** + `OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE` (default 500 + VAT each, DSCC settings) plus documents per service; ownership transfer (`TRANSFER`) is created by the P3.5 code and uses the same fee → verification chain (ADR-W-035); a ward change re-formats the registration number with the same serial and keeps the old number in history |
-| [W8.2] | `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT from year 2; overdue = flag + notification (no auto-suspend); manual suspend/cancel with reason (`fleet_registrationstatushistory`) |
+| [W8.2] | `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT from year 2; overdue = flag + notification (no auto-suspend); manual suspend/cancel with reason (`fleet_registrationstatushistory`); each renewal year has its own `request_no` `REN-…` (`compliance/0006`); a ward change keeps the old registration number in `fleet_registrationnumberhistory` (`fleet/0017`). The Phase W8 audit added no table or column |
 
 ### 4.8 Garages, driver licences, enforcement, reports (W9.x–W11.x)
 
-| Marker | Table / change |
+As built on 2026-11-30 (checked against the models). W9–W11 are **partly built**: see `ABOUT.md` and `TODO.md`.
+
+| Area | Tables (`db_table`) and what they hold |
 | --- | --- |
-| [W9.1] | **geo_garage** + approval number, photos, solar, charging points link, capacity warning (setting to block, off); only APPROVED garages listed; vehicle operating zone = garage zone (setting `ZONE_SOURCE`) |
-| [W9.2] | **person_driverlicence**: `licence_no` `DL-YYYY-NNNNNN`(U), `driver_profile`, `issued_on`, `valid_until` (setting, default 1 year), `file→core_file`, status; fee type exists at 0 and inactive; mandatory requirements set in DSCC settings (none by default) |
-| [W10.1] | **ops_offence_type** (Rule 19 list: no registration, over speed, too many passengers, unauthorised battery, modified motor/structure, prohibited area, dangerous driving, carrying goods, ignoring signals, fleeing after accident; fine in Police settings, payee GOB_TREASURY); **ops_case** (subject vehicle/driver/owner, status FILED → SETTLED \| FORWARDED_TO_COURT \| WITHDRAWN, fine invoice of kind `FINE`); **ops_case_evidence** (files) |
-| [W10.2] | **ops_accident** (Rule 18; event `accident.recorded` → DSCC roles per the notification matrix); violation history on vehicle, owner and driver profiles |
-| [W11.1] | report dataset registry and saved reports (visibility by permission + organisation scope); exports delivered as links, never attachments |
+| Manufacturers and chassis (W4.x, built and audited) | `fleet_manufacturer` (organisation, licence number and expiry), `fleet_manufacturer_capacity` (allowed seats), `fleet_chassis_batch`, `fleet_chassismaster` (normalised unique chassis and motor numbers, stock status, two-step approval state), `fleet_battery`, `fleet_vehiclebattery` (history) |
+| Garages (W9.1, partial) | `geo_garage`: `garage_no`, names, `owner_person`, address and `area`/`area_other_text`/`address_line`, `ward`, `location`, `capacity`, `has_charging`, `uses_solar`, `charging_licence_no`, `charging_licence_valid_to`, `photo_file`, `status`; `fleet_vehiclegarage` (vehicle ↔ garage periods, one primary). Occupancy is counted, not stored. **There is no approval-number column** and no link from a garage to a charging point |
+| Charging stations and parking (P1.3/P2.2) | `geo_chargingpoint`, `geo_parkingarea`: names, `ward`, `location`, `capacity`, `licence_no`, `licence_valid_to`, `operator_name`, `status` |
+| Driver licence (W9.2, server only) | `person_driver_licence`: `driver_profile`, `application_id`, `licence_no` `DL-YYYY-NNNNNN` (unique), `issue_date`, `expiry_date`, `status`, `status_reason`, `file`; one active licence per driver. **No licence fee type exists.** The driver identity card is separate: `person_drivercard` |
+| Enforcement and accidents (W10.x, partial) | `enf_offence_type` (10 seeded; fine amounts are still in data migration `enforcement/0002`), `enf_case` (FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN), `enf_evidence` (append-only), `enf_accident` |
+| Reports (W11.1) | `reports_report_definition`, `reports_report_export` (exports are links with an expiry, never attachments); KPI views `rpt_vehicle_status`, `rpt_kpi_daily` (P5.1) |
 
 ## 5. Retired in W0.2
 

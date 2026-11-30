@@ -486,3 +486,19 @@ After a registration is issued the application waits at **Ready for collection**
 
 ### 12.7 Going back
 Migrations are reversible (`docker compose … exec backend python manage.py migrate <app> <previous>`), but data created with the new features (bookings, handovers, refunds) would be lost and the older code does not know the new statuses. The supported way back is the backup from §12.1 restored into the previous release.
+
+## 13. Upgrading from W0–W7 to the W8 code (not yet merged to `master`)
+
+> **Not for a public server yet.** W9–W11 are partly built and the code is on the branch `kilocode`. A server that ran the **first** W10 code has an endpoint with which a police user could mark **any** invoice paid; it is removed in the current code. Update or stop such a server before real use.
+
+After the normal upgrade steps of §12:
+
+```bash
+python manage.py migrate                  # includes compliance 0006 (REN- numbers) and fleet 0017 (old registration numbers)
+python manage.py seed_roles --add-missing # officer gets application.create_counter, data_entry_operator gets page.vehicles
+python manage.py seed_fees                # the transfer fee (500 + VAT) is priced if nobody has edited the pending row
+python manage.py seed_policies            # transfers use fee → verification; requests already open keep their steps
+python manage.py seed_templates           # adds new events; it does not change saved texts
+```
+
+Saved notification texts are kept, so an older database's suspension and cancellation messages do not give the reason: correct them in Settings → Notifications. `seed_templates --reset` restores **all** texts, edited ones too.

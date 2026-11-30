@@ -24,22 +24,24 @@ A **modular monolith**: one Django project (apps = modules), one React codebase 
 | Design module | Django app(s) | Frontend feature(s) |
 | --- | --- | --- |
 | M1 Identity & Access | `iam`, `core` (audit) | users, roles, audit |
-| M2 Person Registry | `person` | owners, drivers |
+| M2 Person Registry | `person` (people, owner and driver profiles, driver cards; driver licences, server only, W9.2) | owners, drivers |
 | M3 Applications & Approval | `workflow`, `citizen` | applications, approvals |
-| M4 Vehicle & Registration | `fleet` | vehicles |
-| M5 Fitness & Inspection | `compliance` | fitness |
+| M4 Vehicle & Registration | `fleet` (registrations, chassis master, manufacturers, batteries) | vehicles, chassis, registration, manufacturer |
+| M5 Fitness & Inspection | `compliance` (inspections, certificates, renewal cycles), `police` (divisions, places, slots, bookings, police dashboard) | fitness, police |
 | M6 Zone/Ward/Route & Map | `geo` | map, settings |
 | M7 Fees, Dues & Revenue | `finance` | payments, revenue |
-| M8 Garage & Ecosystem | `geo` (garages, charging, parking), `fleet` (manufacturers) | garages |
-| M9 Field & Enforcement | `ops` | enforcement, field app |
+| M8 Garage & Ecosystem | `geo` (garages, charging points, parking areas), `fleet` (vehicle–garage links; the manufacturer portal and chassis review) | garages, manufacturer |
+| M9 Field & Enforcement | `enforcement` (offence types, cases, evidence, fines; W10), `ops` (QR scans) | enforcement (partly built), field app (placeholder) |
 | M10 Dashboard & Reports | `reports` | dashboard, reports |
 | M11 Notifications | `notify` | notifications |
-| M12 Complaints & Accidents | `ops` | enforcement |
+| M12 Complaints & Accidents | `enforcement` (accidents: server only, W10.2); complaints not built | — |
 | M13 Audit & Compliance | `core` | audit |
-| M14 AI Assistant | `assistant` | assistant |
-| M15 GPS & Telematics | `telematics` | map |
+| M14 AI Assistant | not built (planned P8) | — |
+| M15 GPS & Telematics | not built (optional, P9) | — |
 
-Dependency direction (imports allowed only downward):
+**Status (30 Nov 2026):** the manufacturer modules are built and audited; garages and charging are partly built; driver licences and accidents have no screens (`ABOUT.md`).
+
+Dependency direction (imports allowed only downward; `police` and `enforcement` sit above `compliance` and `fleet`):
 
 ```
 citizen, reports, assistant
@@ -92,7 +94,9 @@ Django  ──(6) load roles+permissions+scopes for user (cached 60 s in Redis; 
 | Economic life end: cancel + 90/30-day warnings (`compliance.end_of_life`) | daily 02:45 | P4.1 |
 | Send queued notifications | continuous | P3.6 |
 | Payment status polling for pending gateways | every 5 min | P4.2 |
-| Scheduled report exports | per schedule | P5.4 |
+| Suspend manufacturers whose licence has expired and send notices (`fleet.expire_licences`) | hourly | W4.1 |
+| Delete expired report exports (`reports.purge_expired_exports`) | see `CELERY_BEAT_SCHEDULE` | W11.1 |
+| Scheduled report exports | not built | — |
 
 ## 5b. Domain events (P3.2+)
 

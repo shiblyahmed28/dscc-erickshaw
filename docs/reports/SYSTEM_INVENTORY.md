@@ -1,50 +1,55 @@
 # SYSTEM_INVENTORY — DSCC E-Rickshaw system as built
 
-> **Read-only inventory taken on 2026-11-30.** Branch **`kilocode`** at `fc60c36` (16 commits ahead of `master` = `9afa9be`: W8.1–W11.1 and three small fixes), **with about 3,200 lines of uncommitted work** (36 modified files + untracked `NEW_DEPLOY.md`, `frontend/src/features/reports/{api/,pages/ReportBuilderPage.tsx,pages/RevenueByPayeePage.tsx,reports.test.tsx,types.ts}`). The human chose to inventory this state, including the W* prompts.
+> **Refreshed 2026-11-30 (evening)** on branch **`kilocode`**, after the remediation work of that day: the five regressions fixed (FX1), the browser tests green (FX2), the report builder, service requests and renewals fixed (FX3 groups), W8.1 and W8.2 completed against their prompts, and the **Phase W8 audit** (`audit-phase-W8.md`).
 >
-> **Supersedes** the inventory of 2026-11-25 (`64cbaa5`, taken on `master` before Revision W). That one is in git history.
+> **What was re-checked for this refresh:** the summary, §1A (manufacturers, garages and charging stations, driver licences — read in the code), the Revision W table (§2.3), renewals and cancellation (§6.8), the counts, quality (§10), the gap rows k, l, p (§11) and the recommendations (§12). **§3–§5, §6.1–§6.7, §7, §8 and §11's other rows were not surveyed again**: they are from the earlier inventory of the same day (tag it in git history) and may lag by that day's changes (new: `fleet_registrationnumberhistory`, `compliance_annualcycle.request_no`, services and transfer on a fee → verification chain, two new role grants).
 >
-> **Nothing was changed:** no code, data, migration or config. The commands that were run wrote only test databases, build output and the e2e test rows that `make e2e` always creates.
->
-> **Sources:** the .md files, `git log`/tags, the code, the live dev stack (read-only `manage.py shell` counts, `showmigrations`, OpenAPI export), and `make ci` + `make test-fe-ci` + `make build-fe` + `make e2e` run today. Five read-only sub-agents swept the code; their key claims were checked in the code before use.
->
-> **Conventions:** where docs and code disagree, the code is trusted and the row is marked **⚠ docs≠code**. Secrets and personal data are not shown; env files and `admin_credentials.md` were **not opened**.
+> **Conventions:** where docs and code disagree, the code is trusted. Secrets and personal data are not shown; env files and `admin_credentials.md` were not opened.
 
 ---
 
 ## 1. Summary
 
 1. **State:**
-   - Phases 0–3, R0–R5 and **Revision W phases W0–W7 are built, closed and audited** (tags up to `phase-W7-audited`).
-   - W8.1–W11.1 were built afterwards on `kilocode` in smaller commits, with no green `make ci`, no audit and no tag. W11.1 is partly uncommitted.
-   - W12.1/W12.2 are not started. The old P4.3, P5.4/5.5, P6, P8, P9, R6 and R7 prompts are superseded by Revision W.
-2. **Works end to end on the dev stack (mock payments):**
-   - Citizen sign-up (email or mobile + OTP + password) → **Buy Form (100 BDT, number on payment)** → Form-1 with Bangla PDF.
-   - Fitness fee to the treasury → police booking → inspection (manufacturer-vs-applicant comparison) → traffic countersign → Form-4.
-   - Registration fee (8,000/10,000 + VAT) → DSCC verification → CRO decision within the 30-working-day clock.
-   - Atomic issuance (number, plate, card, Blue Book, login-only QR) → OTP handover → COLLECTED.
-   - Also: manufacturer portal and two-step chassis approval, payees with VAT and Mushak-6.3 per payee, refunds, reconciliation, notification matrix, police dashboard and map, two portal ports, police branding. `make simulate-application` reached COLLECTED at the W7 exit.
-3. **Architecture:**
-   - Django 5.2 / Python 3.14 monolith with 14 apps, **104 tables + 3 views, 106 migrations (none pending), 439 API paths / 550 operations, 125 permissions, 18 roles**.
-   - React 19 portals: officer `:8090`, citizen `:8080`, plus a placeholder field app.
-   - Keycloak 26.8 (staff password + TOTP; citizens password), Celery (18 beat jobs), MinIO, PostGIS, and a mock NID service.
-4. **`make ci` is red:** backend **33 failed** / 2001 passed (coverage 92.61 %). Lint, hygiene, migrations, frontend (628 passed) and the build are green. **`make e2e`: 16 failed / 27 passed.**
-5. **Biggest new bug:** since W10.2, **creating, editing or NID-verifying any person who is not a driver returns HTTP 500** (`person/serializers.py:148`). This alone breaks the counter wizard and many e2e specs.
-6. **Other regressions from W9.2/W10:**
-   - 12 migrations no longer reverse (enforcement seed migration).
-   - `purge_demo_data` fails on `person_driver_licence`.
-   - The driver-licence endpoint needs a permission that is not registered, so nobody can apply.
-   - Several count tests were not moved to the new totals.
-7. **⚠ docs≠code:** TODO.md ticks W8.2, W9.1, W9.2, W10.1 and W10.2 as done, but the code is **backend only or partial**:
-   - no UI for the W8.1 services (owner, vehicle/battery, driver change), driver licences, enforcement cases, evidence or accidents;
-   - the one enforcement page has a dead link and a blank column;
-   - no reinstate, no REN- renewal number.
-   STATUS.md's lint and test numbers are stale.
-8. **Integrations are mock:** all 12 online payment channels go through the mock gateway (8 have no adapter at all), SMS is a mock outbox, push has no provider, NID is a mock portal. Gmail egress fails on the public demo.
-9. **Data and personal data:** the dev DB holds synthetic demo data (58 applications, 9 registrations, 52 persons). **2 persons have NIDs that do not start with 999** since `fc60c36` dropped the synthetic-NID rule, so real personal data cannot be ruled out.
-10. **Gap check against the new requirements:** 11 of 16 exist, 5 are partial (SMS, payment channels, enforcement UI, report builder uncommitted, post-registration services UI), none missing. Before any redesign: fix the five regressions, commit/merge `kilocode`, correct TODO/STATUS/DATABASE.md, and build the missing UIs.
+   - Phases 0–3, R0–R5 and **Revision W W0–W7: built, closed and audited** (tags up to `phase-W7-audited`).
+   - **W8.1 and W8.2: built against their prompts and audited today.** The audit found 5 high and many medium bugs that the earlier tests did not see; the high ones are fixed with tests, and leftovers and deferred items are listed in `audit-phase-W8.md`. The human's manual tests are pending; no tag yet.
+   - **W9.1, W9.2, W10.1, W10.2, W11.1: partly built** (§1A and §2.3). W12.1, W12.2: not started.
+   - All of this is on `kilocode`; **nothing after `phase-W7-audited` is merged to `master`** or pushed.
+2. **Works on the dev stack (mock payments):** the full new-registration lifecycle through handover; the manufacturer portal and chassis review; payees, VAT and Mushak-6.3, refunds, reconciliation; police booking, inspection, countersign and fitness renewal; services after registration and transfer; yearly renewal, suspend, reinstate, cancel; garage, charging-point and parking registers; reports.
+3. **Counts (30 Nov, read from the running stack):** 14 local Django apps; 122 base tables in the `public` schema (framework tables included) with 4 views and 1 materialised view; 126 applied migrations; 442 API paths / 553 operations; 126 permissions; 18 default roles; 19 beat jobs; 67 settings in the registry.
+4. **Checks:** `make ci` all gates green (backend 2195 passed / 4 skipped, coverage 93.63 %; frontend 647 passed in 102 files; build green; 19 minutes). Browser tests: 44 of 44 passed, retries off, 6.3 minutes.
+5. **Integrations are mock:** online payment channels, SMS, push and the NID service.
+6. **Demo data:** synthetic; the browser tests add rows on every run. Two persons with NIDs not starting with 999 were reported earlier; the human has not yet checked them.
 
 ---
+
+## 1A. Manufacturers, garages and charging stations, driver licences
+
+Read in the code on 2026-11-30. Plain-language version: `ABOUT.md`.
+
+| Area | Sub-phases | State | Screens |
+| --- | --- | --- | --- |
+| Manufacturers and chassis | W4.1, W4.2 (R3.1, R3.2 before) | **Built, audited** (`audit-phase-W4.md`: pass with deferred items) | portal: models, chassis, Excel/ZIP import; DSCC chassis review; manufacturer masters |
+| Garages, charging stations, parking | P1.3, P2.2, W9.1 | **Partly built** (reopened) | lists, add/edit with map pin, map layers |
+| Driver licence | W9.2 | **Server only** (reopened) | none |
+
+### Manufacturers
+- **Tables:** `fleet_manufacturer`, `fleet_manufacturer_capacity`, `fleet_chassis_batch`, `fleet_chassismaster`, `fleet_battery`, `fleet_vehiclebattery`.
+- **Rules enforced:** licence number and expiry required; add/submit only while valid and ACTIVE; hourly `fleet.expire_licences`; seats 2 or 4; speed-limiter and horn limits (`CHASSIS_MAX_SPEED_LIMITER_KMH` 25, `CHASSIS_MAX_HORN_DB` 40); two-step review (verification officer, then CRO); only approved chassis of a licensed maker can be picked.
+- **API:** `/fleet/manufacturers/`, `/fleet/portal/*`, `/fleet/chassis-review/*`, `/iam/act-as/manufacturers/`.
+- **Roles:** `manufacturer_admin`, `manufacturer_user` (`manufacturer.chassis_manage`), `chassis.verify` (verification officer), `chassis.approve` (CRO).
+- **Missing / deferred:** first user not created with the manufacturer; no SLA at the review steps; image content not checked in the import dry run; manual tests; browser tests. The notification links "chassis-review" and "manufacturer" lack the `/officer` prefix (noted, not checked).
+
+### Garages and charging stations
+- **Tables:** `geo_garage`, `fleet_vehiclegarage`, `geo_chargingpoint`, `geo_parkingarea`.
+- **Built:** garage fields incl. owner, address, ward/zone from the pin, capacity, charging, solar, charging licence number and expiry; approve/suspend/close (`garage.manage`); only approved garages to citizens; occupancy count and over-capacity flag; `GARAGE_BLOCK_AT_CAPACITY` (checked at `fleet/services.py` when a link is made); `ZONE_SOURCE=GARAGE`; charging-point and parking registers (capacity, licence number and expiry, operator, status); GeoJSON map layers.
+- **Missing / open (TODO.md G4, G6-3):** capacity check can be passed by two assignments at once and also blocks re-saves; garage links not closed on cancel/reject/withdraw; `photo_file_id` accepted without a check or an access rule, no upload screen, and `purge_demo_data` is reported to fail once a garage has a photo; wizard drops `area`/`area_other_text`/`address_line`; block setting in the wrong settings group with wrong Bangla, and editing drops a ward override; **no approval-number field**; occupancy and warning not shown on screen; licence expiry dates are not acted on (no job or notice reads them); `GARAGE_LICENCE` application type has no workflow.
+- **Undecided:** may a pending (citizen-proposed) garage reach registration?
+
+### Driver licence
+- **Tables:** `person_driver_licence` (0 rows in the dev DB). The identity card is separate (`person_drivercard`, screen exists).
+- **Built:** `person/licences.py`: apply (counter; eligibility; `DRIVER_LICENCE_REQUIRED_ITEMS`, default none; one open request and one active licence), one officer step (`DRIVER_CARD` application type, request numbers `DLC-`), issue with number `DL-YYYY-NNNNNN` and PDF (`DRIVER_LICENCE_VALIDITY_MONTHS`, 12). API `POST /person/drivers/{id}/apply-licence/`, `GET …/licence-pdf/`; permission `driver.apply_licence` (officer, data entry operator, DSCC admin).
+- **Missing (TODO.md G5-7, G5-8, G6-4):** every screen; citizen application; **licence fee (no fee type exists)**; expiry/suspend/renew (an expired licence's PDF still shows active); zone-limited officers cannot see requests; licence history, past vehicles and cases on the driver profile; labels still say "driver card" in places (ADR-W-011).
 
 ---
 
@@ -146,21 +151,20 @@ Evidence = commit hashes and paths. Where TODO.md/STATUS.md and the code disagre
 | W6.3 | Fitness renewal, police dashboard and map | DONE | `2247b78`, `0b4e19b` | inspection places have placeholder coordinates |
 | W7.1 | Registration fee, DSCC verification, CRO ★ | DONE | `741638b` | – |
 | W7.2 | Issuance, Form-3, OTP handover | DONE | `bb540df`, `cad6195` | Form-3 checked by text, not against the printed Gazette |
-| W8.1 | Services after registration | **PARTIAL** (`[~]` in TODO.md) | `79310c5`; `workflow/service_requests.py` | **(1)** ⚠ **no UI**: nothing in `frontend/src` calls `/fleet/registrations/{id}/service-requests/` or offers OWNER/VEHICLE/DRIVER_CHANGE; **(2)** confirmed defect: battery change drops capacity/voltage/brand and writes history only when a serial is given; **(3)** TRANSFER stays on P3.5 although the prompt title lists it |
-| W8.2 | Yearly renewal, dues, suspend/cancel | PARTIAL ⚠ docs≠code (TODO.md says `[x]`) | `dd72c2c`, `c868779` | renewal invoices not linked to a REN- request number; **no reinstate**; `registration.service_done` not catalogued |
-| W9.1 | Garage management | PARTIAL ⚠ docs≠code | `eed387b` | built: occupancy, over-capacity flag, block setting (wired, `fleet/services.py:668`, although TODO.md says not wired); **no garage photo upload UI** (the field `geo_garage.photo_file` exists) |
-| W9.2 | Driver licence management | PARTIAL ⚠ docs≠code (TODO.md says `[x]`, "Gaps: none") | `0d3c076`, `1e3b22e`; `person/licences.py`, `person_driver_licence` | **backend only**: no page or button calls `apply-licence` or `licence-pdf`; 0 licences in DB |
-| W10.1 | Enforcement: Rule 19 cases ★ | PARTIAL ⚠ docs≠code | `94b2748`, `1bb16d1`; `apps/enforcement/` | backend done (10 offence types, cases, evidence, fines → treasury); **frontend is one 116-line list page**: no filing, evidence, settle/forward or fine screens. Bugs: a row click goes to `/enforcement/<case_no>`, which is not a route (404); the title column reads `title_bn/en`, which the serializer does not return (blank). `apps/enforcement/` has **no `__init__.py`** (namespace package). Not reviewed by `phase-reviewer` although ★ (no review line in TODO.md) |
-| W10.2 | Accidents, violation history | PARTIAL ⚠ docs≠code | `4b7fb0c`, `02c7058` | backend done; no accident UI; `violation_count`/`accident_count` are never shown in the frontend |
-| W11.1 | Reports and report builder | **PARTIAL** (`[~]`, uncommitted) | `7287c24`, `a0d9d56` + uncommitted `reports/*`, `ReportBuilderPage.tsx`, `RevenueByPayeePage.tsx`, `reports.test.tsx` | 4 builder views have no serializer in OpenAPI (§4.11); human checks pending |
+| W8.1 | Services after registration | **DONE, audited** (manual test pending) | `c1c242b`, `db8396f`; ADR-W-035, ADR-W-038 | portal-transfer design and a few low items in `TODO.md` follow-ups; no browser spec; not looked at in a browser |
+| W8.2 | Yearly renewal, dues, suspend/cancel | **DONE, audited** (manual test pending) | `91fe43f`, `efcaf0a`, `a4a502c`; ADR-W-034, ADR-W-037 | waiting for DSCC: end of life waives overdue years; no browser spec |
+| W9.1 | Garage management | **PARTIAL** | `eed387b` | §1A: photo, approval number, occupancy on screen, freeing places, capacity race |
+| W9.2 | Driver licence management | **PARTIAL (server only)** | `0d3c076`, `1e3b22e`; `person/licences.py` | §1A: no screen, no fee, no expiry or renewal |
+| W10.1 | Enforcement: Rule 19 cases ★ | **PARTIAL** | `94b2748`, `1bb16d1`; security holes closed 2026-11-30 (FX3-SEC) | case list and case page (settle, forward, withdraw, evidence); **no form to file a case**; fine amounts still in a migration; no case locking; ★ review not done |
+| W10.2 | Accidents, violation history | **PARTIAL (server only)** | `4b7fb0c`, `02c7058` | no accident screen; profiles show no lists; no status life cycle |
+| W11.1 | Reports and report builder | **PARTIAL** | committed; export defects fixed 2026-11-30 (`510ccdf`) | human checks pending |
 | W12.1 | New demo data and demo script | NOT STARTED | – | – |
 | W12.2 | Full end-to-end check and audit | NOT STARTED | – | – |
 
 **Summary:**
 - **P/R prompts:** 28 of the 41 original and 14 of the 16 R sub-phases are built. The rest are superseded or not started.
-- **W prompts:** 19 of 28 are fully done; 7 are partial; 2 are not started.
-- **Phase tags** end at `phase-W7-audited`. Nothing from W8 onwards is tagged, audited or merged to `master`.
-- **⚠ Docs≠code:** TODO.md ticks W8.2, W9.1, W9.2, W10.1 and W10.2 as `[x]`. The code shows they are backend-only or missing parts. These five were built on `kilocode` in smaller commits, without the ★ review that W10.1 requires and without a `make ci` record.
+- **W prompts (28):** 19 closed (W0–W7); W8.1 and W8.2 done and audited, waiting for manual tests; 5 partial (W9.1–W11.1); 2 not started (W12).
+- **Phase tags** end at `phase-W7-audited`. Nothing from W8 onwards is tagged or merged to `master`.
 
 ---
 
@@ -954,12 +958,13 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 - **QR:** opaque 22-character token, URL `{OFFICER_BASE_URL}/q/{token}`. The resolver needs a staff login with `profile.view_via_qr`, is throttled and logs to `ops_qr_resolution`. A reissue revokes the old token.
 - **OTP handover:** collection desk sends a code (SMS or email, `iam_otp` HANDOVER), ticks the items and records `fleet_document_handover`. COLLECTED follows.
 
-### 6.8 Renewal cycles, suspend and cancel
+### 6.8 Renewal cycles, suspend and cancel (re-checked after the W8 audit)
 
-- **Annual cycles 1–12** (`compliance/cycles.py`): UPCOMING → OPEN (renewal invoice `max(RENEWAL_REMINDER_DAYS)` before the period; LATE_RENEWAL inactive) → COMPLIANT (paid + covering fitness) / OVERDUE (after due + `RENEWAL_GRACE_DAYS` 0) / WAIVED (`cycle.waive`). Jobs at 01:00 and 01:30. Overdue = flag + notice, no automatic suspension. ⚠ The renewal invoice is **not linked to a REN- request number** (W8.2 gap).
-- **Suspend** (W8.2): `registration.suspend` with a reason; history row; QR stays live; `registration.suspended`. ⚠ **No reinstate.**
-- **Cancel:** CANCEL application (`registration.cancel`) or the end-of-life job (02:45). Revokes QR, vehicle CANCELLED, assignments ended.
-- **Enforcement links:** an open case on a live registration offers suspend/cancel action links (W10.2).
+- **Annual cycles** (`compliance/cycles.py`): UPCOMING → OPEN (renewal invoice and its own `REN-` number, `max(RENEWAL_REMINDER_DAYS)` days ahead) → COMPLIANT (paid **and** a countersigned fitness certificate valid on the year's first day, or issued during the year; ADR-W-038) / OVERDUE / WAIVED. Overdue is a flag and a notice to whoever was billed; no automatic suspension. A year still owed after the registration ends stays on the Dues page.
+- **Money safety:** an invoice with a payment on its way is never cancelled; finance cannot cancel a renewal year's invoice by hand (waive instead); runs are serialised per registration.
+- **Suspend / reinstate:** one officer with a reason (`registration.suspend`).
+- **Cancel:** a CANCEL application (officer, then CRO; an admin or a holder of both roles can do both, ADR-W-037) or the end-of-life job. Revokes the QR (no new one can be issued), ends assignments, withdraws unpaid open requests.
+- **Transfer:** fee → DSCC verification; the unpaid bill of a coming year moves to the new owner; the former owner's unpaid requests are withdrawn.
 
 ### 6.9 Notifications per event and channel (`notify/defaults.py`, uncommitted changes included)
 
@@ -1288,88 +1293,34 @@ All rows have `tax_applicable` = true (Tax is 0 %). Gazette references: S.R.O. 3
 
 ---
 
-## 10. Quality (run on 2026-11-30 against the live dev stack and this working tree)
+## 10. Quality (2026-11-30, after the remediation and the W8 audit)
 
 ### 10.1 Test, lint and gate results
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Stack health | `make wait-healthy` (first step of `make ci`) | ✅ all 11 services healthy |
-| Hygiene | `make hygiene` (pre-commit: whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint; compose configs) | ✅ all passed |
-| Lint | `make lint` (ruff check + format, mypy 614 files, eslint, prettier, tsc) | ✅ clean. ⚠ STATUS.md still says "`make lint` red on 17 mypy findings"; that is out of date |
-| Migrations | `make check-migrations` (`makemigrations --check`, `manage.py check`), `showmigrations` | ✅ no changes detected, no pending migrations (106 applied) |
-| **Backend tests + coverage** | `make test-be-ci` (inside `make ci`, 52 min) | ❌ **33 failed, 2001 passed, 4 skipped**, 3 warnings; coverage **92.61 %** (gate 80 %: reached) |
-| Frontend tests + coverage | `make test-fe-ci` (run separately because `make ci` stopped) | ✅ 100 files, **628 passed**; lines 70.89 % (`src/shared` gate met) |
-| Build | `make build-fe` (run separately) | ✅ built |
-| **`make ci`** | the single gate | ❌ **exit 2 at `test-be-ci`** (the frontend tests and build were not reached; run separately above) |
-| **e2e** | `make e2e` (Playwright, Chromium, 18.7 min; writes test rows to the dev DB) | ❌ **16 failed, 27 passed** |
-| OpenAPI | `manage.py spectacular` | ⚠ 41 errors (9 unique, "unable to guess serializer"), 683 warnings |
-| Last green `make ci` | STATUS.md | W7 exit, 2026-11-28 at `bb540df` (1940 backend, 625 frontend, 94.27 %). **No green `make ci` exists for anything after W7.2.** The ⚠ W8–W11 commits on `kilocode` were never run through the full gate |
-
-### 10.2 Failing backend tests (33), grouped by cause (all checked in the log and the code)
-
-| Group | Tests | Cause | Introduced by |
-| --- | --- | --- | --- |
-| **Person API returns HTTP 500** | 8: `person/tests/test_api.py` (7), `workflow/tests/test_optional_nid.py` (1) | `PersonDetailSerializer.get_violation_count` (`person/serializers.py:148-153`) reads `obj.driver_profile`, which raises `RelatedObjectDoesNotExist` for any person who is not a driver. **Creating, editing, looking up or verifying the NID of an owner-only person fails with 500** | W10.2 `4b7fb0c` |
-| Date-dependent test | 1: `person/tests/test_services.py::test_age_limits_come_from_the_rules` | *(corrected 2026-11-30; first listed in the group above)* the test helper `born_years_ago` uses `min(day, 28)`, so on the 29th–31st of a month "turns 18 tomorrow" is already 18. Not related to the API error | test code |
-| Migrations not reversible | 12: `core/tests/test_migrations_reverse.py` (core-0010, finance-0009/0012, fleet-0012…0015, iam-0010/0011, police-0001, workflow-0007, W1.1 organisations) | rolling back hits `cannot DROP TABLE "enf_offence_type" because it has pending trigger events`. The enforcement data migration (0002 seeds offence types) leaves deferred trigger events, so rolling back any migration that the enforcement app depends on fails | W10.1 `94b2748` |
-| `purge_demo_data` broken | 6: `core/tests/test_purge_demo_data.py` (5), `fleet/tests/test_chassis.py::test_purging_demo_data…` | `cannot truncate a table referenced in a foreign key constraint`: `person_driver_licence` references `person_driverprofile` and is not in the purge list | W9.2 `0d3c076` |
-| Unregistered permission | `iam/tests/test_registry.py::test_every_code_used_by_a_view_is_registered` | `person/views.py:328` needs `driver.apply_licence`, which is not in `iam/registry.py`; no role can hold it, so **applying for a driver licence is refused for everyone** (`HasPermission` fails closed) | W9.2 |
-| Catalogue gap | `notify/tests/test_w22.py::test_every_code_that_is_emitted_is_registered_and_named` | `registration.service_done` is emitted but not in the notify catalogue | W8.1 / W9.2 |
-| Counts not moved to the new rule | `finance/tests/test_fees.py`, `test_fee_api.py` (17 fee codes vs 16; FINE added); `iam/tests/test_admin_api.py::test_permission_catalogue` (125 vs 124); `workflow/tests/test_profiles_api.py` (frozen profile keys: `accident_count`/`violation_count` added) | the tests encode the old totals; AGENTS.md §4 requires them to be moved with a reason | W10.1 / W10.2 / W11.1 |
-
-### 10.3 Failing e2e specs (16 of 43)
-
-The causes were **not confirmed** one by one (the inventory only reports); the evidence is from the Playwright output and the backend log.
-
-| Spec | Symptom |
+| Check | Result |
 | --- | --- |
-| `applications.spec.ts` ×2, `approvals.spec.ts`, `appeals.spec.ts`, `billing.spec.ts`, `fitness.spec.ts`, `fleet.spec.ts`, `profiles.spec.ts` | counter wizard: the "যানবাহন" (vehicle) step heading never appears. The person step does not get past Save. This is consistent with the person API 500 (§10.2) and/or old-flow specs written before the W5.2 Buy Form |
-| `auth-citizen.spec.ts` ×4, `auth-guard.spec.ts`, `citizen-apply.spec.ts` | sign-up / code / login flows. The backend log shows 422 on `/api/v1/public/citizen/code/` and 401 on citizen notifications. `auth-guard` still expects "the passwordless citizen login", which was retired by W2.1 (stale spec). STATUS.md reported an OTP per-IP throttle on an earlier run |
-| `channels.spec.ts` | mock checkout called with `undefined` (`/finance/mock-gateway/checkout/undefined/` 404) |
-| `rbac.spec.ts` | a created role's user does not see the expected page |
+| `make ci` (hygiene, lint, migrations, tests with coverage gates, build) | `make ci` all gates green (backend 2195 passed / 4 skipped, coverage 93.63 %; frontend 647 passed in 102 files; build green; 19 minutes) |
+| `make e2e` (retries off) | 44 of 44 passed, retries off, 6.3 minutes |
 
-STATUS.md (2026-11-28) reported 25 passed / 18 failed. This run: 27 passed / 16 failed. **No e2e spec exists** for W4, W6.x, W7.x, W8–W11 (TODO.md W12.2).
+The 33 failing backend tests and 16 failing browser specs listed by the earlier inventory are fixed (FX1, FX2; see `CHANGELOG.md`). **Lesson of the W8 audit:** a green gate did not show the W8 bugs; two weak tests could not fail at all.
 
-### 10.4 Known risky features (checked specifically)
+### 10.2–10.3 (earlier failure lists)
+
+Removed: all fixed. See git history for the earlier inventory.
+
+### 10.4 Known risky features
 
 | Feature | State |
 | --- | --- |
-| Area → ward → zone auto-fill | ✅ works in code: `AddressFields.tsx:81` (area sets ward), `:109` (zone from area, changed ward flagged); server re-derives in `geo/address.py::resolve_address`. e2e `applications.spec.ts` R1.3 failed, but before reaching this step |
-| Citizen login | ⚠ code path complete (sign-up by email or mobile, OTP, password, username = email/mobile). **All 4 citizen-auth e2e specs fail.** The citizen client uses `dscc-staff-browser`, whose TOTP condition ("lacks `mfa-exempt-e2e`") may also match citizens; needs a live check. SMS is mock |
-| Payments | ⚠ mock gateway only for every online channel; counter and pay order real; `channels.spec.ts` fails; production refuses mock unless `PAYMENT_ALLOW_MOCK` |
-| PDFs in Bangla | ✅ Noto Sans Bengali embedded (`core/pdf.py`) in Form-1, Form-4, plate, card, Blue Book, Mushak, letters. Form-4 bilingual; `plate_form3.html` relies on the OS "Noto Sans" package |
-| Map layers | ✅ frontend layer kinds match the backend geojson actions; areas unpaginated by design. e2e map spec not in the failing list |
-| QR resolve | ✅ chain consistent: token URL → nginx `/q/` → officer `q/:token` → `/api/v1/qr/<t>/resolve/` (login, `profile.view_via_qr`, throttled, logged) |
-| **Person create/edit (new finding)** | ❌ HTTP 500 for every non-driver person (§10.2) |
-| **Driver licence apply (new finding)** | ❌ unregistered permission, and no UI |
-| **Enforcement page (new finding)** | ❌ row click → 404; title column blank |
+| Payments | mock gateway only for every online channel; counter and pay order real; production refuses mock unless `PAYMENT_ALLOW_MOCK` |
+| Citizen login | fixed 2026-11-30 (ADR-W-033); the citizen-auth browser specs pass |
+| Person create/edit, driver-licence permission, enforcement row click | the earlier defects are fixed (FX1, FX3) |
+| Driver licence | no screen (§1A) |
+| Bangla PDFs | Noto Sans Bengali embedded; Form-4 bilingual; `plate_form3.html` still relies on an OS font (FX4-8) |
 
-### 10.5 TODO / FIXME / XXX in code
+### 10.5–10.6 TODO markers and unused code
 
-No FIXME, XXX or HACK. None in `frontend/src`. Backend:
-
-- `backend/integrations/payments/bkash.py:2`, `nagad.py:2`, `sslcommerz.py:2`, `rocket.py:1,5`: `TODO(PAYMENT-DOCS)` (real adapters need provider docs)
-- `backend/integrations/payments/base.py:22`, `_real.py:6,42`: the `PaymentDocsRequired` mechanism
-- `backend/apps/finance/mushak.py:438`: `refund_vat = ZERO  # TODO(P4.3)`, refunds exist since W3.2 but their VAT is not in the VAT report
-- `backend/apps/finance/tests/test_mushak.py:330`: `TODO(P4.3)` (same)
-- `backend/apps/core/calendar_services.py:39`, `backend/apps/core/versioning.py:54`: `TODO(P3)` "fill open deadlines from workflow". Stale: the clock exists, but a calendar change still reports no affected deadlines
-- `backend/apps/core/tests/test_files.py:229`: `TODO(P1.2)` citizens upload via their own endpoints
-
-### 10.6 Pending migrations, dead or unused code
-
-- **Pending migrations:** none (`showmigrations`; `makemigrations --check` clean). ⚠ 12 migrations no longer reverse in the test (§10.2).
-- **Dead or duplicated code:**
-  - The second W8.1 service-effect block in `workflow/engine.py::complete_application` (≈ line 822) is unreachable.
-  - Unused shadcn components `shared/components/ui/{select,dropdown-menu,separator,card,tooltip}.tsx`; `features/applications/fixtures.ts` (tests only).
-  - Unused number keys `PLATE-<area>` and `CMP`.
-  - `ApplicationKind.RENEWAL_FEE` / `REN` has no type.
-  - `OWNER_INFO_CHANGE` fee is never charged.
-  - Unbound Keycloak flow `dscc-citizen-email-otp`.
-  - `/fleet/registrations/{id}/service-requests/`, `/person/drivers/{id}/apply-licence/` and `/licence-pdf/` have no frontend caller.
-  - `violation_count`/`accident_count` are never rendered.
-  - Stale docstrings in `workflow/plate_print.py` (print lines on invoices) and `workflow/requests.py` ("fees are not billed here (P4)").
-- **Packaging:** `backend/apps/enforcement/` has no `__init__.py` (namespace package).
+Not surveyed again. Still open in the tracker: `TODO(PAYMENT-DOCS)` in the payment adapters, refunds missing from the Mushak VAT report and two stale `TODO(P3)` notes (FX4-6), unused components and number sequences (FX4-7), the `OWNER_INFO_CHANGE` fee and the unused `GARAGE_LICENCE` type (FX4-4).
 
 ---
 
@@ -1389,60 +1340,27 @@ Judged from the code, including uncommitted changes. Notation: **EXISTS** / **PA
 | h | Automatic routing citizen → police → DSCC verification → CRO; 30-working-day clock after registration fee | **EXISTS** | `seed_policies.py` NEW chain (§6.2), `workflow/engine.py`, `police/services.route`, `workflow/clock.py` (`DECISION_SLA_WD` 30 from the registration-fee payment) | – |
 | i | Manufacturer portal, licence, chassis batch upload with images, review → CRO approval, row-level rejection | **EXISTS** | `fleet/manufacturers.py`, `fleet/portal_views.py` (Excel + ZIP of images), `fleet/chassis_import.py`, `fleet/chassis_approval.py` (verify → approve; per-row return/reject) · `features/manufacturer/*`, `ChassisReviewPage.tsx` | no SLA for chassis review; manufacturer admin user is not created with the manufacturer (open decision) |
 | j | Notification matrix (event × recipient × channel: email/SMS/in-app/push) with editable bn/en templates | **EXISTS** (push placeholder) | `notify/matrix.py`, `notify_eventrule`, `notify_template` · `NotificationMatrixPage.tsx`, `NotificationSettingsPage.tsx` | no push provider (messages stay PENDING_DEVICE); no default rule uses SMS; 1 emitted event not catalogued, 11 catalogued without rules (§6.4) |
-| k | Garage and charging-point management; operating zone from garage | **EXISTS** | `geo/models.py` Garage / ChargingPoint, `geo/place_views.py`, occupancy + over-capacity, `GARAGE_BLOCK_AT_CAPACITY`, `workflow/zones.py` `ZONE_SOURCE=GARAGE` · `features/garages/*` | no garage photo upload in the UI (W9.1 scope); garage licensing kept for later |
-| l | Enforcement: Rule 19 cases, violation history, accidents | **PARTIAL** | `apps/enforcement/*` (10 offence types, cases, evidence, fine invoices to the treasury, accidents), `violation_count`/`accident_count` on profiles · only `features/enforcement/pages/EnforcementPage.tsx` (case list) | **no UI** to file a case, add evidence, settle/forward/withdraw, pay a fine, record an accident or see violation history. Two UI bugs (dead row link, blank title column); no `__init__.py` in the app |
+| k | Garage and charging-point management; operating zone from garage | **PARTIAL** (corrected: earlier "EXISTS") | `geo/models.py`, `geo/place_views.py`, `GARAGE_BLOCK_AT_CAPACITY`, `ZONE_SOURCE` · `features/garages/*` | §1A |
+| l | Enforcement: Rule 19 cases, violation history, accidents | **PARTIAL** | `apps/enforcement/*` · case list and case page | filing a case, accidents, history lists; §1A does not cover these: see `TODO.md` G5, G6 |
 | m | Dynamic report builder; separate police dashboard and map | **PARTIAL** | `reports/{datasets,services,views}.py` (11 datasets, saved/shared definitions, XLSX/CSV/PDF exports), `police/dashboard.py` · **untracked** `ReportBuilderPage.tsx`, `RevenueByPayeePage.tsx`; committed `police/pages/DashboardPage.tsx`, `FleetMapPage.tsx` | the builder is **uncommitted**; OpenAPI lacks bodies for the builder views; police dashboard and map exist |
 | n | Citizen and officer portals on two ports | **EXISTS** | `infra/nginx/dev.conf.template` (8080 citizen, 8090 officer), `nginx.prod.conf.template` (80/443 + 8090/8453), `core/links.py`, Keycloak client per origin | production two-origin setup not tried on a server; the first prod server block still serves every app (single-origin installs) |
 | o | Police branding (logo + "Bangladesh Police (Traffic)") and header user box (name, role, designation, zone, organisation) | **EXISTS** | `shared/layout/OrgBrand.tsx` (police logo), `shared/auth/headerDetails.ts`, `OfficerLayout.tsx`, `/iam/me/` header fields | – |
-| p | Post-registration services (owner data, battery, transfer, driver change) with configurable fee; yearly renewal invoices | **PARTIAL** | `workflow/service_requests.py` (OWNER/VEHICLE/DRIVER_CHANGE, fees 500 + VAT in the fee table), `registration_views.py` `service-requests` action, TRANSFER via P3.5 `requests.py`; renewal invoices from cycle 2 (`compliance/cycles.py`) · `RegistrationCard.tsx` (transfer, duplicates, cancel only) | **no UI for owner data, vehicle/battery or driver change** (endpoint unused). The battery change drops capacity/voltage/brand. TRANSFER, DUP_PLATE and DUP_BLUE_BOOK fees are 0/inactive. Renewal invoices are not linked to a REN- request |
+| p | Post-registration services with configurable fee; yearly renewal invoices | **EXISTS** | `workflow/service_requests.py`, `requests.py` (transfer), `open_requests.py`, `compliance/cycles.py` · registration card, portal dialogs, review panel | manual tests; portal-transfer design |
 
-**Count:** 11 EXISTS (a, c, d, e, f, h, i, j, k, n, o; e and j with small notes), 5 PARTIAL (b, g, l, m, p), 0 MISSING.
+**Count:** 11 EXISTS (a, c, d, e, f, h, i, j, n, o, p; e and j with small notes), 5 PARTIAL (b, g, k, l, m), 0 MISSING. **Driver licence management** (W9.2) is not one of these rows: it is server only (§1A).
 
 ---
 
-## 12. Recommendations (short)
+## 12. Recommendations (short, refreshed)
 
-**Reuse as is**
-- Core: rules, settings registry, calendar, numbering, files, audit, PII crypto, events, PDF engine with embedded Bangla fonts.
-- Organisations, roles and scoping (W1); citizen accounts (W2.1); geo + areas + address resolver.
-- Workflow engine with stages, gates, checks and the decision clock (W5).
-- Buy Form, Form-1, police booking, inspection and countersign, Form-4 (W5–W6).
-- Payees, VAT and Mushak per payee, refunds, reconciliation, counter day (W3).
-- Manufacturer portal and chassis review (W4); issuance, plate/card/Blue Book, QR, OTP handover (W7).
-- Notification matrix and templates (W2.2).
-
-**Must change before the redesign builds on it**
-0. **Fix the five regressions that make `make ci` red** (§10.2):
-   - the person serializer 500;
-   - enforcement migration reversibility;
-   - `purge_demo_data` and `person_driver_licence`;
-   - register `driver.apply_licence`;
-   - catalogue `registration.service_done`.
-   Then move the count tests with a reason, and re-run `make ci` and `make e2e`.
-1. **Commit or discard the uncommitted W11.1 work** (~3,200 lines on `kilocode`), then decide how `kilocode` (16 commits, W8.1–W11.1) reaches `master`. Nothing after `phase-W7-audited` is tagged, audited or reviewed.
-2. **Fix the tracking:** TODO.md marks W8.2, W9.1, W9.2, W10.1 and W10.2 done, but they are backend-only or missing parts (§2.3); STATUS.md test/lint numbers are stale (§10).
-3. **Build the missing UIs** or re-scope them: services after registration (W8.1), driver licences (W9.2), enforcement cases, evidence and accidents (W10.x), and the violation history panels. Fix the two enforcement page bugs and add `apps/enforcement/__init__.py`.
-4. **Fix the W8.1 battery-change defect.** Separate the shared number counters (FIT, OWN, DRV) or document them.
-5. **Re-sync `DATABASE.md`** (table names `enf_*`, `police_*`, enums, missing columns; §5.6) and run `seed_roles --add-missing` on each database.
-6. **Real integrations remain the largest gap:** payment adapters for 12 online channels, an SMS provider, push, and NID. Production must keep refusing mock payments.
-
-**Remove or retire**
-- The `OWNER_INFO_CHANGE` fee (superseded by OWNER_CHANGE).
-- The REGULARISE old 4-step policy, or bring it onto the staged chain.
-- GARAGE_LICENCE without a policy; the unused `PLATE-<area>` and `CMP` sequences.
-- The duplicated block in `engine.complete_application`; unused shadcn components.
-- The leftover `zone_clerk_*` roles and the retired senior-approver user in the dev DB.
-- The unbound `dscc-citizen-email-otp` Keycloak flow (if email-code login is not coming back).
-- Stale TODOs `TODO(P3)` in `core/calendar_services.py:39` and `core/versioning.py:54`.
-
-**Risks for the redesign**
-- **Personal data:** the mock NID rule was relaxed (`fc60c36`) and 2 persons have non-999 NIDs; the "synthetic only" rule is no longer enforced anywhere.
-- **Wide transition table:** `transitions.ALLOWED` lets any in-progress state go to any other; only the engine keeps the order. A new code path that calls `set_state` directly could skip stages.
-- **Unverified places:** ward → police division map, inspection-place locations and ward boundaries are judgement or placeholders, awaiting Police/DSCC data.
-- **Email:** Gmail egress fails on the demo server; citizen OTP depends on email until an SMS provider exists.
-- **Production two-origin setup** (Keycloak issuer, MinIO CORS) has not been tried on a server.
-- **Tests:**
-  - No green `make ci` since W7.2; e2e has 16 red specs and no specs for W4–W11.
-  - The redesign will move many old-flow tests and must not loosen them (hard rule 14).
+1. **Human manual tests** for W8.1 and W8.2 (and the older pending ones), then `/phase-done W8`.
+2. **Garages (W9.1):** release places, lock the capacity check, check and show photos, add the approval number, show occupancy; decide whether a pending garage may reach registration.
+3. **Driver licence (W9.2):** decide the fee and the renewal rules with DSCC, then build the screens.
+4. **Enforcement and accidents (W10):** move fine amounts out of the migration, lock case changes, build filing and accident screens, run the ★ review.
+5. **Manufacturers:** record licences for makers created by the Excel import before real use; add the first user with the manufacturer.
+6. **Merge `kilocode`** into `master` after the gates and the human's tests; push only with the human's yes.
+7. **Before any public server:** replace one that runs the first W10 code (a police user could mark any invoice paid; fixed in the current code).
+8. **Real integrations** remain the largest gap: payment adapters, SMS, push, NID.
+9. **Personal data:** check the two non-999 NIDs; the "synthetic only" rule is not enforced.
 
 ---

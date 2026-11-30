@@ -6,7 +6,21 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 
 **Snapshot 2026-11-24 (git tag `snapshot-2026-11-24-pre-R07`):** everything through P4.2 is committed (28/41 sub-phases; phases 0–3 and R2–R5 tagged). The human will run a new phase **R07** to change the payment rules; compare against "Payments as they work today" in `ABOUT.md`. P4.3 waits for the R07 decision.
 
-**Current sub-phase (Revision W): remediation plan FX (section "Remediation plan FX" below). W8.1 and W8.2 are completed against their prompts and `make e2e` is green (FX2); both stay [~] until the human's manual tests. Next: W9.1 (garages, FX3 G4). W9.1–W11.1 are reopened for review against their prompts; W12.1/W12.2 follow the plan. Work stays on `kilocode` until the FX5 merge.**
+**Current sub-phase (Revision W): remediation plan FX. W8.1 and W8.2 are done and the Phase W8 audit is finished (2026-11-30, `docs/reports/audit-phase-W8.md`); both stay [~] until the human's manual tests. Next: W9.1 (garages, group G4). W9.1–W11.1 are partly built; W12.1/W12.2 follow. Work stays on `kilocode` until the FX5 merge.**
+
+### Where the build stands (30 Nov 2026)
+
+| Area | State | Open items |
+| --- | --- | --- |
+| New registration, police fitness, payments, issuance (W0–W7) | built, audited | manual tests listed per sub-phase |
+| Services, transfer, renewals, suspend/cancel (W8) | built, audited | manual tests; follow-ups of the W8 audit |
+| **Manufacturers** and chassis approval (W4) | **built, audited** | first user with the maker; review deadline; manual and browser tests |
+| **Garages and charging stations** (W9.1) | **partly built** | G4-1…G4-6, G6-3; licence expiry not acted on |
+| **Driver licence** (W9.2) | **server only** | G5-7, G5-8, G6-4; no fee; no citizen application |
+| Enforcement, accidents (W10) | partly built | G5-1…G5-6, G6-5, G6-6 |
+| Reports (W11.1) | partly built | human checks |
+| Demo data and final check (W12) | not started | |
+
 **Also done (outside the sub-phase list):** compose-only production deployment (`DEPLOY.md`, ADR-032) and `MANUALS.md` (2026-11-22).
 **Milestone M1 (demo):** P0 → P5 + P6.1
 **Phase 10 (GitHub Actions CI/CD)** is planned for later (start when the human decides); until then `make ci` is the local gate (ADR-029).
@@ -90,7 +104,7 @@ For each: run `subphase-auditor` on the prompt file → checklist → build MISS
 - [ ] FX5-4 Run the stack from `master`; delete `kilocode` after the human's yes; from then on only `master` (STATUS.md exception removed)
 
 #### FX6 — Close and audit, on `master`
-- [ ] FX6-1 `/phase-done W8`, then `/audit-phase W8`
+- [ ] FX6-1 `/phase-done W8` (after the manual tests). `/audit-phase W8` was run early, on `kilocode`, on 2026-11-30 (`docs/reports/audit-phase-W8.md`, tag `phase-W8-audited`); after the merge only the closing is left
 - [ ] FX6-2 `/phase-done W9`, then `/audit-phase W9`
 - [ ] FX6-3 `/phase-done W10`, then `/audit-phase W10`
 - [ ] FX6-4 `/phase-done W11`, then `/audit-phase W11`
@@ -664,6 +678,7 @@ Gaps, bugs and manual tests of the whole phase are in the sub-phase entries belo
 
 #### [~] W8.1 — Services: owner data, vehicle data, transfer, driver change
 Checked against the prompt and completed on 2026-11-30 (`/subphase W8.1`, ADR-W-035). Earlier ticks overstated it: no portal, no reviewer view, `SERVICE_DOCS_FREE` never read, no ward change, driver profiles without the requests. Stays `[~]` until `make e2e` is green and the manual test is done. `make ci` 2026-11-30: green (backend 2156 passed / 4 skipped, coverage 93.60 %, frontend 643).
+- [x] **Phase W8 audit (2026-11-30):** 24 findings; fixed: B1–B10, B12, B14–B20, B26 (see the report). **Bugs fixed (high):** a pending request could reach the new owner; a request with a reversed fee could be approved; no non-admin role reached the service buttons. **Gaps:** B11, B13, B21–B24 in Follow-ups. **Manual tests (add to the one above):** at the counter as `officer` and as `data_entry_operator`, open a vehicle and start a service; change an owner's name (the proof is asked for; the verification officer must mark it verified); approve a transfer and see it end "Collected". Result: _pending_
 - [x] Service types and policies (pay → DSCC verification → done), **transfer included** (500 + VAT, no CRO; decided by the human)
 - [x] Per-service fee settings (500 + VAT each); existing databases through `seed_fees` and `seed_policies`
 - [x] Documents per service (signed consent for a transfer, verified before approval)
@@ -680,6 +695,7 @@ Checked against the prompt and completed on 2026-11-30 (`/subphase W8.1`, ADR-W-
 
 #### [~] W8.2 — Yearly renewal fee, dues on profiles, suspend/cancel
 _Checked against the prompt and completed 2026-11-30 (ADR-W-034, ADR-W-037). Stays [~] until the manual test._
+- [x] **Phase W8 audit (2026-11-30):** 18 findings; fixed: B1–B4, B6–B15, B17 and the weak tests; B5 kept by the human's decision. **Bugs fixed (high):** an on-time fitness renewal left the year overdue; an invoice could be cancelled while its payment was on the way. **Gaps:** B16, B18 in Follow-ups; end-of-life arrears wait for DSCC. **Manual tests (add to the one above):** renew fitness on the first allowed day, pay the renewal and see the year "Compliant". Result: _pending_
 - [x] Renewal invoices from the second year only, none in the first, no print lines; amounts `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT from the fee table
 - [x] Each renewal year gets its own request number `REN-…`; vehicle and owner profiles list them
 - [x] Dues on profiles; status history on the vehicle page
@@ -1156,6 +1172,11 @@ _(Phase R5 closed, tag `phase-R5`; gaps, bugs and manual tests of R5.1–R5.3 ar
 ---
 
 ## Follow-ups (found during work, not yet scheduled)
+
+- (Audit W8, leftovers) a transfer already stuck is not repaired and "retry issuance" does nothing for it; rejecting a paid service raises no refund request; services can be filed while suspended (undecided); a paid fitness renewal on a cancelled registration is not blocked at inspection (suspected); a year paid in advance gets no refund on cancellation; missing tests: apply rollback, rejection leaves records unchanged, out-of-zone reinstate and history, delivered officer notices.
+
+- (Audit W8.2) `CycleTimeline.tsx` fixes the total at 12 cycles; payment locks invoice then cycle while waive, close and move lock cycle then invoice (rule 16; suspected deadlock).
+- (Audit W8.2, DSCC) Does the end of the economic life really forgive overdue renewal years? Today it waives them and cancels their unpaid invoices.
 
 - (Audit W8.1) Portal transfer: the buyer is the applicant, so the seller cannot see or withdraw it and its number is not on the seller's profile; anyone knowing a NID can put an unpaid invoice in that person's dues; any unpaid request blocks printing the plate and card. Needs a design.
 - (Audit W8.1) The present address can still be edited without a fee (`PATCH /citizen/me/profile/`), without renumbering; staff with `vehicle.manage` can replace a battery or driver without a request. Needs DSCC's word.

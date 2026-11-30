@@ -78,7 +78,8 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 | | My approvals (inbox) | `page.approvals` |
 | | E-rickshaw profiles (list, 360°) | `page.vehicles` |
 | | Owner profiles · Driver profiles | `page.owners`, `page.drivers` |
-| | Garages & charging | `page.garages` |
+| | Garages & charging (garages, charging points, parking) | `page.garages` |
+| | Manufacturer group: my models, my chassis, import; chassis review | `manufacturer.chassis_manage`; `chassis.verify` / `chassis.approve` |
 | Revenue & field | Fees & revenue (invoices, payments, reconciliation, refunds) | `page.revenue` |
 | | Fitness inspection | `page.fitness` |
 | | Field & enforcement (scans, violations, cases, complaints, accidents) | `page.enforcement` |
@@ -171,3 +172,9 @@ A **bell** with an unread badge sits in the top bar of both portals (polls every
 **Finance operations (W3.2):** *Refunds* (list by status; an operator asks on a successful payment, an administrator approves or denies, the payout is recorded with its method and reference; the VAT part is shown), *Reconciliation* (choose channel and date, upload the statement CSV, see matched/unmatched counts, explain or link each exception) and *Counter day* (today's totals by payee and channel, count the cash, a note when it differs, close; supervisors verify the closed days of others). Revenue figures on the dashboard no longer carry an "interim" label.
 
 **Dues & invoices** (`/revenue`, `page.revenue`): three tiles (overdue, due in 30 days, anything owed) and tabs **Overdue**, **Due soon**, **All invoices** with search, zone, seats and status filters and CSV export; invoice rows show lines, status chips (never colour alone), PDF, "Pay (test mode)" (`payment.record_counter`, only while the server is in mock mode) and Cancel (`invoice.cancel`, reason required). The vehicle profile's Dues section shows arrears, open invoices and a **12-box cycle timeline** (colour plus word: Upcoming, Open, Compliant, Overdue, Waived, Later); the owner profile shows totals. The inspection page shows the **fitness fee** panel with what blocks completion. The citizen portal has a **Dues** tab (total owed, invoice PDF, Pay in test mode); the payment step after "Confirm" now pays form fee + registration fee together.
+
+## 14. Screens that are missing (30 Nov 2026)
+
+- **Garages (W9.1):** the list shows capacity, charging and solar, but not occupancy or the full-garage warning; no photo upload and no approval-number field.
+- **Driver licence (W9.2):** no screen at all (apply, PDF, history). The driver profile has the identity-card section, which is not the licence.
+- **Enforcement (W10):** the case list and the case page (settle, forward to court, withdraw, evidence) exist; there is no form to file a case and no accident screen; profiles do not list violations or accidents.

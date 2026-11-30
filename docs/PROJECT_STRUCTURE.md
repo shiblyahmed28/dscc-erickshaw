@@ -49,6 +49,7 @@ dscc-erickshaw/
 │   │   ├── Dockerfile              # MinIO server + mc built from source (no official images; ADR-001) [P0.1]
 │   │   └── init-buckets.sh
 │   ├── scripts/                    # gen-secrets.sh, mail-test.sh, lib-env.sh, smoke-p0.*.sh (P0.1); backup/restore via Makefile; wait-for.sh later
+│   │                               # full-speed.sh: tests run in performance mode (ADR-W-036)
 │   └── monitoring/                 # prometheus/grafana configs                    [P7.3]
 │
 ├── backend/
@@ -80,10 +81,13 @@ dscc-erickshaw/
 │   │   ├── fleet/                  # manufacturers, models, vehicles, ownership, registrations, QR, Blue Book, assignments
 │   │   │   └── qr.py  plates.py  bluebook.py
 │   │   ├── compliance/             # checklists, inspections, fitness certificates, annual cycles
-│   │   ├── workflow/               # applications, approval engine, clarifications, appeals
+│   │   ├── workflow/               # applications, approval engine, clarifications, appeals,
+│   │   │                           # services after registration, open_requests.py (W8)
 │   │   │   └── engine.py  state.py  sla.py
 │   │   ├── finance/                # fee types, invoices, payments, receipts, reconciliation, refunds
-│   │   ├── ops/                    # field scans, violations, cases, complaints, accidents   [P6]
+│   │   ├── enforcement/            # offence types, cases, evidence, fines, accidents (W10; partly built)
+│   │   ├── police/                 # divisions, ward routing, inspection places, slots, bookings, police dashboard (W6)
+│   │   ├── ops/                    # QR scans (complaints are not built)
 │   │   ├── notify/                 # templates, event rules, messages, emit()
 │   │   ├── reports/                # status view, KPI matview, selectors, exports
 │   │   ├── citizen/                # citizen-facing API views (thin; reuse services)
@@ -126,6 +130,8 @@ dscc-erickshaw/
         ├── features/                      # one folder per module
         │   ├── dashboard/  map/  applications/  approvals/  vehicles/  owners/  drivers/
         │   ├── garages/  fitness/  payments/  revenue/  enforcement/  reports/
+        │   ├── manufacturer/  chassis/  police/  registration/   # manufacturer portal, chassis review (W4)
+        │   #   no feature folder yet for driver licences or accidents
         │   ├── users/  roles/  settings/  notifications/  audit/  assistant/
         │   │   # each: pages/  components/  api/  hooks/  types.ts  index.ts
         ├── shared/

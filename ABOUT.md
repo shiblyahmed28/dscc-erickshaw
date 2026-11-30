@@ -14,9 +14,9 @@ A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** 
 | --- | --- | --- |
 | Officer portal `/officer/` | DSCC staff, police, manufacturers (W1.x) | applications, approvals, profiles, fitness, fees, dashboards, map, reports, settings |
 | Citizen portal `/citizen/` | owners | apply, track, pay, see own vehicles and dues (email one-time code login today; **email or mobile + password from W2.1**; own port from W1.3) |
-| Field app `/field/` | inspectors, police | scan a QR or type a plate, see the result (QR needs login: *planned [R2.2]*) |
-| Verify page | — | the public verify page is being **retired**: a QR now asks staff to sign in *planned [R2.2]* |
-| Mock NID portal | demo only | a separate service with its own admin login and synthetic NIDs *planned [R3.3]* |
+| Field app `/field/` | inspectors, police | scan a QR or type a plate, see the result (QR needs login: (built, R2.2)) |
+| Verify page | — | the public verify page is being **retired**: a QR now asks staff to sign in (built, R2.2) |
+| Mock NID portal | demo only | a separate service with its own admin login and synthetic NIDs (built, R3.3) |
 | Flutter officer/police app | police | future (F1), same API |
 
 ## Roles (default)
@@ -25,7 +25,39 @@ DSCC: `dscc_admin`, `cro`, `verification_officer`, `finance_officer`, `officer`,
 
 ## Main features
 
-Registration applications (counter and citizen) → approval chain with SLA timers → fitness inspection and Traffic countersign → registration issue (number, plate, QR, Blue Book) → invoices and annual renewal cycles → dashboards, map, KPIs → notifications by email. Per-NID limit of 5 and zone quota are checked under locks. Planned by Revision R: 4 colour zones + 10 admin zones, areas inside wards, chassis master, NID check, VAT/Tax and Mushak-6.3, DSCC plate and card PDFs, owner information change.
+Citizen account → buy the form → Form-1 → fitness fee and police inspection booking → inspection and countersign (Form-4) → registration fee → DSCC verification → CRO decision → issue (number, plate, QR, Blue Book) and handover with a one-time code; counter applications follow the same flow. After registration: owner-data, battery and driver changes and ownership transfer (fee, then DSCC verification), yearly renewal from the second year, suspend, reinstate and cancel. Also: payees with VAT and Mushak-6.3, refunds and reconciliation, the colour zones, administrative zones and areas, the chassis master with manufacturer approval, a mock NID check, plate and card PDFs, dashboards, map, reports and notifications. The per-NID limit and the zone quota are checked under locks.
+
+**Where the build stands:** Revision W phases W0–W7 are built, closed and audited. W8 (services and renewals) is built and was audited on 30 Nov 2026; your manual tests are still to be done. W9 (garages, driver licences), W10 (enforcement, accidents) and W11 (reports) are **partly built** (see below and `TODO.md`); W12 (demo data, full check) is not started.
+
+## Manufacturers, garages and charging stations, driver licences (as built, 30 Nov 2026)
+
+| Area | State in one line |
+| --- | --- |
+| Manufacturers and chassis | **Built and audited** (W4.1, W4.2), with screens. Manual tests and browser tests pending |
+| Garages and charging stations | **Partly built** (W9.1, reopened). Registers and screens work; several rules and screen parts are missing |
+| Driver licence | **Server only** (W9.2, reopened). No screen; officers cannot use it without calling the API |
+
+### Manufacturers and chassis
+
+- Each manufacturer is an organisation of its own with the roles `manufacturer_admin` and `manufacturer_user`; the super admin can act as one. Its users work in the officer portal and see only their own records.
+- **Licence:** a licence number and expiry date are required, with the seat counts the maker may build (2, 4). Chassis can be added and submitted only while the licence is valid and the maker active; an hourly job suspends expired ones and sends notices.
+- **Screens:** models; chassis entered by hand; import of an Excel list with a ZIP of photos (batches). A chassis rated above the speed-limiter or horn limit set by DSCC (25 km/h, 40 dB by default) cannot be submitted.
+- **Approval in two steps:** a DSCC verification officer verifies, returns or rejects; the CRO approves or disapproves. Only an approved chassis of a licensed maker can be picked in Form-1, and a reserved or used chassis is never picked again.
+- **Not built:** the first user is not created together with the manufacturer (the super admin adds them); no deadline or reminder for chassis waiting at review. A maker created by the staff Excel import has no licence, so its chassis cannot be picked until one is recorded.
+
+### Garages and charging stations
+
+- **Garage:** number, Bangla and English name, owner, address, ward and zone (found from the map pin; another ward needs a reason), capacity, charging available, solar, charging licence number and expiry date, and a status (approved, suspended, closed; suspending or closing needs a reason). Citizens are offered only approved garages. The vehicle's operating zone is its garage's zone (setting `ZONE_SOURCE`).
+- **Occupancy:** the system counts the vehicles on each garage and knows when it is full. The DSCC setting `GARAGE_BLOCK_AT_CAPACITY` (off by default) refuses a new assignment to a full garage.
+- **Charging station** (called *charging point* in the screens): name, ward, map position, capacity, licence number and expiry date, operator and status. It has its own list and form and a map layer; parking areas work the same way. The licence expiry date is stored and shown: **nothing acts on it or reminds anyone**. There is no booking or usage record for a charging station.
+- **Screens:** Garages & charging (lists, add and edit with a map pin) and the map layers.
+- **Not built or open:** garage approval-number field; photo upload (and the stored photo id is not checked); occupancy and the full-garage warning on the screens; places are not freed when an application is cancelled, rejected or withdrawn; two assignments at the same moment can pass the capacity block; the counter wizard drops the garage's area and address line. A **garage licensing** application type exists in the code but has no workflow (a later phase). Undecided: may a garage that is still pending be used in a registration?
+
+### Driver licence
+
+- **What the server does:** a counter user with `driver.apply_licence` (officer, data entry operator, DSCC admin) applies for an eligible driver; the request gets its own number (`DLC-…`) and one officer approval; the licence (`DL-YYYY-NNNNNN`) is then issued with a PDF. One active licence per driver. DSCC settings: which items are mandatory (photo, NID, training certificate, medical certificate, BRTA licence, training; **none by default**) and the validity in months (12).
+- **Not built:** every screen (apply, PDF, licence history); applying from the citizen portal; **a licence fee** (none is configured); expiry, suspension and renewal (the PDF of an expired licence still shows it as active); officers limited to a zone cannot see licence requests.
+- Not the same thing as the **driver identity card**, which works with its screen (issue, re-issue with a reason, card PDF, history).
 
 ## Configurable items (master settings)
 
@@ -46,27 +78,30 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | SMS sender name (masked), SMS provider | `DSCC`, mock | System setting `SMS_SENDER_NAME`; `.env` `SMS_PROVIDER` | built in W2.2 |
 | Inspection checklist, inspection centres | seeded | Settings → Fitness | built |
 | Colour zones (colour, Bangla letter, code), quota | 4 zones | Settings → Geography | built (SAMPLE until R1.1) |
-| Ward → colour zone; area → colour zone override | map-based | Settings → Geography | planned [R1.1, R1.2] |
-| Area list per ward (Bangla + English, "Other") | from the map | Settings → Geography → Areas | planned [R1.2] |
-| Show administrative zones on the map | on/off tick box | map controls | planned [R1.3] |
-| Signatory (name, designation, signature image) | empty | Settings → Signatory | planned [R2.1] |
-| Police session length | 30 days | Settings → Access | planned [R2.2] |
+| Ward → colour zone; area → colour zone override | map-based | Settings → Geography | built [R1.1, R1.2] |
+| Area list per ward (Bangla + English, "Other") | from the map | Settings → Geography → Areas | built [R1.2] |
+| Show administrative zones on the map | on/off tick box | map controls | built [R1.3] |
+| Signatory (name, designation, signature image) | empty | Settings → Signatory | built [R2.1] |
+| Police session length | 30 days | Settings → Access | built [R2.2] |
 | Manufacturers and chassis records, battery data (seat count must be given: 2 or 4; the default-3 rule was retired in W0.2) | empty | Settings → Chassis information | built [R3.1] |
 | Highest speed limiter rating (25 km/h) and horn rating (40 dB) a manufacturer may submit (`CHASSIS_MAX_SPEED_LIMITER_KMH`, `CHASSIS_MAX_HORN_DB`) | 25 / 40 | Settings → DSCC → Registration | built [W4.1] |
 | Who verifies and who approves submitted chassis | permissions `chassis.verify` and `chassis.approve` on any role | Roles and permissions | built [W4.2] (verification officer, CRO by default) |
+| Block a new assignment to a full garage (`GARAGE_BLOCK_AT_CAPACITY`) | off | Settings → DSCC settings | built [W9.1] (see the open items above) |
+| Where a vehicle's operating zone comes from (`ZONE_SOURCE`: garage, or the owner's address) | garage | Settings → DSCC settings | built [W1.2, W7.2] |
+| Driver licence: mandatory items (`DRIVER_LICENCE_REQUIRED_ITEMS`) and validity (`DRIVER_LICENCE_VALIDITY_MONTHS`) | none / 12 | Settings → DSCC settings | built [W9.2] (no licence screen yet) |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
-| Allow editing fields filled from the chassis master | off | Settings → Chassis information | planned [R3.2] |
-| Mock NID records | synthetic | mock portal admin | planned [R3.3] |
+| Allow editing fields filled from the chassis master | off | Settings → Chassis information | built [R3.2] |
+| Mock NID records | synthetic | mock portal admin | built [R3.3] |
 | VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT and Tax | built [R4.1] |
 | Tax (% or fixed; hidden at 0) | 0 | Settings → VAT and Tax | built [R4.1]; **DSCC finance must confirm a legal basis before it is set above 0** (no legal basis for a 15 % tax on these fees was found; ADR-R-008, ADR-R-018) |
-| DSCC BIN, supplier name/address for Mushak-6.3 | placeholder | Settings → VAT & Tax | planned [R4.2] |
-| Registration number format: city prefix on/off, separator, zone part (Bangla letter / zone number / fixed code) | prefix on, `-`, Bangla letter | Settings → Registration number | planned [R5.1] |
-| Number label on the card | "ই-রিকশা নিবন্ধন নম্বর" | Settings → Registration number | planned [R5.1] |
-| Plate background colour, plate size, which dates to show, calendars (English/Bangla) | yellow, per DSCC layout | Settings → Plate & card | planned [R5.2] |
-| Card size (A6 / CR80), back-side rules text (Bangla, editable) | A6, drafted from S.R.O. 384 | Settings → Plate & card | planned [R5.3] |
+| DSCC BIN, supplier name/address for Mushak-6.3 | placeholder | Settings → VAT & Tax | built [R4.2] |
+| Registration number format: city prefix on/off, separator, zone part (Bangla letter / zone number / fixed code) | prefix on, `-`, Bangla letter | Settings → Registration number | built [R5.1] |
+| Number label on the card | "ই-রিকশা নিবন্ধন নম্বর" | Settings → Registration number | built [R5.1] |
+| Plate background colour, plate size, which dates to show, calendars (English/Bangla) | yellow, per DSCC layout | Settings → Plate & card | built [R5.2] |
+| Card size (A6 / CR80), back-side rules text (Bangla, editable) | A6, drafted from S.R.O. 384 | Settings → Plate & card | built [R5.3] |
 | Plate print fee, card print fee | BDT 100 + VAT each, **only for a reprint** (first issue and renewals are free since W0.2) | Settings → Fees | built [R5.2, R5.3] |
 | Yearly renewal fee, from the second year (`RENEW_2P` / `RENEW_4P`), VAT on or off | BDT 4,000 / 5,000 + VAT | Settings → Fees | built [P4.1, W8.2] |
-| Renewal reminders (`RENEWAL_REMINDER_DAYS`: days before the year starts; the largest is when the bill opens and how early a new fitness certificate counts) and grace days after the due date (`RENEWAL_GRACE_DAYS`) | 60, 30, 7 / 0 | Settings → Rules | built [P4.1, W8.2] |
+| Renewal reminders (`RENEWAL_REMINDER_DAYS`: days before the year starts; the largest is when the bill opens) and grace days after the due date (`RENEWAL_GRACE_DAYS`) | 60, 30, 7 / 0 | Settings → Rules | built [P4.1, W8.2] |
 | Owner information change fee | replaced by the service fees below | — | superseded by W8.1 |
 | Service fees `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER` | 500 + VAT each | Settings → Fees | built [W8.1] |
 | New documents after a service are free (`SERVICE_DOCS_FREE`) | on | Settings → DSCC | built [W8.1] |

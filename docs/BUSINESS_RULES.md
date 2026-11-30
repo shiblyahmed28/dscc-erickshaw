@@ -110,10 +110,10 @@ DRAFT | AWAITING_PAYMENT | SUBMITTED ──withdraw──► WITHDRAWN (not once
 `ACTIVE ⇄ SUSPENDED` (enforcement action / lifted) · `ACTIVE|SUSPENDED → CANCELLED` (owner request, enforcement, economic life end) · `ACTIVE → EXPIRED` (valid_until passed — with 12-year validity this coincides with life end). History row on every change.
 
 ### 4.3 Annual cycle
-**As built (P4.1):** cycle 1 is made at issuance; cycle n ≥ 2 is created one ahead as UPCOMING and opened `max(RENEWAL_REMINDER_DAYS)` (60) days before its `period_start` with a `RENEW_2P/4P` invoice due on `period_start + RENEWAL_GRACE_DAYS` (a `LATE_RENEWAL` line only when that fee is active and the cycle is opened late; never compounding). COMPLIANT needs the renewal invoice PAID **and** a countersigned certificate issued in the renewal window (from `max(RENEWAL_REMINDER_DAYS)` days, 60 as seeded, before the cycle) until its end that reaches `period_start` (the initial certificate cannot be reused); OVERDUE when today is after the due date plus grace; WAIVED by `cycle.waive` with a reason (its unpaid invoice is cancelled). Reminders: one `renewal.due` per configured day (a job that missed days sends the nearest one, once). No cycle starts after `economic_life_end`; at 12 years the nightly job cancels the registration (reason END_OF_LIFE: QR revoked, vehicle END_OF_LIFE, open cycles WAIVED) and warns owners 90 and 30 days ahead. Earlier text:
+**As built (P4.1):** cycle 1 is made at issuance; cycle n ≥ 2 is created one ahead as UPCOMING and opened `max(RENEWAL_REMINDER_DAYS)` (60) days before its `period_start` with a `RENEW_2P/4P` invoice due on `period_start + RENEWAL_GRACE_DAYS` (a `LATE_RENEWAL` line only when that fee is active and the cycle is opened late; never compounding). COMPLIANT needs the renewal invoice PAID **and** a countersigned certificate that is still valid on `period_start`, or a later one issued during the year (ADR-W-038; when it was issued before the year does not matter, so the first certificate counts only if the Police validity is long enough for it to reach the year); OVERDUE when today is after the due date plus grace; WAIVED by `cycle.waive` with a reason (its unpaid invoice is cancelled). Reminders: one `renewal.due` per configured day (a job that missed days sends the nearest one, once). No cycle starts after `economic_life_end`; at 12 years the nightly job cancels the registration (reason END_OF_LIFE: QR revoked, vehicle END_OF_LIFE, open cycles WAIVED) and warns owners 90 and 30 days ahead. Earlier text:
 `UPCOMING → OPEN` (60 days before anniversary; renewal invoice created) `→ COMPLIANT` (renewal paid AND valid fitness covering the period start) or `→ OVERDUE` (due date + grace passed). `WAIVED` by authorised officer with reason.
 
-**W8.2 (ADR-W-034):** each renewal year gets its own request number `REN-…` when it opens. When a registration is **cancelled** the years that have not begun are waived and their unpaid invoices cancelled; a year already begun stays owed. At the **end of the economic life** every unsettled year is waived and its unpaid invoice cancelled. After a **transfer** an unpaid invoice of a year that has not begun is cancelled and issued again to the new owner; a year already begun stays with whoever was billed. **No automatic suspension:** an overdue year is flagged and the owner is notified, nothing more. **Suspend** is immediate by one officer with a reason; **cancel** is an application that two people approve (officer, then CRO), because it cannot be undone (ADR-W-037). A suspension can be lifted by hand (`registration.suspend`, with a reason) until the economic life ends; being reinstated does not by itself make the vehicle legal to operate (§5).
+**W8.2 (ADR-W-034):** each renewal year gets its own request number `REN-…` when it opens. When a registration is **cancelled** the years that have not begun are waived and their unpaid invoices cancelled; a year already begun stays owed. At the **end of the economic life** every unsettled year is waived and its unpaid invoice cancelled. After a **transfer** an unpaid invoice of a year that has not begun is cancelled and issued again to the new owner; a year already begun stays with whoever was billed. **No automatic suspension:** an overdue year is flagged and the owner is notified, nothing more. **Suspend** is immediate by one officer with a reason; **cancel** is an application that two people approve (officer, then CRO), because it cannot be undone (ADR-W-037). A suspension can be lifted by hand (`registration.suspend`, with a reason) until the economic life ends; being reinstated does not by itself make the vehicle legal to operate (§5). **Phase W8 audit:** a renewal invoice with a payment on its way is never cancelled (a waiver is refused until it is settled; a transfer leaves the bill; a cancellation waives the year but keeps the invoice, so the money can be refunded), and a finance officer cannot cancel a renewal year's invoice by hand: the year is waived instead. A year still owed on an ended registration stays on the Dues page and turns overdue. The renewal notices go to whoever was billed; a paid year is not reminded. No new QR code is issued for a registration that is not live.
 
 ### 4.4 Invoice / payment
 Invoice: `UNPAID → PARTIAL → PAID`; `UNPAID → CANCELLED`; `PAID → REFUNDED` (via refund decision).
@@ -277,3 +277,34 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Payments | payee per fee; counter and pay-order payments marked paid by an operator of the receiving organisation (W3.1) |
 | Citizen visibility | own Form-1, Form-4 and uploads (settings); no officer names or internal remarks; no card or Blue Book download by default |
 | Enforcement | Rule 19 offences, fines from Police settings, payee Government treasury; accidents (Rule 18) reach DSCC (W10.x) |
+
+## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)
+
+The rules above describe what is wanted. This section says what the system does today.
+
+### Manufacturers and chassis (W4.1, W4.2: built, audited)
+
+- A manufacturer needs a licence number, an expiry date and its allowed seats (2, 4). Chassis are added and submitted only while the licence is valid and the maker ACTIVE; an hourly job suspends expired makers and notifies.
+- A chassis above `CHASSIS_MAX_SPEED_LIMITER_KMH` or `CHASSIS_MAX_HORN_DB` cannot be submitted.
+- Submitted → verification officer (verify / return / reject) → CRO (approve / disapprove); rejected and disapproved are final; a reason is required to return, reject or disapprove. Only an APPROVED, AVAILABLE chassis of a licensed maker can be picked, also when its id is posted directly.
+- No deadline or escalation exists for the two review steps.
+
+### Garages and charging stations (W9.1: partly built)
+
+| Rule | State |
+| --- | --- |
+| Zone and ward from the map pin; a manual ward needs a reason | enforced |
+| Only APPROVED garages offered to citizens; suspended or closed garages cannot be assigned | enforced |
+| Operating zone = garage's zone (`ZONE_SOURCE=GARAGE`) | enforced |
+| `GARAGE_BLOCK_AT_CAPACITY` refuses an assignment to a full garage | enforced, but two assignments at the same moment can both pass, and it also refuses re-saving and non-primary links |
+| A place is freed when its application is cancelled, rejected or withdrawn | **not done** |
+| Charging licence and charging-point licence expiry | stored and shown; **nothing acts on it** |
+| Approval number; checked photos | **not built** |
+| Garage licensing | application type exists, no workflow (later phase) |
+| May a pending garage reach registration? | **undecided** |
+
+### Driver licence (W9.2: server only)
+
+- Counter application by a user with `driver.apply_licence`; the driver must be eligible; the items of `DRIVER_LICENCE_REQUIRED_ITEMS` (none by default) must be present; one open request and one active, unexpired licence per driver.
+- One officer approval issues `DL-YYYY-NNNNNN`, valid `DRIVER_LICENCE_VALIDITY_MONTHS` (12) months, with a PDF.
+- **No fee is configured.** Expiry does not change the status or the PDF; there is no suspension or renewal; there is no screen and no citizen application. A driver identity card (P2.4) is a different thing and works.
