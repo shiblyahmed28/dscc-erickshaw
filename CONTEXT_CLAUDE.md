@@ -93,6 +93,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 02:48 — account A — X1.1 done
+- State: X1.1 built, verified and pushed. Nothing half built, nothing uncommitted. The ★ review in a fresh session is still required before X1.2 (ADR-X14); the in-session reviewer passed it with fixes, all high and medium fixed.
+- Last commit: `a0085f5` fix(security): X1.1 — neutral citizen refusals, own-vehicle check, pending models, per-NID allowlist
+- Changed: S1–S3 fixed; `LIMIT_COUNTED_TYPES` allowlist (per-NID limit and zone quota); API throttles (`API_RATE_USER/ANON`, `CITIZEN_STEP_RATE`, ADR-X16); permission `model.review` (127); settings `CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN` (69); `fleet 0018`. `make ci` green (2227 / 648), `make e2e` 44/44.
+- Next: `/clear`, `/catchup`, then review X1.1: run the `phase-reviewer` agent on `git log --grep "Refs: X1.1"`, fix high/medium, commit with footer `Refs: X1.1 review` (also when nothing was found). Then `/subphase X1.2` (Sonnet).
+- Open questions: none new. Follow-ups "New from X1.1" in `TODO.md` (citizen vehicle-step chassis hints wait for X2.2).
+- Traps: the default API throttles now apply to every DRF view without its own; exempt a public or polled view explicitly. A fixed test NID can collide with `fake_nid` under parallel runs: generate NIDs.
+
 ### 2026-12-01 00:18 — account A — Faster checking (ADR-X15)
 - State: testing rules committed. **Code change written, not run, not committed** (the human asked for no tests): `backend/apps/notify/guard.py`, `backend/apps/notify/tests/test_notify.py`, `backend/config/settings/base.py`, `frontend/e2e/helpers.ts`, `frontend/e2e/auth-citizen.spec.ts`, `frontend/e2e/README.md`, `README.md`, `docs/SECURITY.md`. They exist only on this laptop; these uncommitted files are expected.
 - Last commit: `8043b20` before the rules commit
