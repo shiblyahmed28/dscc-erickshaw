@@ -20,6 +20,7 @@ import {
 } from '../api/citizenApi'
 import { CitizenAppeal } from '@/features/appeals/components/CitizenAppeal'
 import { InspectionOutcome } from '@/features/fitness/components/InspectionOutcome'
+import { isEditableDraft } from '../drafts'
 import { ReturnedAndQuestions } from '../components/ReturnedAndQuestions'
 import { StateChip } from '../components/StateChip'
 import { BookingPanel } from '@/features/police/components/BookingPanel'
@@ -121,7 +122,7 @@ export default function ApplicationDetailPage() {
             </div>
           ) : null}
         </dl>
-        {a.state === 'DRAFT' || a.state === 'FORM_BOUGHT' ? (
+        {isEditableDraft(a) ? (
           <Button asChild className="min-h-11 justify-self-start">
             <Link to={`/apply/${a.id}`}>
               {a.state === 'DRAFT' ? t('detail.buyForm') : t('detail.continue')}
@@ -178,7 +179,7 @@ export default function ApplicationDetailPage() {
           </Button>
         ) : null}
       </section>
-      {a.state === 'DRAFT' ? null : <Tracker id={a.id} />}
+      {a.state === 'DRAFT' && !a.submitted_at ? null : <Tracker id={a.id} />}
       {a.state === 'FITNESS_FEE_PAID' ||
       a.state === 'INSPECTION_SCHEDULED' ||
       a.state === 'FITNESS_FAILED' ? (

@@ -16,6 +16,7 @@ import { TextField } from '@/features/iam/components/fields'
 import { Button } from '@/shared/components/ui/button'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { isEditableDraft } from '../drafts'
 import {
   useCitizenApplication,
   useCitizenSaveStep,
@@ -257,13 +258,13 @@ export default function ApplyWizardPage() {
   const q = useCitizenApplication(id)
   const state = q.data?.state
   // W5.2: a DRAFT is a form whose fee is not paid yet; Form-1 opens at FORM_BOUGHT
-  const awaitingFee = state === 'DRAFT'
+  const awaitingFee = state === 'DRAFT' && !q.data?.submitted_at
   const missing = q.isError && isApiError(q.error) && q.error.status === 404
 
   useEffect(() => {
     if (!q.data) return
     if (awaitingFee && step !== 'pay') void navigate(`/apply/${q.data.id}/pay`, { replace: true })
-    else if (state && state !== 'DRAFT' && state !== 'FORM_BOUGHT')
+    else if (!isEditableDraft(q.data))
       void navigate(`/applications/${q.data.id}`, { replace: true })
     else if (state === 'FORM_BOUGHT' && !isStep(step)) {
       const first = CITIZEN_STEPS.find((s) => !q.data.steps[s as StepName]?.valid) ?? 'declaration'

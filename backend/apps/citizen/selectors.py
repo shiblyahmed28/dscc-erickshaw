@@ -38,7 +38,7 @@ def get_draft(user: Any, pk: Any) -> Application | None:
     app = get_application(user, pk)
     if app is None or app.created_by_id != user.pk or app.channel != Channel.ONLINE:
         return None
-    return app if app.state in DRAFT_STATES else None
+    return app if app.state in DRAFT_STATES and app.submitted_at is None else None
 
 
 def person_has_submitted(person_id: Any) -> bool:

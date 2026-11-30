@@ -137,10 +137,10 @@ class RequestSerializer(s.Serializer[None]):
 
 
 class ServiceRequestSerializer(s.Serializer[None]):
-    """A W8.1 service request from a registration: owner data, vehicle/battery, transfer or
-    driver change. ``data`` holds the type-specific fields (name/address, battery, driver shift,
-    new owner); ``files`` are already-uploaded file ids."""
+    """A W8.1 service request from a registration. ``payload`` holds the type-specific fields
+    (name/address, battery, driver and shift); ``files`` maps a document key of the type (for
+    example ``nid_copy``) to the id of the caller's own application-document upload."""
 
     type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE", "TRANSFER"])
-    payload = s.JSONField(required=False)
-    files = s.ListField(child=s.UUIDField(), required=False, default=list)
+    payload = s.DictField(required=False)
+    files = s.DictField(child=s.UUIDField(), required=False, default=dict)

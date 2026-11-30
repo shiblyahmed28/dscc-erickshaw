@@ -236,13 +236,12 @@ class RegistrationViewSet(
             raise PermissionDenied()
         body = ser.ServiceRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        data = dict(body.validated_data.get("payload") or {})
-        files = body.validated_data.get("files") or []
         app = service_requests_module.create_service_request(
             actor=_user(request),
             type=body.validated_data["type"],
             registration=self.get_object(),
-            data={**data, "files": [str(f) for f in files]},
+            data=dict(body.validated_data.get("payload") or {}),
+            files=dict(body.validated_data["files"]),
             request=request,
         )
         return Response(

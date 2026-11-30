@@ -1264,6 +1264,22 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ব্যাটারির বিবরণ সঠিক নয়।",
         "The battery details are not valid.",
     ),
+    "DRIVER_CHANGE_NOT_ASSIGNED": (
+        "এই চালক এই যানবাহনে নিযুক্ত নন।",
+        "This driver is not assigned to this vehicle.",
+    ),
+    "OWNER_CHANGE_INVALID_VALUE": (
+        "এই ঘরের তথ্য সঠিক নয় ({field})।",
+        "The value of this field is not valid ({field}).",
+    ),
+    "OWNER_CHANGE_BANGLA_ONLY": (
+        "এই ঘরটি বাংলায় লিখুন ({field})।",
+        "Write this field in Bangla ({field}).",
+    ),
+    "REQUEST_DOCUMENT_UNKNOWN": (
+        "এই অনুরোধে এই কাগজটি লাগে না ({key})।",
+        "This request does not take this document ({key}).",
+    ),
     "DRIVER_CHANGE_ACTION_REQUIRED": (
         "অ্যাকশন ADD বা REMOVE হতে হবে।",
         "The driver change action must be ADD or REMOVE.",

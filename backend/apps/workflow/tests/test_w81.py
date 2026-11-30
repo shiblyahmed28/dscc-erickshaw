@@ -6,16 +6,25 @@ police, no CRO). Ownership transfer stays on P3.5."""
 
 from datetime import date
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from django.utils import timezone
+from rest_framework.test import APIClient
 
+from apps.core.enums import FilePurpose
+from apps.core.exceptions import BusinessRuleError
+from apps.core.models import File
 from apps.fleet import selectors as fleet_selectors
+from apps.fleet import services as fleet_services
+from apps.fleet.models import VehicleBattery
 from apps.person import services as person_services
-from apps.workflow import approvals, engine, issuance
+from apps.person.models import DriverProfile
+from apps.workflow import approvals, engine, forms, issuance, selectors
+from apps.workflow import services as workflow_services
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.enums import ApplicationType
-from apps.workflow.models import ApprovalPolicy
+from apps.workflow.models import Application, ApprovalPolicy
 from apps.workflow.service_requests import create_service_request
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
@@ -24,6 +33,7 @@ from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpe
     world,
 )
 from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F401
+from apps.workflow.tracker import _state_text as tracker_text
 
 pytestmark = pytest.mark.django_db
 
@@ -96,7 +106,7 @@ def test_create_owner_change(issued):
     assert app.state == S.DRAFT
     assert app.type == ApplicationType.OWNER_CHANGE
     assert app.root_application_id == issued["original"].pk
-    assert app.application_no.startswith("OWN-")
+    assert app.application_no.startswith("OWC-")
     inv = service_invoice(app, "OWNER_CHANGE")
     assert inv is not None and inv.status == "UNPAID"
 
@@ -107,7 +117,7 @@ def test_create_vehicle_change_battery(issued):
         type=ApplicationType.VEHICLE_CHANGE,
         registration=issued["reg"],
         data={
-            "battery_type": "LFP",
+            "battery_type": "LIFEPO4",
             "capacity_ah": "50",
             "serial_no": "BATT-123",
             "brand": "BrandX",
@@ -120,12 +130,30 @@ def test_create_vehicle_change_battery(issued):
     assert service_invoice(app, "VEHICLE_CHANGE") is not None
 
 
+def free_the_vehicle(issued):
+    """The fixture's vehicle already has its day driver."""
+    fleet_services.end_assignments(
+        actor=issued["world"].actor, vehicle=issued["reg"].vehicle, reason="test"
+    )
+
+
+def test_a_taken_shift_is_refused_before_the_fee(issued):
+    with pytest.raises(BusinessRuleError) as err:
+        request_for(
+            issued,
+            ApplicationType.DRIVER_CHANGE,
+            {"action": "ADD", "driver_person_id": str(a_driver(issued).pk), "shift": "DAY"},
+        )
+    assert err.value.code == "ASSIGNMENT_VEHICLE_SHIFT_TAKEN"
+
+
 def test_create_driver_change_add(issued):
+    free_the_vehicle(issued)
     driver = person_services.create_person(
         actor=issued["world"].actor,
         name_bn="ড্রাইভার এক",
         name_en="Driver One",
-        nid="1111222233",
+        nid="9991222233",
         date_of_birth=date(1990, 1, 1),
     )
     app = create_service_request(
@@ -137,7 +165,7 @@ def test_create_driver_change_add(issued):
     )
     assert app.state == S.DRAFT
     assert app.type == ApplicationType.DRIVER_CHANGE
-    assert app.application_no.startswith("DRV-")
+    assert app.application_no.startswith("DRC-")
     assert service_invoice(app, "DRIVER_CHANGE") is not None
 
 
@@ -186,3 +214,218 @@ def test_owner_change_flow_ends_collected(issued, person):
     app.refresh_from_db()
     assert app.state == S.COLLECTED
     assert app.decision == "APPROVED"
+
+
+# ------------------------------------------------------------------ regressions (check of W8.1)
+
+
+def request_for(issued, type, data, **kwargs):
+    return create_service_request(
+        actor=issued["world"].actor,
+        type=type,
+        registration=issued["reg"],
+        data=data,
+        channel="COUNTER",
+        **kwargs,
+    )
+
+
+def upload_for(user, purpose=FilePurpose.APPLICATION_DOC):
+    row = File(
+        purpose=purpose,
+        bucket="t",
+        object_key=f"t/{uuid4()}",
+        original_name="nid.pdf",
+        mime_type="application/pdf",
+        size_bytes=10,
+        sha256="a" * 64,
+        uploaded_by=user,
+    )
+    row.stamp(user)
+    row.save()
+    return row
+
+
+def finish(issued, person, app, code):
+    pay_invoice(issued["world"].actor, app, code)
+    approvals.approve(
+        actor=person("verification_officer"),
+        task=open_task(app, "verification_officer"),
+        comment="ok",
+    )
+    app.refresh_from_db()
+    assert app.state == S.COLLECTED
+
+
+def a_driver(issued, nid="9990000101", born=date(1990, 1, 1)):
+    return person_services.create_person(
+        actor=issued["world"].actor,
+        name_bn="নতুন চালক",
+        name_en="New Driver",
+        nid=nid,
+        date_of_birth=born,
+    )
+
+
+def test_a_request_with_files_through_the_api(issued, person):
+    free_the_vehicle(issued)
+    officer = person("data_entry_operator")
+    file = upload_for(officer)
+    client = APIClient()
+    client.force_authenticate(officer)
+    url = f"/api/v1/fleet/registrations/{issued['reg'].pk}/service-requests/"
+    made = client.post(
+        url,
+        {
+            "type": "DRIVER_CHANGE",
+            "payload": {
+                "action": "ADD",
+                "driver_person_id": str(a_driver(issued).pk),
+                "shift": "FULL",
+            },
+            "files": {"nid_copy": str(file.pk)},
+        },
+        format="json",
+    )
+    assert made.status_code == 201, made.content
+    app = Application.objects.get(pk=made.json()["id"])
+    assert list(app.documents.values_list("file_id", flat=True)) == [file.pk]
+    bad = client.post(url, {"type": "OWNER_CHANGE", "payload": ["x"]}, format="json")
+    assert bad.status_code == 400
+
+
+def test_an_unknown_document_or_another_users_file_is_refused(issued, person):
+    free_the_vehicle(issued)
+    other = upload_for(person("verification_officer"))
+    for files, code in (
+        ({"nid_copy": other.pk}, "FILE_NOT_FOUND"),
+        ({"nonsense": other.pk}, "REQUEST_DOCUMENT_UNKNOWN"),
+    ):
+        data = {
+            "action": "ADD",
+            "driver_person_id": str(a_driver(issued, nid=None).pk),
+            "shift": "FULL",
+        }
+        with pytest.raises(BusinessRuleError) as err:
+            request_for(issued, ApplicationType.DRIVER_CHANGE, data, files=files)
+        assert err.value.code == code
+
+
+def test_adding_a_new_driver_creates_the_profile_and_assigns(issued, person):
+    free_the_vehicle(issued)
+    driver = a_driver(issued)
+    assert not DriverProfile.objects.filter(person=driver).exists()
+    app = request_for(
+        issued,
+        ApplicationType.DRIVER_CHANGE,
+        {"action": "ADD", "driver_person_id": str(driver.pk), "shift": "FULL"},
+    )
+    finish(issued, person, app, "DRIVER_CHANGE")
+    assert DriverProfile.objects.filter(person=driver).exists()
+    current = fleet_selectors.current_drivers(issued["reg"].vehicle, timezone.localdate())
+    assert [a.driver_person_id for a in current] == [driver.pk]
+
+
+@pytest.mark.parametrize(
+    ("data", "code"),
+    [
+        ({"action": "ADD", "driver_person_id": "not-an-id", "shift": "FULL"}, "PERSON_NOT_FOUND"),
+        ({"action": "REMOVE", "driver_person_id": None}, "DRIVER_CHANGE_NOT_ASSIGNED"),
+    ],
+)
+def test_a_driver_change_that_cannot_work_is_refused_before_the_fee(issued, data, code):
+    if data["driver_person_id"] is None:
+        data = {**data, "driver_person_id": str(a_driver(issued).pk)}
+    with pytest.raises(BusinessRuleError) as err:
+        request_for(issued, ApplicationType.DRIVER_CHANGE, data)
+    assert err.value.code == code
+    assert not Application.objects.filter(type=ApplicationType.DRIVER_CHANGE).exists()
+
+
+def test_an_under_age_driver_is_refused_before_the_fee(issued):
+    child = a_driver(
+        issued, born=timezone.localdate().replace(year=timezone.localdate().year - 10, day=1)
+    )
+    with pytest.raises(BusinessRuleError) as err:
+        request_for(
+            issued,
+            ApplicationType.DRIVER_CHANGE,
+            {"action": "ADD", "driver_person_id": str(child.pk), "shift": "FULL"},
+        )
+    assert err.value.code == "PERSON_TOO_YOUNG_DRIVER"
+
+
+def test_battery_change_keeps_every_value_and_the_history_without_a_serial(issued, person):
+    vehicle = issued["reg"].vehicle
+    before = VehicleBattery.objects.filter(vehicle=vehicle).count()
+    app = request_for(
+        issued,
+        ApplicationType.VEHICLE_CHANGE,
+        {
+            "battery_type": "LIFEPO4",
+            "battery_count": "4",
+            "capacity_ah": "100",
+            "voltage_v": "48",
+            "brand": "BrandX",
+        },
+    )
+    finish(issued, person, app, "VEHICLE_CHANGE")
+    assert VehicleBattery.objects.filter(vehicle=vehicle).count() == before + 1
+    new = VehicleBattery.objects.get(vehicle=vehicle, removed_on__isnull=True).battery
+    assert (new.type, new.count, new.brand, new.serial_no) == ("LIFEPO4", 4, "BrandX", "")
+    assert (new.capacity_ah, new.voltage_v) == (Decimal("100.00"), Decimal("48.00"))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"battery_type": "LFP"},
+        {"capacity_ah": "NaN"},
+        {"capacity_ah": "-1"},
+        {"voltage_v": "999999"},
+        {"battery_count": "0"},
+    ],
+)
+def test_bad_battery_values_are_refused(issued, data):
+    with pytest.raises(BusinessRuleError) as err:
+        request_for(issued, ApplicationType.VEHICLE_CHANGE, data)
+    assert err.value.code == "VEHICLE_CHANGE_INVALID_BATTERY"
+
+
+@pytest.mark.parametrize(
+    ("data", "code"),
+    [
+        ({"name_bn": "Latin Name"}, "OWNER_CHANGE_BANGLA_ONLY"),
+        ({"name_en": "x" * 151}, "OWNER_CHANGE_INVALID_VALUE"),
+        ({"name_en": ["a", "b"]}, "OWNER_CHANGE_INVALID_VALUE"),
+    ],
+)
+def test_bad_owner_values_are_refused(issued, data, code):
+    with pytest.raises(BusinessRuleError) as err:
+        request_for(issued, ApplicationType.OWNER_CHANGE, data)
+    assert err.value.code == code
+
+
+def test_an_unpaid_request_blocks_a_second_one_and_is_not_a_draft(issued):
+    app = request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "First"})
+    with pytest.raises(BusinessRuleError) as err:
+        request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Second"})
+    assert err.value.code == "REQUEST_OPEN_EXISTS"
+    assert app not in selectors.my_drafts(issued["world"].actor)
+    assert tracker_text(app)["label"]["en"] == "Fee due"
+    withdrawn = workflow_services.withdraw_draft(
+        actor=issued["world"].actor, application=app, reason="wrong"
+    )
+    assert withdrawn.state == S.WITHDRAWN
+    assert request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Second"})
+
+
+def test_the_basic_details_of_an_unpaid_request_cannot_be_edited(issued):
+    app = request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "First"})
+    with pytest.raises(BusinessRuleError) as err:
+        forms.update_basic(
+            actor=issued["world"].actor,
+            application=app,
+            basic={"name_bn": "অন্য", "name_en": "Other", "mobile": "01700000000"},
+        )
+    assert err.value.code == "APPLICATION_NOT_DRAFT"

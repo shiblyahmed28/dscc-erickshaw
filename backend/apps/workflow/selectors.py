@@ -46,7 +46,9 @@ def scope_applications(
 
 
 def my_drafts(user: Any) -> QuerySet[Application]:
-    return application_queryset().filter(created_by=user, state__in=DRAFT_STATES)
+    return application_queryset().filter(
+        created_by=user, state__in=DRAFT_STATES, submitted_at__isnull=True
+    )
 
 
 def open_applications_of(person: Any) -> int:

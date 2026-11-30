@@ -11,6 +11,19 @@ from .enums import StageKind, StepStatus
 from .models import Application
 
 
+def _state_text(app: Any) -> dict[str, dict[str, str]]:
+    """The state's words. A submitted request in DRAFT is waiting for its fee, not being typed."""
+    if app.state == "DRAFT" and app.submitted_at is not None:
+        return {
+            "label": {"bn": "ফি বাকি", "en": "Fee due"},
+            "next_action": {"bn": "সেবা ফি পরিশোধ করুন।", "en": "Pay the service fee."},
+        }
+    return {
+        "label": transitions.label(app.state),
+        "next_action": transitions.next_action(app.state),
+    }
+
+
 def _step(st: Any, *, for_citizen: bool) -> dict[str, Any]:
     out: dict[str, Any] = {
         "step_no": st.step_no,
@@ -57,8 +70,7 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
         if app.root_application
         else None,
         "state": app.state,
-        "label": transitions.label(app.state),
-        "next_action": transitions.next_action(app.state),
+        **_state_text(app),
         "steps": steps,
         "history": history,
         "clock": {

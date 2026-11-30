@@ -146,7 +146,8 @@ def update_basic(
     details = clean_basic(basic)
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
-        if app.state not in DRAFT_STATES:
+        # a submitted request waiting for its fee is DRAFT too, but it cannot be edited
+        if app.state not in DRAFT_STATES or app.submitted_at is not None:
             raise BusinessRuleError.from_code("APPLICATION_NOT_DRAFT")
         before = basic_of(app)
         _store_basic(app, details)

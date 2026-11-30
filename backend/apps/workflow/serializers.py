@@ -273,7 +273,8 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         return (user.full_name_bn or user.full_name_en or user.email) if user else ""
 
     def get_can_edit(self, obj: Application) -> bool:
-        return obj.state in DRAFT_STATES
+        # a submitted request waiting for its fee is DRAFT too, but there is nothing to edit
+        return obj.state in DRAFT_STATES and obj.submitted_at is None
 
 
 class DraftSerializer(ApplicationDetailSerializer):

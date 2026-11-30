@@ -223,12 +223,12 @@ KIND_OF_TYPE: dict[str, str] = {
 }
 NUMBER_PREFIX: dict[str, str] = {
     ApplicationKind.NEW_REGISTRATION: "APP",
-    ApplicationKind.FITNESS_RENEWAL: "FIT",
+    ApplicationKind.FITNESS_RENEWAL: "FTR",
     ApplicationKind.RENEWAL_FEE: "REN",
-    ApplicationKind.OWNER_CHANGE: "OWN",
+    ApplicationKind.OWNER_CHANGE: "OWC",
     ApplicationKind.VEHICLE_CHANGE: "VEH",
     ApplicationKind.TRANSFER: "TRF",
-    ApplicationKind.DRIVER_CHANGE: "DRV",
+    ApplicationKind.DRIVER_CHANGE: "DRC",
     ApplicationKind.DRIVER_LICENCE: "DLC",
     ApplicationKind.DUPLICATE_PLATE: "DPL",
     ApplicationKind.DUPLICATE_BLUE_BOOK: "DBB",

@@ -124,7 +124,7 @@ def test_the_window_is_the_largest_reminder_day_from_the_police_setting(issued):
 def test_inside_the_window_a_renewal_has_its_own_number_linked_to_the_original(issued):
     with near_expiry(issued, 45):
         app = renew(issued)
-        assert app.application_no.startswith("FIT-") and app.kind == "FITNESS_RENEWAL"
+        assert app.application_no.startswith("FTR-") and app.kind == "FITNESS_RENEWAL"
         assert app.root_application_id == issued["original"].pk
         assert (
             app.registration_id == issued["reg"].pk and app.vehicle_id == issued["reg"].vehicle_id
@@ -351,7 +351,7 @@ def test_the_owner_sees_the_fitness_state_and_starts_a_renewal_of_their_own_vehi
         again = owner_client.get(f"/api/v1/citizen/vehicles/{vehicle_id}/fitness-renewal/")
         assert again.json()["can_start"] is True
         made = owner_client.post(f"/api/v1/citizen/vehicles/{vehicle_id}/fitness-renewal/")
-        assert made.status_code == 201 and made.json()["application_no"].startswith("FIT-")
+        assert made.status_code == 201 and made.json()["application_no"].startswith("FTR-")
         dup = owner_client.post(f"/api/v1/citizen/vehicles/{vehicle_id}/fitness-renewal/")
         assert dup.status_code == 422 and dup.json()["code"] == "REQUEST_OPEN_EXISTS"
         row = owner_client.get("/api/v1/citizen/vehicles/").json()[0]
@@ -389,7 +389,7 @@ def test_the_counter_needs_the_counter_permission_to_start_a_renewal(issued, per
         counter = person("dscc_admin")  # holds both page.vehicles and application.create_counter
         c.force_authenticate(counter)
         made = c.post(url)
-        assert made.status_code == 201 and made.json()["application_no"].startswith("FIT-")
+        assert made.status_code == 201 and made.json()["application_no"].startswith("FTR-")
 
 
 def test_the_officer_screens_open_for_a_renewal(issued, person):

@@ -13,6 +13,31 @@ Entry template:
 ### Known gaps
 ```
 
+## [FX3, service requests] — 2026-11-30 — Services after registration work through the API
+### Fixed
+- A request with files answered 500; `files` is now `{document_key: file_id}` (the caller's own application-document upload).
+- Adding a new driver failed after payment (assigned before the driver profile existed). Driver, age, shift, "is this driver assigned" and the battery values are now checked before a fee is charged.
+- A battery change dropped capacity, voltage and brand and wrote no history without a serial number; it now goes through `replace_battery`.
+- An unpaid request could be filed twice (also transfer, duplicate and cancel requests); it showed as an editable draft ("Continue", "buy the form", editable basic details) and was missing from the application list.
+- Owner data changes skip no check any more (type, length, Bangla fields, address).
+### Changed
+- New request numbers: `FTR-` (fitness renewal), `OWC-` (owner data), `DRC-` (driver change). `FIT-`, `OWN-`, `DRV-` stay the certificate and profile series (D4). Old numbers are unchanged. `test_w81.py` and `test_w63.py` assert the new prefixes.
+- `test_w81.py` used the battery type `LFP`, which does not exist (`LIFEPO4`), and added a driver to a shift that was taken; both are now refused, so the tests use a real type and free the shift. Its test NID starts with 999.
+### Known gaps
+- No officer or citizen screen for these requests (FX3 G6-1), so no officer button to withdraw an unpaid one.
+- **Tests:** `test_w81.py` 25 passed; workflow, fleet, citizen, compliance 747 passed (before the last two small fixes, whose test is among the 25). `make ci` not run.
+
+## [FX3, screens 1] — 2026-11-30 — Enforcement case page; two small screen fixes
+### Added
+- Case page `/enforcement/:id`: offence, fine invoice, evidence (open, add), settle, send to court, withdraw, and suspend the registration (only with `registration.suspend`).
+### Fixed
+- The case list had an empty offence column and a row that opened "page not found".
+- Editing a saved report lost its passenger-capacity filter.
+- The fees page did not list the owner-data, vehicle and driver change fees.
+### Known gaps
+- Filing a case and recording accidents still have no screen. Not checked in a browser.
+- **Tests:** vitest for enforcement (4), reports and settings (58), citizen (33) passed; typecheck and eslint clean.
+
 ## [FX3, notifications] — 2026-11-30 — Accident and case messages; who is fined
 ### Fixed
 - Accident and enforcement-case events built no message (their builder needed an application). DSCC (the zone's officers and CROs) now hears of accidents, besides the owner; a fine paid also announces the settlement.

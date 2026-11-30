@@ -80,6 +80,10 @@ class DraftViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         if not mine_only and effective_access(user).has(EDIT):
             others = selectors.scope_applications(user, EDIT).filter(state__in=DRAFT_STATES)
             qs = qs | others
+        if self.action == "list":
+            # a submitted request waiting for its fee is not a draft; it can still be opened by
+            # its id here, which is how it is withdrawn
+            qs = qs.exclude(submitted_at__isnull=False)
         return qs.distinct().order_by("-updated_at")
 
     @extend_schema(
@@ -244,7 +248,8 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         qs: QuerySet[Application] = selectors.application_queryset().none()
         for code in held:
             qs = qs | selectors.scope_applications(user, code)
-        qs = qs.exclude(state=ApplicationState.DRAFT)  # drafts have their own endpoints
+        # drafts have their own endpoints; a submitted request that waits for its fee is listed
+        qs = qs.exclude(state=ApplicationState.DRAFT, submitted_at__isnull=True)
         if self.action == "list":
             p = self.request.query_params
             qs = selectors.application_search(

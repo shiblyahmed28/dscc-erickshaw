@@ -156,7 +156,9 @@ def create_request(
         if reg.status not in LIVE_REGISTRATION_STATUSES:
             raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
         if Application.objects.filter(
-            registration_id=reg.pk, type=type, state__in=LIMIT_COUNTING_STATES
+            registration_id=reg.pk,
+            type=type,
+            state__in=(*LIMIT_COUNTING_STATES, ApplicationState.DRAFT),
         ).exists():
             raise BusinessRuleError.from_code("REQUEST_OPEN_EXISTS")
         current = fleet_selectors.current_owner(reg.vehicle, today)

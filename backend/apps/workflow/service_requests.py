@@ -9,25 +9,32 @@ Ownership transfer (TRANSFER) is not rebuilt here: it already exists via P3.5 (i
 chain and fee). NID is never changeable. Locks are taken in the order person → zone → vehicle.
 """
 
+from decimal import Decimal, InvalidOperation
 from typing import Any
+from uuid import UUID
 
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, calendar, events, rules
-from apps.core.enums import AuditAction
+from apps.core import audit, calendar, events, language, rules
+from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.models import File
+from apps.fleet import chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
-from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, Shift
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, BatteryType, Shift
 from apps.fleet.models import Battery, Registration, Vehicle, VehicleBattery
 from apps.geo.models import OpZone
+from apps.person import addresses
+from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
 from . import billing, engine, transitions
 from .enums import (
     KIND_OF_TYPE,
+    TERMINAL_STATES,
     ApplicationState,
     ApplicationType,
     Channel,
@@ -58,24 +65,56 @@ def _lock(reg: Registration, current: Person) -> Vehicle:
     return Vehicle.objects.select_for_update().get(pk=reg.vehicle_id)
 
 
-def _owner_change_body(data: dict[str, Any]) -> dict[str, Any]:
-    """Owner data change: name and address only; the NID is never changeable."""
-    person_fields = (
-        "name_bn",
-        "name_en",
-        "present_address",
-        "permanent_address",
-        "present_area_other_text",
-        "permanent_area_other_text",
-    )
+OWNER_NAME_FIELDS = ("name_bn", "name_en")
+OWNER_ADDRESS_FIELDS = (
+    "present_address",
+    "permanent_address",
+    "present_area_other_text",
+    "permanent_area_other_text",
+)
+OWNER_FIELDS = (*OWNER_NAME_FIELDS, *OWNER_ADDRESS_FIELDS)
+_ADDRESS_MAX = 500  # a sanity limit of a free-text address, not a regulated value
+
+
+def _column_size(model: type, field: str) -> int | None:
+    return getattr(model._meta.get_field(field), "max_length", None)  # type: ignore[attr-defined]
+
+
+def _owner_change_body(data: dict[str, Any], person: Person) -> dict[str, Any]:
+    """Owner data change: name and address only; the NID is never changeable. The same checks as
+    the person form (type, length, Bangla fields), made now and not after the fee is paid."""
     body: dict[str, Any] = {}
-    for key in person_fields:
+    for key in OWNER_FIELDS:
         value = data.get(key)
-        if value is not None and str(value).strip() != "":
-            body[key] = str(value).strip()
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise BusinessRuleError.from_code("OWNER_CHANGE_INVALID_VALUE", field=key)
+        value = value.strip()
+        if not value:
+            continue
+        limit = _ADDRESS_MAX
+        if key in OWNER_NAME_FIELDS or key.endswith("_other_text"):
+            limit = _column_size(Person, key) or _ADDRESS_MAX
+        if len(value) > limit:
+            raise BusinessRuleError.from_code("OWNER_CHANGE_INVALID_VALUE", field=key)
+        if key != "name_en" and language.violates(value):
+            raise BusinessRuleError.from_code("OWNER_CHANGE_BANGLA_ONLY", field=key)
+        body[key] = value
     if not body:
         raise BusinessRuleError.from_code("OWNER_CHANGE_NOTHING_TO_CHANGE")
+    addresses.expand(dict(body), person)  # raises if the address cannot be saved later
     return body
+
+
+def _positive_number(value: str, *, below: int) -> str:
+    try:
+        number = Decimal(value)
+    except InvalidOperation:
+        raise BusinessRuleError.from_code("VEHICLE_CHANGE_INVALID_BATTERY") from None
+    if not number.is_finite() or not 0 < number < below:
+        raise BusinessRuleError.from_code("VEHICLE_CHANGE_INVALID_BATTERY")
+    return str(number)
 
 
 def _vehicle_change_body(data: dict[str, Any]) -> dict[str, Any]:
@@ -94,19 +133,36 @@ def _vehicle_change_body(data: dict[str, Any]) -> dict[str, Any]:
             body[key] = str(value).strip()
     if not body:
         raise BusinessRuleError.from_code("VEHICLE_CHANGE_NOTHING_TO_CHANGE")
-    try:
-        if "battery_count" in body:
-            body["battery_count"] = int(body["battery_count"])
-        if "capacity_ah" in body:
-            from decimal import Decimal
-
-            body["capacity_ah"] = str(Decimal(body["capacity_ah"]))
-    except Exception:
-        raise BusinessRuleError.from_code("VEHICLE_CHANGE_INVALID_BATTERY") from None
+    if "battery_type" in body and body["battery_type"] not in BatteryType.values:
+        raise BusinessRuleError.from_code("VEHICLE_CHANGE_INVALID_BATTERY")
+    for key in ("serial_no", "brand"):
+        if key in body and len(body[key]) > (_column_size(Battery, key) or 80):
+            raise BusinessRuleError.from_code("VEHICLE_CHANGE_INVALID_BATTERY")
+    if "battery_count" in body:
+        count = body["battery_count"]
+        if not (count.isascii() and count.isdigit() and 0 < int(count) <= 100):
+            raise BusinessRuleError.from_code("VEHICLE_CHANGE_INVALID_BATTERY")
+        body["battery_count"] = int(count)
+    # the limits of the columns (NUMERIC(7,2) and NUMERIC(6,2))
+    if "capacity_ah" in body:
+        body["capacity_ah"] = _positive_number(body["capacity_ah"], below=100_000)
+    if "voltage_v" in body:
+        body["voltage_v"] = _positive_number(body["voltage_v"], below=10_000)
     return body
 
 
-def _driver_change_body(data: dict[str, Any]) -> dict[str, Any]:
+def _driver(driver_id: str) -> Person:
+    try:
+        driver = person_selectors.get_person(UUID(driver_id))
+    except ValueError:
+        driver = None
+    if driver is None:
+        raise BusinessRuleError.from_code("PERSON_NOT_FOUND")
+    return driver
+
+
+def _driver_change_body(data: dict[str, Any], vehicle: Vehicle) -> dict[str, Any]:
+    """Everything that would stop the change is refused now, before a fee is charged."""
     action = str(data.get("action", "")).upper()
     if action not in (ADD, REMOVE):
         raise BusinessRuleError.from_code("DRIVER_CHANGE_ACTION_REQUIRED")
@@ -114,15 +170,49 @@ def _driver_change_body(data: dict[str, Any]) -> dict[str, Any]:
     if action == ADD:
         if not data.get("driver_person_id") or not data.get("shift"):
             raise BusinessRuleError.from_code("DRIVER_CHANGE_DRIVER_AND_SHIFT_REQUIRED")
-        body["driver_person_id"] = str(data["driver_person_id"])
-        body["shift"] = str(data["shift"]).upper()
-        if body["shift"] not in dict(Shift.choices):
+        shift = str(data["shift"]).upper()
+        if shift not in dict(Shift.choices):
             raise BusinessRuleError.from_code("DRIVER_CHANGE_INVALID_SHIFT")
+        driver = _driver(str(data["driver_person_id"]))
+        person_services.assert_driver_eligible(driver, timezone.localdate())
+        fleet_services.assert_shift_free(
+            vehicle=vehicle, driver=driver, shift=shift, start=timezone.localdate()
+        )
+        body["driver_person_id"] = str(driver.pk)
+        body["shift"] = shift
     else:
         if not data.get("driver_person_id"):
             raise BusinessRuleError.from_code("DRIVER_CHANGE_DRIVER_REQUIRED")
-        body["driver_person_id"] = str(data["driver_person_id"])
+        driver = _driver(str(data["driver_person_id"]))
+        if not _drives(vehicle, driver.pk):
+            raise BusinessRuleError.from_code("DRIVER_CHANGE_NOT_ASSIGNED")
+        body["driver_person_id"] = str(driver.pk)
     return body
+
+
+def _drives(vehicle: Vehicle, driver_id: Any) -> bool:
+    return any(
+        str(a.driver_person_id) == str(driver_id)
+        for a in fleet_selectors.current_drivers(vehicle, timezone.localdate())
+    )
+
+
+def _attach_files(app: Application, type: str, files: Any, actor: Any) -> None:
+    """``files`` maps a document key of this type to the id of the caller's own upload."""
+    for key, file_id in (files or {}).items():
+        spec = by_key(type, str(key))
+        if spec is None:
+            raise BusinessRuleError.from_code("REQUEST_DOCUMENT_UNKNOWN", key=str(key)[:40])
+        file = File.objects.filter(
+            pk=file_id, uploaded_by=actor, purpose=FilePurpose.APPLICATION_DOC
+        ).first()
+        if file is None:
+            raise BusinessRuleError.from_code("FILE_NOT_FOUND")
+        row = ApplicationDocument(
+            application=app, doc_type=spec.doc_type, subtype=spec.subtype, file=file
+        )
+        row.stamp(actor)
+        row.save()
 
 
 def create_service_request(
@@ -131,6 +221,7 @@ def create_service_request(
     type: str,
     registration: Registration,
     data: dict[str, Any],
+    files: dict[str, Any] | None = None,
     channel: str = Channel.COUNTER,
     request: Any = None,
 ) -> Application:
@@ -142,25 +233,12 @@ def create_service_request(
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
         if reg.status not in LIVE_REGISTRATION_STATUSES:
             raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
-        if Application.objects.filter(
-            registration_id=reg.pk,
-            type=type,
-            state__in=(
-                ApplicationState.FORM_BOUGHT,
-                ApplicationState.FITNESS_FEE_DUE,
-                ApplicationState.FITNESS_FEE_PAID,
-                ApplicationState.INSPECTION_SCHEDULED,
-                ApplicationState.AWAITING_COUNTERSIGN,
-                ApplicationState.FITNESS_COMPLETED,
-                ApplicationState.REGISTRATION_FEE_DUE,
-                ApplicationState.REGISTRATION_FEE_PAID,
-                ApplicationState.UNDER_DSCC_VERIFICATION,
-                ApplicationState.AWAITING_FINAL_APPROVAL,
-                ApplicationState.RETURNED,
-                ApplicationState.FITNESS_FAILED,
-                ApplicationState.REGISTERED,
-            ),
-        ).exists():
+        # every request of this kind that is not over, an unpaid (DRAFT) one included
+        if (
+            Application.objects.filter(registration_id=reg.pk, type=type)
+            .exclude(state__in=TERMINAL_STATES)
+            .exists()
+        ):
             raise BusinessRuleError.from_code("REQUEST_OPEN_EXISTS")
         current = fleet_selectors.current_owner(reg.vehicle, today)
         if current is None:
@@ -169,11 +247,11 @@ def create_service_request(
 
         body: dict[str, Any] = {}
         if type == ApplicationType.OWNER_CHANGE:
-            body = _owner_change_body(data)
+            body = _owner_change_body(data, current.person)
         elif type == ApplicationType.VEHICLE_CHANGE:
             body = _vehicle_change_body(data)
         elif type == ApplicationType.DRIVER_CHANGE:
-            body = _driver_change_body(data)
+            body = _driver_change_body(data, vehicle)
 
         kind = KIND_OF_TYPE[type]
         app = Application(
@@ -204,23 +282,7 @@ def create_service_request(
         app.form_data = form
         app.save(update_fields=["form_data", "updated_at"])
 
-        for key, file_id in (data.get("files") or {}).items():
-            spec = by_key(type, key)
-            if spec is None:
-                continue
-            from apps.core.models import File
-
-            file = File.objects.filter(pk=file_id, uploaded_by=actor).first() if file_id else None
-            if file is None:
-                raise BusinessRuleError.from_code("FILE_NOT_FOUND")
-            row = ApplicationDocument(
-                application=app,
-                doc_type=spec.doc_type,
-                subtype=spec.subtype,
-                file_id=file_id,
-            )
-            row.stamp(actor)
-            row.save()
+        _attach_files(app, type, files, actor)
 
         billing.ensure_request_invoice(actor=actor, app=app, receipt_no="", request=request)
         record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
@@ -326,102 +388,73 @@ def _apply_owner_change(app: Application, reg: Registration, actor: Any, request
         actor=actor,
         person=person,
         reason="Owner data change (service " + str(app.application_no) + ")",
-        **{
-            k: v
-            for k, v in request.items()
-            if k
-            in (
-                "name_bn",
-                "name_en",
-                "present_address",
-                "permanent_address",
-                "present_area_other_text",
-                "permanent_area_other_text",
-            )
-            and v
-        },
+        **{k: v for k, v in request.items() if k in OWNER_FIELDS and v},
     )
     person_services.ensure_owner_profile(actor=actor, person=person)
 
 
 def _apply_vehicle_change(app: Application, reg: Registration, actor: Any, request: dict) -> None:
     vehicle = Vehicle.objects.select_for_update().get(pk=reg.vehicle_id)
-    updates: dict[str, Any] = {}
-    if "battery_type" in request:
-        updates["battery_type"] = request["battery_type"]
-    if "battery_count" in request:
-        updates["battery_count"] = int(request["battery_count"])
-    if updates:
-        before = {"battery_type": vehicle.battery_type, "battery_count": vehicle.battery_count}
-        for name, value in updates.items():
-            setattr(vehicle, name, value)
-        vehicle.stamp(actor)
-        vehicle.save(update_fields=[*list(updates), "updated_at"])
-        audit.record(
-            actor=actor,
-            action=AuditAction.UPDATE,
-            entity="fleet.vehicle",
-            entity_id=vehicle.pk,
-            before=before,
-            after=updates,
+    chassis_services.replace_battery(
+        actor=actor,
+        vehicle=vehicle,
+        battery=_new_battery(vehicle, request),
+        reason="Service: " + str(app.application_no),
+    )
+
+
+def _new_battery(vehicle: Vehicle, request: dict) -> dict[str, Any]:
+    """The battery set after the change. What the request does not say is carried over from the
+    current set, but only while the type stays the same (another type has other ratings). A serial
+    number is never carried over: it names one physical battery."""
+    row = (
+        VehicleBattery.objects.select_related("battery")
+        .filter(vehicle=vehicle, removed_on__isnull=True)
+        .first()
+    )
+    current = row.battery if row else None
+    kind = request.get("battery_type") or (current.type if current else vehicle.battery_type)
+    values: dict[str, Any] = {
+        "type": kind or BatteryType.OTHER,
+        "count": request.get("battery_count")
+        or (current.count if current else vehicle.battery_count)
+        or 1,
+    }
+    if current is not None and current.type == values["type"]:
+        values.update(
+            capacity_ah=current.capacity_ah, voltage_v=current.voltage_v, brand=current.brand
         )
-    # battery history: end the current battery and start the new one when a serial is given
-    serial = request.get("serial_no")
-    if serial:
-        today = timezone.localdate()
-        current = (
-            VehicleBattery.objects.select_for_update()
-            .filter(vehicle=vehicle, removed_on__isnull=True)
-            .first()
-        )
-        if current is not None and current.installed_on <= today:
-            current.removed_on = today
-            current.stamp(actor)
-            current.save(update_fields=["removed_on", "updated_at"])
-        battery, _ = Battery.objects.get_or_create(
-            serial_no=serial,
-            defaults={
-                "type": request.get("battery_type", "OTHER"),
-                "capacity_ah": request.get("capacity_ah"),
-                "brand": request.get("brand", ""),
-            },
-        )
-        vb = VehicleBattery(
-            vehicle=vehicle,
-            battery=battery,
-            installed_on=today,
-            reason="Service: " + str(app.application_no),
-        )
-        vb.stamp(actor)
-        vb.save()
+    for name in ("capacity_ah", "voltage_v", "brand", "serial_no"):
+        if request.get(name):
+            values[name] = request[name]
+    return values
 
 
 def _apply_driver_change(app: Application, reg: Registration, actor: Any, request: dict) -> None:
     vehicle = Vehicle.objects.select_for_update().get(pk=reg.vehicle_id)
     today = timezone.localdate()
     driver_id = request.get("driver_person_id")
-    driver = None
-    if driver_id:
-        driver = Person.objects.select_for_update().get(pk=driver_id)
     if request.get("action") == ADD:
-        shift = str(request.get("shift") or "")
+        driver = Person.objects.get(pk=str(driver_id))
+        # a new driver gets the profile first: the assignment refuses a person without one
+        person_services.ensure_driver_profile(actor=actor, person=driver)
         fleet_services.assign_driver(
             actor=actor,
             vehicle=vehicle,
             driver_person_id=driver_id,
-            shift=shift,
+            shift=str(request.get("shift") or ""),
             start=today,
         )
-        if driver is not None:
-            person_services.ensure_driver_profile(actor=actor, person=driver)
     else:
-        fleet_services.end_assignments(
+        ended = fleet_services.end_assignments(
             actor=actor,
             vehicle=vehicle,
             reason="Service: " + str(app.application_no),
             only_driver_id=driver_id,
             on=today,
         )
+        if not ended:
+            raise BusinessRuleError.from_code("DRIVER_CHANGE_NOT_ASSIGNED")
 
 
 def record_event(

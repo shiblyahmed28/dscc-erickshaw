@@ -12458,14 +12458,18 @@ export interface components {
          */
         SeparatorEnum: "-" | "/" | " " | ".";
         /**
-         * @description A W8.1 service request from a registration: owner data, vehicle/battery, transfer or
-         *     driver change. ``data`` holds the type-specific fields (name/address, battery, driver shift,
-         *     new owner); ``files`` are already-uploaded file ids.
+         * @description A W8.1 service request from a registration. ``payload`` holds the type-specific fields
+         *     (name/address, battery, driver and shift); ``files`` maps a document key of the type (for
+         *     example ``nid_copy``) to the id of the caller's own application-document upload.
          */
         ServiceRequest: {
             type: components["schemas"]["ServiceRequestTypeEnum"];
-            payload?: unknown;
-            files?: string[];
+            payload?: {
+                [key: string]: unknown;
+            };
+            files?: {
+                [key: string]: string;
+            };
         };
         /**
          * @description * `OWNER_CHANGE` - OWNER_CHANGE

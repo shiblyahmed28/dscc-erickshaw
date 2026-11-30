@@ -73,7 +73,7 @@ For each: run `subphase-auditor` on the prompt file → checklist → build MISS
 
 #### FX4 — Other inventory findings
 - [x] FX4-1 Remove the duplicated service-effect block in `engine.complete_application` (the first, reachable one remains)
-- [ ] FX4-2 Request number prefixes (D4)
+- [x] FX4-2 Request number prefixes (D4): `FTR-`, `OWC-`, `DRC-` (2026-11-30; old numbers unchanged)
 - [ ] FX4-3 Mock NID 999 rule and the `make nidmock-seed` text (D3)
 - [ ] FX4-4 Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)
 - [ ] FX4-5 Events: emitted without a rule (6), catalogued without a default (11), `registration.reinstated` never emitted — decide each, document
@@ -106,13 +106,79 @@ For each: run `subphase-auditor` on the prompt file → checklist → build MISS
 - [!] 2 persons in the dev DB have non-999 NIDs: the human checks whether they are real
 - Later phases, not gaps: P7 (security, performance, operations, UAT), P10.1 (GitHub Actions); field-scan app (P6.1 superseded, no W replacement)
 
-### Resume checkpoint
-- Preserve the existing dirty worktree; the W11.1 report/deployment work and E2E helper edits are not committed. No W8.1 source changes have been made for the newly identified defect.
-- W8.1 defect confirmed by code inspection: `_apply_vehicle_change` updates vehicle battery type/count but does not persist requested capacity, voltage or brand through battery history, and only creates a battery record when a serial number is supplied. Continue by reusing `fleet.chassis_services.replace_battery` and adding a focused regression test.
-- Existing W11.1 checks: backend focused tests 31 passed; frontend tests 628 passed; typecheck and API type generation passed; E2E 25 passed / 18 failed; `make lint` remains red on 17 mypy findings in untouched fleet/enforcement files. These failures are not yet resolved.
-- Local email mode is Mailpit (localhost only; demo-server mail is out of scope). Do not raise the OTP throttle to work around the E2E rate-limit failure.
-- The W0–W7 read-only audit result is still pending. Audit follow-ups below are reported findings, not yet verified/fixed in this continuation: W8.2 has no `REN-` application linked to a renewal cycle; W9.1 garage-capacity enforcement may race under concurrent assignment; W9.2 needs review of uploaded-file ownership/verification, client-supplied `nid_verified`, unknown required-item handling, expiry-day clamping, and person-row locking; W10.1 needs review of division scope, audit coverage, invoice-ID validation, idempotency, and PII; W10.2 accident notifications may use application context instead of the accident ID, and profile history may show counts without lists.
-- W12.2 depends on W12.1. Do not run `make demo-reset` until the user confirms that resetting/rebuilding localhost demo data is acceptable.
+### FX open fix list (written 2026-11-30; tick a box only when its test passes)
+
+From `docs/reports/check-W8.1-W11.1.md`. Items the check only *reported* are confirmed in the code before they are fixed. Done already: FX3-SEC items 1–7, citizen sign-in (D8), W9.2 backend issue flow, accident/case messages, current owner fined.
+
+#### G1 — Service requests (W8.1)
+- [x] G1-1 A request with attached files returns 500 (the view passes a list, the service reads a mapping); the API must say which document each file is
+- [x] G1-2 ADD driver assigns before the driver profile exists (fails after payment); check driver, age and shift at submit
+- [x] G1-3 REMOVE of a driver who is not assigned is approved and changes nothing
+- [x] G1-4 Battery change drops capacity, voltage and brand and writes no history without a serial (`replace_battery`); validate battery type and numbers
+- [x] G1-5 Duplicate open requests are allowed (DRAFT missing from the open states)
+- [x] G1-6 Owner change skips the Bangla-only, type and length checks; a non-object payload returns 500
+- [x] G1-7 Unpaid requests show in the drafts list with the new-registration "Continue" / "Discard" and the citizen "buy the form"
+- [x] G1-8 OWN / DRV / FIT request numbers share counters with profiles and certificates (D4, was FX4-2)
+- [x] G1-9 `docs/API.md` names the field `data`, the API reads `payload`
+- Done 2026-11-30 (`apps/workflow` regression tests in `test_w81.py`: 25 passed; workflow, fleet, citizen, compliance: 747 passed). D4: new request numbers are `FTR-`, `OWC-`, `DRC-`.
+- **Gaps:** officers have no button yet to withdraw an unpaid request (the API is `/workflow/drafts/{id}/withdraw/`) and no request screens (G6-1); the officer status chip of an unpaid request still reads "Draft".
+- **Manual tests:** from a registration, make a driver change adding a person who is not yet a driver, pay, verify. Result: _pending_ (no screen yet: API only)
+
+#### G2 — Renewals, suspend, cancel (W8.2)
+- [ ] G2-1 Reinstate after suspend (decided: build it); emit `registration.reinstated`; audit SUSPEND with its own action
+- [ ] G2-2 Cancel and end-of-life leave future renewal invoices open
+- [ ] G2-3 Transfer leaves the renewal invoice with the old owner
+- [ ] G2-4 The `REN-` request is never created or linked to the renewal cycle
+- [ ] G2-5 Status history is not exposed; officer notification rules; the suspend message has no reason
+- [ ] G2-6 Renewal job: one bad record stops the run; reminders are not claimed with a conditional update
+
+#### G3 — Report builder (W11.1)
+- [ ] G3-1 PDF headers follow registry order, cells the saved order
+- [ ] G3-2 Corrupt Bangla in `report_export.html`
+- [ ] G3-3 Joins duplicate rows and inflate totals (owners, cases, accidents, chassis); seat capacity is totalled
+- [ ] G3-4 Filters silently ignored; a bad filter value returns 500; a vehicle ward shows a UUID
+- [ ] G3-5 Default period "today" hides dues and stock reports; editing a report loses the capacity filter (capacity part fixed 2026-11-30)
+- [ ] G3-6 Export: expiry, dead notification link `/reports?export=`, no purge, failure and retry, missing message codes
+- [ ] G3-7 Scope and audit: revenue uses the dashboard scope; forms-outside-system has no organisation check; Police see all payees' arrears; no EXPORT audit; unbounded run
+- [ ] G3-8 Serializers and OpenAPI errors for the report and fine views (`make api-types`)
+
+#### G4 — Garages (W9.1)
+- [ ] G4-1 Capacity block race (check runs before the transaction, no garage lock); it also blocks re-saving and non-primary links
+- [ ] G4-2 Garage links are never closed on cancel, reject or withdraw (places never freed)
+- [ ] G4-3 `photo_file_id` is unchecked and has no access rule; `purge_demo_data` fails once a garage has a photo
+- [ ] G4-4 Wizard drops the garage's `area`, `area_other_text` and `address_line`
+- [ ] G4-5 Block setting in the wrong group with bad Bangla; editing a place drops the ward override
+- [ ] G4-6 Approval number field is missing
+
+#### G5 — Enforcement, accidents, licences (W10, W9.2 rest)
+- [ ] G5-1 Fine amounts hard-coded in migration 0002: new migration to configurable data marked pending (`ENFORCEMENT_DEFAULT_FINE` unused); fix the R19-SIGNAL Bangla
+- [ ] G5-2 A fine invoice can be rewritten after issue; the fee-type lookup can find several rows
+- [ ] G5-3 Case status changes take no lock; withdraw and payment can deadlock; no payment-reversed hook
+- [ ] G5-4 Suspend link offered without a permission check; roles with the enforcement page but no case permission
+- [ ] G5-5 Violation and accident **lists** on vehicle, owner and driver profiles (API); inspection history is still a stub; Police dashboard shows neither
+- [ ] G5-6 Accident status life cycle
+- [ ] G5-7 Zone-limited officers cannot see licence requests; licence history, past vehicles and cases on the driver profile
+- [ ] G5-8 Licence expiry, suspend and renew (the licence PDF shows an expired licence as active); 0-value inactive fee type; `DRIVER_CARD` type and labels against ADR-W-011
+- [ ] G5-9 `__latest__` migration dependencies — **needs your yes** (editing committed migrations)
+
+#### G6 — Missing screens
+- [ ] G6-1 Service requests: officer and citizen request + review views, type labels, the three fees on the fees page
+- [ ] G6-2 Suspend and reinstate
+- [ ] G6-3 Garage capacity, occupancy, warning, photos, approval number
+- [ ] G6-4 Driver licence: apply, PDF, history
+- [ ] G6-5 Enforcement: file a case, evidence, detail, settle, forward, withdraw; fix the blank title column and the row click (404)
+- [ ] G6-6 Accidents: entry, and history on the profiles
+- [ ] G6-7 Report export recovery and the missing builder parts
+- [ ] G6-8 Hide or explain "correct area" when no officer task is open (was FX2-6)
+
+#### G7 — Docs and weak tests
+- [ ] G7-1 Replace the hollow tests (W9.1 approved-only and zone, W10.1 scope and idempotency, W9.2 history, W10.2 history and notifications)
+- [ ] G7-2 `docs/API.md`, `DATABASE.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md` match the code (with FX4-9)
+- [ ] G7-3 Correct the CHANGELOG and TODO lines that claim "Gaps: none"
+
+Then: FX2 (old-flow e2e specs, R1.3 screen step, full `make e2e`), FX4 (other boxes below), `make ci`.
+
+**Waiting for your decision (not fixed until answered):** transfer path (keep verification + CRO with no fee, or fee + DSCC verification only); citizen self-service for service requests, ward-change renumbering, charging for new documents (`SERVICE_DOCS_FREE`); may a pending garage go through to registration.
 
 ## Open gaps, fixes and manual tests — Revision W (W0–W4), consolidated 2026-11-26
 

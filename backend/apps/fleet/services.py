@@ -732,6 +732,26 @@ def _shift_error(code: str, shift: str) -> BusinessRuleError:
     )
 
 
+def assert_shift_free(*, vehicle: Vehicle, driver: Any, shift: str, start: date) -> None:
+    """Neither the vehicle nor the driver has an assignment that overlaps ``shift`` from
+    ``start``. Call it under the vehicle and driver locks when the answer must hold."""
+    shift = Shift(shift)
+    future = Range(start, None, "[)")
+    clashing = _OVERLAPPING_SHIFTS[shift]
+    for existing in DriverAssignment.objects.filter(
+        vehicle=vehicle, shift__in=clashing, period__overlap=future
+    ):
+        if existing.shift == shift:
+            raise _shift_error("ASSIGNMENT_VEHICLE_SHIFT_TAKEN", shift)
+        raise _err("ASSIGNMENT_FULL_CONFLICT_VEHICLE")
+    for existing in DriverAssignment.objects.filter(
+        driver_person=driver, shift__in=clashing, period__overlap=future
+    ).exclude(vehicle=vehicle):
+        if existing.shift == shift:
+            raise _shift_error("ASSIGNMENT_DRIVER_SHIFT_TAKEN", shift)
+        raise _err("ASSIGNMENT_FULL_CONFLICT_DRIVER")
+
+
 def assign_driver(
     *,
     actor: Any,
@@ -755,26 +775,12 @@ def assign_driver(
         raise _err("DRIVER_PROFILE_REQUIRED")
     # a back-dated start must not look up a rule from before the rules existed
     person_services.assert_driver_eligible(driver, max(start, _today()))
-    future = Range(start, None, "[)")
-    clashing = _OVERLAPPING_SHIFTS[shift]
     with transaction.atomic():
         locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         type(driver).objects.select_for_update().get(pk=driver.pk)
         if locked.status in CLOSED_STATUSES:
             raise _err("VEHICLE_CLOSED")
-        on_vehicle = DriverAssignment.objects.filter(
-            vehicle=locked, shift__in=clashing, period__overlap=future
-        )
-        for existing in on_vehicle:
-            if existing.shift == shift:
-                raise _shift_error("ASSIGNMENT_VEHICLE_SHIFT_TAKEN", shift)
-            raise _err("ASSIGNMENT_FULL_CONFLICT_VEHICLE")
-        for existing in DriverAssignment.objects.filter(
-            driver_person=driver, shift__in=clashing, period__overlap=future
-        ).exclude(vehicle=locked):
-            if existing.shift == shift:
-                raise _shift_error("ASSIGNMENT_DRIVER_SHIFT_TAKEN", shift)
-            raise _err("ASSIGNMENT_FULL_CONFLICT_DRIVER")
+        assert_shift_free(vehicle=locked, driver=driver, shift=shift, start=start)
         assignment = DriverAssignment(
             vehicle=locked,
             driver_person=driver,
