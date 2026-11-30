@@ -67,6 +67,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 
 ### Known traps
 - One pytest session at a time. Tell review and audit subagents not to run tests.
+- Which checks to run: `AGENTS.md` §10a (documents only → `make hygiene` + link check; reuse green results; `make ci` once; e2e only when the app or test setup changed).
 - Do not commit while tests run: temporary `backend/.coverage.*` files were once committed (now ignored).
 - `make e2e` is one spec at a time and writes to the dev database; it needs `COUNTERSIGN_SAME_OFFICER_ALLOWED` on locally (never on a server). Sign-up routes allow 60 an hour per address (`OTP_MAX_PER_IP_PER_HOUR` does not raise this), so space full runs out.
 - Restart `worker` and `beat` after changing rules, jobs or subscribers.
@@ -91,6 +92,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-01 00:18 — account A — Faster checking (ADR-X15)
+- State: testing rules committed. **Code change written, not run, not committed** (the human asked for no tests): `backend/apps/notify/guard.py`, `backend/apps/notify/tests/test_notify.py`, `backend/config/settings/base.py`, `frontend/e2e/helpers.ts`, `frontend/e2e/auth-citizen.spec.ts`, `frontend/e2e/README.md`, `README.md`, `docs/SECURITY.md`. They exist only on this laptop; these uncommitted files are expected.
+- Last commit: `8043b20` before the rules commit
+- Next: when the human allows tests: `docker compose exec backend python -m pytest apps/notify/tests/test_notify.py -q -p no:cacheprovider`, then `make ci` (code change) and, as the browser test setup changed, `make e2e`; commit; restart `worker`; then `/subphase X1.1`.
+- Open questions: whether to verify now or together with X1.1.
+- Traps: `/subphase` needs a clean tree. The running `worker` still has the old e-mail cap until restarted.
 
 ### 2026-12-01 00:10 — account A — Audit X0 finished
 - State: X0 built, closed (`phase-X0`) and audited (`phase-X0-audited`): pass with deferred items. Nothing half built, nothing uncommitted. Account "A" is what the human said (`DSCC_AGENT_ACCOUNT` is not set).

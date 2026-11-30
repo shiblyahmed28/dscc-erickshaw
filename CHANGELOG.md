@@ -13,6 +13,12 @@ Entry template:
 ### Known gaps
 ```
 
+## [Tooling] — 2026-12-01 — Faster checking (ADR-X15)
+### Changed
+- `AGENTS.md` §10a: which checks to run (documents only, reuse, once, e2e only when needed); `/subphase`, `/audit-phase`, `/phase-done`, `CLAUDE.md`, the playbook point to it.
+### Pending (written, **not run**, not committed)
+- No daily e-mail cap with `EMAIL_MODE=mailpit`; browser sign-up steps fail at once on a 429.
+
 ## [Tooling] — 2026-11-30 — Eight test workers; one account
 ### Changed
 - `PYTEST_WORKERS` defaults to `logical` (8 workers on this laptop, was 4): backend tests 781 s against 885–919 s, same results (ADR-X13).

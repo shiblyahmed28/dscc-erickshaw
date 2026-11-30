@@ -42,7 +42,7 @@ Implement the plan step by step. Run the relevant tests after each step. Follow 
 
 ## 5. Verify
 
-Run every command in the prompt's **Verify** section and the automatable **Done when** checks. Fix failures and re-run until green. Keep the real outputs for the report. If something stays red after 3 honest attempts, stop and ask (explain root cause and two options).
+Run the commands in the prompt's **Verify** section and the automatable **Done when** checks, following `AGENTS.md` §10a "Which checks to run" (it decides what to skip, reuse or run only once). Fix failures and re-run until green. Keep the real outputs for the report. If something stays red after 3 honest attempts, stop and ask (explain root cause and two options).
 
 ## 6. Review (always; independent for ★ sub-phases)
 
@@ -55,7 +55,7 @@ Run every command in the prompt's **Verify** section and the automatable **Done 
 - Docs listed in the prompt's docs section (CHANGELOG.md, DATABASE.md, API.md, RBAC.md, BUSINESS_RULES.md, DECISIONS.md… only where facts changed).
 - `TODO.md`: tick items, sub-phase `[x]`, "Current sub-phase" → next one.
 - `STATUS.md` per `AGENTS.md` §10b: Now table, Next to-do (top 3), Completed row (date, commit, review: self / reviewer), Phases table, blockers, decisions, gaps, clear "In progress", one session-log line.
-- `make ci` (once it exists) must be green. Run it once, at the end, after targeted tests are green; do not also run `make test` and `make lint` separately just before it.
+- For a code change `make ci` must be green: run it once, at the end, after targeted tests are green. For documents only, follow `AGENTS.md` §10a "Which checks to run".
 - One commit on `master` (a few if very large), conventional message, footer `Refs: <ID>`. Push if a remote exists. Never force-push, never tag here (tags happen in `/phase-done`).
 - Finish by doing the `/handoff` steps (`.claude/commands/handoff.md`).
 

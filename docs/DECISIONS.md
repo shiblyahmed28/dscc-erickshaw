@@ -100,6 +100,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X12 | No exceptions to no masking: public receipt page and new-driver NID too | Accepted (audit X0) |
 | ADR-X13 | Backend tests use one worker per CPU thread | Accepted (2026-11-30) |
 | ADR-X14 | All phases run on account A (changes ADR-X10) | Accepted (2026-11-30) |
+| ADR-X15 | Run only the checks a change needs; no daily e-mail cap on Mailpit | Accepted (2026-12-01) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -686,3 +687,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision (the human).** They use account A for all phases unless they need to change.
 
 **Consequences.** Replaces the account split of ADR-X10; the repository stays the shared memory. Reviews and audits are still required, run on A in a fresh session with the read-only agents, which is less independent than a second account. The X0 exit check "`/catchup` from both accounts" stays pending.
+
+### ADR-X15 Run only the checks a change needs; no daily e-mail cap on Mailpit (2026-12-01)
+
+**Context.** The X0 audit took 1 h 51 min: about 55 minutes waiting for the daily e-mail cap, which also counted Mailpit mail, and two full `make ci` runs although X0 changed no application code.
+
+**Decision (the human approved).** `AGENTS.md` §10a "Which checks to run": documents-only changes (`*.md`, `.claude/`) need `make hygiene` and a link check, not `make ci`; a green result is reused when only such paths changed since the tested commit; nothing is run twice; `make e2e` runs only for app or test-setup changes or when asked. The daily e-mail cap is not applied when `EMAIL_MODE=mailpit` (every other mode keeps it; the per-minute cap stays). Browser sign-up steps fail at once on a 429.
+
+**Consequences.** Changes the gate of ADR-029 for documents-only work. A reused result does not notice changes in data, services or the date. No pre-check of the e-mail limit was added to the browser tests: with Mailpit the cap can no longer block them.

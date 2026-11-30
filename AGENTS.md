@@ -30,7 +30,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 1. **Orient** — read the sub-phase row in `TODO.md` and its prompt in `docs/prompts/`. List the files you will create or change. If scope is unclear, ask.
 2. **Plan** — write a short plan (models → services → API → UI → tests). For anything touching more than ~10 files, show the plan and wait for approval.
 3. **Develop** — follow the conventions below. Small, reviewable commits.
-4. **Verify** — run `make lint` and `make test`; run the sub-phase prompt's Verify and manual checks; fix everything red.
+4. **Verify** — run the checks §10a "Which checks to run" requires, and the sub-phase prompt's Verify and manual checks; fix everything red.
 5. **Test** — add/extend tests as `docs/TESTING.md` requires (services ≥ 90% line coverage, every business rule has a test that fails if the rule is removed).
 6. **Document** — update `TODO.md` (tick items, add follow-ups), `CHANGELOG.md`, and any doc whose facts changed (`DATABASE.md`, `docs/API.md`, …).
 7. **Report** — finish with: what was built, files changed, commands run and their results, known gaps, suggested next sub-phase.
@@ -38,8 +38,8 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 ## 4. Definition of done (all must be true)
 
 - [ ] Scope of the sub-phase complete; nothing outside it changed without saying so.
-- [ ] `make ci` green (the single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build). `make lint` alone must be clean as well (ruff, mypy, eslint, tsc, prettier). This is the only gate: Revision X has no GitHub Actions (`REVISION_X.md` §2).
-- [ ] `make test` green; new code has tests; no skipped tests without a `TODO(Pn.m)` reason.
+- [ ] For a code change, `make ci` green (for documents only, see §10a "Which checks to run"; the single local gate: stack healthy, hygiene, lint, migrations, tests with coverage gates, build). `make lint` alone must be clean as well (ruff, mypy, eslint, tsc, prettier). This is the only gate: Revision X has no GitHub Actions (`REVISION_X.md` §2).
+- [ ] Tests green (inside `make ci`); new code has tests; no skipped tests without a `TODO(Pn.m)` reason.
 - [ ] Migrations created, applied, and reversible (`migrate <app> <prev>` works).
 - [ ] Every new UI string exists in both `bn` and `en` locale files.
 - [ ] Every new endpoint has permission checks, zone scoping, OpenAPI schema, and `make api-types` was run.
@@ -121,6 +121,14 @@ Stop and ask when: a Gazette rule is ambiguous, a change would alter a table in 
 - The full backend suite with coverage took **16 minutes** in parallel and 64 minutes one at a time (2026-11-30, dev laptop with 4 cores / 8 threads, plugged in; the parallel run was in `performance` power mode). That run used 4 workers; since ADR-X13 there are 8 (pytest time 781 s against 885–919 s with 4, same laptop). `make ci` (the gate) runs it once, then the frontend suite and the build. Run `make ci` once, at the end, after the targeted runs are green; if it fails, fix and run it again. Run the frontend tests and the build on their own first (`make test-fe-ci build-fe`, about 2 minutes) when the change touches them.
 - Time-dependent code is tested with `time_machine`; jobs take an explicit `today`.
 - `make simulate-days` and `make simulate-application` **write to the dev database**; for a check that must not leave data, run the job inside a rolled-back transaction in `manage.py shell`.
+
+### Which checks to run (ADR-X15; this wins over a "run everything" line anywhere else)
+
+1. **Documents-only change** (every changed path is a `*.md` file or under `.claude/`): run `make hygiene` and check that no relative link in the changed `*.md` files is broken. No `make ci`, no `make e2e`. Any other path (code, tests, configuration, `Makefile`, Compose, `infra/`, dependencies) makes it a code change.
+2. **Reuse a green result** (a baseline, a Verify step, a phase exit check) when `git diff --name-only <tested commit>` and the untracked files show only documents-only paths. Name the tested commit and say "reused"; never present it as a new run. `STATUS.md` records the tested commit.
+3. **Never run twice:** when a prompt's Verify lists `make test-be`, `make test-fe`, `make lint` and `make ci`, run `make ci` only (it contains them). While working, run targeted tests.
+4. **Browser tests (`make e2e`)** only when the change touches the app or the test setup (`backend/`, `frontend/`, `nidmock/`, `infra/`, Compose, the `Makefile` test targets), or when the prompt's Verify, the phase exit check or the human asks.
+5. If the human says to run no tests, run none, say what is unverified, and **do not commit untested code**.
 
 ## 10b. Progress tracking (TODO.md + STATUS.md)
 

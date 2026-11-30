@@ -22,7 +22,7 @@
 
 ## In progress (only when a sub-phase is half done)
 
-**No sub-phase is half built.**
+**No sub-phase is half built.** One tooling change is **written but not run and not committed** (this laptop only; the human asked for no tests): no daily e-mail cap on Mailpit and fail-fast browser sign-up (`backend/apps/notify/guard.py` and its test, `backend/config/settings/base.py`, `frontend/e2e/helpers.ts`, `auth-citizen.spec.ts`, `frontend/e2e/README.md`, `README.md`, `docs/SECURITY.md`). Verify and commit it before `/subphase X1.1`, which needs a clean tree.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 

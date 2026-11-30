@@ -15,7 +15,7 @@ Start with `git pull --ff-only` (if it fails, stop). Write the phase in capitals
 
 1. Read `STATUS.md`, `TODO.md`, `CLAUDE.md`, `AGENTS.md`, `docs/WORKPLAN.md` (Phase $ARGUMENTS), and the Phase $ARGUMENTS exit check and "Extra review points" in `docs/archive/HOW_TO_USE.md`.
 2. List the sub-phase prompts: for a number `n` → `ls docs/prompts/P$ARGUMENTS.*.md`; for a revision phase like `R1` or `W1` → `ls docs/prompts/$ARGUMENTS.*.md`; in numeric order. Read `docs/REVISION_W.md` (and `docs/REVISION_R.md` for R phases) and apply each original prompt's section 0 "Amendments from Revision R" when judging it (the amended behaviour is the requirement). Skip a sub-phase only if `TODO.md`/`STATUS.md` mark it "skipped" with a reason (e.g. P9.1/P9.2 when GPS is not adopted) — list it as skipped in the report.
-3. Pre-flight: on `master`, `git status` clean (if not, show the changes and ask). Start the stack (`make up`, `make migrate`, seeds as the prompts require) and run the full suite once (`make ci`, `make e2e` if it exists) to get a **baseline**: note every failing test.
+3. Pre-flight: on `master`, `git status` clean (if not, show the changes and ask). Start the stack (`make up`, `make migrate`, seeds as the prompts require) and get a **baseline** under `AGENTS.md` §10a "Which checks to run": reuse the last green `make ci` / `make e2e` when only documents changed since the tested commit, otherwise run what it requires. Note every failing test.
 4. Create `docs/reports/audit-phase-$ARGUMENTS.md` with a table: Sub-phase | Items checked | Gaps | Bugs | Fixed | Deferred (waiting on DSCC/human) | Result. Update it as you go — it is also your resume point if the session runs out of context.
 
 ## 1. Audit each sub-phase, in order
@@ -36,7 +36,7 @@ Keep each fix inside the sub-phase it belongs to. If a fix needs something a **l
 ## 2. Phase-level checks (after all sub-phases)
 
 1. Integration across the sub-phases: run the Phase $ARGUMENTS exit check from `HOW_TO_USE.md` end to end.
-2. Regression: full `make ci` (and `make e2e` if present) from a clean state (`make migrate`, seed). Everything that failed in the baseline must now pass, and nothing new may fail.
+2. Regression: after fixes, run what `AGENTS.md` §10a "Which checks to run" requires for the paths changed (code: full `make ci` after `make migrate` and seeds, and `make e2e` when it applies; documents only: `make hygiene` and the link check). Everything that failed in the baseline must now pass, and nothing new may fail.
 3. Cross-cutting rules over the whole phase's code: permission map on every endpoint, zone scoping, audit on writes, no secrets (passwords, codes, tokens, keys) in logs or responses, a NID never in a URL, query string, cache key or log line, citizens see only their own records and get neutral refusals, no regulated values in code, bn+en strings complete, migrations reversible. **Masking:** staff are meant to see NID, mobile, email and address in full (`AGENTS.md` rules 2 and 17). Never treat that as a fault and never add masking; until X2.1 is built, leave the existing masking alone. Fix what you find (with tests).
 4. Docs match reality: `TODO.md` ticks, `DATABASE.md`, `docs/API.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md`, `docs/DECISIONS.md` updated where facts changed.
 
