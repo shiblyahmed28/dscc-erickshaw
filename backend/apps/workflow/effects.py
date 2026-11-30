@@ -21,6 +21,7 @@ from apps.fleet import services as fleet_services
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import BlueBook, Registration, Vehicle
 from apps.geo.models import OpZone
+from apps.person import services as person_services
 from apps.person.models import Person
 
 from . import issuance, limits, transitions
@@ -35,6 +36,8 @@ EFFECT_TYPES = (
     ApplicationType.DUPLICATE_BLUE_BOOK,
     ApplicationType.CANCEL,
 )
+# applied = done: nothing is printed for hand-over (W8 audit)
+NOTHING_TO_COLLECT = (ApplicationType.TRANSFER, ApplicationType.CANCEL)
 
 
 def new_blue_book(reg: Registration, actor: Any) -> BlueBook:
@@ -73,6 +76,7 @@ def _transfer(app: Application, reg: Registration, actor: Any) -> None:
                 data={"breakdown": check.breakdown},
             )
     old_owner_id = reg.owner_person_id
+    person_services.ensure_owner_profile(actor=actor, person=new_owner)
     fleet_services.transfer_ownership(
         actor=actor, vehicle=vehicle, new_owner_id=new_owner.pk, application_id=app.pk
     )
@@ -142,7 +146,14 @@ def apply_effect(*, application_id: Any, actor: Any = None) -> Registration | No
         if reg.status not in LIVE_REGISTRATION_STATUSES:
             raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
         HANDLERS[ApplicationType(app.type)](app, reg, actor)
-        transitions.set_state(app, ApplicationState.READY_FOR_COLLECTION, actor=actor)
+        # a transfer and a cancellation have nothing to collect: no handover could ever end
+        # them (it acts on the application that issued the registration)
+        done = (
+            ApplicationState.COLLECTED
+            if app.type in NOTHING_TO_COLLECT
+            else ApplicationState.READY_FOR_COLLECTION
+        )
+        transitions.set_state(app, done, actor=actor)
         app.stamp(actor)
         app.save()
         record_event(
@@ -157,7 +168,7 @@ def apply_effect(*, application_id: Any, actor: Any = None) -> Registration | No
             entity="workflow.application",
             entity_id=app.pk,
             before={"state": ApplicationState.REGISTERED},
-            after={"state": ApplicationState.READY_FOR_COLLECTION, "effect": app.type},
+            after={"state": done, "effect": app.type},
         )
         if app.type != ApplicationType.CANCEL:
             events.emit("registration.documents_needed", payload={"registration_id": reg.pk})

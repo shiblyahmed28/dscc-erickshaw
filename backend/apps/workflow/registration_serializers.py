@@ -169,6 +169,7 @@ class ServiceRequestSerializer(s.Serializer[None]):
     (name/address, battery, driver and shift); ``files`` maps a document key of the type (for
     example ``nid_copy``) to the id of the caller's own application-document upload."""
 
-    type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE", "TRANSFER"])
+    # a transfer is started on /requests/ (P3.5), not here
+    type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE"])
     payload = s.DictField(required=False)
     files = s.DictField(child=s.UUIDField(), required=False, default=dict)

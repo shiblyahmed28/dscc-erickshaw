@@ -720,7 +720,6 @@ class VehicleRequestView(_CitizenView):
     def post(self, request: Request, pk: str) -> Response:
         from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
         from apps.workflow import registration_serializers
-        from apps.workflow import requests as workflow_requests
 
         vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
         reg = (
@@ -735,16 +734,16 @@ class VehicleRequestView(_CitizenView):
         data = dict(body.validated_data)
         kind = data.pop("type")
         data.pop("new_owner_id", None)  # a citizen names the buyer by NID only, never by person id
-        app = workflow_requests.create_request(
-            actor=_user(request),
+        app = services.registration_request(
+            user=_user(request),
             type=kind,
             registration=reg,
             data={k: str(v) for k, v in data.items()},
-            channel="ONLINE",
             request=request,
         )
         return Response(
-            {"id": str(app.pk), "application_no": app.application_no, "flags": app.flags},
+            # the flags are for officers: they say things about the buyer
+            {"id": str(app.pk), "application_no": app.application_no, "flags": []},
             status=status.HTTP_201_CREATED,
         )
 

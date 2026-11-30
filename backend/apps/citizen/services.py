@@ -353,6 +353,32 @@ def vehicle_drivers(registration: Any) -> list[dict[str, Any]]:
     ]
 
 
+# what a refusal would tell the asker about the person behind the NID they typed
+_ABOUT_THE_BUYER = ("TRANSFER_NEW_OWNER_NOT_FOUND", "NID_LIMIT_EXCEEDED", "PERSON_TOO_YOUNG_OWNER")
+
+
+def registration_request(
+    *, user: User, registration: Any, type: str, data: dict[str, str], request: Any = None
+) -> Application:
+    """A transfer, duplicate or cancellation the owner asks for in the portal. Naming a buyer by
+    NID gets one neutral refusal, whatever the reason."""
+    from apps.workflow import requests as workflow_requests
+
+    try:
+        return workflow_requests.create_request(
+            actor=user,
+            type=type,
+            registration=registration,
+            data=data,
+            channel="ONLINE",
+            request=request,
+        )
+    except BusinessRuleError as err:
+        if type == "TRANSFER" and err.code in _ABOUT_THE_BUYER:
+            raise BusinessRuleError.from_code("TRANSFER_NEW_OWNER_REFUSED") from None
+        raise
+
+
 def service_request(
     *,
     user: User,

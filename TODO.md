@@ -1157,6 +1157,11 @@ _(Phase R5 closed, tag `phase-R5`; gaps, bugs and manual tests of R5.1–R5.3 ar
 
 ## Follow-ups (found during work, not yet scheduled)
 
+- (Audit W8.1) Portal transfer: the buyer is the applicant, so the seller cannot see or withdraw it and its number is not on the seller's profile; anyone knowing a NID can put an unpaid invoice in that person's dues; any unpaid request blocks printing the plate and card. Needs a design.
+- (Audit W8.1) The present address can still be edited without a fee (`PATCH /citizen/me/profile/`), without renumbering; staff with `vehicle.manage` can replace a battery or driver without a request. Needs DSCC's word.
+- (Audit W8.1) `OWNER_INFO_CHANGE` is still seeded active beside `OWNER_CHANGE`; `move_ward` formats with today's number format; `_apply_driver_change` locks the vehicle before the driver (rule 16); a service whose fee is inactive is filed free without `FEE_PENDING_DSCC`.
+- (Audit W8.1) A duplicate plate or card request ends `READY_FOR_COLLECTION` and no handover can close it (P3.5/W7.2).
+
 - (W8.2, 2026-11-30) `compliance/jobs.py` `LIFE_WARNING_DAYS = (90, 30)` is fixed in the code; make it a rule or a setting.
 - (W8.2) `registration.suspended` templates saved by an earlier seed are stale (no `{{ reason }}`, wrong Bangla word); a data migration or a per-event reset would fix existing databases without overwriting edited templates.
 - (FX2) `frontend/playwright.config.ts` has `retries: 1`, so `make e2e` can hide a flaky spec (the green runs above used `--retries=0`); decide whether to set it to 0.

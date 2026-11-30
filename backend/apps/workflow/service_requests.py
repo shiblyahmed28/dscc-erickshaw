@@ -5,8 +5,9 @@ DRV-…``) linked to the vehicle's original application through ``root_applicati
 with an unpaid service-fee invoice, paying it opens a DSCC verification task, and approving the
 task applies the change to the records (history kept) and ends the application.
 
-Ownership transfer (TRANSFER) is not rebuilt here: it already exists via P3.5 (its own approval
-chain and fee). NID is never changeable. Locks are taken in the order person → zone → vehicle.
+Ownership transfer (TRANSFER) is created by P3.5 (``requests.py``) and uses the same service
+chain since ADR-W-035: fee, then verification. NID is never changeable.
+Locks are taken in the order person → zone → vehicle.
 """
 
 from decimal import Decimal, InvalidOperation
@@ -42,7 +43,7 @@ from .enums import (
 )
 from .models import Application, ApplicationDocument
 from .requests import original_application
-from .required_documents import by_key
+from .required_documents import NAME_PROOF, OWNER_NAME_FIELDS, by_key
 
 SERVICE_TYPES = (
     ApplicationType.OWNER_CHANGE,
@@ -68,7 +69,6 @@ def _lock(reg: Registration, current: Person) -> Vehicle:
     return Vehicle.objects.select_for_update().get(pk=reg.vehicle_id)
 
 
-OWNER_NAME_FIELDS = ("name_bn", "name_en")
 OWNER_ADDRESS_FIELDS = (
     "present_address",
     "permanent_address",
@@ -279,6 +279,8 @@ def create_service_request(
         before: dict[str, str] = {}
         if type == ApplicationType.OWNER_CHANGE:
             body = _owner_change_body(data, current.person)
+            if set(OWNER_NAME_FIELDS) & body.keys() and not (files or {}).get(NAME_PROOF.key):
+                raise BusinessRuleError.from_code("OWNER_CHANGE_NAME_PROOF_REQUIRED")
             before = service_view.owner_before(current.person, body)
         elif type == ApplicationType.VEHICLE_CHANGE:
             body = _vehicle_change_body(data)
@@ -378,6 +380,8 @@ def apply_service_effect(*, application_id: Any, actor: Any = None) -> None:
         reg = Registration.objects.select_for_update().get(pk=str(app.registration_id))
         if reg.status not in LIVE_REGISTRATION_STATUSES:
             raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
+        if str(reg.owner_person_id) != str(app.applicant_person_id):
+            raise BusinessRuleError.from_code("REQUEST_OWNER_CHANGED")
         request = app.form_data.get("request", {}) if app.form_data else {}
         if app.type == ApplicationType.OWNER_CHANGE:
             _apply_owner_change(app, reg, actor, request)
@@ -391,6 +395,7 @@ def apply_service_effect(*, application_id: Any, actor: Any = None) -> None:
             # the Blue Book shows the owner and the drivers: a new one supersedes the old
             effects.new_blue_book(reg, actor)
             events.emit("registration.documents_needed", payload={"registration_id": reg.pk})
+        state_before = app.state
         transitions.set_state(app, ApplicationState.COLLECTED, actor=actor)
         app.decision = "APPROVED"
         app.decided_at = timezone.now()
@@ -407,7 +412,7 @@ def apply_service_effect(*, application_id: Any, actor: Any = None) -> None:
             action=AuditAction.APPROVE,
             entity="workflow.application",
             entity_id=app.pk,
-            before={"state": app.state, "decision": ""},
+            before={"state": state_before, "decision": ""},
             after={"state": app.state, "decision": "APPROVED", "effect": app.type},
         )
         events.emit(

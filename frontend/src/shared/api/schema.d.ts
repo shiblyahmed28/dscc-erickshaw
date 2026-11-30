@@ -9003,7 +9003,7 @@ export interface components {
         };
         /** @description ``payload`` as at the counter, except a new driver: ``driver_nid`` instead of an id. */
         CitizenServiceRequest: {
-            type: components["schemas"]["CitizenServiceRequestTypeEnum"];
+            type: components["schemas"]["TypeBfdEnum"];
             payload?: {
                 [key: string]: unknown;
             };
@@ -9011,13 +9011,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /**
-         * @description * `OWNER_CHANGE` - OWNER_CHANGE
-         *     * `VEHICLE_CHANGE` - VEHICLE_CHANGE
-         *     * `DRIVER_CHANGE` - DRIVER_CHANGE
-         * @enum {string}
-         */
-        CitizenServiceRequestTypeEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
         CitizenSignup: {
             contact: string;
             code: string;
@@ -12629,7 +12622,7 @@ export interface components {
          *     example ``nid_copy``) to the id of the caller's own application-document upload.
          */
         ServiceRequest: {
-            type: components["schemas"]["ServiceRequestTypeEnum"];
+            type: components["schemas"]["TypeBfdEnum"];
             payload?: {
                 [key: string]: unknown;
             };
@@ -12637,14 +12630,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /**
-         * @description * `OWNER_CHANGE` - OWNER_CHANGE
-         *     * `VEHICLE_CHANGE` - VEHICLE_CHANGE
-         *     * `DRIVER_CHANGE` - DRIVER_CHANGE
-         *     * `TRANSFER` - TRANSFER
-         * @enum {string}
-         */
-        ServiceRequestTypeEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "TRANSFER";
         SetPasswordLink: {
             token: string;
             password: string;
@@ -13139,6 +13124,13 @@ export interface components {
          * @enum {string}
          */
         TypeAa1Enum: "LEAD_ACID" | "LITHIUM_ION" | "LIFEPO4" | "OTHER";
+        /**
+         * @description * `OWNER_CHANGE` - OWNER_CHANGE
+         *     * `VEHICLE_CHANGE` - VEHICLE_CHANGE
+         *     * `DRIVER_CHANGE` - DRIVER_CHANGE
+         * @enum {string}
+         */
+        TypeBfdEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
         /**
          * @description * `NEW` - New registration
          *     * `REGULARISE` - Regularise an existing vehicle

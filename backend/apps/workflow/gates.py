@@ -10,11 +10,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from apps.compliance import selectors as compliance
+from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+from apps.fleet.models import Registration
+from apps.person.models import Person
 
 from . import billing, limits
-from .enums import Channel, DocStatus
+from .enums import ApplicationType, Channel, DocStatus
 from .models import Application
-from .required_documents import documents_for
+from .required_documents import NAME_PROOF, OWNER_NAME_FIELDS, documents_for
 from .steps import ONLINE_NOT_NEEDED
 
 GateFn = Callable[[Application], bool]
@@ -125,6 +128,73 @@ def handed_over(app: Application) -> bool:
     return handover.delivered(app)
 
 
+def _registration_of(app: Application) -> Registration | None:
+    if not app.registration_id:
+        return None
+    return Registration.objects.filter(pk=str(app.registration_id)).first()
+
+
+def registration_live(app: Application) -> bool:
+    """A request on a registration needs it still active (or suspended) when it is approved."""
+    reg = _registration_of(app)
+    return reg is None or reg.status in LIVE_REGISTRATION_STATUSES
+
+
+def request_owner_unchanged(app: Application) -> bool:
+    """A service request is the owner's of the day it was made: it is never applied to the
+    records of whoever owns the vehicle later."""
+    reg = _registration_of(app)
+    return reg is None or str(reg.owner_person_id) == str(app.applicant_person_id)
+
+
+def transfer_allowed(app: Application) -> bool:
+    """What the transfer effect checks, asked before the approval: an approved transfer that
+    then failed could be neither finished nor rejected."""
+    reg = _registration_of(app)
+    new_owner_id = (app.form_data or {}).get("request", {}).get("new_owner_id")
+    new_owner = Person.objects.filter(pk=new_owner_id).first() if new_owner_id else None
+    if reg is None or new_owner is None or str(reg.owner_person_id) == str(new_owner.pk):
+        return False
+    if not new_owner.has_nid:
+        return True
+    return not limits.check_nid(new_owner, exclude_application=app, registered_only=True).blocks
+
+
+def name_proof_verified(app: Application) -> bool:
+    """D4: a change of the owner's name needs its proof, marked verified by the officer."""
+    asked = (app.form_data or {}).get("request", {})
+    if not set(OWNER_NAME_FIELDS) & asked.keys():
+        return True
+    return any(
+        r.file_id and r.subtype == NAME_PROOF.subtype and r.status == DocStatus.VERIFIED
+        for r in app.documents.all()
+    )
+
+
+def implicit_gates(app: Application) -> list[str]:
+    """Gates a request type always has, whatever its policy step lists: they also hold for
+    requests opened before the rule, and an edit of the policy cannot remove them."""
+    names = _REQUEST_GATES.get(app.type, ())
+    return list(names)
+
+
+_ON_REGISTRATION = ("REGISTRATION_LIVE",)
+_SERVICE = (*_ON_REGISTRATION, "FEE_PAID", "REQUEST_OWNER_UNCHANGED")
+_REQUEST_GATES: dict[str, tuple[str, ...]] = {
+    ApplicationType.OWNER_CHANGE: (*_SERVICE, "NAME_PROOF_VERIFIED"),
+    ApplicationType.VEHICLE_CHANGE: _SERVICE,
+    ApplicationType.DRIVER_CHANGE: _SERVICE,
+    ApplicationType.TRANSFER: (*_ON_REGISTRATION, "FEE_PAID", "TRANSFER_ALLOWED"),
+    ApplicationType.DUPLICATE_PLATE: _ON_REGISTRATION,
+    ApplicationType.DUPLICATE_BLUE_BOOK: _ON_REGISTRATION,
+    ApplicationType.CANCEL: _ON_REGISTRATION,
+}
+
+
+register("REGISTRATION_LIVE", registration_live, "GATE_REGISTRATION_LIVE")
+register("REQUEST_OWNER_UNCHANGED", request_owner_unchanged, "GATE_REQUEST_OWNER_UNCHANGED")
+register("TRANSFER_ALLOWED", transfer_allowed, "GATE_TRANSFER_ALLOWED")
+register("NAME_PROOF_VERIFIED", name_proof_verified, "GATE_NAME_PROOF_VERIFIED")
 register("DOCS_VERIFIED", docs_verified, "GATE_DOCS_VERIFIED")
 register("NID_PRESENT", nid_present, "GATE_NID_PRESENT")
 register("FEE_PAID", fee_paid, "GATE_FEE_PAID")

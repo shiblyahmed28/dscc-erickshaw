@@ -2,7 +2,7 @@
 """W8.1: services after registration — owner data change, vehicle/battery change (never the
 chassis) and driver change. Each is its own application (own number, linked to the original
 application via root_application), pays its service fee and ends with DSCC verification only (no
-police, no CRO). Ownership transfer stays on P3.5."""
+police, no CRO). A transfer (created by the P3.5 code) uses the same chain: see test_requests."""
 
 from datetime import date
 from decimal import Decimal
@@ -29,6 +29,7 @@ from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpe
     masters,
     open_task,
     person,
+    verify_docs,
     world,
 )
 from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F401
@@ -102,12 +103,10 @@ def test_service_fees_are_configured():
 
 
 def test_create_owner_change(issued):
-    app = create_service_request(
-        actor=issued["world"].actor,
-        type=ApplicationType.OWNER_CHANGE,
-        registration=issued["reg"],
-        data={"name_bn": "নতুন নাম", "name_en": "New Name"},
-        channel="COUNTER",
+    app = request_for(
+        issued,
+        ApplicationType.OWNER_CHANGE,
+        {"name_bn": "নতুন নাম", "name_en": "New Name"},
     )
     assert app.state == S.DRAFT
     assert app.type == ApplicationType.OWNER_CHANGE
@@ -181,16 +180,17 @@ def test_create_driver_change_add(issued):
 def test_owner_change_does_not_change_nid(issued, person):
     owner = issued["owner"]
     before_hash = owner.nid_hash
-    app = create_service_request(
-        actor=issued["world"].actor,
-        type=ApplicationType.OWNER_CHANGE,
-        registration=issued["reg"],
-        data={"name_bn": "নতুন নাম", "name_en": "New Name"},
-        channel="COUNTER",
+    app = request_for(
+        issued,
+        ApplicationType.OWNER_CHANGE,
+        # an NID sent with the change is ignored: it is never changeable
+        {"name_bn": "নতুন নাম", "name_en": "New Name", "nid": "9990000424242"},
     )
+    assert "9990000424242" not in str(app.form_data)
     pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
     assert app.state == S.UNDER_DSCC_VERIFICATION
     officer = person("verification_officer")
+    verify_docs(app)
     approvals.approve(actor=officer, task=open_task(app, "verification_officer"), comment="ok")
     app.refresh_from_db()
     assert app.state == S.COLLECTED
@@ -204,18 +204,17 @@ def test_owner_change_does_not_change_nid(issued, person):
 
 
 def test_owner_change_flow_ends_collected(issued, person):
-    app = create_service_request(
-        actor=issued["world"].actor,
-        type=ApplicationType.OWNER_CHANGE,
-        registration=issued["reg"],
-        data={"name_bn": "নতুন নাম", "name_en": "New Name"},
-        channel="COUNTER",
+    app = request_for(
+        issued,
+        ApplicationType.OWNER_CHANGE,
+        {"name_bn": "নতুন নাম", "name_en": "New Name"},
     )
     pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
     assert app.state == S.UNDER_DSCC_VERIFICATION
     task = open_task(app, "verification_officer")
     assert task is not None
     officer = person("verification_officer")
+    verify_docs(app)
     approvals.approve(actor=officer, task=task, comment="verified")
     app.refresh_from_db()
     assert app.state == S.COLLECTED
@@ -226,6 +225,9 @@ def test_owner_change_flow_ends_collected(issued, person):
 
 
 def request_for(issued, type, data, **kwargs):
+    if {"name_bn", "name_en"} & data.keys() and "files" not in kwargs:
+        # a change of name carries its proof (W8 audit, D4)
+        kwargs["files"] = {"name_proof": upload_for(issued["world"].actor).pk}
     return create_service_request(
         actor=issued["world"].actor,
         type=type,
@@ -254,6 +256,7 @@ def upload_for(user, purpose=FilePurpose.APPLICATION_DOC):
 
 def finish(issued, person, app, code):
     pay_invoice(issued["world"].actor, app, code)
+    verify_docs(app)  # the officer marks the uploaded documents verified
     approvals.approve(
         actor=person("verification_officer"),
         task=open_task(app, "verification_officer"),
@@ -419,6 +422,7 @@ def test_an_unpaid_request_blocks_a_second_one_and_is_not_listed_as_a_draft(issu
         type=ApplicationType.OWNER_CHANGE,
         registration=issued["reg"],
         data={"name_en": "First"},
+        files={"name_proof": upload_for(operator).pk},  # D4: a new name needs proof
     )
     with pytest.raises(BusinessRuleError) as err:
         request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Second"})

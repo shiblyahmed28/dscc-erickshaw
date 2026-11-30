@@ -23,6 +23,7 @@ from apps.iam.models import User
 from . import engine, gates, letters, limits, sla, transitions
 from .enums import (
     IN_PROGRESS_STATES,
+    ISSUING_TYPES,
     OPEN_TASK_STATUSES,
     ApplicationState,
     ApplicationType,
@@ -112,7 +113,8 @@ def _audit(
 def gate_failures(app: Application, step: ApplicationStep) -> list[dict[str, Any]]:
     """The gates of ``step`` that do not hold yet, with bn/en text (shown before the click too)."""
     out = []
-    for gate in gates.failed(app, list(step.gates)):
+    names = list(dict.fromkeys([*step.gates, *gates.implicit_gates(app)]))
+    for gate in gates.failed(app, names):
         bn, en = message_pair(gate.message_code)
         out.append({"gate": gate.name, "message_bn": bn, "message_en": en})
     return out
@@ -176,6 +178,7 @@ def needs_chassis_decision(app: Any, step: Any) -> bool:
     vehicle = app.vehicle
     return bool(
         step.is_final
+        and app.type in ISSUING_TYPES  # W8 audit: a later request never re-asks it
         and not app.chassis_decision
         and vehicle is not None
         and vehicle.chassis_source == ChassisSource.MANUAL

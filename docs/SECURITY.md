@@ -121,3 +121,5 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - **Retired (W0.2):** the signing key setting `QR_SIGNING_PRIVATE_KEY` no longer exists; QR links are opaque and login-only (R2.2).
 - **Services asked in the portal (W8.1):** a transfer's buyer and a new driver are named by NID (exact match, never echoed or stored on the request), at most 10 vehicle requests an hour per account. The owner sees only the masked NID of a driver being added until DSCC approves, so the portal cannot turn an NID into a name. Open: a refusal (not found, under age, driving elsewhere) still says something about the person behind an NID.
 - **Not built, kept in mind:** chassis misuse protection (`sold_to_nid_hash` / `claim_code_hash`, a one-time claim code on the sale invoice).
+
+**Citizen transfer by NID (Phase W8 audit).** Whatever is wrong with the named buyer (not registered, too young, over the NID limit), the portal gives the same refusal with no data, and a successful request returns no officer flags.

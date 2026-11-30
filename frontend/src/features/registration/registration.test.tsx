@@ -9,6 +9,14 @@ import { ServiceRequestDialog } from './components/ServiceRequestDialog'
 import RegistrationsPage from './pages/RegistrationsPage'
 import type { Registration } from './types'
 
+vi.mock('@/shared/files/FileUpload', () => ({
+  FileUpload: ({ onUploaded }: { onUploaded?: (f: { id: string }) => void }) => (
+    <button type="button" onClick={() => onUploaded?.({ id: 'file-1' })}>
+      upload-stub
+    </button>
+  ),
+}))
+
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
   me: { data: undefined as unknown, isError: false },
@@ -277,6 +285,41 @@ describe('Service requests', () => {
       expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/service-requests/', {
         method: 'POST',
         body: { type: 'VEHICLE_CHANGE', payload: { capacity_ah: '100' }, files: {} },
+      }),
+    )
+  })
+
+  it('asks for the proof before a change of name can be sent', async () => {
+    as(['page.vehicles', 'application.create_counter'])
+    // the address fields load their lists; only the request answers with a number
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith('/service-requests/') ? { application_no: 'OWC-2026-000001' } : [],
+      ),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(
+      <ServiceRequestDialog
+        kind="OWNER_CHANGE"
+        registrationId="r1"
+        vehicleId="v1"
+        onClose={() => {}}
+      />,
+    )
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('নাম (ইংরেজি)'), 'NEW NAME')
+    const send = within(dialog).getByRole('button', { name: 'অনুরোধ জমা দিন' })
+    expect(send).toBeDisabled()
+    await user.click(within(dialog).getByRole('button', { name: 'upload-stub' }))
+    await user.click(send)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/service-requests/', {
+        method: 'POST',
+        body: {
+          type: 'OWNER_CHANGE',
+          payload: { name_en: 'NEW NAME' },
+          files: { name_proof: 'file-1' },
+        },
       }),
     )
   })

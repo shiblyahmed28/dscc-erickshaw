@@ -1,3 +1,4 @@
+import { hasForm1 } from '@/features/applications/states'
 import { FeeBreakdown } from '@/features/finance/components/FeeBreakdown'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -85,7 +86,7 @@ export default function ApplicationDetailPage() {
         className="grid gap-2 rounded-xl border border-line bg-surface p-4"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <StateChip state={a.state} />
+          <StateChip state={a.state} submittedAt={a.submitted_at} />
           {a.sla_due_on ? (
             <span className="text-sm">
               {t('detail.decisionBy', { date: formatDate(a.sla_due_on, lang) })}
@@ -134,7 +135,7 @@ export default function ApplicationDetailPage() {
             {t('detail.formValidUntil', { date: formatDate(a.form_purchase.valid_until, lang) })}
           </p>
         ) : null}
-        {a.submitted_at ? (
+        {a.submitted_at && hasForm1(a.type) ? (
           <Button
             variant="outline"
             className="min-h-11 justify-self-start"

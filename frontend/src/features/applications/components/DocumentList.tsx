@@ -8,7 +8,11 @@ import type { ApplicationDocument } from '../types'
 const docLabel = (
   t: (k: string) => string,
   d: Pick<ApplicationDocument, 'doc_type' | 'subtype'>,
-): string => t(`docType.${d.subtype === 'SIGNED_FORM' ? 'SIGNED_FORM' : d.doc_type}`)
+): string => {
+  // a few documents are told apart by their subtype
+  const named = d.subtype === 'SIGNED_FORM' || d.subtype === 'NAME_PROOF'
+  return t(`docType.${named ? d.subtype : d.doc_type}`)
+}
 
 /** An application's documents; each one with a file opens in the inline viewer (R2.3), with
  * next/previous across all of them. ``extra`` adds per-row controls (the reviewer's verify). */

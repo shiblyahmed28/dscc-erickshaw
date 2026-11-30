@@ -20,9 +20,11 @@ from django.utils import timezone
 from apps.compliance.documents import date_bn
 from apps.core import audit, pdf, storage
 from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
 from apps.core.models import File
 
+from .enums import ISSUING_TYPES
 from .models import Application
 
 logger = logging.getLogger(__name__)
@@ -226,6 +228,8 @@ def link(app: Application, *, actor: Any, request: Any = None) -> dict[str, Any]
 
 def ensure(app: Application, *, actor: Any = None) -> File:
     """The Form-1 PDF, made now when it does not exist yet."""
+    if app.type not in ISSUING_TYPES:  # a service or a transfer is not an application on Form-1
+        raise BusinessRuleError.from_code("FORM1_NOT_FOR_THIS_REQUEST")
     if app.form1_file_id is not None and app.form1_file is not None:
         return app.form1_file
     return render(app, actor=actor)

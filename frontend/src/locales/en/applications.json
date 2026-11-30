@@ -362,7 +362,8 @@
     "INSURANCE": "Insurance",
     "OWNERSHIP_PROOF": "Ownership proof",
     "OTHER": "Other",
-    "SIGNED_FORM": "Signed form"
+    "SIGNED_FORM": "Signed form",
+    "NAME_PROOF": "Proof of the new name"
   },
   "chassisReview": {
     "notInMaster": "Chassis not in the DSCC chassis master",

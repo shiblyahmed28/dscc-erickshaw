@@ -18,7 +18,13 @@ from apps.workflow import approvals, plate_print, selectors
 from apps.workflow.enums import ApplicationType
 from apps.workflow.models import Application
 from apps.workflow.serializers import ApplicationDetailSerializer
-from apps.workflow.tests.test_engine import masters, open_task, person, world  # noqa: F401
+from apps.workflow.tests.test_engine import (  # noqa: F401
+    masters,
+    open_task,
+    person,
+    verify_docs,
+    world,
+)
 from apps.workflow.tests.test_issuance import object_store  # noqa: F401
 from apps.workflow.tests.test_w81 import (  # noqa: F401  (fixtures and helpers)
     R_URL,
@@ -262,8 +268,15 @@ def test_an_owner_asks_for_a_battery_change_online(issued, owner_login):
     assert str(app.pk) in str(seen)
 
 
-def test_another_citizen_cannot_touch_the_vehicle(issued, django_user_model):
-    stranger = django_user_model.objects.create_user("s@example.com", None, user_type="CITIZEN")
+@pytest.mark.parametrize("linked", [False, True])
+def test_another_citizen_cannot_touch_the_vehicle(issued, django_user_model, linked):
+    # also a citizen with a person record of their own: only the owner reaches the vehicle
+    stranger = django_user_model.objects.create_user(
+        "s@example.com",
+        None,
+        user_type="CITIZEN",
+        person=a_driver(issued, nid="9990000999") if linked else None,
+    )
     client = api(stranger)
     body = {"type": "VEHICLE_CHANGE", "payload": {"battery_type": "LIFEPO4"}}
     assert client.post(mine(issued, "service-requests"), body, format="json").status_code == 404
@@ -356,5 +369,26 @@ def test_the_screen_is_told_when_an_officer_may_correct_the_area(issued, person)
     pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
     assert may(officer) is True
     assert may(other) is False  # not their step
+    verify_docs(app)
     approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
     assert may(officer) is False  # decided
+
+
+def test_an_approved_removal_ends_that_drivers_assignment_only(issued, person):
+    vehicle = issued["reg"].vehicle
+    today = timezone.localdate()
+    before = list(fleet_services.selectors.current_drivers(vehicle, today))
+    current = before[0]
+    app = request_for(
+        issued,
+        ApplicationType.DRIVER_CHANGE,
+        {"action": "REMOVE", "driver_person_id": str(current.driver_person_id)},
+    )
+    assert len(fleet_services.selectors.current_drivers(vehicle, today)) == len(before)
+    finish(issued, person, app, "DRIVER_CHANGE")
+    left = {
+        str(a.driver_person_id) for a in fleet_services.selectors.current_drivers(vehicle, today)
+    }
+    assert left == {str(a.driver_person_id) for a in before} - {str(current.driver_person_id)}
+    current.refresh_from_db()  # history is kept: the row is closed, not deleted
+    assert not current.period.upper_inf

@@ -194,6 +194,23 @@ function Profile({ s }: { s: DriverSummary }) {
         </div>
       </div>
 
+      <Section title={t('sections.applications')}>
+        {s.applications.length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('applications.none')}</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {s.applications.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-2">
+                <Link to={a.link} className="font-semibold">
+                  {a.application_no}
+                </Link>
+                <StatusChip variant="neutral">{a.state}</StatusChip>
+                <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
       <Section title={t('sections.trainings')}>
         {s.trainings.length === 0 ? (
           <p className="m-0 text-sm text-muted">—</p>

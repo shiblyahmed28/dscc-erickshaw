@@ -32,13 +32,12 @@ from apps.geo.models import OpZone
 from apps.person.models import Person
 
 from . import form1, limits, transitions
-from .enums import ApplicationState, ApplicationType, EventType
+from .enums import ISSUING_TYPES, ApplicationState, EventType
 from .models import Application
 from .services import record_event
 from .zones import source_ward, zone_source  # noqa: F401  (zone_source: kept for callers)
 
 logger = logging.getLogger(__name__)
-ISSUING_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
 
 
 def _lock_and_check(app: Application) -> tuple[Any, OpZone]:

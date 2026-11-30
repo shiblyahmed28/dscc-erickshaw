@@ -53,6 +53,7 @@ export function ServiceRequestDialog({
   const [driver, setDriver] = useState<PersonRow | null>(null)
   const [removing, setRemoving] = useState('')
   const [nidCopy, setNidCopy] = useState('')
+  const [nameProof, setNameProof] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lang = useLang()
@@ -79,13 +80,19 @@ export function ServiceRequestDialog({
             : {}),
         }
       : typed
+  // a change of name carries a document proving it, which the officer verifies
+  const renaming = kind === 'OWNER_CHANGE' && ('name_bn' in typed || 'name_en' in typed)
+  const files: Record<string, string> = {
+    ...(driverChange && nidCopy ? { nid_copy: nidCopy } : {}),
+    ...(renaming && nameProof ? { name_proof: nameProof } : {}),
+  }
   const ready = driverChange
     ? action === 'ADD'
       ? citizen
         ? nid.replace(/\D/g, '') !== ''
         : driver !== null
       : removing !== ''
-    : Object.keys(filled).length > 0
+    : Object.keys(filled).length > 0 && (!renaming || nameProof !== '')
   const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }))
 
   const submit = () => {
@@ -104,7 +111,7 @@ export function ServiceRequestDialog({
       : `/fleet/registrations/${registrationId}/service-requests/`
     apiFetch<{ application_no: string }>(endpoint, {
       method: 'POST',
-      body: { type: kind, payload, files: nidCopy ? { nid_copy: nidCopy } : {} },
+      body: { type: kind, payload, files },
     })
       .then((r) => {
         toast.success(t('service.done', { no: r.application_no }))
@@ -138,6 +145,16 @@ export function ServiceRequestDialog({
                   onChange={(e) => set(key, e.target.value)}
                 />
               ))}
+              {renaming ? (
+                <div className="grid gap-1">
+                  <span className="text-sm">{t('service.nameProof')}</span>
+                  <FileUpload
+                    purpose="APPLICATION_DOC"
+                    {...(citizen ? { endpoint: '/citizen/files/' } : {})}
+                    onUploaded={(f) => setNameProof(f.id)}
+                  />
+                </div>
+              ) : null}
               <AddressFields
                 legend={t('service.newAddress')}
                 value={address}

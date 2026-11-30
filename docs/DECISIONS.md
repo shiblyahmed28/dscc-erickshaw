@@ -545,3 +545,13 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision** (the human's). Cancellation stays an application with two approvals. A cancelled registration cannot be reinstated and its QR stops working, so one person must not be able to do it alone. Suspend stays immediate, because it can be lifted.
 
 **Consequences.** "Manually, with a reason" is met by the officer starting the cancellation; it takes effect when the CRO approves. The same chain serves an owner's own cancellation request.
+
+**Correction (2026-11-30, Phase W8 audit, the human's decision).** "One person must not be able to do it alone" holds only for a person with one of the two roles. A DSCC admin or super admin, who may act on any task, can start a cancellation and approve both steps, and so can a user who holds both the officer and the CRO role. This is kept on purpose; the audit log shows who did each step.
+
+### ADR-W-038 Decisions of the Phase W8 audit (2026-11-30)
+
+**Context.** The independent audit of W8.1 and W8.2 (`docs/reports/audit-phase-W8.md`) found rules the documents did not settle. The human decided four.
+
+**Decision.** (1) A renewal year counts any countersigned fitness certificate that is still valid on the year's first day, or a later one issued during that year. The earlier "issued within N days before the year" window refused certificates renewed on time, because a fitness renewal is timed by the old certificate and not by the registration anniversary. (2) Both counter roles use the services: `officer` gets `application.create_counter`, `data_entry_operator` gets `page.vehicles`. (3) The admin override stays for cancellations: see the correction to ADR-W-037. (4) A change of the owner's name needs an uploaded document that the officer marks verified; address and battery changes need none. (The question put to the human also named parents' names; the service cannot change those, which was said to the human afterwards.)
+
+**Made while fixing, without a question.** The approval checks of a request are fixed by its type in the code and added to whatever its policy step lists, so requests already open are covered and an edit of the policy cannot drop them. Only requests nobody has paid for are withdrawn automatically; money is never dropped by a job.

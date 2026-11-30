@@ -90,7 +90,7 @@ Default policy for `NEW` and `REGULARISE` (all zones):
 
 **Fitness (P3.3):** `page.fitness` (inspector, traffic), `inspection.record` (inspector), `fitness.countersign` (traffic; also used for refuse and revoke). The Traffic step is completed with `POST …/approval-tasks/{id}/countersign/`, which countersigns the certificate and approves the task together.
 
-Other defaults: `TRANSFER` (reviewer → approver), `DUPLICATE_*` (officer), `CANCEL` (officer → approver), `DRIVER_CARD` (officer).
+Other defaults: `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER` (service fee → `verification_officer`; ADR-W-035), `DUPLICATE_*` (officer), `CANCEL` (officer → approver), `DRIVER_CARD` (officer).
 
 Task actions: **Approve** · **Reject** (reason bn/en required; final step only, or any step if policy allows) · **Return for correction** (to applicant) · **Request clarification** (applicant answers; SLA paused) · **Escalate** (pick a user holding a role ranked higher — `admin`-configured order: operator < officer < reviewer < inspector < approver < admin; the task moves, is logged and notifies both) · **Reassign** (`approval.reassign`).
 
@@ -200,3 +200,7 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 - `collection_desk` now holds `page.approvals` and `approval.act` (it acts on the COLLECTION task; W7.2 adds the OTP handover screen). Re-run `seed_roles --add-missing` on an existing database.
 - The staff tracker (`GET /workflow/applications/{id}/tracker/`) needs the application view permissions (`page.applications` + `application.view`, or `page.approvals`) inside the zone scope; the citizen tracker is the owner's only (no permission, object-level check; others get 404).
 - The DSCC setting `DECISION_ESCALATE_ON_DUE` is in the `settings.dscc.registration` group.
+
+**Request approval checks (Phase W8 audit).** Whatever a policy step lists, a request on an existing registration is refused at approval unless the registration is still live; a service request also needs its fee paid (a reversed payment counts as unpaid) and the same owner as when it was made; a transfer needs its fee paid and a buyer who may take it; a change of the owner's name needs its proof document marked verified. These checks cannot be removed by editing a policy.
+
+**Counter services (Phase W8 audit, ADR-W-038):** `officer` also holds `application.create_counter` and `data_entry_operator` also holds `page.vehicles`, so both reach the service buttons on the vehicle page. A transfer or cancellation, a QR re-issue, a document regeneration and a counter fitness renewal are scoped by their own permission, never by the (often wider) vehicles page. An existing database gets the grants with `seed_roles --add-missing`.

@@ -402,7 +402,7 @@ Source: `docs/REVISION_W.md` and the `docs/prompts/W*.md` prompt of each ID. Exi
 | --- | --- |
 | [W7.1] | fees `REG_2P` 8,000 / `REG_4P` 10,000 + VAT chosen by chassis seats; no print fees; warnings at 15/7/5 working days; rejection letter ≤7 working days, appeal ≤10, refund request for admin decision |
 | [W7.2] | **fleet_handover**: `registration`, `officer`, `channel` [EMAIL\|SMS], `items` (plate, card, Blue Book, …), `otp_id→iam_otp`, `attempts`, `delivered_at`; Form-3 plate template (white text on the zone colour, `[City]-[Area code]-[Number]`, "E-RICKSHAW", QR); permission `registration.handover`; citizens cannot download the card or Blue Book by default |
-| [W8.1] | **workflow_application.type** + `OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE` (default 500 + VAT each, DSCC settings) plus documents per service; ownership transfer (`TRANSFER`) stays on its existing P3.5 chain and fee — not rebuilt in W8.1; a ward change re-formats the registration number with the same serial and keeps the old number in history |
+| [W8.1] | **workflow_application.type** + `OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE` (default 500 + VAT each, DSCC settings) plus documents per service; ownership transfer (`TRANSFER`) is created by the P3.5 code and uses the same fee → verification chain (ADR-W-035); a ward change re-formats the registration number with the same serial and keeps the old number in history |
 | [W8.2] | `RENEW_2P` 4,000 / `RENEW_4P` 5,000 + VAT from year 2; overdue = flag + notification (no auto-suspend); manual suspend/cancel with reason (`fleet_registrationstatushistory`) |
 
 ### 4.8 Garages, driver licences, enforcement, reports (W9.x–W11.x)

@@ -362,7 +362,8 @@
     "INSURANCE": "বিমা",
     "OWNERSHIP_PROOF": "মালিকানার প্রমাণ",
     "OTHER": "অন্যান্য",
-    "SIGNED_FORM": "স্বাক্ষরিত ফরম"
+    "SIGNED_FORM": "স্বাক্ষরিত ফরম",
+    "NAME_PROOF": "নতুন নামের প্রমাণপত্র"
   },
   "chassisReview": {
     "notInMaster": "চেসিসটি ডিএসসিসির চেসিস তালিকায় নেই",

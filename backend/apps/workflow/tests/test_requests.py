@@ -181,15 +181,18 @@ def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book
     assert result.pk == reg.pk
     app.refresh_from_db()
     reg.refresh_from_db()
-    assert app.state == "READY_FOR_COLLECTION" and reg.owner_person == buyer
+    # applied is done: there is no handover that could end a transfer (W8 audit B4)
+    assert app.state == "COLLECTED" and reg.owner_person == buyer
     assert reg.registration_no and QrToken.objects.get(registration=reg).pk == token_before.pk
     rows = list(VehicleOwnership.objects.filter(vehicle=reg.vehicle).order_by("created_at"))
     assert [r.person_id for r in rows] == [old_owner.pk, buyer.pk]
     assert rows[1].acquired_by == "TRANSFER" and rows[1].application_id == app.pk
     assert fleet_selectors.current_owner(reg.vehicle).person == buyer
-    assert (
-        fleet_selectors.current_owner(reg.vehicle, date.today() - timedelta(days=1)) is None or True
-    )
+    # the old owner's period is over (empty when it began the same day) and ends where the new
+    # one starts; only the new one is open
+    old_period, new_period = rows[0].period, rows[1].period
+    assert old_period.isempty or old_period.upper == new_period.lower
+    assert new_period.upper_inf and not old_period.upper_inf
     book_before.refresh_from_db()
     new_book = reg.blue_books.get(superseded_by__isnull=True)
     assert (

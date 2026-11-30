@@ -26,19 +26,20 @@ def test_create_a_role_as_a_copy_with_changes(make_actor):
     )
     assert role.is_system is False and role.rank == 12 and role.created_by == admin
     assert codes(role) == codes(operator)
+    assert "page.approvals" not in codes(operator)  # added below
     diff = svc.set_role_permissions(
         actor=admin,
         role=role,
-        codes=sorted((codes(role) - {"payment.record_counter"}) | {"page.vehicles"}),
+        codes=sorted((codes(role) - {"payment.record_counter"}) | {"page.approvals"}),
     )
-    assert diff.added == ["page.vehicles"] and diff.removed == ["payment.record_counter"]
+    assert diff.added == ["page.approvals"] and diff.removed == ["payment.record_counter"]
     rows = AuditLog.objects.filter(entity="iam.role", entity_id=str(role.pk))
     assert [r.action for r in rows.order_by("at")] == ["CONFIG_CHANGE", "CONFIG_CHANGE"]
     last = rows.latest("at")
     assert last.before is not None and last.after is not None
     assert (
-        "page.vehicles" in last.after["permissions"]
-        and "page.vehicles" not in last.before["permissions"]
+        "page.approvals" in last.after["permissions"]
+        and "page.approvals" not in last.before["permissions"]
     )
 
 

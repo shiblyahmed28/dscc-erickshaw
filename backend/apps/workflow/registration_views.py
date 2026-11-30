@@ -17,7 +17,7 @@ from apps.compliance import eligibility
 from apps.core import audit, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
-from apps.core.permissions import HasPermission
+from apps.core.permissions import HasPermission, user_has_permission
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
 from apps.iam.models import User
@@ -71,6 +71,18 @@ class RegistrationViewSet(
     }
     serializer_class = ser.RegistrationSerializer
 
+    def _write_permission(self, action_name: str) -> str | None:
+        """The permission of a write whose own check is made inside the action."""
+        if action_name in ("reissue_qr", "regenerate"):
+            return ISSUE
+        if action_name == "requests":  # a transfer, a duplicate or a cancellation
+            data = self.request.data
+            kind = data.get("type") if isinstance(data, dict) else None
+            return REQUEST_PERMISSION.get(str(kind))
+        if action_name == "fitness_renewal" and self.request.method == "POST":
+            return "application.create_counter"
+        return None
+
     def get_queryset(self) -> QuerySet[Registration]:
         # a write is scoped by the permission that allows it, never by the (often wider) vehicles
         # page: handover (W7 audit), suspend and service requests (W8 check)
@@ -80,6 +92,12 @@ class RegistrationViewSet(
             permission = HANDOVER
         elif action_name in ("suspend", "reinstate", "service_requests"):
             permission = self.permission_map[action_name]
+        else:
+            # for the others, a user without the right at all keeps the read scope, so the
+            # action's own check still answers 403
+            wanted = self._write_permission(action_name)
+            if wanted and user_has_permission(_user(self.request), wanted):
+                permission = wanted
         visible = fleet_selectors.scope_vehicles(_user(self.request), permission=permission).values(
             "pk"
         )
@@ -209,8 +227,6 @@ class RegistrationViewSet(
     def requests(self, request: Request, pk: str) -> Response:
         """Counter: start a transfer, duplicate or cancellation from this registration. The
         permission depends on the type; the application then follows its approval chain."""
-        from apps.core.permissions import user_has_permission
-
         body = ser.RequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         data = dict(body.validated_data)
@@ -234,8 +250,6 @@ class RegistrationViewSet(
     def service_requests(self, request: Request, pk: str) -> Response:
         """Counter: start a W8.1 service request (owner data, vehicle/battery, transfer, driver
         change) from this registration. It follows the pay → DSCC verification → done flow."""
-        from apps.core.permissions import user_has_permission
-
         if not user_has_permission(_user(request), "application.create_counter"):
             raise PermissionDenied()
         body = ser.ServiceRequestSerializer(data=request.data)
@@ -258,8 +272,6 @@ class RegistrationViewSet(
     def fitness_renewal(self, request: Request, pk: str) -> Response:
         """GET: can a fitness renewal start (fitness state, days left, why not). POST (counter):
         start it for the owner; it follows the FITNESS_RENEWAL chain."""
-        from apps.core.permissions import user_has_permission
-
         from . import renewals
 
         reg = self.get_object()
@@ -355,8 +367,6 @@ class RegistrationViewSet(
     @action(detail=True, methods=["post"], url_path="suspend")
     def suspend(self, request: Request, pk: str) -> Response:
         """Suspend this registration (manual action by a DSCC officer with a reason)."""
-        from apps.core.permissions import user_has_permission
-
         body = ser.ReasonSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         if not user_has_permission(_user(request), "registration.suspend"):

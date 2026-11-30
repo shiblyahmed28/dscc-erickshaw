@@ -228,10 +228,11 @@ def test_role_crud_and_matrix(admin, kc):
     assert created.json()["is_system"] is False and created.json()["permission_count"] > 5
     codes = c.get(f"{R}{role_id}/permissions/").json()["codes"]
     assert "payment.record_counter" in codes
-    new = sorted((set(codes) - {"payment.record_counter"}) | {"page.vehicles"})
+    assert "page.approvals" not in codes  # added below
+    new = sorted((set(codes) - {"payment.record_counter"}) | {"page.approvals"})
     put = c.put(f"{R}{role_id}/permissions/", {"codes": new}, format="json")
     assert put.status_code == 200
-    assert put.json()["added"] == ["page.vehicles"] and put.json()["removed"] == [
+    assert put.json()["added"] == ["page.approvals"] and put.json()["removed"] == [
         "payment.record_counter"
     ]
     assert (

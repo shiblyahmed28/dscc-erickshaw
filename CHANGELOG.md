@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [Audit W8.1] — 2026-11-30 — Services after registration (docs/reports/audit-phase-W8.md, ADR-W-038)
+### Fixed
+- A request pending across a transfer could be applied to the **new** owner; it is now refused at approval and unpaid ones are withdrawn.
+- A request whose fee payment was reversed could still be approved.
+- A transfer never reached an end, and one that failed after approval was stuck: both are checked before approval and end when applied (a cancellation too).
+- Cancelling a registration left its unpaid requests and their bills open.
+- Starting a transfer or cancellation, re-issuing a QR, regenerating documents and a counter fitness renewal were scoped by the vehicles page, not by their own permission.
+- A new owner could have no owner profile; the driver profile showed no request numbers; a service request could ask the chassis question or offer a Form-1; the portal's refusal of a transfer told about the buyer; an unpaid request showed as "Draft" on its portal page; the re-pricing of the transfer fee was not audited.
+### Changed
+- `officer` may create counter requests and `data_entry_operator` opens vehicle pages (the human's decision; existing databases: `seed_roles --add-missing`).
+- A change of the owner's name needs a proof document, marked verified by the officer (the human's decision).
+- Tests that encoded the old rules were moved: a transfer ends `COLLECTED`; name changes in tests carry a proof; the role-copy tests add `page.approvals`. Three weak tests were made real (one could never fail).
+### Gaps
+- Not fixed, in `TODO.md`: the design of a portal transfer (the seller cannot see or withdraw it; the buyer is billed); the same data editable without a fee; `OWNER_INFO_CHANGE` still priced; a ward move uses today's number format; lock order in a driver change; an inactive service fee files free without a flag.
+- Nothing was looked at in a browser.
+
 ## [W8.2] — 2026-11-30 — Renewals and registration actions, checked against the prompt (ADR-W-037)
 ### Added
 - The owner profile lists the owner's renewal request numbers (`REN-…`) with the vehicle, the year and its state (`renewals[]` in the owner summary; only vehicles the officer may see, no money).

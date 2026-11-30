@@ -1370,6 +1370,38 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফিটনেস নবায়ন এখনও শুরু করা যায় না। {opens_on} তারিখ থেকে শুরু করা যাবে।",
         "The fitness renewal cannot be started yet. It opens on {opens_on}.",
     ),
+    "TRANSFER_NEW_OWNER_REFUSED": (
+        "এই তথ্যে অনলাইনে হস্তান্তর করা যাচ্ছে না। কাউন্টারে যোগাযোগ করুন।",
+        "The transfer cannot be started online with these details. Please visit the counter.",
+    ),
+    "FORM1_NOT_FOR_THIS_REQUEST": (
+        "এই ধরনের অনুরোধের কোনো ফরম-১ নেই।",
+        "This kind of request has no Form-1.",
+    ),
+    "GATE_REGISTRATION_LIVE": (
+        "নিবন্ধনটি আর সক্রিয় নয়; অনুরোধটি প্রত্যাখ্যান করুন।",
+        "The registration is no longer active; reject the request.",
+    ),
+    "GATE_REQUEST_OWNER_UNCHANGED": (
+        "অনুরোধের পর মালিকানা বদলেছে; অনুরোধটি প্রত্যাখ্যান করুন।",
+        "The owner has changed since this request was made; reject the request.",
+    ),
+    "GATE_TRANSFER_ALLOWED": (
+        "এখন নতুন মালিকের নামে হস্তান্তর করা যায় না (একই ব্যক্তি, অথবা এনআইডি সীমা পূর্ণ)।",
+        "The transfer to the new owner cannot be made now (same person, or the NID limit is full).",
+    ),
+    "GATE_NAME_PROOF_VERIFIED": (
+        "নাম পরিবর্তনের প্রমাণপত্র সংযুক্ত করে যাচাইকৃত চিহ্নিত করতে হবে।",
+        "The document proving the new name must be attached and marked verified.",
+    ),
+    "REQUEST_OWNER_CHANGED": (
+        "অনুরোধের পর মালিকানা বদলেছে; অনুরোধটি প্রত্যাখ্যান করুন।",
+        "The owner has changed since this request was made; reject the request.",
+    ),
+    "OWNER_CHANGE_NAME_PROOF_REQUIRED": (
+        "নাম পরিবর্তনের জন্য প্রমাণপত্র সংযুক্ত করুন।",
+        "Attach a document proving the new name.",
+    ),
     "GATE_HANDED_OVER": (
         "নথি এখনও হস্তান্তর হয়নি। মালিকের কোড দিয়ে হস্তান্তর সম্পন্ন করুন।",
         "The documents have not been handed over yet. Finish the handover with the owner's code.",

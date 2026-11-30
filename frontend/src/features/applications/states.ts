@@ -71,3 +71,6 @@ export const IN_PROGRESS_STATES: readonly string[] = [
 export function stateLabelKey(a: { state: string; submitted_at?: string | null }): string {
   return a.state === 'DRAFT' && a.submitted_at ? 'requested.feeDue' : `state.${a.state}`
 }
+
+/** Only an application for a registration has a Form-1; a service or a transfer does not. */
+export const hasForm1 = (type: string): boolean => type === 'NEW' || type === 'REGULARISE'

@@ -1203,6 +1203,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.print_card",
             "registration.transfer",  # may start a transfer or cancellation (P3.5); the
             "registration.cancel",  # approval chain still decides
+            "application.create_counter",  # services after registration (W8 audit, D2)
             "page.owners",
             "page.drivers",
             "person.create",
@@ -1228,6 +1229,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "Counter data entry",
         _BASE
         | {
+            "page.vehicles",  # opens the vehicle page, where the services start (W8 audit, D2)
             "chassis.view",
             "person.nid_verify",
             "page.applications",

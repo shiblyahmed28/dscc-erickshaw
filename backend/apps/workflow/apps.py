@@ -15,7 +15,7 @@ class WorkflowConfig(AppConfig):
         # open applications count against the applicant's NID limit (BUSINESS_RULES §6)
         person_selectors.register_registration_counter(open_applications_of)
 
-        from . import appeals, issuance, rejection, timeline  # noqa: F401  (they register their subscribers)
+        from . import appeals, issuance, open_requests, rejection, timeline  # noqa: F401
 
         timeline.register()
 

@@ -389,3 +389,7 @@ class AppealSubject(models.TextChoices):
 class AppealDecision(models.TextChoices):
     UPHELD = "UPHELD", _("Rejection upheld")
     OVERTURNED = "OVERTURNED", _("Rejection overturned")
+
+
+# the application types whose approval issues a registration
+ISSUING_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)

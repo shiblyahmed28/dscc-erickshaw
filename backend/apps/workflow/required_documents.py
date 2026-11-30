@@ -34,6 +34,9 @@ INSURANCE = RequiredDocument("insurance", DocType.INSURANCE, required=False)
 # requests made from an existing registration (P3.5); fees are not billed yet (P4)
 CONSENT = RequiredDocument("ownership_consent", DocType.OWNERSHIP_PROOF, subtype="SIGNED_CONSENT")
 GD_COPY = RequiredDocument("gd_copy", DocType.OTHER, subtype="GD_COPY", required=False)
+OWNER_NAME_FIELDS = ("name_bn", "name_en")
+# D4 (W8 audit): needed only when the request changes the owner's name (checked by the gate)
+NAME_PROOF = RequiredDocument("name_proof", DocType.OTHER, subtype="NAME_PROOF", required=False)
 REQUEST_FEE = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, required=False, needs_file=False)
 
 _COMMON = (NID_COPY, PHOTO, SIGNATURE, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
@@ -46,7 +49,7 @@ REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
     ApplicationType.DUPLICATE_BLUE_BOOK: (GD_COPY, REQUEST_FEE),
     ApplicationType.CANCEL: (),
     # W8.1: services after registration
-    ApplicationType.OWNER_CHANGE: (REQUEST_FEE,),
+    ApplicationType.OWNER_CHANGE: (NAME_PROOF, REQUEST_FEE),
     ApplicationType.VEHICLE_CHANGE: (REQUEST_FEE,),
     ApplicationType.DRIVER_CHANGE: (NEW_OWNER_NID_COPY, REQUEST_FEE),
 }

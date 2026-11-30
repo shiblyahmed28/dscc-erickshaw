@@ -6,6 +6,8 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 
+from apps.core import audit
+from apps.core.enums import AuditAction
 from apps.finance.enums import CAPACITY_OF, FeeCode
 from apps.finance.models import FeeType, TaxSetting
 
@@ -158,16 +160,29 @@ def _adopt_default(code: str) -> bool:
     """A fee seeded as "pending" gets the default DSCC has since decided, but only while nobody
     has touched the row: amount 0, inactive, the pending note, never saved by a person."""
     _bn, _en, amount, ref, start, active = FEES[code]
-    return bool(
-        FeeType.objects.filter(
-            code=code,
-            effective_from=start,
-            amount=0,
-            is_active=False,
-            note_bn=PENDING_BN,
-            updated_by__isnull=True,
-        ).update(amount=Decimal(amount), is_active=active, gazette_ref=ref, note_bn="", note_en="")
+    rows = FeeType.objects.filter(
+        code=code,
+        effective_from=start,
+        amount=0,
+        is_active=False,
+        note_bn=PENDING_BN,
+        updated_by__isnull=True,
     )
+    adopted = False
+    for row in rows:  # saved one by one: the price change is audited and the fee cache told
+        adopted = True
+        row.amount, row.is_active, row.gazette_ref = Decimal(amount), active, ref
+        row.note_bn = row.note_en = ""
+        row.save()
+        audit.record(
+            actor=None,
+            action=AuditAction.UPDATE,
+            entity="finance.fee_type",
+            entity_id=row.pk,
+            before={"code": code, "amount": "0.00", "is_active": False},
+            after={"code": code, "amount": str(row.amount), "is_active": active},
+        )
+    return adopted
 
 
 class Command(BaseCommand):

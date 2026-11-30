@@ -18,7 +18,7 @@ import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useApplication, useTimeline, useWithdrawDraft } from '../api/applicationApi'
 import { ServiceRequestPanel } from '../components/ServiceRequestPanel'
-import { stateLabelKey } from '../states'
+import { stateLabelKey, hasForm1 } from '../states'
 import { RejectionActions } from '@/features/appeals/components/RejectionActions'
 import { RegistrationPanel } from '@/features/registration/components/RegistrationPanel'
 import { FlagChips } from '../components/Messages'
@@ -187,7 +187,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
                 <Link to={`/applications/${app.id}/acknowledgement`}>{t('detail.print')}</Link>
               </Button>
             ) : null}
-            {app.submitted_at ? (
+            {app.submitted_at && hasForm1(app.type) ? (
               <Button
                 variant="outline"
                 onClick={() =>

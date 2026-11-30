@@ -429,6 +429,27 @@ describe('Driver profile', () => {
     )
   })
 
+  it('lists the request numbers of the driver', async () => {
+    as(['page.drivers'])
+    open(
+      driver({
+        applications: [
+          {
+            id: 'a1',
+            application_no: 'DRC-2026-000007',
+            state: 'COLLECTED',
+            created_at: '2026-11-30T10:00:00+06:00',
+            link: '/applications/a1',
+          },
+        ],
+      }),
+    )
+    expect(await screen.findByRole('link', { name: 'DRC-2026-000007' })).toHaveAttribute(
+      'href',
+      '/applications/a1',
+    )
+  })
+
   it('hides the issue button without the permission', async () => {
     as(['page.drivers'])
     open(driver())
