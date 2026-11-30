@@ -114,6 +114,12 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - **Bugs:** found and fixed: `SECURITY.md` and `BUSINESS_RULES.md` said the mock NID portal refuses NIDs not starting with 999; it accepts any 10, 13 or 17 digits. Open: none.
 - **Manual tests:** read the `AGENTS.md` hard rules; `ls docs/prompts` shows W0.1–W8.2, W11.1, X*, README, X_README, X_PLAYBOOK. Result: _pending_
 
+### Phase X0 closed (2026-11-30, tag `phase-X0`)
+- **Gaps:** the code still masks (X2.1); `make e2e` last 43 of 44 (daily e-mail cap), rerun pending in the X0 audit; `stash@{0}` local only.
+- **Bugs:** fixed ones are in `CHANGELOG.md` `[Phase X0 complete]`; open: the e-mail cap counts Mailpit mail.
+- **Pending exit check:** `/handoff` and `/catchup` work from both accounts (`/catchup` not tested; the human chose to close).
+- **Manual tests:** X0.1–X0.3 pending.
+
 ---
 
 ## Waiting for the human: manual tests

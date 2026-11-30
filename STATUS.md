@@ -6,23 +6,23 @@
 
 | | |
 | --- | --- |
-| Current phase | **X0 Housekeeping and shared memory** (3/3, not closed yet: `/phase-done X0`) · progress **`Revision X: 3/36`** |
+| Current phase | **X0 closed** (tag `phase-X0`; one exit check pending) · audit of X0 in progress · next **X1 Stabilise** · progress **`Revision X: 3/36`** |
 | Last completed sub-phase | **X0.3** (2026-11-30): Revision X rules in `AGENTS.md`, ADR-X01…X10, old prompts removed |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | `/phase-done X0`, then **X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★** (`docs/prompts/X1.1-security-and-counting.md`, Opus; account B reviews it) |
+| **Next sub-phase** | Finish the X0 audit (browser rerun after 00:04), then **X1.1 — Security holes S1–S3, per-NID counting, missing driver key, gender ★** (`docs/prompts/X1.1-security-and-counting.md`, Opus; account B reviews it) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-11-30 (X0.3): all gates green — backend 2195 passed / 4 skipped, coverage 94 %, frontend 647 passed (102 files), build green; 1072 s.** `make e2e` last: 43 of 44 (discovery: one sign-up throttle failure) |
+| `make ci` on last commit | **2026-11-30 (X0 audit fixes, `5b4f5c4`): all gates green — backend 2195 passed / 4 skipped, coverage 94 %, frontend 647 passed, build green; 1064 s.** `make e2e` (audit baseline): 43 of 44, the daily e-mail cap; rerun pending |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. The human's manual tests of X0.1–X0.3.
-- 2. `/phase-done X0` (`docs/prompts/X_PLAYBOOK.md` Part D).
+- 1. Finish the X0 audit: full `make e2e` after 00:04, report, tag `phase-X0-audited`.
+- 2. The human: `/catchup` in both accounts (pending X0 exit check) and the manual tests of X0.1–X0.3.
 - 3. X1.1 on Opus.
 
 ## In progress (only when a sub-phase is half done)
 
-**No sub-phase is half built.**
+**No sub-phase is half built.** The X0 audit report (`docs/reports/audit-phase-X0.md`) is unfinished and not yet committed (this laptop only).
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 
@@ -36,7 +36,7 @@
 
 | Phase | Status | Tag |
 | --- | --- | --- |
-| X0 Housekeeping and shared memory | built (3/3), `/phase-done X0` pending | — |
+| X0 Housekeeping and shared memory | done (3/3); `/catchup` from both accounts not yet shown; audit in progress | `phase-X0` |
 | X1 Stabilise | not started (0/5) | — |
 | X2 Agreed changes and foundations | not started (0/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
@@ -65,6 +65,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-11-30 | Phase X0 closed | Exit checks passed except `/catchup` from both accounts (not tested; the human chose to close with it pending). Tag `phase-X0`. |
 | 2026-11-30 | X0.3 | AGENTS rules for Revision X, ADR-X01…X10, 64 old prompts removed, two playbooks archived, links and outdated statements fixed. |
 | 2026-11-30 | X0.2 | `CONTEXT_CLAUDE.md`, `/handoff`, `/catchup`; commands and agents know X IDs; TODO and STATUS shortened with exact archive copies; force-push forms denied in `.claude/settings.json`. |
 | 2026-11-30 | X0.1 | `master` fast-forwarded, pushed, tagged `pre-X`; `kilocode` deleted. A commit "Starting X" made during `make ci` had picked up three coverage temp files: removed and ignored (the human chose to keep the commit). `docs.zip` deleted; stash kept; git hook rebuilt. |
@@ -74,4 +75,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-11-30 | FX0–FX1 | Inventory written; plan FX added; W11.1 checkpoint committed; 33 backend failures fixed (person API 500, profile counts, purge, driver-licence permission, notify event, tests); `make ci` green |
 | 2026-11-28 | W11.1 public demo | Corrected the target server (details kept outside git), created a separate production-style Compose project with Gmail and mock payments, and left the existing port-80 service and loopback staging intact. Public portal routes return 200; seeded admin roles are correct. Gmail SMTP egress times out, so setup emails and human sign-in/report checks remain pending. |
 | 2026-11-27 | W10.2 | Accidents to DSCC, violation history on profiles. `enf_accident` model (ACC-YYYY-NNNNNN, status, related_case), `record_accident` service, `AccidentViewSet` (`/api/v1/enforcement/accidents/`), division-scoped, idempotency keys. `accident.recorded` notification event (event_names, catalogue, defaults → OWNER EMAIL+IN_APP). Violation/accident counts on PersonDetailSerializer, VehicleDetailSerializer, VehicleProfile. Police dashboard `_accidents()` adds accident counts by status cut by division. `EnfCaseSerializer.actions` returns suspend/cancel URLs for open cases against a vehicle with a live registration. 6 tests in `test_accident.py`, ruff clean. Gaps resolved: police dashboard accident figures wired; DSCC suspend/cancel action links on case serializer. |
-| 2026-11-28 | W11.1 remediation | Replaced the malformed W11.1 changelog entry; completed builder/fixed-report UI, dataset-specific scopes, export controls, totals, notification coverage, generated API types, and deployment guide. Focused backend tests 31 passed; frontend 628 passed; frontend typecheck and API generation passed. Full lint blocked by 17 mypy errors in untouched fleet/enforcement files; e2e was still running with failures at update time. No commit or deployment yet; target mapping and in-place backup were confirmed. |

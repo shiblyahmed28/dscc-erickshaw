@@ -13,6 +13,19 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X0 complete] — 2026-11-30 — Housekeeping and shared memory
+### Delivered
+- One branch `master` (tag `pre-X`); shared memory for two accounts (`CONTEXT_CLAUDE.md`, `/handoff`, `/catchup`); X-aware commands; short trackers; Revision X rules and ADR-X01…X10, X12; old prompts removed.
+### Exit check (`X_PLAYBOOK.md` Part D)
+- Only `master` locally and on GitHub, `pre-X` pushed: pass. Old prompts removed with reasons, AGENTS rules: pass. `make ci` green (on `5b4f5c4`), trackers and system map: pass. Tag `phase-X0`: this commit.
+- `CONTEXT_CLAUDE.md`, `/handoff`, `/catchup` work from both accounts: **pending** (`/handoff` has run; `/catchup` not tested; the human chose to close).
+### Gaps
+- The code still masks (X2.1). `make e2e` last 43 of 44 (daily e-mail cap, which also counts Mailpit mail); rerun pending in the X0 audit. `stash@{0}` is local only, with three changes no X prompt covers.
+### Bugs
+- Fixed: committed coverage temp files; force-push forms auto-allowed; outdated and false statements; items lost from `TODO.md`; commands that would have reintroduced masking. Open: the e-mail cap in Mailpit mode.
+### Manual tests
+- Pending: X0.1, X0.2 (`/catchup` and `DSCC_AGENT_ACCOUNT` in both accounts), X0.3.
+
 ## [Audit X0] — 2026-11-30 — Phase X0 audit
 ### Fixed
 - Commands and review agents that would have reported unmasked data as a fault; agents no longer run tests; reviews can read commits.
