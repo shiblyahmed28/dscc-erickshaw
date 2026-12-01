@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.5 — City identity settings (`docs/prompts/X2.5-city-identity.md`, Sonnet).** X2.4 is done (2026-12-02). The human's manual tests are still pending (X2.3 and X2.4 added).
+**Current sub-phase: X2.5 — City identity settings (`docs/prompts/X2.5-city-identity.md`, Sonnet).** X2.4 is done (2026-12-02). **The X2.5 plan is approved and written in `STATUS.md` → "In progress"; no code yet.** The human's manual tests are still pending (X2.3 and X2.4 added).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 

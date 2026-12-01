@@ -22,7 +22,17 @@
 
 ## In progress
 
-Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`; AGENTS §10a: one test session at a time). Docker may need `sg docker -c '…'` in a session started before the group change.
+Nothing is half built. **X2.5 — City identity settings:** survey done and plan **approved by the human (2026-12-02)**, no code written yet. The approved plan (prompt: `docs/prompts/X2.5-city-identity.md`):
+1. New settings group `city` (DSCC owner; new permission `settings.dscc.city` in `iam/registry.py` with grants, seeds and the count tests): `CITY_CODE`, `CITY_NAME_BN/EN`, `CITY_SHORT_BN`, `PLATE_CITY_BN/EN`, `CITY_ADDRESS_BN/EN`, `CITY_WEBSITE`, `CITY_HOTLINE`, `CITY_LOGO` (a file id; the registry has no file type, so a small upload control), `MAP_CENTER_LAT/LNG`, `MAP_DEFAULT_ZOOM`. Defaults are today's DSCC values.
+2. One reader `core/city.py` (`get_city()`); a `{CITY}` token in `core/numbering.py` for the registration and driver prefixes (`DSCC-ER-`, `DSCC-DRV-`; existing numbers keep theirs).
+3. The plate prefix stays in the existing managed number format (`fleet/numbering_format.py` `NumberFormat`): `PLATE_CITY_BN/EN` become its defaults, a stored format row still wins.
+4. `core/pdf.py` adds a `city` object to every PDF context; about 15 PDF templates and `templates/email/base.html` use it; SMS/OTP (`iam/otp.py`), `notify/defaults.py`, `core/messages.py`, Mushak supplier defaults, `fleet/documents.py` `OFFICE_BN`, the OpenAPI title read it; the PDFs use the uploaded logo with the bundled DSCC image as fallback.
+5. Public `GET /api/v1/core/city/` (no sign-in, no secrets) for the portals; then `make api-types`.
+6. Frontend: `useCity()` feeds `Logo`, `Brand`, the title and the locale strings that name the city; `BaseMap` reads the centre and zoom; a City settings page with the generic form plus a logo upload.
+7. Tests: `CITY_CODE=CCC` changes new number prefixes and PDF headers; the Blue Book cover uses the setting; a grep test forbids the city-name phrases ("Dhaka South", "ঢাকা দক্ষিণ", "ডিএসসিসি") in code outside an allowlist (seeds, settings defaults, migrations, tests, geo data) and a literal "DSCC" in user-facing templates and message catalogues.
+8. Docs: ADR, UI_GUIDE, API.md, DATABASE.md, README "After updating" row, CHANGELOG, TODO, STATUS.
+**Not renamed on purpose** (multi-tenancy is out of scope): `OrganisationKind.DSCC`, role and permission names, the payee code `DSCC`, `DSCC_BIN`, the settings group names. No schema migration (settings rows only); a server needs `seed_settings`, `seed_permissions`, `seed_roles --add-missing`.
+Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). Docker may need `sg docker -c '…'` in a session started before the group change.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 
@@ -76,6 +86,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | handoff | X2.3 and X2.4 done and pushed; X2.5 plan approved (no code); tracking updated. |
 | 2026-12-02 | X2.4 | Blue Book in Bangla only with fitness, dues, services, cases and fines, accidents; the `records` block is refreshed in place (same number) after 15 event types (ADR-X27); built from the prompt, not the stash; `make ci` (2423 / 665, 93.81 %) and e2e 45/45 green. |
 | 2026-12-01 | X2.3 | Counter payments: panel on the application and task screens, search by application no./name/mobile/NID (POST), police-division scope, officer grants, staff receipt rule (ADR-X26); one `World`-factory regression fixed; `make ci` (2410 / 665, 93.81 %) and e2e 45/45 green after a background session that kept launching `make ci` was stopped. |
 | 2026-12-01 | X2.2 | Driver optional; chassis and garage only picked; `POST /citizen/chassis/` (number + sale code, neutral, throttled); officer status; old tests moved to the new rules (ADR-X25); `make ci` (2402 / 660) and e2e 44/44 green. |
@@ -85,7 +96,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |
 | 2026-12-01 | X1.5 | W8.1/W8.2/W11.1 audits; fixed a transfer NID leak and eight other bugs; docs generated from code; `make ci` (2354 / 656) and e2e 44/44 green |
 | 2026-12-01 | X1.4 | Retired fee, REGULARISE on the NEW chain, six failure-event rules, zone_clerk roles removed, photo/font/refund-VAT/e2e fixes, dead code; `make ci` (2334 / 656) and e2e 44/44 green |
-| 2026-12-01 | X1.3 review | Independent reviewer: PASS WITH FIXES (0 high, 2 medium: overpayment refund re-opened a paid fine; VAT flag untested); fixed with tests, 6 of 7 low fixed; `make ci` and e2e 44/44 green. |
-| 2026-12-01 | X1.3 | Offence fine versions, invoices built once, locked transitions, reversal/refund re-open, case.view and suspend_for_case; reviewer PASS WITH FIXES (1 high, 3 medium) fixed or recorded; `make ci` (2303 passed, 94 %) and e2e 44/44 green |
-| 2026-12-01 | X1.2 | G4-1…G4-5 and the APPROVED garage gate, with regression tests; older tests moved to the new rule; `make ci` and e2e green. |
-| 2026-12-01 | X1.1 review | Independent reviewer found 3 high and 6 medium issues (a claimed missing-key fix did not work; chassis lookup listed other vehicles; driver-change and throttle gaps); all fixed with tests; `make ci` and e2e green. |

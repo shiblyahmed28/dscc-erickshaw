@@ -94,6 +94,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 01:15 — account unknown (env unset) — X2.4 done, X2.5 plan approved
+- State: X2.3 and X2.4 built, checked (`make ci` 2423 / 665, e2e 45/45) and committed; X2.5 survey done and its plan approved by the human, **no X2.5 code written**. Nothing half built. Not ★ (self-review).
+- Last commit: `e895694` docs(todo): collect every open X2.3 and X2.4 gap in the follow-ups (before it: `8d8def3` X2.4, `4329358` X2.3)
+- Changed: X2.3 counter payments (panel on the application and task screens, search by application no./name/mobile/NID by POST, police-division scope, `officer` payment grants, staff receipt rule, ADR-X26); X2.4 Blue Book Bangla only with fitness, dues, services, cases and fines, accidents, `records` refreshed in place with the same number after 15 event types (`fleet/bluebook_*.py`, ADR-X27). No migration in either.
+- Next: `/clear`, `/catchup`, then `/subphase X2.5` (Sonnet): the approved plan is in STATUS "In progress".
+- Open questions: part payment at the counter (needs a decision, TODO "New from X2.3 and X2.4"); a bare `8801…` mobile in the global search (unchecked); `stash@{0}` kept untouched (decided 2026-12-02); manual tests pending (X2.3, X2.4 and all earlier).
+- Traps: **a Claude session started by the Claude daemon (`--fork-session`) kept relaunching `make ci`**; before any test run check `pgrep -af 'fork-session|make ci|pytest'` and that no `pg_stat_activity` rows exist for `test_dscc%`. The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs (the used count is in the Django cache key `throttle_signup_ip_<ip>`; do not clear it). `pypdf` cannot check Bengali words: assert them in the rendered HTML, digits and codes in the PDF. `World.actor` holds the counter rights (`iam.testing.give_counter_rights`); a test that needs a refused user uses `person("cro")`. In workflow tests call `seed_police` after `approved()`, not before.
+
 ### 2026-12-01 20:55 — account unknown (env unset) — X2.2 done
 - State: X2.2 built, checked, committed. Nothing half built. Not ★ (self-review). The human decided rule 19: ADR-X24 (8) stands (citizens may see the NID of staff-entered drivers).
 - Last commit: `d029ad0` feat(registration): driver optional, chassis and garage only picked, silent chassis claim
