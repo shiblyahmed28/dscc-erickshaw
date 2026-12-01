@@ -7,16 +7,16 @@
 | | |
 | --- | --- |
 | Current phase | **X2 Agreed changes and foundations** (1/6) · progress **`Revision X: 9/36`** |
-| Last completed sub-phase | **X2.1** — No masking anywhere ★ (2026-12-01; independent review in a fresh session still due) |
+| Last completed sub-phase | **X2.1** — No masking anywhere ★ (2026-12-01; independent review done 2026-12-01: PASS WITH FIXES, findings deferred to TODO by the human) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **Independent review of X2.1** (fresh session, `phase-reviewer`, ADR-X20), then **X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup** (`docs/prompts/X2.2-registration-changes.md`, Sonnet) |
+| **Next sub-phase** | **X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup** (`docs/prompts/X2.2-registration-changes.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-01 (X2.1): all gates green — backend 2385 passed / 4 skipped, coverage 93.8 %, frontend 656, build green.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. Independent review of X2.1 in a fresh session (★, ADR-X20), then X2.2.
+- 1. Decide the X2.1 review's rule-19 question (citizens see full NIDs of staff-entered drivers; TODO Follow-ups → "New in Revision X"), then X2.2 (it touches the same code; fix the person-search NID-in-URL item there or before).
 - 2. Decide the staff-receipt question (TODO "New from the X1 audit"); recommended: require both counter-payment permissions.
 - 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, the audit's three, X0.1–X0.3.
 
@@ -28,7 +28,7 @@ Nothing.
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| X2.1 | No masking anywhere ★ | 2026-12-01 | see `git log` (Refs: X2.1) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 4 medium), fixed; **independent review in a fresh session still due** | manual test pending |
+| X2.1 | No masking anywhere ★ | 2026-12-01 | see `git log` (Refs: X2.1) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 4 medium), fixed; independent review 2026-12-01: PASS WITH FIXES (0 high, 2 medium, 8 low), **not fixed: deferred to TODO by the human** (`Refs: X2.1 review`) | manual test pending |
 | X1.3 | Enforcement money: fine versions, invoices built once, locks, reversal ★ | 2026-12-01 | see `git log` (Refs: X1.3) | in-session `phase-reviewer`: PASS WITH FIXES, fixed; then independent review (session not cleared): PASS WITH FIXES, fixed (`Refs: X1.3 review`) | manual test pending |
 | X1.4 | Loose ends: retired fee, REGULARISE, dead code, small bugs | 2026-12-01 | see `git log` (Refs: X1.4) | self-review | manual test pending |
 | X1.5 | Close W8 and W11, make the documents true | 2026-12-01 | see `git log` (Refs: X1.5) | `subphase-auditor` ×3 + self | manual test pending |
@@ -73,6 +73,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X2.1 review | Independent `phase-reviewer` on `dbc9da8`: PASS WITH FIXES (0 high; medium: person-list `?q=` accepts a full NID; citizens see staff-entered drivers' NIDs, needs decision; 8 low). Human: no fixing now, all recorded in TODO. No tests run (docs only). |
 | 2026-12-01 | X2.1 | No masking: full NID/mobile/email/address for staff, sealed NIDs in stored JSON, secrets-only audit, reveal and two permissions removed; in-session reviewer PASS WITH FIXES (4 medium) fixed; `make ci` (2385 / 656) and e2e 44/44 green. Independent review due. |
 | 2026-12-01 | Phase X1 closed | Exit check met (test results reused from `cc5d144`); tags `phase-X1` and `phase-W-closed`. Manual tests pending. |
 | 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |
@@ -82,5 +83,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-01 | X1.3 | Offence fine versions, invoices built once, locked transitions, reversal/refund re-open, case.view and suspend_for_case; reviewer PASS WITH FIXES (1 high, 3 medium) fixed or recorded; `make ci` (2303 passed, 94 %) and e2e 44/44 green |
 | 2026-12-01 | X1.2 | G4-1…G4-5 and the APPROVED garage gate, with regression tests; older tests moved to the new rule; `make ci` and e2e green. |
 | 2026-12-01 | X1.1 review | Independent reviewer found 3 high and 6 medium issues (a claimed missing-key fix did not work; chassis lookup listed other vehicles; driver-change and throttle gaps); all fixed with tests; `make ci` and e2e green. |
-| 2026-12-01 | X1.1 | S1–S3 fixed with regression tests, per-NID allowlist + lock test, throttles, missing driver key, gender; reviewer PASS WITH FIXES, all high and medium fixed. |
-| 2026-12-01 | Audit X0 | Pass with deferred items; fixes `5b4f5c4`; browser tests 44 of 44 after the e-mail cap reset; 8 test workers; all phases on account A. |

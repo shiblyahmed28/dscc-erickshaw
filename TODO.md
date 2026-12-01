@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup (`docs/prompts/X2.2-registration-changes.md`, Sonnet); first the independent review of X2.1 (★). **
+**Current sub-phase: X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup (`docs/prompts/X2.2-registration-changes.md`, Sonnet). The independent review of X2.1 (★) is done (2026-12-01, pass with fixes; findings deferred to Follow-ups → "New in Revision X", one needs your decision). **
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -285,6 +285,16 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X2.1 review, low) No test asserts the full name/mobile/email values in the `workflow.application_basic` audit row (`forms.update_basic`).
 - (X2.1 review, low) `test_w62.py` context check sits under `if nid and nid.nid_last4:` and can pass without running; make the fixture always have a NID.
 - (X2.1) Index rows for ADR-X19…X23 are missing from the table at the top of `docs/DECISIONS.md`.
+- **(X2.1 ★ review 2026-12-01, medium; fix later, the human deferred it)** Full NID can reach a GET query string and a cache key: `/person/persons|owners|drivers/?q=` (`person/views.py` `_PersonListMixin.get_queryset`) accepts a NID-shaped `q` without refusing it (it never matches, but the number lands in access logs), and `personApi.ts` puts it in the TanStack `queryKey`. Fix: raise `SEARCH_NID_USE_POST` when `search.looks_like_nid(q)`; in `PersonListPage` send NID-shaped input to POST `persons/lookup/`; a test each side; correct the docstring of `core/tests/test_x21_urls.py` (it claims a refusal no test checks).
+- **(X2.1 ★ review 2026-12-01, medium; needs the human's decision, rule 19)** Citizens see the full NID of drivers that staff entered on a counter application made for them: `citizen/serializers.py` `get_form_data` → `clean_form_data` opens every `nid_sealed`, including existing-person summaries from `workflow/steps.py` `_person_summary` (name, NID, age only). ADR-X24 (8) allows it, but ADR-X12 covered only the NID the citizen typed. Options: keep ADR-X24 (8), or (recommended) open sealed NIDs only in blocks the citizen typed and drop `nid_sealed` from existing-person summaries in the citizen view, with a test. Settle before or in X2.2.
+- (X2.1 ★ review, low) `fleet/views.py` `check_duplicates` and `workflow/views.py` `WizardVehiclesView` return `owner_nid` across zones; a custom role without `page.owners`/`page.drivers` could read it. Return it only with one of those permissions (touch in X2.2).
+- (X2.1 ★ review, low) `core/audit.py` `_protect` seals only a non-empty `str` under the exact key `nid`; seal any non-empty scalar under `nid` or `*_nid`, with a test (no caller does this today).
+- (X2.1 ★ review, low) Responses carrying full NIDs (person list/detail, profiles, audit detail, `form_data`) have no `Cache-Control: no-store`; add a middleware or nginx rule for authenticated `/api/v1/` responses.
+- (X2.1 ★ review, low) The `_no_plain_nid_leak` autouse guard lives only in `person/tests/conftest.py`; move it to `backend/conftest.py` so workflow, fleet and finance tests run under it.
+- (X2.1 ★ review, low) `iam 0016` and `fleet 0020` mix `AlterField` with a reverse-only `RunPython` (AGENTS §6 wants data migrations separate); committed, so leave them, split next time.
+- (X2.1 ★ review, low) `reports/management/commands/kpi_benchmark.py` builds NIDs as `f"{i:013d}"`; use realistic invented NIDs (rule 20).
+- (X2.1 ★ review, low) `citizen.json` `nidKept` ("shown only to you and DSCC staff", bn and en) leaves out police and hard-codes the city; reword to "authorised staff" or use the city setting in X2.5.
+- (X2.1 ★ review) Later sub-phases (X3 licensing, X4 enforcement) storing a NID in JSON must use `pii.seal` under `nid_sealed`, never `nid`; consider a shared helper or a test.
 - (X0.1) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
