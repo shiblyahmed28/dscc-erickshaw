@@ -77,6 +77,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | handoff | X2.5 done and pushed (`78767a1`); next: X2.6 ★ (Opus) with a plan first. |
 | 2026-12-02 | X2.5 | City identity settings: group `city`, `core/city.py`, `{city}` number token, city object in every PDF/e-mail/SMS/message, public endpoint, frontend variables and logo, two scan tests (ADR-X28); `make ci` (2438 / 675, 93.84 %) and e2e 45/45 green. |
 | 2026-12-02 | handoff | X2.3 and X2.4 done and pushed; X2.5 plan approved (no code); tracking updated. |
 | 2026-12-02 | X2.4 | Blue Book in Bangla only with fitness, dues, services, cases and fines, accidents; the `records` block is refreshed in place (same number) after 15 event types (ADR-X27); built from the prompt, not the stash; `make ci` (2423 / 665, 93.81 %) and e2e 45/45 green. |
@@ -86,5 +87,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-01 | X2.1 | No masking: full NID/mobile/email/address for staff, sealed NIDs in stored JSON, secrets-only audit, reveal and two permissions removed; in-session reviewer PASS WITH FIXES (4 medium) fixed; `make ci` (2385 / 656) and e2e 44/44 green. Independent review due. |
 | 2026-12-01 | Phase X1 closed | Exit check met (test results reused from `cc5d144`); tags `phase-X1` and `phase-W-closed`. Manual tests pending. |
 | 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |
-| 2026-12-01 | X1.5 | W8.1/W8.2/W11.1 audits; fixed a transfer NID leak and eight other bugs; docs generated from code; `make ci` (2354 / 656) and e2e 44/44 green |
-| 2026-12-01 | X1.4 | Retired fee, REGULARISE on the NEW chain, six failure-event rules, zone_clerk roles removed, photo/font/refund-VAT/e2e fixes, dead code; `make ci` (2334 / 656) and e2e 44/44 green |
