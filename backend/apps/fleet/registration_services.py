@@ -46,7 +46,7 @@ def set_status(
         entity="fleet.registration",
         entity_id=registration.pk,
         before={"status": before},
-        after={"status": to, "reason": reason},
+        after={"status": to, "reason": reason, **({"case_id": str(case_id)} if case_id else {})},
     )
     return registration
 
@@ -77,10 +77,13 @@ def cancel_registration(*, actor: Any, registration: Registration, reason: str) 
     return reg
 
 
-def suspend_registration(*, actor: Any, registration: Registration, reason: str) -> Registration:
+def suspend_registration(
+    *, actor: Any, registration: Registration, reason: str, case_id: Any = None
+) -> Registration:
     """Suspend: status SUSPENDED (history), vehicle SUSPENDED. QR tokens stay live and driver
     assignments are kept — a suspension is reversible, unlike cancellation. Only an ACTIVE
-    registration can be suspended."""
+    registration can be suspended. ``case_id``: the enforcement case it is suspended for (the
+    caller checked it and the permission); the status history keeps it (X1.3)."""
     if not reason.strip():
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
@@ -92,6 +95,7 @@ def suspend_registration(*, actor: Any, registration: Registration, reason: str)
             registration=reg,
             to=RegistrationStatus.SUSPENDED,
             reason=reason.strip(),
+            case_id=case_id,
             action=AuditAction.SUSPEND,
         )
         vehicle = reg.vehicle
@@ -100,7 +104,7 @@ def suspend_registration(*, actor: Any, registration: Registration, reason: str)
         vehicle.save(update_fields=["status", "updated_at", "updated_by"])
         events.emit(
             "registration.suspended",
-            payload={"registration_id": reg.pk},
+            payload={"registration_id": reg.pk, "case_id": str(case_id) if case_id else None},
             actor=actor,
         )
     return reg

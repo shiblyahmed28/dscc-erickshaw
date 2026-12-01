@@ -867,6 +867,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "enforcement.case_reopened": (
+        [("OWNER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "মামলা আবার খোলা হয়েছে: {{ case_no }}",
+                "Case reopened: {{ case_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলার জরিমানার পেমেন্ট ফেরত বা বাতিল হয়েছে, তাই মামলাটি আবার খোলা হয়েছে। পরবর্তী পদক্ষেপ মামলা কর্মকর্তা জানাবেন।",
+                "Dear {{ recipient_name }},\n\nThe payment of the fine for case {{ case_no }} was reversed or refunded, so the case is open again. The case officer will decide the next step.",
+            ),
+            "IN_APP": Text(
+                "মামলা আবার খোলা হয়েছে: {{ case_no }}",
+                "Case reopened: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
+        },
+    ),
     "enforcement.case_forwarded": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

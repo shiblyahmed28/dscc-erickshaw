@@ -210,6 +210,9 @@ def record_payout(
         invoice.stamp(actor)
         invoice.save(update_fields=["status", "updated_at", "updated_by"])
     _audit(actor, refund, before, {"method": method, "reference": refund.payout_ref}, request)
+    from . import invoices as invoice_services
+
+    invoice_services.run_refunded_hooks(invoice)  # money given back: a fine's case re-opens
     return refund
 
 

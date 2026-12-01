@@ -7,17 +7,15 @@ API idempotency.
 
 import itertools
 from decimal import Decimal
-from importlib import import_module
 
 import pytest
-from django.apps import apps
 from django.core.management import call_command
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, EventLog, File
 from apps.enforcement import services
 from apps.enforcement.enums import CaseStatus, SubjectType
-from apps.enforcement.models import EnfEvidence, EnfOffenceType
+from apps.enforcement.models import EnfEvidence
 from apps.finance.enums import InvoiceKind, InvoiceStatus, PayeeCode
 from apps.fleet.tests.factories import make_person, make_row_vehicle
 from apps.iam import access
@@ -32,10 +30,10 @@ _n = itertools.count(1)
 
 
 def _ensure_offence_types():
-    """The offence types are seeded by migration 0002 only. A ``transaction=True`` test flushes
-    them, and ``--reuse-db`` keeps the emptied database for the next run (FX1)."""
-    if not EnfOffenceType.objects.exists():
-        import_module("apps.enforcement.migrations.0002_seed_offence_types").forwards(apps, None)
+    """The offence types and their fine versions come from migrations 0002/0005 and
+    ``seed_offences`` (X1.3). A ``transaction=True`` test flushes them, and ``--reuse-db`` keeps
+    the emptied database for the next run (FX1): the idempotent seed puts them back."""
+    call_command("seed_offences", verbosity=0)
 
 
 @pytest.fixture(autouse=True)
@@ -55,17 +53,6 @@ def division(db):
 @pytest.fixture
 def other_division(db):
     return PoliceDivision.objects.get(code="LALBAGH")
-
-
-@pytest.fixture
-def offence_type(db):
-    return EnfOffenceType.objects.create(
-        offence_code="R19-OVERSPEED",
-        title_bn="অতিরিক্ত গতি",
-        title_en="Over speeding",
-        fine_amount=Decimal("1000.00"),
-        is_active=True,
-    )
 
 
 def officer(django_user_model, role_code, division=None):

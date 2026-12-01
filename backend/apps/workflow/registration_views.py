@@ -29,6 +29,7 @@ from . import requests as requests_module
 from . import service_requests as service_requests_module
 
 READ = "page.vehicles"
+SUSPEND_FOR_CASE = "registration.suspend_for_case"
 PRINT = "registration.print_plate"
 PRINT_CARD = "registration.print_card"
 ISSUE = "registration.issue_documents"
@@ -65,7 +66,8 @@ class RegistrationViewSet(
         "handover_verify": HANDOVER,
         "handover_cancel": HANDOVER,
         "service_requests": "application.create_counter",
-        "suspend": "registration.suspend",
+        # a suspension because of an enforcement case needs its own permission (X1.3)
+        "suspend": ("registration.suspend", SUSPEND_FOR_CASE),
         "reinstate": "registration.suspend",
         "history": READ,
     }
@@ -83,6 +85,11 @@ class RegistrationViewSet(
             return "application.create_counter"
         return None
 
+    def _suspend_permission(self) -> str:
+        data = self.request.data
+        has_case = isinstance(data, dict) and bool(data.get("case_id"))
+        return SUSPEND_FOR_CASE if has_case else "registration.suspend"
+
     def get_queryset(self) -> QuerySet[Registration]:
         # a write is scoped by the permission that allows it, never by the (often wider) vehicles
         # page: handover (W7 audit), suspend and service requests (W8 check)
@@ -90,8 +97,10 @@ class RegistrationViewSet(
         permission = READ
         if action_name.startswith("handover"):
             permission = HANDOVER
-        elif action_name in ("suspend", "reinstate", "service_requests"):
-            permission = self.permission_map[action_name]
+        elif action_name == "suspend":
+            permission = self._suspend_permission()
+        elif action_name in ("reinstate", "service_requests"):
+            permission = str(self.permission_map[action_name])
         else:
             # for the others, a user without the right at all keeps the read scope, so the
             # action's own check still answers 403
@@ -363,20 +372,31 @@ class RegistrationViewSet(
         issuance.regenerate_documents(registration=reg, actor=_user(request))
         return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
 
-    @extend_schema(request=ser.ReasonSerializer, responses={200: ser.RegistrationSerializer})
+    @extend_schema(request=ser.SuspendSerializer, responses={200: ser.RegistrationSerializer})
     @action(detail=True, methods=["post"], url_path="suspend")
     def suspend(self, request: Request, pk: str) -> Response:
-        """Suspend this registration (manual action by a DSCC officer with a reason)."""
-        body = ser.ReasonSerializer(data=request.data)
+        """Suspend this registration (a DSCC officer, with a reason). With ``case_id`` it is a
+        suspension because of that enforcement case: it needs ``registration.suspend_for_case``,
+        the case must be about this registration's vehicle, and the status history links it."""
+        body = ser.SuspendSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        if not user_has_permission(_user(request), "registration.suspend"):
+        case_id = body.validated_data.get("case_id")
+        needed = SUSPEND_FOR_CASE if case_id else "registration.suspend"
+        if not user_has_permission(_user(request), needed):
             raise PermissionDenied()
         from apps.fleet import registration_services
 
+        reg = self.get_object()
+        if case_id:
+            from apps.enforcement import selectors as enforcement_selectors
+
+            if not enforcement_selectors.case_is_about(case_id, reg, _user(request)):
+                raise BusinessRuleError.from_code("CASE_NOT_FOR_REGISTRATION")
         reg = registration_services.suspend_registration(
             actor=_user(request),
-            registration=self.get_object(),
+            registration=reg,
             reason=body.validated_data["reason"],
+            case_id=case_id,
         )
         return Response(self.get_serializer(self.get_queryset().get(pk=reg.pk)).data)
 

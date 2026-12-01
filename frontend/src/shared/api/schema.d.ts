@@ -1712,10 +1712,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Rule 19 offence types with their default fines (Police settings). */
+        /**
+         * @description Rule 19 offence types with the fine in effect today. Officers filing cases read the active
+         *     ones; the police administrator (``settings.police.enforcement``) also sees inactive ones
+         *     (``?all=1``), adds offences and changes fines from a date (X1.3).
+         */
         get: operations["enforcement_offence_types_list"];
         put?: never;
-        post?: never;
+        /**
+         * @description Rule 19 offence types with the fine in effect today. Officers filing cases read the active
+         *     ones; the police administrator (``settings.police.enforcement``) also sees inactive ones
+         *     (``?all=1``), adds offences and changes fines from a date (X1.3).
+         */
+        post: operations["enforcement_offence_types_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1729,8 +1738,72 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Rule 19 offence types with their default fines (Police settings). */
+        /**
+         * @description Rule 19 offence types with the fine in effect today. Officers filing cases read the active
+         *     ones; the police administrator (``settings.police.enforcement``) also sees inactive ones
+         *     (``?all=1``), adds offences and changes fines from a date (X1.3).
+         */
         get: operations["enforcement_offence_types_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Rule 19 offence types with the fine in effect today. Officers filing cases read the active
+         *     ones; the police administrator (``settings.police.enforcement``) also sees inactive ones
+         *     (``?all=1``), adds offences and changes fines from a date (X1.3).
+         */
+        patch: operations["enforcement_offence_types_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/enforcement/offence-types/{id}/change-fine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A new fine from a date; with ``dry_run`` only the plan is returned. */
+        post: operations["enforcement_offence_types_change_fine_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/offence-types/{id}/delete-fine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Take back a scheduled fine that has not started yet. */
+        post: operations["enforcement_offence_types_delete_fine_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/offence-types/{id}/versions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Rule 19 offence types with the fine in effect today. Officers filing cases read the active
+         *     ones; the police administrator (``settings.police.enforcement``) also sees inactive ones
+         *     (``?all=1``), adds offences and changes fines from a date (X1.3).
+         */
+        get: operations["enforcement_offence_types_versions_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3564,7 +3637,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Suspend this registration (manual action by a DSCC officer with a reason). */
+        /**
+         * @description Suspend this registration (a DSCC officer, with a reason). With ``case_id`` it is a
+         *     suspension because of that enforcement case: it needs ``registration.suspend_for_case``,
+         *     the case must be about this registration's vehicle, and the status history links it.
+         */
         post: operations["fleet_registrations_suspend_create"];
         delete?: never;
         options?: never;
@@ -9543,6 +9620,8 @@ export interface components {
             /** Format: uuid */
             readonly registration: string | null;
             /** Format: uuid */
+            readonly application: string | null;
+            /** Format: uuid */
             readonly driver_profile: string | null;
             /** Format: uuid */
             readonly owner_person: string | null;
@@ -9553,15 +9632,19 @@ export interface components {
             /** Format: decimal */
             readonly fine_amount: string;
             /** Format: uuid */
+            readonly offence_fine: string | null;
+            readonly is_repeat: boolean;
+            /** Format: uuid */
             readonly fine_invoice: string | null;
             readonly invoice: components["schemas"]["Invoice"];
             readonly evidence: components["schemas"]["EnfEvidence"][];
             /**
-             * @description DSCC action links for this case: suspend/cancel the registration when the subject is a
-             *     vehicle with a live registration and the case is still open.
+             * @description DSCC action links for this case: suspend the registration because of the case, when
+             *     the subject is a vehicle with a registration, the case is still open and the reader holds
+             *     ``registration.suspend_for_case`` (the API checks it again).
              */
             readonly actions: {
-                [key: string]: string;
+                [key: string]: unknown;
             }[];
             /** Format: uuid */
             readonly filed_by: string;
@@ -9589,6 +9672,24 @@ export interface components {
             readonly description_bn: string;
             readonly description_en: string;
         };
+        EnfOffenceFine: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            /** Format: decimal */
+            readonly fine_amount: string;
+            /** Format: decimal */
+            readonly repeat_amount: string;
+            readonly vat_applicable: boolean;
+            /** Format: date */
+            readonly effective_from: string;
+            /** Format: date */
+            readonly effective_to: string | null;
+        };
+        /**
+         * @description An offence with the fine in effect today (``fine_amount``, ``repeat_amount``: null when no
+         *     version is in effect) and the next scheduled change.
+         */
         EnfOffenceType: {
             /** Format: uuid */
             readonly id: string;
@@ -9597,8 +9698,11 @@ export interface components {
             readonly title_en: string;
             readonly description_bn: string;
             readonly description_en: string;
-            /** Format: decimal */
-            readonly fine_amount: string;
+            readonly rule_ref: string;
+            readonly fine_amount: string | null;
+            readonly repeat_amount: string | null;
+            readonly current: components["schemas"]["EnfOffenceFine"] | null;
+            readonly upcoming: components["schemas"]["EnfOffenceFine"] | null;
             readonly is_active: boolean;
         };
         /**
@@ -9755,6 +9859,27 @@ export interface components {
             /** Format: uri */
             file: string;
             purpose: components["schemas"]["Purpose5feEnum"];
+        };
+        FineChangeInput: {
+            fine_amount: string;
+            repeat_amount?: string;
+            vat_applicable?: boolean | null;
+            /** Format: date */
+            effective_from: string;
+            reason: string;
+            /** @default false */
+            dry_run: boolean;
+        };
+        FineChangeResult: {
+            plan: {
+                [key: string]: unknown;
+            };
+            version: components["schemas"]["EnfOffenceFine"] | null;
+        };
+        FineDeleteInput: {
+            /** Format: uuid */
+            version_id: string;
+            reason: string;
         };
         /**
          * @description * `XLSX` - Excel (.xlsx)
@@ -10373,6 +10498,20 @@ export interface components {
             /** Format: date */
             effective_from?: string;
         };
+        OffenceCreateInput: {
+            offence_code: string;
+            title_bn: string;
+            title_en: string;
+            description_bn?: string;
+            description_en?: string;
+            rule_ref?: string;
+            fine_amount: string;
+            repeat_amount?: string;
+            /** @default false */
+            vat_applicable: boolean;
+            /** Format: date */
+            effective_from?: string;
+        };
         Office: {
             /** Format: uuid */
             readonly id: string;
@@ -10716,21 +10855,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["EnfEvidence"][];
-        };
-        PaginatedEnfOffenceTypeList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["EnfOffenceType"][];
         };
         PaginatedInspectionList: {
             /** @example 123 */
@@ -11098,6 +11222,14 @@ export interface components {
             status?: components["schemas"]["Status2ecEnum"];
             is_active?: boolean;
             seats?: number[];
+        };
+        PatchedOffenceUpdateInput: {
+            title_bn?: string;
+            title_en?: string;
+            description_bn?: string;
+            description_en?: string;
+            rule_ref?: string;
+            is_active?: boolean;
         };
         PatchedOfficeUpdate: {
             name_bn?: string;
@@ -12944,6 +13076,12 @@ export interface components {
          * @enum {string}
          */
         SubjectTypeEnum: "VEHICLE" | "DRIVER" | "OWNER";
+        /** @description A suspension, optionally because of an enforcement case (X1.3). */
+        Suspend: {
+            reason: string;
+            /** Format: uuid */
+            case_id?: string | null;
+        };
         Target: {
             /** Format: uuid */
             to_user_id: string;
@@ -16330,10 +16468,6 @@ export interface operations {
             query?: {
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
-                /** @description A page number within the paginated result set. */
-                page?: number;
-                /** @description Number of results to return per page. */
-                page_size?: number;
                 /** @description A search term. */
                 search?: string;
             };
@@ -16348,7 +16482,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedEnfOffenceTypeList"];
+                    "application/json": components["schemas"]["EnfOffenceType"][];
+                };
+            };
+        };
+    };
+    enforcement_offence_types_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffenceCreateInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["OffenceCreateInput"];
+                "multipart/form-data": components["schemas"]["OffenceCreateInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfOffenceType"];
                 };
             };
         };
@@ -16370,6 +16529,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnfOffenceType"];
+                };
+            };
+        };
+    };
+    enforcement_offence_types_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOffenceUpdateInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOffenceUpdateInput"];
+                "multipart/form-data": components["schemas"]["PatchedOffenceUpdateInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfOffenceType"];
+                };
+            };
+        };
+    };
+    enforcement_offence_types_change_fine_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FineChangeInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["FineChangeInput"];
+                "multipart/form-data": components["schemas"]["FineChangeInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FineChangeResult"];
+                };
+            };
+        };
+    };
+    enforcement_offence_types_delete_fine_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FineDeleteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["FineDeleteInput"];
+                "multipart/form-data": components["schemas"]["FineDeleteInput"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enforcement_offence_types_versions_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnfOffenceFine"][];
                 };
             };
         };
@@ -19643,9 +19908,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Reason"];
-                "application/x-www-form-urlencoded": components["schemas"]["Reason"];
-                "multipart/form-data": components["schemas"]["Reason"];
+                "application/json": components["schemas"]["Suspend"];
+                "application/x-www-form-urlencoded": components["schemas"]["Suspend"];
+                "multipart/form-data": components["schemas"]["Suspend"];
             };
         };
         responses: {

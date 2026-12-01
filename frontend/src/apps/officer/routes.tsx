@@ -41,6 +41,7 @@ const SignatorySettingsPage = lazy(
 const SettingsHubPage = lazy(() => import('@/features/settings/pages/SettingsHubPage'))
 const RulesPage = lazy(() => import('@/features/settings/pages/RulesPage'))
 const FeesPage = lazy(() => import('@/features/settings/pages/FeesPage'))
+const OffencesPage = lazy(() => import('@/features/enforcement/pages/OffencesPage'))
 const TaxPage = lazy(() => import('@/features/settings/pages/TaxPage'))
 const NumberFormatPage = lazy(() => import('@/features/settings/pages/NumberFormatPage'))
 const CardSettingsPage = lazy(() => import('@/features/settings/pages/CardSettingsPage'))
@@ -240,6 +241,12 @@ export const routes: RouteObject[] = [
       guarded('dev/sms-outbox', 'notification.log_view', <SmsOutboxPage />, 'notify:outbox.title'),
       guarded('settings/rules', 'page.settings', <RulesPage />, 'settings:rules.title'),
       guarded('settings/fees', 'page.settings', <FeesPage />, 'settings:fees.title'),
+      guarded(
+        'settings/offences',
+        'settings.police.enforcement',
+        <OffencesPage />,
+        'settings:offences.title',
+      ),
       guarded('settings/tax', 'page.settings', <TaxPage />, 'settings:tax.title'),
       guarded(
         'settings/number-format',
@@ -386,7 +393,12 @@ export const routes: RouteObject[] = [
       ),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
       guarded('enforcement', 'page.enforcement', <EnforcementPage />, 'nav:item.enforcement'),
-      guarded('enforcement/:id', 'case.manage', <CaseDetailPage />, 'nav:item.enforcement'),
+      guarded(
+        'enforcement/:id',
+        ['case.manage', 'case.view'],
+        <CaseDetailPage />,
+        'nav:item.enforcement',
+      ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
       guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),

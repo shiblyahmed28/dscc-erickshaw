@@ -13,6 +13,33 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.3] — 2026-12-01 — Enforcement money: offence master, fine invoices, reversal, locks ★
+### Added
+- Offence fines as effective-dated versions (`enf_offence_fine`: fine, repeat fine, VAT flag), edited by the police administrator on the new Police settings page "Offences and fines" (`/settings/offences`): list, add an offence, change a fine from a date (dry run first), put in or out of use. API: `offence-types` POST/PATCH, `versions/`, `change-fine/`, `delete-fine/`. `seed_offences` (in `seed_all`).
+- Repeat fine for the same offence against the same subject within `ENF_REPEAT_WINDOW_DAYS` (365, Police setting; replaces the unused `ENFORCEMENT_DEFAULT_FINE`).
+- Reversal and refund hooks: a reversed payment or a refund paid out puts a SETTLED case back to FILED; new event `enforcement.case_reopened` (owner, e-mail and in-app). New finance hook `register_refunded_hook`.
+- Permissions `case.view` (read-only cases and evidence; `officer`, `cro`; `officer` also gets `page.enforcement`) and `registration.suspend_for_case` (`cro`): 130 permissions. Suspend takes `case_id`; the status history links the case.
+- Finance manual-cancel guard: a fine invoice is closed through its case, never cancelled by hand.
+### Changed
+- A fine invoice is built once from the offence version (`create_invoice(unit_amounts=…, vat_off=…)`) and carries the registration of a vehicle case (zone revenue, arrears). VAT only when the FINE fee row and the offence both allow it; FINE fee row VAT and Tax off by default.
+- Transitions lock the invoice, then the case. Withdraw only while no money is held; manual settle and forward to court cancel an unpaid invoice; part-paid cannot be settled or withdrawn; every move waits for a payment on its way.
+- `case_officer` no longer holds `settings.police.enforcement` (hard rule 21).
+- Tests moved to the new rule: the permission count is 130; the case page's suspend button needs `registration.suspend_for_case` and sends `case_id`; offence fixtures no longer set `fine_amount`; the enforcement seed helper runs `seed_offences`; `DYNAMIC_EMITS` lists `enforcement/services.py`.
+### Fixed
+- G5-1 fine amounts editable and versioned; R19-SIGNAL Bangla corrected. G5-2 no invoice rewrite; the FINE fee lookup no longer breaks with several versions. G5-3 locks and the reversal hook. G5-4 the suspend link is offered only to holders of the permission; read-only roles can open cases.
+### Migrations
+- `enforcement 0004` (schema, exclusion constraint), `0005` (data: first versions, rule reference, Bangla fix), `0006` (drop `enf_offence_type.fine_amount`, reversible); `finance 0017` (FINE VAT/Tax off on untouched rows); `iam 0013` (grant removed). Applied, reversed and applied again on the dev database.
+### Checks
+- 40 new backend tests (`enforcement/tests/test_money.py`) and 3 frontend tests. `make ci` green in 987 s: backend 2303 passed / 4 skipped, coverage 94 % (`enforcement/services.py` 94 %, `offences.py` 95 %); frontend 655 passed (104 files); build green. `make e2e` 44 of 44 in 337 s. Earlier `make ci` runs stopped at an eslint auto-fix, a mypy narrowing in a test, and once on coverage of `services.py` (88 %, more tests added). `make lint` green.
+### Review
+- ★ `phase-reviewer` agent (account A, same session not cleared; the agent starts without its history): PASS WITH FIXES. Fixed: 1 high (case.view users could not open the case page, so the suspend-for-case button was unreachable), medium (withdraw judged by status not money held after a partial refund; forward to court ignored a payment on its way), low (manual cancel guard, suspension checks the case, dead fixture, more tests, comment wording). Recorded as gaps: unregistered vehicles' fines outside zone revenue, re-billing after a refund, offences page editing.
+### Gaps
+- Fines of vehicles with no registration are not in zone revenue or arrears (the invoice cannot carry the application, ADR-X19); a reopened case after a refund has no payable invoice (re-billing: X4.1); a forwarded part-paid fine stays open; the offences page does not edit names, rule reference or description, has no VAT choice when adding and no delete of a scheduled fine (API has them, except naming fields are PATCH only); the old `ENFORCEMENT_DEFAULT_FINE` row may remain in `core_setting` (not read); `case.action_suspend` overlaps `registration.suspend_for_case` (X1.4); fine amounts are defaults, not from the Gazette (Police to confirm).
+### Bugs
+- Found and fixed: G5-1 to G5-4 and the review findings. Open: none known.
+### Manual tests
+- (1) As police admin, change the fine of one offence (from tomorrow, or today if the current version started earlier); file a case; check the invoice amount. (2) Pay it at the counter, reverse the payment, see the case FILED again. Result: pending.
+
 ## [X1.2] — 2026-12-01 — Garage integrity
 ### Added
 - Final approval and issuance need the vehicle's garage to be APPROVED; officers see the garage and its status on the application.

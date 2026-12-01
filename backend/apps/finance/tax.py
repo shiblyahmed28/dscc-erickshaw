@@ -10,6 +10,7 @@
 """
 
 import time
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -250,11 +251,22 @@ class Quote:
         }
 
 
-def quote_lines(lines: list[tuple[str, int]], *, on: date | None = None) -> Quote:
+def quote_lines(
+    lines: list[tuple[str, int]],
+    *,
+    on: date | None = None,
+    unit_amounts: Mapping[str, Decimal] | None = None,
+    vat_off: Collection[str] = (),
+) -> Quote:
     """Price ``(fee code, quantity)`` lines on ``on``. Raises ``FEE_NOT_CONFIGURED`` for a fee that
-    is not active, exactly as billing does."""
+    is not active, exactly as billing does.
+
+    ``unit_amounts`` prices a code from its own master instead of the fee row (a fine's amount
+    comes from the offence version, X1.3); the fee row still decides VAT, Tax and the payee.
+    ``vat_off`` switches VAT off for those codes even when the fee row has it on."""
     on = on or timezone.localdate()
     rates = get_tax_setting(on)
+    unit_amounts = unit_amounts or {}
     quoted = [(fees.get_fee(code, on=on), qty) for code, qty in lines]
     flags = {
         str(t.pk): t
@@ -265,10 +277,10 @@ def quote_lines(lines: list[tuple[str, int]], *, on: date | None = None) -> Quot
     computed = tuple(
         compute_line(
             code=q.code,
-            unit_amount=q.amount,
+            unit_amount=Decimal(unit_amounts.get(q.code, q.amount)),
             quantity=qty,
             rates=rates,
-            vat_applicable=flags[str(q.fee_type_id)].vat_applicable,
+            vat_applicable=flags[str(q.fee_type_id)].vat_applicable and q.code not in vat_off,
             tax_applicable=flags[str(q.fee_type_id)].tax_applicable,
             fee_type_id=q.fee_type_id,
         )

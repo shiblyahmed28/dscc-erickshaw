@@ -273,7 +273,8 @@ def test_role_api_refusals(admin, kc, make_actor):
 
 def test_permission_catalogue(admin):
     body = api(admin).get("/api/v1/iam/permissions/").json()
-    assert len(body) == 128 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
+    # X1.3: + case.view, registration.suspend_for_case
+    assert len(body) == 130 and {p["kind"] for p in body} == {"PAGE", "ACTION", "FIELD", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

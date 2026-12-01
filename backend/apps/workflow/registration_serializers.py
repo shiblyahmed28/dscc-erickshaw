@@ -139,6 +139,12 @@ class ReasonSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=300)
 
 
+class SuspendSerializer(ReasonSerializer):
+    """A suspension, optionally because of an enforcement case (X1.3)."""
+
+    case_id = s.UUIDField(required=False, allow_null=True)
+
+
 class HandoverStartSerializer(s.Serializer[None]):
     channel = s.ChoiceField(choices=["EMAIL", "SMS"])
 

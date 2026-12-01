@@ -40,6 +40,7 @@ const CASE = {
       label_bn: 'নিবন্ধন স্থগিত',
       label_en: 'Suspend registration',
       url: '/api/v1/fleet/registrations/r1/suspend/',
+      case_id: 'c1',
     },
   ],
   is_closed: false,
@@ -101,15 +102,24 @@ describe('enforcement screens', () => {
     )
   })
 
-  it('offers suspension only to someone who may suspend', async () => {
-    as(['page.enforcement', 'case.manage'])
+  it('lets a read-only case.view user see the case without any move', async () => {
+    as(['page.enforcement', 'case.view'])
+    detail()
+    expect(await screen.findByText(CASE.case_no)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: common.enforcement.move.settle })).toBeNull()
+    expect(screen.queryByRole('button', { name: common.enforcement.move.withdraw })).toBeNull()
+  })
+
+  it('offers suspension only to someone who may suspend for a case', async () => {
+    // X1.3: the plain suspend permission is not enough for a suspension because of a case
+    as(['page.enforcement', 'case.manage', 'registration.suspend'])
     detail()
     await screen.findByRole('button', { name: common.enforcement.move.settle })
     expect(screen.queryByRole('button', { name: 'নিবন্ধন স্থগিত' })).not.toBeInTheDocument()
   })
 
-  it('sends the suspension to the registration', async () => {
-    as(['page.enforcement', 'case.manage', 'registration.suspend'])
+  it('sends the suspension to the registration with the case', async () => {
+    as(['page.enforcement', 'case.manage', 'registration.suspend_for_case'])
     const user = userEvent.setup()
     detail()
     await user.click(await screen.findByRole('button', { name: 'নিবন্ধন স্থগিত' }))
@@ -118,7 +128,7 @@ describe('enforcement screens', () => {
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/suspend/', {
         method: 'POST',
-        body: { reason: 'dangerous driving' },
+        body: { reason: 'dangerous driving', case_id: 'c1' },
       }),
     )
   })

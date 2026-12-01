@@ -19,3 +19,6 @@ class EnforcementConfig(AppConfig):
         from . import services
 
         invoices.register_paid_hook(services.invoice_paid_hook)
+        invoices.register_reversed_hook(services.invoice_reversed_hook)  # X1.3: re-open the case
+        invoices.register_refunded_hook(services.invoice_refunded_hook)
+        invoices.register_manual_cancel_guard(services.guard_fine_invoice)

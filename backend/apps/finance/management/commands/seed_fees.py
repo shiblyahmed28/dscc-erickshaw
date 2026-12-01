@@ -207,8 +207,11 @@ class Command(BaseCommand):
                     "name_en": name_en,
                     "amount": Decimal(amount),
                     "passenger_capacity": CAPACITY_OF.get(code),
-                    "vat_applicable": code
-                    != FeeCode.FORM,  # the form fee is a service charge (W3.1)
+                    # the form fee is a service charge (W3.1); a fine carries no VAT or Tax
+                    # unless DSCC switches it on in the FINE fee row (X1.3); the FINE amount is
+                    # not used: each offence has its own (Police settings)
+                    "vat_applicable": code not in (FeeCode.FORM, FeeCode.FINE),
+                    "tax_applicable": code != FeeCode.FINE,
                     "gazette_ref": ref,
                     "is_active": active,
                     "note_bn": "" if active else PENDING_BN,

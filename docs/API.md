@@ -527,5 +527,7 @@ All under `/api/v1`. "Screen" says whether a page uses it.
 | `/person/drivers/{id}/apply-licence/` | POST | `driver.apply_licence` | **no** |
 | `/person/drivers/{id}/licence-pdf/` | GET | `page.drivers` | **no** |
 | `/person/drivers/{id}/issue-card/`, `/card-pdf/` (identity card, not a licence) | POST; GET | `driver.issue_card`; `page.drivers` | yes |
-| `/enforcement/offence-types/`, `/cases/`, `/cases/{id}/` + `settle/`, `forward-to-court/`, `withdraw/`, `attach-evidence/`, `/evidence/` | GET POST | enforcement permissions, police-division scope | list and case page; **no form to file a case** |
+| `/enforcement/offence-types/` (GET active offences with today's fine; `?all=1` and POST for `settings.police.enforcement`), `/offence-types/{id}/` (GET, PATCH names/rule/active), `/offence-types/{id}/versions/`, `/change-fine/` (POST, `dry_run`), `/delete-fine/` (POST, a future version) | GET POST PATCH | `page.enforcement` to read; `settings.police.enforcement` to change (X1.3) | Police settings "Offences and fines" |
+| `/enforcement/cases/`, `/cases/{id}/` + `settle/`, `forward-to-court/`, `withdraw/`, `attach-evidence/`, `/evidence/` | GET POST | read: `case.manage` or `case.view` (X1.3); moves: `case.manage`; police-division or zone scope | list and case page; **no form to file a case** |
+| `/fleet/registrations/{id}/suspend/` body `{reason, case_id?}` | POST | `registration.suspend`; with `case_id` `registration.suspend_for_case` and the case must be about this vehicle (X1.3) | case page "Suspend registration for this case" |
 | `/enforcement/accidents/`, `/{id}/` | GET POST | enforcement permissions | **no** |

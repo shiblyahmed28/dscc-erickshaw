@@ -21,7 +21,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | compliance | inspections, fitness certificates, annual cycles, renewals, eligibility |
 | police | divisions, ward map, inspection places, slots, bookings, police dashboard |
 | finance | payees, channels, fees, tax, invoices, payments, receipts, Mushak, refunds, reconciliation, counter day |
-| enforcement | offence types, cases, evidence, accidents (partly built) |
+| enforcement | offence types with dated fine versions (Police settings), cases, evidence, accidents; fine invoices built once, reversal/refund re-opens a case (X1.3); screens to file cases come in X4 |
 | notify | event names, templates, rules, matrix, email/in-app/SMS, push placeholder |
 | reports | status view, KPIs, dashboard, map data, report builder and exports |
 | citizen | citizen portal API (own records only) · ops: field scans, QR resolutions |

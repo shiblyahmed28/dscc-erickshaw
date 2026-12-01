@@ -87,6 +87,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "enforcement.case_settled": ("মামলা নিষ্পত্তি", "Case settled"),
     "enforcement.case_forwarded": ("আদালতে পাঠানো", "Case forwarded to court"),
     "enforcement.case_withdrawn": ("মামলা প্রত্যাহার", "Case withdrawn"),
+    "enforcement.case_reopened": ("মামলা আবার খোলা", "Case reopened (fine payment reversed)"),
     # ---------------------------------------------------------------- Accidents (W10.2)
     "accident.recorded": ("দুর্ঘটনা নথিভুক্ত", "Accident recorded"),
     "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
@@ -145,4 +146,7 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
     "police/jobs.py": frozenset({"booking.reminder_day", "booking.reminder_soon"}),
     "compliance/services.py": frozenset({"fitness.revoked", "fitness.refused"}),
     "fleet/chassis_approval.py": frozenset({"chassis.batch_verified", "chassis.batch_reviewed"}),
+    "enforcement/services.py": frozenset(  # case transitions (X1.3)
+        {"enforcement.case_settled", "enforcement.case_forwarded", "enforcement.case_withdrawn"}
+    ),
 }

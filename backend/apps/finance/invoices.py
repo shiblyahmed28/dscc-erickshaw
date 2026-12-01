@@ -5,7 +5,7 @@ copied onto the lines. Payment recording here is the development mock and the co
 P4.2 adds real channels and calls ``apply_payment_amount``.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -47,6 +47,21 @@ def register_reversed_hook(hook: Callable[[Invoice], None]) -> None:
         _reversed_hooks.append(hook)
 
 
+_refunded_hooks: list[Callable[[Invoice], None]] = []
+
+
+def register_refunded_hook(hook: Callable[[Invoice], None]) -> None:
+    """Called after a refund was paid out on an invoice (enforcement re-opens a fine's case,
+    X1.3); runs inside the payout transaction with the invoice locked."""
+    if hook not in _refunded_hooks:
+        _refunded_hooks.append(hook)
+
+
+def run_refunded_hooks(invoice: Invoice) -> None:
+    for hook in _refunded_hooks:
+        hook(invoice)
+
+
 def billable(code: str, *, on: date | None = None) -> bool:
     """Is the fee configured and active on ``on`` (so it can be put on an invoice)?"""
     try:
@@ -80,13 +95,19 @@ def create_invoice(
     discount: Decimal = Decimal("0"),
     note: str = "",
     request: Any = None,
+    unit_amounts: Mapping[str, Decimal] | None = None,
+    vat_off: Collection[str] = (),
 ) -> Invoice:
     """One invoice with one line per ``(fee code, quantity)``. Fees must be active on the issue
-    date; an inactive fee raises ``FEE_NOT_CONFIGURED`` and nothing is created."""
+    date; an inactive fee raises ``FEE_NOT_CONFIGURED`` and nothing is created.
+
+    ``unit_amounts`` / ``vat_off``: see ``tax.quote_lines`` (a fine is priced from its offence
+    version). The invoice is complete when this returns; nothing rewrites its amounts later."""
     if not lines:
         raise BusinessRuleError.from_code("INVOICE_EMPTY")
     issue = issue_date or timezone.localdate()
-    quote = tax.quote_lines(lines, on=issue)  # fee amounts and the VAT/Tax in force on that date
+    # fee amounts and the VAT/Tax in force on that date
+    quote = tax.quote_lines(lines, on=issue, unit_amounts=unit_amounts, vat_off=vat_off)
     with transaction.atomic():
         subtotal = quote.base
         total = subtotal + quote.vat + quote.tax + Decimal(penalty) - Decimal(discount)
@@ -344,9 +365,11 @@ __all__ = [
     "create_invoice",
     "mock_pay",
     "record_counter_payment",
+    "register_refunded_hook",
     "register_reversed_hook",
     "registration_code",
     "renewal_code",
+    "run_refunded_hooks",
     "settle",
     "unsettle",
 ]

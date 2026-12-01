@@ -5,11 +5,30 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("offence-types/", views.OffenceTypeViewSet.as_view({"get": "list"}), name="offence-types"),
+    path(
+        "offence-types/",
+        views.OffenceTypeViewSet.as_view({"get": "list", "post": "create"}),
+        name="offence-types",
+    ),
     path(
         "offence-types/<uuid:pk>/",
-        views.OffenceTypeViewSet.as_view({"get": "retrieve"}),
+        views.OffenceTypeViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
         name="offence-type-detail",
+    ),
+    path(
+        "offence-types/<uuid:pk>/versions/",
+        views.OffenceTypeViewSet.as_view({"get": "versions"}),
+        name="offence-type-versions",
+    ),
+    path(
+        "offence-types/<uuid:pk>/change-fine/",
+        views.OffenceTypeViewSet.as_view({"post": "change_fine"}),
+        name="offence-type-change-fine",
+    ),
+    path(
+        "offence-types/<uuid:pk>/delete-fine/",
+        views.OffenceTypeViewSet.as_view({"post": "delete_fine"}),
+        name="offence-type-delete-fine",
     ),
     path("cases/", views.CaseViewSet.as_view({"get": "list", "post": "create"}), name="cases"),
     path(

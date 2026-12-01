@@ -26,4 +26,5 @@ class Command(BaseCommand):
         call_command("seed_templates", stdout=self.stdout)
         call_command("seed_inspection_centres", stdout=self.stdout)
         call_command("seed_police", stdout=self.stdout)
+        call_command("seed_offences", stdout=self.stdout)  # X1.3: Rule 19 offences and fines
         self.stdout.write(self.style.SUCCESS("seed_all: done"))

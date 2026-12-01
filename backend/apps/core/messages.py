@@ -670,6 +670,41 @@ MESSAGES: dict[str, tuple[str, str]] = {
     ),
     "CASE_ALREADY_CLOSED": ("মামলাটি ইতিমধ্যে বন্ধ করা হয়েছে।", "Case already closed."),
     "FINE_FEE_NOT_CONFIGURED": ("জরিমানার ফি সেট করা হয়নি।", "Fine fee is not configured."),
+    # ---------------------------------------------------------------- Enforcement money (X1.3)
+    "OFFENCE_FINE_NOT_SET": (
+        "{code} অপরাধের জন্য আজ কোনো জরিমানা নির্ধারিত নেই। পুলিশ সেটিংসে জরিমানা দিন।",
+        "No fine is in effect today for offence {code}. Set one in Police settings.",
+    ),
+    "OFFENCE_CODE_INVALID": (
+        "অপরাধের কোড সঠিক নয় (সর্বোচ্চ ২০টি অক্ষর, সংখ্যা, - বা _)।",
+        "The offence code is not valid (up to 20 letters, digits, - or _).",
+    ),
+    "OFFENCE_CODE_TAKEN": ("{code} কোডের অপরাধ আগেই আছে।", "Offence {code} already exists."),
+    "TITLE_REQUIRED": ("বাংলা ও ইংরেজি নাম লিখুন।", "Enter the Bangla and English names."),
+    "VERSION_LAST": (
+        "একমাত্র সংস্করণটি মুছে ফেলা যায় না।",
+        "The only version cannot be deleted.",
+    ),
+    "CASE_PART_PAID": (
+        "জরিমানার কিছু অংশ পরিশোধিত হয়েছে: মামলাটি প্রত্যাহার বা নিষ্পত্তি করা যায় না। পুরো টাকা নিন বা আদালতে পাঠান।",
+        "Part of the fine has been paid: the case cannot be withdrawn or settled. Take the rest or forward it to court.",  # noqa: E501
+    ),
+    "CASE_FINE_PAID": (
+        "জরিমানা পরিশোধিত: মামলাটি প্রত্যাহার করা যায় না।",
+        "The fine has been paid: the case cannot be withdrawn.",
+    ),
+    "CASE_PAYMENT_PENDING": (
+        "জরিমানার একটি পেমেন্ট প্রক্রিয়াধীন: তা শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
+        "A payment of the fine is still being processed: wait until it is settled.",
+    ),
+    "INVOICE_OF_CASE": (
+        "এটি একটি মামলার জরিমানা: মামলা থেকেই প্রত্যাহার বা নিষ্পত্তি করুন।",
+        "This is the fine of a case: withdraw or settle it from the case.",
+    ),
+    "CASE_NOT_FOR_REGISTRATION": (
+        "মামলাটি এই নিবন্ধনের যানবাহনের নয়।",
+        "The case is not about the vehicle of this registration.",
+    ),
     "MODEL_NOT_FOUND": ("মডেল খুঁজে পাওয়া যায়নি।", "Model not found."),
     "VEHICLE_NOT_OWNERS": (
         "এই যানবাহনটি আবেদনকারী মালিকের নামে নেই। নতুন যানবাহন হিসেবে লিখুন।",

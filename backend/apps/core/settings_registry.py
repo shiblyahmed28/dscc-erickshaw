@@ -578,17 +578,17 @@ _DEFS: list[SettingDef] = [
     ),
     # ---------------------------------------------------------------- Enforcement (W10.1)
     _d(
-        "ENFORCEMENT_DEFAULT_FINE",
+        "ENF_REPEAT_WINDOW_DAYS",
         "POLICE",
         "enforcement",
-        DECIMAL,
-        "500",
-        "ডিফল্ট জরিমানার পরিমাণ",
-        "Default enforcement fine",
-        "পুলিশ কেস কর্মকর্তার দ্বারা রেজিস্টার করা মামলার ডিফল্ট জরিমানা; প্রতিটি অপরাধের টাইপে আলাদা পরিমাণ সেট করা যেতে পারে।",  # noqa: E501
-        "Default fine for cases filed by police case officers; each offence type can set its own amount.",  # noqa: E501
-        minimum=0,
-        maximum=100000,
+        INT,
+        365,
+        "পুনরাবৃত্ত অপরাধের সময়সীমা (দিন)",
+        "Repeat offence window (days)",
+        'একই যানবাহন, চালক বা মালিকের বিরুদ্ধে একই অপরাধ এত দিনের মধ্যে আবার হলে পুনরাবৃত্তির জরিমানা প্রযোজ্য। প্রতিটি অপরাধের জরিমানা পুলিশ সেটিংসের "অপরাধ ও জরিমানা" পাতায়।',  # noqa: E501
+        "The same offence again against the same vehicle, driver or owner within this many days uses the repeat fine. Each offence's fines are on the Police settings page 'Offences and fines'.",  # noqa: E501
+        minimum=1,
+        maximum=3650,
     ),
     # ---------------------------------------------------------------- System
     _d(

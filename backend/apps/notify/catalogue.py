@@ -527,6 +527,12 @@ def _case_withdrawn(payload: dict[str, Any]) -> EventContext | None:
     return _case_filed(payload)
 
 
+@event("enforcement.case_reopened", {**APP_VARS, **CASE_VARS})
+def _case_reopened(payload: dict[str, Any]) -> EventContext | None:
+    """X1.3: the fine's payment was reversed or refunded, so the case is open (FILED) again."""
+    return _case_filed(payload)
+
+
 ACCIDENT_VARS = {
     "accident_no": ("Accident number", "দুর্ঘটনার নম্বর"),
     "accident_date": ("Accident date", "দুর্ঘটনার তারিখ"),

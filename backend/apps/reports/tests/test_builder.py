@@ -63,7 +63,6 @@ def offence_type(db):
         offence_code="R19-TEST-001",
         title_bn="পরীক্ষা অপরাধ",
         title_en="Test offence",
-        fine_amount=1000,
         is_active=True,
     )
 

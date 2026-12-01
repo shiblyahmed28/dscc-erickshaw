@@ -921,7 +921,7 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 | PLATE_PRINT / CARD_PRINT | reprints only (first plate and card free, W7.2) | 100 each | yes | DSCC | MANUAL |
 | TRANSFER, DUP_PLATE, DUP_BLUE_BOOK | request | 0, **inactive** (DSCC to decide) | yes | DSCC | REQUEST |
 | OWNER_INFO_CHANGE | ⚠ seeded (1,000) but **nothing charges it** (R6.1 leftover, replaced by OWNER_CHANGE) | 1,000 | yes | DSCC | – |
-| FINE | enforcement case | per offence; default `ENFORCEMENT_DEFAULT_FINE` 500 | yes | GOB_TREASURY | FINE |
+| FINE | enforcement case | per offence version (`enf_offence_fine`, Police settings "Offences and fines"; X1.3) | off by default (fee row and offence must both allow it) | GOB_TREASURY | FINE |
 
 - **Payees:** DSCC and GOB_TREASURY (`TREASURY_FEES` = FITNESS, FINE). One payee per invoice (`INVOICE_MIXED_PAYEES` otherwise). Counter, pay-order and bank-slip payments are recorded by the payee's own operators: `payment.record_dscc` or `payment.record_police`, each together with `payment.record_counter`.
 - **Channels** (`finance_channel`, 11 rows):
@@ -1035,7 +1035,7 @@ Sources: `apps/iam/{registry,models,selectors,scoping,access,super_admin,authent
 | police_countersigner | POLICE | – | 40 | 16 / **13** | 1 | `fitness.countersign`, police dashboard/bookings |
 | verification_officer | DSCC | – | 30 | 25 / 25 | 29 | `application.verify_documents`, `application.return`, `application.change_garage`, `chassis.verify`, `person.view_full_nid` |
 | police_inspector | POLICE | – | 30 | 22 / **19** | 2 | `inspection.record`, `booking.manage`, `slot.manage`, `violation.record` |
-| case_officer | POLICE | – | 30 | 22 / **21** | 0 | `case.manage`, `case.action_fine`, `case.action_suspend`, `accident.record`, `settings.police.enforcement` |
+| case_officer | POLICE | – | 30 | 22 / **21** | 0 | `case.manage`, `case.action_fine`, `case.action_suspend`, `accident.record` (X1.3: no longer `settings.police.enforcement`) |
 | finance_officer | DSCC | – | 30 | 22 / 22 | 12 | `payment.record_*`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive`, `report.revenue` |
 | officer | DSCC | – | 20 | 35 / **34** | 35 | persons, vehicles, garages, `registration.print_*`, `registration.transfer`, `registration.cancel`, `driver.issue_card` |
 | collection_desk | DSCC | – | 15 | 20 / 20 | 0 | `registration.handover`, print, counter payments |
@@ -1176,7 +1176,7 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 
 | Key | Type | Value |
 | --- | --- | --- |
-| ENFORCEMENT_DEFAULT_FINE | decimal | 500 |
+| ENF_REPEAT_WINDOW_DAYS | int | 365 (X1.3; replaced the unused `ENFORCEMENT_DEFAULT_FINE`) |
 
 **System** (`settings.system`)
 

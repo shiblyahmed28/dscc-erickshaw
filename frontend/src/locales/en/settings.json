@@ -455,5 +455,43 @@
       "SLOTS_ONLY": "Slots only",
       "PROPOSE_ONLY": "Proposal only"
     }
+  },
+  "offences": {
+    "title": "Offences and fines",
+    "subtitle": "Rule 19 offences and the fine for each. A change applies from a date; cases filed before keep their own amount.",
+    "hubSummary": "Rule 19 offences, fines and repeat fines",
+    "columns": {
+      "offence": "Offence",
+      "fine": "Fine",
+      "repeat": "Repeat fine",
+      "vat": "VAT",
+      "next": "Next change",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "none": "—",
+    "vatOn": "VAT added",
+    "vatOff": "No VAT",
+    "scheduled": "{{amount}} from {{date}}",
+    "active": "In use",
+    "inactive": "Not in use",
+    "activate": "Put in use",
+    "deactivate": "Take out of use",
+    "toggleHelp": "An offence out of use cannot be chosen for a new case. Cases filed before are not changed.",
+    "changeFine": "Change fine",
+    "changeTitle": "Change the fine: {{name}}",
+    "changeHelp": "The new fine applies to cases filed from the chosen date. Cases filed earlier keep their amount.",
+    "changed": "The fine change is saved.",
+    "fineLabel": "Fine (Tk)",
+    "repeatLabel": "Repeat fine (Tk)",
+    "repeatHint": "For the same offence again within the repeat window (Police settings). Leave empty to use the fine.",
+    "vatLabel": "Add VAT (only when VAT is also on for the FINE fee)",
+    "add": "Add offence",
+    "addHelp": "A new offence and its first fine, in use from today.",
+    "codeLabel": "Code (letters, digits, - or _)",
+    "titleBn": "Name in Bangla",
+    "titleEn": "Name in English",
+    "save": "Save",
+    "added": "The offence is added."
   }
 }

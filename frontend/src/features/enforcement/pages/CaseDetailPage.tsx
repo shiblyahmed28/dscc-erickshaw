@@ -95,7 +95,7 @@ export default function CaseDetailPage() {
                 </Button>
               ))}
             </Can>
-            <Can perm="registration.suspend">
+            <Can perm="registration.suspend_for_case">
               {c.actions.map((a) => (
                 <Button
                   key={a.action}
@@ -185,7 +185,7 @@ export default function CaseDetailPage() {
         onConfirm={(reason) => {
           if (suspending)
             suspend.mutate(
-              { url: suspending.url, reason },
+              { url: suspending.url, reason, caseId: suspending.case_id },
               {
                 onSuccess: () => toast.success(t('enforcement.suspended')),
                 onError: failed,

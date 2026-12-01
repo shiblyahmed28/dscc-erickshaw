@@ -199,6 +199,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Suspend a registration",
     ),
     _p(
+        "registration.suspend_for_case",
+        "registration",
+        ACTION,
+        "মামলার কারণে নিবন্ধন স্থগিত",
+        "Suspend registration for a case",
+        "Suspend a registration because of an enforcement case, linking the case (X1.3)",
+    ),
+    _p(
         "registration.cancel",
         "registration",
         ACTION,
@@ -476,6 +484,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "case.manage", "enforcement", ACTION, "মামলা ব্যবস্থাপনা", "Manage cases", "Open and update cases"
+    ),
+    _p(
+        "case.view",
+        "enforcement",
+        ACTION,
+        "মামলা দেখা",
+        "View cases",
+        "Read cases and their evidence without changing them (X1.3)",
     ),
     _p(
         "case.action_suspend",
@@ -1041,7 +1057,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.approve_final",
             "registration.reject",
             "registration.suspend",
+            "registration.suspend_for_case",
             "page.enforcement",
+            "case.view",
             "appeal.decide",
             "page.reports",
             "report.operations",
@@ -1156,7 +1174,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.reports",
             "report.operations",
             "report.export",
-            "settings.police.enforcement",
+            # no settings.police.enforcement: only administrators change master settings (X1.3)
         },
     ),
     _role(
@@ -1226,6 +1244,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.garages",
             "garage.manage",
             "accident.record",
+            "page.enforcement",
+            "case.view",  # read-only cases of their zone (X1.3)
             "page.reports",
             "report.operations",
             "report.export",

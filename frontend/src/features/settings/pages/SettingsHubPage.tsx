@@ -5,6 +5,7 @@ import {
   Boxes,
   Building2,
   CalendarDays,
+  Gavel,
   Hash,
   MapPinned,
   Percent,
@@ -237,7 +238,21 @@ export default function SettingsHubPage() {
           <RegistrySettings owner="DSCC" />
         </>
       ) : null}
-      {current === 'POLICE' ? <RegistrySettings owner="POLICE" /> : null}
+      {current === 'POLICE' ? (
+        <>
+          <Can perm="settings.police.enforcement">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <HubCard
+                to="/settings/offences"
+                icon={Gavel}
+                title={t('offences.title')}
+                summary={t('offences.hubSummary')}
+              />
+            </div>
+          </Can>
+          <RegistrySettings owner="POLICE" />
+        </>
+      ) : null}
       {current === 'SYSTEM' ? <RegistrySettings owner="SYSTEM" /> : null}
     </div>
   )

@@ -6,13 +6,14 @@ from uuid import UUID
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.core.permissions import HasPermission
+from apps.core.permissions import HasPermission, user_has_permission
 
-from . import idempotency, selectors, services
-from .models import EnfEvidence, EnfOffenceType
+from . import idempotency, offences, selectors, services
+from .models import EnfEvidence, EnfOffenceFine, EnfOffenceType
 from .serializers import (
     AccidentInput,
     AccidentSerializer,
@@ -20,8 +21,14 @@ from .serializers import (
     CaseActionInput,
     EnfCaseSerializer,
     EnfEvidenceSerializer,
+    EnfOffenceFineSerializer,
     EnfOffenceTypeSerializer,
     FileCaseInput,
+    FineChangeInput,
+    FineChangeResult,
+    FineDeleteInput,
+    OffenceCreateInput,
+    OffenceUpdateInput,
 )
 
 CASE = "enforcement.case"
@@ -29,12 +36,118 @@ ACCIDENT = "enforcement.accident"
 
 
 class OffenceTypeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """Rule 19 offence types with their default fines (Police settings)."""
+    """Rule 19 offence types with the fine in effect today. Officers filing cases read the active
+    ones; the police administrator (``settings.police.enforcement``) also sees inactive ones
+    (``?all=1``), adds offences and changes fines from a date (X1.3)."""
 
     permission_classes = [HasPermission]
-    permission_map = {"list": "page.enforcement", "retrieve": "page.enforcement"}
-    queryset = EnfOffenceType.objects.filter(is_active=True)
+    permission_map = {
+        "list": ("page.enforcement", offences.MANAGE),
+        "retrieve": ("page.enforcement", offences.MANAGE),
+        "create": offences.MANAGE,
+        "partial_update": offences.MANAGE,
+        "versions": offences.MANAGE,
+        "change_fine": offences.MANAGE,
+        "delete_fine": offences.MANAGE,
+    }
     serializer_class = EnfOffenceTypeSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = EnfOffenceType.objects.all().order_by("offence_code")
+        admin = user_has_permission(self.request.user, offences.MANAGE)
+        if self.action in ("list", "retrieve") and not (
+            admin and self.request.query_params.get("all") == "1"
+        ):
+            qs = qs.filter(is_active=True)
+        return qs
+
+    @extend_schema(request=OffenceCreateInput, responses={201: EnfOffenceTypeSerializer})
+    def create(self, request: Request) -> Response:
+        ser = OffenceCreateInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        offence = offences.create_offence(
+            actor=request.user,
+            offence_code=d["offence_code"],
+            title_bn=d["title_bn"],
+            title_en=d["title_en"],
+            description_bn=d.get("description_bn", ""),
+            description_en=d.get("description_en", ""),
+            rule_ref=d.get("rule_ref") or offences.RULE_REF,
+            fine_amount=d["fine_amount"],
+            repeat_amount=d.get("repeat_amount"),
+            vat_applicable=d.get("vat_applicable", False),
+            effective_from=d.get("effective_from"),
+            request=request,
+        )
+        return Response(EnfOffenceTypeSerializer(offence).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=OffenceUpdateInput, responses={200: EnfOffenceTypeSerializer})
+    def partial_update(self, request: Request, pk: str) -> Response:
+        ser = OffenceUpdateInput(data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        offence = offences.update_offence(
+            actor=request.user,
+            offence=self.get_object(),
+            values=dict(ser.validated_data),
+            request=request,
+        )
+        return Response(EnfOffenceTypeSerializer(offence).data)
+
+    @extend_schema(responses={200: EnfOffenceFineSerializer(many=True)})
+    @action(detail=True, methods=["get"], url_path="versions")
+    def versions(self, request: Request, pk: str) -> Response:
+        offence = self.get_object()
+        rows = EnfOffenceFine.objects.filter(offence_type=offence).order_by("-effective_from")
+        return Response(EnfOffenceFineSerializer(rows, many=True).data)
+
+    @extend_schema(request=FineChangeInput, responses={200: FineChangeResult})
+    @action(detail=True, methods=["post"], url_path="change-fine")
+    def change_fine(self, request: Request, pk: str) -> Response:
+        """A new fine from a date; with ``dry_run`` only the plan is returned."""
+        ser = FineChangeInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        outcome = offences.change_fine(
+            actor=request.user,
+            offence=self.get_object(),
+            fine_amount=d["fine_amount"],
+            repeat_amount=d.get("repeat_amount"),
+            vat_applicable=d.get("vat_applicable"),
+            effective_from=d["effective_from"],
+            reason=d["reason"],
+            dry_run=d.get("dry_run", False),
+            request=request,
+        )
+        return Response(
+            {
+                "plan": outcome.plan.as_dict(),
+                "version": EnfOffenceFineSerializer(outcome.version).data
+                if outcome.version
+                else None,
+            }
+        )
+
+    @extend_schema(request=FineDeleteInput, responses={204: None})
+    @action(detail=True, methods=["post"], url_path="delete-fine")
+    def delete_fine(self, request: Request, pk: str) -> Response:
+        """Take back a scheduled fine that has not started yet."""
+        ser = FineDeleteInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        offence = self.get_object()
+        version = EnfOffenceFine.objects.filter(
+            pk=ser.validated_data["version_id"], offence_type=offence
+        ).first()
+        if version is None:
+            raise NotFound()
+        offences.delete_future_fine(
+            actor=request.user,
+            version=version,
+            reason=ser.validated_data["reason"],
+            request=request,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
@@ -42,8 +155,8 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
 
     permission_classes = [HasPermission]
     permission_map = {
-        "list": "case.manage",
-        "retrieve": "case.manage",
+        "list": selectors.READ_CASES,  # case.view reads, read-only (X1.3)
+        "retrieve": selectors.READ_CASES,
         "create": "violation.record",
         "settle": "case.manage",
         "forward_to_court": "case.manage",
@@ -54,7 +167,9 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
 
     def get_queryset(self):
         code = self.permission_map.get(str(self.action), "case.manage")
-        return selectors.scoped_cases(self.request.user, code)
+        if code == selectors.READ_CASES:
+            return selectors.readable_cases(self.request.user)
+        return selectors.scoped_cases(self.request.user, str(code))
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         qs = self.filter_queryset(self.get_queryset())
@@ -153,12 +268,12 @@ class EvidenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     """Evidence items (append-only: no create/update/delete here — use case.attach_evidence)."""
 
     permission_classes = [HasPermission]
-    permission_map = {"list": "case.manage", "retrieve": "case.manage"}
+    permission_map = {"list": selectors.READ_CASES, "retrieve": selectors.READ_CASES}
     serializer_class = EnfEvidenceSerializer
 
     def get_queryset(self):
         qs = EnfEvidence.objects.select_related("file", "captured_by").filter(
-            case__in=selectors.scoped_cases(self.request.user, "case.manage")
+            case__in=selectors.readable_cases(self.request.user)
         )
         case_id = self.request.query_params.get("case")
         if case_id:

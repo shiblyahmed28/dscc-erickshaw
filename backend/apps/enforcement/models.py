@@ -9,7 +9,7 @@ the vehicle, owner and driver profiles.
 from decimal import Decimal
 
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from apps.core.models import BaseModel
 
@@ -23,15 +23,16 @@ from .enums import (
 
 
 class EnfOffenceType(BaseModel):
-    """A Rule 19 offence with its default fine (from Police settings). Seeded once; editable by
-    police admins through the settings/admin UI."""
+    """A Rule 19 offence: what it is called and where the law names it. Its fine lives in
+    ``EnfOffenceFine`` versions (X1.3), edited by the police administrator in Police settings; a
+    case keeps the version it was filed under."""
 
     offence_code = models.CharField(max_length=20, unique=True)
     title_bn = models.CharField(max_length=150)
     title_en = models.CharField(max_length=150)
     description_bn = models.CharField(max_length=300, blank=True)
     description_en = models.CharField(max_length=300, blank=True)
-    fine_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    rule_ref = models.CharField(max_length=120, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -42,16 +43,60 @@ class EnfOffenceType(BaseModel):
         return f"{self.offence_code} — {self.title_en}"
 
 
+class EnfOffenceFine(BaseModel):
+    """One effective-dated version of an offence's fine (X1.3, ADR-017 rules: versions of one
+    ``code`` never overlap, those in effect are never edited). ``code`` repeats the offence code
+    so ``core.versioning`` works on it. VAT goes on the fine only when this flag *and* the FINE
+    fee row allow it (ADR-X19)."""
+
+    code = models.CharField(max_length=20)
+    offence_type = models.ForeignKey(EnfOffenceType, on_delete=models.PROTECT, related_name="fines")
+    fine_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    repeat_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    vat_applicable = models.BooleanField(default=False)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = "enf_offence_fine"
+        ordering = ["code", "effective_from"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(fine_amount__gte=0) & Q(repeat_amount__gte=0),
+                name="enf_offence_fine_nonneg",
+            ),
+            models.CheckConstraint(
+                condition=Q(effective_to__isnull=True) | Q(effective_to__gt=F("effective_from")),
+                name="enf_offence_fine_period_valid",
+            ),
+        ]
+        indexes = [models.Index(fields=["code", "effective_from"], name="enf_offence_fine_code")]
+
+    def __str__(self) -> str:
+        end = self.effective_to or "…"
+        return f"{self.code} {self.fine_amount} [{self.effective_from} → {end})"
+
+
 class EnfCase(BaseModel):
-    """One enforcement case filed against a vehicle, driver or owner. Append-only: status moves
-    FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN and is never reversed."""
+    """One enforcement case filed against a vehicle, driver or owner. Status moves FILED →
+    SETTLED / FORWARDED_TO_COURT / WITHDRAWN; the only way back is SETTLED → FILED when the fine
+    payment is reversed or refunded (X1.3)."""
 
     case_no = models.CharField(max_length=30, unique=True)
     offence_type = models.ForeignKey(EnfOffenceType, on_delete=models.PROTECT, related_name="cases")
+    # the fine version the case was filed under, and whether the repeat amount applied (X1.3)
+    offence_fine = models.ForeignKey(
+        EnfOffenceFine, null=True, blank=True, on_delete=models.PROTECT, related_name="cases"
+    )
+    is_repeat = models.BooleanField(default=False)
     subject_type = models.CharField(max_length=10, choices=SubjectType.choices)
     subject_id = models.UUIDField()
     registration = models.ForeignKey(
         "fleet.Registration", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # a vehicle with no registration yet: its open application, for zone scope and revenue
+    application = models.ForeignKey(
+        "workflow.Application", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     driver_profile = models.ForeignKey(
         "person.DriverProfile",

@@ -33,12 +33,12 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Dashboard & map | `page.dashboard`, `page.zone_dashboard`, `page.map` |
 | Applications | `page.applications`, `application.create_counter`, `application.view`, `application.edit_draft`, `application.verify_documents`, `application.return`, `application.request_clarification`, `application.withdraw` |
 | Approvals | `page.approvals`, `approval.act` (on tasks assigned to the user's roles), `approval.escalate`, `approval.reassign`, `approval.view_all` |
-| Registration | `page.vehicles`, `registration.approve_final`, `registration.reject`, `registration.issue_documents`, `registration.suspend`, `registration.cancel`, `registration.transfer`, `registration.print_plate` |
+| Registration | `page.vehicles`, `registration.approve_final`, `registration.reject`, `registration.issue_documents`, `registration.suspend`, `registration.suspend_for_case` (a suspension linked to an enforcement case, X1.3: `cro`), `registration.cancel`, `registration.transfer`, `registration.print_plate` |
 | Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `person.view_full_nid` (FIELD), `person.view_mobile` (FIELD), `driver.issue_card`, `driver.apply_licence` (officer, data_entry_operator, administrators) _(until X2.1)_ |
 | Garage | `page.garages`, `garage.manage` |
 | Fitness | `page.fitness`, `inspection.record`, `fitness.countersign` |
 | Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.record_dscc`, `payment.record_police`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
-| Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.action_suspend`, `case.action_fine`, `appeal.decide` |
+| Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.view` (read-only cases and evidence, X1.3: `officer`, `cro`), `case.action_suspend`, `case.action_fine`, `appeal.decide` |
 | Reports | `page.reports`, `report.operations`, `report.revenue`, `report.export`, `report.schedule` |
 | Notifications | `notification.templates_manage`, `notification.log_view` |
 | Admin | `page.users`, `user.manage`, `user.reset_password`, `page.roles`, `role.manage`, `page.settings`, `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`, `geo.area_manage` (R1.2), `geo.area_add_unlisted` (R1.2), `settings.policies_manage`, `page.audit`, `audit.view` |
