@@ -156,3 +156,15 @@ def nid_hash(nid: str) -> str:
     return hmac.new(
         settings.PII_HASH_PEPPER.encode("utf-8"), nid.encode("ascii"), hashlib.sha256
     ).hexdigest()
+
+
+def code_hash(code: str) -> str:
+    """Keyed hash (HMAC-SHA256, hex) of a one-time code such as a chassis sale code. The code is
+    normalised first (no spaces or dashes, upper case, Bangla digits as ASCII), and the key is
+    separated from the NID hash by a prefix, so a code can never equal a NID's hash."""
+    if not settings.PII_HASH_PEPPER:
+        raise ImproperlyConfigured("PII_HASH_PEPPER is not set (see .env.example).")
+    text = normalise_nid(code).upper()
+    return hmac.new(
+        settings.PII_HASH_PEPPER.encode("utf-8"), b"code:" + text.encode("utf-8"), hashlib.sha256
+    ).hexdigest()

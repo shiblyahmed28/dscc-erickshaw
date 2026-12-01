@@ -29,7 +29,7 @@ from apps.fleet.models import ApprovedModel
 from apps.geo import selectors as geo_selectors
 from apps.geo.models import OpZone, Ward
 from apps.iam.models import User
-from apps.iam.selectors import effective_access
+from apps.iam.selectors import effective_access, has_permission
 from apps.person import services as person_services
 
 from . import (
@@ -640,6 +640,9 @@ class WizardGaragesView(_WizardView):
                     "lat": round(float(g.location.y), 6),
                     "has_charging": g.has_charging,
                     "is_sample": g.is_sample,
+                    "status": g.status,  # officers see it; the list holds approved garages only
+                    "capacity": g.capacity,
+                    "free_places": geo_selectors.free_places(g),
                 }
                 for g in rows
             ]
@@ -683,12 +686,12 @@ def _is_uuid(value: Any) -> bool:
 
 
 class WizardChassisView(_WizardView):
-    """The vehicle step's chassis search (R3.2): four or more characters of a chassis or motor
-    number. Every match comes back with whether it can be picked and why not, so the form can say
-    "already used by another vehicle"; nothing else of the master is listed."""
+    """The counter's chassis search (R3.2): four or more characters of a chassis or motor number.
+    Every match comes back with whether it can be picked, why not and its full status (approved,
+    sold, buyer, registered, frozen; X2.2); nothing else of the master is listed. Citizens use
+    ``POST /citizen/chassis/`` instead."""
 
     throttle_classes = [ChassisLookupThrottle]
-    citizen = False  # the citizen subclass asks for the whole number and gets little back
 
     @extend_schema(
         parameters=[OpenApiParameter("q", str), OpenApiParameter("application", str)],
@@ -708,7 +711,6 @@ class WizardChassisView(_WizardView):
                 "results": chassis_services.lookup_for_application(
                     request.query_params.get("q", ""),
                     application_id=mine.pk if mine else None,
-                    citizen=self.citizen,
                 ),
                 "fields_editable": chassis_services.fields_editable(),
             }
@@ -730,6 +732,11 @@ class WizardNidCheckView(_WizardView):
         return Response(person_services.check_values(nid=data.pop("nid"), fields=data))
 
 
+def _may_see_owner_nids(user: Any) -> bool:
+    """The owner's NID shows only to staff who may open the owner or driver pages (X2.1 review)."""
+    return has_permission(user, "page.owners") or has_permission(user, "page.drivers")
+
+
 class WizardVehiclesView(_WizardView):
     """Vehicles matching a chassis number, shown by their owner's name and NID (staff only)."""
 
@@ -738,6 +745,7 @@ class WizardVehiclesView(_WizardView):
         term = fleet_services.normalise_serial(request.query_params.get("chassis_no", ""))
         if len(term) < 3:
             return Response([])
+        show_nid = _may_see_owner_nids(request.user)
         out = []
         for vehicle in fleet_selectors.vehicle_queryset().filter(chassis_no__contains=term)[:10]:
             owner = fleet_selectors.current_owner(vehicle)
@@ -750,7 +758,7 @@ class WizardVehiclesView(_WizardView):
                     "capacity": vehicle.passenger_capacity,
                     "owner_name_bn": owner.person.name_bn if owner else "",
                     "owner_name_en": owner.person.name_en if owner else "",
-                    "owner_nid": pii.plain_nid(owner.person) if owner else "",
+                    "owner_nid": pii.plain_nid(owner.person) if owner and show_nid else "",
                 }
             )
         return Response(out)

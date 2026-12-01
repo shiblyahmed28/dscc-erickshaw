@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | **X2 Agreed changes and foundations** (1/6) · progress **`Revision X: 9/36`** |
-| Last completed sub-phase | **X2.1** — No masking anywhere ★ (2026-12-01; independent review done 2026-12-01: PASS WITH FIXES, findings deferred to TODO by the human) |
+| Current phase | **X2 Agreed changes and foundations** (2/6) · progress **`Revision X: 10/36`** |
+| Last completed sub-phase | **X2.2** — Registration: driver optional, no manual chassis or garage, silent chassis lookup (2026-12-01; self-review) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup** (`docs/prompts/X2.2-registration-changes.md`, Sonnet) |
+| **Next sub-phase** | **X2.3 — Counter payments from the application screen** (`docs/prompts/X2.3-counter-payments.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-01 (X2.1): all gates green — backend 2385 passed / 4 skipped, coverage 93.8 %, frontend 656, build green.** `make e2e`: **44 of 44** |
+| `make ci` on last commit | **2026-12-01 (X2.2): all gates green — backend 2402 passed / 4 skipped, coverage 93.8 %, frontend 660, build green.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. Decide the X2.1 review's rule-19 question (citizens see full NIDs of staff-entered drivers; TODO Follow-ups → "New in Revision X"), then X2.2 (it touches the same code; fix the person-search NID-in-URL item there or before).
-- 2. Decide the staff-receipt question (TODO "New from the X1 audit"); recommended: require both counter-payment permissions.
-- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, the audit's three, X0.1–X0.3.
+- 1. Decide the staff-receipt question (TODO "New from the X1 audit"; recommended: require both counter-payment permissions), then X2.3.
+- 2. Decide `stash@{0}` before X2.4 (three changes with no X prompt).
+- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1, X2.2, the audit's three, X0.1–X0.3.
 
 ## In progress
 
@@ -28,6 +28,7 @@ Nothing.
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X2.2 | Registration: driver optional, no manual chassis or garage, silent chassis lookup | 2026-12-01 | see `git log` (Refs: X2.2) | self-review | manual test pending |
 | X2.1 | No masking anywhere ★ | 2026-12-01 | see `git log` (Refs: X2.1) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 4 medium), fixed; independent review 2026-12-01: PASS WITH FIXES (0 high, 2 medium, 8 low), **not fixed: deferred to TODO by the human** (`Refs: X2.1 review`) | manual test pending |
 | X1.3 | Enforcement money: fine versions, invoices built once, locks, reversal ★ | 2026-12-01 | see `git log` (Refs: X1.3) | in-session `phase-reviewer`: PASS WITH FIXES, fixed; then independent review (session not cleared): PASS WITH FIXES, fixed (`Refs: X1.3 review`) | manual test pending |
 | X1.4 | Loose ends: retired fee, REGULARISE, dead code, small bugs | 2026-12-01 | see `git log` (Refs: X1.4) | self-review | manual test pending |
@@ -44,7 +45,7 @@ Nothing.
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
-| X2 Agreed changes and foundations | in progress (1/6) | — |
+| X2 Agreed changes and foundations | in progress (2/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
@@ -57,7 +58,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
-- Revision X: ADR-X01…X10 and ADR-X-001 (`docs/DECISIONS.md`).
+- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25 (`docs/DECISIONS.md`). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
 - P and R prompts removed: built or superseded, kept in git (tag `pre-X`). W9, W10 and W12 prompts replaced by X4, X6, X7 and X9.2.
 
 ## Blockers / waiting on DSCC or the human
@@ -73,6 +74,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X2.2 | Driver optional; chassis and garage only picked; `POST /citizen/chassis/` (number + sale code, neutral, throttled); officer status; old tests moved to the new rules (ADR-X25); `make ci` (2402 / 660) and e2e 44/44 green. |
 | 2026-12-01 | X2.1 review | Independent `phase-reviewer` on `dbc9da8`: PASS WITH FIXES (0 high; medium: person-list `?q=` accepts a full NID; citizens see staff-entered drivers' NIDs, needs decision; 8 low). Human: no fixing now, all recorded in TODO. No tests run (docs only). |
 | 2026-12-01 | X2.1 | No masking: full NID/mobile/email/address for staff, sealed NIDs in stored JSON, secrets-only audit, reveal and two permissions removed; in-session reviewer PASS WITH FIXES (4 medium) fixed; `make ci` (2385 / 656) and e2e 44/44 green. Independent review due. |
 | 2026-12-01 | Phase X1 closed | Exit check met (test results reused from `cc5d144`); tags `phase-X1` and `phase-W-closed`. Manual tests pending. |

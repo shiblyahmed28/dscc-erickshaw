@@ -48,12 +48,14 @@ def pick(chassis, **vehicle):
     return {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": vehicle}
 
 
-def draft_with(world, vehicle):
-    return world.fill(world.draft(), vehicle=vehicle)
+def draft_with(world, vehicle, **over):
+    return world.fill(world.draft(), vehicle=vehicle, **over)
 
 
-def submit(world, vehicle):
-    app = services.submit_application(actor=world.actor, application=draft_with(world, vehicle))
+def submit(world, vehicle, **over):
+    app = services.submit_application(
+        actor=world.actor, application=draft_with(world, vehicle, **over)
+    )
     return approve_garage(app)
 
 
@@ -188,8 +190,21 @@ def test_two_applications_picking_the_same_chassis_only_one_wins(world):
 # ------------------------------------------------------------------ lifecycle
 
 
-def walk(world, person, capture, vehicle, *, decision=None, last=True):
-    """Submit, then approve every step; the final approval gets ``decision``."""
+def make_legacy_manual(app):
+    """What an application filed before X2.2 holds: a vehicle typed in by hand, not in the master
+    (the approver is still asked about it, so the question stays tested)."""
+    Vehicle.objects.filter(pk=app.vehicle_id).update(chassis_source="MANUAL", chassis_master=None)
+    from apps.fleet.models import Battery
+
+    held = ChassisMaster.objects.filter(reserved_by_application_id=app.pk)
+    Battery.objects.filter(chassis__in=held).delete()
+    held.delete()
+    Application.objects.filter(pk=app.pk).update(flags=[*app.flags, Flag.CHASSIS_NOT_IN_MASTER])
+
+
+def walk(world, person, capture, vehicle, *, decision=None, last=True, legacy=False, **over):
+    """Submit, then approve every step; the final approval gets ``decision``. ``legacy`` turns the
+    vehicle into one typed by hand before the approvals start."""
     r, i, t, a = (
         person("verification_officer"),
         person("police_inspector"),
@@ -198,8 +213,12 @@ def walk(world, person, capture, vehicle, *, decision=None, last=True):
     )
     from apps.workflow import simulation
 
+    filed = submit(world, vehicle, **over)
+    if legacy:
+        make_legacy_manual(filed)
+        filed.refresh_from_db()
     with capture(execute=True):
-        app = simulation.advance(submit(world, vehicle), world.actor)  # fitness fee, booking
+        app = simulation.advance(filed, world.actor)  # fitness fee, booking
     verify_docs(app)
     with capture(execute=True):
         pass_fitness(app, i)
@@ -371,29 +390,35 @@ def test_in_the_application_form_edits_count_only_when_the_setting_is_on(world):
 # ------------------------------------------------------------------ manual entry and the approver
 
 
-def test_a_manual_chassis_is_flagged_and_must_not_be_in_the_master(world):
-    app = submit(world, manual(world))
-    assert Flag.CHASSIS_NOT_IN_MASTER in app.flags
-    assert app.vehicle.chassis_source == "MANUAL" and app.vehicle.chassis_master_id is None
+def test_a_typed_chassis_is_refused_in_or_out_of_the_master(world):
+    """X2.2: the chassis comes only from the master, so no typed number is ever accepted."""
     taken = a_chassis(world, "TAKEN-1", "TM-1")
-    for field in ("chassis_no", "motor_no"):
-        over = {"chassis_no": "FRESH-1", "motor_no": "FRESH-M", field: taken.chassis_no}
-        if field == "motor_no":
-            over[field] = taken.motor_no
+    for typed in (
+        {"chassis_no": "FRESH-1", "motor_no": "FRESH-M"},
+        {"chassis_no": taken.chassis_no, "motor_no": "FRESH-M"},
+        {"chassis_no": "FRESH-1", "motor_no": taken.motor_no},
+    ):
         _, r = services.save_step(
             actor=world.actor,
             application=world.draft(),
             step="vehicle",
-            data=manual(world, **over),
+            data={"mode": "new", "vehicle": typed},
         )
-        assert [e["code"] for e in r.errors] == ["CHASSIS_IN_MASTER"], field
+        assert [e["code"] for e in r.errors] == ["CHASSIS_MASTER_REQUIRED"], typed
 
 
 def test_the_final_approver_must_decide_on_a_manual_chassis(
     world, person, django_capture_on_commit_callbacks
 ):
     # earlier steps (police, verification) are not asked: only the final approver decides
-    app, a = walk(world, person, django_capture_on_commit_callbacks, manual(world), last=False)
+    app, a = walk(
+        world,
+        person,
+        django_capture_on_commit_callbacks,
+        pick(a_chassis(world, "LEG-1", "LM-1")),
+        last=False,
+        legacy=True,
+    )
     task = open_task(app, "cro")
     for answer, code in (
         (None, "CHASSIS_DECISION_REQUIRED"),
@@ -428,8 +453,9 @@ def test_a_manual_chassis_kept_out_of_the_master_needs_a_reason(
         world,
         person,
         django_capture_on_commit_callbacks,
-        manual(world),
+        pick(a_chassis(world, "LEG-2", "LM-2")),
         decision={"add_to_master": False, "reason": "Imported privately"},
+        legacy=True,
     )
     assert app.state == "REGISTERED"
     assert (
@@ -471,10 +497,15 @@ def test_the_chassis_search_and_setting_endpoints(world, person, django_user_mod
     )
     nobody = django_user_model.objects.create_user("n@x.test", "pw-12345-test", user_type="STAFF")
     assert api(nobody).get("/api/v1/workflow/wizard/chassis/", {"q": "srch"}).status_code == 403
-    # citizens search through their own address
+    # citizens check a chassis by number and sale code at their own address (X2.2: a POST)
     citizen = django_user_model.objects.create_user("c@x.test", None, user_type="CITIZEN")
-    assert api(citizen).get("/api/v1/citizen/chassis/", {"q": "srch"}).status_code == 200
-    assert api(operator).get("/api/v1/citizen/chassis/", {"q": "srch"}).status_code in (401, 403)
+    body = {"chassis_no": "SRCH-1", "sale_code": "x"}
+    assert api(citizen).post("/api/v1/citizen/chassis/", body, format="json").status_code == 200
+    assert api(citizen).get("/api/v1/citizen/chassis/", {"q": "srch"}).status_code == 405
+    assert api(operator).post("/api/v1/citizen/chassis/", body, format="json").status_code in (
+        401,
+        403,
+    )
     # the setting: anyone with chassis.view reads, only chassis.manage changes
     admin = person("dscc_admin")
     reader = person("verification_officer")
@@ -490,7 +521,14 @@ def test_the_chassis_search_and_setting_endpoints(world, person, django_user_mod
 def test_the_task_and_application_payloads_carry_the_chassis_review(
     world, person, django_capture_on_commit_callbacks
 ):
-    app, a = walk(world, person, django_capture_on_commit_callbacks, manual(world), last=False)
+    app, a = walk(
+        world,
+        person,
+        django_capture_on_commit_callbacks,
+        pick(a_chassis(world, "LEG-3", "LM-3")),
+        last=False,
+        legacy=True,
+    )
     task = open_task(app, "cro")
     body = api(a).get(f"/api/v1/workflow/approval-tasks/{task.pk}/").json()["chassis_review"]
     assert body["not_in_master"] and body["needs_decision"]

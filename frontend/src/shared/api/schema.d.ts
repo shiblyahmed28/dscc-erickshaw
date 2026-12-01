@@ -387,14 +387,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description The vehicle step's chassis search (R3.2): four or more characters of a chassis or motor
-         *     number. Every match comes back with whether it can be picked and why not, so the form can say
-         *     "already used by another vehicle"; nothing else of the master is listed.
-         */
-        get: operations["citizen_chassis_retrieve"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * @description ``POST /citizen/chassis/``: the silent check (X2.2). The citizen sends a chassis number and
+         *     the sale code printed on the sale invoice, or just the number when their own NID is the
+         *     recorded buyer. The answer is the same whether the chassis is unknown, not sold, already
+         *     registered, not approved or the code is wrong; only a match shows the manufacturer and model.
+         *     The body, not the URL, carries the code. Limited per user and per address.
+         */
+        post: operations["citizen_chassis_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -442,7 +444,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Approved garages to pick from (a citizen can also propose their own in the wizard). */
+        /** @description Approved garages with a free place to pick from (a citizen cannot add one, X2.2). */
         get: operations["citizen_garages_approved_retrieve"];
         put?: never;
         post?: never;
@@ -7729,9 +7731,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description The vehicle step's chassis search (R3.2): four or more characters of a chassis or motor
-         *     number. Every match comes back with whether it can be picked and why not, so the form can say
-         *     "already used by another vehicle"; nothing else of the master is listed.
+         * @description The counter's chassis search (R3.2): four or more characters of a chassis or motor number.
+         *     Every match comes back with whether it can be picked, why not and its full status (approved,
+         *     sold, buyer, registered, frozen; X2.2); nothing else of the master is listed. Citizens use
+         *     ``POST /citizen/chassis/`` instead.
          */
         get: operations["workflow_wizard_chassis_retrieve"];
         put?: never;
@@ -8807,6 +8810,7 @@ export interface components {
             readonly import_batch: string | null;
             readonly remarks: string;
             readonly locked: boolean;
+            readonly sold: boolean;
             readonly battery: components["schemas"]["Battery"] | null;
             readonly photos: components["schemas"]["ChassisPhoto"][];
             /** Format: date-time */
@@ -8838,6 +8842,10 @@ export interface components {
         };
         ChassisBlock: {
             reason: string;
+        };
+        ChassisClaim: {
+            chassis_no: string;
+            sale_code?: string;
         };
         /** @description The final approver's answer for a manually entered chassis (R3.2). */
         ChassisDecision: {
@@ -8894,6 +8902,8 @@ export interface components {
             height_mm?: number | null;
             remarks?: string;
             battery?: components["schemas"]["BatteryWrite"] | null;
+            sale_code?: string;
+            buyer_nid?: string;
         };
         Checklist: {
             /** Format: uuid */
@@ -11119,6 +11129,8 @@ export interface components {
             height_mm?: number | null;
             remarks?: string;
             battery?: components["schemas"]["BatteryWrite"] | null;
+            sale_code?: string;
+            buyer_nid?: string;
         };
         /** @description PATCH: every field optional; identity fields are refused once locked. */
         PatchedContact: {
@@ -11935,6 +11947,7 @@ export interface components {
             readonly import_batch: string | null;
             readonly remarks: string;
             readonly locked: boolean;
+            readonly sold: boolean;
             readonly battery: components["schemas"]["Battery"] | null;
             readonly photos: components["schemas"]["ChassisPhoto"][];
             /** Format: date-time */
@@ -14390,17 +14403,20 @@ export interface operations {
             };
         };
     };
-    citizen_chassis_retrieve: {
+    citizen_chassis_create: {
         parameters: {
-            query?: {
-                application?: string;
-                q?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisClaim"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisClaim"];
+                "multipart/form-data": components["schemas"]["ChassisClaim"];
+            };
+        };
         responses: {
             200: {
                 headers: {

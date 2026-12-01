@@ -66,22 +66,10 @@ def test_h1_a_counter_draft_keeps_them_too(world):
 # H2 -------------------------------------------------------------------------------------------
 
 
-def test_h2_the_citizen_chassis_search_needs_the_whole_number_and_shows_little(citizen, world):
+def test_h2_the_citizen_has_no_chassis_search_any_more(citizen, world):
+    """X2.2 replaced the whole-number search with the number + sale code check (a POST)."""
     a_chassis(world, "SRCH-1001", "SM-1001")
-    c = api(citizen)
-    for term in ("srch", "SRCH-100", "SM-1001", "1001"):
-        assert c.get(C + "chassis/", {"q": term}).json()["results"] == [], term
-    [row] = c.get(C + "chassis/", {"q": "srch-1001"}).json()["results"]
-    assert row["chassis_no"] == "SRCH1001" and row["selectable"]
-    assert row["motor_no"] == "" and row["reason"] == ""
-
-
-def test_h2_a_blocked_chassis_is_invisible_to_a_citizen(citizen, world):
-    from apps.fleet import chassis_services as cs
-
-    one = a_chassis(world, "BLK-1001", "BM-1001")
-    cs.block_chassis(actor=world.actor, chassis=one, reason="x")
-    assert api(citizen).get(C + "chassis/", {"q": "BLK1001"}).json()["results"] == []
+    assert api(citizen).get(C + "chassis/", {"q": "srch-1001"}).status_code == 405
 
 
 # H3 -------------------------------------------------------------------------------------------
@@ -107,26 +95,15 @@ def test_h3_picking_a_chassis_that_cannot_be_used_says_nothing_about_it(citizen,
     assert answers[0] == answers[1]
 
 
-def test_h3_a_duplicate_number_never_reveals_the_other_vehicle(citizen, world):
-    other = make_row_vehicle(op_zone=world.zone)
-    app_id, _ = start(citizen)
-    body = f.vehicle_new(world.model.pk, chassis_no=other.chassis_no, motor_no=other.motor_no)
-    r = put_step(citizen, app_id, "vehicle", body)
-    text = str(r.json())
-    assert str(other.pk) not in text and "DUPLICATE_CHASSIS" not in text
-    stored = Application.objects.get(pk=app_id).form_data["vehicle"]
-    assert stored["duplicate_vehicle_ids"] == [str(other.pk)]  # officers still see it
-    detail = api(citizen).get(f"{C}applications/{app_id}/")
-    assert str(other.pk) not in str(detail.json()) and "DUPLICATE_" not in str(detail.json())
-
-
-def test_h3_a_manual_number_from_the_master_is_refused_neutrally(citizen, world):
+def test_h3_a_typed_chassis_is_refused_neutrally_whatever_the_master_holds(citizen, world):
     one = a_chassis(world, "MAN-3003", "MM-3003")
     app_id, _ = start(citizen)
-    body = f.vehicle_new(world.model.pk, chassis_no=one.chassis_no, motor_no="OTHER-1")
-    r = put_step(citizen, app_id, "vehicle", body)
-    codes = [e["code"] for e in r.json()["errors"]]
-    assert "CHASSIS_IN_MASTER" not in codes and "CITIZEN_NEUTRAL_REFUSAL" in codes
+    for body in (
+        {"mode": "new", "vehicle": {"chassis_no": one.chassis_no, "motor_no": "OTHER-1"}},
+        {"mode": "new", "vehicle": {"chassis_no": "NOT-IN-MASTER", "motor_no": "OTHER-2"}},
+    ):
+        r = put_step(citizen, app_id, "vehicle", body)
+        assert [e["code"] for e in r.json()["errors"]] == ["CITIZEN_NEUTRAL_REFUSAL"]
 
 
 # M2 (M1, the compose pass-through, is checked with `docker compose config`: the backend

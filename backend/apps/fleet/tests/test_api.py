@@ -81,7 +81,7 @@ def test_create_vehicle_returns_detail_with_the_owner_nid_in_full(staff, owner):
 
 
 def test_duplicate_chassis_is_409_and_check_duplicates_names_the_owner(staff, owner):
-    u = staff("page.vehicles", "vehicle.manage")
+    u = staff("page.vehicles", "vehicle.manage", "page.owners")  # X2.2: the owner's NID needs it
     c = api(u)
     first = c.post(F + "vehicles/", vbody(owner), format="json").json()
     r = c.post(F + "vehicles/", vbody(owner, chassis_no="ch 1001", motor_no="OTHER"), format="json")
@@ -93,6 +93,10 @@ def test_duplicate_chassis_is_409_and_check_duplicates_names_the_owner(staff, ow
     assert [d["field"] for d in q["duplicates"]] == ["chassis"]
     dup = q["duplicates"][0]
     assert dup["owner_name_bn"] == owner.name_bn and dup["owner_nid"] == pii.plain_nid(owner)
+    lean = api(staff("page.vehicles", "vehicle.manage")).get(
+        F + "vehicles/check-duplicates/", {"chassis_no": "ch-1001"}
+    )
+    assert lean.json()["duplicates"][0]["owner_nid"] == ""  # no owner or driver page: no NID
     assert c.get(F + "vehicles/check-duplicates/", {"chassis_no": "fresh"}).json() == {
         "duplicates": []
     }

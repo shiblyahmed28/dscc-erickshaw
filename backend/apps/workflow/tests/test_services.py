@@ -96,10 +96,10 @@ def test_a_half_filled_draft_is_saved_and_can_be_resumed(actor, world):
     app = world.draft()
     app, r = save(actor, app, "owner", owner_new())
     assert r.valid
-    app, r = save(actor, app, "vehicle", {"mode": "new", "vehicle": {"chassis_no": "ONLY-CH"}})
+    app, r = save(actor, app, "vehicle", {"mode": "new"})  # no chassis picked yet
     assert not r.valid and app.form_data["valid"] == {"owner": True, "vehicle": False}
     again = Application.objects.get(pk=app.pk)
-    assert again.form_data["vehicle"]["vehicle"]["chassis_no"] == "ONLY-CH"
+    assert again.form_data["vehicle"]["mode"] == "new"
     assert again.form_data["owner"]["summary"]["name_bn"] == "রহিম উদ্দিন"
 
 
@@ -216,57 +216,57 @@ def test_declared_registrations_elsewhere_count_too(actor, world):
 # ---------------------------------------------------------------- vehicle step
 
 
-def test_new_registration_needs_an_approved_model_regularisation_does_not(actor, world):
-    bare = {
+def test_a_new_or_regularised_vehicle_is_picked_from_the_master_never_typed(actor, world):
+    typed = {
         "mode": "new",
         "vehicle": {"chassis_no": "A1", "motor_no": "B1", "passenger_capacity": 2},
     }
-    _, r = save(actor, world.draft("NEW"), "vehicle", bare)
-    assert "MODEL_REQUIRED" in codes(r)
+    for kind in ("NEW", "REGULARISE"):
+        _, r = save(actor, world.draft(kind), "vehicle", typed)
+        assert codes(r) == ["CHASSIS_MASTER_REQUIRED"], kind
     reg = world.draft("REGULARISE")
-    app, r = save(actor, reg, "vehicle", {**bare, "condition_notes": "Old but sound"})
-    assert r.valid and app.form_data["vehicle"]["condition_notes"] == "Old but sound"
-    _, r = save(actor, world.draft("NEW"), "vehicle", {**bare, "condition_notes": "ignored"})
-    assert "condition_notes" not in str(r.data.get("condition_notes", ""))  # only for REGULARISE
-
-
-def test_capacity_comes_from_the_model_and_withdrawn_models_are_refused(actor, world):
     app, r = save(
+        actor, reg, "vehicle", {**vehicle_new(world.model.pk), "condition_notes": "Old but sound"}
+    )
+    assert r.valid and app.form_data["vehicle"]["condition_notes"] == "Old but sound"
+    _, r = save(
         actor,
-        world.draft(),
+        world.draft("NEW"),
         "vehicle",
-        vehicle_new(world.model.pk, manual=True, passenger_capacity=2),
+        {**vehicle_new(world.model.pk), "condition_notes": "x"},
+    )
+    assert r.valid and r.data["condition_notes"] == ""  # kept only for REGULARISE
+
+
+def test_capacity_comes_from_the_chassis_and_a_withdrawn_model_is_not_a_default(actor, world):
+    app, r = save(
+        actor, world.draft(), "vehicle", vehicle_new(world.model.pk, passenger_capacity=2)
     )
     assert r.valid and app.form_data["vehicle"]["vehicle"]["passenger_capacity"] == 4
+    assert app.form_data["vehicle"]["vehicle"]["model"] == str(world.model.pk)
     from apps.fleet import services as fs
 
     fs.withdraw_model(actor=actor, model=world.model, reason="Withdrawn")
-    _, r = save(actor, world.draft(), "vehicle", vehicle_new(world.model.pk, manual=True))
-    assert "MODEL_WITHDRAWN" in codes(r)
+    _, r = save(actor, world.draft(), "vehicle", vehicle_new(world.model.pk))
+    assert r.valid and "model" not in r.data["vehicle"]  # the chassis stays, the model is gone
 
 
 def test_duplicate_chassis_and_motor_are_flagged_not_blocked(actor, world):
-    owner = make_person(actor, date_of_birth=date(1980, 1, 1))
-    from apps.fleet import services as fs
+    """A vehicle left by an earlier, rejected application holds the numbers of a picked chassis."""
+    from apps.fleet import chassis_services
+    from apps.fleet.tests.factories import make_row_vehicle
 
-    existing = fs.create_vehicle(
+    chassis = chassis_services.create_chassis(
         actor=actor,
-        owner_person_id=owner.pk,
+        manufacturer_id=world.maker.pk,
         chassis_no="DUP-1",
         motor_no="DUP-M1",
-        passenger_capacity=4,
+        seat_capacity=4,
     )
-    app, r = save(
-        actor,
-        world.draft(),
-        "vehicle",
-        vehicle_new(world.model.pk, chassis_no="dup 1", motor_no="dup-m1"),
-    )
-    assert r.valid and set(flags(r)) == {
-        Flag.DUPLICATE_CHASSIS,
-        Flag.DUPLICATE_MOTOR,
-        Flag.CHASSIS_NOT_IN_MASTER,  # typed by hand (R3.2)
-    }
+    existing = make_row_vehicle(chassis_no=chassis.chassis_no, motor_no=chassis.motor_no)
+    pick = {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": {}}
+    app, r = save(actor, world.draft(), "vehicle", pick)
+    assert r.valid and set(flags(r)) == {Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR}
     assert app.form_data["vehicle"]["duplicate_vehicle_ids"] == [str(existing.pk)]
     assert set(app.flags) >= {Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR}
 
@@ -323,9 +323,8 @@ def test_zone_garage_step(actor, world):
     assert r.valid and app.op_zone == world.zone and r.data["zone_summary"]["code"] == "Z9"
     _, r = save(actor, world.draft(), "zone_garage", {})
     assert {"ZONE_REQUIRED", "GARAGE_REQUIRED"} <= set(codes(r))
-    far = zone_garage(world.zone)
-    far["garage"]["garage"].update(lon=90.49, lat=23.77)
-    assert "WARD_NOT_FOUND" in codes(save(actor, world.draft(), "zone_garage", far)[1])
+    typed = zone_garage(world.zone, garage={"mode": "new", "garage": {"name_bn": "ক", "lon": 90.4}})
+    assert codes(save(actor, world.draft(), "zone_garage", typed)[1]) == ["GARAGE_REQUIRED"]
     existing = zone_garage(
         world.zone, garage={"mode": "existing", "garage_id": str(world.garage.pk)}
     )
@@ -358,7 +357,7 @@ def test_driver_rules(actor, world):
     _, r = save(actor, app, "drivers", drivers_two())
     assert r.valid
     _, r = save(actor, app, "drivers", {"drivers": []})
-    assert codes(r) == ["DRIVER_REQUIRED"]
+    assert r.valid  # X2.2: a driver is optional
     one = {"shift": "DAY", "who": "owner"}
     assert save(actor, app, "drivers", {"drivers": [one]})[1].valid
     assert save(actor, app, "drivers", {"drivers": [{"shift": "FULL", "who": "owner"}]})[1].valid
@@ -442,7 +441,7 @@ def test_submit_creates_exactly_the_expected_records(actor, world):
     assert VehicleOwnership.objects.get(vehicle=v).person == owner
     assert VehicleGarage.objects.filter(vehicle=v, is_primary=True).count() == 1
     garage = VehicleGarage.objects.get(vehicle=v).garage
-    assert garage.owner_person == owner and garage.ward == world.ward
+    assert garage == world.garage and garage.ward == world.ward  # picked, never created (X2.2)
     assigns = DriverAssignment.objects.filter(vehicle=v)
     assert sorted(a.shift for a in assigns) == ["DAY", "NIGHT"] and all(
         a.period.lower == TODAY for a in assigns
@@ -500,7 +499,7 @@ def test_submit_with_errors_names_the_failing_steps(actor, world):
     bare = world.draft()
     with pytest.raises(BusinessRuleError) as e:
         services.submit_application(actor=actor, application=bare)
-    assert set(e.value.data["steps"]) == set(steps.STEPS)
+    assert set(e.value.data["steps"]) == set(steps.STEPS) - {"drivers"}  # a driver is optional
 
 
 def test_an_underage_owner_blocks_submit(actor, world):
@@ -550,17 +549,19 @@ def test_a_failure_in_the_last_step_leaves_no_partial_records(actor, world, monk
 
 
 def test_a_duplicate_vehicle_is_flagged_and_no_second_vehicle_is_created(actor, world):
-    owner = make_person(actor, date_of_birth=date(1980, 1, 1))
-    from apps.fleet import services as fs
+    from apps.fleet import chassis_services
+    from apps.fleet.tests.factories import make_row_vehicle
 
-    existing = fs.create_vehicle(
+    chassis = chassis_services.create_chassis(
         actor=actor,
-        owner_person_id=owner.pk,
+        manufacturer_id=world.maker.pk,
         chassis_no="DUP-9",
         motor_no="DUP-M9",
-        passenger_capacity=4,
+        seat_capacity=4,
     )
-    app = world.fill(world.draft(), vehicle=vehicle_new(world.model.pk, chassis_no="dup 9"))
+    existing = make_row_vehicle(chassis_no=chassis.chassis_no, motor_no=chassis.motor_no)
+    pick = {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": {}}
+    app = world.fill(world.draft(), vehicle=pick)
     done = services.submit_application(actor=actor, application=app)
     assert (
         done.state == ApplicationState.UNDER_DSCC_VERIFICATION
@@ -622,7 +623,7 @@ def test_existing_person_vehicle_and_garage_are_reused(actor, world):
     )
 
 
-def test_the_owner_can_be_the_driver_and_the_garage_owner_flag_is_optional(actor, world):
+def test_the_owner_can_be_the_driver_and_a_picked_garage_keeps_its_own_owner(actor, world):
     app = world.fill(
         world.draft(),
         drivers={"drivers": [{"shift": "FULL", "who": "owner"}]},

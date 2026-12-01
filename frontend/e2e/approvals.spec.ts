@@ -76,13 +76,8 @@ test('a counter application goes through the officer steps in the inbox to issua
         .getByRole('region', { name: 'সিদ্ধান্ত' })
         .getByRole('button', { name: 'বাতিল', exact: true })
         .click()
-    const approve = async (chassisDecision = false) => {
+    const approve = async () => {
       await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
-      if (chassisDecision) {
-        // R3.2: a chassis typed in by hand needs the approver's decision about the DSCC list
-        await page.getByRole('radio', { name: 'না, নিজে লেখা হিসেবেই থাকুক' }).check()
-        await page.getByLabel('যোগ না করার কারণ').fill('পরীক্ষা: চেসিস তালিকায় যোগ হবে না')
-      }
       await page.getByLabel('মন্তব্য (ঐচ্ছিক)').fill('পরীক্ষা অনুমোদন')
       await page.getByRole('button', { name: 'নিশ্চিত করুন' }).click()
       await expect(page.getByText('অনুমোদিত', { exact: true }).first()).toBeVisible({
@@ -142,7 +137,7 @@ test('a counter application goes through the officer steps in the inbox to issua
     // 4) CRO: the final decision (the fee is paid, the documents verified, the garage approved)
     await approveGarage(page, app.id)
     await openFromInbox('cro')
-    await approve(true)
+    await approve()
 
     // the final approval issues the registration (async subscriber)
     await expect

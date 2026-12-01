@@ -516,7 +516,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/applications/{pk}/timeline/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/{pk}/tracker/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/{pk}/withdraw/` | POST | IsCitizenUser |
-| `/api/v1/citizen/chassis/` | GET | IsCitizenUser |
+| `/api/v1/citizen/chassis/` | POST | IsCitizenUser |
 | `/api/v1/citizen/dues/` | GET | IsCitizenUser |
 | `/api/v1/citizen/files/` | POST | IsCitizenUser |
 | `/api/v1/citizen/garages/approved/` | GET | IsCitizenUser |

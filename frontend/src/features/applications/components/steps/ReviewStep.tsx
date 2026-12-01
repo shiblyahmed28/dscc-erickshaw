@@ -89,7 +89,7 @@ export function ReviewStep({
       </Block>
       <Block title={t('review.drivers')} step="drivers" onGo={onGo}>
         {drivers.length === 0
-          ? '—'
+          ? t('review.noDriver')
           : drivers.map((d, i) => (
               <span key={i} className="me-3 inline-flex items-center gap-1">
                 <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>

@@ -103,18 +103,13 @@ def test_the_setting_switches_the_rule_off(world):
     ).is_valid()
 
 
-def test_the_owner_step_names_the_field_and_the_garage_name_is_checked_too(world):
+def test_the_owner_step_names_the_field(world):
     app = world.draft()
     owner = f.owner_new(name_bn="Rahim Uddin")
     _, result = services.save_step(actor=world.actor, application=app, step="owner", data=owner)
     assert [(e["code"], e["field"]) for e in result.errors] == [("BANGLA_ONLY", "person.name_bn")]
     assert result.errors[0]["message_bn"] and result.errors[0]["message_en"]
-    garage = f.zone_garage(world.zone)
-    garage["garage"]["garage"]["name_bn"] = "Green Garage"
-    _, result = services.save_step(
-        actor=world.actor, application=app, step="zone_garage", data=garage
-    )
-    assert ("BANGLA_ONLY", "garage.name_bn") in [(e["code"], e["field"]) for e in result.errors]
+    # (the garage name check went with the typed garage, X2.2: a garage is only picked)
 
 
 # ------------------------------------------------------------------ education

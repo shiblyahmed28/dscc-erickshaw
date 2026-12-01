@@ -182,10 +182,8 @@
       "searchHint": "The vehicle details are filled in from the list.",
       "use": "Use this chassis",
       "passengers": "{{count}} passengers",
-      "none": "No chassis found. Check the number or enter it manually.",
-      "manual": "Chassis not found: enter it manually",
+      "none": "No approved chassis found for this number.",
       "fromMaster": "From the DSCC chassis list",
-      "manualBadge": "Entered manually",
       "lockedNote": "These details come from the chassis list and cannot be changed here.",
       "edited": "Edited after selection: {{fields}}",
       "controller": "Controller no.",
@@ -214,9 +212,26 @@
         "size": "Length × width × height (mm)",
         "battery": "Battery"
       },
-      "searchFull": "Full chassis number",
-      "searchFullHint": "Type the whole number exactly as it is on the chassis.",
-      "noneFull": "No chassis found for this number. Check it or enter the details manually."
+      "claimHint": "Type the chassis number and the sale code printed on the sale invoice. If your own NID is recorded as the buyer, the sale code is not needed.",
+      "claimNumber": "Chassis number",
+      "claimCode": "Sale code",
+      "claimCodeHint": "From the sale invoice. Leave empty if your NID is the recorded buyer.",
+      "claimCheck": "Check",
+      "claimError": "The check could not be done. Try again in a minute.",
+      "approval": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Submitted",
+        "VERIFIED": "Verified",
+        "RETURNED": "Returned",
+        "REJECTED": "Rejected",
+        "APPROVED": "Approved"
+      },
+      "sold": "Sold",
+      "notSold": "Not sold",
+      "buyer": "Buyer",
+      "buyerUnknown": "not a registered person",
+      "registered": "Registered",
+      "frozen": "Frozen"
     },
     "battery": {
       "title": "Battery",
@@ -233,14 +248,14 @@
     "sample": "Sample",
     "garage": "Garage",
     "existing": "Choose an existing garage",
-    "new": "New garage",
     "useGarage": "Use this garage",
-    "ownerIsGarageOwner": "The owner is the garage owner",
-    "noGarages": "No garages available.",
-    "useDetails": "Use this garage",
+    "noGarages": "No approved garage with a free place. Ask DSCC to approve one.",
     "chosen": "Garage",
     "change": "Change",
-    "pickOnMap": "Garages on the map"
+    "pickOnMap": "Garages on the map",
+    "freePlaces": "{{count}} free places",
+    "noLimit": "No limit",
+    "ownerIsGarageOwner": "The owner is the garage owner"
   },
   "drivers": {
     "title": "Drivers",
@@ -302,7 +317,8 @@
     "receipt": "Receipt no.",
     "owner_driver": "the owner",
     "existingVehicle": "existing vehicle",
-    "newVehicle": "new vehicle"
+    "newVehicle": "new vehicle",
+    "noDriver": "No driver"
   },
   "done": {
     "title": "Application submitted",
@@ -337,7 +353,8 @@
     "vehicleMissing": "No vehicle record yet (a duplicate number was flagged).",
     "print": "Print acknowledgement",
     "readOnly": "Read-only",
-    "form1": "Form-1 (PDF)"
+    "form1": "Form-1 (PDF)",
+    "noDriver": "No driver"
   },
   "event": {
     "CREATED": "Draft created",

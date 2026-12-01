@@ -49,6 +49,7 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 - **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).
 - **Numbers:** `core/numbering.py` (inside a transaction; row-locked sequences). **Working days:** `core.calendar`.
 - **QR:** `fleet/qr.py`: opaque token, link `{OFFICER_BASE_URL}/q/<token>`, resolved only for signed-in staff.
+- **Chassis and garage in Form-1 (X2.2, ADR-X25):** a chassis and a garage are only picked, never typed (`workflow/steps.py`); a driver is optional. A citizen finds a chassis with `POST /citizen/chassis/` (number + sale code, or buyer NID; one neutral answer; `CHASSIS_LOOKUP_RATE`); `fleet/chassis_services.claim`, `set_sale`, `claim_token`.
 - **Files:** `core/files.py` (`upload`, `register_access_rule`, `can_access`); stored in MinIO. **Audit:** `core.audit.record` on every write.
 - **PII:** `core/pii.py`: NID stored encrypted + hash + last 4. Revision X: no masking (`AGENTS.md` §5, ADR-X01, built in X2.1): display with `pii.plain_nid`; stored JSON (audit rows, form data, Blue Book snapshots) keeps a NID sealed (`pii.seal`, key `nid_sealed`); the audit log hides only `audit.SECRET_KEYS`. Secrets always stay hidden.
 

@@ -101,6 +101,7 @@ class ChassisViewSet(
         ser = cs.ChassisWriteSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
+        sale = {k: data.pop(k) for k in ("sale_code", "buyer_nid") if k in data}
         obj = chassis_services.create_chassis(
             actor=_user(request),
             manufacturer_id=data.pop("manufacturer"),
@@ -110,6 +111,8 @@ class ChassisViewSet(
             request=request,
             **data,
         )
+        if sale:
+            chassis_services.set_sale(actor=_user(request), chassis=obj, request=request, **sale)
         return Response(self._fresh(obj.pk), status=status.HTTP_201_CREATED)
 
     @extend_schema(request=cs.ChassisWriteSerializer, responses=cs.ChassisSerializer)
@@ -120,6 +123,7 @@ class ChassisViewSet(
         if "manufacturer" in data:
             data["manufacturer_id"] = data.pop("manufacturer")
         battery = data.pop("battery", None) if "battery" in data else None
+        sale = {k: data.pop(k) for k in ("sale_code", "buyer_nid") if k in data}
         obj = chassis_services.update_chassis(
             actor=_user(request),
             chassis=self.get_object(),
@@ -127,6 +131,8 @@ class ChassisViewSet(
             request=request,
             **data,
         )
+        if sale:
+            chassis_services.set_sale(actor=_user(request), chassis=obj, request=request, **sale)
         return Response(self._fresh(obj.pk))
 
     update = partial_update

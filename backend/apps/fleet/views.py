@@ -20,7 +20,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission, permission_codes_for
 from apps.iam.models import User
-from apps.iam.selectors import effective_access
+from apps.iam.selectors import effective_access, has_permission
 
 from . import (
     chassis_selectors,
@@ -258,6 +258,9 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         """Live form check: vehicles already using this chassis or motor number (any status).
         The owner is shown by name and NID."""
         params = request.query_params
+        show_nid = has_permission(request.user, "page.owners") or has_permission(
+            request.user, "page.drivers"
+        )
         out = []
         for field, vehicle in services.find_duplicates(
             chassis_no=params.get("chassis_no", ""),
@@ -272,7 +275,7 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
                     "status": vehicle.status,
                     "owner_name_bn": owner.person.name_bn if owner else "",
                     "owner_name_en": owner.person.name_en if owner else "",
-                    "owner_nid": pii.plain_nid(owner.person) if owner else "",
+                    "owner_nid": pii.plain_nid(owner.person) if owner and show_nid else "",
                 }
             )
         return Response({"duplicates": out})

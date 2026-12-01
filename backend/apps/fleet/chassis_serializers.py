@@ -59,6 +59,7 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
     battery = s.SerializerMethodField()
     photos = s.SerializerMethodField()
     locked = s.SerializerMethodField()
+    sold = s.SerializerMethodField()
 
     class Meta:
         model = ChassisMaster
@@ -97,6 +98,7 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
             "import_batch",
             "remarks",
             "locked",
+            "sold",
             "battery",
             "photos",
             "created_at",
@@ -107,6 +109,10 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
     @extend_schema_field(s.BooleanField())
     def get_locked(self, obj: ChassisMaster) -> bool:
         return obj.status in (ChassisStatus.RESERVED, ChassisStatus.USED)
+
+    @extend_schema_field(s.BooleanField())
+    def get_sold(self, obj: ChassisMaster) -> bool:
+        return bool(obj.claim_code_hash or obj.sold_to_nid_hash)
 
     @extend_schema_field(BatterySerializer(allow_null=True))
     def get_battery(self, obj: ChassisMaster) -> dict[str, Any] | None:
@@ -135,6 +141,9 @@ class ChassisWriteSerializer(s.Serializer[None]):
     height_mm = s.IntegerField(required=False, allow_null=True, min_value=0)
     remarks = s.CharField(required=False, allow_blank=True)
     battery = BatteryWriteSerializer(required=False, allow_null=True)
+    # X2.2: who may register the chassis (X5.4 adds the manufacturer's sale screen); kept as hashes
+    sale_code = s.CharField(max_length=40, required=False, allow_blank=True, write_only=True)
+    buyer_nid = s.CharField(max_length=40, required=False, allow_blank=True, write_only=True)
 
 
 class ChassisBlockSerializer(s.Serializer[None]):

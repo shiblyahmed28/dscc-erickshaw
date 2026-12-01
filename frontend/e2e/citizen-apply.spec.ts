@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { apiJson, banglaTag, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
+import { makeChassis, makeGarage } from './workflow-helpers'
 import { makePng } from './images'
 
 // E4 (P3.1): a citizen signs up with an emailed code, sets up the profile from a NID, applies
@@ -47,6 +48,15 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   const myNid = nid()
   const name = `পরীক্ষা নাগরিক ${banglaTag(tag)}`
 
+  // an officer records the sale and approves a garage first (X2.2: neither can be typed in)
+  const setup = await browser.newContext({ storageState: OFFICER_STATE })
+  const setupPage = await setup.newPage()
+  await setupPage.goto('/officer/')
+  await expect(setupPage.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  const chassis = await makeChassis(setupPage, tag, 'E4')
+  const garageId = await makeGarage(setupPage, tag, 'E4')
+  await setup.close()
+
   // 1) sign up (emailed code) and set up the profile: a new NID creates and links the person
   await signUp(page, `e4.${tag}@example.com`, name)
   await expect(page.getByText('আপনার প্রোফাইল সম্পূর্ণ করুন')).toBeVisible()
@@ -81,37 +91,35 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await expect(page.getByLabel('ফরমের ফি')).toContainText(/১(০০|১৫)/)
   await page.getByRole('button', { name: 'পরিশোধ (পরীক্ষা)' }).click()
   await expect(page).toHaveURL(/\/citizen\/apply\/[0-9a-f-]{36}\/vehicle$/, { timeout: 30_000 })
-  // R3.2: the chassis is picked from the DSCC list; this one is not in it, so type it in
-  await page.getByRole('button', { name: 'চেসিস পাওয়া যায়নি: নিজে লিখব' }).click()
-  await page.getByLabel('চেসিস নম্বর', { exact: true }).fill(`E4-CH-${tag}`)
-  await page.getByLabel('মোটর নম্বর', { exact: true }).fill(`E4-MT-${tag}`)
-  await page.getByLabel('অনুমোদিত মডেল').selectOption({ index: 1 })
-  await page.getByRole('button', { name: 'এই যানবাহনের তথ্য ব্যবহার করুন' }).click()
+  // X2.2: the chassis is found by its number and the sale code (an officer recorded both); a
+  // wrong code gets the same neutral text every time and says nothing about the chassis
+  await page.getByLabel('চেসিস নম্বর', { exact: true }).fill(chassis.number)
+  const refusals = new Set<string>()
+  for (const wrong of ['WRONG-1', 'WRONG-2', 'WRONG-3']) {
+    await page.getByLabel('বিক্রয় কোড', { exact: true }).fill(wrong)
+    await page.getByRole('button', { name: 'যাচাই করুন' }).click()
+    await expect(page.getByTestId('chassis-refused')).toBeVisible()
+    refusals.add((await page.getByTestId('chassis-refused').textContent()) ?? '')
+  }
+  expect(refusals.size).toBe(1)
+  await page.getByLabel('বিক্রয় কোড', { exact: true }).fill(chassis.saleCode.toLowerCase())
+  await page.getByRole('button', { name: 'যাচাই করুন' }).click()
+  await expect(page.getByTestId('chassis-found')).toBeVisible()
+  await page.getByRole('button', { name: 'এই চেসিস নিন' }).click()
   await expect(page.getByText(`E4CH${tag.toUpperCase()}`)).toBeVisible()
   await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
-  // 4) zone and her own garage by coordinates inside a ward
+  // 4) zone and an approved garage with a free place (a citizen cannot add one)
   await expect(page.getByRole('heading', { name: 'অঞ্চল ও গ্যারেজ', level: 2 })).toBeVisible()
   const group = page.getByRole('radiogroup', { name: 'অনুরোধকৃত পরিচালনা অঞ্চল' })
   await group.getByRole('radio').first().click()
   await expect(group.getByRole('radio', { checked: true })).toHaveCount(1)
-  const wards = (await apiJson(page, 'GET', '/citizen/wards/')).data as {
-    features: Array<{ geometry: { type: string; coordinates: number[][][] | number[][][][] } }>
-  }
-  const g = wards.features[0]?.geometry
-  const ring =
-    (g?.type === 'MultiPolygon'
-      ? (g.coordinates as number[][][][])[0]?.[0]
-      : (g?.coordinates as number[][][])[0]) ?? []
-  const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
-  const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
-  await page.getByRole('button', { name: 'নতুন গ্যারেজ' }).click()
-  await page.getByLabel('নাম (বাংলা)').fill(`নাগরিক গ্যারেজ ${banglaTag(tag)}`)
-  await page.getByLabel('নাম (ইংরেজি)').fill(`E4 Garage ${tag}`)
-  await page.getByLabel('দ্রাঘিমাংশ').fill(String(lon))
-  await page.getByLabel('অক্ষাংশ').fill(String(lat))
-  await expect(page.getByTestId('ward-note')).toContainText('ওয়ার্ড', { timeout: 15_000 })
-  await page.getByRole('button', { name: 'এই গ্যারেজ ব্যবহার করুন' }).click()
+  await expect(page.getByRole('button', { name: 'নতুন গ্যারেজ' })).toHaveCount(0)
+  await page
+    .getByRole('list', { name: 'বিদ্যমান গ্যারেজ বাছুন' })
+    .locator('li', { has: page.getByTestId(`garage-free-${garageId}`) })
+    .getByRole('button', { name: 'এই গ্যারেজ ব্যবহার করুন' })
+    .click()
   await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
   // 5) drivers: the citizen drives it themself

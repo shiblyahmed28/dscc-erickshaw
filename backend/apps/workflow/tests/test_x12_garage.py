@@ -121,9 +121,9 @@ def test_g41_only_primary_links_take_a_place(world):
 # ---------------------------------------------------------------- G4-2 the place is freed
 
 
-def test_the_form_garage_starts_pending(world):
+def test_x22_the_form_garage_is_the_approved_one_that_was_picked(world):
     app = services.submit_application(actor=world.actor, application=world.fill(world.draft()))
-    assert garage_of(app).status == GarageStatus.PENDING
+    assert garage_of(app) == world.garage and garage_of(app).status == GarageStatus.APPROVED
 
 
 def test_g42_withdrawing_closes_the_link_and_frees_the_place(world):
@@ -233,6 +233,10 @@ def test_gate_pickers_list_only_approved_garages_with_room(world, person):
         assert out.status_code == 200, (url, out.json())
         ids = {row["id"] for row in out.json()}
         assert {str(ok.pk), str(unlimited.pk)} <= ids, url
+        rows = {row["id"]: row for row in out.json()}  # X2.2: free places are shown
+        assert rows[str(ok.pk)]["free_places"] == 2 and rows[str(ok.pk)]["capacity"] == 2
+        assert rows[str(unlimited.pk)]["free_places"] is None, url
+        assert ("status" in rows[str(ok.pk)]) == ("workflow" in url), url  # officers only
         assert not ids & {str(full.pk), str(pending.pk)}, url
 
 
@@ -330,36 +334,34 @@ def test_g43_the_purge_removes_garages_with_photos_and_links(world):
 # ---------------------------------------------------------------- G4-4 nothing is dropped
 
 
-def new_garage_data(world, **extra):
-    data = f.zone_garage(world.zone)
-    data["garage"]["garage"].update(extra)
-    return data
+def typed_garage(world, **extra):
+    """What the form used to send for a garage typed in (X2.2 refuses it)."""
+    garage = {
+        "name_bn": "গ্যারেজ",
+        "name_en": "Typed",
+        "lon": f.IN_WARD[0],
+        "lat": f.IN_WARD[1],
+        "capacity": 10,
+        **extra,
+    }
+    return f.zone_garage(world.zone, garage={"mode": "new", "garage": garage})
 
 
-def test_g44_the_address_fields_reach_the_garage(world):
-    app = world.fill(world.draft())
-    data = new_garage_data(world, area_other_text="নতুন পাড়া", address_line="বাড়ি ১২")
-    app, result = services.save_step(
-        actor=world.actor, application=app, step="zone_garage", data=data
-    )
-    assert not result.errors
-    saved = app.form_data["zone_garage"]["garage"]["garage"]
-    assert saved["address_line"] == "বাড়ি ১২" and saved["area_other_text"] == "নতুন পাড়া"
-    app = services.submit_application(actor=world.actor, application=app)
-    garage = garage_of(app)
-    assert garage.address_line == "বাড়ি ১২" and garage.area_other_text == "নতুন পাড়া"
-
-
-def test_g44_an_unknown_garage_key_is_refused_not_dropped(world):
+def test_x22_a_typed_garage_is_refused_whatever_it_carries(world):
+    """G4-4 (the address fields reach a typed garage) and the unknown-key check belonged to the
+    typed garage; since X2.2 none is accepted, so every such body is refused alike."""
     app = world.draft()
-    app, result = services.save_step(
-        actor=world.actor,
-        application=app,
-        step="zone_garage",
-        data=new_garage_data(world, roof_colour="red"),
-    )
-    assert [e for e in result.errors if e["code"] == "GARAGE_FIELD_UNKNOWN"]
-    assert "garage.roof_colour" in [e["field"] for e in result.errors]
+    for extra in ({}, {"area_other_text": "নতুন পাড়া", "address_line": "বাড়ি ১২"}, {"roof": "red"}):
+        app, result = services.save_step(
+            actor=world.actor,
+            application=app,
+            step="zone_garage",
+            data=typed_garage(world, **extra),
+        )
+        assert [e["code"] for e in result.errors] == ["GARAGE_REQUIRED"], extra
+    before = Garage.objects.count()
+    done = services.submit_application(actor=world.actor, application=world.fill(world.draft()))
+    assert Garage.objects.count() == before and garage_of(done) == world.garage
 
 
 # ---------------------------------------------------------------- G4-5 setting and ward

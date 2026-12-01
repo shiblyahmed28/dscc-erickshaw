@@ -68,19 +68,8 @@ export async function submitCounterApplication(
   const zones = (await apiJson(page, 'GET', '/workflow/wizard/zones/')).data as Array<{
     id: string
   }>
-  const models = (await apiJson(page, 'GET', '/workflow/wizard/models/')).data as Array<{
-    id: string
-  }>
-  const wards = (await apiJson(page, 'GET', '/workflow/wizard/wards/')).data as {
-    features: Array<{ geometry: { type: string; coordinates: number[][][] | number[][][][] } }>
-  }
-  const g = wards.features[0]?.geometry
-  const ring =
-    (g?.type === 'MultiPolygon'
-      ? (g.coordinates as number[][][][])[0]?.[0]
-      : (g?.coordinates as number[][][])[0]) ?? []
-  const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
-  const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
+  const chassis = await makeChassis(page, tag)
+  const garageId = await makeGarage(page, tag)
   const items = [
     { key: 'nid_copy', file_id: await upload(page, 'APPLICATION_DOC') },
     { key: 'photo', file_id: await upload(page, 'APPLICATION_DOC') },
@@ -102,23 +91,10 @@ export async function submitCounterApplication(
         ...ownerExtra,
       },
     },
-    vehicle: {
-      mode: 'new',
-      vehicle: { chassis_no: `E5-CH-${tag}`, motor_no: `E5-MT-${tag}`, model: models[0]?.id },
-    },
+    vehicle: { mode: 'new', chassis_master_id: chassis.id, vehicle: {} },
     zone_garage: {
       op_zone_id: zones[0]?.id,
-      owner_is_garage_owner: true,
-      garage: {
-        mode: 'new',
-        garage: {
-          name_bn: `গ্যারেজ ${banglaTag(tag)}`,
-          name_en: `E5 Garage ${tag}`,
-          lon,
-          lat,
-          capacity: 5,
-        },
-      },
+      garage: { mode: 'existing', garage_id: garageId },
     },
     drivers: { drivers: [{ shift: 'DAY', who: 'owner' }] },
     documents: { receipt_no: `R-${tag}`, items },
@@ -133,6 +109,59 @@ export async function submitCounterApplication(
   expect(done.status).toBe(200)
   ownerMobiles.set(id, mobile)
   return { id, no: (done.data as { application_no: string }).application_no }
+}
+
+/** X2.2: a chassis in the approved master with a sale code: a vehicle is never typed in. Returns its
+ * id and the chassis number as the officer's search shows it. Needs a signed-in DSCC officer. */
+export async function makeChassis(
+  page: Page,
+  tag: string,
+  label = 'E5',
+  saleCode = `SALE-${tag.toUpperCase()}`,
+): Promise<{ id: string; number: string; saleCode: string }> {
+  const models = (await apiJson(page, 'GET', '/workflow/wizard/models/')).data as Array<{
+    manufacturer: string
+    model_name: string
+    passenger_capacity: number
+  }>
+  const model = models[0]
+  expect(model, 'an approved model exists').toBeTruthy()
+  const made = await apiJson(page, 'POST', '/fleet/chassis/', {
+    manufacturer: model?.manufacturer,
+    chassis_no: `${label}-CH-${tag}`,
+    motor_no: `${label}-MT-${tag}`,
+    model: model?.model_name,
+    seat_capacity: model?.passenger_capacity,
+    sale_code: saleCode,
+  })
+  expect(made.status, JSON.stringify(made.data)).toBe(201)
+  return { id: (made.data as { id: string }).id, number: `${label}-CH-${tag}`, saleCode }
+}
+
+/** X2.2: an approved garage inside the first ward (a form only picks one). Returns its id. */
+export async function makeGarage(page: Page, tag: string, label = 'E5'): Promise<string> {
+  const wards = (await apiJson(page, 'GET', '/workflow/wizard/wards/')).data as {
+    features: Array<{ geometry: { type: string; coordinates: number[][][] | number[][][][] } }>
+  }
+  const g = wards.features[0]?.geometry
+  const ring =
+    (g?.type === 'MultiPolygon'
+      ? (g.coordinates as number[][][][])[0]?.[0]
+      : (g?.coordinates as number[][][])[0]) ?? []
+  const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
+  const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
+  const made = await apiJson(page, 'POST', '/geo/garages/', {
+    name_bn: `গ্যারেজ ${banglaTag(tag)}`,
+    name_en: `${label} Garage ${tag}`,
+    lon,
+    lat,
+    capacity: 5,
+  })
+  expect(made.status, JSON.stringify(made.data)).toBe(201)
+  const id = (made.data as { id: string }).id
+  const approved = await apiJson(page, 'POST', `/geo/garages/${id}/status/`, { status: 'APPROVED' })
+  expect(approved.status, JSON.stringify(approved.data)).toBe(200)
+  return id
 }
 
 const POLICE_ROLES = new Set([
@@ -456,8 +485,6 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
   await approveGarage(page, app.id)
   await approveTask(page, app.no, 'cro', {
     comment: 'ok',
-    // R3.2: the chassis is typed in by hand, so the final approver must decide about the master
-    chassis_decision: { add_to_master: false, reason: 'e2e: not added to the master' },
   })
   let id = ''
   await expect

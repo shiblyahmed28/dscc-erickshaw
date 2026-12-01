@@ -238,7 +238,12 @@ export interface WizardGarage {
   lon: number
   lat: number
   has_charging: boolean
-  is_sample: boolean
+  is_sample?: boolean
+  /** Officers see the status (only APPROVED garages are listed; X2.2). */
+  status?: string
+  capacity: number
+  /** Places left; `null` when the garage has no limit. */
+  free_places: number | null
 }
 
 export interface WizardVehicle {

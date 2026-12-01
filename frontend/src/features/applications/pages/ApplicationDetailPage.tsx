@@ -113,7 +113,7 @@ export function ApplicationSections({
           </Section>
           <Section title={t('detail.drivers')}>
             {drivers.length === 0
-              ? '—'
+              ? t('detail.noDriver')
               : drivers.map((d, i) => (
                   <span key={i} className="me-4 inline-flex items-center gap-1">
                     <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>

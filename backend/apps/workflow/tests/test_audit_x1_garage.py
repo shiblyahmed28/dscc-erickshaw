@@ -90,18 +90,15 @@ def test_ending_one_application_keeps_the_place_of_another_open_one(world):
     ],
 )
 def test_a_bad_typed_garage_is_a_step_error_never_a_crash(world, key, value):
+    """Since X2.2 no typed garage is accepted: even a malformed one is one clear step error."""
     app = world.draft()
-    data = f.zone_garage(world.zone)
-    data["garage"] = {"mode": "new", "garage": {**data["garage"].get("garage", {}), key: value}}
-    if "name_bn" not in data["garage"]["garage"]:
-        point = world.ward.boundary.point_on_surface
-        data["garage"]["garage"] = {
-            "name_bn": "গ্যারেজ", "name_en": "G", "lon": point.x, "lat": point.y, key: value
-        }  # fmt: skip
+    point = world.ward.boundary.point_on_surface
+    typed = {"name_bn": "গ্যারেজ", "name_en": "G", "lon": point.x, "lat": point.y, key: value}
+    data = f.zone_garage(world.zone, garage={"mode": "new", "garage": typed})
     _, result = services.save_step(
         actor=world.actor, application=app, step="zone_garage", data=data
     )
-    assert f"garage.{key}" in [e["field"] for e in result.errors], result.errors
+    assert [e["code"] for e in result.errors] == ["GARAGE_REQUIRED"], result.errors
 
 
 def test_a_rounded_pin_does_not_move_the_garage(world):

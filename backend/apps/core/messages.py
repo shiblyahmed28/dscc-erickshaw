@@ -499,9 +499,9 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই চেসিসের আসন সংখ্যা থেকে দুই বা চার জন যাত্রীর ক্ষমতা পাওয়া যায় না।",
         "This chassis's seats do not give a capacity of 2 or 4 passengers.",
     ),
-    "CHASSIS_IN_MASTER": (
-        "এই নম্বর চেসিস তালিকায় আছে; তালিকা থেকে বেছে নিন।",
-        "This number is in the chassis master; pick it from the list.",
+    "CHASSIS_MASTER_REQUIRED": (
+        "চেসিস লিখে দেওয়া যায় না; অনুমোদিত চেসিস তালিকা থেকে বেছে নিন।",
+        "A chassis cannot be typed in; pick it from the approved chassis list.",
     ),
     "CHASSIS_FIELDS_LOCKED": (
         "তালিকা থেকে নেওয়া তথ্য এখন বদলানো যায় না।",
@@ -539,6 +539,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "CHASSIS_LOCKED": (
         "সংরক্ষিত বা ব্যবহৃত চেসিসে শুধু মন্তব্য বদলানো যায়।",
         "A reserved or used chassis can only have its remarks changed.",
+    ),
+    "SALE_CODE_INVALID": (
+        "বিক্রয় কোডে কমপক্ষে ৬টি অক্ষর বা অঙ্ক লাগবে।",
+        "The sale code needs at least 6 letters or digits.",
     ),
     "CHASSIS_BLOCK_REASON_REQUIRED": (
         "ব্লক করার কারণ লিখুন।",
@@ -825,10 +829,6 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "গ্যারেজের ছবিটি গ্রহণ করা যায়নি। একটি ছবি গ্যারেজের ছবি হিসেবে আপলোড করুন।",
         "This garage photo cannot be used. Upload a picture as a garage photo.",
     ),
-    "GARAGE_FIELD_UNKNOWN": (
-        "গ্যারেজের এই তথ্যটি গ্রহণ করা হয় না।",
-        "This garage detail is not accepted.",
-    ),
     "GARAGE_NOT_FOUND": ("গ্যারেজ খুঁজে পাওয়া যায়নি।", "Garage not found."),
     "GARAGE_NOT_USABLE": (
         "বন্ধ বা স্থগিত গ্যারেজে যানবাহন নিযুক্ত করা যায় না।",
@@ -885,10 +885,9 @@ MESSAGES: dict[str, tuple[str, str]] = {
     ),
     "ZONE_REQUIRED": ("পরিচালনা অঞ্চল বেছে নিন।", "Choose the operating zone."),
     "GARAGE_REQUIRED": (
-        "গ্যারেজ বেছে নিন বা নতুন গ্যারেজের তথ্য দিন।",
-        "Choose a garage or enter a new one.",
+        "তালিকা থেকে একটি অনুমোদিত গ্যারেজ বেছে নিন।",
+        "Choose an approved garage from the list.",
     ),
-    "DRIVER_REQUIRED": ("কমপক্ষে একজন চালক দিন।", "Add at least one driver."),
     "DRIVER_SHIFTS_INVALID": (
         "সর্বোচ্চ দুটি শিফট: একটি দিন ও একটি রাত, অথবা একটি পূর্ণ দিন।",
         "At most two shifts: one day and one night, or one full-day shift.",

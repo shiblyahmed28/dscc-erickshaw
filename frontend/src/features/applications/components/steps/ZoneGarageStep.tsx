@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/components/ui/button'
 import { StatusChip } from '@/shared/components/StatusChip'
@@ -7,21 +6,20 @@ import { useLang } from '@/shared/i18n/useLang'
 import { BaseMap } from '@/shared/map/BaseMap'
 import { boundsOf } from '@/shared/map/geo'
 import { PlacesLayer } from '@/features/garages/components/PlacesLayer'
-import { PlaceForm } from '@/features/garages/components/PlaceForm'
-import { useWizardGarages, useWizardWards, useWizardZones } from '../../api/applicationApi'
+import { useWizardGarages, useWizardZones } from '../../api/applicationApi'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
 import { useWizardMode } from '../WizardMode'
 
-/** Requested zone (colour cards with quota use) and the garage: an existing one or a new pin. */
+/** Requested zone (colour cards with quota use) and the garage, picked from the approved garages
+ * that still have a free place. A garage cannot be added here (X2.2); a new one is approved by DSCC
+ * first. */
 export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('applications')
   const lang = useLang()
   const zones = useWizardZones()
   const garages = useWizardGarages()
-  const wards = useWizardWards()
   const citizen = useWizardMode() === 'citizen'
-  const [creating, setCreating] = useState(false)
   const garage = (value.garage ?? {}) as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- step data
   const summary = garage.summary as
     { garage_no?: string; name_bn: string; name_en: string } | undefined
@@ -92,9 +90,7 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
               {summary?.garage_no ? `${summary.garage_no} · ` : ''}
               {lang === 'bn' ? summary?.name_bn : summary?.name_en || summary?.name_bn}
             </span>
-            <span className="text-xs text-muted">
-              {garage.mode === 'new' ? t('zone.new') : t('zone.existing')}
-            </span>
+            <span className="text-xs text-muted">{t('zone.existing')}</span>
             <Button
               variant="ghost"
               size="sm"
@@ -104,27 +100,6 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
               {t('zone.change')}
             </Button>
           </div>
-        ) : creating ? (
-          <PlaceForm
-            kind="garage"
-            hideOwner
-            wardsGeo={wards.data}
-            submitLabel={t('zone.useDetails')}
-            submitting={saving}
-            error={null}
-            onCancel={() => setCreating(false)}
-            onSubmit={(body) => {
-              setCreating(false)
-              onChange(
-                {
-                  ...value,
-                  garage: { mode: 'new', garage: body },
-                  ...(citizen ? { owner_is_garage_owner: true } : {}),
-                },
-                { save: true },
-              )
-            }}
-          />
         ) : (
           <>
             <BaseMap label={t('zone.pickOnMap')} bounds={boundsOf(geo)} className="h-[300px]">
@@ -150,6 +125,12 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
                     <span className="text-xs text-muted">
                       {g.op_zone_code} · {num(g.ward_number)}
                     </span>
+                    <span className="text-xs" data-testid={`garage-free-${g.id}`}>
+                      {g.free_places === null
+                        ? t('zone.noLimit')
+                        : t('zone.freePlaces', { count: num(g.free_places) })}
+                      {citizen || !g.status ? '' : ` · ${g.status}`}
+                    </span>
                     <Button
                       size="sm"
                       className="ms-auto"
@@ -167,24 +148,7 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
                 ))}
               </ul>
             )}
-            <div>
-              <Button variant="outline" onClick={() => setCreating(true)}>
-                {t('zone.new')}
-              </Button>
-            </div>
           </>
-        )}
-        {citizen ? null : (
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={Boolean(value.owner_is_garage_owner)}
-              onChange={(e) =>
-                onChange({ ...value, owner_is_garage_owner: e.target.checked }, { save: true })
-              }
-            />
-            {t('zone.ownerIsGarageOwner')}
-          </label>
         )}
       </section>
       {info?.saved ? <StepMessages errors={info.errors} warnings={info.warnings} /> : null}

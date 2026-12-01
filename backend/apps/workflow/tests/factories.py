@@ -51,40 +51,43 @@ def owner_new(**over: Any) -> dict[str, Any]:
     return {"mode": "new", "person": person_input(**over)}
 
 
-def vehicle_new(model_id: Any, **over: Any) -> dict[str, Any]:
-    """By default the vehicle is picked from the chassis master (R3.2), the normal path. Passing
-    ``chassis_no`` or ``motor_no`` (or ``manual=True``) makes it a manual entry instead."""
+def vehicle_new(model_id: Any, claim_user: Any = None, **over: Any) -> dict[str, Any]:
+    """The vehicle is picked from the chassis master (R3.2; X2.2: the only way). A chassis is made
+    for it. ``claim_user`` is the citizen whose sale-code check the pick carries (an online
+    application needs it)."""
     n = next(_n)
-    manual = bool(over.pop("manual", False)) or "chassis_no" in over or "motor_no" in over
-    if manual:
-        veh = {"chassis_no": f"WCH{n:06d}", "motor_no": f"WMT{n:06d}", "model": str(model_id)}
-        veh.update(over)
-        return {"mode": "new", "vehicle": veh}
     model = ApprovedModel.objects.select_related("manufacturer").get(pk=model_id)
     chassis = chassis_services.create_chassis(
         actor=None,
         manufacturer_id=model.manufacturer_id,
-        chassis_no=f"WCH{n:06d}",
-        motor_no=f"WMT{n:06d}",
+        chassis_no=over.pop("chassis_no", f"WCH{n:06d}"),  # the numbers of the chassis made
+        motor_no=over.pop("motor_no", f"WMT{n:06d}"),
         model=model.model_name,
         seat_capacity=model.passenger_capacity,
     )
-    return {"mode": "new", "chassis_master_id": str(chassis.pk), "vehicle": dict(over)}
+    block: dict[str, Any] = {"mode": "new", "chassis_master_id": str(chassis.pk)}
+    if claim_user is not None:
+        block["claim_token"] = chassis_services.claim_token(user_id=claim_user.pk, chassis=chassis)
+    return {**block, "vehicle": dict(over)}
 
 
-def zone_garage(zone: Any, **over: Any) -> dict[str, Any]:
+def zone_garage(zone: Any, garage: Any = None, **over: Any) -> dict[str, Any]:
+    """The zone and an APPROVED garage with room (X2.2: a garage is only picked, never typed in).
+    Without ``garage`` the first approved garage of the zone is used, or one is made."""
+    from apps.geo.models import Garage, Ward
+
+    if isinstance(garage, dict):  # a garage block as the form sends it
+        return {"op_zone_id": str(zone.pk), "garage": garage, **over}
+    if garage is None:
+        garage = Garage.objects.filter(
+            ward__op_zone=zone, status=GarageStatus.APPROVED, is_active=True
+        ).first()
+    if garage is None:
+        ward = Ward.objects.filter(op_zone=zone).first() or make_ward(next(_n) + 100, zone)
+        garage = make_garage(ward, status=GarageStatus.APPROVED)
     data = {
         "op_zone_id": str(zone.pk),
-        "garage": {
-            "mode": "new",
-            "garage": {
-                "name_bn": "গ্যারেজ",
-                "name_en": "Garage",
-                "lon": IN_WARD[0],
-                "lat": IN_WARD[1],
-                "capacity": 10,
-            },
-        },
+        "garage": {"mode": "existing", "garage_id": str(garage.pk)},
         "owner_is_garage_owner": True,
     }
     data.update(over)

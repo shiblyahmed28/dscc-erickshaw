@@ -17,6 +17,8 @@ from apps.core import pii
 from apps.fleet import chassis_services
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel, Manufacturer
+from apps.geo import place_services
+from apps.geo.enums import GarageStatus
 from apps.geo.models import OpZone
 from apps.iam.models import User
 from apps.person.models import Person
@@ -103,8 +105,19 @@ class Command(BaseCommand):
                 model=model.model_name,
                 seat_capacity=model.passenger_capacity,
             )
-            garage = f.zone_garage(zone)
-            garage["garage"]["garage"].update({"lon": lon, "lat": lat})
+            place = place_services.create_place(
+                actor=actor,
+                kind="garage",
+                lon=lon,
+                lat=lat,
+                name_bn="সিমুলেশন গ্যারেজ",
+                name_en="Simulation Garage",
+                capacity=0,
+            )
+            place_services.set_place_status(
+                actor=actor, obj=place, kind="garage", status=GarageStatus.APPROVED
+            )
+            garage = f.zone_garage(zone, garage=place)
             app = services.start_draft(
                 actor=actor,
                 type="NEW",

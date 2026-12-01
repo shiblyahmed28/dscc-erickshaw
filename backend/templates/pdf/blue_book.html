@@ -59,7 +59,7 @@ td { border: 0.2mm solid #9bb; padding: 1mm 1.5mm; vertical-align: top } td.k { 
     <tr><td class="k">চার্জিং / Charging</td><td>{% if snap.garage.has_charging %}হ্যাঁ / Yes{% else %}না / No{% endif %}{% if snap.garage.uses_solar %} · সৌর / Solar{% endif %}{% if snap.garage.charging_licence_no %} · {{ snap.garage.charging_licence_no }}{% endif %}</td></tr>
   </table>{% else %}<p>—</p>{% endif %}
   <h2>চালক · Drivers</h2>
-  {% if snap.drivers %}<table>{% for d in snap.drivers %}<tr><td class="k">{{ d.shift }}</td><td>{{ d.name_bn }}{% if d.name_en %} · {{ d.name_en }}{% endif %}</td></tr>{% endfor %}</table>{% else %}<p>—</p>{% endif %}
+  {% if snap.drivers %}<table>{% for d in snap.drivers %}<tr><td class="k">{{ d.shift }}</td><td>{{ d.name_bn }}{% if d.name_en %} · {{ d.name_en }}{% endif %}</td></tr>{% endfor %}</table>{% else %}<p>চালক নেই · No driver</p>{% endif %}
 </div>
 
 <div class="page">

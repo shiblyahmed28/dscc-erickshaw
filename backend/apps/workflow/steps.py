@@ -19,7 +19,7 @@ from uuid import UUID
 
 from django.utils import timezone
 
-from apps.core import language, pii, rules
+from apps.core import pii, rules
 from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
@@ -29,9 +29,8 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import PhotoView
 from apps.fleet.models import ChassisMaster
-from apps.fleet.serializers import VehicleUpdateSerializer, VehicleWriteSerializer
+from apps.fleet.serializers import VehicleUpdateSerializer
 from apps.geo import address as geo_address
-from apps.geo import place_services
 from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
@@ -425,71 +424,14 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
         return StepResult({}, [issue("VEHICLE_REQUIRED", "mode")])
     if raw.get("chassis_master_id"):
         return _validate_vehicle_from_master(app, raw, notes)
-    errors: list[dict[str, Any]] = []
-    warnings: list[dict[str, Any]] = []
-    fields: dict[str, Any] = {k: v for k, v in (raw.get("vehicle") or {}).items() if k != "op_zone"}
-    ser = VehicleWriteSerializer(data=fields)
-    data: dict[str, Any]
-    if ser.is_valid():
-        data = {
-            k: (
-                str(v) if k == "model" and v else (int(v) if k == "passenger_capacity" and v else v)
-            )
-            for k, v in ser.validated_data.items()
-        }
-    else:
-        errors += _flatten(ser.errors, "vehicle.")
-        data = {k: v for k, v in fields.items() if isinstance(v, str | int | type(None))}
-    model = None
-    if data.get("model"):
-        model = _lookup(fleet_selectors.get_approved_model, data["model"])
-        if model is None or model.status != "APPROVED":
-            withdrawn = model is not None and model.status == "WITHDRAWN"
-            errors.append(
-                issue("MODEL_WITHDRAWN" if withdrawn else "MODEL_NOT_FOUND", "vehicle.model")
-            )
-        else:
-            data["passenger_capacity"] = model.passenger_capacity
-            data.setdefault("manufacturer_name_text", model.manufacturer.name_en)
-    elif app.type == ApplicationType.NEW:
-        errors.append(issue("MODEL_REQUIRED", "vehicle.model"))
-    if int(data.get("passenger_capacity") or 0) < 1 and not any(
-        e["field"] == "vehicle.passenger_capacity" for e in errors
-    ):
-        errors.append(issue("CAPACITY_INVALID", "vehicle.passenger_capacity"))
-    duplicates: list[str] = []
-    for found, other in fleet_services.find_duplicates(
-        chassis_no=str(data.get("chassis_no", "")), motor_no=str(data.get("motor_no", ""))
-    ):
-        warnings.append(
-            warning(Flag.DUPLICATE_CHASSIS if found == "chassis" else Flag.DUPLICATE_MOTOR)
-        )
-        duplicates.append(str(other.pk))
-    for field_name in ("chassis_no", "motor_no"):
-        norm = fleet_services.normalise_serial(str(data.get(field_name, "")))
-        if norm and ChassisMaster.objects.filter(**{field_name: norm}).exists():
-            errors.append(
-                neutral_issue(f"vehicle.{field_name}")
-                if app.channel == Channel.ONLINE
-                else issue("CHASSIS_IN_MASTER", f"vehicle.{field_name}")
-            )
-    warnings.append(warning(Flag.CHASSIS_NOT_IN_MASTER))
-    photos = _vehicle_photos(app, raw, errors)
-    block = {
-        "mode": "new",
-        "chassis_source": "MANUAL",
-        "applicant_battery": _applicant_battery(raw, errors),
-        "vehicle": data,
-        "photos": photos,
-        "condition_notes": notes,
-        "duplicate_vehicle_ids": sorted(set(duplicates)),
-        "summary": {
-            "chassis_no": fleet_services.normalise_serial(str(data.get("chassis_no", ""))),
-            "motor_no": fleet_services.normalise_serial(str(data.get("motor_no", ""))),
-            "capacity": data.get("passenger_capacity"),
-        },
-    }
-    return StepResult(block, errors, warnings)
+    # X2.2: the chassis always comes from the approved chassis master; a typed-in number is never
+    # accepted (a citizen finds it by number and sale code, an officer by search)
+    refused = (
+        neutral_issue("chassis_master_id")
+        if app.channel == Channel.ONLINE
+        else issue("CHASSIS_MASTER_REQUIRED", "chassis_master_id")
+    )
+    return StepResult({"mode": "new"}, [refused])
 
 
 def _applicant_battery(raw: dict[str, Any], errors: list[dict[str, Any]]) -> dict[str, Any]:
@@ -543,8 +485,12 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
         )
         return StepResult({"mode": "new"}, [error])
     reason = chassis_services.unselectable_reason(chassis, app.pk)
-    if reason and online:
-        # the same answer as for an unknown id, with no detail of the record (rule 19)
+    claimed = chassis_services.claim_valid(
+        raw.get("claim_token"), user_id=app.created_by_id, chassis_id=chassis.pk
+    )
+    if online and (reason or not claimed):
+        # the same answer as for an unknown id, with no detail of the record (rule 19); a citizen
+        # reaches a chassis only through the number-and-sale-code check (X2.2)
         return StepResult({"mode": "new"}, [neutral_issue("chassis_master_id")])
     if reason:
         errors.append(issue("CHASSIS_NOT_AVAILABLE", "chassis_master_id"))
@@ -600,6 +546,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
         "applicant_battery": _applicant_battery(raw, errors),
         "chassis_master_id": str(chassis.pk),
         "chassis_source": "MASTER",
+        **({"claim_token": str(raw["claim_token"])} if online else {}),
         "vehicle": data,
         "photos": photos,
         "condition_notes": notes,
@@ -630,7 +577,7 @@ def _zone_usage(app: Application, zone: Any) -> int:
 def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
-    block: dict[str, Any] = {"owner_is_garage_owner": bool(raw.get("owner_is_garage_owner"))}
+    block: dict[str, Any] = {}  # X2.2: no "owner is the garage owner" tick; a garage is only picked
     derived = owner_registration((app.form_data or {}).get("owner") or {})
     if derived is not None and derived.op_zone is not None:
         # R1.3: the owner's present-address area decides the registration zone, not a free choice
@@ -678,68 +625,10 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         if app.channel == Channel.ONLINE and len(errors) > first_garage_error:
             # whether a garage exists, waits or is full is not the citizen's to learn (rule 19)
             errors[first_garage_error:] = [neutral_issue("garage.garage_id")]
-    elif mode == "new":
-        given = garage_raw.get("garage") or {}
-        for key in sorted(set(given) - set(_GARAGE_KEYS)):  # never dropped silently (G4-4)
-            errors.append(issue("GARAGE_FIELD_UNKNOWN", f"garage.{key}"))
-        new = {k: v for k, v in given.items() if k in _GARAGE_KEYS}
-        block["garage"] = {
-            "mode": "new",
-            "garage": new,
-            "summary": {"name_bn": new.get("name_bn", ""), "name_en": new.get("name_en", "")},
-        }
-        for key in ("name_bn", "name_en"):
-            if not str(new.get(key, "")).strip():
-                errors.append(issue("FIELD_REQUIRED", f"garage.{key}"))
-        for key in ("name_bn", "address_bn"):  # W5.3: the Bangla fields refuse Latin letters
-            if language.violates(str(new.get(key, ""))):
-                errors.append(issue("BANGLA_ONLY", f"garage.{key}"))
-        errors += _new_garage_errors(new, {e["field"] for e in errors})
-        try:
-            point = place_services.make_point(new.get("lon"), new.get("lat"))
-            place_services.resolve_ward(
-                point, new.get("ward") or None, str(new.get("ward_override_reason", ""))
-            )
-        except BusinessRuleError as exc:
-            errors.append(_from_exc(exc, "garage.location"))
     else:
         errors.append(issue("GARAGE_REQUIRED", "garage.mode"))
         block["garage"] = {}
     return StepResult(block, errors, warnings)
-
-
-def _new_garage_errors(new: dict[str, Any], reported: set[str]) -> list[dict[str, Any]]:
-    """Types, lengths and the Bangla rule of a typed garage, as the garage API checks them: a bad
-    value is a step error, never a crash at submit (audit X1)."""
-    from apps.geo.serializers import GarageWriteSerializer
-
-    ser = GarageWriteSerializer(
-        data={k: v for k, v in new.items() if v not in (None, "")}, partial=True
-    )
-    if ser.is_valid():
-        return []
-    skip = {"garage.lon", "garage.lat", "garage.ward"}  # checked with the map pin below
-    return [e for e in _flatten(ser.errors, "garage.") if e["field"] not in reported | skip]
-
-
-_GARAGE_KEYS = (
-    "name_bn",
-    "name_en",
-    "lon",
-    "lat",
-    "ward",
-    "ward_override_reason",
-    "capacity",
-    "address_bn",
-    "address_en",
-    "area",
-    "area_other_text",
-    "address_line",
-    "has_charging",
-    "uses_solar",
-    "charging_licence_no",
-    "charging_licence_valid_to",
-)
 
 
 def _already_in(app: Application, garage: Any) -> bool:
@@ -809,9 +698,7 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
         else:
             errors.append(issue("FIELD_INVALID", f"drivers.{i}.who"))
         entries.append(entry)
-    # a counter application needs a driver; an online one may add drivers later (P3.1)
-    if not entries and app.channel != Channel.ONLINE:
-        errors.append(issue("DRIVER_REQUIRED", "drivers"))
+    # X2.2: a driver is optional on both channels; the Blue Book then says "no driver"
     shifts = [e.get("shift") for e in entries]
     if too_many or len(set(shifts)) != len(shifts) or ("FULL" in shifts and len(shifts) > 1):
         errors.append(issue("DRIVER_SHIFTS_INVALID", "drivers"))

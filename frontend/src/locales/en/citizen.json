@@ -72,7 +72,7 @@
   },
   "review": {
     "edit": "Change",
-    "noDrivers": "No drivers added",
+    "noDrivers": "No driver",
     "you": "You",
     "declare": "I declare that the information and documents are correct.",
     "feeNote": "A form fee of {{amount}} is paid in the next step.",

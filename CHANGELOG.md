@@ -13,6 +13,35 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.2] — 2026-12-01 — Registration: driver optional, no manual chassis or garage, silent chassis lookup
+### Added
+- `POST /citizen/chassis/` (number + sale code in the body; or the citizen's own NID as the recorded buyer): the same neutral answer for an unknown, unsold, registered, blocked, unapproved chassis or a wrong code, and a signed claim token on a match. Throttle `CHASSIS_LOOKUP_RATE` (10/min, per user and per IP; `.env.example`, Compose, README).
+- Sale record writes: `sale_code` and `buyer_nid` (write-only, kept as keyed hashes in the existing `claim_code_hash` / `sold_to_nid_hash`) on the chassis create/update API (`chassis.manage`), `chassis_services.set_sale`, `pii.code_hash`; `sold` in the chassis API.
+- The officer's chassis search shows the full status (approval, sold, buyer person, registered, frozen); both garage pickers show `capacity` and `free_places`, officers also `status`.
+- Blue Book prints "চালক নেই · No driver" when the snapshot holds no driver.
+- Tests: `citizen/tests/test_x22_chassis_claim.py` (right code, identical answers for every miss, buyer NID path, throttle per user and per IP, the vehicle step needs the proof, hashes never audited), `workflow/tests/test_x22_registration.py` (driver-less issuance and Blue Book text, typed chassis refused, officer status, garage picker, sale API), frontend tests for the picker and the garage step.
+### Changed
+- A driver is optional on both channels (`DRIVER_REQUIRED` removed). A chassis is only picked from the approved master (`CHASSIS_MASTER_REQUIRED` at the counter, the neutral refusal online); a garage is only picked (`GARAGE_REQUIRED`); submit creates no garage and no manual vehicle link.
+- The citizen's old whole-number search (`GET /citizen/chassis/`) is replaced by the claim above.
+- `owner_nid` in the wizard's vehicle lookup and the duplicate-chassis check now needs `page.owners` or `page.drivers` (X2.1 review, low item).
+- Old tests that encoded the typed chassis, the typed garage, the required counter driver and the citizen search were moved to the new rules (reasons in ADR-X25); none was loosened. The test factories pick a chassis and an approved garage; `vehicle_new` takes `claim_user` for an online pick.
+- e2e: helpers `makeChassis` / `makeGarage` create the chassis (with a sale code) and an approved garage through the API; the counter and citizen specs pick them.
+### Removed
+- Manual chassis entry (`ChassisPicker` "enter manually", the typed vehicle form, the `CHASSIS_NOT_IN_MASTER` flag at filing, `CHASSIS_IN_MASTER`), inline garage creation (`PlaceForm` in the wizard, `_GARAGE_KEYS`, `_new_garage_errors`, `GARAGE_FIELD_UNKNOWN`) and the "owner is the garage owner" tick. The approver's add-to-master question stays for applications that already hold a typed vehicle.
+### Database
+- No migration: `sold_to_nid_hash` and `claim_code_hash` already existed on `fleet_chassismaster`.
+### Docs
+- ADR-X25; DATABASE, RBAC and API sections regenerated (`make docs-gen`).
+### Gaps
+- Nothing sets a sale code in the manufacturer's flow yet (X5.4): until then DSCC staff set it through the chassis API, and a citizen can register only a chassis whose sale record is set. Freezing after repeated failures and alerts are X5.4.
+- The registration card and Form-1 have no driver field, so only the Blue Book prints "No driver".
+- The person-list `?q=` NID-in-URL item stays in TODO Follow-ups (deferred by the human).
+### Bugs
+- Found and fixed while building: none open. The sub-phase removes a way for a citizen to tell a known chassis from an unknown one (the old whole-number search listed it).
+### Manual tests
+1. Apply online without a driver; print the Blue Book: "চালক নেই". (pending)
+2. Try a wrong sale code three times: the same message each time. (pending)
+
 ## [X2.1] — 2026-12-01 — No masking anywhere ★
 ### Added
 - `pii.plain_nid` (the one display path for a NID), `pii.seal` / `pii.seal_nid` / `pii.unseal` (a NID in stored JSON stays encrypted: key `nid_sealed`).

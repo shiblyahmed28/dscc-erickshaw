@@ -44,7 +44,7 @@ def documents(user, *, with_nid=True, regularise=False):
 
 def fill(c, app_id, world, user, **over):
     data = {
-        "vehicle": f.vehicle_new(world.model.pk),
+        "vehicle": f.vehicle_new(world.model.pk, claim_user=user),
         "zone_garage": f.zone_garage(world.zone),
         "drivers": {"drivers": []},
         "documents": documents(
@@ -164,11 +164,11 @@ def test_full_online_flow_buys_the_form_first_then_submits_form_one(citizen, wor
     vehicle = Vehicle.objects.get()
     ownership = VehicleOwnership.objects.get(vehicle=vehicle)
     assert ownership.person_id == citizen.person_id and ownership.period.upper is None
-    garage = Garage.objects.get(
-        owner_person_id=citizen.person_id
-    )  # the world has its own garage too
-    assert garage.status == "PENDING" and garage.owner_person_id == citizen.person_id
-    assert VehicleGarage.objects.filter(vehicle=vehicle, garage=garage, is_primary=True).exists()
+    # X2.2: a garage is only picked, so the form creates none; the vehicle takes the picked one
+    assert Garage.objects.count() == 1 and Garage.objects.get().status == "APPROVED"
+    assert VehicleGarage.objects.filter(
+        vehicle=vehicle, garage=world.garage, is_primary=True
+    ).exists()
     assert ApplicationEvent.objects.filter(application=app, event="SUBMITTED").count() == 1
     vehicles = c.get(C + "vehicles/").json()
     assert [v["chassis_no"] for v in vehicles] == [vehicle.chassis_no] and vehicles[0][
@@ -228,14 +228,15 @@ def test_drivers_are_optional_online_and_the_owner_can_drive_themselves(citizen,
     assert DriverAssignment.objects.get().driver_person_id == citizen.person_id
 
 
-def test_the_counter_still_requires_a_driver(world):
+def test_the_counter_does_not_require_a_driver_either(world):
+    """X2.2: a driver is optional on both channels (it used to be required at the counter)."""
     from apps.workflow import services
 
     app = world.draft()
     _, result = services.save_step(
         actor=world.actor, application=app, step="drivers", data={"drivers": []}
     )
-    assert [e["code"] for e in result.errors] == ["DRIVER_REQUIRED"]
+    assert result.errors == []
 
 
 def test_online_documents_do_not_need_the_counter_receipt_or_the_signed_paper_form(citizen, world):
@@ -265,8 +266,7 @@ def test_a_citizen_may_only_pick_an_approved_garage(citizen, world):
     world.garage.status = "PENDING"
     world.garage.save()
     app_id, _ = start(citizen)
-    body = f.zone_garage(world.zone)
-    body["garage"] = {"mode": "existing", "garage_id": str(world.garage.pk)}
+    body = f.zone_garage(world.zone, garage=world.garage)
     r = api(citizen).put(f"{C}applications/{app_id}/steps/zone_garage/", body, format="json")
     assert r.json()["valid"] is False
     world.garage.status = "APPROVED"

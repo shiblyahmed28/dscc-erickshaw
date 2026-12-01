@@ -6,19 +6,22 @@ digits to ASCII, spaces and dashes removed) and are never reused (R-D27): a USED
 ever and a chassis already recorded as a vehicle cannot be added to the master.
 """
 
+import hmac
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from django.core import signing
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import audit, settings_store
+from apps.core import audit, pii, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
+from apps.person.models import Person
 
 from . import manufacturers
 from .enums import (
@@ -525,23 +528,16 @@ def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> s
     return _not_pickable(chassis)
 
 
-def lookup_for_application(
-    q: str, *, application_id: Any = None, limit: int = 10, citizen: bool = False
-) -> list[dict]:
-    """Search for the vehicle step: needs four characters of a chassis or motor number; every match
-    is returned with whether it can be picked, so the form can say why not. A citizen must type
-    the whole chassis number and gets only a chassis they can pick, without its motor number,
-    status or reason (X1.1 review H2; X2.2 adds the sale code)."""
+def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 10) -> list[dict]:
+    """The officer's search for the vehicle step: needs four characters of a chassis or motor
+    number; every match is returned with whether it can be picked and the full status (approval,
+    sale, buyer, registered, frozen), so the form can say why not. A citizen never uses this: they
+    find a chassis with its number and sale code (``claim``, X2.2)."""
     norm = normalise_serial(q)
     if len(norm) < 4:
         return []
-    match = (
-        Q(chassis_no=norm)
-        if citizen
-        else Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm)
-    )
     rows = (
-        ChassisMaster.objects.filter(match)
+        ChassisMaster.objects.filter(Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm))
         # W4.1/W4.2: only what DSCC approved; an available one also needs a maker with a valid
         # licence (reserved and used ones stay listed so the form can say why they cannot be picked)
         .filter(approval_status=ChassisApproval.APPROVED)
@@ -556,31 +552,138 @@ def lookup_for_application(
                 & ~Q(manufacturer__licence_no="")
             )
         )
-        .select_related("manufacturer")
+        .select_related("manufacturer", "used_by_vehicle")
         .order_by("chassis_no")[:limit]
     )
     out = []
     for c in rows:
         reason = unselectable_reason(c, application_id)
-        if citizen and reason:
-            continue
         out.append(
             {
                 "id": str(c.pk),
                 "chassis_no": c.chassis_no,
-                "motor_no": "" if citizen else c.motor_no,
+                "motor_no": c.motor_no,
                 "manufacturer_name_bn": c.manufacturer.name_bn,
                 "manufacturer_name_en": c.manufacturer.name_en,
                 "model": c.model,
                 "manufacture_year": c.manufacture_year,
                 "colour": c.colour,
                 "passenger_capacity": passenger_capacity_of(c),
-                "status": ChassisStatus.AVAILABLE if citizen else c.status,
+                "status": c.status,
                 "selectable": not reason,
                 "reason": reason,
+                **officer_status(c),
             }
         )
     return out
+
+
+# ------------------------------------------------------------------ sale record (X2.2)
+
+CLAIM_SALT = "x22-chassis-claim"
+_NO_HASH = "0" * 64  # compared when a record has no hash, so the comparison always runs
+
+
+def set_sale(
+    *,
+    actor: Any,
+    chassis: ChassisMaster,
+    sale_code: str | None = None,
+    buyer_nid: str | None = None,
+    request: Any = None,
+) -> ChassisMaster:
+    """Record who may register a chassis: a sale code (shown once on the sale invoice, kept only
+    as a keyed hash) and/or the buyer's NID (kept as its hash). An empty string clears a value;
+    ``None`` leaves it. X5.4 calls this from the manufacturer's sale screen."""
+    with transaction.atomic():
+        locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
+        if locked.status in LOCKED:
+            raise _err("CHASSIS_LOCKED")
+        before = {"sold": bool(locked.claim_code_hash or locked.sold_to_nid_hash)}
+        if sale_code is not None:
+            code = str(sale_code).strip()
+            if code and len(pii.normalise_nid(code)) < 6:
+                raise _err("SALE_CODE_INVALID")
+            locked.claim_code_hash = pii.code_hash(code) if code else None
+        if buyer_nid is not None:
+            nid = str(buyer_nid).strip()
+            locked.sold_to_nid_hash = pii.nid_hash(pii.validate_nid(nid)) if nid else None
+        locked.stamp(actor)
+        locked.save()
+        # the code and the NID are never written to the audit log, only that a sale was recorded
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.chassis",
+            entity_id=locked.pk,
+            before=before,
+            after={
+                "sold": bool(locked.claim_code_hash or locked.sold_to_nid_hash),
+                "sale_code_set": bool(locked.claim_code_hash),
+                "buyer_set": bool(locked.sold_to_nid_hash),
+            },
+            request=request,
+        )
+    return locked
+
+
+def _same(stored: str | None, given: str) -> bool:
+    return hmac.compare_digest((stored or _NO_HASH).encode(), given.encode()) and bool(stored)
+
+
+def claim(
+    *, chassis_no: str, sale_code: str, citizen_nid_hash: str | None = None
+) -> ChassisMaster | None:
+    """The citizen's silent check (X2.2). Accepts only an approved, available chassis whose sale
+    record names this citizen: the sale code matches, or the citizen's NID is the recorded buyer.
+    Every other case (unknown number, wrong code, not sold yet, already registered, blocked, not
+    approved) returns ``None`` alike. The same hashing and comparisons run in every case, so the
+    answer and its time do not tell which one it was."""
+    norm = normalise_serial(chassis_no)
+    row = (
+        ChassisMaster.objects.select_related("manufacturer").filter(chassis_no=norm).first()
+        if norm
+        else None
+    )
+    code_ok = _same(row.claim_code_hash if row else None, pii.code_hash(sale_code or ""))
+    buyer_ok = _same(row.sold_to_nid_hash if row else None, citizen_nid_hash or "")
+    if row is None or not (code_ok or buyer_ok) or unselectable_reason(row):
+        return None
+    return row
+
+
+def claim_token(*, user_id: Any, chassis: ChassisMaster) -> str:
+    """Proof that this citizen passed the check for this chassis; the vehicle step needs it."""
+    return signing.dumps({"u": str(user_id), "c": str(chassis.pk)}, salt=CLAIM_SALT)
+
+
+def claim_valid(token: Any, *, user_id: Any, chassis_id: Any) -> bool:
+    try:
+        data = signing.loads(str(token or ""), salt=CLAIM_SALT)
+    except signing.BadSignature:
+        return False
+    return data.get("u") == str(user_id) and data.get("c") == str(chassis_id)
+
+
+def officer_status(chassis: ChassisMaster) -> dict[str, Any]:
+    """What an officer sees of a chassis in a search: approval, sale, buyer, registered, frozen."""
+    buyer = None
+    if chassis.sold_to_nid_hash:
+        person = Person.objects.filter(nid_hash=chassis.sold_to_nid_hash).first()
+        buyer = (
+            {"person_id": str(person.pk), "name_bn": person.name_bn, "name_en": person.name_en}
+            if person
+            else {"person_id": None, "name_bn": "", "name_en": ""}
+        )
+    vehicle = chassis.used_by_vehicle
+    return {
+        "approval_status": chassis.approval_status,
+        "sold": bool(chassis.claim_code_hash or chassis.sold_to_nid_hash),
+        "buyer": buyer,
+        "registered": chassis.status == ChassisStatus.USED,
+        "vehicle_id": str(vehicle.pk) if vehicle is not None else None,
+        "frozen": chassis.status == ChassisStatus.BLOCKED,
+    }
 
 
 def vehicle_data_from_master(chassis: ChassisMaster) -> dict[str, Any]:

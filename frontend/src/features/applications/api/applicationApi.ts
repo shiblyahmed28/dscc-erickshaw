@@ -226,17 +226,44 @@ export interface ChassisMatch {
   selectable: boolean
   /** `CHASSIS_RESERVED`, `CHASSIS_USED` or `CHASSIS_BLOCKED`. */
   reason: string
+  /** Officer view (X2.2): approval, sale, buyer, registration and freeze. */
+  approval_status: 'DRAFT' | 'SUBMITTED' | 'VERIFIED' | 'RETURNED' | 'REJECTED' | 'APPROVED'
+  sold: boolean
+  buyer: { person_id: string | null; name_bn: string; name_en: string } | null
+  registered: boolean
+  vehicle_id: string | null
+  frozen: boolean
 }
 
-/** The vehicle step's chassis search: four or more characters of a chassis or motor number. */
+/** What a citizen gets back when the number and sale code match; a miss carries only the one
+ * neutral message (X2.2). */
+export type ChassisClaim =
+  | {
+      found: true
+      chassis_master_id: string
+      claim_token: string
+      manufacturer_name_bn: string
+      manufacturer_name_en: string
+      model: string
+    }
+  | { found: false; message_bn: string; message_en: string }
+
+/** The citizen's silent check: chassis number and sale code (the body, never the URL). */
+export function useClaimChassis() {
+  return useMutation({
+    mutationFn: (b: { chassis_no: string; sale_code: string }) =>
+      apiFetch<ChassisClaim>('/citizen/chassis/', { method: 'POST', body: b }),
+  })
+}
+
+/** The officer's chassis search: four or more characters of a chassis or motor number. */
 export function useWizardChassis(term: string, applicationId: string) {
-  const mode = useWizardMode()
   const q = term.trim()
   return useQuery({
-    queryKey: ['applications', 'wizard', mode, 'chassis', q, applicationId],
+    queryKey: ['applications', 'wizard', 'chassis', q, applicationId],
     queryFn: () =>
       apiFetch<{ results: ChassisMatch[]; fields_editable: boolean }>(
-        `${WIZARD_PATHS[mode].chassis}?${qs({ q, application: applicationId })}`,
+        `${WIZARD_PATHS.counter.chassis}?${qs({ q, application: applicationId })}`,
       ),
     enabled: q.length >= 4,
   })

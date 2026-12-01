@@ -20,6 +20,7 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
+from apps.geo import selectors as geo_selectors
 from apps.iam.models import User
 from apps.person.models import Person
 from apps.workflow import views as workflow_views
@@ -28,6 +29,8 @@ from apps.workflow.serializers import TrackerSerializer
 
 from . import selectors, serializers, services
 from .throttles import (
+    ChassisLookupIPThrottle,
+    ChassisLookupUserThrottle,
     CitizenNidTryThrottle,
     CitizenStepThrottle,
     DraftCreateThrottle,
@@ -892,7 +895,7 @@ class VehicleDocumentView(_CitizenView):
 
 
 class ApprovedGaragesView(_CitizenView):
-    """Approved garages to pick from (a citizen can also propose their own in the wizard)."""
+    """Approved garages with a free place to pick from (a citizen cannot add one, X2.2)."""
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
@@ -909,6 +912,8 @@ class ApprovedGaragesView(_CitizenView):
                     "lon": round(float(g.location.x), 6),
                     "lat": round(float(g.location.y), 6),
                     "has_charging": g.has_charging,
+                    "capacity": g.capacity,
+                    "free_places": geo_selectors.free_places(g),
                 }
                 for g in selectors.approved_garages()
             ]
@@ -925,10 +930,48 @@ class ModelsView(workflow_views.WizardModelsView):
     throttle_classes = [CitizenStepThrottle]
 
 
-class ChassisLookupView(workflow_views.WizardChassisView):
-    permission_classes = [IsCitizenUser]
-    throttle_classes = [CitizenStepThrottle]
-    citizen = True
+class ChassisLookupView(_CitizenView):
+    """``POST /citizen/chassis/``: the silent check (X2.2). The citizen sends a chassis number and
+    the sale code printed on the sale invoice, or just the number when their own NID is the
+    recorded buyer. The answer is the same whether the chassis is unknown, not sold, already
+    registered, not approved or the code is wrong; only a match shows the manufacturer and model.
+    The body, not the URL, carries the code. Limited per user and per address."""
+
+    throttle_classes = [ChassisLookupUserThrottle, ChassisLookupIPThrottle]
+
+    @extend_schema(request=serializers.ChassisClaimSerializer, responses={200: dict})
+    def post(self, request: Request) -> Response:
+        from apps.fleet import chassis_services
+        from apps.workflow import steps
+
+        body = serializers.ChassisClaimSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        user = _user(request)
+        person = Person.objects.filter(pk=user.person_id).first() if user.person_id else None
+        chassis = chassis_services.claim(
+            chassis_no=body.validated_data["chassis_no"],
+            sale_code=body.validated_data.get("sale_code", ""),
+            citizen_nid_hash=person.nid_hash if person is not None else None,
+        )
+        if chassis is None:
+            refusal = steps.neutral_issue()
+            return Response(
+                {
+                    "found": False,
+                    "message_bn": refusal["message_bn"],
+                    "message_en": refusal["message_en"],
+                }
+            )
+        return Response(
+            {
+                "found": True,
+                "chassis_master_id": str(chassis.pk),
+                "claim_token": chassis_services.claim_token(user_id=user.pk, chassis=chassis),
+                "manufacturer_name_bn": chassis.manufacturer.name_bn,
+                "manufacturer_name_en": chassis.manufacturer.name_en,
+                "model": chassis.model,
+            }
+        )
 
 
 class WardsView(workflow_views.WizardWardsView):

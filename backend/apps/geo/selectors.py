@@ -226,6 +226,14 @@ def pickable_garages() -> QuerySet[Garage]:
     )
 
 
+def free_places(garage: Garage) -> int | None:
+    """Places left in a garage from ``pickable_garages`` (its ``taken`` count); ``None`` when the
+    capacity is 0, which means no limit."""
+    if not garage.capacity:
+        return None
+    return max(garage.capacity - int(getattr(garage, "taken", 0)), 0)
+
+
 def _place_props(obj: Any, extra: dict[str, Any]) -> dict[str, Any]:
     return {
         "name_bn": obj.name_bn,

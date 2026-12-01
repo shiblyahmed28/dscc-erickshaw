@@ -5,9 +5,8 @@ import { FileUpload } from '@/shared/files/FileUpload'
 import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { TextField } from '@/features/iam/components/fields'
-import { VehicleForm } from '@/features/vehicles/components/VehicleForm'
 import { PHOTO_VIEWS, type PhotoView } from '@/features/vehicles/types'
-import { useWizardModels, useWizardVehicles } from '../../api/applicationApi'
+import { useWizardVehicles } from '../../api/applicationApi'
 import { ChassisPicker } from './ChassisPicker'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
@@ -177,16 +176,14 @@ function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
   )
 }
 
-/** Vehicle: an existing one found by chassis number, or the details of a new one (with photos). */
+/** Vehicle: an existing one found by chassis number, or a new one picked from the approved chassis
+ * master (never typed in, X2.2), then its photos and the applicant's battery. */
 export function VehicleStep({ draft, value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('applications')
   const lang = useLang()
-  const models = useWizardModels()
   const [chassis, setChassis] = useState('')
   const citizen = useWizardMode() === 'citizen'
-  const [creating, setCreating] = useState(false) // the chassis list comes first; manual is the fallback
   const [extras, setExtras] = useState<Record<string, string>>({})
-  const [photos, setPhotos] = useState<Record<string, string>>({})
   const [notes, setNotes] = useState(String(value.condition_notes ?? ''))
   const found = useWizardVehicles(chassis)
   const digits = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
@@ -212,9 +209,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
           <span className="text-xs text-muted">
             {value.mode === 'existing'
               ? t('vehicle.existingBadge')
-              : fromMaster
-                ? t('vehicle.chassis.fromMaster')
-                : t('vehicle.chassis.manualBadge')}
+              : t('vehicle.chassis.fromMaster')}
           </span>
           <Button
             variant="ghost"
@@ -358,53 +353,23 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
         </section>
       )}
 
-      {!creating ? (
-        <ChassisPicker
-          applicationId={draft.id}
-          saving={saving}
-          onManual={() => setCreating(true)}
-          onPick={(match) => {
-            onChange(
-              {
-                mode: 'new',
-                chassis_master_id: match.id,
-                vehicle: {},
-                photos,
-                condition_notes: regularise ? notes : '',
-              },
-              { save: true },
-            )
-          }}
-        />
-      ) : null}
-      {creating ? (
-        <section className="grid gap-3" aria-label={t('vehicle.newVehicle')}>
-          <h3 className="m-0 text-sm font-semibold">{t('vehicle.photos')}</h3>
-          <Photos photos={photos} onChange={setPhotos} />
-          {regularise ? (
-            <TextField
-              label={t('vehicle.notes')}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          ) : null}
-          <VehicleForm
-            mode="create"
-            hideZone
-            models={models.data ?? []}
-            submitLabel={t('vehicle.useDetails')}
-            submitting={saving}
-            error={null}
-            onCancel={() => setCreating(false)}
-            onSubmit={(body) =>
-              onChange(
-                { mode: 'new', vehicle: body, photos, condition_notes: regularise ? notes : '' },
-                { save: true },
-              )
-            }
-          />
-        </section>
-      ) : null}
+      <ChassisPicker
+        applicationId={draft.id}
+        saving={saving}
+        onPick={(pick) => {
+          onChange(
+            {
+              mode: 'new',
+              chassis_master_id: pick.id,
+              ...(pick.claimToken ? { claim_token: pick.claimToken } : {}),
+              vehicle: {},
+              photos: {},
+              condition_notes: regularise ? notes : '',
+            },
+            { save: true },
+          )
+        }}
+      />
       {info?.saved ? <StepMessages errors={info.errors} warnings={info.warnings} /> : null}
     </div>
   )

@@ -52,6 +52,37 @@ class CitizenNidTryThrottle(_PerUser):
         return super().allow_request(request, view)
 
 
+class _ChassisLookupRate(_RateInSeconds):
+    def get_rate(self) -> str:
+        from django.conf import settings
+
+        return str(settings.CHASSIS_LOOKUP_RATE)
+
+    def parse_rate(self, rate: str | None) -> tuple[int | None, int | None]:
+        return SimpleRateThrottle.parse_rate(self, rate)
+
+
+class ChassisLookupUserThrottle(_ChassisLookupRate):
+    """X2.2: the citizen's chassis-and-sale-code check, per signed-in user (``CHASSIS_LOOKUP_RATE``,
+    10/min). Every try counts, right or wrong, so the answer cannot be used to guess a code."""
+
+    scope = "chassis_claim_user"
+
+    def get_cache_key(self, request: Any, view: Any) -> str | None:
+        if not getattr(request.user, "is_authenticated", False):
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": str(request.user.pk)}
+
+
+class ChassisLookupIPThrottle(_ChassisLookupRate):
+    """The same check per address, so many accounts from one place share the limit."""
+
+    scope = "chassis_claim_ip"
+
+    def get_cache_key(self, request: Any, view: Any) -> str | None:
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
 def _saved_nid_hashes(request: Any, pk: Any) -> set[str]:
     """The NID hashes of the drivers already saved on the citizen's own draft. Since X2.1 the
     browser gets a saved NID back in full and sends it again with every save of the step; an

@@ -277,6 +277,11 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
         }
 
 
+class ChassisClaimSerializer(s.Serializer[None]):
+    chassis_no = s.CharField(max_length=60)
+    sale_code = s.CharField(max_length=40, required=False, allow_blank=True)
+
+
 class CitizenUploadSerializer(s.Serializer[None]):
     file = s.FileField()
     purpose = s.ChoiceField(choices=["APPLICATION_DOC", "VEHICLE_PHOTO", "PERSON_DOC"])

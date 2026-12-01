@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup (`docs/prompts/X2.2-registration-changes.md`, Sonnet). The independent review of X2.1 (★) is done (2026-12-01, pass with fixes; findings deferred to Follow-ups → "New in Revision X", one needs your decision). **
+**Current sub-phase: X2.3 — Counter payments from the application screen (`docs/prompts/X2.3-counter-payments.md`, Sonnet).** X2.2 is done (2026-12-01). Decide the staff-receipt permission question first (Follow-ups → "New from the X1 audit"; recommended: require both counter-payment permissions).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -27,7 +27,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ### X2 Agreed changes and foundations
 - [x] **X2.1** No masking anywhere ★ (Opus) — `docs/prompts/X2.1-no-masking.md`
-- [ ] **X2.2** Registration: driver optional, no manual chassis or garage, silent chassis lookup (Sonnet) — `docs/prompts/X2.2-registration-changes.md`
+- [x] **X2.2** Registration: driver optional, no manual chassis or garage, silent chassis lookup (Sonnet) — `docs/prompts/X2.2-registration-changes.md`
 - [ ] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
 - [ ] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
 - [ ] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
@@ -72,6 +72,18 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup (2026-12-01)
+- [x] Driver optional on both channels (`DRIVER_REQUIRED` gone); Blue Book prints "চালক নেই · No driver"
+- [x] No typed chassis (`CHASSIS_MASTER_REQUIRED` / neutral online) and no typed garage (`GARAGE_REQUIRED`); submit creates neither; UI forms and the "owner is garage owner" tick removed
+- [x] `POST /citizen/chassis/`: number + sale code or buyer NID, one neutral answer, signed claim token, `CHASSIS_LOOKUP_RATE` per user and per IP; `pii.code_hash`, `set_sale`, `sold` in the API; staff write `sale_code` / `buyer_nid` (hashes only, never audited)
+- [x] Officer search shows approval, sold, buyer, registered, frozen; both garage pickers show capacity and free places, officers the status
+- [x] `owner_nid` in the wizard vehicle lookup and duplicate check needs `page.owners` or `page.drivers` (X2.1 review, low)
+- [x] Old tests moved to the new rules with the reason in ADR-X25; new tests (backend 2402, frontend 660); e2e helpers `makeChassis` / `makeGarage`; `make ci` green; `make e2e` 44/44
+- [x] Review: self (diff against AGENTS §4–5); rule 19 decided by the human: ADR-X24 (8) stands
+- **Gaps:** (1) nothing sets a sale code in the manufacturer flow before X5.4, so DSCC staff set it through the chassis API (a citizen can register only a chassis with a sale record); (2) freezing after repeated failures and alerts: X5.4; (3) the registration card and Form-1 have no driver field, only the Blue Book shows "No driver"; (4) no migration was needed (columns existed); (5) failed claims are not audited (X5.4 decides); (6) the person-list `?q=` NID-in-URL item stays in Follow-ups (deferred by the human).
+- **Bugs:** none open. Found while building: the old whole-number citizen search let a citizen tell a known chassis from an unknown one (removed with the search).
+- **Manual tests (pending):** (1) apply online without a driver, print the Blue Book: "চালক নেই"; (2) enter a wrong sale code three times: the same message each time.
 
 ### [x] X2.1 — No masking anywhere ★ (2026-12-01)
 Checklist (Discovery-2 §B1 + grep):
@@ -286,8 +298,8 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X2.1 review, low) `test_w62.py` context check sits under `if nid and nid.nid_last4:` and can pass without running; make the fixture always have a NID.
 - (X2.1) Index rows for ADR-X19…X23 are missing from the table at the top of `docs/DECISIONS.md`.
 - **(X2.1 ★ review 2026-12-01, medium; fix later, the human deferred it)** Full NID can reach a GET query string and a cache key: `/person/persons|owners|drivers/?q=` (`person/views.py` `_PersonListMixin.get_queryset`) accepts a NID-shaped `q` without refusing it (it never matches, but the number lands in access logs), and `personApi.ts` puts it in the TanStack `queryKey`. Fix: raise `SEARCH_NID_USE_POST` when `search.looks_like_nid(q)`; in `PersonListPage` send NID-shaped input to POST `persons/lookup/`; a test each side; correct the docstring of `core/tests/test_x21_urls.py` (it claims a refusal no test checks).
-- **(X2.1 ★ review 2026-12-01, medium; needs the human's decision, rule 19)** Citizens see the full NID of drivers that staff entered on a counter application made for them: `citizen/serializers.py` `get_form_data` → `clean_form_data` opens every `nid_sealed`, including existing-person summaries from `workflow/steps.py` `_person_summary` (name, NID, age only). ADR-X24 (8) allows it, but ADR-X12 covered only the NID the citizen typed. Options: keep ADR-X24 (8), or (recommended) open sealed NIDs only in blocks the citizen typed and drop `nid_sealed` from existing-person summaries in the citizen view, with a test. Settle before or in X2.2.
-- (X2.1 ★ review, low) `fleet/views.py` `check_duplicates` and `workflow/views.py` `WizardVehiclesView` return `owner_nid` across zones; a custom role without `page.owners`/`page.drivers` could read it. Return it only with one of those permissions (touch in X2.2).
+- **(X2.1 ★ review 2026-12-01, medium; DECIDED 2026-12-01: keep ADR-X24 (8), citizens see staff-entered drivers' NIDs; recorded in ADR-X25; no change)** Citizens see the full NID of drivers that staff entered on a counter application made for them: `citizen/serializers.py` `get_form_data` → `clean_form_data` opens every `nid_sealed`, including existing-person summaries from `workflow/steps.py` `_person_summary` (name, NID, age only). ADR-X24 (8) allows it, but ADR-X12 covered only the NID the citizen typed. Options: keep ADR-X24 (8), or (recommended) open sealed NIDs only in blocks the citizen typed and drop `nid_sealed` from existing-person summaries in the citizen view, with a test. Settle before or in X2.2.
+- ~~(X2.1 ★ review, low) `owner_nid` in `check_duplicates` and `WizardVehiclesView`~~ fixed in X2.2: only with `page.owners` or `page.drivers`.
 - (X2.1 ★ review, low) `core/audit.py` `_protect` seals only a non-empty `str` under the exact key `nid`; seal any non-empty scalar under `nid` or `*_nid`, with a test (no caller does this today).
 - (X2.1 ★ review, low) Responses carrying full NIDs (person list/detail, profiles, audit detail, `form_data`) have no `Cache-Control: no-store`; add a middleware or nginx rule for authenticated `/api/v1/` responses.
 - (X2.1 ★ review, low) The `_no_plain_nid_leak` autouse guard lives only in `person/tests/conftest.py`; move it to `backend/conftest.py` so workflow, fleet and finance tests run under it.

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import bn from '@/locales/bn/applications.json'
@@ -29,6 +29,12 @@ const match = (over: Partial<ChassisMatch> = {}): ChassisMatch => ({
   status: 'AVAILABLE',
   selectable: true,
   reason: '',
+  approval_status: 'APPROVED',
+  sold: true,
+  buyer: null,
+  registered: false,
+  vehicle_id: null,
+  frozen: false,
   ...over,
 })
 
@@ -38,9 +44,7 @@ describe('ChassisPicker', () => {
   it('searches only from four characters and lets an available chassis be picked', async () => {
     mocks.apiFetch.mockResolvedValue({ results: [match()], fields_editable: false })
     const onPick = vi.fn()
-    renderWithProviders(
-      <ChassisPicker applicationId="a1" saving={false} onPick={onPick} onManual={() => {}} />,
-    )
+    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={onPick} />)
     const box = screen.getByLabelText(bn.vehicle.chassis.search)
     await userEvent.type(box, 'ch1')
     expect(mocks.apiFetch).not.toHaveBeenCalled()
@@ -50,6 +54,10 @@ describe('ChassisPicker', () => {
       expect.stringContaining('/workflow/wizard/chassis/?q=ch10'),
     )
     expect(within(row).getByText(/Rider/)).toBeInTheDocument()
+    // X2.2: the officer sees the approval, the sale and the registration state of the chassis
+    expect(screen.getByTestId('chassis-status-c1')).toHaveTextContent(
+      `${bn.vehicle.chassis.approval.APPROVED} · ${bn.vehicle.chassis.sold}`,
+    )
     await userEvent.click(within(row).getByRole('button', { name: bn.vehicle.chassis.use }))
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }))
   })
@@ -62,26 +70,42 @@ describe('ChassisPicker', () => {
       ],
       fields_editable: false,
     })
-    renderWithProviders(
-      <ChassisPicker applicationId="a1" saving={false} onPick={() => {}} onManual={() => {}} />,
-    )
+    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={() => {}} />)
     await userEvent.type(screen.getByLabelText(bn.vehicle.chassis.search), 'ch10')
     expect(await screen.findByText(bn.vehicle.chassis.reason.CHASSIS_USED)).toBeInTheDocument()
     expect(screen.getByText(bn.vehicle.chassis.reason.CHASSIS_RESERVED)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: bn.vehicle.chassis.use })).toBeNull()
   })
 
-  it('offers manual entry when nothing matches', async () => {
+  it('says nothing was found and offers no manual entry (X2.2)', async () => {
     mocks.apiFetch.mockResolvedValue({ results: [], fields_editable: false })
-    const onManual = vi.fn()
-    renderWithProviders(
-      <ChassisPicker applicationId="a1" saving={false} onPick={() => {}} onManual={onManual} />,
-    )
+    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={() => {}} />)
     await userEvent.type(screen.getByLabelText(bn.vehicle.chassis.search), 'zzzz')
     expect(await screen.findByText(bn.vehicle.chassis.none)).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', { name: bn.vehicle.chassis.manual })))
-    await userEvent.click(screen.getByRole('button', { name: bn.vehicle.chassis.manual }))
-    expect(onManual).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /নিজে লিখব|manually/i })).toBeNull()
+  })
+
+  it('shows a frozen, registered chassis with its buyer to the officer', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      results: [
+        match({
+          id: 'z',
+          status: 'BLOCKED',
+          selectable: false,
+          reason: 'CHASSIS_BLOCKED',
+          frozen: true,
+          registered: true,
+          buyer: { person_id: 'p1', name_bn: 'ক্রেতা এক', name_en: 'BUYER ONE' },
+        }),
+      ],
+      fields_editable: false,
+    })
+    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={() => {}} />)
+    await userEvent.type(screen.getByLabelText(bn.vehicle.chassis.search), 'ch10')
+    const line = await screen.findByTestId('chassis-status-z')
+    expect(line).toHaveTextContent('ক্রেতা এক')
+    expect(line).toHaveTextContent(bn.vehicle.chassis.registered)
+    expect(line).toHaveTextContent(bn.vehicle.chassis.frozen)
   })
 })
 

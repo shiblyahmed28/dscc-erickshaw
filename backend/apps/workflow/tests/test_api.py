@@ -358,6 +358,8 @@ def test_wizard_lookups_work_for_an_operator_without_vehicle_or_garage_pages(sta
     found = c.get(W + "wizard/vehicles/", {"chassis_no": "wiz 12"}).json()
     assert found[0]["chassis_no"] == "WIZ123" and found[0]["owner_nid"] == pii.plain_nid(owner)
     assert c.get(W + "wizard/vehicles/", {"chassis_no": "ab"}).json() == []
+    lean = api(staff("application.create_counter"))  # no owner or driver page: no owner NID
+    assert lean.get(W + "wizard/vehicles/", {"chassis_no": "wiz 12"}).json()[0]["owner_nid"] == ""
     for path in ("zones", "garages", "models", "wards", "vehicles"):
         assert api(staff("page.applications")).get(f"{W}wizard/{path}/").status_code == 403
     world.garage.status = "CLOSED"

@@ -4,6 +4,8 @@ import { makePng } from './images'
 import { apiJson, banglaTag, pickE2eArea } from './helpers'
 import {
   grantRoles,
+  makeChassis,
+  makeGarage,
   reachInspection,
   revokeRoles,
   submitCounterApplication,
@@ -57,6 +59,8 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
   expect(grant.status).toBe(201)
   const assignmentId = (grant.data as Id).id
 
+  const chassis = await makeChassis(page, tag, 'E3')
+  const garageId = await makeGarage(page, tag, 'E3')
   try {
     // 1) start a NEW counter application
     await page.goto('/officer/applications')
@@ -80,12 +84,14 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
 
     // 3) vehicle: a new one with an approved model
     await expect(page.getByRole('heading', { name: 'যানবাহন', level: 2 })).toBeVisible()
-    // R3.2: the chassis is picked from the DSCC list; this one is not in it, so type it in
-    await page.getByRole('button', { name: 'চেসিস পাওয়া যায়নি: নিজে লিখব' }).click()
-    await page.getByLabel('চেসিস নম্বর', { exact: true }).fill(`E3-CH-${tag}`)
-    await page.getByLabel('মোটর নম্বর', { exact: true }).fill(`E3-MT-${tag}`)
-    await page.getByLabel('অনুমোদিত মডেল').selectOption({ index: 1 })
-    await page.getByRole('button', { name: 'এই যানবাহনের তথ্য ব্যবহার করুন' }).click()
+    // X2.2: the chassis is picked from the approved list; it cannot be typed in
+    await expect(page.getByRole('button', { name: /নিজে লিখব/ })).toHaveCount(0)
+    await page.getByLabel('চেসিস বা মোটর নম্বর (কমপক্ষে ৪ অক্ষর)').fill(`E3-CH-${tag}`)
+    await expect(page.getByTestId(`chassis-status-${chassis.id}`)).toBeVisible()
+    await page
+      .getByTestId(`chassis-${chassis.id}`)
+      .getByRole('button', { name: 'এই চেসিস নিন' })
+      .click()
     await expect(page.getByText(`E3CH${tag.toUpperCase()}`)).toBeVisible()
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
     await expect(page.getByRole('heading', { name: 'অঞ্চল ও গ্যারেজ', level: 2 })).toBeVisible()
@@ -117,24 +123,14 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
         .getByRole('radiogroup', { name: 'অনুরোধকৃত পরিচালনা অঞ্চল' })
         .getByRole('radio', { checked: true }),
     ).toHaveCount(1)
-    const wards = (await apiJson(page, 'GET', '/workflow/wizard/wards/')).data as {
-      features: Array<{ geometry: { type: string; coordinates: number[][][] | number[][][][] } }>
-    }
-    const g = wards.features[0]?.geometry
-    const ring =
-      (g?.type === 'MultiPolygon'
-        ? (g.coordinates as number[][][][])[0]?.[0]
-        : (g?.coordinates as number[][][])[0]) ?? []
-    const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
-    const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
-    await page.getByRole('button', { name: 'নতুন গ্যারেজ' }).click()
-    await page.getByLabel('নাম (বাংলা)').fill(`পরীক্ষা গ্যারেজ ${banglaTag(tag)}`)
-    await page.getByLabel('নাম (ইংরেজি)').fill(`E3 Garage ${tag}`)
-    await page.getByLabel('দ্রাঘিমাংশ').fill(String(lon))
-    await page.getByLabel('অক্ষাংশ').fill(String(lat))
-    await expect(page.getByTestId('ward-note')).toContainText('ওয়ার্ড', { timeout: 15_000 })
-    await page.getByRole('button', { name: 'এই গ্যারেজ ব্যবহার করুন' }).click()
-    await expect(page.getByText(`পরীক্ষা গ্যারেজ ${banglaTag(tag)}`)).toBeVisible()
+    // X2.2: a garage is only picked, from the approved ones with a free place; none can be added
+    await expect(page.getByRole('button', { name: 'নতুন গ্যারেজ' })).toHaveCount(0)
+    await expect(page.getByTestId(`garage-free-${garageId}`)).toContainText('৫টি ফাঁকা জায়গা')
+    await page
+      .getByRole('list', { name: 'বিদ্যমান গ্যারেজ বাছুন' })
+      .locator('li', { has: page.getByTestId(`garage-free-${garageId}`) })
+      .getByRole('button', { name: 'এই গ্যারেজ ব্যবহার করুন' })
+      .click()
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
     // 6) drivers: the owner by day, a new person by night

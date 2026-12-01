@@ -309,6 +309,8 @@ API_RATE_ANON = env.str("API_RATE_ANON", default="60/min")
 CITIZEN_STEP_RATE = env.str("CITIZEN_STEP_RATE", default="60/min")
 # steps that send a driver's NID (the neutral refusal still answers yes or no)
 CITIZEN_NID_TRY_RATE = env.str("CITIZEN_NID_TRY_RATE", default="20/hour")
+# X2.2: a citizen's chassis number + sale code check, per user and per IP address
+CHASSIS_LOOKUP_RATE = env.str("CHASSIS_LOOKUP_RATE", default="10/min")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.iam.authentication.KeycloakJWTAuthentication"],
