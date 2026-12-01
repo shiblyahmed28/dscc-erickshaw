@@ -13,6 +13,31 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.5] — 2026-12-01 — Close W8 and W11, make the documents true
+### Added
+- Generated sections in `docs/RBAC.md`, `docs/API.md` and `DATABASE.md` (tables and every status value) from the code: `make docs-gen`, and `make check-docs` in `make ci` (`manage.py gen_docs`, ADR-X22).
+### Changed
+- The cases report shows what the case list shows; the accidents report needs `accident.record`; the bookings report's number column is the application number; the CSV export has a UTF-8 BOM.
+- Tests moved to the new rules: none had to change; new tests only.
+### Removed
+- Stale hand-written lists: the old RBAC role table and approval table, never-built endpoint rows (`/ops/…`, report catalogue/run/schedules, assistant, public complaints) and the Revision R endpoint design section in `docs/API.md`; the hand-written enum list in `DATABASE.md`; the table, enum, role and API lists in the inventory (now pointers).
+### Fixed
+- **Security (W8.1):** a portal transfer without a consent file answered differently for a known and an unknown buyer NID. Files are now checked first, and must be the asker's own application uploads.
+- A service filed while its fee is unset is flagged `FEE_PENDING_DSCC`. The "due soon" dues list keeps years inside their grace period. The owner report applies its zone, ward and capacity filters for all-zone users. A refunded invoice is no longer reported as due.
+- Documents: fee table and transfer rules (BUSINESS_RULES), suspend and driver-change rows (API), fee, notification, workflow and settings statements (inventory §3–§8), and the four false "Gaps: none" lines in this file.
+### Migrations
+- None.
+### Checks
+- 20 new backend tests (audit regressions and the document generator). `make lint` green; `make ci` green in 982 s, `check-docs` included: backend 2354 passed / 4 skipped, coverage 94 %; frontend 656 passed (104 files); build green. `make e2e` 44 of 44 in 332 s.
+### Review
+- `subphase-auditor` for W8.1, W8.2 and W11.1 (as the prompt asks): their findings were checked in the code, nine fixed with tests, the rest listed in TODO "New from X1.5". Self-review for the rest (not a ★ sub-phase).
+### Gaps
+- The follow-ups in TODO "New from X1.5". The hand-written parts of the documents explain behaviour and may still lag in places the generated sections do not cover; SYSTEM_INVENTORY §1, §2 and §9–§12 were not surveyed again.
+### Bugs
+- Found and fixed: the ones above. Open: the audit follow-ups.
+### Manual tests
+- (1) The W8 and W11 lists in TODO "Waiting for the human". (2) Check three random endpoints from the generated list in `docs/API.md` in the browser or with curl. Result: pending.
+
 ## [X1.4] — 2026-12-01 — Loose ends: retired fee, REGULARISE chain, dead code, small bugs
 ### Added
 - REGULARISE requires `vehicle_proof` (proof that the e-rickshaw on the road is the applicant's).
@@ -518,7 +543,7 @@ See TODO.md, FX1.
 **Database:** `person 0008_w92_driver_licence`, `geo 0006_w92_garage_photo`.
 **Docs:** TODO.md (W9.1 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
 **Checks:** ruff check/format clean on changed files; `apps/geo/tests/test_occupancy.py` 5 passed; existing `apps/geo/tests/test_places.py` + `test_addresses.py` 28 passed (no regressions).
-**Gaps:** none (photos and block-at-capacity added).
+**Gaps:** _(corrected in X1.5; this line said "none")_ no screen uploads a garage photo (open, X7); no screen shows occupancy or the approval number (open, G4-6, G6-3, X7). The capacity race, unfreed places, unchecked photo id and dropped fields were fixed in X1.2.
 **Bugs:** none open.
 **Manual tests:** add a garage with a map pin and photo; select it in Form-1; block-at-capacity setting. Result: pending.
 
@@ -528,7 +553,7 @@ See TODO.md, FX1.
 **Database:** `person 0008_w92_driver_licence`.
 **Docs:** TODO.md (W9.2 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
 **Checks:** ruff check/format clean on changed files; `apps/person/tests/test_licence.py` 10 passed; `apps/person/tests/test_card.py` 8 passed (no regressions).
-**Gaps:** none (licence requirement validation wired; BRTA verification not applicable — DSCC issues driver licences directly, no external adapter).
+**Gaps:** _(corrected in X1.5; this line said "none")_ open: no screen to apply for or print a driver licence, no licence history, expiry job, suspend or renew; the PDF shows an expired licence as active; zone-limited officers cannot see licence requests (G5-7, G5-8, G6-4). Rebuilt by X6.
 **Bugs:** none open.
 **Manual tests:** apply for a driver licence as a driver; officer approves; download PDF card. Result: pending.
 
@@ -538,7 +563,7 @@ See TODO.md, FX1.
 **Database:** `enforcement 0001_initial`, `enforcement 0002_seed_offence_types`.
 **Docs:** TODO.md (W10.1 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
 **Checks:** ruff check/format clean on changed files; `apps/enforcement/tests/test_enforcement.py` 15 passed. Notify completeness test has a pre-existing `registration.service_done` gap (from W9, not caused by this sub-phase).
-**Gaps:** none (all enforcement error codes registered; enforcement notification events registered in event_names/catalogue/defaults; `payments.settle()` verified).
+**Gaps:** _(corrected in X1.5; this line said "none")_ fixed in X1.3: fine amounts in a migration, rewritten fine invoices, no locks or reversal hook, unguarded suspend link. Open: no screen files a case (G6-5, X4.1); the ★ review of that build was never recorded (X1.3 was reviewed).
 **Bugs:** none open.
 **Manual tests:** file a case as police case officer; verify division scoping; pay fine invoice; verify case auto-settles. Result: pending.
 
@@ -548,7 +573,7 @@ See TODO.md, FX1.
 **Database:** `enforcement 0003_w102_accident`.
 **Docs:** TODO.md (W10.2 ticked with gaps/bugs/manual tests), CHANGELOG (this entry), STATUS.md.
 **Checks:** ruff check/format clean on changed files; `apps/enforcement/tests/test_accident.py` 6 passed; `apps/enforcement/tests/test_enforcement.py` 11 passed; `apps/police/tests/test_w63.py` 12 passed (no regressions).
-**Gaps:** none (W10.2 gaps resolved: police dashboard accident figures wired; DSCC suspend/cancel action links on case serializer).
+**Gaps:** _(corrected in X1.5; this line said "none")_ open: no accident screen, no accident status life cycle, profiles return counts only, the inspector's violation history is a stub, the police dashboard screen does not show the figures the API computes (G5-5, G5-6, G6-6). Rebuilt by X4.2.
 **Bugs:** none open.
 **Manual tests:** record an accident as police case officer; check DSCC notification; verify accident appears on vehicle, owner and driver profiles; check police dashboard shows accident counts; check enforcement case shows suspend/cancel actions. Result: pending.
 

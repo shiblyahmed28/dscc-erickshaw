@@ -1,5 +1,7 @@
 # API.md — conventions and endpoint catalogue
 
+> **[Every endpoint (generated)](#every-endpoint-generated)** at the end lists every route and its permission, straight from the code; it wins over any hand-written list here (X1.5). The hand-written parts explain bodies, rules and errors.
+
 > **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Lines marked _(until X2.1)_ describe how the code works today.
 
 > **Revision W (2026-11-25) wins.** Endpoints below describe what is built plus Revision R. Revision W adds or changes endpoints in the sub-phases of **§14**; the citizen account endpoints (`/public/citizen-signup/`, OTP, password login), the application states and the Revision R "registration fee" notes are replaced there. `GET /api/v1/iam/me/` also returns organisation, rank/designation and zone or division from W1.1.
@@ -190,7 +192,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/registrations/{id}/reissue-qr/` | POST | `{reason}`: revokes the live token, issues a new one, regenerates documents | P3.4 |
 | `/workflow/applications/{id}/retry-issuance/` | POST | `registration.issue_documents`: issue an APPROVED application again (idempotent) | P3.4 |
 | `/citizen/vehicles/` | GET | now includes `registration` (plate, status word, valid until, QR image, `has_blue_book`, `has_plate`); `/citizen/vehicles/{id}/blue-book/` and `/plate/` return a 5-minute link for the citizen's own vehicle (404 otherwise), audited | P3.4 |
-| `/fleet/registrations/{id}/suspend/` `/reinstate/` | POST | `{reason}`; both need `registration.suspend`, scoped by it. Suspend: ACTIVE only (422 `REGISTRATION_NOT_ACTIVE`). Reinstate: SUSPENDED only (`REGISTRATION_NOT_SUSPENDED`), not past the economic life (`REGISTRATION_LIFE_ENDED`). The owner and the zone's CROs and verification officers are notified. Cancelling is the `CANCEL` request on `/requests/` | W8.2 |
+| `/fleet/registrations/{id}/suspend/` `/reinstate/` | POST | `{reason}`; both need `registration.suspend`, scoped by it. A suspension sent with `case_id` (X1.3) needs `registration.suspend_for_case` instead, and the case must be an open one about this vehicle. Suspend: ACTIVE only (422 `REGISTRATION_NOT_ACTIVE`). Reinstate: SUSPENDED only (`REGISTRATION_NOT_SUSPENDED`), not past the economic life (`REGISTRATION_LIFE_ENDED`). The owner and the zone's CROs and verification officers are notified. Cancelling is the `CANCEL` request on `/requests/` | W8.2 |
 | `/fleet/registrations/{id}/history/` | GET | every status change, oldest first: `from_status`, `to_status`, `reason`, `at`, `actor_name` (blank for the system); `page.vehicles` | W8.2 |
 
 ### finance and dues (P4.1)
@@ -330,7 +332,7 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/fleet/registrations/{id}/requests/` | POST | `{type: TRANSFER\|DUPLICATE_PLATE\|DUPLICATE_BLUE_BOOK\|CANCEL, reason, gd_number?, new_owner_id\|new_owner_nid, consent_file_id, nid_copy_file_id?, fee_receipt_no?}`; permission by type (`registration.transfer`, `registration.cancel`, `registration.issue_documents`); 422 `REQUEST_OPEN_EXISTS`, `NID_LIMIT_EXCEEDED`, `TRANSFER_CONSENT_REQUIRED` … Scoped by the permission of the type (404 outside it). | P3.5 |
 | `/fleet/registrations/{id}/service-requests/` | POST | W8.1: `{type: OWNER_CHANGE\|VEHICLE_CHANGE\|DRIVER_CHANGE, payload:{type-specific fields}, files:{document_key: file_id}}` (each file the caller's own `APPLICATION_DOC` upload); `application.create_counter`; raises the service-fee invoice (`OWNER_CHANGE`/`VEHICLE_CHANGE`/`DRIVER_CHANGE`, default 500 + VAT) and starts the payment → DSCC `verification_officer` task flow; paying opens the task, approving applies the change (owner name/address — never NID — battery history, driver assignment) and ends at `COLLECTED`; 422 `REQUEST_TYPE_INVALID`, `REGISTRATION_NOT_LIVE`, `REQUEST_OPEN_EXISTS`, `OWNERSHIP_NOT_FOUND`, `FILE_NOT_FOUND`, `REQUEST_DOCUMENT_UNKNOWN`, `OWNER_CHANGE_INVALID_VALUE`, `OWNER_CHANGE_BANGLA_ONLY`, `VEHICLE_CHANGE_INVALID_BATTERY`, `DRIVER_CHANGE_NOT_ASSIGNED`, `PERSON_TOO_YOUNG_DRIVER`, `ASSIGNMENT_*` (checked before the fee is charged). New request numbers start `OWC-` (owner data), `VEH-`, `DRC-` (driver change); fitness renewal `FTR-`. An unpaid request is listed under applications (not drafts) and is withdrawn through `/workflow/drafts/{id}/withdraw/`. Owner-data payload: `name_bn`, `name_en`, `permanent_address`, `present_area`, `present_area_other_text`, `present_ward`, `present_address_line`. Ownership transfer is the `TRANSFER` type on `/requests/`: since W8.1 it is charged the `TRANSFER` fee (default 500 + VAT) and needs only DSCC verification (signed consent verified first) A change of `name_bn`/`name_en` needs `files.name_proof` (422 `OWNER_CHANGE_NAME_PROOF_REQUIRED`). A `TRANSFER` is started on `/requests/`, not here. | W8.1 |
 | `/workflow/applications/{id}/` (service fields) | GET | W8.1: `service_request.rows[] {key, before, after}` for `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE` and `TRANSFER` (else null); the old values are those at the time of the request. For a citizen the name of a driver being added is the masked NID until the change is approved | W8.1 |
-| `/citizen/vehicles/{id}/service-requests/` | POST | W8.1: the owner's own request (404 for anyone else's vehicle): `{type: OWNER_CHANGE\|VEHICLE_CHANGE\|DRIVER_CHANGE, payload, files}`. A new driver is `payload.driver_nid` (a `driver_person_id` is ignored for `ADD`; 422 `DRIVER_CHANGE_DRIVER_NOT_FOUND`); the NID is not stored on the request. 10 vehicle requests an hour per account (also `/requests/`) The same name proof rule applies (upload through `/citizen/files/`). On `/citizen/vehicles/{id}/requests/` a transfer that names a buyer who is unknown, too young or over the NID limit gets one neutral 422 `TRANSFER_NEW_OWNER_REFUSED` without data, and the 201 answer always has `flags: []`. | W8.1 |
+| `/citizen/vehicles/{id}/service-requests/` | POST | W8.1: the owner's own request (404 for anyone else's vehicle): `{type: OWNER_CHANGE\|VEHICLE_CHANGE\|DRIVER_CHANGE, payload, files}`. A new driver is `payload.driver_nid` (a `driver_person_id` is ignored for `ADD`; every refusal about the driver is the same neutral 422 `CITIZEN_NEUTRAL_REFUSAL`, X1.1); the NID is not stored on the request. 10 vehicle requests an hour per account (also `/requests/`) The same name proof rule applies (upload through `/citizen/files/`). On `/citizen/vehicles/{id}/requests/` a transfer that names a buyer who is unknown, too young or over the NID limit gets one neutral 422 `TRANSFER_NEW_OWNER_REFUSED` without data, and the 201 answer always has `flags: []`. | W8.1 |
 | `/citizen/vehicles/{id}/drivers/` | GET | W8.1: the current drivers of one's own vehicle: `person_id`, names, `shift` | W8.1 |
 | `/fleet/registrations/{id}/` `previous_numbers` | GET | W8.1: plate numbers carried before a ward change: `plate_no_bn`, `plate_no_en`, `until` | W8.1 |
 | `/workflow/wizard/chassis/?q=&application=` and `/citizen/chassis/` | GET | the vehicle step's chassis search (R3.2; `application.create_counter`, or a citizen login for the second path; throttled 60 a minute per user). Needs 4+ characters of a chassis or motor number (normalised); returns `{results[{id, chassis_no, motor_no, manufacturer_name_bn/en, model, manufacture_year, colour, passenger_capacity (seats − 1), status, selectable, reason}], fields_editable}` where `reason` is `CHASSIS_RESERVED`, `CHASSIS_USED`, `CHASSIS_BLOCKED` or `CHASSIS_SEATS_UNSUPPORTED`; at most 10 rows | R3.2 |
@@ -376,14 +378,9 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/finance/callbacks/{channel}/` | POST | public, signature-verified, idempotent | P4.2 |
 | `/finance/receipts/{id}/pdf/` | GET | | P4.2 |
 | `/finance/reconciliations/` | R C | CSV upload | P4.3 |
-| `/finance/refund-decisions/` | R U | | P4.3 |
 
 ### ops
-| Endpoint | Methods | Notes | Phase |
-| --- | --- | --- | --- |
-| `/ops/scans/` | R C | field app; `client_uuid` dedupe | P6.1 |
-| `/ops/violations/`, `/ops/cases/`, `/ops/cases/{id}/actions/` | R C | | P6.2 |
-| `/ops/complaints/`, `/ops/accidents/` | R C U | | P6.3 |
+The planned `/ops/` endpoints (scans, violations, complaints) were never built; enforcement has `/enforcement/…` (see the generated list).
 
 ### reports / notify / assistant
 | Endpoint | Methods | Notes | Phase |
@@ -397,9 +394,8 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/reports/map/locate/` | GET | `?plate=` (bn or en) → zone + primary garage point; 404 outside scope | P5.3 |
 | `/geo/garages/{id}/vehicles/` | GET | vehicles of a garage within the caller's scope (`page.garages` or `page.map`) | P5.3 |
 | `/geo/{op-zones,wards,routes,restricted-roads,slow-areas,garages,…}/geojson/` | GET | optional `?bbox=minLon,minLat,maxLon,maxLat&zoom=` limits and simplifies (cached per scope) | P5.3 |
-| `/reports/catalogue/`, `/reports/run/`, `/reports/saved/`, `/reports/schedules/` | | exports | P5.4 |
+| `/reports/saved/…`, `/reports/exports/…` | | the report builder (W11.1); there is no catalogue, run or schedule endpoint | W11.1 |
 | `/notify/templates/`, `/notify/event-rules/`, `/notify/messages/` | R C U | | P3.6 |
-| `/assistant/ask/` | POST | | P8.2 |
 
 ### citizen (`/api/v1/citizen/…`, citizen tokens only, always scoped to own person)
 Staff tokens get 403; another citizen's application, step, file or timeline is a **404** (never a confirmation that it exists). Built in P3.1.
@@ -435,52 +431,8 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/person/persons/{id}/relink-account/` | POST | `person.verify_nid`: `{user_id, reason}` moves a citizen account to this person; `422 RELINK_REASON_REQUIRED \| RELINK_TARGET_TAKEN`; audited with the old link | W2.1 |
 | `/public/verify/{token}/?s=` | GET | **RETIRED in R2.2: now 410 (see below).** Was: **P3.4 (API; the page is P6.1).** `{status: VALID\|NOT_ELIGIBLE\|SUSPENDED\|CANCELLED\|REVOKED\|UNKNOWN, signature_valid, plate_no_bn/en, zone{code,name,colour_hex}, valid_until, owner_initials, checked_at}`; a bad signature or unknown token returns only `{status: UNKNOWN, signature_valid: false}`; throttle 60/min per IP | P3.4 |
 | `/public/qr-public-key/` | GET | `{algorithm: Ed25519, public_key}` (base64url, for the offline field app) | P3.4 |
-| `/public/complaints/` | C | rate-limited + email one-time code | P6.3 |
 
 ---
-
-## 13. Revision R endpoints (design; built by the sub-phase in brackets)
-
-| Path | Method | Notes | Built in |
-| --- | --- | --- | --- |
-| `/geo/admin-zones/`, `/geo/op-zones/`, `/geo/wards/` | GET | the 4 colour zones, 10 admin zones, 75 wards with geometry (`?include=geometry`) | R1.1 |
-| `/geo/areas/` | GET POST | `GET ?q=&ward=&zone=&include_inactive=&limit=` (needs `page.map`/`page.settings`): with `q` the best 20 matches over English, Bangla and aliases (case, spaces, punctuation and Bangla digits ignored; ranking exact → prefix → contains), without it the filtered list (≤ 1000). Rows carry `effective_op_zone` / `effective_op_zone_code` (the area's override, else its ward's default) and `zone_is_override`. `POST` (`geo.area_manage`): `{ward_id, name_en, name_bn, aliases, op_zone_override_id}`; 409 `AREA_EXISTS`, 422 `AREA_NAME_REQUIRED`, `ZONE_NOT_FOUND` | R1.2 |
-| `/geo/areas/{id}/` | GET PATCH | names, aliases, `op_zone_override_id` (null or the ward's own zone clears it), `is_active` (areas are never deleted); a ward cannot change | R1.2 |
-| `/geo/wards/{id}/areas/text/` | GET | `{text}`: the ward's active areas, one per line `English | বাংলা` | R1.2 |
-| `/geo/wards/{id}/areas/bulk-text/` | POST | `{text, apply=false}`: preview (default) or apply; returns `{applied, added[], renamed[], reactivated[], deactivated[], unchanged, duplicate_lines[], invalid_lines[]}` | R1.2 |
-| `/geo/areas/template/` | GET | the Excel import template (`ward_no, name_en, name_bn, colour_zone, aliases` + instructions sheet) | R1.2 |
-| `/geo/areas/import/` | POST multipart | `file` (.xlsx/.csv ≤ 5 MB), `dry_run=true`: report `{rows, create, update, errors[{row, problems[]}], batch_id}`; `dry_run=false` applies one batch (any error: 422 `AREA_IMPORT_ERRORS`, nothing applied); needs the permission for all of DSCC; 422 `AREA_FILE_INVALID` | R1.2 |
-| `/geo/areas/batches/`, `/geo/areas/batches/{id}/rollback/` | GET, POST | recent import batches; rollback deactivates what the batch created and restores what it changed (409 `AREA_BATCH_DONE`) | R1.2 |
-| `/geo/lookup/areas/`, `/geo/lookup/wards/` | GET | **Address lookups (R1.3), any signed-in user** (citizens, counter staff, person/garage screens): areas `?q=&ward=&id=&limit≤50` → `{id, name_bn, name_en, ward, ward_number, op_zone, op_zone_code, colour_hex}` (the effective zone); all 75 wards with their default zone | R1.3 |
-| `/geo/areas/geojson/` | GET | area label points in `?bbox=` for the map (zoom ≥ 15), scoped like the list; `/geo/areas/` rows now carry `lon` / `lat` | R1.3 |
-| `/geo/admin-zones/geojson/` | GET | the 10 administrative zones (outline, `code` 01–10, label `lat`/`lon`); `/geo/wards/geojson/` features carry label `lat`/`lon` | R1.3 |
-| `/workflow/applications/{id}/registration-area/` | POST | `{area, ward?, reason}`: an officer with `approval.act` corrects the owner's registration area while the application is SUBMITTED/IN_REVIEW/RETURNED; zone follows the area; audited with the reason; 422 `ADDRESS_*`, `APPLICATION_NOT_OPEN`, `REASON_REQUIRED` . The application read says whether the caller may do this now in `can_correct_area` | R1.3 |
-| `/geo/areas/unlisted/` | GET | the "Other" queue, filter `status` (`PENDING`/`ADDED`/`DISMISSED`), `ward`; needs `geo.area_add_unlisted` or `geo.area_manage` | R1.2 |
-| `/geo/areas/unlisted/{id}/add/`, `/dismiss/` | POST | `{ward, name_en, name_bn}` creates an area (source `OFFICER_ADDED`) and links the request (an existing name is reused); 409 `UNLISTED_RESOLVED`. Requests arrive from R1.3 address forms through `area_services.report_unlisted` | R1.2 |
-| `/public/areas/?ward=` | GET | area names for address dropdowns (no personal data) | R1.3 |
-| `/iam/me/profile/` | GET PATCH | **As built (R2.1):** own profile (created empty on first use; STAFF only, else 422 `USER_NOT_STAFF`). PATCH accepts only `phone`, `email`, `emergency_contact_name/phone`, `present_area`, `present_area_other_text`, `present_ward`, `present_address_line`; any other field: 422 `STAFF_FIELD_FORBIDDEN`. An email change updates Keycloak and mails a VERIFY_EMAIL link; 409 `EMAIL_EXISTS` | R2.1 |
-| `/iam/me/profile/photo/` | PUT | `{file_id}` of a `STAFF_PHOTO` upload (JPG/PNG ≤ 2 MB); 422 `PHOTO_INVALID` | R2.1 |
-| `/iam/users/{id}/profile/` | GET PATCH | admin (`staff.manage_profiles`; GET also `page.users`): the self fields plus `employee_id` (409 `EMPLOYEE_ID_EXISTS`), `joining_date`, `blood_group`, `designation_bn/en`, `posting_office_id`, optional `nid` (encrypted, only `nid_masked` is returned). `/profile/photo/` PUT | R2.1 _(until X2.1)_ |
-| `/iam/users/{id}/profile/signature/` | PUT DELETE | admin only: `{file_id}` of a `STAFF_SIGNATURE` upload (PNG ≤ 500 KB, 200–1600 px wide; 422 `SIGNATURE_INVALID`); DELETE refused while the user is a signatory (422 `SIGNATORY_IN_USE`) | R2.1 |
-| `/iam/users/{id}/postings/` | GET POST | posting history (append only; an open posting is closed the day before the next starts and the user's office/designation follow it); 422 `POSTING_DATES_INVALID` | R2.1 |
-| `/iam/signatory/` | GET PUT | `settings.signatory_manage` (GET also `page.settings`): `plate` / `card` / `mushak` user ids (must have a signature, else 422 `SIGNATORY_NO_SIGNATURE`), `title_bn/en` (default প্রধান রাজস্ব কর্মকর্তা), `office_bn/en`; stored in `core_setting` group `signatory`; R4.2/R5.2/R5.3 call `iam.signatory.resolve(kind)`. (Path is `/iam/signatory/`, not `/core/settings/signatory/`: `core` never imports `iam`.) | R2.1 |
-| `/compliance/certificates/{id}/`, `/inspections/{id}/` | GET | now also `inspector_name`, `inspector_designation`, `inspected_at`, `countersigned_by_designation` ({bn, en}) | R2.1 |
-| `/qr/{token}/resolve/` | GET | **As built (R2.2): sign-in required** (anonymous → 401). Staff with `profile.view_via_qr` → `{result: "OK", target_type: VEHICLE\|OWNER, target_id, path: "/vehicles/{id}" \| "/owners/{id}"}` (ids only, no name, plate or NID); citizen → 200 `{result: "CITIZEN"}`; staff without the permission → 403 `{result: "NOT_ALLOWED"}`; unknown **or** revoked token → 404 `{result: "NOT_FOUND"}` (identical for both); 60 requests/min/user (429). Every attempt is stored in `ops_qr_resolution` (user, token, result, ip, user agent). The QR itself encodes `{PUBLIC_BASE_URL}/q/{token}`; Nginx redirects it to `/officer/q/{token}`, the app signs the user in and calls this endpoint | R2.2 |
-| `/public/verify/{token}/`, `/public/qr-public-key/` | GET | **retired** in R2.2: `410` `{code: PUBLIC_VERIFY_RETIRED, message_bn, message_en}`, no data | R2.2 |
-| `/person/persons/{id}/reveal-nid/` | POST | **changed in R2.2:** `reason` is optional (empty = "profile view"; a given reason must still be 10+ characters); still `person.view_full_nid` only and still audited without the number | R2.2 _(until X2.1)_ |
-
-### Mobile app (R2.2)
-
-The API is token-based (Keycloak bearer JWT), so a mobile app needs no change: Keycloak has a **disabled** public client `officer-mobile` (Authorization Code + PKCE S256, redirect `bd.gov.dscc.erickshaw://callback`); enable it in Keycloak when the Flutter app (F1) exists. The backend already accepts its `azp`. Police use the `officer-long` client (same portal, 30-day sessions): open `/officer/?long=1` once on the device.
-| `/core/files/{id}/view/` | GET | inline view for logged-in staff incl. police | R2.3 |
-| `/fleet/chassis/` | GET POST PATCH | master; `POST /fleet/chassis/import/` (manufacturer Excel); `POST /fleet/chassis/{id}/battery/` (replace) | R3.1 |
-| `/workflow/applications/{id}/chassis/` | PUT | select a master chassis (reserves it) or enter manually (flag); approver `POST …/chassis/decision/` | R3.2 |
-| `/person/persons/{id}/nid-check/`, `/workflow/applications/{id}/nid-check/` | POST | result VERIFIED / PARTIAL / NOT_VERIFIED; mock NID portal has its own API and admin login | R3.3 |
-| `/finance/vat-settings/`, `/finance/fees/quote/` (changed) | GET PATCH | VAT/Tax, `base`, `vat`, `tax`, `total` in every quote and invoice | R4.1 |
-| `/finance/mushak/` and `/finance/mushak/{id}/pdf/` | GET | Mushak-6.3; VAT report endpoints under `/reports/vat/` | R4.2 |
-| `/core/settings/number-format/` | GET PATCH | prefix, separator, zone part, preview | R5.1 |
-| `/fleet/registrations/{id}/print/plate/`, `…/print/card/` | POST | creates the print PDF after issue + fee paid; `?size=A6\|CR80` | R5.2 R5.3 |
-
 
 ## Structured addresses (R1.3)
 
@@ -505,7 +457,7 @@ Same conventions as §1 (snake_case JSON, pagination, error envelope, permission
 | Registration (W7.x) | fee invoices, DSCC verification, CRO decision, handover OTP (`start`, `verify`, items) |
 | Services (W8.x) | one request type per service, renewals, suspend/cancel with reason |
 | Garages, licences (W9.x) | garage admin and approval, `/person/driver-licences/` |
-| Enforcement (W10.x) | `/ops/offence-types/`, `/ops/cases/`, evidence, accidents; web now, the same API serves the mobile app (phase M) |
+| Enforcement (W10.x) | `/enforcement/offence-types/`, `/enforcement/cases/`, evidence, accidents; web now, the same API serves the mobile app (phase M) |
 | Reports (W11.1) | dataset registry, report builder, exports as links |
 
 **Phase W8 audit.** `POST /finance/invoices/{id}/cancel/` answers 422 `INVOICE_OF_RENEWAL_YEAR` for the invoice of a renewal year that is not waived, and any cancellation answers 422 `INVOICE_PAYMENT_PENDING` while a payment on the invoice is on its way (a cycle waiver too). `POST /fleet/registrations/{id}/reissue-qr/` answers 422 `REGISTRATION_QR_NOT_LIVE` unless the registration is active or suspended. On `/compliance/annual-cycles/` the invoice fields are null for a user whose organisation may not see that payee's money.
@@ -530,3 +482,677 @@ All under `/api/v1`. "Screen" says whether a page uses it.
 | `/enforcement/cases/`, `/cases/{id}/` + `settle/`, `forward-to-court/`, `withdraw/`, `attach-evidence/`, `/evidence/` | GET POST | read: `case.manage` or `case.view` (X1.3); moves: `case.manage`; police-division or zone scope | list and case page; **no form to file a case** |
 | `/fleet/registrations/{id}/suspend/` body `{reason, case_id?}` | POST | `registration.suspend`; with `case_id` `registration.suspend_for_case` and the case must be about this vehicle (X1.3) | case page "Suspend registration for this case" |
 | `/enforcement/accidents/`, `/{id}/` | GET POST | enforcement permissions | **no** |
+
+## Every endpoint (generated)
+
+From the URL patterns and each view's permission map (`make docs-gen`; `make ci` fails when it is out of date). Request and response bodies: the OpenAPI schema at `/api/schema/`. This list wins over any older list above.
+
+<!-- BEGIN GENERATED: api -->
+
+564 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. A view may check more inside (payee, state, own record).
+
+### .*
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/.*` | GET | public |
+| `/api/v1/.*` | POST | public |
+| `/api/v1/.*` | PUT | public |
+| `/api/v1/.*` | PATCH | public |
+| `/api/v1/.*` | DELETE | public |
+
+### citizen
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/citizen/applications/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/appeal/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/appeal/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/basic/` | PUT | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/booking/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/booking/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/booking/cancel/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/clarifications/{cid}/answer/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/documents/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/form1/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/form4/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/inspection/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/inspection/defect-notice/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/letters/{kind}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/mock-pay-form-fee/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/resubmit/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/steps/{step}/` | PUT | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/submit/` | POST | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/timeline/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/tracker/` | GET | IsCitizenUser |
+| `/api/v1/citizen/applications/{pk}/withdraw/` | POST | IsCitizenUser |
+| `/api/v1/citizen/chassis/` | GET | IsCitizenUser |
+| `/api/v1/citizen/dues/` | GET | IsCitizenUser |
+| `/api/v1/citizen/files/` | POST | IsCitizenUser |
+| `/api/v1/citizen/garages/approved/` | GET | IsCitizenUser |
+| `/api/v1/citizen/invoices/` | GET | IsCitizenUser |
+| `/api/v1/citizen/invoices/{pk}/bank-deposit/` | POST | IsCitizenUser |
+| `/api/v1/citizen/invoices/{pk}/mock-pay/` | POST | IsCitizenUser |
+| `/api/v1/citizen/invoices/{pk}/mushak/` | GET | IsCitizenUser |
+| `/api/v1/citizen/invoices/{pk}/pay/` | POST | IsCitizenUser |
+| `/api/v1/citizen/invoices/{pk}/pdf/` | GET | IsCitizenUser |
+| `/api/v1/citizen/me/` | GET | IsCitizenUser |
+| `/api/v1/citizen/me/profile/` | PUT | IsCitizenUser |
+| `/api/v1/citizen/me/profile/` | PATCH | IsCitizenUser |
+| `/api/v1/citizen/models/` | GET | IsCitizenUser |
+| `/api/v1/citizen/notifications/` | GET | IsCitizenUser |
+| `/api/v1/citizen/notifications/{pk}/read/` | POST | IsCitizenUser |
+| `/api/v1/citizen/pay/channels/` | GET | IsCitizenUser |
+| `/api/v1/citizen/payments/` | GET | IsCitizenUser |
+| `/api/v1/citizen/payments/{payment_no}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/payments/{payment_no}/receipt/` | GET | IsCitizenUser |
+| `/api/v1/citizen/vehicles/` | GET | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/drivers/` | GET | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/fitness-renewal/` | GET | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/fitness-renewal/` | POST | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/requests/` | POST | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/service-requests/` | POST | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/{kind}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/wards/` | GET | IsCitizenUser |
+| `/api/v1/citizen/zones/` | GET | IsCitizenUser |
+
+### compliance
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/compliance/annual-cycles/` | GET | `page.vehicles` |
+| `/api/v1/compliance/annual-cycles/{pk}/` | GET | `page.vehicles` |
+| `/api/v1/compliance/annual-cycles/{pk}/waive/` | POST | `cycle.waive` |
+| `/api/v1/compliance/certificates/` | GET | `page.fitness` |
+| `/api/v1/compliance/certificates/{pk}/` | GET | `page.fitness` |
+| `/api/v1/compliance/certificates/{pk}/countersign/` | POST | `fitness.countersign` |
+| `/api/v1/compliance/certificates/{pk}/pdf/` | GET | `page.fitness` |
+| `/api/v1/compliance/certificates/{pk}/refuse/` | POST | `fitness.countersign` |
+| `/api/v1/compliance/certificates/{pk}/revoke/` | POST | `fitness.countersign` |
+| `/api/v1/compliance/checklists/` | GET | `page.fitness` or `inspection.record` |
+| `/api/v1/compliance/checklists/` | POST | `settings.police.fitness` |
+| `/api/v1/compliance/checklists/centres/` | GET | `page.fitness` or `inspection.record` |
+| `/api/v1/compliance/checklists/{pk}/` | GET | `page.fitness` or `inspection.record` |
+| `/api/v1/compliance/dues/` | GET | `page.revenue` |
+| `/api/v1/compliance/dues/summary/` | GET | `page.revenue` |
+| `/api/v1/compliance/inspections/` | GET | `page.fitness` |
+| `/api/v1/compliance/inspections/` | POST | `inspection.record` |
+| `/api/v1/compliance/inspections/{pk}/` | GET | `page.fitness` |
+| `/api/v1/compliance/inspections/{pk}/complete/` | POST | `inspection.record` |
+| `/api/v1/compliance/inspections/{pk}/context/` | GET | `page.fitness` |
+| `/api/v1/compliance/inspections/{pk}/defect-notice/` | GET | `page.fitness` |
+| `/api/v1/compliance/inspections/{pk}/reinspect/` | POST | `inspection.record` |
+| `/api/v1/compliance/inspections/{pk}/results/` | PUT | `inspection.record` |
+| `/api/v1/compliance/inspections/{pk}/verification/` | PUT | `inspection.record` |
+
+### core
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/core/audit-logs/` | GET | `audit.view` |
+| `/api/v1/core/audit-logs/{pk}/` | GET | `audit.view` |
+| `/api/v1/core/calendar/` | GET | `page.settings` |
+| `/api/v1/core/calendar/import/` | POST | `settings.rules_manage` |
+| `/api/v1/core/calendar/working-days/` | GET | `page.settings` |
+| `/api/v1/core/calendar/{day}/` | PUT | `settings.rules_manage` |
+| `/api/v1/core/calendar/{day}/` | DELETE | `settings.rules_manage` |
+| `/api/v1/core/files/` | POST | `file.upload` |
+| `/api/v1/core/files/{pk}/url/` | GET | IsAuthenticated |
+| `/api/v1/core/rules/` | GET | `page.settings` |
+| `/api/v1/core/rules/schemas/` | GET | `page.settings` |
+| `/api/v1/core/rules/versions/{pk}/` | PATCH | `settings.rules_manage` |
+| `/api/v1/core/rules/versions/{pk}/` | DELETE | `settings.rules_manage` |
+| `/api/v1/core/rules/{code}/history/` | GET | `page.settings` |
+| `/api/v1/core/rules/{code}/versions/` | POST | `settings.rules_manage` |
+| `/api/v1/core/settings/` | GET | IsAuthenticated |
+| `/api/v1/core/settings/{key}/history/` | GET | IsAuthenticated |
+| `/api/v1/core/settings/{key}/versions/` | POST | IsAuthenticated |
+
+### docs
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/docs/` | GET | public |
+
+### enforcement
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/enforcement/accidents/` | GET | `accident.record` |
+| `/api/v1/enforcement/accidents/` | POST | `accident.record` |
+| `/api/v1/enforcement/accidents/{pk}/` | GET | `accident.record` |
+| `/api/v1/enforcement/cases/` | GET | `case.manage` or `case.view` |
+| `/api/v1/enforcement/cases/` | POST | `violation.record` |
+| `/api/v1/enforcement/cases/{pk}/` | GET | `case.manage` or `case.view` |
+| `/api/v1/enforcement/cases/{pk}/attach-evidence/` | POST | `violation.record` |
+| `/api/v1/enforcement/cases/{pk}/forward-to-court/` | POST | `case.manage` |
+| `/api/v1/enforcement/cases/{pk}/settle/` | POST | `case.manage` |
+| `/api/v1/enforcement/cases/{pk}/withdraw/` | POST | `case.manage` |
+| `/api/v1/enforcement/evidence/` | GET | `case.manage` or `case.view` |
+| `/api/v1/enforcement/evidence/{pk}/` | GET | `case.manage` or `case.view` |
+| `/api/v1/enforcement/offence-types/` | GET | `page.enforcement` or `settings.police.enforcement` |
+| `/api/v1/enforcement/offence-types/` | POST | `settings.police.enforcement` |
+| `/api/v1/enforcement/offence-types/{pk}/` | GET | `page.enforcement` or `settings.police.enforcement` |
+| `/api/v1/enforcement/offence-types/{pk}/` | PATCH | `settings.police.enforcement` |
+| `/api/v1/enforcement/offence-types/{pk}/change-fine/` | POST | `settings.police.enforcement` |
+| `/api/v1/enforcement/offence-types/{pk}/delete-fine/` | POST | `settings.police.enforcement` |
+| `/api/v1/enforcement/offence-types/{pk}/versions/` | GET | `settings.police.enforcement` |
+
+### finance
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/finance/callbacks/{channel}/` | POST | public |
+| `/api/v1/finance/channels/` | GET | `page.revenue` |
+| `/api/v1/finance/counter-days/` | GET | `payment.record_counter` |
+| `/api/v1/finance/counter-days/close/` | POST | `payment.record_counter` |
+| `/api/v1/finance/counter-days/{pk}/verify/` | POST | `reconciliation.manage` |
+| `/api/v1/finance/fee-types/` | GET | `page.settings` |
+| `/api/v1/finance/fee-types/versions/{pk}/` | PATCH | `settings.fees_manage` |
+| `/api/v1/finance/fee-types/versions/{pk}/` | DELETE | `settings.fees_manage` |
+| `/api/v1/finance/fee-types/{code}/versions/` | GET | `page.settings` |
+| `/api/v1/finance/fee-types/{code}/versions/` | POST | `settings.fees_manage` |
+| `/api/v1/finance/fees/quote/` | GET | `page.settings` or `page.revenue` |
+| `/api/v1/finance/invoices/` | GET | `page.revenue` |
+| `/api/v1/finance/invoices/` | POST | `invoice.create` |
+| `/api/v1/finance/invoices/{pk}/` | GET | `page.revenue` |
+| `/api/v1/finance/invoices/{pk}/cancel/` | POST | `invoice.cancel` |
+| `/api/v1/finance/invoices/{pk}/mock-pay/` | POST | `payment.record_counter` or `inspection.record` |
+| `/api/v1/finance/invoices/{pk}/pay/` | POST | `payment.record_counter` |
+| `/api/v1/finance/invoices/{pk}/pdf/` | GET | `page.revenue` |
+| `/api/v1/finance/mock-gateway/checkout/{payment_no}/` | GET | public |
+| `/api/v1/finance/mock-gateway/checkout/{payment_no}/` | POST | public |
+| `/api/v1/finance/mushak-settings/` | GET | `page.settings` or `finance.mushak_view` |
+| `/api/v1/finance/mushak-settings/` | PUT | `finance.tax_manage` |
+| `/api/v1/finance/mushak/` | GET | `finance.mushak_view` |
+| `/api/v1/finance/mushak/export/` | GET | `finance.mushak_view` |
+| `/api/v1/finance/mushak/{pk}/` | GET | `finance.mushak_view` |
+| `/api/v1/finance/mushak/{pk}/cancel/` | POST | `finance.mushak_cancel` |
+| `/api/v1/finance/mushak/{pk}/pdf/` | GET | `finance.mushak_view` |
+| `/api/v1/finance/mushak/{pk}/regenerate/` | POST | `finance.mushak_cancel` |
+| `/api/v1/finance/payees/` | GET | `page.revenue` |
+| `/api/v1/finance/payments/` | GET | `page.revenue` |
+| `/api/v1/finance/payments/bank-deposit/` | POST | `payment.record_counter` |
+| `/api/v1/finance/payments/counter/` | POST | `payment.record_counter` |
+| `/api/v1/finance/payments/pay-order/` | POST | `payment.record_counter` |
+| `/api/v1/finance/payments/{pk}/` | GET | `page.revenue` |
+| `/api/v1/finance/payments/{pk}/requery/` | POST | `payment.record_counter` or `reconciliation.manage` |
+| `/api/v1/finance/payments/{pk}/reverse/` | POST | `payment.reverse` |
+| `/api/v1/finance/payments/{pk}/verify/` | POST | `payment.record_counter` or `reconciliation.manage` |
+| `/api/v1/finance/quote/` | POST | `page.settings` or `page.revenue` or `invoice.create` |
+| `/api/v1/finance/receipts/{pk}/pdf/` | GET | `page.revenue` |
+| `/api/v1/finance/reconciliations/` | GET | `reconciliation.manage` |
+| `/api/v1/finance/reconciliations/` | POST | `reconciliation.manage` |
+| `/api/v1/finance/reconciliations/lines/{pk}/resolve/` | POST | `reconciliation.manage` |
+| `/api/v1/finance/reconciliations/{pk}/` | GET | `reconciliation.manage` |
+| `/api/v1/finance/refunds/` | GET | `page.revenue` |
+| `/api/v1/finance/refunds/request/` | POST | `payment.record_counter` |
+| `/api/v1/finance/refunds/{pk}/decide/` | POST | `finance.refund_decide` |
+| `/api/v1/finance/refunds/{pk}/payout/` | POST | `reconciliation.manage` |
+| `/api/v1/finance/return/{channel}/` | GET | public |
+| `/api/v1/finance/tax/` | GET | `page.settings` |
+| `/api/v1/finance/tax/` | POST | `finance.tax_manage` |
+| `/api/v1/finance/tax/preview/` | POST | `page.settings` |
+| `/api/v1/finance/tax/versions/{pk}/` | DELETE | `finance.tax_manage` |
+| `/api/v1/finance/vat-summary/` | GET | `finance.mushak_view` |
+
+### fleet
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/fleet/card-settings/` | GET | `page.settings` or `settings.card_manage` |
+| `/api/v1/fleet/card-settings/` | PUT | `settings.card_manage` |
+| `/api/v1/fleet/card-settings/preview/` | POST | `page.settings` or `settings.card_manage` |
+| `/api/v1/fleet/chassis-review/` | GET | `page.chassis_review` |
+| `/api/v1/fleet/chassis-review/batches/` | GET | `page.chassis_review` |
+| `/api/v1/fleet/chassis-review/decide/` | POST | `chassis.approve` |
+| `/api/v1/fleet/chassis-review/verify/` | POST | `chassis.verify` |
+| `/api/v1/fleet/chassis/` | GET | `chassis.view` |
+| `/api/v1/fleet/chassis/` | POST | `chassis.manage` |
+| `/api/v1/fleet/chassis/batches/` | GET | `chassis.import` |
+| `/api/v1/fleet/chassis/batches/{batch_id}/rollback/` | POST | `chassis.import` |
+| `/api/v1/fleet/chassis/import/` | POST | `chassis.import` |
+| `/api/v1/fleet/chassis/settings/` | GET | `chassis.view` |
+| `/api/v1/fleet/chassis/settings/` | PATCH | `chassis.view` |
+| `/api/v1/fleet/chassis/template/` | GET | `chassis.view` |
+| `/api/v1/fleet/chassis/{pk}/` | GET | `chassis.view` |
+| `/api/v1/fleet/chassis/{pk}/` | PUT | checked in the view |
+| `/api/v1/fleet/chassis/{pk}/` | PATCH | `chassis.manage` |
+| `/api/v1/fleet/chassis/{pk}/` | DELETE | `chassis.manage` |
+| `/api/v1/fleet/chassis/{pk}/block/` | POST | `chassis.manage` |
+| `/api/v1/fleet/chassis/{pk}/photos/` | POST | `chassis.manage` |
+| `/api/v1/fleet/chassis/{pk}/unblock/` | POST | `chassis.manage` |
+| `/api/v1/fleet/manufacturers/` | GET | `page.settings` |
+| `/api/v1/fleet/manufacturers/` | POST | `settings.fleet_masters_manage` |
+| `/api/v1/fleet/manufacturers/{pk}/` | PUT | checked in the view |
+| `/api/v1/fleet/manufacturers/{pk}/` | PATCH | `settings.fleet_masters_manage` |
+| `/api/v1/fleet/model-review/` | GET | `model.review` |
+| `/api/v1/fleet/model-review/{pk}/decide/` | POST | `model.review` |
+| `/api/v1/fleet/models/` | GET | `page.settings` or `page.vehicles` |
+| `/api/v1/fleet/models/` | POST | `settings.fleet_masters_manage` |
+| `/api/v1/fleet/models/{pk}/withdraw/` | POST | `settings.fleet_masters_manage` |
+| `/api/v1/fleet/number-format/` | GET | `page.settings` or `settings.number_format_manage` |
+| `/api/v1/fleet/number-format/` | PUT | `settings.number_format_manage` |
+| `/api/v1/fleet/number-format/preview/` | POST | `page.settings` or `settings.number_format_manage` |
+| `/api/v1/fleet/plate-settings/` | GET | `page.settings` or `settings.plate_manage` |
+| `/api/v1/fleet/plate-settings/` | PUT | `settings.plate_manage` |
+| `/api/v1/fleet/plate-settings/preview/` | POST | `page.settings` or `settings.plate_manage` |
+| `/api/v1/fleet/portal/batches/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/portal/batches/import/` | POST | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/batches/{pk}/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/portal/chassis/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/portal/chassis/` | POST | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/chassis/submit/` | POST | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/chassis/{pk}/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/portal/chassis/{pk}/` | PUT | checked in the view |
+| `/api/v1/fleet/portal/chassis/{pk}/` | PATCH | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/chassis/{pk}/` | DELETE | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/chassis/{pk}/photos/` | POST | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/me/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/portal/models/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/portal/models/` | POST | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/template/` | GET | `page.manufacturer` |
+| `/api/v1/fleet/registrations/` | GET | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/` | GET | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/blue-book-pdf/` | GET | `registration.issue_documents` |
+| `/api/v1/fleet/registrations/{pk}/card-fee-invoice/` | POST | `registration.print_card` |
+| `/api/v1/fleet/registrations/{pk}/card-pdf/` | GET | `registration.print_card` |
+| `/api/v1/fleet/registrations/{pk}/card-status/` | GET | `registration.print_card` |
+| `/api/v1/fleet/registrations/{pk}/fitness-renewal/` | GET | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/fitness-renewal/` | POST | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/handover/` | GET | `registration.handover` |
+| `/api/v1/fleet/registrations/{pk}/handover/cancel/` | POST | `registration.handover` |
+| `/api/v1/fleet/registrations/{pk}/handover/resend/` | POST | `registration.handover` |
+| `/api/v1/fleet/registrations/{pk}/handover/start/` | POST | `registration.handover` |
+| `/api/v1/fleet/registrations/{pk}/handover/verify/` | POST | `registration.handover` |
+| `/api/v1/fleet/registrations/{pk}/history/` | GET | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/plate-pdf/` | GET | `registration.print_plate` |
+| `/api/v1/fleet/registrations/{pk}/print-card/` | POST | `registration.print_card` |
+| `/api/v1/fleet/registrations/{pk}/print-fee-invoice/` | POST | `registration.print_plate` |
+| `/api/v1/fleet/registrations/{pk}/print-plate/` | POST | `registration.print_plate` |
+| `/api/v1/fleet/registrations/{pk}/print-status/` | GET | `registration.print_plate` |
+| `/api/v1/fleet/registrations/{pk}/regenerate/` | POST | `registration.issue_documents` |
+| `/api/v1/fleet/registrations/{pk}/reinstate/` | POST | `registration.suspend` |
+| `/api/v1/fleet/registrations/{pk}/reissue-qr/` | POST | `registration.issue_documents` |
+| `/api/v1/fleet/registrations/{pk}/requests/` | POST | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/service-requests/` | POST | `application.create_counter` |
+| `/api/v1/fleet/registrations/{pk}/suspend/` | POST | `registration.suspend` or `registration.suspend_for_case` |
+| `/api/v1/fleet/vehicles/` | GET | `page.vehicles` |
+| `/api/v1/fleet/vehicles/` | POST | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/check-duplicates/` | GET | `page.vehicles` or `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/` | GET | `page.vehicles` |
+| `/api/v1/fleet/vehicles/{pk}/` | PATCH | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/assign-driver/` | POST | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/assign-garage/` | POST | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/batteries/` | GET | `page.vehicles` |
+| `/api/v1/fleet/vehicles/{pk}/end-assignment/` | POST | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/photos/` | GET | `page.vehicles` |
+| `/api/v1/fleet/vehicles/{pk}/photos/` | POST | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/profile/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` |
+| `/api/v1/fleet/vehicles/{pk}/replace-battery/` | POST | `vehicle.manage` |
+| `/api/v1/fleet/vehicles/{pk}/timeline/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` |
+
+### geo
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/geo/admin-zones/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/admin-zones/` | POST | `settings.geo_manage` |
+| `/api/v1/geo/admin-zones/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/admin-zones/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/admin-zones/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/geo/admin-zones/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/geo/areas/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/areas/` | POST | `geo.area_manage` |
+| `/api/v1/geo/areas/batches/` | GET | `geo.area_manage` |
+| `/api/v1/geo/areas/batches/{batch_id}/rollback/` | POST | `geo.area_manage` |
+| `/api/v1/geo/areas/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/areas/import/` | POST | `geo.area_manage` |
+| `/api/v1/geo/areas/template/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/areas/unlisted/` | GET | `geo.area_add_unlisted` or `geo.area_manage` |
+| `/api/v1/geo/areas/unlisted/{pk}/add/` | POST | `geo.area_add_unlisted` or `geo.area_manage` |
+| `/api/v1/geo/areas/unlisted/{pk}/dismiss/` | POST | `geo.area_add_unlisted` or `geo.area_manage` |
+| `/api/v1/geo/areas/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/areas/{pk}/` | PUT | `geo.area_manage` |
+| `/api/v1/geo/areas/{pk}/` | PATCH | `geo.area_manage` |
+| `/api/v1/geo/charging-points/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/charging-points/` | POST | `garage.manage` |
+| `/api/v1/geo/charging-points/geojson/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/charging-points/{pk}/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/charging-points/{pk}/` | PATCH | `garage.manage` |
+| `/api/v1/geo/charging-points/{pk}/status/` | POST | `garage.manage` |
+| `/api/v1/geo/garages/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/garages/` | POST | `garage.manage` |
+| `/api/v1/geo/garages/geojson/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/garages/{pk}/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/garages/{pk}/` | PATCH | `garage.manage` |
+| `/api/v1/geo/garages/{pk}/status/` | POST | `garage.manage` |
+| `/api/v1/geo/garages/{pk}/vehicles/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/lookup/areas/` | GET | IsAuthenticated |
+| `/api/v1/geo/lookup/wards/` | GET | IsAuthenticated |
+| `/api/v1/geo/op-zones/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/op-zones/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/op-zones/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/op-zones/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/geo/op-zones/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/geo/parking-areas/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/parking-areas/` | POST | `garage.manage` |
+| `/api/v1/geo/parking-areas/geojson/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/parking-areas/{pk}/` | GET | `page.garages` or `page.map` |
+| `/api/v1/geo/parking-areas/{pk}/` | PATCH | `garage.manage` |
+| `/api/v1/geo/parking-areas/{pk}/status/` | POST | `garage.manage` |
+| `/api/v1/geo/restricted-roads/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/restricted-roads/` | POST | `settings.geo_manage` |
+| `/api/v1/geo/restricted-roads/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/restricted-roads/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/restricted-roads/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/geo/restricted-roads/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/geo/routes/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/routes/` | POST | `settings.geo_manage` |
+| `/api/v1/geo/routes/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/routes/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/routes/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/geo/routes/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/geo/slow-areas/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/slow-areas/` | POST | `settings.geo_manage` |
+| `/api/v1/geo/slow-areas/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/slow-areas/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/slow-areas/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/geo/slow-areas/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/geo/wards/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/wards/assign/` | POST | `settings.geo_manage` |
+| `/api/v1/geo/wards/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/wards/{pk}/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/wards/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/geo/wards/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/geo/wards/{pk}/areas/bulk-text/` | POST | `geo.area_manage` |
+| `/api/v1/geo/wards/{pk}/areas/text/` | GET | `geo.area_manage` |
+
+### health
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/health/` | GET | public |
+| `/api/v1/health/live/` | GET | public |
+
+### iam
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/iam/act-as/citizens/` | GET | IsAuthenticated |
+| `/api/v1/iam/act-as/manufacturers/` | GET | IsAuthenticated |
+| `/api/v1/iam/login-events/` | GET | `audit.view` |
+| `/api/v1/iam/me/` | GET | IsAuthenticated |
+| `/api/v1/iam/me/contact/code/` | POST | IsAuthenticated |
+| `/api/v1/iam/me/contact/confirm/` | POST | IsAuthenticated |
+| `/api/v1/iam/me/preferences/` | PATCH | IsAuthenticated |
+| `/api/v1/iam/me/profile/` | GET | IsAuthenticated |
+| `/api/v1/iam/me/profile/` | PATCH | IsAuthenticated |
+| `/api/v1/iam/me/profile/photo/` | PUT | IsAuthenticated |
+| `/api/v1/iam/offices/` | GET | `page.settings` or `page.users` |
+| `/api/v1/iam/offices/` | POST | `settings.geo_manage` |
+| `/api/v1/iam/offices/{pk}/` | GET | `page.settings` or `page.users` |
+| `/api/v1/iam/offices/{pk}/` | PUT | `settings.geo_manage` |
+| `/api/v1/iam/offices/{pk}/` | PATCH | `settings.geo_manage` |
+| `/api/v1/iam/organisations/` | GET | `page.users` or `page.roles` |
+| `/api/v1/iam/organisations/` | POST | `org.manage` |
+| `/api/v1/iam/organisations/{pk}/` | GET | `page.users` or `page.roles` |
+| `/api/v1/iam/organisations/{pk}/` | PUT | `org.manage` |
+| `/api/v1/iam/organisations/{pk}/` | PATCH | `org.manage` |
+| `/api/v1/iam/permissions/` | GET | `page.roles` |
+| `/api/v1/iam/roles/` | GET | `page.roles` |
+| `/api/v1/iam/roles/` | POST | `role.manage` |
+| `/api/v1/iam/roles/{pk}/` | GET | `page.roles` |
+| `/api/v1/iam/roles/{pk}/` | PUT | `role.manage` |
+| `/api/v1/iam/roles/{pk}/` | PATCH | `role.manage` |
+| `/api/v1/iam/roles/{pk}/` | DELETE | `role.manage` |
+| `/api/v1/iam/roles/{pk}/permissions/` | GET | `page.roles` |
+| `/api/v1/iam/roles/{pk}/permissions/` | PUT | `role.manage` |
+| `/api/v1/iam/signatory/` | GET | `settings.signatory_manage` or `page.settings` |
+| `/api/v1/iam/signatory/` | PUT | `settings.signatory_manage` |
+| `/api/v1/iam/users/` | GET | `page.users` |
+| `/api/v1/iam/users/` | POST | `user.manage` |
+| `/api/v1/iam/users/{pk}/` | GET | `page.users` |
+| `/api/v1/iam/users/{pk}/` | PUT | `user.manage` |
+| `/api/v1/iam/users/{pk}/` | PATCH | `user.manage` |
+| `/api/v1/iam/users/{pk}/disable/` | POST | `user.manage` |
+| `/api/v1/iam/users/{pk}/enable/` | POST | `user.manage` |
+| `/api/v1/iam/users/{pk}/postings/` | GET | `page.users` or `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/postings/` | POST | `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/profile/` | GET | `page.users` or `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/profile/` | PATCH | `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/profile/photo/` | PUT | `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/profile/signature/` | PUT | `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/profile/signature/` | DELETE | `staff.manage_profiles` |
+| `/api/v1/iam/users/{pk}/resend-setup/` | POST | `user.reset_password` |
+| `/api/v1/iam/users/{pk}/reset-password/` | POST | `user.reset_password` |
+| `/api/v1/iam/users/{pk}/roles/` | GET | `page.users` |
+| `/api/v1/iam/users/{pk}/roles/` | POST | `user.manage` |
+| `/api/v1/iam/users/{pk}/roles/{assignment_id}/` | PATCH | `user.manage` |
+| `/api/v1/iam/users/{pk}/roles/{assignment_id}/` | DELETE | `user.manage` |
+
+### notify
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/notify/dev/sms-outbox/` | GET | `notification.log_view` |
+| `/api/v1/notify/event-rules/` | GET | `notification.templates_manage` |
+| `/api/v1/notify/event-rules/` | POST | `notification.templates_manage` |
+| `/api/v1/notify/event-rules/{pk}/` | GET | `notification.templates_manage` |
+| `/api/v1/notify/event-rules/{pk}/` | PUT | `notification.templates_manage` |
+| `/api/v1/notify/event-rules/{pk}/` | PATCH | `notification.templates_manage` |
+| `/api/v1/notify/matrix/` | GET | `notification.manage` |
+| `/api/v1/notify/matrix/cell/` | PUT | `notification.manage` |
+| `/api/v1/notify/me/` | GET | IsAuthenticated |
+| `/api/v1/notify/me/devices/` | POST | IsAuthenticated |
+| `/api/v1/notify/me/devices/remove/` | POST | IsAuthenticated |
+| `/api/v1/notify/me/read-all/` | POST | IsAuthenticated |
+| `/api/v1/notify/me/unread-count/` | GET | IsAuthenticated |
+| `/api/v1/notify/me/{pk}/read/` | POST | IsAuthenticated |
+| `/api/v1/notify/messages/` | GET | `notification.log_view` |
+| `/api/v1/notify/messages/{pk}/` | GET | `notification.log_view` |
+| `/api/v1/notify/messages/{pk}/resend/` | POST | `notification.log_view` |
+| `/api/v1/notify/meta/` | GET | `notification.templates_manage` or `notification.log_view` |
+| `/api/v1/notify/templates/` | GET | `notification.templates_manage` |
+| `/api/v1/notify/templates/` | POST | `notification.templates_manage` |
+| `/api/v1/notify/templates/preview/` | POST | `notification.templates_manage` |
+| `/api/v1/notify/templates/{pk}/` | GET | `notification.templates_manage` |
+| `/api/v1/notify/templates/{pk}/` | PUT | `notification.templates_manage` |
+| `/api/v1/notify/templates/{pk}/` | PATCH | `notification.templates_manage` |
+
+### person
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/person/drivers/` | GET | `page.drivers` |
+| `/api/v1/person/drivers/{pk}/` | PUT | checked in the view |
+| `/api/v1/person/drivers/{pk}/` | PATCH | `person.edit` |
+| `/api/v1/person/drivers/{pk}/apply-licence/` | POST | `driver.apply_licence` |
+| `/api/v1/person/drivers/{pk}/card-pdf/` | GET | `page.drivers` |
+| `/api/v1/person/drivers/{pk}/issue-card/` | POST | `driver.issue_card` |
+| `/api/v1/person/drivers/{pk}/licence-pdf/` | GET | `page.drivers` |
+| `/api/v1/person/drivers/{pk}/summary/` | GET | `page.drivers` |
+| `/api/v1/person/owners/` | GET | `page.owners` |
+| `/api/v1/person/owners/{pk}/summary/` | GET | `page.owners` |
+| `/api/v1/person/persons/` | GET | `page.owners` or `page.drivers` |
+| `/api/v1/person/persons/` | POST | `person.create` |
+| `/api/v1/person/persons/lookup/` | POST | `page.owners` or `page.drivers` or `person.create` |
+| `/api/v1/person/persons/similar/` | POST | `page.owners` or `page.drivers` or `person.create` |
+| `/api/v1/person/persons/{pk}/` | GET | `page.owners` or `page.drivers` |
+| `/api/v1/person/persons/{pk}/` | PATCH | `person.edit` |
+| `/api/v1/person/persons/{pk}/documents/` | GET | `page.owners` or `page.drivers` |
+| `/api/v1/person/persons/{pk}/documents/` | POST | `person.edit` or `person.create` |
+| `/api/v1/person/persons/{pk}/documents/{doc_id}/verify/` | POST | `person.verify_nid` |
+| `/api/v1/person/persons/{pk}/nid-check/` | POST | `person.nid_verify` |
+| `/api/v1/person/persons/{pk}/nid-checks/` | GET | `page.owners` or `page.drivers` |
+| `/api/v1/person/persons/{pk}/profiles/` | POST | `person.edit` |
+| `/api/v1/person/persons/{pk}/relink-account/` | POST | `person.verify_nid` |
+| `/api/v1/person/persons/{pk}/reveal-nid/` | POST | `person.view_full_nid` |
+| `/api/v1/person/persons/{pk}/timeline/` | GET | `page.owners` or `page.drivers` |
+| `/api/v1/person/persons/{pk}/training/` | GET | `page.owners` or `page.drivers` |
+| `/api/v1/person/persons/{pk}/training/` | POST | `person.edit` |
+| `/api/v1/person/persons/{pk}/verify-nid/` | POST | `person.verify_nid` |
+
+### police
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/police/` | GET | IsAuthenticated |
+| `/api/v1/police/bookings/` | GET | `page.police_bookings` |
+| `/api/v1/police/bookings/{pk}/` | GET | `page.police_bookings` |
+| `/api/v1/police/bookings/{pk}/cancel/` | POST | `booking.manage` |
+| `/api/v1/police/bookings/{pk}/claim/` | POST | `booking.manage` |
+| `/api/v1/police/bookings/{pk}/confirm/` | POST | `booking.manage` |
+| `/api/v1/police/bookings/{pk}/no-show/` | POST | `booking.manage` |
+| `/api/v1/police/bookings/{pk}/reschedule/` | POST | `booking.manage` |
+| `/api/v1/police/dashboard/` | GET | `page.police_dashboard` |
+| `/api/v1/police/divisions/` | GET | `page.police_bookings` or `division.manage` |
+| `/api/v1/police/divisions/` | POST | `division.manage` |
+| `/api/v1/police/divisions/route/{application_id}/` | POST | `division.manage` |
+| `/api/v1/police/divisions/ward-map/` | GET | `page.police_bookings` or `division.manage` |
+| `/api/v1/police/divisions/ward-map/{ward_id}/` | PUT | `division.manage` |
+| `/api/v1/police/divisions/{pk}/` | GET | `page.police_bookings` or `division.manage` |
+| `/api/v1/police/divisions/{pk}/` | PUT | `division.manage` |
+| `/api/v1/police/divisions/{pk}/` | PATCH | `division.manage` |
+| `/api/v1/police/map/` | GET | `page.police_dashboard` |
+| `/api/v1/police/places/` | GET | `page.police_bookings` or `division.manage` or `slot.manage` |
+| `/api/v1/police/places/` | POST | `division.manage` |
+| `/api/v1/police/places/{pk}/` | PUT | `division.manage` |
+| `/api/v1/police/places/{pk}/` | PATCH | `division.manage` |
+| `/api/v1/police/slots/` | GET | `page.police_bookings` or `slot.manage` |
+| `/api/v1/police/slots/publish/` | POST | `slot.manage` |
+| `/api/v1/police/slots/{pk}/close/` | POST | `slot.manage` |
+
+### public
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/public/citizen/code/` | POST | public |
+| `/api/v1/public/citizen/password-reset/` | POST | public |
+| `/api/v1/public/citizen/set-password/` | POST | public |
+| `/api/v1/public/citizen/signup/` | POST | public |
+| `/api/v1/public/qr-public-key/` | GET | public |
+| `/api/v1/public/receipts/{token}/` | GET | public |
+| `/api/v1/public/verify/{token}/` | GET | public |
+| `/api/v1/public/zones/` | GET | public |
+
+### qr
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/qr/{token}/resolve/` | GET | IsAuthenticated |
+
+### reports
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/reports/activity/` | GET | `page.dashboard` |
+| `/api/v1/reports/datasets/` | GET | `page.dashboard` |
+| `/api/v1/reports/drilldown/{kpi}/` | GET | `page.dashboard` |
+| `/api/v1/reports/exports/` | POST | `report.export` |
+| `/api/v1/reports/exports/{pk}/` | GET | `report.export` |
+| `/api/v1/reports/exports/{pk}/download/` | GET | `report.export` |
+| `/api/v1/reports/fixed/revenue-by-payee/` | GET | `page.dashboard` |
+| `/api/v1/reports/forms-outside-system/` | GET | `report.operations` or `form.mark_legacy_paid` |
+| `/api/v1/reports/kpis/` | GET | `page.dashboard` |
+| `/api/v1/reports/map-summary/` | GET | `page.dashboard` |
+| `/api/v1/reports/map/heat/` | GET | `page.map` |
+| `/api/v1/reports/map/locate/` | GET | `page.map` |
+| `/api/v1/reports/map/scans/` | GET | `page.map` |
+| `/api/v1/reports/pipeline/` | GET | `page.dashboard` |
+| `/api/v1/reports/questions/` | GET | `page.dashboard` |
+| `/api/v1/reports/saved/` | GET | `page.dashboard` |
+| `/api/v1/reports/saved/` | POST | `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/` | GET | `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/` | PATCH | `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/` | DELETE | `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/run/` | POST | `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/share/` | POST | `page.dashboard` |
+| `/api/v1/reports/trends/` | GET | `page.dashboard` |
+| `/api/v1/reports/zone/{code}/` | GET | `page.zone_dashboard` |
+
+### schema
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/schema/` | GET | public |
+
+### search
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/search/` | GET | `page.owners` or `page.drivers` or `page.vehicles` or `page.applications` |
+| `/api/v1/search/` | POST | `page.owners` or `page.drivers` |
+
+### workflow
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/workflow/appeals/` | GET | `appeal.decide` |
+| `/api/v1/workflow/appeals/{pk}/` | GET | `appeal.decide` |
+| `/api/v1/workflow/appeals/{pk}/decide/` | POST | `appeal.decide` |
+| `/api/v1/workflow/appeals/{pk}/letter/` | GET | `appeal.decide` |
+| `/api/v1/workflow/applications/` | GET | `page.applications` or `application.view` |
+| `/api/v1/workflow/applications/{pk}/` | GET | `page.applications` or `application.view` or `page.approvals` |
+| `/api/v1/workflow/applications/{pk}/appeal/` | POST | `application.create_counter` |
+| `/api/v1/workflow/applications/{pk}/clarifications/{cid}/answer/` | POST | `application.create_counter` |
+| `/api/v1/workflow/applications/{pk}/documents/` | POST | `application.create_counter` |
+| `/api/v1/workflow/applications/{pk}/documents/{doc_id}/verify/` | POST | `approval.act` |
+| `/api/v1/workflow/applications/{pk}/form1/` | GET | `page.applications` or `application.view` or `page.approvals` |
+| `/api/v1/workflow/applications/{pk}/garage-options/` | GET | `application.change_garage` |
+| `/api/v1/workflow/applications/{pk}/garage/` | POST | `application.change_garage` |
+| `/api/v1/workflow/applications/{pk}/nid-check/` | POST | `person.nid_verify` |
+| `/api/v1/workflow/applications/{pk}/recheck/` | POST | `approval.act` |
+| `/api/v1/workflow/applications/{pk}/regenerate-rejection-letter/` | POST | `registration.reject` |
+| `/api/v1/workflow/applications/{pk}/registration-area/` | POST | `approval.act` |
+| `/api/v1/workflow/applications/{pk}/rejection-letter/` | GET | `page.applications` or `application.view` or `page.approvals` |
+| `/api/v1/workflow/applications/{pk}/resubmit/` | POST | `application.create_counter` |
+| `/api/v1/workflow/applications/{pk}/retry-issuance/` | POST | `registration.issue_documents` |
+| `/api/v1/workflow/applications/{pk}/timeline/` | GET | `page.applications` or `application.view` or `page.approvals` |
+| `/api/v1/workflow/applications/{pk}/tracker/` | GET | `page.applications` or `application.view` or `page.approvals` |
+| `/api/v1/workflow/applications/{pk}/verify-link/` | POST | `approval.act` |
+| `/api/v1/workflow/applications/{pk}/verify-nid/` | POST | `person.verify_nid` |
+| `/api/v1/workflow/applications/{pk}/workflow/` | GET | `page.applications` or `application.view` or `page.approvals` |
+| `/api/v1/workflow/approval-tasks/` | GET | `page.approvals` |
+| `/api/v1/workflow/approval-tasks/counts/` | GET | `page.approvals` |
+| `/api/v1/workflow/approval-tasks/{pk}/` | GET | `page.approvals` |
+| `/api/v1/workflow/approval-tasks/{pk}/approve/` | POST | `approval.act` |
+| `/api/v1/workflow/approval-tasks/{pk}/claim/` | POST | `approval.act` |
+| `/api/v1/workflow/approval-tasks/{pk}/clarify/` | POST | `approval.act` |
+| `/api/v1/workflow/approval-tasks/{pk}/countersign/` | POST | `fitness.countersign` |
+| `/api/v1/workflow/approval-tasks/{pk}/escalate/` | POST | `approval.escalate` |
+| `/api/v1/workflow/approval-tasks/{pk}/escalation-targets/` | GET | `approval.escalate` |
+| `/api/v1/workflow/approval-tasks/{pk}/reassign-targets/` | GET | `approval.reassign` |
+| `/api/v1/workflow/approval-tasks/{pk}/reassign/` | POST | `approval.reassign` |
+| `/api/v1/workflow/approval-tasks/{pk}/reject/` | POST | `approval.act` |
+| `/api/v1/workflow/approval-tasks/{pk}/release/` | POST | `approval.act` |
+| `/api/v1/workflow/approval-tasks/{pk}/return/` | POST | `approval.act` |
+| `/api/v1/workflow/drafts/` | GET | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/drafts/` | POST | `application.create_counter` |
+| `/api/v1/workflow/drafts/legacy/` | POST | `form.mark_legacy_paid` |
+| `/api/v1/workflow/drafts/{pk}/` | GET | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/drafts/{pk}/basic/` | PUT | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/drafts/{pk}/sell/` | POST | `payment.record_counter` |
+| `/api/v1/workflow/drafts/{pk}/steps/{step}/` | PUT | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/drafts/{pk}/submit/` | POST | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/drafts/{pk}/withdraw/` | POST | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/policies/` | GET | `page.settings` |
+| `/api/v1/workflow/policies/` | POST | `settings.policies_manage` |
+| `/api/v1/workflow/policies/roles/` | GET | `page.settings` |
+| `/api/v1/workflow/policies/validate/` | POST | `page.settings` |
+| `/api/v1/workflow/policies/{pk}/` | GET | `page.settings` |
+| `/api/v1/workflow/policies/{pk}/` | PUT | `settings.policies_manage` |
+| `/api/v1/workflow/policies/{pk}/` | PATCH | checked in the view |
+| `/api/v1/workflow/policies/{pk}/activate/` | POST | `settings.policies_manage` |
+| `/api/v1/workflow/policies/{pk}/deactivate/` | POST | `settings.policies_manage` |
+| `/api/v1/workflow/wizard/chassis/` | GET | `application.create_counter` |
+| `/api/v1/workflow/wizard/garages/` | GET | `application.create_counter` |
+| `/api/v1/workflow/wizard/models/` | GET | `application.create_counter` |
+| `/api/v1/workflow/wizard/nid-check/` | POST | `person.nid_verify` |
+| `/api/v1/workflow/wizard/vehicles/` | GET | `application.create_counter` |
+| `/api/v1/workflow/wizard/wards/` | GET | `application.create_counter` |
+| `/api/v1/workflow/wizard/zones/` | GET | `application.create_counter` |
+
+<!-- END GENERATED: api -->

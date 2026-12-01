@@ -2,7 +2,8 @@
 
 > **Refreshed 2026-11-30 (evening)** on branch **`kilocode`**, after the remediation work of that day: the five regressions fixed (FX1), the browser tests green (FX2), the report builder, service requests and renewals fixed (FX3 groups), W8.1 and W8.2 completed against their prompts, and the **Phase W8 audit** (`audit-phase-W8.md`).
 >
-> **What was re-checked for this refresh:** the summary, §1A (manufacturers, garages and charging stations, driver licences — read in the code), the Revision W table (§2.3), renewals and cancellation (§6.8), the counts, quality (§10), the gap rows k, l, p (§11) and the recommendations (§12). **§3–§5, §6.1–§6.7, §7, §8 and §11's other rows were not surveyed again**: they are from the earlier inventory of the same day (tag it in git history) and may lag by that day's changes (new: `fleet_registrationnumberhistory`, `compliance_annualcycle.request_no`, services and transfer on a fee → verification chain, two new role grants).
+> **X1.5 (2026-12-01):** the statements Discovery-1 §5 found wrong in §3–§8 are corrected; the table, enum, role and endpoint lists now point to the sections generated from the code. §1, §1A, §2, §9–§12 and data counts are as of the earlier survey.
+
 >
 > **Conventions:** where docs and code disagree, the code is trusted. Secrets and personal data are not shown; env files and `admin_credentials.md` were not opened.
 
@@ -85,7 +86,7 @@ Evidence = commit hashes and paths. Where TODO.md/STATUS.md and the code disagre
 | P3.2 | Approval engine | DONE DIFFERENTLY | `dbca1e0`; `workflow/engine.py` | extended by W5.1 to stages (PAYMENT/BOOKING/SYSTEM), status history, checks, clock; reviewer session still pending in STATUS.md |
 | P3.3 | Fitness & inspection | DONE DIFFERENTLY | `1cf4835`; `apps/compliance` | reshaped by W6 (police divisions, booking, context panel, countersign rules, Form-4) |
 | P3.4 | Registration issuance | DONE DIFFERENTLY | `ab942fd`; `workflow/issuance.py` | Ed25519 QR replaced by opaque login-only token (R2.2); number format by R5.1; first plate and card free and OTP handover (W7.2) |
-| P3.5 | Limits, rejection & appeals | DONE | `b0b894d`; `workflow/limits.py`, `requests.py`, `appeals.py` | TRANSFER, duplicates and cancel still run on this P3.5 path (W8.1 kept it); `declared_regs_other_cc` has no UI |
+| P3.5 | Limits, rejection & appeals | DONE | `b0b894d`; `workflow/limits.py`, `requests.py`, `appeals.py` | duplicates and cancel still run on this P3.5 path (TRANSFER moved to fee → verification in W8.1); `declared_regs_other_cc` has no UI |
 | P3.6 | Notifications | DONE DIFFERENTLY | `dd32013`; `apps/notify` | extended by W2.2 (matrix, SMS interface, push placeholder) |
 | P4.1 | Invoices & annual cycles | DONE | `ee628ac`, `880dc9c`; `finance/invoices.py`, `compliance/cycles.py` | the print lines on registration/renewal invoices were removed (W0.2/W7.2) |
 | P4.2 | Payment channels | PARTIAL | `a4919ea`; `finance/payments.py`, `integrations/payments/` | only mock, counter, pay order and bank slip work; bKash/Nagad/Rocket/SSLCommerz are structure only (`TODO(PAYMENT-DOCS)`); the 8 bank/EkPay/DBBL channels added by W3.1 have no live adapter |
@@ -125,7 +126,7 @@ Evidence = commit hashes and paths. Where TODO.md/STATUS.md and the code disagre
 | R5.1 | Number format & Bangla calendar | DONE DIFFERENTLY | `8776e17`; `fleet/numbering_format.py` | stored in `core_setting` (effective-dated since `703ac1e`), not a `fleet_number_format` table |
 | R5.2 | Licence plate PDF | DONE DIFFERENTLY | `7936c0c`, `bb540df` | first print free; Form-3 template added (W7.2) |
 | R5.3 | Registration card PDF | DONE | `cb751c6` | rules text is a Gazette draft |
-| R6.1 | Owner information change | SUPERSEDED → W8.1 | – | `OWNER_INFO_CHANGE` fee is still seeded and active and never charged |
+| R6.1 | Owner information change | SUPERSEDED → W8.1 | – | `OWNER_INFO_CHANGE` fee retired in X1.4 |
 | R7.1 | Seat capacity 2/4 + registration-fee stage | SUPERSEDED → W0.2/W5.1/W7.1 | DB CHECK `fleet_vehicle_capacity_2_or_4`, REG_FEE stage | delivered by Revision W |
 
 ### 2.3 Revision W (W prompts, `docs/REVISION_W.md`)
@@ -172,7 +173,7 @@ Evidence = commit hashes and paths. Where TODO.md/STATUS.md and the code disagre
 
 ### 3.1 Commits without a prompt reference (no `Refs: <ID>`), or with a made-up reference
 
-223 commits in total. Docs-only and plan-approval commits are left out (`860f3e1`, `2b80c46`, `56395f6`, `6a04fb5`, `402d3d1`, `3255eaa`, `42b7894`, `64cbaa5`).
+Commits as surveyed on 30 Nov 2026 (`git log` has the current list; later commits have a `Refs` line or are handoffs). Docs-only and plan-approval commits are left out (`860f3e1`, `2b80c46`, `56395f6`, `6a04fb5`, `402d3d1`, `3255eaa`, `42b7894`, `64cbaa5`).
 
 | Commit | What it does | Where | Finished? |
 | --- | --- | --- | --- |
@@ -196,7 +197,7 @@ Earlier (pre-W) commits without a prompt ID that are still in effect: `53b5676` 
 | Feature | What it does | Where | Finished? |
 | --- | --- | --- | --- |
 | Super admin "can do everything" + act-as (ADR-W-025) | the designated account is repaired after every migrate, cannot be disabled, acts as a manufacturer or a citizen (`X-Act-As-*`), is exempt from countersign rules | `iam/super_admin.py`, `iam/authentication.py`, `ActAsGate` (frontend) | yes; manual tests S1–S9 pending |
-| Public `.12` demo deployment | separate production-style Compose project with Gmail + mock payments on a public server | outside the repo; `NEW_DEPLOY.md` (**untracked**), uncommitted `docker-compose.yml` port variables | ⚠ Gmail SMTP egress times out; not production |
+| Public `.12` demo deployment | separate production-style Compose project with Gmail + mock payments on a public server | outside the repo; the port variables are committed; `NEW_DEPLOY.md` is excluded locally | ⚠ Gmail SMTP egress times out; not production |
 | Mock statement generator | `make mock-statement`, `finance/management/commands/mock_statement.py` | finance | yes (dev) |
 | `test_pay_invoice` command | dev mock-pay with a Mushak serial | finance | yes (dev) |
 | Dev SMS outbox page | `/officer/dev/sms-outbox` + daily purge | notify | yes (dev only) |
@@ -206,21 +207,16 @@ Earlier (pre-W) commits without a prompt ID that are still in effect: `53b5676` 
 
 ### 3.3 Deviations made inside prompts (differs from the prompt text)
 
-- **W8.1:** the title includes "transfer", but TRANSFER deliberately stays on the P3.5 path; no UI was built for the three new services.
-- **W8.2:** "renewal request number linked" was not built (`ApplicationKind.RENEWAL_FEE` / `REN` exists, unused); there is no reinstate after suspend.
-- **W9.1:** "photos" listed in scope; there is no garage photo UI.
-- **W9.2:** the prompt asks for a new DRIVER_LICENCE request type; the code reuses `ApplicationType.DRIVER_CARD` mapped to kind DRIVER_LICENCE. The "BRTA licence" requirement is a free-text list item, and there is no UI.
-- **W10.1/W10.2:**
-  - The tables are `enf_*` in an `enforcement` app; DATABASE.md planned `ops_*`.
-  - The accident status reuses the case statuses (FORWARDED_TO_COURT).
-  - The UI is a single list page.
-  - W10.1 is ★ but has no `phase-reviewer` record.
-- **W11.1:** built and partly uncommitted; plain `APIView`s without serializers (no OpenAPI bodies).
-- **W6.2:** Form-4 is bilingual (the prompt and Schedule IV are Bangla).
-- **W6.1:** ward → division map seeded by ward-number bands, all `needs_review`.
-- **Number series:** FIT, OWN and DRV request numbers share counters with certificates and profiles (§5.3); no prompt says so.
-- **REGULARISE** still uses the old 4-step chain, and GARAGE_LICENCE has no policy (§6.1).
-- **W prompts say "Work on `master` only"**: W8.1–W11.1 were built on `kilocode` (STATUS.md: "human-authorized exception").
+As of X1.5 (2026-12-01):
+
+- **W8.1:** services after registration, TRANSFER included, follow fee → DSCC verification, with counter and portal screens.
+- **W8.2:** renewal years get `REN-` numbers; suspend and reinstate exist (a suspension because of a case needs `registration.suspend_for_case`, X1.3).
+- **W9.1:** no garage photo upload screen. **W9.2:** the code reuses `ApplicationType.DRIVER_CARD`; the BRTA item is a fixed choice list; no UI. Both are rebuilt by X6 and X7.
+- **W10.1/W10.2:** tables are `enf_*` in the `enforcement` app (DATABASE.md planned `ops_*`); case list and case page; no screen files a case; accident statuses reuse the case statuses. Money fixed in X1.3; screens come in X4.
+- **W11.1:** committed, with serializers; audit fixes in X1.5.
+- **W6.2:** Form-4 is bilingual (the prompt and Schedule IV are Bangla). **W6.1:** ward → division map seeded by ward-number bands, all `needs_review`.
+- **Number series:** new requests use `FTR`, `OWC`, `VEH`, `DRC` (older ones shared counters).
+- **REGULARISE** uses the NEW stage chain (X1.4). GARAGE_LICENCE has no API choice, so it cannot be created.
 
 ---
 
@@ -228,7 +224,7 @@ Earlier (pre-W) commits without a prompt ID that are still in effect: `53b5676` 
 
 ### 4.1 Docker Compose (dev, `docker-compose.yml`, project `dscc`)
 
-No override file. Host ports bind to `${BIND_HOST:-127.0.0.1}`; Postgres is always on 127.0.0.1. ⚠ **uncommitted:** the Postgres, MinIO and Mailpit host ports are now read from `*_HOST_PORT` variables (4 new names in `.env.example`).
+No override file. Host ports bind to `${BIND_HOST:-127.0.0.1}`; Postgres is always on 127.0.0.1. Committed: the Postgres, MinIO and Mailpit host ports are now read from `*_HOST_PORT` variables (4 new names in `.env.example`).
 
 | Service | Image / build | Host → container | Profiles | Depends on |
 | --- | --- | --- | --- | --- |
@@ -280,7 +276,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 - **Realm `dscc`:** login with email allowed, self-registration off (citizen sign-up goes through the Django API), reset password on, Remember Me on (configure.sh), `registrationEmailAsUsername=false`. OTP policy TOTP 6 digits. Password policy: length 12, upper, lower, digit, not-username, history 5, change after 180 days. Browser flow `dscc-staff-browser`.
 - **Clients:** `officer-portal` (public, PKCE S256, `OFFICER_BASE_URL/officer/*`); `officer-long` (public, PKCE, long police session, Remember Me 30 days; created by configure.sh); `field-app` (public, PKCE, `/field/*`); `citizen-portal` (public, PKCE, `CITIZEN_BASE_URL/citizen/*`); `officer-mobile` (disabled, "future", custom-scheme redirect); `backend-admin` (confidential service account, `kc-admin-api` scope; secret from env). Every public client has the `dscc-api-audience` mapper. Sessions: idle 1800 s; maximum 36000 s for officer/field, 7200 s for citizen.
 - **Flows:** `dscc-staff-browser` = cookie OR (username + password, then conditional TOTP unless the user holds realm role `mfa-exempt-e2e`). Staff get required actions `UPDATE_PASSWORD` + `CONFIGURE_TOTP`. `dscc-citizen-email-otp` (username + emailed 6-digit code, TTL 300 s, 3 attempts) is still in the realm but **not bound to any client** (ADR-W-016).
-- **Citizen login today:** username (email **or** mobile) + password, through the same `dscc-staff-browser` flow bound on `citizen-portal`. ⚠ The OTP condition is written as "user lacks `mfa-exempt-e2e` → ask TOTP", while configure.sh says the step "never applies" to citizens because they hold no role. This needs a live check (see §10.4).
+- **Citizen login today:** username (email **or** mobile) + password, through the same `dscc-staff-browser` flow bound on `citizen-portal`. Since ADR-W-033 the OTP step is also skipped for the `citizen` realm role. The OTP condition is written as "user lacks `mfa-exempt-e2e` → ask TOTP", while configure.sh says the step "never applies" to citizens because they hold no role. This needs a live check (see §10.4).
 - **Realm roles:** only `mfa-exempt-e2e` (dev/test). Application RBAC lives in Django.
 - **Sync with Django:** DRF `apps.iam.authentication.KeycloakJWTAuthentication` (RS256 via JWKS `apps/iam/keycloak_jwks.py`; checks `iss`, `aud=KEYCLOAK_API_AUDIENCE`, and `azp` must be a known client). `apps/iam/services/__init__.py::resolve_user_from_claims` finds the user by `keycloak_sub`, then by email (links only when the email is verified or both sides are citizens). Otherwise it creates the user: citizens always, staff only when `KEYCLOAK_AUTOPROVISION_STAFF` (dev). User type comes from `azp` (citizen-portal → CITIZEN), and a type mismatch is refused except for the super admin. Outbound calls go through `apps/iam/keycloak_admin.py` (create/update/disable user, required actions, reset, execute-actions email, logout, events). Other paths: `iam/services/users.py`, `iam/services/citizen_accounts.py`, `iam/otp.py`, task `iam.sync_login_events` (60 s), and the commands `seed_admins`, `seed_super_admin`, `bootstrap_admin`, `seed_dev_users`. `X-Act-As-Citizen` / `X-Act-As-Manufacturer` headers let the designated super admin act as another account (audited, ADR-W-025).
 
@@ -307,6 +303,8 @@ Adapters live in `backend/integrations/` (§4.9). The mock NID portal is a separ
 
 ### 4.5 Celery (`backend/config/celery.py`; beat in `config/settings/base.py:112` `CELERY_BEAT_SCHEDULE`, Asia/Dhaka)
 
+_X1.5: the beat table below lists 18 jobs; there are 19 (`reports.purge_expired_exports`, daily, is missing from it)._
+
 | Beat entry → task | Schedule |
 | --- | --- |
 | iam.sync_login_events | every 60 s |
@@ -332,6 +330,8 @@ Other tasks (not on beat): `core.run_event_subscriber` (event bus), `core.ping`,
 
 ### 4.6 Management commands (`backend/apps/<app>/management/commands/`)
 
+_X1.5: also `iam/mark_citizen_logins` and `iam/gen_docs` (`make docs-gen`, `make check-docs`)._
+
 - **core:** `seed_all` (all masters), `seed_rules`, `seed_settings`, `seed_calendar`, `purge_demo_data` (dev only: DEBUG + `ALLOW_PURGE`).
 - **iam:** `seed_permissions`, `seed_roles` (`--add-missing`), `seed_offices`, `seed_admins`, `seed_super_admin`, `bootstrap_admin`, `seed_dev_users` (DEBUG), `seed_sample_signatures`, `check_duplicate_phones` (read-only).
 - **geo:** `seed_geo`, `import_ward_boundaries`, `import_admin_zones`, `import_areas`, `extract_areas_from_map`, `trace_wards_from_pdf`, `rebuild_zone_geometry`, `export_geo_preview`.
@@ -345,6 +345,8 @@ Other tasks (not on beat): `core.run_event_subscriber` (event bus), `core.ping`,
 - ⚠ **No `seed_demo`** (W12.1 / P5.5 not built).
 
 ### 4.7 Make targets (`Makefile`)
+
+_X1.5: `make ci` and `make test-be` run the backend tests in parallel in performance mode; new targets `docs-gen` and `check-docs` (the latter is part of `make ci`)._
 
 `help`, `up`, `down`, `restart`, `ps`, `logs`, `config`/`compose-check`, `psql`, `kc-psql`, `redis-cli`, `mail-test`, `smoke`, `backup`, `restore` (destructive), `nuke` (destructive, asks), `migrate`, `makemigrations`, `shell`, `createsuperuser`, `kc-config`, `kc-export`, `seed-admins`, `seed-dev-users`, `celery-ping`, `test` (= `test-be` + `test-fe`), `test-be`, `test-fe`, `simulate-application`, `mock-statement`, `nginx-test`, `e2e`, `lint` (`lint-be` + `lint-fe`), `fmt`, `wait-healthy`, `check-migrations`, `test-be-ci`, `test-fe-ci`, `build-fe`, `setup-dev`, `hygiene`, `package`, `prod-config`, `build-images`, `audit`, `ci`, `nidmock-up`, `nidmock-seed`, `nidmock-test`, `nidmock-admin`, `seed`, `simulate-days`, `refresh-kpis`, `purge-demo`, `api-types`.
 
@@ -372,8 +374,8 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 | Officer | `manufacturer/models`, `manufacturer/chassis`, `manufacturer/import` | manufacturer/* (PortalGate: manufacturer accounts or the super admin acting as one) | working |
 | Officer | `revenue`, `payments`, `payments/counter`, `refunds`, `reconciliation`, `counter-day`, `mushak` | finance/* | working |
 | Officer | `enforcement` | enforcement/EnforcementPage | working (one page, added in `a0d9d56`) |
-| Officer | `reports` | reports/ReportsPage | working (⚠ uncommitted changes) |
-| Officer | `reports/new`, `reports/:id`, `reports/:id/run`, `reports/revenue-by-payee` | ReportBuilderPage, RevenueByPayeePage | ⚠ **untracked files** (W11.1 in progress) |
+| Officer | `reports` | reports/ReportsPage | working |
+| Officer | `reports/new`, `reports/:id`, `reports/:id/run`, `reports/revenue-by-payee` | ReportBuilderPage, RevenueByPayeePage | working (W11.1) |
 | Officer | `users`, `users/new`, `users/:id`, `roles`, `roles/new`, `roles/:id`, `login-events`, `admin/audit` | users/*, roles/*, audit/AuditLogPage | working |
 | Officer | `profile`, `settings/signatory` | MyProfilePage, SignatorySettingsPage | working |
 | Officer | `settings`, `settings/{rules,fees,tax,number-format,plate,card,calendar,fleet,geography,offices,chassis,chassis/:id,policies,notifications,notifications/matrix}` | settings hub (DSCC / Police / System tabs) and pages | working |
@@ -399,6 +401,8 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 
 ### 4.10 Environment variable names (`.env.example`; names only)
 
+_X1.5: also `OTP_MAX_PER_IP_PER_HOUR` (development only)._
+
 - Compose: `COMPOSE_PROJECT_NAME`, `COMPOSE_PROFILES`, `BIND_HOST`, `POSTGRES_HOST_PORT`, `MINIO_API_HOST_PORT`, `MINIO_CONSOLE_HOST_PORT`, `MAILPIT_UI_HOST_PORT`, `KEYCLOAK_HOST_PORT`
 - DB: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`
 - Keycloak: `KEYCLOAK_VERSION`, `EMAIL_OTP_PROVIDER_VERSION`, `KC_DB_NAME`, `KC_DB_USER`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_URL`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_OFFICER_CLIENT_ID`, `KEYCLOAK_CITIZEN_CLIENT_ID`, `KEYCLOAK_FIELD_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `KEYCLOAK_API_AUDIENCE`, `KEYCLOAK_AUTOPROVISION_STAFF`
@@ -413,9 +417,9 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 
 Other env files exist in the folder and were **not opened**: `.env`, `.env.prod`, `.env.prod.example`, `.env.staging`.
 
-### 4.11 API (OpenAPI export today, `manage.py spectacular`)
+### 4.11 API
 
-**439 paths, 550 operations.** By module: fleet 67, workflow 60, finance 46, geo 46, citizen 45, iam 30, person 23, compliance 22, reports 21, police 19, notify 18, core 16, enforcement 13, public 8, health 2, qr 1, search 1, schema 1. The generator logs **683 warnings (286 unique) and 41 errors (9 unique)**. All 9 errors are "unable to guess serializer" on plain `APIView`s: `ApiNotFoundView`, `HealthView`, `LiveView`, `MockCheckoutView`, `ExportDownload`, `FinePayView`, `SavedDefinitionDetail`, `SavedDefinitionRun`, `SavedDefinitionShare`. Four of them are the new W10/W11 views, so their request/response bodies are missing from `schema.d.ts`.
+Every route with its methods and permission: the generated list at the end of [`docs/API.md`](../API.md#every-endpoint-generated). Counts and schema warnings: `manage.py spectacular`.
 
 ---
 
@@ -432,192 +436,11 @@ Other env files exist in the folder and were **not opened**: `.env`, `.env.prod`
 
 ### 5.1 Tables, fields, foreign keys, constraints, indexes
 
-#### core
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| core_regulatory_rule | code, value JSON, description_bn/en, gazette_ref, effective_from, effective_to? | – | CHECK core_rule_period_valid; IDX (code, effective_from); **EXCLUDE core_rule_no_overlap** (gist code =, daterange &&) |
-| core_setting | group, code, value JSON, owner_org (DSCC/POLICE/SYSTEM), effective_from, effective_to?, reason | – | UQ (code, effective_from); CHECK period; **EXCLUDE core_setting_no_overlap** |
-| core_working_day | **date PK**, is_working_day, note_bn/en | – | – |
-| core_number_sequence | **key PK** (varchar 64), next_value BIGINT | – | no audit columns |
-| core_file | bucket, object_key (U), original_name, mime_type, size_bytes, sha256 (idx), purpose | uploaded_by? | – |
-| core_audit_log | BIGINT id, at, actor_type, action, entity, entity_id, before/after JSON, ip, user_agent, request_id | actor_user? | IDX entity, (actor, at), at; append-only in the ORM |
-| core_eventlog | BIGINT id, code (idx), payload JSON, at | actor? | – |
-
-#### iam
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| iam_organisation | code (U), kind, name_bn/en, header_text_bn/en, is_active | logo_file?, parent→self? | IDX kind |
-| iam_office | code (U), name, office_type, address, phone, is_sample, is_active | op_zone?, admin_zone? | – |
-| iam_user | UUID id, keycloak_sub (U)?, user_type, email (U), phone, full_name_bn/en, designation_bn/en, rank_bn/en, preferred_language/theme, person_link_verified, is_active, is_staff, is_superuser | organisation (required by CHECK), posting_office?, person O2O? | CHECK **iam_user_has_organisation**; partial UQ citizen phone (CITIZEN, phone ≠ ''); TRIGGER iam_user_org_change_trg |
-| iam_loginevent | BIGINT id, at, ip, user_agent, result, source, kc_event_id (U)? | user? | IDX (user, at), (at) |
-| iam_otp | UUID id, purpose, channel, target_hash, target_hint, code_hash, ip, expires_at, attempts, consumed_at? | user? | IDX (target_hash, created_at), (ip, created_at) |
-| iam_role | code (U), name/description bn/en, rank, is_system, organisation_kind, is_org_admin, is_active | M2M permissions | TRIGGER iam_role_kind_change_trg |
-| iam_permission | code (U), module, kind (PAGE/ACTION/FIELD/REPORT), name/description bn/en, is_active | – | – |
-| iam_rolepermission | – | role **CASCADE**, permission | UQ (role, permission) |
-| iam_userrole | scope_type, scope_ids UUID[], valid_from?, valid_to? | user **CASCADE**, role, granted_by? | CHECK scope consistent (ALL ⇔ no ids), valid period; TRIGGER iam_userrole_kind_trg (the role kind must match the user's organisation kind) |
-| iam_staffprofile | employee_id, joining_date, blood_group, emergency contact, nid_encrypted/hash/last4, present address fields | user O2O **CASCADE**, photo_file?, signature_file?, present_area/ward/op_zone? | partial UQ employee_id (≠ ''), nid_hash (not null) |
-| iam_posting | designation_bn/en, from_date, to_date?, order_no | user **CASCADE**, office | CHECK period |
-
-#### geo
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| geo_opzone (colour zone) | code (U), zone_number (U), area_code_bn/en (U), name, colour_name/hex/print_code, boundary MultiPolygon?, quota?, quota_approval_ref, effective_from/to, is_sample | – | – |
-| geo_adminzone | number (U), name, boundary?, boundary_source | – | – |
-| geo_ward | number (U), name, assignment_source, boundary?, boundary_source | admin_zone?, op_zone | CHECK number 1..75 |
-| geo_area | name_en, name_bn, aliases text[], location?, source, search_text | ward, op_zone_override?, import_batch? | UQ (ward, lower(name_en)) where name_en ≠ ''; UQ Bangla-only name per ward; CHECK has a name; IDX (ward, active) |
-| geo_areaimportbatch / geo_unlistedarea | import log with rollback / officer-typed unknown areas | ward?, area? | – |
-| geo_garage | garage_no (U, `GAR-NNNNNN`), name, address, location Point, capacity, has_charging, uses_solar, charging_licence_no/valid_to, status, is_sample | owner_person?, area?, ward, photo_file? | – |
-| geo_chargingpoint, geo_parkingarea | name, location, capacity, licence_no/valid_to, operator_name, status | ward | – |
-| geo_route, geo_restrictedroad, geo_slowarea | line or polygon geometry, status/reason/kind, speed_limit_kmh | op_zone (route) | – |
-
-#### person
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| person_person | **nid_hash (U)?, nid_encrypted?, nid_last4** (idx), name_bn/en, parents/spouse, date_of_birth, gender, mobile (idx), email, occupation, education, education_other, marital_status, dependants_count, present/permanent address text + structured fields, permanent_is_outside_dscc, nid_verify_status, nid_verified_at | present/permanent ward, area, op_zone?; photo_file?; nid_verified_by? | GIN trigram IDX on name_bn, name_en |
-| person_ownerprofile | owner_no (U), declared_regs_other_cc, over_limit_flag, over_limit_flagged_at | person O2O | – |
-| person_driverprofile | driver_no (U), blood_group, brta_licence_no/expiry, training_status, card_no (U)?, card_issued_on, card_status | person O2O | – |
-| person_drivercard | card_no, version, issued_on, status, status_reason | driver_profile, file? | partial UQ one ACTIVE per driver; UQ (driver_profile, version) |
-| person_driver_licence (W9.2) | application_id?, licence_no (U, `DL-YYYY-NNNNNN`), issue_date, expiry_date, status, status_reason | driver_profile, file? | partial UQ one active per driver |
-| person_persondocument, person_trainingrecord | doc_type/status/remarks; provider/course/completed_on | person, file | – |
-| person_nid_check | application_id?, result, matched/mismatched JSON, provider, checked_at | person, checked_by? | – |
-
-#### fleet
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| fleet_manufacturer | code, name, contact, licence_no, licence_valid_to, address, status, is_sample, is_active | organisation O2O? | UQ upper(code) where code ≠ '' |
-| fleet_manufacturer_capacity | seats | manufacturer | CHECK 2 or 4; UQ |
-| fleet_approvedmodel | model_name, passenger_capacity, buet_ref, approved_on, status | manufacturer | CHECK 2 or 4; UQ per maker |
-| fleet_chassis_batch | batch_no (U, CHB), source_file_name, status, submitted_at | manufacturer, submitted_by? | – |
-| fleet_chassismaster | chassis_no (U), motor_no (U), *_raw, model, year, colour, seat_capacity, body_type, dimensions, status (AVAILABLE/RESERVED/USED/BLOCKED), blocked_reason, reserved_by_application_id, approval_status, review_note, verified_at, decided_at, controller_no, speed_limiter_kmh, horn_db, speedometer_fitted, sold_to_nid_hash, claim_code_hash | manufacturer, used_by_vehicle?, import_batch?, batch?, approved_model?, verified_by/decided_by? | CHECK seats 2 or 4, blocked ⇒ reason, used ⇒ vehicle, reserved ⇒ application; IDX (maker, status), approval |
-| fleet_chassisphoto, fleet_chassisimportbatch | view, is_current / import log | chassis, file | – |
-| fleet_battery | type, capacity_ah, voltage_v, brand, serial_no, purchase_date, weight_kg, count | chassis O2O? | – |
-| fleet_vehicle | chassis_no (U), motor_no (U), controller_no, manufacturer_name_text, passenger_capacity, body_colour, manufacture_year, insurance_policy_no, battery_type, battery_count, status, chassis_source, fields_edited_from_master | op_zone?, model?, chassis_master? | CHECK **fleet_vehicle_capacity_2_or_4** (the old "any ≥ 1" from `8559541` is gone) |
-| fleet_vehiclebattery | installed_on, removed_on?, reason | vehicle, battery | partial UQ one current battery; CHECK period |
-| fleet_vehiclephoto | view, taken_at, is_current | vehicle, file | partial UQ one current per view |
-| fleet_vehicleownership | period daterange, acquired_by, application_id? | vehicle, person | **EXCLUDE fleet_ownership_no_overlap** |
-| fleet_vehiclegarage | period, is_primary | vehicle, garage | **EXCLUDE fleet_primary_garage_no_overlap** (where is_primary) |
-| fleet_driverassignment | shift (DAY/NIGHT/FULL), period, ended_reason | vehicle, driver_person, assigned_by? | **EXCLUDE** vehicle-shift and driver-shift overlap |
-| fleet_registration | registration_no (U), application_id?, area_code_bn/en, plate_serial, plate_no_bn (U), plate_no_en (U), first_registered_on, valid_from, valid_until, economic_life_end, status, status_reason | vehicle, owner_person, op_zone | UQ (area_code_bn, plate_serial); partial UQ one live (ACTIVE/SUSPENDED) per vehicle; CHECK valid range |
-| fleet_registrationstatushistory | from/to status, reason, case_id?, at | registration, actor? | append-only |
-| fleet_qrtoken | target_type (VEHICLE/OWNER), target_id, token (U), issued_at, revoked_at, revoke_reason | registration? | partial UQ one live per registration / target |
-| fleet_bluebook | blue_book_no (U), snapshot JSON, issued_on | registration, garage?, file/plate_file/plate_sheet_file?, superseded_by? | – |
-| fleet_document_print | doc_type (PLATE/CARD), cycle_no, settings_snapshot, printed_at | registration, invoice?, file | partial UQ (invoice, doc_type) |
-| fleet_document_handover (W7.2) | application_id, status, channel, target_hint, started_at, resend_count, wrong_tries, items JSON, other_items, delivered_at, cancel_reason | registration, otp→iam_otp?, started_by, delivered_by? | partial UQ one STARTED, one DELIVERED |
-
-#### compliance
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| compliance_inspectioncentre | name, kind, address, location, is_sample | – | – |
-| compliance_checklist / compliance_checklistitem | version (U), effective_from/to, approved_ref / code, names, criteria, is_mandatory, sort_order, measure_unit, limit_rule | checklist | UQ item per checklist |
-| compliance_inspection | inspection_no (U, INS), kind, inspected_at, completed_at, result, defects_summary, application_id, needs_reinspection, verification JSON, notes | vehicle, centre, inspector, checklist, invoice?, defect_file? | IDX (vehicle, -inspected_at) |
-| compliance_inspectionresult | passed, measured_value, limit_value, remarks | inspection, item, photo_file? | UQ (inspection, item) |
-| compliance_fitnesscertificate (Form-4) | cert_no (U, FIT), status, issued_on, valid_until, countersigned_at, refusal_reason, revoked_at, revoke_reason, fee_status | vehicle, inspection O2O, countersigned_by?, revoked_by?, file? | CHECK valid ⇒ dates; IDX vehicle |
-| compliance_annualcycle | cycle_no, period_start/end, renewal_due_on, reminders_sent, overdue_notified, waive_reason, status | registration, fitness_certificate?, invoice? | UQ (registration, cycle_no); CHECK range |
-
-#### workflow
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| workflow_application | application_no, type, kind, channel, registration_id?, form_data JSON (holds NID encrypted until submit), state, flags text[], submitted_at, sla_due_on, formally_received_on, legal_due_on, decision_warned_days, decision_overdue_notified, reg_fee_reminded_on, form1_generated_at, decided_at, decision, decision_reason_bn/en, chassis_decision, rejection_notice_due_on, rejection_letter_issued_at, restart_step_no | root_application→self?, applicant_person?, vehicle?, op_zone?, registration_area?, registration_ward?, police_division?, form1_file?, rejection_letter_file?, assisted_by?, policy? | partial UQ application_no (≠ ''); IDX (state, zone), applicant, open SLA (partial), legal due (partial), root |
-| workflow_formpurchase (W5.2) | source (ONLINE/COUNTER/PAY_ORDER/LEGACY), amount, remark, bought_at, valid_until | application O2O, invoice? | IDX source |
-| workflow_application_status | state, previous_state, note, at | application, step?, actor? | IDX (application, at) |
-| workflow_applicationevent | event, actor_type, data, at | application, actor? | IDX (application, at) |
-| workflow_check_result | code, status (PASS/WARN/FAIL/SKIPPED), detail, run_at | application | UQ (application, code) |
-| workflow_applicationdocument | doc_type, subtype, reference, status, verified_at, remarks | application, file?, verified_by? | – |
-| workflow_approvalpolicy | application_type, version, is_active, name | op_zone? | partial UQ one active for all zones / per zone |
-| workflow_approvalstep | step_no, name, mode, min_approvals, sla_working_days, gates text[], allow_reject, code, **stage_kind, organisation_kind, fee_code, auto_skip_rule, system_action, entry/done/reject_state** | policy **CASCADE**, role? | – |
-| workflow_applicationstep | snapshot of the step + is_final, status, activated_on, completed_at | application, role?, invoice? | IDX (application, step_no) |
-| workflow_approvaltask | status, activated_on, due_on, claimed_until, paused_at, paused_days, sla_state, decided_at, comment, limit_warning_acknowledged | application, step, assignee_user/role?, claimed_by/decided_by/excluded_user? | IDX (status, due), (application, status) |
-| workflow_escalation, workflow_clarification | reason / question, answer, answer_files | application, task, users | – |
-| workflow_appeal | appeal_no (U, APL), subject_type, subject_id, filed_on, deadline_on, grounds, file_ids, decision, decided_at, decision_note | application O2O?, filed_by_person?, users, letter_file? | – |
-
-#### finance
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| finance_payee | code (U: DSCC, GOB_TREASURY), name, bin_number, is_active | organisation? | – |
-| finance_channel | code (U), name, kind (WALLET/BANK/CARD/COUNTER/PAY_ORDER), logo, is_online, is_active, sort_order | – | – |
-| finance_fee_type | code, name, amount NUMERIC(12,2), passenger_capacity?, gazette_ref, is_active, vat_applicable, tax_applicable, effective_from/to | payee | CHECK amount ≥ 0, period, capacity; **EXCLUDE finance_fee_no_overlap** |
-| finance_tax_setting | vat_rate, labels, tax_mode, tax_value, show_tax_when_zero, effective_from/to | – | CHECKs; **EXCLUDE finance_tax_no_overlap** |
-| finance_invoice | invoice_no (U), kind, case_id?, issue/due date, subtotal, vat_total, tax_total, penalty, discount, total, paid_total, status, paid_channel, paid_ref, paid_at, cancel_reason | payee, payer_person?, application?, registration?, pdf? | CHECK total, amounts ≥ 0; IDX (status, due), payer, registration |
-| finance_invoice_line | code, description, quantity, unit_amount, vat_rate/amount, tax_mode/rate/amount, line_total | invoice, fee_type | CHECK line total |
-| finance_payment | payment_no (U), channel, amount, status, gateway_txn_id, reference, idempotency_key, URLs, instructions, failure, paid_at, raw_request/response, bank_name/branch, slip_no/date, verified_at, reversed_at, reverse_reason | invoice, payer_person?, slip_file?, verified_by?, reversed_by? | partial UQ txn id, **one active online payment per invoice**, idempotency key; CHECK amount > 0; IDX (status, paid_at), (channel, paid_at) |
-| finance_receipt | receipt_no (U), token (U), issued_at | payment O2O, file? | – |
-| finance_mushak63 | serial (U), fiscal_year, seq, issued_at, status, cancel_reason, base/vat/tax/total, supplier_bin, pdf_generated_at | invoice O2O, payee, op_zone?, pdf?, cancelled_by? | UQ **(payee, fiscal_year, seq)**; CHECK total |
-| finance_refund | refund_no (U), amount, base/vat/tax parts, reason, status, decided_at, payout_method, payout_ref, paid_out_at | payment, invoice, payee, requested_by/decided_by/paid_out_by? | CHECK amount > 0, parts add up; IDX status |
-| finance_recon_batch / finance_recon_line | channel, statement_date, status, line_count, content_hash / row_no, txn_id, amount, status, resolution | file?, organisation? / batch, payment? | IDX line status (no DB unique on content_hash; the service refuses a duplicate) |
-| finance_counter_day | day, status, cash_system, cash_counted, difference, totals, closed_at, verified_at | operator, verified_by? | UQ (operator, day) |
-
-#### police (W6.1; default Django table names)
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| police_policedivision | code (U), name, sort_order, is_active | – | – |
-| police_policedivisionward | needs_review | division, ward O2O | – |
-| police_inspectionplace | name, address, latitude/longitude, is_active | division | – |
-| police_inspectionslot | date, start_time, end_time, capacity, is_open | place | UQ time; CHECK capacity > 0, time order |
-| police_inspectionbooking | status, proposed_dates date[], note, scheduled_on, start/end time, confirmed_at, reschedule_count, reason, reminder flags | application, division, slot?, place?, confirmed_by?, assigned_to? | partial UQ one open (REQUESTED/CONFIRMED) per application; IDX (division, status) |
-
-#### enforcement (W10.1, W10.2)
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| enf_offence_type | offence_code (U), title/description bn/en, fine_amount, is_active (10 seeded by migration 0002) | – | – |
-| enf_case | case_no (U, CASE), subject_type (VEHICLE/DRIVER/OWNER), subject_id, status, fine_amount, filed_at, resolved_at, resolution_note | offence_type, registration?, driver_profile?, owner_person?, police_division, fine_invoice?, filed_by, resolved_by? | CHECK fine ≥ 0; IDX (status, division), subject, filer |
-| enf_evidence | sha256, captured_at, description | case, file, captured_by | IDX case (append-only by service) |
-| enf_accident | accident_no (U, ACC), accident_date, location, description, status, reported_at, resolved_at, resolution_note | vehicle?, driver_profile?, owner_person?, police_division, related_case?, reported_by, resolved_by? | IDX (status, division), (vehicle/driver/owner, date), filer |
-
-#### notify, ops, reports
-| Table | Key fields | FKs | Constraints / indexes |
-| --- | --- | --- | --- |
-| notify_event | code (U), module, name bn/en, has_context, is_active (79 rows) | – | – |
-| notify_eventrule | event_code, audience, channels JSON, is_active | – | UQ (event_code, audience) |
-| notify_template | event_code, channel (EMAIL/SMS/IN_APP/PUSH), subject/body bn/en, is_active | – | UQ (event_code, channel) |
-| notify_message | event_code, recipient_key, channel, to_address, language, subject, body, link, status, attempts, next_attempt_at, provider_ref, error, sent_at, read_at | event→core_eventlog, recipient_user?, recipient_person? | UQ (event, recipient_key, channel); partial IDX inbox (IN_APP), due (QUEUED) |
-| notify_smsoutbox | BIGINT id, to, sender, text (dev mock) | – | purged daily |
-| notify_device | platform, token_hash, label, is_active, last_seen_at | user | UQ (user, token_hash) |
-| ops_field_scan | BIGINT id, qr_token, source, scanned_at, location, on_restricted_road, result, flags, client_uuid (U) | registration?, scanned_by?, op_zone_at_location? | IDX at, (registration, at), (result, at) |
-| ops_registration_last_seen | registration_id PK (CASCADE), scanned_at, result | – | – |
-| ops_qr_resolution | BIGINT id, at, token, target_type, result, ip, user_agent | user? | IDX (token, at) |
-| rpt_vehicle_status | **VIEW**: registration, plates, zone, ward, capacity, owner, validity, `*_ok` flags, fitness_valid_until, overdue_cycles, arrears, legally_eligible, owner_vehicle_count, driver_count, last_seen | – | reports/0001 |
-| rpt_kpi_daily | **MATERIALISED VIEW**: key PK, day, op_zone, apps_*, sla_breaches, revenue_total, revenue_by_channel/fee JSON, scans | – | UNIQUE IDX key; IDX (day, zone); rebuilt in reports/0003 for the W5.1 states |
-| rpt_current_ownership | VIEW (vehicle_id, person_id) | – | – |
-| reports_report_definition (W11.1) | name bn/en, dataset, columns/filters/period JSON, is_shared | created_by?, organisation? | – |
-| reports_report_export (W11.1) | format (XLSX/CSV/PDF), status, expires_at, error | definition?, file?, created_by? | – |
+Every table with its columns, foreign keys and named constraints is generated from the models: [`DATABASE.md`](../../DATABASE.md#every-table-as-the-models-define-it-generated) (X1.5; the hand-written list that stood here had drifted).
 
 ### 5.2 Enums / status values (all `TextChoices`)
 
-- **workflow:**
-  - ApplicationType: NEW, REGULARISE, TRANSFER, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL, DRIVER_CARD, GARAGE_LICENCE, FITNESS_RENEWAL, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE.
-  - ApplicationKind: NEW_REGISTRATION, FITNESS_RENEWAL, RENEWAL_FEE, OWNER_CHANGE, VEHICLE_CHANGE, TRANSFER, DRIVER_CHANGE, DRIVER_LICENCE, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL.
-  - **ApplicationState (20):** DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE, FITNESS_FEE_PAID, INSPECTION_SCHEDULED, FITNESS_FAILED, AWAITING_COUNTERSIGN, FITNESS_COMPLETED, REGISTRATION_FEE_DUE, REGISTRATION_FEE_PAID, UNDER_DSCC_VERIFICATION, RETURNED, AWAITING_FINAL_APPROVAL, REJECTED, APPEALED, REGISTERED, READY_FOR_COLLECTION, COLLECTED, CANCELLED, WITHDRAWN.
-  - Channel: ONLINE, COUNTER. StageKind: TASK, PAYMENT, BOOKING, SYSTEM. StageOrganisation: DSCC, POLICE, CITIZEN, SYSTEM. CheckStatus: PASS, WARN, FAIL, SKIPPED.
-  - FormSource: ONLINE, COUNTER, PAY_ORDER, LEGACY. StepMode: ANY_ONE, ALL, MIN_N. StepStatus: PENDING, ACTIVE, DONE, SKIPPED, CANCELLED. TaskStatus: PENDING, APPROVED, REJECTED, RETURNED, SKIPPED, ESCALATED, CANCELLED. SlaState: GREEN, AMBER, RED.
-  - Decision: APPROVED, REJECTED. ChassisDecision: ADD_TO_MASTER, KEEP_MANUAL.
-  - DocType: NID_COPY, PHOTO, FEE_RECEIPT, FITNESS_CERT, BUET_CLEARANCE, INSURANCE, OWNERSHIP_PROOF, OTHER. DocStatus: PENDING, VERIFIED, REJECTED.
-  - EventType: CREATED, STEP_SKIPPED, SUBMITTED, STEP_APPROVED, RETURNED, CLARIFICATION_REQUESTED, CLARIFIED, ESCALATED, APPROVED, REJECTED, ISSUED, APPEALED, APPEAL_DECIDED, WITHDRAWN, FORM_BOUGHT, COMMENT.
-  - Flag: DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, NID_MISSING, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS, CITIZEN_LINK_UNVERIFIED, FEE_PENDING_DSCC, CHASSIS_NOT_IN_MASTER, CHASSIS_UNAVAILABLE, DOCUMENT_BLURRY, FORM_FEE_OUTSIDE_SYSTEM, FORM_FEE_REVERSED.
-  - AppealSubject: APPLICATION, CASE. AppealDecision: UPHELD, OVERTURNED.
-- **fleet:**
-  - VehicleStatus: DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE. RegistrationStatus: ACTIVE, SUSPENDED, CANCELLED, EXPIRED.
-  - ChassisStatus: AVAILABLE, RESERVED, USED, BLOCKED. ChassisApproval: DRAFT, SUBMITTED, VERIFIED, RETURNED, REJECTED, APPROVED. SubmissionStatus: DRAFT, SUBMITTED. ChassisSource: MASTER, MANUAL. ChassisBatchStatus: APPLIED, ROLLED_BACK.
-  - ManufacturerStatus: ACTIVE, SUSPENDED. ModelStatus: APPROVED, WITHDRAWN.
-  - PhotoView: FRONT, BACK, LEFT, RIGHT, CHASSIS_NO, MOTOR_NO. ChassisPhotoView: FRONT, BACK, LEFT, RIGHT, CHASSIS_PLATE, OTHER.
-  - AcquiredBy: NEW, TRANSFER, INHERITANCE, MIGRATION. Shift: DAY, NIGHT, FULL. QrTargetType: VEHICLE, OWNER. BatteryType: LEAD_ACID, LITHIUM_ION, LIFEPO4, OTHER.
-  - DocumentPrintType: PLATE, CARD. HandoverStatus: STARTED, DELIVERED, CANCELLED. HandoverItem: PLATE, CARD, BLUE_BOOK.
-- **compliance:** CentreKind: DSCC, PARTNER, BUET. InspectionKind: INITIAL, ANNUAL, REINSPECTION, DEFECT_CHECK. Inspection result: PASS, FAIL. CertStatus: PENDING_COUNTERSIGN, VALID, EXPIRED, REVOKED. CycleStatus: UPCOMING, OPEN, COMPLIANT, OVERDUE, WAIVED.
-- **police:** BookingStatus: REQUESTED, CONFIRMED, CANCELLED, NO_SHOW, DONE. BookingMode: SLOTS_OR_PROPOSE, SLOTS_ONLY, PROPOSE_ONLY. TaskAssignment: SHARED_QUEUE, LEAST_BUSY.
-- **finance:**
-  - FeeCode: FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE, FINE.
-  - InvoiceKind: APPLICATION, FITNESS, RENEWAL, REQUEST, MANUAL, FINE. InvoiceStatus: UNPAID, PARTIAL, PAID, CANCELLED, REFUNDED.
-  - PayChannel: MOCK, COUNTER, BKASH, NAGAD, ROCKET, SSLCOMMERZ, BANK, EKPAY, JANATA, DHAKA_BANK, BRAC, MTB, COMMUNITY, SHIMANTO, DBBL_NEXUS, PAY_ORDER. ChannelKind: WALLET, BANK, CARD, COUNTER, PAY_ORDER. PayeeCode: DSCC, GOB_TREASURY.
-  - PaymentStatus: INITIATED, PENDING, SUCCESS, FAILED, CANCELLED, REVERSED. TaxMode: PERCENT, FIXED. MushakStatus: ISSUED, CANCELLED.
-  - RefundStatus: REQUESTED, APPROVED, DENIED, PAID_OUT. RefundMethod: SAME_CHANNEL, BANK_TRANSFER, CASH.
-  - ReconStatus: OPEN, RECONCILED. LineStatus: MATCHED, MISSING_IN_SYSTEM, MISSING_IN_STATEMENT, AMOUNT_MISMATCH, DUPLICATE_IN_STATEMENT. LineResolution: NONE, LINKED, EXPLAINED. DayStatus: OPEN, CLOSED, VERIFIED.
-- **person:** Gender: MALE, FEMALE, THIRD_GENDER. MaritalStatus: SINGLE, MARRIED, WIDOWED, DIVORCED, SEPARATED. Education: NONE, PSC, JSC, SSC, HSC, DIPLOMA, HONOURS, MASTERS, PHD, OTHER. NidVerifyStatus: UNVERIFIED, MANUAL_VERIFIED, API_VERIFIED, FAILED. NidCheckResult: VERIFIED, PARTIAL, NOT_FOUND, BLOCKED. TrainingStatus: NONE, ENROLLED, COMPLETED. CardStatus: NOT_ISSUED, ACTIVE, LOST, REVOKED. DocumentType: NID_COPY, PHOTO, TRAINING_CERT, MEDICAL, OTHER. LicenceStatus: ACTIVE, SUSPENDED, CANCELLED, EXPIRED.
-- **enforcement:** CaseStatus: FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN. SubjectType: VEHICLE, DRIVER, OWNER. AccidentStatus: FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN ⚠ (it reuses the case statuses; "forwarded to court" for an accident is odd).
-- **iam:** UserType: STAFF, CITIZEN. OrganisationKind: DSCC, POLICE, TREASURY, MANUFACTURER, CITIZEN. RoleKind: DSCC, POLICE, MANUFACTURER, SYSTEM. ScopeType: ALL, OP_ZONE, WARD, OFFICE, POLICE_DIVISION, MANUFACTURER. PermissionKind: PAGE, ACTION, FIELD, REPORT. OtpPurpose: SIGNUP, RESET, ADD_CONTACT, SET_PASSWORD, HANDOVER. OtpChannel: EMAIL, SMS. LoginResult: SUCCESS, FAILURE, LOCKED, MFA_FAILED. LoginSource: KEYCLOAK_EVENT, API. OfficeType: HQ, ZONAL, WARD, COUNTER, INSPECTION. Language: BN, EN. Theme: DSCC, LIGHT, DARK.
-- **geo:** BoundarySource: OFFICIAL, OSM, DSCC_MAP_TRACED, SAMPLE. GarageStatus: PENDING, APPROVED, SUSPENDED, CLOSED. RouteStatus: DRAFT, APPROVED, SUSPENDED. RestrictedReason: NATIONAL_HIGHWAY, EXPRESSWAY, ELEVATED_EXPRESSWAY, BRT_CORRIDOR, MAIN_BUS_ROUTE, DECLARED. SlowAreaKind: SCHOOL, HOSPITAL, WORSHIP, CROWDED. WardAssignmentSource: MAP_JUDGEMENT, CONFIRMED, MANUAL. AreaSource: MAP_EXTRACT, MANUAL, IMPORT, OFFICER_ADDED. UnlistedStatus: PENDING, ADDED, DISMISSED.
-- **notify:** Channel: EMAIL, SMS, IN_APP, PUSH. MessageStatus: QUEUED, SENT, FAILED, PENDING_DEVICE. Device platform: ANDROID, IOS, WEB.
-- **ops:** ScanSource: FIELD_APP, CHECKPOINT, DEMO. ScanResult: OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR.
-- **reports:** DatasetKind: APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, CASES, ACCIDENTS. ExportFormat: XLSX, CSV, PDF. ExportStatus: PENDING, READY, FAILED.
-- **core:** FilePurpose: PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, OTHER. AuditAction: CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT. ActorType: USER, CITIZEN, SYSTEM.
+Generated from `apps/*/enums.py`: [`DATABASE.md`](../../DATABASE.md#every-table-as-the-models-define-it-generated) (X1.5).
 
 ### 5.3 Number sequences (`apps/core/numbering.py`; one `core_number_sequence` row per key, `SELECT … FOR UPDATE` inside `atomic()`)
 
@@ -721,39 +544,9 @@ erDiagram
   fleet_vehicle ||--o{ enf_accident : accidents
 ```
 
-### 5.6 Differences from `DATABASE.md` (the code is trusted)
+### 5.6 Differences from `DATABASE.md`
 
-- **Table count:** DATABASE.md §3 says 98 tables; the code has 104 managed tables, 2 implicit M2M tables and 3 views.
-- **Tables in code but missing from §3 or named differently:**
-  - `enf_offence_type`, `enf_case`, `enf_evidence`, `enf_accident`: the doc plans `ops_offence_type`, `ops_case`, `ops_case_evidence`, `ops_accident`.
-  - `police_policedivision`, `police_policedivisionward`, `police_inspectionplace`, `police_inspectionslot`, `police_inspectionbooking`: the doc says `police_division`, `police_division_ward`, `police_inspection_place`, `police_inspection_slot`, `police_booking`. No `db_table` is set.
-  - `workflow_formpurchase`: the doc says `workflow_form_purchase`.
-  - `fleet_document_handover`: §4.7 still says `fleet_handover` with other columns.
-  - `person_driver_licence`: the doc says `person_driverlicence` with `valid_until`; the code has `issue_date`/`expiry_date`/`application_id`.
-  - `reports_report_definition`, `reports_report_export` and the view `rpt_current_ownership`: missing.
-  - §1 still mentions `telematics_gps_point`, which does not exist.
-- **Stale enums in §3.2:**
-  - ApplicationState still lists the pre-W5.1 set (AWAITING_PAYMENT, SUBMITTED, IN_REVIEW, APPROVED, ISSUED).
-  - ApplicationType lacks FITNESS_RENEWAL, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE.
-  - Education is the old list.
-  - PayChannel lacks EKPAY…PAY_ORDER.
-  - ScopeType lacks POLICE_DIVISION and MANUFACTURER.
-  - Notify Channel lacks PUSH.
-  - About 40 enums (ApplicationKind, StageKind, FormSource, ChassisApproval, OrganisationKind, RoleKind, the police, enforcement and report enums …) are not listed at all.
-  - §4.4 lists ChassisApproval `DISAPPROVED`, which is not in the code.
-- **Missing columns:**
-  - `workflow_application`: `police_division`, `reg_fee_reminded_on`, `form1_file`, `form1_generated_at` (only in §4).
-  - `person_person.education_other`.
-  - `geo_garage.photo_file` (migration geo/0006).
-- **Constraint and key differences:**
-  - `application_no` is a *partial* unique (≠ ''), not plain unique.
-  - The Mushak constraint is `finance_mushak_payee_fy_seq` (payee, fy, seq), not `finance_mushak_fy_seq`.
-  - The exclusion constraints `core_rule_no_overlap`, `finance_fee_no_overlap` and `finance_tax_no_overlap` and the fleet exclusion names are not documented.
-  - Undocumented: the refund CHECKs, `finance_counter_day_unique`, `workflow_formbuy_source`, the iam triggers (only described in prose).
-  - BIGINT/natural keys beyond those listed in §1: `core_eventlog`, `ops_qr_resolution`, `iam_loginevent`, `notify_smsoutbox`, `core_working_day`, `core_number_sequence`, `ops_registration_last_seen`, `rpt_*`.
-- **Sequences and files:**
-  - §3.3 misses CHB, REF, CASE, ACC, APL, DL, GAR, the request prefixes, the per-payee Mushak key and the shared FIT/OWN/DRV counters (§5.3).
-  - §3.4 lists pdf/jpg/png uploads; the code also allows webp, and xlsx/csv for imports.
+Since X1.5 the table, column, constraint and enum lists of `DATABASE.md` are generated from the code and checked by `make ci`. Its hand-written §4 remains a design record of Revision W.
 
 ---
 
@@ -768,12 +561,12 @@ Sources: `apps/workflow/{enums,engine,transitions,gates,approvals,forms,regfee,c
 | NEW | NEW_REGISTRATION / `APP-YYYY-NNNNNN` | staged chain of 12 stages (§6.2) |
 | REGULARISE | NEW_REGISTRATION / APP | ⚠ the **old 4-step chain** (verification → inspection → countersign → CRO); no payment or booking stages |
 | FITNESS_RENEWAL | FIT | fitness fee → booking → inspection → countersign → Form-4 → COLLECTED (`workflow/renewals.py`) |
-| OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (W8.1) | OWN / VEH / DRV | SERVICE_FEE (payment) → VERIFICATION (verification_officer) → effect → COLLECTED (`service_requests.apply_service_effect`) |
-| TRANSFER | TRF | verification_officer → CRO; effect `effects._transfer` |
+| OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (W8.1) | OWC / VEH / DRC | SERVICE_FEE (payment) → VERIFICATION (verification_officer) → effect → COLLECTED (`service_requests.apply_service_effect`) |
+| TRANSFER | TRF | SERVICE_FEE (payment) → VERIFICATION (verification_officer); effect `effects._transfer` |
 | DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK | DPL / DBB | one `officer` step; fee inactive at 0 → flag `FEE_PENDING_DSCC` |
 | CANCEL | CNL | officer → CRO; effect `_cancel` |
 | DRIVER_CARD | DRIVER_LICENCE / DLC | one `officer` step; licence `DL-…` issued by `person/licences.py` (W9.2) |
-| GARAGE_LICENCE | NEW_REGISTRATION | ⚠ **no policy seeded**: a submitted application stays in UNDER_DSCC_VERIFICATION with no tasks |
+| GARAGE_LICENCE | NEW_REGISTRATION | no API choice creates it (rebuilt by X7) |
 | (RENEWAL_FEE) | REN | ⚠ kind and prefix exist, **no type maps to it and no REN- application is ever created** (W8.2 gap) |
 
 ### 6.2 New registration: statuses, transitions and triggers
@@ -870,7 +663,7 @@ stateDiagram-v2
 
 ### 6.3 Approval policies, gates, SLA
 
-- **Policies seeded** (`workflow_approvalpolicy` 12 rows, `workflow_approvalstep` 38 rows): NEW (12 stages above); FITNESS_RENEWAL (stages 3–7); REGULARISE (old 4 steps: verification_officer SLA 5 DOCS_VERIFIED → police_inspector SLA 10 INSPECTION_PASSED → police_countersigner SLA 7 FITNESS_COUNTERSIGNED → cro SLA 5 DOCS_VERIFIED+FEE_PAID+NID_LIMIT_OK+QUOTA_AVAILABLE); TRANSFER (verification_officer DOCS_VERIFIED → cro); DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, DRIVER_CARD (one officer step); CANCEL (officer → cro); OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (SERVICE_FEE payment → verification_officer). Edited at Settings → Policies (`settings.policies_manage`); `engine.validate_policy_steps` refuses unknown gates.
+- **Policies seeded** (`seed_policies.py`; row counts differ per database): NEW (12 stages above); FITNESS_RENEWAL (stages 3–7); REGULARISE (the NEW stages since X1.4; before that 4 steps: verification_officer SLA 5 DOCS_VERIFIED → police_inspector SLA 10 INSPECTION_PASSED → police_countersigner SLA 7 FITNESS_COUNTERSIGNED → cro SLA 5 DOCS_VERIFIED+FEE_PAID+NID_LIMIT_OK+QUOTA_AVAILABLE); TRANSFER (verification_officer DOCS_VERIFIED → cro); DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, DRIVER_CARD (one officer step); CANCEL (officer → cro); OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (SERVICE_FEE payment → verification_officer). Edited at Settings → Policies (`settings.policies_manage`); `engine.validate_policy_steps` refuses unknown gates.
 - **Engine:** the policy is copied onto the application as `ApplicationStep` rows. Steps sharing a number run in parallel. Modes: ANY_ONE / ALL (snapshot of eligible users) / MIN_N. A task is eligible to role + scope (zone, ward or POLICE_DIVISION) + `approval.act`; `dscc_admin` and `super_admin` can act on every task. SLA job `workflow.refresh_sla` (hourly) sets GREEN/AMBER/RED and emits `task.sla_amber` / `task.sla_breached`.
 - **Gates (8, `workflow/gates.py`):** DOCS_VERIFIED, NID_PRESENT, FEE_PAID, INSPECTION_PASSED, FITNESS_COUNTERSIGNED, NID_LIMIT_OK (blocks only in BLOCK mode; WARN needs an acknowledgement + comment), QUOTA_AVAILABLE (zone by `ZONE_SOURCE`), HANDED_OVER. They are checked on approve (`GATE_FAILED`).
 - **Checks** (`workflow_check_result`): rerunnable application checks (NID, chassis, quota …), shown on the decision panel; "Run the checks again" button.
@@ -902,10 +695,9 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 **Paid / reversed hooks** run inside the payment transaction (`finance/invoices.py register_paid_hook`). Paid: Mushak-6.3 issue, form number, payment-stage resume, annual cycle compliance, fine → case SETTLED. Reversed: Mushak cancel, application rollback, cycle rollback.
 
 ⚠ **Event gaps (verified):**
-- `registration.service_done` is emitted but is **not in the notify catalogue, event names or defaults**. The notify completeness test flags it (TODO.md W8.2).
 - Emitted but with no notification rule: `application.fitness_failed`, `application.stage_resume_failed`, `application.form_number_failed`, `issuance.documents_failed`, `rejection.letter_failed`, `appeal.letter_failed`.
 - Catalogued but without a default rule (nothing is sent until an admin enables one): `application.clarified`, `.withdrawn`, `.in_review`, `task.claimed`, `task.approved`, `task.reassigned`, `fitness.passed`, `.revoked`, `.inspected`, `nid_limit.owner_flagged`, `registration.qr_reissued`.
-- `registration.reinstated` is listed in the report cache but never emitted; there is no reinstate service.
+- `registration.reinstated` and `registration.service_done` are emitted, catalogued and have default rules; the six failure events have rules since X1.4.
 
 ### 6.5 Payment flow
 
@@ -918,8 +710,9 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 | LATE_RENEWAL | added to an overdue renewal | 0, **inactive** | yes | DSCC | RENEWAL |
 | OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE | SERVICE_FEE stage (W8.1) | 500 each | yes | DSCC | REQUEST |
 | PLATE_PRINT / CARD_PRINT | reprints only (first plate and card free, W7.2) | 100 each | yes | DSCC | MANUAL |
-| TRANSFER, DUP_PLATE, DUP_BLUE_BOOK | request | 0, **inactive** (DSCC to decide) | yes | DSCC | REQUEST |
-| OWNER_INFO_CHANGE | ⚠ seeded (1,000) but **nothing charges it** (R6.1 leftover, replaced by OWNER_CHANGE) | 1,000 | yes | DSCC | – |
+| DUP_PLATE, DUP_BLUE_BOOK | request | 0, **inactive** (DSCC to decide) | yes | DSCC | REQUEST |
+| TRANSFER | request | 500, active (W8.1) | yes | DSCC | REQUEST |
+| OWNER_INFO_CHANGE | **retired (X1.4)**: switched off, never billed | – | – | DSCC | – |
 | FINE | enforcement case | per offence version (`enf_offence_fine`, Police settings "Offences and fines"; X1.3) | off by default (fee row and offence must both allow it) | GOB_TREASURY | FINE |
 
 - **Payees:** DSCC and GOB_TREASURY (`TREASURY_FEES` = FITNESS, FINE). One payee per invoice (`INVOICE_MIXED_PAYEES` otherwise). Counter, pay-order and bank-slip payments are recorded by the payee's own operators: `payment.record_dscc` or `payment.record_police`, each together with `payment.record_counter`.
@@ -965,7 +758,7 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 - **Cancel:** a CANCEL application (officer, then CRO; an admin or a holder of both roles can do both, ADR-W-037) or the end-of-life job. Revokes the QR (no new one can be issued), ends assignments, withdraws unpaid open requests.
 - **Transfer:** fee → DSCC verification; the unpaid bill of a coming year moves to the new owner; the former owner's unpaid requests are withdrawn.
 
-### 6.9 Notifications per event and channel (`notify/defaults.py`, uncommitted changes included)
+### 6.9 Notifications per event and channel (`notify/defaults.py`)
 
 Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SMS is switched on per cell in the matrix by an admin; push has no provider.
 
@@ -991,7 +784,7 @@ Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SM
 | payment.mismatch | `reconciliation.manage` EMAIL+IN_APP |
 | manufacturer.licence_expiring / _expired | the manufacturer organisation EMAIL+IN_APP; `chassis.manage` IN_APP |
 | chassis.batch_submitted / _verified / _reviewed | `chassis.verify` / `chassis.approve` / the manufacturer organisation EMAIL+IN_APP |
-| export.ready | requester EMAIL+IN_APP (uncommitted rewrite) |
+| export.ready | requester EMAIL+IN_APP |
 | issuance.failed | `registration.issue_documents` EMAIL+IN_APP |
 | notify.daily_cap_near | `notification.log_view` IN_APP |
 
@@ -1018,39 +811,7 @@ Sources: `apps/iam/{registry,models,selectors,scoping,access,super_admin,authent
 
 ### 7.2 Roles and permissions
 
-**125 permissions** (98 ACTION, 21 PAGE, 4 REPORT, 2 FIELD), all active; registry `iam/registry.py`.
-- By module: admin 22, finance 13, person 11, applications 10, registration 10, fleet 10, settings 8, enforcement 7, approvals 5, booking 5, reports 5, dashboard 3, fitness 3, notifications 3, gps 3, garage 2, and one each for assistant, accidents, data_import, intercc, files.
-- The settings permissions (`settings.dscc.{registration,citizen,licence}`, `settings.police.{fitness,countersign,assignment,enforcement}`, `settings.system`) are generated from the settings registry.
-
-**18 roles in code** (`DEFAULT_ROLES`, `seed_roles`), plus 6 leftover `zone_clerk_*` roles in the dev DB (from tests/demo; 1 holder each).
-
-| Role | Kind | Org admin | Rank | Perms code / DB | Holders | Notable permissions |
-| --- | --- | --- | --- | --- | --- | --- |
-| super_admin | SYSTEM | – | 90 | 125 / 125 | 2 | everything; act-as citizen/manufacturer; exempt from countersign rules |
-| dscc_admin | DSCC | yes | 80 | 120 / 120 | 3 | all except `settings.police.*`, `settings.system` |
-| police_admin | POLICE | yes | 70 | 47 / 47 | 1 | union of police roles + users/roles in the Police organisation, `settings.police.*`, `division.manage` |
-| manufacturer_admin | MANUFACTURER | yes | 60 | 11 / 11 | 1 | `page.manufacturer`, `manufacturer.chassis_manage`, own users/roles |
-| cro | DSCC | – | 50 | 31 / **30** | 20 | `registration.approve_final`, `registration.reject`, `registration.suspend`, `chassis.approve`, `appeal.decide`, `finance.mushak_cancel` |
-| police_countersigner | POLICE | – | 40 | 16 / **13** | 1 | `fitness.countersign`, police dashboard/bookings |
-| verification_officer | DSCC | – | 30 | 25 / 25 | 29 | `application.verify_documents`, `application.return`, `application.change_garage`, `chassis.verify`, `person.view_full_nid` |
-| police_inspector | POLICE | – | 30 | 22 / **19** | 2 | `inspection.record`, `booking.manage`, `slot.manage`, `violation.record` |
-| case_officer | POLICE | – | 30 | 22 / **21** | 0 | `case.manage`, `case.action_fine`, `case.action_suspend`, `accident.record` (X1.3: no longer `settings.police.enforcement`) |
-| finance_officer | DSCC | – | 30 | 22 / 22 | 12 | `payment.record_*`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive`, `report.revenue` |
-| officer | DSCC | – | 20 | 35 / **34** | 35 | persons, vehicles, garages, `registration.print_*`, `registration.transfer`, `registration.cancel`, `driver.issue_card` |
-| collection_desk | DSCC | – | 15 | 20 / 20 | 0 | `registration.handover`, print, counter payments |
-| data_entry_operator | DSCC | – | 10 | 18 / 18 | 57 | `application.create_counter`, `person.create`, `payment.record_counter`, `payment.record_dscc` |
-| police_operator | POLICE | – | 10 | 16 / 16 | 0 | `payment.record_police`, bookings, slots |
-| manufacturer_user | MANUFACTURER | – | 10 | 5 / 5 | 0 | own chassis |
-| police_viewer | POLICE | – | 5 | 9 / 9 | 1 | read owners/vehicles, full NID, QR |
-| report_viewer | DSCC | – | 5 | 8 / 8 | 0 | dashboards, `report.operations` |
-| auditor | DSCC | – | 0 | 31 / 31 | 0 | every PAGE and REPORT permission, `audit.view`; no write |
-
-- ⚠ **DB ≠ code (dev DB):** the role-permission rows lag the code.
-  - cro, officer, case_officer: missing `report.export`.
-  - police_countersigner, police_inspector: missing `page.reports`, `report.export`, `report.operations` (added by the uncommitted W11.1 registry change).
-  - `seed_roles --add-missing` would fix them; that is a write and was not run.
-- **Base set for most roles:** `page.dashboard`, `file.upload`, `staff.edit_own_profile`, `document.view`. Any role with `page.owners` or `page.vehicles` also gets `profile.view_via_qr` (except auditor).
-- **`seed_admins`** (`SEED_ADMIN_EMAILS`) grants `dscc_admin` (ALL) plus verification_officer, cro, officer, data_entry_operator and finance_officer.
+Generated from `iam/registry.py`: [`docs/RBAC.md`](../RBAC.md#roles-and-permissions-as-the-code-defines-them-generated) (every role with organisation, rank and permission count; every permission with its default roles). A database can differ where an administrator changed a role. The `zone_clerk_*` test roles were removed in X1.4.
 
 ### 7.3 Zone scoping
 
@@ -1099,7 +860,7 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 - **API:** `GET /api/v1/core/settings/` (only the keys the user may change), `POST /api/v1/core/settings/<key>/versions/`, `GET …/<key>/history/`.
 - **Permission:** `settings.<owner>.<group>` or `settings.system`.
 
-**Every registry key still has its single default version (from 2026-01-01); nobody has changed a setting yet.**
+**Seeded values have one version from 2026-01-01; a database where someone changed a setting holds more** (the dev database has `COUNTERSIGN_SAME_OFFICER_ALLOWED` = true, which the browser tests need).
 
 ### 8.1 Settings registry (key · type · current value)
 
@@ -1240,8 +1001,8 @@ Tax setting: VAT 15 %, Tax 0 % (PERCENT), from 2026-10-29. All rows are in effec
 | RENEW_2P / RENEW_4P | Yearly renewal | 4,000 / 5,000 | yes | DSCC | yes | annual cycles 2–12 |
 | LATE_RENEWAL | Late renewal | 0 | yes | DSCC | **no** | overdue renewal (pending DSCC) |
 | OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE | Service fees | 500 each | yes | DSCC | yes | W8.1 service requests |
-| OWNER_INFO_CHANGE | Owner information change | 1,000 | yes | DSCC | yes | ⚠ never charged (superseded by OWNER_CHANGE) |
-| TRANSFER | Ownership transfer | 0 | yes | DSCC | **no** | transfer request (pending DSCC) |
+| OWNER_INFO_CHANGE | Owner information change | 1,000 | – | DSCC | **no** | retired (X1.4) |
+| TRANSFER | Ownership transfer | 500 | yes | DSCC | yes | transfer request (W8.1) |
 | DUP_PLATE / DUP_BLUE_BOOK | Duplicates | 0 | yes | DSCC | **no** | duplicate requests (pending DSCC) |
 | PLATE_PRINT / CARD_PRINT | Reprint | 100 each | yes | DSCC | yes | reprints (first print free) |
 | FINE | Enforcement fine | per offence (default 500) | yes | GOB_TREASURY | yes | enforcement case |

@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core import audit, calendar, events, rules
-from apps.core.enums import AuditAction
+from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
 from apps.finance import fees
@@ -75,7 +75,7 @@ FEE_OF: dict[str, str] = {
 REASONS = ("LOST", "DAMAGED")
 
 
-def _fee_flag(app_type: str) -> list[str]:
+def fee_flags(app_type: str) -> list[str]:
     code = FEE_OF.get(app_type)
     if code is None:
         return []
@@ -89,7 +89,9 @@ def _fee_flag(app_type: str) -> list[str]:
 
 
 def _file(actor: Any, file_id: Any, error: str) -> File:
-    file = File.objects.filter(pk=file_id, uploaded_by=actor).first() if file_id else None
+    """The caller's own application upload, never another purpose or another person's file."""
+    mine = File.objects.filter(pk=file_id, uploaded_by=actor, purpose=FilePurpose.APPLICATION_DOC)
+    file = mine.first() if file_id else None
     if file is None:
         raise BusinessRuleError.from_code(error)
     return file
@@ -99,23 +101,23 @@ def _transfer(
     actor: Any, registration: Registration, data: dict[str, Any], today: date
 ) -> tuple[Person, dict[str, Any], list[str], list[tuple[str, File]]]:
     """Validate a transfer: the new owner, the consent, the age and the new owner's NID limit."""
-    new_owner: Person | None = None
-    if data.get("new_owner_id"):
-        new_owner = person_selectors.get_person(data["new_owner_id"])
-    elif data.get("new_owner_nid"):
-        new_owner = person_selectors.lookup_by_nid(str(data["new_owner_nid"]))  # never echoed
-        if new_owner is None:
-            raise BusinessRuleError.from_code("TRANSFER_NEW_OWNER_NOT_FOUND")
-    else:
+    if not (data.get("new_owner_id") or data.get("new_owner_nid")):
         raise BusinessRuleError.from_code("TRANSFER_NEW_OWNER_REQUIRED")
-    if new_owner is None:
-        raise BusinessRuleError.from_code("TRANSFER_NEW_OWNER_NOT_FOUND")
-    if str(new_owner.pk) == str(registration.owner_person_id):
-        raise BusinessRuleError.from_code("OWNERSHIP_SAME_OWNER")
+    # the papers are checked before anyone is looked up: otherwise a missing or bad file would
+    # answer differently for a known and an unknown NID (rule 19, X1.5)
     consent = _file(actor, data.get("consent_file_id"), "TRANSFER_CONSENT_REQUIRED")
     docs = [("ownership_consent", consent)]
     if data.get("nid_copy_file_id"):
         docs.append(("nid_copy", _file(actor, data["nid_copy_file_id"], "APPEAL_FILE_INVALID")))
+    new_owner: Person | None = None
+    if data.get("new_owner_id"):
+        new_owner = person_selectors.get_person(data["new_owner_id"])
+    else:
+        new_owner = person_selectors.lookup_by_nid(str(data["new_owner_nid"]))  # never echoed
+    if new_owner is None:
+        raise BusinessRuleError.from_code("TRANSFER_NEW_OWNER_NOT_FOUND")
+    if str(new_owner.pk) == str(registration.owner_person_id):
+        raise BusinessRuleError.from_code("OWNERSHIP_SAME_OWNER")
     if new_owner.age_on(today) < rules.int_("MIN_AGE", today):
         raise BusinessRuleError.from_code(
             "PERSON_TOO_YOUNG_OWNER", min_age=rules.int_("MIN_AGE", today)
@@ -164,7 +166,7 @@ def create_request(
         current = fleet_selectors.current_owner(reg.vehicle, today)
         if current is None:
             raise BusinessRuleError.from_code("OWNERSHIP_NOT_FOUND")
-        flags = _fee_flag(type)
+        flags = fee_flags(type)
         form: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "requested_by": str(current.person_id),

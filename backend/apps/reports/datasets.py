@@ -86,7 +86,7 @@ _COLUMNS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("zone", "অঞ্চল", "Zone"),
     ),
     "BOOKINGS": (
-        ("booking_no", "বুকিং নম্বর", "Booking no."),
+        ("booking_no", "আবেদন নম্বর", "Application no."),
         ("vehicle_plate", "যানবাহনের প্লেট", "Vehicle plate"),
         ("place", "স্থান", "Place"),
         ("scheduled_on", "নির্ধারিত তারিখ", "Scheduled on"),
@@ -521,8 +521,9 @@ def rows_invoices_dues(user: User, definition: Mapping[str, Any]) -> list[dict[s
     out = []
     for i in qs.order_by("-issue_date", "-invoice_no"):
         reg = i.registration
-        balance = i.balance
-        overdue = balance if balance > 0 and i.due_date < today else Decimal("0")
+        # a refunded or settled invoice owes nothing, whatever its paid_total says (X1.5)
+        balance = i.balance if i.status in OPEN_INVOICE_STATUSES else Decimal("0.00")
+        overdue = balance if balance > 0 and i.due_date < today else Decimal("0.00")
         app = i.application
         out.append(
             {
@@ -613,7 +614,7 @@ def rows_bookings(user: User, definition: Mapping[str, Any]) -> list[dict[str, A
         v = b.application.vehicle
         out.append(
             {
-                "booking_no": str(b.pk),
+                "booking_no": b.application.application_no,
                 "vehicle_plate": plates.get(v.pk, "") if v else "",
                 "place": b.place.name_en if b.place else "",
                 "scheduled_on": b.scheduled_on.isoformat() if b.scheduled_on else None,
@@ -692,7 +693,11 @@ def rows_owners(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any
     if f.capacity:
         registrations = registrations.filter(vehicle__passenger_capacity=f.capacity)
     qs = Person.objects.filter(owner_profile__isnull=False)
-    if _scope_zone_ids(user, permission) is not None:
+    # only an unfiltered list for a user who sees everything includes owners without a vehicle
+    everyone = _scope_zone_ids(user, permission) is None and not (
+        f.op_zones or f.wards or f.capacity
+    )
+    if not everyone:
         # through a subquery: a join would repeat an owner once per registration
         qs = qs.filter(pk__in=Person.objects.filter(registrations__in=registrations).values("pk"))
     qs = _apply_period(qs, "created_at", f, datetime_field=True)
@@ -705,7 +710,7 @@ def rows_owners(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any
             .order_by("op_zone__code")
         )
         zone_rows = list(by_zone)
-        if not zone_rows and _scope_zone_ids(user, permission) is None:
+        if not zone_rows and everyone:
             zone_rows = [{"op_zone__code": "", "vehicle_count": 0}]
         for zone_row in zone_rows:
             out.append(
@@ -806,9 +811,8 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
 
 def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
-    permission = _scope_permission(user, "page.enforcement", "case.manage")
-    # the same scope as the case list of the API
-    qs = enforcement_selectors.scoped_cases(user, permission)
+    # exactly the cases the case list of the API shows (case.manage or case.view, X1.5)
+    qs = enforcement_selectors.readable_cases(user)
     if f.op_zones:
         ids = _uuid_ids(f.op_zones)
         qs = qs.filter(Q(registration__op_zone_id__in=ids) | Q(application__op_zone_id__in=ids))
@@ -839,8 +843,7 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
 
 def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
-    permission = _scope_permission(user, "page.enforcement", "accident.record")
-    qs = enforcement_selectors.scoped_accidents(user, permission)
+    qs = enforcement_selectors.scoped_accidents(user, "accident.record")  # as the API (X1.5)
     if f.op_zones:
         qs = qs.filter(vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
@@ -926,8 +929,8 @@ def can_access_dataset(user: User, dataset: str) -> bool:
         "OWNERS": ("page.owners",),
         "DRIVERS": ("page.drivers",),
         "CHASSIS": ("chassis.view", "page.chassis_review", "page.manufacturer"),
-        "CASES": ("case.manage", "page.enforcement"),
-        "ACCIDENTS": ("accident.record", "page.enforcement"),
+        "CASES": enforcement_selectors.READ_CASES,
+        "ACCIDENTS": ("accident.record",),
     }
     return any(user_has_permission(user, permission) for permission in permissions.get(dataset, ()))
 

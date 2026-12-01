@@ -8,7 +8,7 @@ This document is the contract. A model that differs from it is a bug in one of t
 
 **How to read it (rewritten in W0.2 from the code, `docs/reports/SYSTEM_INVENTORY.md` §5):**
 - **§1 Conventions** and **§2 Planned-before-W tables that were not built** are short.
-- **§3 As built** lists every table with its **real name** (Django joins app and model: `geo_opzone`, `fleet_chassismaster`, not `geo_op_zone`). 98 tables; `makemigrations --check` clean.
+- **§3 As built** lists every table with its **real name** (Django joins app and model: `geo_opzone`, `fleet_chassismaster`, not `geo_op_zone`). The full, current list of tables and columns is [generated](#every-table-as-the-models-define-it-generated) at the end; `makemigrations --check` clean.
 - **§4 Revision W design** lists the tables, columns and statuses that W sub-phases add or change. Every item is marked **`[W<id>]`** with the sub-phase that builds it; nothing in §4 exists in the code until that sub-phase is done. `docs/REVISION_W.md` is the source of truth and wins on any conflict.
 - **§5 Retired in W0.2** lists what was removed from the code.
 
@@ -17,7 +17,7 @@ This document is the contract. A model that differs from it is a bug in one of t
 | Item | Rule |
 | --- | --- |
 | Table names | Django default `<app>_<model>` (e.g. `fleet_registration`). Apps = logical groups. |
-| Primary key | `id UUID` (uuid4), from `BaseModel`. Exceptions: `core_audit_log`, `ops_field_scan`, `telematics_gps_point` use `BIGINT IDENTITY` (high volume). |
+| Primary key | `id UUID` (uuid4), from `BaseModel`. Exception: `core_audit_log` uses `BIGINT IDENTITY` (high volume); `ops_field_scan` too where present. |
 | Audit columns | `created_at timestamptz`, `created_by_id → iam_user NULL`, `updated_at`, `updated_by_id`. |
 | Masters | add `is_active bool default true`; never hard-delete. |
 | Bilingual text | paired columns `name_bn`, `name_en` (both NOT NULL for masters; `_en` may be blank for person data). |
@@ -208,7 +208,7 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 - **finance_invoice_line** (InvoiceLine): invoice→finance_invoice; fee_type→finance_fee_type; code:CharField; description_bn:CharField; description_en:CharField; quantity:PositiveSmallIntegerField; unit_amount:DecimalField; vat_rate:DecimalField; vat_amount:DecimalField; tax_mode:CharField[PERCENT|FIXED]; tax_rate:DecimalField; tax_amount:DecimalField; vat_label_bn:CharField; vat_label_en:CharField; tax_label_bn:CharField; tax_label_en:CharField; line_total:DecimalField
   - constraints: Check:finance_invoice_line_total_check
 - **finance_mushak63** (Mushak63): invoice→finance_invoice(U); payee→finance_payee (W3.1; unique with fiscal_year and seq: one sequence per payee and fiscal year); serial:CharField(U); fiscal_year:CharField; seq:PositiveIntegerField; issued_at:DateTimeField; status:CharField[ISSUED|CANCELLED]; cancel_reason:TextField; cancelled_at:DateTimeField; cancelled_by→iam_user; base_amount:DecimalField; vat_amount:DecimalField; tax_amount:DecimalField; total_amount:DecimalField; op_zone→geo_opzone; supplier_bin:CharField; pdf→core_file; pdf_generated_at:DateTimeField
-  - constraints: Unique:finance_mushak_fy_seq, Check:finance_mushak_total_check
+  - constraints: Unique:finance_mushak_payee_fy_seq, Check:finance_mushak_total_check
   - indexes: finance_mushak_issued
 - **finance_payment** (Payment): payment_no:CharField(U); invoice→finance_invoice; payer_person→person_person; channel:CharField[MOCK|COUNTER|BKASH|NAGAD|ROCKET|SSLCOMMERZ|BANK|EKPAY|JANATA|DHAKA_BANK|BRAC|MTB|COMMUNITY|SHIMANTO|DBBL_NEXUS|PAY_ORDER]; amount:DecimalField; currency:CharField; status:CharField[INITIATED|PENDING|SUCCESS|FAILED|CANCELLED|REVERSED]; gateway_txn_id:CharField; reference:CharField; idempotency_key:CharField; redirect_url:TextField; return_url:TextField; instructions:TextField; failure_code:CharField; failure_reason:CharField; paid_at:DateTimeField; last_queried_at:DateTimeField; raw_request:JSONField; raw_response:JSONField; bank_name:CharField; bank_branch:CharField; slip_no:CharField; slip_date:DateField; slip_file→core_file; verified_by→iam_user; verified_at:DateTimeField; reversed_by→iam_user; reversed_at:DateTimeField; reverse_reason:CharField
   - constraints: Unique:finance_payment_txn_unique, Unique:finance_payment_one_active_online, Unique:finance_payment_idempotency_unique, Check:finance_payment_amount_positive
@@ -250,23 +250,15 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 
 ### Database views
 
-Not Django-managed tables (created by `RunSQL`): `rpt_vehicle_status` (view, one row per vehicle, SQL-Python parity-tested) and `rpt_kpi_daily` (materialised view, refreshed every 15 min).
+Not Django-managed tables (created by `RunSQL`): `rpt_vehicle_status` (view, one row per vehicle, SQL-Python parity-tested), `rpt_current_ownership` (view) and `rpt_kpi_daily` (materialised view, refreshed every 15 min).
 
 ### 3.2 Enums / status values (all `TextChoices`, `apps/*/enums.py`)
 
-- X1.4: the `OWNER_INFO_CHANGE` fee code is retired (rows switched off, `finance 0018`); the `PLATE-<area>` and `CMP` number sequences are no longer defined; REGULARISE uses the NEW stage chain and adds the `OWNERSHIP_PROOF`/`EXISTING_VEHICLE` document.
-- **workflow:** ApplicationType `NEW, REGULARISE, TRANSFER, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL, DRIVER_CARD, GARAGE_LICENCE` · Channel `ONLINE, COUNTER` · ApplicationState `DRAFT, AWAITING_PAYMENT, SUBMITTED, IN_REVIEW, RETURNED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN` · Flag `DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, NID_MISSING, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS, CITIZEN_LINK_UNVERIFIED, FEE_PENDING_DSCC, CHASSIS_NOT_IN_MASTER, CHASSIS_UNAVAILABLE` · StepMode `ANY_ONE, ALL, MIN_N` · StepStatus `PENDING, ACTIVE, DONE, CANCELLED` · TaskStatus `PENDING, APPROVED, REJECTED, RETURNED, SKIPPED, ESCALATED, CANCELLED` · SlaState `GREEN, AMBER, RED` · EventType `CREATED, SUBMITTED, STEP_APPROVED, RETURNED, CLARIFICATION_REQUESTED, CLARIFIED, ESCALATED, APPROVED, REJECTED, ISSUED, APPEALED, APPEAL_DECIDED, WITHDRAWN, COMMENT` · DocType `NID_COPY, PHOTO, FEE_RECEIPT, FITNESS_CERT, BUET_CLEARANCE, INSURANCE, OWNERSHIP_PROOF, OTHER` · AppealDecision `UPHELD, OVERTURNED` · ChassisDecision `ADD_TO_MASTER, KEEP_MANUAL`. The new statuses and request types of Revision W are in §4.
-- **fleet:** VehicleStatus `DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE` · RegistrationStatus `ACTIVE, SUSPENDED, CANCELLED, EXPIRED` · ChassisStatus `AVAILABLE, RESERVED, USED, BLOCKED` · ChassisSource `MASTER, MANUAL` · Shift `DAY, NIGHT, FULL` · AcquiredBy `NEW, TRANSFER, INHERITANCE, MIGRATION` · BatteryType `LEAD_ACID, LITHIUM_ION, LIFEPO4, OTHER` · QrTargetType `VEHICLE, OWNER` · DocumentPrintType `PLATE, CARD` · ModelStatus `PENDING, APPROVED, REJECTED, WITHDRAWN` · ManufacturerStatus `ACTIVE, SUSPENDED`.
-- **compliance:** InspectionKind `INITIAL, ANNUAL, REINSPECTION, DEFECT_CHECK` · Result `PASS, FAIL` · CertStatus `PENDING_COUNTERSIGN, VALID, EXPIRED, REVOKED` · CycleStatus `UPCOMING, OPEN, COMPLIANT, OVERDUE, WAIVED` · CentreKind `DSCC, PARTNER, BUET`.
-- **finance:** InvoiceKind `APPLICATION, FITNESS, RENEWAL, REQUEST, MANUAL, FINE` · InvoiceStatus `UNPAID, PARTIAL, PAID, CANCELLED, REFUNDED` · PayChannel `MOCK, COUNTER, BKASH, NAGAD, ROCKET, SSLCOMMERZ, BANK` · PaymentStatus `INITIATED, PENDING, SUCCESS, FAILED, CANCELLED, REVERSED` · TaxMode `PERCENT, FIXED` · MushakStatus `ISSUED, CANCELLED` · FeeCode `FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE`.
-- **geo:** GarageStatus `PENDING, APPROVED, SUSPENDED, CLOSED` · RouteStatus `DRAFT, APPROVED, SUSPENDED` · RestrictedReason `NATIONAL_HIGHWAY, EXPRESSWAY, ELEVATED_EXPRESSWAY, BRT_CORRIDOR, MAIN_BUS_ROUTE, DECLARED` · SlowAreaKind `SCHOOL, HOSPITAL, WORSHIP, CROWDED` · BoundarySource `OFFICIAL, OSM, DSCC_MAP_TRACED, SAMPLE` · AreaSource `MAP_EXTRACT, MANUAL, IMPORT, OFFICER_ADDED` · UnlistedStatus `PENDING, ADDED, DISMISSED`.
-- **person:** Gender `MALE, FEMALE, THIRD_GENDER` · Education `NONE, PRIMARY, JSC, SSC, HSC, DIPLOMA, BACHELOR, MASTERS, OTHER` (dropdown exists) · MaritalStatus · NidVerifyStatus `UNVERIFIED, MANUAL_VERIFIED, API_VERIFIED, FAILED` · NidCheckResult `VERIFIED, PARTIAL, NOT_FOUND, BLOCKED` · BloodGroup · CardStatus `NOT_ISSUED, ACTIVE, LOST, REVOKED`.
-- **iam:** UserType `STAFF, CITIZEN` · ScopeType `ALL, OP_ZONE, WARD, OFFICE` · OfficeType `HQ, ZONAL, WARD, COUNTER, INSPECTION` · PermissionKind `PAGE, ACTION, FIELD, REPORT`.
-- **notify:** Channel `EMAIL, SMS, IN_APP` · MessageStatus `QUEUED, SENT, FAILED`. **ops:** ScanResult `OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR`. **core:** AuditAction (20 values), FilePurpose (10 values).
+Every value is listed in the [generated section](#every-table-as-the-models-define-it-generated) at the end (X1.5; the hand-written list that stood here had drifted). Notes: the `OWNER_INFO_CHANGE` fee code is retired (X1.4); the `PLATE-<area>` and `CMP` number sequences are no longer defined; REGULARISE uses the NEW stage chain and adds the `OWNERSHIP_PROOF`/`EXISTING_VEHICLE` document.
 
 ### 3.3 Number sequences (`core_number_sequence`, dev DB)
 
-`APP-2026` (application no. `APP-2026-000007`, issued **at draft creation**), `OWN-2026`, `DRV-2026`, `INS-2026` (inspection), `FIT-2026` (certificate), `REG-SERIAL` (global 5-digit registration serial), `REG-2026`, `BB-2026` (Blue Book), `INV-2026`, `PAY-2026`, `RCP-2026` (receipt `RCP-YYYY-NNNNNN`), `MUSHAK63-2026-27` (per fiscal year, gap-free). Plate/registration number = format from `core_setting.FORMAT` + `REG-SERIAL`.
+`APP-2026` (application no. `APP-2026-000007`, issued when the form is bought, W5.2), the request series `OWC` / `VEH` / `DRC` (owner, vehicle, driver change), `TRF` (transfer), `FTR` (fitness renewal), `REN` (renewal year), `OWN-2026` (owner number), `DRV-2026`, `INS-2026` (inspection), `FIT-2026` (certificate), `REG-SERIAL` (global 5-digit registration serial), `REG-2026`, `BB-2026` (Blue Book), `INV-2026`, `PAY-2026`, `RCP-2026` (receipt `RCP-YYYY-NNNNNN`), `MUSHAK63-2026-27` (per fiscal year, gap-free). Plate/registration number = format from `core_setting.FORMAT` + `REG-SERIAL`.
 
 ### 3.4 Files / storage
 
@@ -427,3 +419,303 @@ As built on 2026-11-30 (checked against the models). W9–W11 are **partly built
 - **Regulatory rules** `SEAT_CAPACITY_DEFAULT`, `FIRST_ISSUE_PRINT_FEES`, `RENEWAL_INCLUDES_PRINT_FEES` (data migration `core/0010_w02_retire_rules`, reversible): seats must be given (2 or 4); the first plate, card and Blue Book are free and renewals carry no print fees.
 - Dev role **`senior_approver`** and user `approver.senior` (tests use a helper role ranked above `approver`).
 - Application type **`GARAGE_LICENCE`** stays in the enum but is hidden from the UI (garage licensing comes later, phase G).
+
+## Every table as the models define it (generated)
+
+From the Django models (`make docs-gen`; `make ci` fails when it is out of date). This section wins over the planned tables above.
+
+<!-- BEGIN GENERATED: database -->
+
+113 managed tables in 13 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+
+### compliance
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `compliance_annualcycle` | AnnualCycle | registration_id → fleet_registration, cycle_no, period_start, period_end, renewal_due_on, fitness_certificate_id → compliance_fitnesscertificate, invoice_id → finance_invoice, request_no, reminders_sent, overdue_notified, waive_reason, status | compliance_cycle_unique, compliance_cycle_request_no, compliance_cycle_range |
+| `compliance_checklist` | Checklist | version, effective_from, effective_to, approved_ref | — |
+| `compliance_checklistitem` | ChecklistItem | checklist_id → compliance_checklist, code, name_bn, name_en, criteria_bn, criteria_en, is_mandatory, sort_order, measure_unit, limit_rule | compliance_item_unique |
+| `compliance_fitnesscertificate` | FitnessCertificate | cert_no, vehicle_id → fleet_vehicle, inspection_id → compliance_inspection, status, issued_on, valid_until, countersigned_by_id → iam_user, countersigned_at, refusal_reason, revoked_at, revoked_by_id → iam_user, revoke_reason, file_id → core_file, fee_status | compliance_valid_cert_has_dates |
+| `compliance_inspection` | Inspection | inspection_no, vehicle_id → fleet_vehicle, centre_id → compliance_inspectioncentre, inspector_id → iam_user, checklist_id → compliance_checklist, kind, inspected_at, completed_at, result, defects_summary, application_id, needs_reinspection, invoice_id → finance_invoice, defect_file_id → core_file, verification, notes | — |
+| `compliance_inspectioncentre` | InspectionCentre | is_active, name_bn, name_en, kind, address, location, is_sample | — |
+| `compliance_inspectionresult` | InspectionResult | inspection_id → compliance_inspection, item_id → compliance_checklistitem, passed, measured_value, limit_value, remarks, photo_file_id → core_file | compliance_result_unique |
+
+### core
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `core_audit_log` | AuditLog | at, actor_user_id → iam_user, actor_type, action, entity, entity_id, before, after, ip, user_agent, request_id | — |
+| `core_eventlog` | EventLog | code, payload, actor_id → iam_user, at | — |
+| `core_file` | File | bucket, object_key, original_name, mime_type, size_bytes, sha256, purpose, uploaded_by_id → iam_user | — |
+| `core_number_sequence` | NumberSequence | key, next_value | — |
+| `core_regulatory_rule` | RegulatoryRule | code, value, description_bn, description_en, gazette_ref, effective_from, effective_to | core_rule_period_valid |
+| `core_setting` | Setting | group, code, value, owner_org, effective_from, effective_to, reason | core_setting_start_uniq, core_setting_period_valid |
+| `core_working_day` | WorkingDay | date, is_working_day, note_bn, note_en | — |
+
+### enforcement
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `enf_accident` | EnfAccident | accident_no, vehicle_id → fleet_vehicle, driver_profile_id → person_driverprofile, owner_person_id → person_person, police_division_id → police_policedivision, accident_date, location_bn, location_en, description_bn, description_en, status, related_case_id → enf_case, reported_by_id → iam_user, reported_at, resolved_by_id → iam_user, resolved_at, resolution_note | — |
+| `enf_case` | EnfCase | case_no, offence_type_id → enf_offence_type, offence_fine_id → enf_offence_fine, is_repeat, subject_type, subject_id, registration_id → fleet_registration, application_id → workflow_application, driver_profile_id → person_driverprofile, owner_person_id → person_person, police_division_id → police_policedivision, status, fine_amount, fine_invoice_id → finance_invoice, filed_by_id → iam_user, filed_at, resolved_by_id → iam_user, resolved_at, resolution_note | enf_case_fine_nonneg |
+| `enf_evidence` | EnfEvidence | case_id → enf_case, file_id → core_file, sha256, captured_at, captured_by_id → iam_user, description_bn, description_en | — |
+| `enf_offence_fine` | EnfOffenceFine | code, offence_type_id → enf_offence_type, fine_amount, repeat_amount, vat_applicable, effective_from, effective_to | enf_offence_fine_nonneg, enf_offence_fine_period_valid |
+| `enf_offence_type` | EnfOffenceType | offence_code, title_bn, title_en, description_bn, description_en, rule_ref, is_active | — |
+
+### finance
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `finance_channel` | PaymentChannel | code, name_bn, name_en, kind, logo, is_online, is_active, sort_order | — |
+| `finance_counter_day` | CounterDay | operator_id → iam_user, day, status, cash_system, cash_counted, difference, totals, note, closed_at, verified_by_id → iam_user, verified_at | finance_counter_day_unique |
+| `finance_fee_type` | FeeType | code, name_bn, name_en, amount, passenger_capacity, gazette_ref, is_active, note_bn, note_en, vat_applicable, tax_applicable, effective_from, effective_to, payee_id → finance_payee | finance_fee_amount_nonneg, finance_fee_period_valid, finance_fee_capacity_valid |
+| `finance_invoice` | Invoice | invoice_no, kind, payee_id → finance_payee, payer_person_id → person_person, application_id → workflow_application, registration_id → fleet_registration, case_id, issue_date, due_date, subtotal, vat_total, tax_total, show_tax, penalty, discount, total, paid_total, status, paid_channel, paid_ref, paid_at, cancel_reason, note, pdf_id → core_file | finance_invoice_total_check, finance_invoice_amounts_nonneg |
+| `finance_invoice_line` | InvoiceLine | invoice_id → finance_invoice, fee_type_id → finance_fee_type, code, description_bn, description_en, quantity, unit_amount, vat_rate, vat_amount, tax_mode, tax_rate, tax_amount, vat_label_bn, vat_label_en, tax_label_bn, tax_label_en, line_total | finance_invoice_line_total_check |
+| `finance_mushak63` | Mushak63 | invoice_id → finance_invoice, payee_id → finance_payee, serial, fiscal_year, seq, issued_at, status, cancel_reason, cancelled_at, cancelled_by_id → iam_user, base_amount, vat_amount, tax_amount, total_amount, op_zone_id → geo_opzone, supplier_bin, pdf_id → core_file, pdf_generated_at | finance_mushak_payee_fy_seq, finance_mushak_total_check |
+| `finance_payee` | Payee | code, name_bn, name_en, bin_number, organisation_id → iam_organisation, is_active | — |
+| `finance_payment` | Payment | payment_no, invoice_id → finance_invoice, payer_person_id → person_person, channel, amount, currency, status, gateway_txn_id, reference, idempotency_key, redirect_url, return_url, instructions, failure_code, failure_reason, paid_at, last_queried_at, raw_request, raw_response, bank_name, bank_branch, slip_no, slip_date, slip_file_id → core_file, verified_by_id → iam_user, verified_at, reversed_by_id → iam_user, reversed_at, reverse_reason | finance_payment_txn_unique, finance_payment_one_active_online, finance_payment_idempotency_unique, finance_payment_amount_positive |
+| `finance_receipt` | Receipt | payment_id → finance_payment, receipt_no, token, issued_at, file_id → core_file | — |
+| `finance_recon_batch` | ReconBatch | channel, statement_date, file_id → core_file, organisation_id → iam_organisation, status, line_count, closed_at, content_hash | — |
+| `finance_recon_line` | ReconLine | batch_id → finance_recon_batch, row_no, txn_id, amount, reference, status, payment_id → finance_payment, resolution, note, resolved_by_id → iam_user, resolved_at | — |
+| `finance_refund` | Refund | refund_no, payment_id → finance_payment, invoice_id → finance_invoice, payee_id → finance_payee, amount, base_amount, vat_amount, tax_amount, reason, status, requested_by_id → iam_user, decided_by_id → iam_user, decided_at, decision_note, payout_method, payout_ref, paid_out_by_id → iam_user, paid_out_at | finance_refund_amount_pos, finance_refund_parts_add_up |
+| `finance_tax_setting` | TaxSetting | code, vat_rate, vat_label_bn, vat_label_en, tax_mode, tax_value, tax_label_bn, tax_label_en, show_tax_when_zero, gazette_ref, effective_from, effective_to | finance_tax_vat_range, finance_tax_value_nonneg, finance_tax_period_valid, finance_tax_percent_range |
+
+### fleet
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `fleet_approvedmodel` | ApprovedModel | manufacturer_id → fleet_manufacturer, model_name, passenger_capacity, buet_ref, approved_on, status, is_sample | fleet_model_capacity_2_or_4, fleet_model_unique_per_maker |
+| `fleet_battery` | Battery | chassis_id → fleet_chassismaster, type, capacity_ah, voltage_v, brand, serial_no, purchase_date, weight_kg, count, remarks | — |
+| `fleet_bluebook` | BlueBook | registration_id → fleet_registration, blue_book_no, garage_id → geo_garage, snapshot, issued_on, file_id → core_file, plate_file_id → core_file, plate_sheet_file_id → core_file, superseded_by_id → fleet_bluebook | — |
+| `fleet_chassis_batch` | ChassisBatch | manufacturer_id → fleet_manufacturer, batch_no, source_file_name, status, submitted_at, submitted_by_id → iam_user | — |
+| `fleet_chassisimportbatch` | ChassisImportBatch | file_name, rows, created_count, status, rolled_back_at, created_makers | — |
+| `fleet_chassismaster` | ChassisMaster | manufacturer_id → fleet_manufacturer, chassis_no, motor_no, chassis_no_raw, motor_no_raw, model, manufacture_year, colour, seat_capacity, body_type, length_mm, width_mm, height_mm, status, blocked_reason, reserved_by_application_id, used_by_vehicle_id → fleet_vehicle, import_batch_id → fleet_chassisimportbatch, remarks, batch_id → fleet_chassis_batch, approval_status, approved_model_id → fleet_approvedmodel, review_note, verified_by_id → iam_user, verified_at, decided_by_id → iam_user, decided_at, controller_no, speed_limiter_kmh, horn_db, speedometer_fitted, sold_to_nid_hash, claim_code_hash | fleet_chassis_seats_2_or_4, fleet_chassis_blocked_has_reason, fleet_chassis_used_has_vehicle, fleet_chassis_reserved_has_application |
+| `fleet_chassisphoto` | ChassisPhoto | chassis_id → fleet_chassismaster, view, file_id → core_file, is_current | — |
+| `fleet_document_handover` | DocumentHandover | registration_id → fleet_registration, application_id, status, channel, target_hint, otp_id → iam_otp, started_by_id → iam_user, started_at, resend_count, wrong_tries, items, other_items, delivered_by_id → iam_user, delivered_at, cancel_reason | fleet_handover_one_started, fleet_handover_one_delivered |
+| `fleet_document_print` | DocumentPrint | registration_id → fleet_registration, doc_type, cycle_no, invoice_id → finance_invoice, file_id → core_file, settings_snapshot, printed_at | fleet_document_print_invoice_once |
+| `fleet_driverassignment` | DriverAssignment | vehicle_id → fleet_vehicle, driver_person_id → person_person, shift, period, assigned_by_id → iam_user, ended_reason | — |
+| `fleet_manufacturer` | Manufacturer | is_active, code, name_bn, name_en, phone, email, contact_person, licence_no, licence_valid_to, address, status, is_sample, organisation_id → iam_organisation | fleet_manufacturer_code_uniq |
+| `fleet_manufacturer_capacity` | ManufacturerCapacity | manufacturer_id → fleet_manufacturer, seats | fleet_mfr_capacity_2_or_4, fleet_mfr_capacity_unique |
+| `fleet_qrtoken` | QrToken | registration_id → fleet_registration, target_type, target_id, token, issued_at, revoked_at, revoke_reason | fleet_qr_one_live_per_registration, fleet_qr_one_live_per_target |
+| `fleet_registration` | Registration | registration_no, vehicle_id → fleet_vehicle, owner_person_id → person_person, op_zone_id → geo_opzone, application_id, area_code_bn, area_code_en, plate_serial, plate_no_bn, plate_no_en, first_registered_on, valid_from, valid_until, economic_life_end, status, status_reason | fleet_registration_plate_unique, fleet_registration_one_live_per_vehicle, fleet_registration_valid_range |
+| `fleet_registrationnumberhistory` | RegistrationNumberHistory | registration_id → fleet_registration, old_plate_no_bn, old_plate_no_en, new_plate_no_bn, new_plate_no_en, reason, application_id, actor_id → iam_user, at | — |
+| `fleet_registrationstatushistory` | RegistrationStatusHistory | registration_id → fleet_registration, from_status, to_status, reason, case_id, actor_id → iam_user, at | — |
+| `fleet_vehicle` | Vehicle | chassis_no, motor_no, controller_no, chassis_no_raw, motor_no_raw, op_zone_id → geo_opzone, model_id → fleet_approvedmodel, manufacturer_name_text, passenger_capacity, body_colour, manufacture_year, insurance_policy_no, battery_type, battery_count, status, chassis_master_id → fleet_chassismaster, chassis_source, fields_edited_from_master | fleet_vehicle_capacity_2_or_4 |
+| `fleet_vehiclebattery` | VehicleBattery | vehicle_id → fleet_vehicle, battery_id → fleet_battery, installed_on, removed_on, reason | fleet_vehicle_one_current_battery, fleet_vehicle_battery_period_ok |
+| `fleet_vehiclegarage` | VehicleGarage | vehicle_id → fleet_vehicle, garage_id → geo_garage, period, is_primary, ended_at, ended_reason | — |
+| `fleet_vehicleownership` | VehicleOwnership | vehicle_id → fleet_vehicle, person_id → person_person, period, acquired_by, application_id | — |
+| `fleet_vehiclephoto` | VehiclePhoto | vehicle_id → fleet_vehicle, view, file_id → core_file, taken_at, is_current | fleet_photo_one_current_per_view |
+
+### geo
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `geo_adminzone` | AdminZone | is_active, number, name_bn, name_en, boundary, boundary_source | — |
+| `geo_area` | Area | is_active, ward_id → geo_ward, name_en, name_bn, aliases, op_zone_override_id → geo_opzone, location, source, import_batch_id → geo_areaimportbatch, search_text | geo_area_ward_name_en_uniq, geo_area_ward_name_bn_only_uniq, geo_area_has_a_name |
+| `geo_areaimportbatch` | AreaImportBatch | file_name, rows, created_count, updated_count, status, rolled_back_at, changes | — |
+| `geo_chargingpoint` | ChargingPoint | is_active, name_bn, name_en, ward_id → geo_ward, ward_overridden, location, capacity, licence_no, licence_valid_to, operator_name, status, is_sample | — |
+| `geo_garage` | Garage | is_active, garage_no, name_bn, name_en, owner_person_id → person_person, address_bn, address_en, area_id → geo_area, area_other_text, address_line, ward_id → geo_ward, ward_overridden, location, capacity, has_charging, uses_solar, charging_licence_no, charging_licence_valid_to, photo_file_id → core_file, status, is_sample | — |
+| `geo_opzone` | OpZone | is_active, code, zone_number, area_code_bn, area_code_en, name_bn, name_en, colour_name_bn, colour_name_en, colour_hex, colour_print_code, boundary, quota, quota_approval_ref, effective_from, effective_to, is_sample | — |
+| `geo_parkingarea` | ParkingArea | is_active, name_bn, name_en, ward_id → geo_ward, ward_overridden, location, capacity, licence_no, licence_valid_to, operator_name, status, is_sample | — |
+| `geo_restrictedroad` | RestrictedRoad | is_active, name_bn, name_en, reason, geom, authority_ref, valid_from, valid_to, boundary_source | — |
+| `geo_route` | Route | is_active, op_zone_id → geo_opzone, code, name_bn, name_en, geom, status, approval_ref, valid_from, valid_to, boundary_source | — |
+| `geo_slowarea` | SlowArea | is_active, name_bn, name_en, kind, geom, speed_limit_kmh, boundary_source | — |
+| `geo_unlistedarea` | UnlistedArea | ward_id → geo_ward, text, source_ref, status, area_id → geo_area, resolved_at | — |
+| `geo_ward` | Ward | is_active, number, name_bn, name_en, admin_zone_id → geo_adminzone, op_zone_id → geo_opzone, assignment_source, boundary, boundary_source | geo_ward_number_range |
+
+### iam
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `iam_loginevent` | LoginEvent | user_id → iam_user, at, ip, user_agent, result, source, kc_event_id | — |
+| `iam_office` | Office | is_active, code, name_bn, name_en, office_type, address_bn, address_en, phone, op_zone_id → geo_opzone, admin_zone_id → geo_adminzone, is_sample | — |
+| `iam_organisation` | Organisation | is_active, code, kind, name_bn, name_en, logo_file_id → core_file, header_text_bn, header_text_en, parent_id → iam_organisation | — |
+| `iam_otp` | Otp | purpose, channel, target_hash, target_hint, code_hash, user_id → iam_user, ip, expires_at, attempts, consumed_at | — |
+| `iam_permission` | Permission | code, module, kind, name_bn, name_en, description_bn, description_en, is_active | — |
+| `iam_posting` | Posting | user_id → iam_user, office_id → iam_office, designation_bn, designation_en, from_date, to_date, order_no | iam_posting_period_valid |
+| `iam_role` | Role | is_active, code, name_bn, name_en, description_bn, description_en, rank, is_system, organisation_kind, is_org_admin | — |
+| `iam_rolepermission` | RolePermission | role_id → iam_role, permission_id → iam_permission | iam_role_permission_uniq |
+| `iam_staffprofile` | StaffProfile | user_id → iam_user, employee_id, joining_date, blood_group, emergency_contact_name, emergency_contact_phone, photo_file_id → core_file, signature_file_id → core_file, nid_encrypted, nid_hash, nid_last4, present_area_id → geo_area, present_area_other_text, present_ward_id → geo_ward, present_ward_overridden, present_op_zone_id → geo_opzone, present_address_line, present_address | iam_staffprofile_employee_id_unique, iam_staffprofile_nid_hash_unique |
+| `iam_user` | User | password, last_login, is_superuser, keycloak_sub, user_type, email, phone, full_name_bn, full_name_en, job_role, designation_bn, designation_en, preferred_language, preferred_theme, posting_office_id → iam_office, organisation_id → iam_organisation, rank_bn, rank_en, person_id → person_person, person_link_verified, is_active, is_staff | iam_user_has_organisation, iam_user_citizen_phone_unique |
+| `iam_userrole` | UserRole | user_id → iam_user, role_id → iam_role, scope_type, scope_ids, valid_from, valid_to, granted_by_id → iam_user | iam_user_role_scope_consistent, iam_user_role_valid_period |
+
+### notify
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `notify_device` | Device | user_id → iam_user, platform, token_hash, label, is_active, last_seen_at | notify_device_unique |
+| `notify_event` | Event | code, module, name_bn, name_en, has_context, is_active | — |
+| `notify_eventrule` | EventRule | event_code, audience, channels, is_active | notify_rule_unique |
+| `notify_message` | Message | event_id → core_eventlog, event_code, recipient_user_id → iam_user, recipient_person_id → person_person, recipient_key, channel, to_address, language, subject, body, link, status, attempts, next_attempt_at, provider_ref, error, sent_at, read_at | notify_message_dedup |
+| `notify_smsoutbox` | SmsOutbox | to, sender, text | — |
+| `notify_template` | Template | event_code, channel, subject_bn, subject_en, body_bn, body_en, is_active | notify_template_unique |
+
+### ops
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `ops_field_scan` | FieldScan | registration_id → fleet_registration, qr_token, scanned_by_id → iam_user, source, scanned_at, location, op_zone_at_location_id → geo_opzone, on_restricted_road, accuracy_m, checkpoint_id, result, flags, note, client_uuid | — |
+| `ops_qr_resolution` | QrResolution | at, user_id → iam_user, token, target_type, result, ip, user_agent | — |
+| `ops_registration_last_seen` | RegistrationLastSeen | registration_id → fleet_registration, scanned_at, result | — |
+
+### person
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `person_driver_licence` | DriverLicence | driver_profile_id → person_driverprofile, application_id, licence_no, issue_date, expiry_date, status, status_reason, file_id → core_file | person_one_active_licence_per_driver |
+| `person_drivercard` | DriverCard | driver_profile_id → person_driverprofile, card_no, version, issued_on, status, status_reason, file_id → core_file | person_one_active_card_per_driver, person_card_version_unique |
+| `person_driverprofile` | DriverProfile | person_id → person_person, driver_no, blood_group, brta_licence_no, brta_licence_expiry, training_status, card_no, card_issued_on, card_status | — |
+| `person_nid_check` | NidCheck | person_id → person_person, application_id, result, matched, mismatched, provider, checked_by_id → iam_user, checked_at | — |
+| `person_ownerprofile` | OwnerProfile | person_id → person_person, owner_no, declared_regs_other_cc, over_limit_flag, over_limit_flagged_at | — |
+| `person_person` | Person | nid_hash, nid_encrypted, nid_last4, name_bn, name_en, father_name, mother_name, spouse_name, date_of_birth, gender, mobile, email, occupation, education, education_other, marital_status, dependants_count, present_address, permanent_address, present_ward_id → geo_ward, present_area_id → geo_area, present_area_other_text, present_ward_overridden, present_op_zone_id → geo_opzone, present_address_line, permanent_area_id → geo_area, permanent_area_other_text, permanent_ward_id → geo_ward, permanent_ward_overridden, permanent_op_zone_id → geo_opzone, permanent_address_line, permanent_is_outside_dscc, permanent_outside_text, photo_file_id → core_file, nid_verify_status, nid_verified_by_id → iam_user, nid_verified_at | — |
+| `person_persondocument` | PersonDocument | person_id → person_person, doc_type, file_id → core_file, status, verified_by_id → iam_user, verified_at, remarks | — |
+| `person_trainingrecord` | TrainingRecord | person_id → person_person, provider, course, completed_on, certificate_no, file_id → core_file | — |
+
+### police
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `police_inspectionbooking` | InspectionBooking | application_id → workflow_application, division_id → police_policedivision, status, proposed_dates, note, slot_id → police_inspectionslot, place_id → police_inspectionplace, scheduled_on, start_time, end_time, confirmed_by_id → iam_user, confirmed_at, assigned_to_id → iam_user, reschedule_count, reason, reminder_day_sent, reminder_hours_sent | police_booking_one_open |
+| `police_inspectionplace` | InspectionPlace | is_active, division_id → police_policedivision, name_bn, name_en, address_bn, address_en, latitude, longitude | — |
+| `police_inspectionslot` | InspectionSlot | place_id → police_inspectionplace, date, start_time, end_time, capacity, is_open | police_slot_unique_time, police_slot_capacity_pos, police_slot_time_order |
+| `police_policedivision` | PoliceDivision | is_active, code, name_bn, name_en, sort_order | — |
+| `police_policedivisionward` | PoliceDivisionWard | division_id → police_policedivision, ward_id → geo_ward, needs_review | — |
+
+### reports
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `reports_report_definition` | ReportDefinition | name_bn, name_en, dataset, columns, filters, period, organisation_id → iam_organisation, is_shared | — |
+| `reports_report_export` | ReportExport | definition_id → reports_report_definition, format, status, file_id → core_file, expires_at, error | — |
+
+### workflow
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `workflow_appeal` | Appeal | appeal_no, subject_type, subject_id, application_id → workflow_application, filed_by_person_id → person_person, filed_by_user_id → iam_user, rejected_by_id → iam_user, filed_on, deadline_on, grounds, file_ids, decision, decided_by_id → iam_user, decided_at, decision_note, letter_file_id → core_file | — |
+| `workflow_application` | Application | application_no, type, kind, root_application_id → workflow_application, channel, applicant_person_id → person_person, vehicle_id → fleet_vehicle, registration_id, op_zone_id → geo_opzone, registration_area_id → geo_area, registration_ward_id → geo_ward, registration_ward_overridden, police_division_id → police_policedivision, form_data, state, flags, submitted_at, sla_due_on, formally_received_on, legal_due_on, decision_warned_days, decision_overdue_notified, review_notified, reg_fee_reminded_on, form1_file_id → core_file, form1_generated_at, decided_at, decision, decision_reason_bn, decision_reason_en, chassis_decision, chassis_decision_reason, rejection_letter_file_id → core_file, rejection_notice_due_on, rejection_letter_issued_at, assisted_by_id → iam_user, policy_id → workflow_approvalpolicy, restart_step_no | workflow_app_no_unique |
+| `workflow_application_status` | ApplicationStatus | application_id → workflow_application, state, previous_state, step_id → workflow_applicationstep, actor_id → iam_user, note, at | — |
+| `workflow_applicationdocument` | ApplicationDocument | application_id → workflow_application, doc_type, subtype, file_id → core_file, reference, status, verified_by_id → iam_user, verified_at, remarks | — |
+| `workflow_applicationevent` | ApplicationEvent | application_id → workflow_application, event, actor_id → iam_user, actor_type, data, at | — |
+| `workflow_applicationstep` | ApplicationStep | application_id → workflow_application, step_no, name_bn, name_en, role_id → iam_role, mode, min_approvals, sla_working_days, gates, allow_reject, code, stage_kind, organisation_kind, fee_code, auto_skip_rule, system_action, entry_state, done_state, reject_state, is_final, invoice_id → finance_invoice, status, activated_on, completed_at | — |
+| `workflow_approvalpolicy` | ApprovalPolicy | application_type, op_zone_id → geo_opzone, version, is_active, name_bn, name_en | workflow_policy_one_active_all_zones, workflow_policy_one_active_per_zone |
+| `workflow_approvalstep` | ApprovalStep | policy_id → workflow_approvalpolicy, step_no, name_bn, name_en, role_id → iam_role, mode, min_approvals, sla_working_days, gates, allow_reject, code, stage_kind, organisation_kind, fee_code, auto_skip_rule, system_action, entry_state, done_state, reject_state | — |
+| `workflow_approvaltask` | ApprovalTask | application_id → workflow_application, step_id → workflow_applicationstep, assignee_user_id → iam_user, assignee_role_id → iam_role, status, activated_on, due_on, claimed_by_id → iam_user, claimed_until, paused_at, paused_days, sla_state, decided_by_id → iam_user, decided_at, comment, limit_warning_acknowledged, excluded_user_id → iam_user | — |
+| `workflow_check_result` | CheckResult | application_id → workflow_application, code, status, detail, run_at | workflow_check_one_per_code |
+| `workflow_clarification` | Clarification | application_id → workflow_application, task_id → workflow_approvaltask, asked_by_id → iam_user, question, answer, answered_at, answered_by_id → iam_user, answer_files | — |
+| `workflow_escalation` | Escalation | application_id → workflow_application, task_id → workflow_approvaltask, from_user_id → iam_user, to_user_id → iam_user, reason | — |
+| `workflow_formpurchase` | FormPurchase | application_id → workflow_application, source, amount, invoice_id → finance_invoice, remark, bought_at, valid_until | — |
+
+### Status values and other choices (`apps/*/enums.py`)
+
+| App | Choices | Values |
+| --- | --- | --- |
+| compliance | CentreKind | DSCC, PARTNER, BUET |
+| compliance | CertStatus | PENDING_COUNTERSIGN, VALID, EXPIRED, REVOKED |
+| compliance | CycleStatus | UPCOMING, OPEN, COMPLIANT, OVERDUE, WAIVED |
+| compliance | InspectionKind | INITIAL, ANNUAL, REINSPECTION, DEFECT_CHECK |
+| compliance | InspectionResultCode | PASS, FAIL |
+| core | ActorType | USER, CITIZEN, SYSTEM |
+| core | AuditAction | CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT |
+| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, OTHER |
+| enforcement | AccidentStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
+| enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
+| enforcement | SubjectType | VEHICLE, DRIVER, OWNER |
+| finance | ChannelKind | WALLET, BANK, CARD, COUNTER, PAY_ORDER |
+| finance | DayStatus | OPEN, CLOSED, VERIFIED |
+| finance | FeeCode | FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE, FINE |
+| finance | InvoiceKind | APPLICATION, FITNESS, RENEWAL, REQUEST, MANUAL, FINE |
+| finance | InvoiceStatus | UNPAID, PARTIAL, PAID, CANCELLED, REFUNDED |
+| finance | LineResolution | NONE, LINKED, EXPLAINED |
+| finance | LineStatus | MATCHED, MISSING_IN_SYSTEM, MISSING_IN_STATEMENT, AMOUNT_MISMATCH, DUPLICATE_IN_STATEMENT |
+| finance | MushakStatus | ISSUED, CANCELLED |
+| finance | PayChannel | MOCK, COUNTER, BKASH, NAGAD, ROCKET, SSLCOMMERZ, BANK, EKPAY, JANATA, DHAKA_BANK, BRAC, MTB, COMMUNITY, SHIMANTO, DBBL_NEXUS, PAY_ORDER |
+| finance | PayeeCode | DSCC, GOB_TREASURY |
+| finance | PaymentStatus | INITIATED, PENDING, SUCCESS, FAILED, CANCELLED, REVERSED |
+| finance | ReconStatus | OPEN, RECONCILED |
+| finance | RefundMethod | SAME_CHANNEL, BANK_TRANSFER, CASH |
+| finance | RefundStatus | REQUESTED, APPROVED, DENIED, PAID_OUT |
+| finance | TaxMode | PERCENT, FIXED |
+| fleet | AcquiredBy | NEW, TRANSFER, INHERITANCE, MIGRATION |
+| fleet | BatteryType | LEAD_ACID, LITHIUM_ION, LIFEPO4, OTHER |
+| fleet | ChassisApproval | DRAFT, SUBMITTED, VERIFIED, RETURNED, REJECTED, APPROVED |
+| fleet | ChassisBatchStatus | APPLIED, ROLLED_BACK |
+| fleet | ChassisPhotoView | FRONT, BACK, LEFT, RIGHT, CHASSIS_PLATE, OTHER |
+| fleet | ChassisSource | MASTER, MANUAL |
+| fleet | ChassisStatus | AVAILABLE, RESERVED, USED, BLOCKED |
+| fleet | DocumentPrintType | PLATE, CARD |
+| fleet | HandoverItem | PLATE, CARD, BLUE_BOOK |
+| fleet | HandoverStatus | STARTED, DELIVERED, CANCELLED |
+| fleet | ManufacturerStatus | ACTIVE, SUSPENDED |
+| fleet | ModelStatus | PENDING, APPROVED, REJECTED, WITHDRAWN |
+| fleet | PhotoView | FRONT, BACK, LEFT, RIGHT, CHASSIS_NO, MOTOR_NO |
+| fleet | QrTargetType | VEHICLE, OWNER |
+| fleet | RegistrationStatus | ACTIVE, SUSPENDED, CANCELLED, EXPIRED |
+| fleet | Shift | DAY, NIGHT, FULL |
+| fleet | SubmissionStatus | DRAFT, SUBMITTED |
+| fleet | VehicleStatus | DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE |
+| geo | AreaSource | MAP_EXTRACT, MANUAL, IMPORT, OFFICER_ADDED |
+| geo | BoundarySource | OFFICIAL, OSM, DSCC_MAP_TRACED, SAMPLE |
+| geo | GarageStatus | PENDING, APPROVED, SUSPENDED, CLOSED |
+| geo | ImportBatchStatus | APPLIED, ROLLED_BACK |
+| geo | RestrictedReason | NATIONAL_HIGHWAY, EXPRESSWAY, ELEVATED_EXPRESSWAY, BRT_CORRIDOR, MAIN_BUS_ROUTE, DECLARED |
+| geo | RouteStatus | DRAFT, APPROVED, SUSPENDED |
+| geo | SlowAreaKind | SCHOOL, HOSPITAL, WORSHIP, CROWDED |
+| geo | UnlistedStatus | PENDING, ADDED, DISMISSED |
+| geo | WardAssignmentSource | MAP_JUDGEMENT, CONFIRMED, MANUAL |
+| iam | Language | BN, EN |
+| iam | LoginResult | SUCCESS, FAILURE, LOCKED, MFA_FAILED |
+| iam | LoginSource | KEYCLOAK_EVENT, API |
+| iam | OfficeType | HQ, ZONAL, WARD, COUNTER, INSPECTION |
+| iam | OrganisationKind | DSCC, POLICE, TREASURY, MANUFACTURER, CITIZEN |
+| iam | OtpChannel | EMAIL, SMS |
+| iam | OtpPurpose | SIGNUP, RESET, ADD_CONTACT, SET_PASSWORD, HANDOVER |
+| iam | PermissionKind | PAGE, ACTION, FIELD, REPORT |
+| iam | RoleKind | DSCC, POLICE, MANUFACTURER, SYSTEM |
+| iam | ScopeType | ALL, OP_ZONE, WARD, OFFICE, POLICE_DIVISION, MANUFACTURER |
+| iam | Theme | DSCC, LIGHT, DARK |
+| iam | UserType | STAFF, CITIZEN |
+| notify | Channel | EMAIL, SMS, IN_APP, PUSH |
+| notify | MessageStatus | QUEUED, SENT, FAILED, PENDING_DEVICE |
+| ops | ScanResult | OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR |
+| ops | ScanSource | FIELD_APP, CHECKPOINT, DEMO |
+| person | BloodGroup | A+, A-, B+, B-, AB+, AB-, O+, O- |
+| person | CardStatus | NOT_ISSUED, ACTIVE, LOST, REVOKED |
+| person | DocumentStatus | PENDING, VERIFIED, REJECTED |
+| person | DocumentType | NID_COPY, PHOTO, TRAINING_CERT, MEDICAL, OTHER |
+| person | Education | NONE, PSC, JSC, SSC, HSC, DIPLOMA, HONOURS, MASTERS, PHD, OTHER |
+| person | Gender | MALE, FEMALE, THIRD_GENDER |
+| person | LicenceStatus | ACTIVE, SUSPENDED, CANCELLED, EXPIRED |
+| person | MaritalStatus | SINGLE, MARRIED, WIDOWED, DIVORCED, SEPARATED |
+| person | NidCheckResult | VERIFIED, PARTIAL, NOT_FOUND, BLOCKED |
+| person | NidVerifyStatus | UNVERIFIED, MANUAL_VERIFIED, API_VERIFIED, FAILED |
+| person | TrainingStatus | NONE, ENROLLED, COMPLETED |
+| police | BookingMode | SLOTS_OR_PROPOSE, SLOTS_ONLY, PROPOSE_ONLY |
+| police | BookingStatus | REQUESTED, CONFIRMED, CANCELLED, NO_SHOW, DONE |
+| police | TaskAssignment | SHARED_QUEUE, LEAST_BUSY |
+| reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, CASES, ACCIDENTS |
+| reports | ExportFormat | XLSX, CSV, PDF |
+| reports | ExportStatus | PENDING, READY, FAILED |
+| workflow | AppealDecision | UPHELD, OVERTURNED |
+| workflow | AppealSubject | APPLICATION, CASE |
+| workflow | ApplicationKind | NEW_REGISTRATION, FITNESS_RENEWAL, RENEWAL_FEE, OWNER_CHANGE, VEHICLE_CHANGE, TRANSFER, DRIVER_CHANGE, DRIVER_LICENCE, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL |
+| workflow | ApplicationState | DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE, FITNESS_FEE_PAID, INSPECTION_SCHEDULED, FITNESS_FAILED, AWAITING_COUNTERSIGN, FITNESS_COMPLETED, REGISTRATION_FEE_DUE, REGISTRATION_FEE_PAID, UNDER_DSCC_VERIFICATION, RETURNED, AWAITING_FINAL_APPROVAL, REJECTED, APPEALED, REGISTERED, READY_FOR_COLLECTION, COLLECTED, CANCELLED, WITHDRAWN |
+| workflow | ApplicationType | NEW, REGULARISE, TRANSFER, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL, DRIVER_CARD, GARAGE_LICENCE, FITNESS_RENEWAL, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE |
+| workflow | Channel | ONLINE, COUNTER |
+| workflow | ChassisDecision | ADD_TO_MASTER, KEEP_MANUAL |
+| workflow | CheckStatus | PASS, WARN, FAIL, SKIPPED |
+| workflow | Decision | APPROVED, REJECTED |
+| workflow | DocStatus | PENDING, VERIFIED, REJECTED |
+| workflow | DocType | NID_COPY, PHOTO, FEE_RECEIPT, FITNESS_CERT, BUET_CLEARANCE, INSURANCE, OWNERSHIP_PROOF, OTHER |
+| workflow | EventType | CREATED, STEP_SKIPPED, SUBMITTED, STEP_APPROVED, RETURNED, CLARIFICATION_REQUESTED, CLARIFIED, ESCALATED, APPROVED, REJECTED, ISSUED, APPEALED, APPEAL_DECIDED, WITHDRAWN, FORM_BOUGHT, COMMENT |
+| workflow | Flag | DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, NID_MISSING, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS, CITIZEN_LINK_UNVERIFIED, FEE_PENDING_DSCC, CHASSIS_NOT_IN_MASTER, CHASSIS_UNAVAILABLE, DOCUMENT_BLURRY, FORM_FEE_OUTSIDE_SYSTEM, FORM_FEE_REVERSED |
+| workflow | FormSource | ONLINE, COUNTER, PAY_ORDER, LEGACY |
+| workflow | S | DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE, FITNESS_FEE_PAID, INSPECTION_SCHEDULED, FITNESS_FAILED, AWAITING_COUNTERSIGN, FITNESS_COMPLETED, REGISTRATION_FEE_DUE, REGISTRATION_FEE_PAID, UNDER_DSCC_VERIFICATION, RETURNED, AWAITING_FINAL_APPROVAL, REJECTED, APPEALED, REGISTERED, READY_FOR_COLLECTION, COLLECTED, CANCELLED, WITHDRAWN |
+| workflow | SlaState | GREEN, AMBER, RED |
+| workflow | StageKind | TASK, PAYMENT, BOOKING, SYSTEM |
+| workflow | StageOrganisation | DSCC, POLICE, CITIZEN, SYSTEM |
+| workflow | StepMode | ANY_ONE, ALL, MIN_N |
+| workflow | StepStatus | PENDING, ACTIVE, DONE, SKIPPED, CANCELLED |
+| workflow | TaskStatus | PENDING, APPROVED, REJECTED, RETURNED, SKIPPED, ESCALATED, CANCELLED |
+
+<!-- END GENERATED: database -->

@@ -73,7 +73,7 @@ def _build_csv(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
     writer.writerow(list(columns))
     for row in rows:
         writer.writerow([_cell(row.get(cid)) for cid in columns])
-    return buf.getvalue().encode("utf-8")
+    return buf.getvalue().encode("utf-8-sig")  # a BOM so Excel reads the Bangla (X1.5)
 
 
 def _build_pdf(

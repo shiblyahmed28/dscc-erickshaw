@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X1.5 — Close W8 and W11, make the documents true (`docs/prompts/X1.5-close-w8-w11-docs-true.md`, Sonnet).**
+**Current sub-phase: X2.1 — No masking anywhere ★ (`docs/prompts/X2.1-no-masking.md`, Opus). Run `/phase-done X1` first.**
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -22,7 +22,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X1.2** Garage integrity: capacity lock, freed places, purge, dropped fields, approval gate (Sonnet) — `docs/prompts/X1.2-garage-integrity.md`
 - [x] **X1.3** Enforcement money: offence master, fine invoices, reversal, locks ★ (Opus) — `docs/prompts/X1.3-enforcement-money.md`
 - [x] **X1.4** Loose ends: retired types, REGULARISE chain, dead code, small bugs (Sonnet) — `docs/prompts/X1.4-loose-ends.md`
-- [ ] **X1.5** Close W8 and W11, make the documents true (Sonnet) — `docs/prompts/X1.5-close-w8-w11-docs-true.md`
+- [x] **X1.5** Close W8 and W11, make the documents true (Sonnet) — `docs/prompts/X1.5-close-w8-w11-docs-true.md`
 
 ### X2 Agreed changes and foundations
 - [ ] **X2.1** No masking anywhere ★ (Opus) — `docs/prompts/X2.1-no-masking.md`
@@ -114,6 +114,13 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 - **Bugs:** found and fixed: `SECURITY.md` and `BUSINESS_RULES.md` said the mock NID portal refuses NIDs not starting with 999; it accepts any 10, 13 or 17 digits. Open: none.
 - **Manual tests:** read the `AGENTS.md` hard rules; `ls docs/prompts` shows W0.1–W8.2, W11.1, X*, README, X_README, X_PLAYBOOK. Result: _pending_
 
+### [x] X1.5 — Close W8 and W11, make the documents true (2026-12-01)
+- [x] W8.1, W8.2, W11.1 audited with `subphase-auditor`; **W8.1, W8.2 and W11.1 are ticked** with the manual-test lists under "Waiting for the human"
+- [x] Generated sections (RBAC, API, DATABASE with enums), `make docs-gen` / `make check-docs` in `make ci`; hand-written errors corrected; inventory §3–§8; CHANGELOG "Gaps: none"
+- **Bugs found and fixed:** portal transfer showed whether an NID was on record (rule 19); transfer files of any purpose; a service with no fee not flagged; due-soon list dropped years in grace; owner report filters ignored for all-zone users; case and accident reports open to roles the lists refuse; refunded invoices shown as due; booking column showed a database id; CSV without BOM. None open.
+- **Gaps:** audit items below ("New from X1.5").
+- **Manual tests:** (1) the W8 and W11 lists; (2) check three random endpoints of the generated API list in the browser or with curl. Result: _pending_
+
 ### [x] X1.4 — Loose ends (2026-12-01)
 - [x] OWNER_INFO_CHANGE retired · [x] REGULARISE on the NEW chain with `vehicle_proof` · [x] six failure events have rules · [x] `zone_clerk_*` removed · [x] inspection photo FK · [x] Form-3 Latin font · [x] refund VAT and Mushak · [x] e2e fails fast on the code limit · [x] dead code, docstrings, `TODO(P3)` (details in CHANGELOG `[X1.4]`, ADR-X21)
 - **Gaps:** DSCC to confirm the REGULARISE papers; affected deadlines of calendar/rule changes still not worked out; unbound Keycloak e-mail-code flow kept; other events without a rule are for X8.2.
@@ -154,12 +161,22 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 ## Waiting for the human: manual tests
 
 - [ ] X0.1, X0.2 and X0.3 (above).
-- [ ] W8.1: request a battery change and a transfer; an owner change to another ward in the portal (new number, old one on the card, free plate reprint); as `officer` and `data_entry_operator` start a service at the counter, verify the name proof, approve a transfer to "Collected". Services have no browser test.
-- [ ] W8.2: move a year ahead and pay a renewal (`make simulate-days DAYS=330` **writes to the dev database**); renew fitness on the first allowed day, pay, see the year "Compliant"; suspend and reinstate a vehicle and check the messages.
+- [ ] **W8 manual tests** (W8.1 and W8.2, written again in X1.5; services and renewals have no browser test). Result: _pending_
+  1. As `data_entry_operator` start a battery change at the counter, pay its fee, verify it as `verification_officer`; the vehicle shows the new battery and a new Blue Book.
+  2. As an owner in the portal, change your address to another ward: a new plate number appears, the old one stays on the card history, and the plate and card reprint is free.
+  3. Start a transfer at the counter with the consent file; pay; verify; the new owner holds the vehicle and the old owner no longer sees it.
+  4. In the portal, start a transfer with a made-up buyer NID and no consent: you are asked for the consent. With the consent: one neutral refusal. A real buyer NID without a consent gives the same message as the made-up one.
+  5. A year ahead, pay a renewal (`make simulate-days DAYS=330` **writes to the dev database**); renew fitness on the first allowed day, pay, and the year shows "Compliant".
+  6. Suspend a vehicle with a reason, check the officer notice and the owner's e-mail show it; reinstate it. Cancel one (two approvals).
+- (W8.2: steps 5 and 6 of the W8 list above.)
 - [ ] Revision W, W0.1–W7.2 and super admin S1–S9: steps in the archive, section "C. Manual tests" and each sub-phase.
 - [ ] Older Phase 0–5 and Revision R checks: archive, section D and each sub-phase.
 - Manual tests of W9.1–W10.2 are not run as written: those modules are rebuilt in X4, X6 and X7. W11.1 (reports) is not rebuilt: its test is still pending (X1.5 writes the W8 and W11 lists again).
-- [ ] W11.1: build and save two reports, share one, export each format, check the requester's access, expiry and the Police division scope.
+- [ ] **W11 manual tests** (W11.1, written again in X1.5). Result: _pending_
+  1. Build and save two reports; share one with your organisation; a colleague sees it, another organisation does not.
+  2. Export one as CSV, XLSX and PDF; open the CSV in Excel: Bangla names read correctly. Open the link in the "export ready" mail; another user cannot download it; after 24 hours it is gone.
+  3. Owners report with a zone filter as DSCC admin: only that zone's owners, none with zero vehicles.
+  4. As a police case officer, run the cases report: only your division's cases. As a police inspector, the cases and accidents datasets are not offered.
 - [ ] FX1: as `operator`, add and edit an owner who is not a driver (it saves); open a vehicle profile with a case or accident (the counts are not 0; no screen shows them yet, FX3-W10.2). Result: _pending_
 - [ ] G1 (API only then): from a registration, make a driver change adding a person who is not yet a driver, pay, verify. Result: _pending_ (no screen yet: API only)
 - [ ] G2: suspend a vehicle, check the officer's notice and the owner's mail show the reason, reinstate it. Result: _pending_
@@ -175,14 +192,14 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [ ] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type
 - [ ] FX3-W10.1 ★ (never reviewed) UI to file a case, add evidence, settle / forward / withdraw, fine invoice; fix row click → 404 and blank title column; add `apps/enforcement/__init__.py`; review division scope, audit coverage, invoice-ID check, idempotency, PII
 - [ ] FX3-W10.2 UI for accidents and violation history on vehicle, owner and driver profiles (lists, not only counts); check the accident notification context; accident statuses reuse case statuses
-- [ ] FX3-W11.1 Finish and commit the builder UI; serializers for the report and fine views (9 OpenAPI errors in total, then `make api-types`); build, share, export, expiry and Police-scope checks
+- [x] FX3-W11.1 (built in W11.1; X1.5 audit fixes; open items under "New from X1.5")
 - [ ] FX4-3 Mock NID 999 rule and the `make nidmock-seed` text (D3)
 - [x] FX4-4 (X1.4; GARAGE_LICENCE is no API choice and stays until X7) Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)
 - [x] FX4-5 (X1.4: failure events; the rest for X8.2) Events: emitted without a rule (6), catalogued without a default (11), `registration.reinstated` never emitted — decide each, document
 - [x] FX4-6 (X1.4; affected deadlines moved to Follow-ups) Mushak VAT report ignores refunds (`finance/mushak.py` `TODO(P4.3)`); stale `TODO(P3)` in `core/calendar_services.py`, `core/versioning.py` (calendar change reports no affected deadlines)
 - [x] FX4-7 (X1.4; Keycloak flow in Follow-ups) Dead code and docstrings: unused shadcn components, unused `PLATE-<area>` and `CMP` sequences, unbound Keycloak email-code flow, `plate_print.py` and `requests.py` docstrings
 - [ ] FX4-8 (font fixed in X1.4; the Bangla hint and Form-4 language remain) `plate_form3.html` uses a font that is not bundled; Bangla-only hint in the browser before save; Form-4 language (D6)
-- [ ] FX4-9 Docs match the code: `DATABASE.md` (inventory §5.6), `docs/API.md`, `docs/RBAC.md`, `STATUS.md`
+- [x] FX4-9 (X1.5: API, RBAC and DATABASE generated sections, checked by `make ci`; inventory §3–§8 corrected)
 - [x] FX4-10 (X1.4: `zone_clerk_*` removed) Dev DB: `seed_roles --add-missing`; ask before removing `zone_clerk_*` and `senior_approver`
 - [ ] FX5-1 `make ci` and `make e2e` green, tree clean
 - [ ] FX5-2 Manual tests for W8.1–W11.1 by the human; results recorded
@@ -223,8 +240,8 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 
 #### G7 — Docs and weak tests
 - [ ] G7-1 Replace the hollow tests (W9.1 approved-only and zone, W10.1 scope and idempotency, W9.2 history, W10.2 history and notifications)
-- [ ] G7-2 `docs/API.md`, `DATABASE.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md` match the code (with FX4-9)
-- [ ] G7-3 Correct the CHANGELOG and TODO lines that claim "Gaps: none"
+- [x] G7-2 (X1.5) `docs/API.md`, `DATABASE.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md` match the code (with FX4-9)
+- [x] G7-3 (X1.5: the four false "Gaps: none" lines in CHANGELOG replaced; archived copies left as they were)
 
 **Waiting for your decision (not fixed until answered):** may a pending garage go through to registration. (Decided 2026-11-30: transfer follows the W8.1 prompt; portal requests, ward renumbering and document charging are in the prompt and are built.)
 
@@ -247,6 +264,11 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X0.1) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
+
+### New from X1.5 (audit follow-ups, large or needing a decision)
+- (W8.1) Profiles list at most 20 applications; no tests for a failed apply rolling back or a rejection leaving records unchanged; driver-change lock order is vehicle before person (rule 16); `move_ward` re-formats with today's number format; portal transfer design (seller cannot see or withdraw it, the buyer is billed, an unpaid request blocks printing); present address editable without fee; duplicate plate/card requests end READY_FOR_COLLECTION with no handover; `DRIVER_CHANGE_DRIVER_NOT_FOUND` message code looks unused.
+- (W8.2) No screen waives a renewal year (`useWaiveCycle` has no caller) although finance is told to waive it; `waive_cycle`/`close_cycles`/`move_future_invoices` lock the cycle before the invoice (payments do the reverse: possible deadlock); `LIFE_WARNING_DAYS` hard-coded (rule 1); the cycle timeline assumes 12 years; databases seeded earlier keep the old `registration.suspended` template; a year paid ahead is waived on cancellation with no refund; paid fitness renewal on a cancelled registration may not be blocked at inspection (not traced).
+- (W11.1) Export column headings are raw ids and amounts are text; some dataset values are English only; the export-ready subject shows an id; the builder and list screens show raw codes, ISO dates and Latin digits; totals are not in exports; revenue by payee has no export or custom period; the paper-forms link shows to police users who get 403; the report builder APIs need only `page.dashboard`; export retention (24 h) is hard-coded; a lost dataset permission does not stop an old export download; drivers without an assignment are not listed and expired licence columns are blank; owner `vehicle_count` counts cancelled registrations; thin scope tests per dataset; no browser spec.
 
 ### New from X1.4
 - (X1.4) Work out the open deadlines a calendar or rule-version change would move (`calendar_services.affected_deadlines`, `versioning.Plan.open_deadlines` always empty).

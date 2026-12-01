@@ -9,6 +9,7 @@ from django.db.models import DecimalField, Exists, F, OuterRef, Q, QuerySet, Sub
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.core import rules
 from apps.finance.enums import OPEN_INVOICE_STATUSES, InvoiceStatus
 from apps.finance.models import Invoice
 from apps.finance.selectors import REVENUE_PAGE
@@ -38,6 +39,7 @@ def dues_queryset(
     first. ``tab``: ``overdue`` (a cycle is OVERDUE), ``due_soon`` (an unpaid cycle falls due
     within ``due_in`` days), ``all`` (any open invoice)."""
     day = today or timezone.localdate()
+    grace = rules.int_("RENEWAL_GRACE_DAYS", day)
     visible = fleet_selectors.scope_vehicles(user, permission=REVENUE_PAGE).values("pk")
     open_invoices = Invoice.objects.filter(
         registration=OuterRef("pk"), status__in=OPEN_INVOICE_STATUSES
@@ -54,7 +56,8 @@ def dues_queryset(
     due_cycles = AnnualCycle.objects.filter(
         registration=OuterRef("pk"),
         status=CycleStatus.OPEN,
-        renewal_due_on__gte=day,
+        # a year in its grace period is still due, not yet overdue (X1.5)
+        renewal_due_on__gte=day - timedelta(days=grace),
         renewal_due_on__lte=day + timedelta(days=due_in),
         invoice__status__in=(InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL),
     )

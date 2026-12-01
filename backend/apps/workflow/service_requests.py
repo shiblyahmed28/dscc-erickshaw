@@ -42,7 +42,7 @@ from .enums import (
     EventType,
 )
 from .models import Application, ApplicationDocument
-from .requests import original_application
+from .requests import fee_flags, original_application
 from .required_documents import NAME_PROOF, OWNER_NAME_FIELDS, by_key
 
 SERVICE_TYPES = (
@@ -299,6 +299,7 @@ def create_service_request(
             vehicle=vehicle,
             registration_id=reg.pk,
             op_zone=reg.op_zone,
+            flags=fee_flags(type),  # FEE_PENDING_DSCC when DSCC has not set the fee (X1.5)
             form_data={
                 "schema_version": 1,
                 "requested_by": str(current.person_id),
@@ -362,7 +363,7 @@ def create_service_request(
 
 
 def number_for(kind: str) -> str:
-    """The request number of a service kind (OWN-/VEH-/DRV-…)."""
+    """The request number of a service kind (OWC-/VEH-/DRC-…)."""
     from .services import number_for as _number_for
 
     return _number_for(kind)

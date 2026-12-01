@@ -153,6 +153,15 @@ setup-dev: ## One-time host tool: pre-commit in a private venv (.tools/, git-ign
 	@test -x $(TOOLS)/bin/pre-commit || { python3 -m venv $(TOOLS) && $(TOOLS)/bin/pip install --quiet pre-commit; }
 	$(PRECOMMIT) install
 	@echo "setup-dev OK: $$($(PRECOMMIT) --version)"
+DOCGEN := $(DC) --profile backend exec -T backend python manage.py gen_docs
+# section:document pairs whose generated part comes from the code (apps/iam/docgen.py)
+DOCGEN_PAIRS := rbac:docs/RBAC.md api:docs/API.md database:DATABASE.md
+docs-gen: ## Rewrite the generated sections of RBAC.md, API.md and DATABASE.md from the code
+	@set -e; for pair in $(DOCGEN_PAIRS); do s=$${pair%%:*}; f=$${pair#*:}; \
+	  $(DOCGEN) $$s < $$f > $$f.gen && cat $$f.gen > $$f && rm -f $$f.gen && echo "$$f: $$s regenerated"; done
+check-docs: ## Fail when a generated section of those documents is out of date
+	@set -e; for pair in $(DOCGEN_PAIRS); do s=$${pair%%:*}; f=$${pair#*:}; \
+	  $(DOCGEN) $$s --check < $$f; done
 hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint)
 	$(PRECOMMIT) run --all-files
 package: ## Zip the deployment archive (dist-release/dscc-erickshaw-<version>.zip); VERSION=1.0.0 optional
@@ -171,6 +180,7 @@ ci-gates: # the gate itself, run through "make ci"
 	@$(MAKE) --no-print-directory hygiene
 	@$(MAKE) --no-print-directory lint
 	@$(MAKE) --no-print-directory check-migrations
+	@$(MAKE) --no-print-directory check-docs
 	@$(MAKE) --no-print-directory test-be-ci
 	@$(MAKE) --no-print-directory test-fe-ci
 	@$(MAKE) --no-print-directory build-fe

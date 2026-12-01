@@ -8,7 +8,7 @@ import pytest
 import time_machine
 from django.core.management import call_command
 
-from apps.compliance import cycles, eligibility, jobs, services
+from apps.compliance import cycles, dues, eligibility, jobs, services
 from apps.compliance.enums import CycleStatus
 from apps.compliance.models import AnnualCycle, FitnessCertificate
 from apps.compliance.tests.helpers import complete
@@ -176,6 +176,20 @@ def test_grace_days_delay_overdue(issued):
     assert cycle.status == CycleStatus.OPEN
     cycles.recompute_cycle_status(cycle=cycle, today=start + timedelta(days=11))
     assert cycle.status == CycleStatus.OVERDUE
+
+
+def test_a_year_inside_its_grace_period_is_still_due_soon(issued, person):
+    """X1.5: with grace days, an unpaid year past its due date but inside the grace period is not
+    overdue yet, so the due-soon list must still show it."""
+    reg = issued["reg"]
+    start = cycles.period_of(reg.valid_from, 2)[0]
+    _set_rule("RENEWAL_GRACE_DAYS", 10)
+    cycles.ensure_cycles(registration=reg, today=start - timedelta(days=60))
+    officer = person("dscc_admin", scope="ALL")
+    found = dues.dues_queryset(officer, tab="due_soon", today=start + timedelta(days=5))
+    assert reg.pk in {r.pk for r in found}
+    late = dues.dues_queryset(officer, tab="due_soon", today=start + timedelta(days=11))
+    assert reg.pk not in {r.pk for r in late}
 
 
 def test_a_late_renewal_fee_is_added_only_when_active_and_late_at_invoice_time(issued):

@@ -52,47 +52,28 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 
 **Refunds, reconciliation and day-close (W3.2):** an operator of the payee asks for a refund (`payment.record_counter` plus the payee's permission); an administrator decides (`finance.refund_decide`, never the person who asked); the payout is recorded with `reconciliation.manage` and, while `REFUND_REQUIRES_TWO_PEOPLE` is on, by someone other than the asker and the decider. Statement import, line resolution and verifying another operator's counter day need `reconciliation.manage`; an operator closes only their own day (`payment.record_counter`) and cannot verify it.
 
-Default grants for these: `vehicle.manage` → officer, operator; `settings.fleet_masters_manage`, `data.import`, `intercc.manage`, `gps.manage_devices` → admin; `accident.record` → officer, enforcement_officer; `gps.view_live` → enforcement_officer, approver, auditor; `gps.view_tracks` → enforcement_officer (audited on use); `assistant.use` → all staff roles except operator (DSCC may change).
-
-`file.upload` is granted to every staff role except `auditor` (read-only). Role ranks as seeded: operator 10, officer 20, reviewer/inspector/enforcement_officer/tax_officer 30, traffic_countersigner 40, approver 50, auditor 0, admin 80, super_admin 90. The complete default grants of every role are in `apps/iam/registry.py` (`DEFAULT_ROLES`); `seed_roles` creates a role only if it does not exist (`--reset-defaults` re-applies).
+Who holds which permission by default, every role's rank and organisation: **[the generated section](#roles-and-permissions-as-the-code-defines-them-generated)** at the end, straight from `apps/iam/registry.py` (`DEFAULT_ROLES`). `seed_roles` creates a role only if it does not exist (`--add-missing` adds new grants, `--reset-defaults` re-applies).
 
 Adding a permission = add it to the registry + `seed_permissions` + this table + locale names.
 
 ## 4. Default roles (system roles; permissions editable, code not)
 
-| Role code | Bangla name | Purpose | Default scope | Key permissions |
-| --- | --- | --- | --- | --- |
-| `super_admin` | সুপার অ্যাডমিন | Vendor/IT superuser | ALL | everything |
-| `admin` | অ্যাডমিন | DSCC system administrator | ALL | users, roles, settings, audit; all PAGE; no finance or approval actions |
-| `approver` | অনুমোদনকারী | Final decision on applications | OP_ZONE | `registration.approve_final`, `registration.reject`, `approval.act`, `approval.escalate`, `appeal.decide`, `registration.suspend` |
-| `reviewer` | পর্যালোচক | Document & eligibility check | OP_ZONE | `application.verify_documents`, `application.return`, `application.request_clarification`, `person.verify_nid`, `approval.act` |
-| `officer` | কর্মকর্তা | Processing, profiles, issuing documents | OP_ZONE | applications, persons, garages, `registration.issue_documents`, `registration.print_plate`, `driver.issue_card`, `driver.apply_licence`, `approval.act` |
-| `operator` | অপারেটর | Counter data entry | OFFICE | `application.create_counter`, `application.edit_draft`, `person.create`, `payment.record_counter` |
-| `tax_officer` | কর কর্মকর্তা | Revenue & reconciliation | ALL or OP_ZONE | finance permissions, `report.revenue`, `report.export`, `finance.refund_decide`, `cycle.waive` |
-| `inspector` | পরিদর্শক | Fitness inspection & field scans | OP_ZONE | `inspection.record`, `scan.perform`, `violation.record`, `approval.act` |
-| `traffic_countersigner` | ট্রাফিক প্রতিস্বাক্ষরকারী | Traffic Division countersign | ALL | `fitness.countersign`, `approval.act` |
-| `enforcement_officer` | প্রয়োগকারী কর্মকর্তা | Cases and actions | OP_ZONE | `case.manage`, `case.action_suspend`, `case.action_fine`, `violation.record`, `scan.perform` |
-| `auditor` | নিরীক্ষক | Read-only oversight | ALL | all PAGE + `audit.view` + REPORT, no ACTION |
-| `citizen` | নাগরিক | Citizen Portal users (implicit) | own records | citizen endpoints only (separate API namespace) |
+The default roles, with their organisation, rank and permissions, are in the [generated section](#roles-and-permissions-as-the-code-defines-them-generated) (X1.5; the Revision R role list that stood here — `admin`, `approver`, `reviewer`, `operator`, `inspector`, `traffic_countersigner`, `enforcement_officer`, `tax_officer` — was replaced in W1.1: see §10 for the mapping). Citizens have no role: they use the citizen API and see only their own records.
 
 Admins create **custom roles** by copying a default role or starting empty, then ticking permissions in the matrix (rows = modules, columns = PAGE/ACTION/FIELD/REPORT, cells = checkboxes per code).
 
 ## 5. Approval chains (data, editable in Settings → Policies)
 
-Since W5.1 `NEW`, and since X1.4 `REGULARISE`, use the staged chain in `seed_policies.NEW_REGISTRATION` (form fee → submit → fitness fee → booking → inspection → countersign → Form-4 → registration fee → DSCC verification → CRO → issuance → collection). The table below is the older P3 chain:
+The chains are data, seeded by `seed_policies` (`apps/workflow/management/commands/seed_policies.py`):
 
-| Step | Name | Role | Mode | SLA (WD) | Gate |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Document & NID verification | reviewer | ANY_ONE | 5 | — |
-| 2 | Technical inspection | inspector | ANY_ONE | 10 | INSPECTION_PASSED |
-| 3 | Traffic countersign | traffic_countersigner | ANY_ONE | 7 | FITNESS_COUNTERSIGNED |
-| 4 | Final approval | approver | ANY_ONE (configurable ALL / MIN_N) | 5 | DOCS_VERIFIED, FEE_PAID |
+- **`NEW` and, since X1.4, `REGULARISE`:** form fee → submit → fitness fee → inspection booking → inspection (`police_inspector`) → countersign (`police_countersigner`) → Form-4 → registration fee → DSCC verification (`verification_officer`) → final approval (`cro`, gates `FEE_PAID`, `NID_LIMIT_OK`, `QUOTA_AVAILABLE`) → issuance → collection (`collection_desk`, gate `HANDED_OVER`).
+- **`FITNESS_RENEWAL`:** fitness fee → booking → inspection → countersign → Form-4.
+- **Services** (`OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER`): service fee → DSCC verification (`verification_officer`).
+- `DUPLICATE_PLATE`, `DUPLICATE_BLUE_BOOK` (`officer`); `CANCEL` (`officer` → `cro`); `DRIVER_CARD` (`officer`).
 
 **Fitness W6.2:** `settings.police.fitness` also creates checklist versions (Police → Inspection checklist); the countersign rules (same officer, same division) come from the Police settings and a `POLICE_DIVISION` scope on `fitness.countersign` must contain the application's division (ALL always does); the super administrator is exempt from both countersign rules (ADR-W-029).
 
 **Fitness (P3.3):** `page.fitness` (inspector, traffic), `inspection.record` (inspector), `fitness.countersign` (traffic; also used for refuse and revoke). The Traffic step is completed with `POST …/approval-tasks/{id}/countersign/`, which countersigns the certificate and approves the task together.
-
-Other defaults: `OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER` (service fee → `verification_officer`; ADR-W-035), `DUPLICATE_*` (officer), `CANCEL` (officer → approver), `DRIVER_CARD` (officer).
 
 Task actions: **Approve** · **Reject** (reason bn/en required; final step only, or any step if policy allows) · **Return for correction** (to applicant) · **Request clarification** (applicant answers; SLA paused) · **Escalate** (pick a user holding a role ranked higher — `admin`-configured order: operator < officer < reviewer < inspector < approver < admin; the task moves, is logged and notifies both) · **Reassign** (`approval.reassign`).
 
@@ -222,3 +203,171 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 | `driver.issue_card` | `dscc_admin`, `officer` |
 
 There is no separate permission to approve a garage, and the licence's one approval step is the `officer` role's. Zone-limited officers cannot see driver-licence requests (open item).
+
+## Roles and permissions as the code defines them (generated)
+
+From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of date). The database may differ where an administrator changed a role. This section wins over any older table above.
+
+<!-- BEGIN GENERATED: rbac -->
+
+### Default roles (18)
+
+| Role | Name | Organisation | Rank | Permissions |
+| --- | --- | --- | --- | --- |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 125 |
+| `cro` | CRO | DSCC | 50 | 34 |
+| `finance_officer` | Finance officer | DSCC | 30 | 22 |
+| `verification_officer` | Verification officer | DSCC | 30 | 26 |
+| `officer` | Officer | DSCC | 20 | 39 |
+| `collection_desk` | Collection desk | DSCC | 15 | 20 |
+| `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
+| `report_viewer` | Report viewer | DSCC | 5 | 8 |
+| `auditor` | Auditor | DSCC | 0 | 31 |
+| `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 11 |
+| `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
+| `police_admin` | Police administrator | POLICE | 70 | 47 |
+| `police_countersigner` | Police countersigner | POLICE | 40 | 16 |
+| `case_officer` | Case officer | POLICE | 30 | 21 |
+| `police_inspector` | Police inspector | POLICE | 30 | 22 |
+| `police_operator` | Police operator | POLICE | 10 | 16 |
+| `police_viewer` | Police viewer | POLICE | 5 | 9 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 130 |
+
+### Permissions (130) and the default roles that hold them
+
+`super_admin` holds every permission and is not repeated.
+
+| Code | Module | Kind | Name | Default roles |
+| --- | --- | --- | --- | --- |
+| `accident.record` | accidents | ACTION | Record accident | case_officer, dscc_admin, officer, police_admin |
+| `audit.view` | admin | ACTION | View audit data | auditor, dscc_admin |
+| `geo.area_add_unlisted` | admin | ACTION | Add unlisted areas | cro, dscc_admin, verification_officer |
+| `geo.area_manage` | admin | ACTION | Manage areas (mahallas) | dscc_admin |
+| `org.manage` | admin | ACTION | Manage organisations | dscc_admin |
+| `org.user_manage` | admin | ACTION | Manage the organisation's users | dscc_admin, manufacturer_admin, police_admin |
+| `page.audit` | admin | PAGE | Audit log | auditor, dscc_admin |
+| `page.roles` | admin | PAGE | Roles & permissions | auditor, dscc_admin, manufacturer_admin, police_admin |
+| `page.settings` | admin | PAGE | Settings & rules | auditor, dscc_admin |
+| `page.users` | admin | PAGE | Users | auditor, dscc_admin, manufacturer_admin, police_admin |
+| `role.manage` | admin | ACTION | Manage roles | dscc_admin, manufacturer_admin, police_admin |
+| `settings.card_manage` | admin | ACTION | Manage the registration card | dscc_admin |
+| `settings.fees_manage` | admin | ACTION | Manage fees | dscc_admin |
+| `settings.geo_manage` | admin | ACTION | Manage geography & offices | dscc_admin |
+| `settings.number_format_manage` | admin | ACTION | Manage the registration number format | dscc_admin |
+| `settings.plate_manage` | admin | ACTION | Manage the licence plate layout | dscc_admin |
+| `settings.policies_manage` | admin | ACTION | Manage approval policies | dscc_admin |
+| `settings.rules_manage` | admin | ACTION | Manage rules | dscc_admin |
+| `settings.signatory_manage` | admin | ACTION | Manage signatories | dscc_admin |
+| `staff.edit_own_profile` | admin | ACTION | Edit own profile | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
+| `staff.manage_profiles` | admin | ACTION | Manage staff profiles | dscc_admin |
+| `user.manage` | admin | ACTION | Manage users | dscc_admin, manufacturer_admin, police_admin |
+| `user.reset_password` | admin | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
+| `application.change_garage` | applications | ACTION | Change the garage of an application | dscc_admin, verification_officer |
+| `application.create_counter` | applications | ACTION | Create counter application | data_entry_operator, dscc_admin, officer |
+| `application.edit_draft` | applications | ACTION | Edit draft application | data_entry_operator, dscc_admin, officer |
+| `application.request_clarification` | applications | ACTION | Request clarification | dscc_admin, verification_officer |
+| `application.return` | applications | ACTION | Return for correction | dscc_admin, verification_officer |
+| `application.verify_documents` | applications | ACTION | Verify documents | dscc_admin, verification_officer |
+| `application.view` | applications | ACTION | View application | collection_desk, cro, data_entry_operator, dscc_admin, officer, verification_officer |
+| `application.withdraw` | applications | ACTION | Withdraw application | dscc_admin |
+| `form.mark_legacy_paid` | applications | ACTION | Mark a legacy paper form as paid | dscc_admin |
+| `page.applications` | applications | PAGE | Applications | auditor, collection_desk, cro, data_entry_operator, dscc_admin, officer, verification_officer |
+| `approval.act` | approvals | ACTION | Act on approval tasks | collection_desk, cro, dscc_admin, officer, police_admin, police_countersigner, police_inspector, verification_officer |
+| `approval.escalate` | approvals | ACTION | Escalate task | cro, dscc_admin |
+| `approval.reassign` | approvals | ACTION | Reassign task | dscc_admin |
+| `approval.view_all` | approvals | ACTION | View all approval tasks | cro, dscc_admin |
+| `page.approvals` | approvals | PAGE | My approvals | auditor, collection_desk, cro, dscc_admin, officer, police_admin, police_countersigner, police_inspector, verification_officer |
+| `assistant.use` | assistant | ACTION | Use assistant | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector, verification_officer |
+| `booking.manage` | booking | ACTION | Manage bookings | dscc_admin, police_admin, police_inspector, police_operator |
+| `division.manage` | booking | ACTION | Manage divisions and places | dscc_admin, police_admin |
+| `page.police_bookings` | booking | PAGE | Inspection bookings | auditor, dscc_admin, police_admin, police_countersigner, police_inspector, police_operator |
+| `page.police_dashboard` | booking | PAGE | Police dashboard and map | auditor, dscc_admin, police_admin, police_countersigner, police_inspector, police_operator |
+| `slot.manage` | booking | ACTION | Publish slots | dscc_admin, police_admin, police_inspector, police_operator |
+| `page.dashboard` | dashboard | PAGE | Dashboard | auditor, case_officer, collection_desk, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
+| `page.map` | dashboard | PAGE | Map view | auditor, case_officer, cro, dscc_admin, officer, police_admin, police_inspector, report_viewer, verification_officer |
+| `page.zone_dashboard` | dashboard | PAGE | Zone dashboard | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, report_viewer |
+| `data.import` | data_import | ACTION | Import data | dscc_admin |
+| `appeal.decide` | enforcement | ACTION | Decide appeals | cro, dscc_admin |
+| `case.action_fine` | enforcement | ACTION | Fine through a case | case_officer, dscc_admin, police_admin |
+| `case.action_suspend` | enforcement | ACTION | Suspend through a case | case_officer, dscc_admin, police_admin |
+| `case.manage` | enforcement | ACTION | Manage cases | case_officer, dscc_admin, police_admin |
+| `case.view` | enforcement | ACTION | View cases | cro, dscc_admin, officer |
+| `page.enforcement` | enforcement | PAGE | Field & enforcement | auditor, case_officer, cro, dscc_admin, officer, police_admin, police_inspector |
+| `scan.perform` | enforcement | ACTION | Scan QR | case_officer, dscc_admin, police_admin, police_inspector |
+| `violation.record` | enforcement | ACTION | Record violation | case_officer, dscc_admin, police_admin, police_inspector |
+| `file.upload` | files | ACTION | Upload files | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
+| `cycle.waive` | finance | ACTION | Waive fee cycle | dscc_admin, finance_officer |
+| `finance.mushak_cancel` | finance | ACTION | Cancel a Mushak-6.3 | cro, dscc_admin, finance_officer |
+| `finance.mushak_view` | finance | ACTION | View the Mushak-6.3 register | auditor, cro, dscc_admin, finance_officer |
+| `finance.refund_decide` | finance | ACTION | Decide refunds | dscc_admin, finance_officer |
+| `finance.tax_manage` | finance | ACTION | Manage VAT and tax | dscc_admin |
+| `invoice.cancel` | finance | ACTION | Cancel invoice | dscc_admin, finance_officer |
+| `invoice.create` | finance | ACTION | Create invoice | dscc_admin, finance_officer |
+| `page.revenue` | finance | PAGE | Fees & revenue | auditor, collection_desk, data_entry_operator, dscc_admin, finance_officer, police_admin, police_operator |
+| `payment.record_counter` | finance | ACTION | Record counter payment | collection_desk, data_entry_operator, dscc_admin, finance_officer, police_admin, police_operator |
+| `payment.record_dscc` | finance | ACTION | Record DSCC payments | collection_desk, data_entry_operator, dscc_admin, finance_officer |
+| `payment.record_police` | finance | ACTION | Record treasury payments | dscc_admin, police_admin, police_operator |
+| `payment.reverse` | finance | ACTION | Reverse payment | dscc_admin, finance_officer |
+| `reconciliation.manage` | finance | ACTION | Manage reconciliation | dscc_admin, finance_officer |
+| `fitness.countersign` | fitness | ACTION | Countersign fitness | dscc_admin, police_admin, police_countersigner |
+| `inspection.record` | fitness | ACTION | Record inspection | dscc_admin, police_admin, police_inspector |
+| `page.fitness` | fitness | PAGE | Fitness inspections | auditor, dscc_admin, police_admin, police_countersigner, police_inspector, police_operator |
+| `chassis.approve` | fleet | ACTION | Approve verified chassis | cro, dscc_admin |
+| `chassis.import` | fleet | ACTION | Import chassis lists | dscc_admin |
+| `chassis.manage` | fleet | ACTION | Manage chassis information | dscc_admin |
+| `chassis.verify` | fleet | ACTION | Verify submitted chassis | dscc_admin, verification_officer |
+| `chassis.view` | fleet | ACTION | View chassis information | auditor, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer, verification_officer |
+| `manufacturer.chassis_manage` | fleet | ACTION | Prepare and submit chassis | dscc_admin, manufacturer_admin, manufacturer_user |
+| `model.review` | fleet | ACTION | Review manufacturer models | cro, dscc_admin, verification_officer |
+| `page.chassis_review` | fleet | PAGE | Chassis review | auditor, cro, dscc_admin, verification_officer |
+| `page.manufacturer` | fleet | PAGE | Manufacturer portal | auditor, dscc_admin, manufacturer_admin, manufacturer_user |
+| `settings.fleet_masters_manage` | fleet | ACTION | Manage fleet masters | dscc_admin |
+| `vehicle.manage` | fleet | ACTION | Manage vehicles | data_entry_operator, dscc_admin, officer |
+| `garage.manage` | garage | ACTION | Manage garages | dscc_admin, officer |
+| `page.garages` | garage | PAGE | Garages & charging | auditor, dscc_admin, officer |
+| `gps.manage_devices` | gps | ACTION | Manage GPS devices | dscc_admin |
+| `gps.view_live` | gps | ACTION | View live GPS | auditor, case_officer, cro, dscc_admin, police_admin |
+| `gps.view_tracks` | gps | ACTION | View GPS tracks | case_officer, dscc_admin, police_admin |
+| `intercc.manage` | intercc | ACTION | Manage inter-CC exchange | dscc_admin |
+| `notification.log_view` | notifications | ACTION | View notification log | dscc_admin |
+| `notification.manage` | notifications | ACTION | Manage the notification matrix | dscc_admin |
+| `notification.templates_manage` | notifications | ACTION | Manage notification templates | dscc_admin |
+| `document.view` | person | ACTION | View documents and photos | auditor, case_officer, collection_desk, cro, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
+| `driver.apply_licence` | person | ACTION | Apply for a driver licence | data_entry_operator, dscc_admin, officer |
+| `driver.issue_card` | person | ACTION | Issue driver card | dscc_admin, officer |
+| `page.drivers` | person | PAGE | Driver profiles | auditor, data_entry_operator, dscc_admin, officer, verification_officer |
+| `page.owners` | person | PAGE | Owner profiles | auditor, collection_desk, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer, verification_officer |
+| `person.create` | person | ACTION | Create person | data_entry_operator, dscc_admin, officer |
+| `person.edit` | person | ACTION | Edit person | dscc_admin, officer |
+| `person.nid_verify` | person | ACTION | Check NID with the NID service | cro, data_entry_operator, dscc_admin, officer, verification_officer |
+| `person.verify_nid` | person | ACTION | Verify NID | dscc_admin, verification_officer |
+| `person.view_full_nid` | person | FIELD | View full NID | collection_desk, dscc_admin, officer, police_admin, police_viewer, verification_officer |
+| `person.view_mobile` | person | FIELD | View mobile number | dscc_admin, officer, verification_officer |
+| `profile.view_via_qr` | person | ACTION | Open profiles from a QR code | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, verification_officer |
+| `page.vehicles` | registration | PAGE | E-rickshaw profiles | auditor, case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer |
+| `registration.approve_final` | registration | ACTION | Final approval | cro, dscc_admin |
+| `registration.cancel` | registration | ACTION | Cancel registration | dscc_admin, officer |
+| `registration.handover` | registration | ACTION | Hand over the documents | collection_desk, dscc_admin |
+| `registration.issue_documents` | registration | ACTION | Issue documents | collection_desk, dscc_admin, officer |
+| `registration.print_card` | registration | ACTION | Print registration card | collection_desk, dscc_admin, officer |
+| `registration.print_plate` | registration | ACTION | Print plate | collection_desk, dscc_admin, officer |
+| `registration.reject` | registration | ACTION | Reject registration | cro, dscc_admin |
+| `registration.suspend` | registration | ACTION | Suspend registration | cro, dscc_admin |
+| `registration.suspend_for_case` | registration | ACTION | Suspend registration for a case | cro, dscc_admin |
+| `registration.transfer` | registration | ACTION | Transfer ownership | dscc_admin, officer |
+| `page.reports` | reports | PAGE | Reports | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector, report_viewer |
+| `report.export` | reports | REPORT | Export reports | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector |
+| `report.operations` | reports | REPORT | Operations reports | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector, report_viewer |
+| `report.revenue` | reports | REPORT | Revenue reports | auditor, dscc_admin, finance_officer |
+| `report.schedule` | reports | REPORT | Schedule reports | auditor, dscc_admin, finance_officer |
+| `settings.dscc.citizen` | settings | ACTION | DSCC citizen visibility settings | dscc_admin |
+| `settings.dscc.garage` | settings | ACTION | Garage settings | dscc_admin |
+| `settings.dscc.licence` | settings | ACTION | Driver licence settings | dscc_admin |
+| `settings.dscc.registration` | settings | ACTION | DSCC registration settings | dscc_admin |
+| `settings.police.assignment` | settings | ACTION | Police task and booking settings | police_admin |
+| `settings.police.countersign` | settings | ACTION | Police countersign settings | police_admin |
+| `settings.police.enforcement` | settings | ACTION | Police enforcement settings | police_admin |
+| `settings.police.fitness` | settings | ACTION | Police fitness settings | police_admin |
+| `settings.system` | settings | ACTION | System settings | (super_admin only) |
+
+<!-- END GENERATED: rbac -->
