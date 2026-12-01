@@ -93,6 +93,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 17:48 — account unknown (env unset) — phase X1 closed
+- State: X1 closed and audited; tags `phase-X1`, `phase-W-closed`, `phase-X1-audited` pushed. Nothing half built.
+- Last commit: `75737b7` chore: close phase X1
+- Changed: trackers only (phase entry in CHANGELOG, STATUS, TODO; permission count 130 in the map). Test results reused from `cc5d144` (backend 2373 / frontend 657 / e2e 44/44).
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X2.1` (★: independent review before X2.2).
+- Open questions: the staff-receipt permission (TODO "New from the X1 audit"); DSCC REGULARISE papers; Police fine amounts. Manual tests all pending. Before X2.4: decide `stash@{0}` (TODO, X0.1).
+- Traps: X2.1 removes masking: rules 2 and 17 change then; read `AGENTS.md` §5 and ADR-X01/X12 first.
+
 ### 2026-12-01 17:45 — account unknown (env unset) — audit X1 done
 - State: Phase X1 audited (pass with deferred items), committed, tagged `phase-X1-audited`, pushed. Nothing half built. `/phase-done X1` still not run.
 - Last commit: `a28138f` docs: Phase X1 audit report
