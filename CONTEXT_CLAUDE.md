@@ -93,6 +93,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 17:45 — account unknown (env unset) — audit X1 done
+- State: Phase X1 audited (pass with deferred items), committed, tagged `phase-X1-audited`, pushed. Nothing half built. `/phase-done X1` still not run.
+- Last commit: `a28138f` docs: Phase X1 audit report
+- Changed: **a citizen could mark their own request fee as paid** (predated X1; fixed in portal, request service and finance); garage gaps (no `start` in assign-garage, vehicle page APPROVED only, shared-vehicle places, new-garage validation, citizen neutrality); duplicate new-driver NID; repeat fine follows; enforcement page needs `case.manage`/`case.view`; alert wording; API generator; stale docs. ADR-X23. `make ci` green (2373 / 657), `make e2e` 44/44.
+- Next: `/clear`, `/catchup`, `/phase-done X1`; then `/subphase X2.1` (★, Opus).
+- Open questions: should a staff user need counter-payment + payee permission to file a request with a receipt number? (recommended yes; TODO "New from the X1 audit"). DSCC: REGULARISE papers. Police: fine amounts.
+- Traps: never edit files while `make ci` runs (hygiene fails). A browser step that assigns a garage from the vehicle page must approve it first.
+
 ### 2026-12-01 15:03 — account unknown (env unset) — X1.5 done
 - State: X1.5 built, checked, committed and pushed. Nothing half built. All five X1 sub-phases are done; the phase is not yet closed. Not ★; `subphase-auditor` ×3 (W8.1, W8.2, W11.1) + self-review.
 - Last commit: `356574c` fix: X1.5
