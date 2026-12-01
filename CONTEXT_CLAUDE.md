@@ -94,6 +94,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 20:55 — account unknown (env unset) — X2.2 done
+- State: X2.2 built, checked, committed. Nothing half built. Not ★ (self-review). The human decided rule 19: ADR-X24 (8) stands (citizens may see the NID of staff-entered drivers).
+- Last commit: `d029ad0` feat(registration): driver optional, chassis and garage only picked, silent chassis claim
+- Changed: no typed chassis or garage (counter and online), driver optional, `POST /citizen/chassis/` (number + sale code or buyer NID, one neutral answer, claim token, `CHASSIS_LOOKUP_RATE`), officer chassis status, pickers show free places, Blue Book "চালক নেই", `owner_nid` needs `page.owners`/`page.drivers`. ADR-X25. No migration. `make ci` (2402 / 660) and e2e 44/44 green.
+- Next: `/clear`, `/catchup`, decide the staff-receipt permission (TODO "New from the X1 audit"), then `/subphase X2.3` (Sonnet).
+- Open questions: staff-receipt permission (X2.3); `stash@{0}` before X2.4; manual tests pending (X2.2: online without a driver, Blue Book "চালক নেই"; wrong sale code three times, same message).
+- Traps: in a session started before the docker group change use `sg docker -c '…'` for docker and make. A citizen can claim only a chassis with a sale record: set it with `sale_code` / `buyer_nid` on the chassis API (X5.4 builds the manufacturer screen). Tests: `vehicle_new(model, claim_user=user)` for an online pick; `zone_garage(zone, garage=…)` picks an approved garage. A typed (legacy) vehicle is built in tests with `make_legacy_manual`.
+
 ### 2026-12-01 19:09 — account unknown (env unset) — X2.1 independent review done
 - State: independent ★ review of X2.1 done (fresh session, `phase-reviewer`, no tests run): PASS WITH FIXES, 0 high, 2 medium, 8 low. The human said **no fixing now**: every finding is in TODO.md Follow-ups → "New in Revision X". Nothing half built.
 - Last commit: `89c9738` chore(handoff): X2.1 done
