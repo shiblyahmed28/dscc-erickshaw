@@ -10,6 +10,7 @@
   everything) create offences or change fines. Every write is audited.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -22,8 +23,10 @@ from django.utils import timezone
 from apps.core import audit, settings_store, versioning
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
 from apps.core.rule_services import check_back_dating, require_text
 from apps.finance.services import parse_amount
+from apps.iam import selectors as iam_selectors
 
 from .enums import CaseStatus
 from .models import EnfCase, EnfOffenceFine, EnfOffenceType
@@ -119,9 +122,19 @@ def _snap_offence(row: EnfOffenceType) -> dict[str, Any]:
     return audit.snapshot(row, OFFENCE_FIELDS)
 
 
+def _require_manage(actor: Any) -> None:
+    """Only administrators change master settings (hard rule 21): checked here, not only in the
+    view."""
+    if not (
+        iam_selectors.is_super_admin(actor) or iam_selectors.effective_access(actor).has(MANAGE)
+    ):
+        bn, en = message_pair("PERMISSION_REQUIRED")
+        raise BusinessRuleError("PERMISSION_REQUIRED", bn, en, status=403)
+
+
 def _code(value: str) -> str:
     code = (value or "").strip().upper()
-    if not code or len(code) > 20 or not all(c.isalnum() or c in "-_" for c in code):
+    if not re.fullmatch(r"[A-Z0-9_-]{1,20}", code):  # ASCII only (no Bangla digits in codes)
         raise BusinessRuleError.from_code("OFFENCE_CODE_INVALID")
     return code
 
@@ -142,6 +155,7 @@ def create_offence(
     request: Any = None,
 ) -> EnfOffenceType:
     """A new offence with its first fine version (from today unless a date is given)."""
+    _require_manage(actor)
     code = _code(offence_code)
     title_bn = require_text(title_bn, "TITLE_REQUIRED")
     title_en = require_text(title_en, "TITLE_REQUIRED")
@@ -196,6 +210,7 @@ def update_offence(
     request: Any = None,
 ) -> EnfOffenceType:
     """Names, description, rule reference and the active switch (never the code or money)."""
+    _require_manage(actor)
     allowed = {"title_bn", "title_en", "description_bn", "description_en", "rule_ref", "is_active"}
     with transaction.atomic():
         row = EnfOffenceType.objects.select_for_update().get(pk=offence.pk)
@@ -242,6 +257,7 @@ def change_fine(
 ) -> Outcome:
     """A new fine version from ``effective_from``; the one in effect then is closed. Cases already
     filed keep their own amount (their invoice is never rewritten)."""
+    _require_manage(actor)
     fine = parse_amount(fine_amount)
     reason = require_text(reason, "REASON_REQUIRED")
     today = timezone.localdate()
@@ -291,6 +307,7 @@ def delete_future_fine(
     *, actor: Any, version: EnfOffenceFine, reason: str, request: Any = None
 ) -> Outcome:
     """Take back a fine version that has not started yet; the previous one runs on."""
+    _require_manage(actor)
     reason = require_text(reason, "REASON_REQUIRED")
     today = timezone.localdate()
     with transaction.atomic():

@@ -482,6 +482,7 @@ def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
             "owner_person",
             "driver_profile__person",
             "registration__vehicle__op_zone",
+            "application__op_zone",
         )
         .filter(pk=_id(payload, "case_id"))
         .first()
@@ -489,7 +490,7 @@ def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
     if case is None:
         return None
     vehicle = case.registration.vehicle if case.registration else None
-    zone = vehicle.op_zone if vehicle else None
+    zone = vehicle.op_zone if vehicle else (case.application.op_zone if case.application else None)
     who = case.owner_person or (case.driver_profile.person if case.driver_profile else None)
     return EventContext(
         values={

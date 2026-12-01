@@ -748,3 +748,91 @@ def test_an_inactive_offence_or_another_division_is_refused(
     with pytest.raises(BusinessRuleError) as e:
         file(case_officer, division, reg.vehicle_id)
     assert e.value.code == "OFFENCE_NOT_FOUND"
+
+
+# ---------------------------------------------------------------------------- X1.3 review
+
+
+def test_refunding_an_overpayment_leaves_the_paid_fine_settled(
+    boss, django_user_model, case_officer, division, reg, monkeypatch
+):
+    """A second payment on a paid fine is an OVERPAYMENT (never counted on the invoice): giving it
+    back must not re-open the case nor mark the fine refunded."""
+    monkeypatch.setattr(refunds, "_setting", lambda code: code == "REFUND_ENABLED_TREASURY")
+    case = file(case_officer, division, reg.vehicle_id)
+    pay_in_full(boss, case)
+    duplicate = payments._new_payment(
+        invoice=case.fine_invoice, channel=PayChannel.MOCK, amount=case.fine_invoice.total,
+        actor=boss, status=PaymentStatus.PENDING,
+    )  # fmt: skip
+    payments.apply_success(duplicate, txn_id="DUP-1", paid_at=None, actor=boss)
+    duplicate.refresh_from_db()
+    assert duplicate.failure_code == "OVERPAYMENT"
+    asker = officer(django_user_model, "super_admin")
+    refund = refunds.request_refund(
+        actor=asker, payment_id=duplicate.pk, amount=None, reason="paid twice"
+    )
+    refunds.decide(actor=boss, refund_id=refund.pk, approve=True)
+    refunds.record_payout(
+        actor=boss, refund_id=refund.pk, method=RefundMethod.BANK_TRANSFER, reference="BT-3"
+    )
+    case.refresh_from_db()
+    invoice = case.fine_invoice
+    assert invoice is not None
+    invoice.refresh_from_db()
+    assert case.status == CaseStatus.SETTLED
+    assert invoice.status == InvoiceStatus.PAID
+    assert not EventLog.objects.filter(code="enforcement.case_reopened").exists()
+    with pytest.raises(BusinessRuleError) as e:
+        services.withdraw_case(case=case, actor=case_officer)
+    assert e.value.code == "CASE_ALREADY_CLOSED"
+
+
+def test_vat_stays_off_when_only_the_fee_row_allows_it(case_officer, division, reg):
+    FeeType.objects.filter(code=FeeCode.FINE).update(vat_applicable=True)
+    case = file(case_officer, division, reg.vehicle_id)  # the seeded version has VAT off
+    invoice = case.fine_invoice
+    assert invoice is not None
+    assert invoice.vat_total == 0 and invoice.total == Decimal("1000.00")
+
+
+def test_only_the_police_administrator_may_call_the_offence_services(case_officer, reg):
+    future = timezone.localdate() + timedelta(days=2)
+    calls = (
+        lambda: offences.change_fine(
+            actor=case_officer, offence=offence(), fine_amount="1", effective_from=future,
+            reason="r",
+        ),
+        lambda: offences.update_offence(
+            actor=case_officer, offence=offence(), values={"is_active": False}
+        ),
+        lambda: offences.create_offence(
+            actor=case_officer, offence_code="R19-X", title_bn="ক", title_en="X", fine_amount="1"
+        ),
+    )  # fmt: skip
+    for call in calls:
+        with pytest.raises(BusinessRuleError) as e:
+            call()
+        assert e.value.code == "PERMISSION_REQUIRED"
+    assert offence().is_active
+
+
+def test_offence_codes_are_ascii_only(police_admin):
+    with pytest.raises(BusinessRuleError) as e:
+        offences.create_offence(
+            actor=police_admin, offence_code="R19-১২", title_bn="ক", title_en="X",
+            fine_amount="1",
+        )  # fmt: skip
+    assert e.value.code == "OFFENCE_CODE_INVALID"
+
+
+def test_suspension_refuses_a_settled_case(django_user_model, case_officer, division, reg):
+    case = file(case_officer, division, reg.vehicle_id)
+    services.settle_case(case=case, actor=case_officer)
+    cro = zone_user(django_user_model, "cro", reg.op_zone)
+    res = client(cro).post(
+        f"/api/v1/fleet/registrations/{reg.pk}/suspend/",
+        {"reason": "x", "case_id": str(case.pk)},
+        format="json",
+    )
+    assert res.status_code == 422 and res.json()["code"] == "CASE_NOT_FOR_REGISTRATION"

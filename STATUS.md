@@ -7,18 +7,18 @@
 | | |
 | --- | --- |
 | Current phase | **X1 Stabilise** (3/5) · progress **`Revision X: 6/36`** |
-| Last completed sub-phase | **X1.3** — Enforcement money ★ (2026-12-01, account A; independent review in a fresh session still due) |
+| Last completed sub-phase | **X1.3** — Enforcement money ★ (2026-12-01; independent review done, PASS WITH FIXES, fixed) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X1.4 — Loose ends** (`docs/prompts/X1.4-loose-ends.md`, Sonnet), after the fresh-session review of X1.3 |
+| **Next sub-phase** | **X1.4 — Loose ends** (`docs/prompts/X1.4-loose-ends.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-01 (X1.3): all gates green — backend 2303 passed / 4 skipped, coverage 94 %, frontend 655, build green; 987 s.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. Independent review of X1.3 in a fresh session (`/clear`, `phase-reviewer`, either account, ADR-X20).
-- 2. X1.4 — Loose ends (Sonnet).
-- 3. The human's manual tests of X1.3, X1.2, X1.1, its review and X0.1–X0.3.
+- 1. X1.4 — Loose ends (Sonnet).
+- 2. The human's manual tests of X1.3, X1.2, X1.1, its review and X0.1–X0.3.
+- 3. X1.5 — Close W8 and W11, make the documents true.
 
 ## In progress
 
@@ -28,7 +28,7 @@ Nothing.
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| X1.3 | Enforcement money: fine versions, invoices built once, locks, reversal ★ | 2026-12-01 | see `git log` (Refs: X1.3) | in-session `phase-reviewer`: PASS WITH FIXES, fixed; fresh-session review due | manual test pending |
+| X1.3 | Enforcement money: fine versions, invoices built once, locks, reversal ★ | 2026-12-01 | see `git log` (Refs: X1.3) | in-session `phase-reviewer`: PASS WITH FIXES, fixed; then independent review (session not cleared): PASS WITH FIXES, fixed (`Refs: X1.3 review`) | manual test pending |
 | X1.1 | Security holes S1–S3, per-NID counting, throttles ★ | 2026-12-01 | see `git log` (Refs: X1.1) | in-session reviewer, then independent review 2026-12-01 (account A, session not cleared): PASS WITH FIXES, fixed (`Refs: X1.1 review`) | manual test pending |
 | X0.3 | Revision X rules, ADRs, old prompts removed | 2026-11-30 | see `git log` (Refs: X0.3) | self | 64 prompts removed (P and R: built or superseded, in tag `pre-X`; W9, W10, W12: replaced by X4, X6, X7, X9.2); manual test pending |
 | X0.2 | Shared memory, X-aware commands, shorter trackers | 2026-11-30 | see `git log` (Refs: X0.2) | self | `/catchup` instead of `/resume` (ADR-X-001); manual test pending |

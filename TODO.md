@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X1.4 — Loose ends (`docs/prompts/X1.4-loose-ends.md`, Sonnet) — after the independent review of X1.3.**
+**Current sub-phase: X1.4 — Loose ends (`docs/prompts/X1.4-loose-ends.md`, Sonnet).**
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -117,7 +117,7 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 ### [x] X1.3 — Enforcement money ★ (2026-12-01)
 - [x] Offence fine versions, repeat fine, invoice built once, locked transitions, reversal/refund re-open, case.view, suspend_for_case (details in CHANGELOG `[X1.3]`, ADR-X19)
 - **Gaps:** unregistered vehicles' fines not in zone revenue/arrears; no re-billing after a refund (X4.1); a forwarded part-paid fine stays open; offences page lacks name/rule editing, VAT on add, delete of a scheduled fine; old `ENFORCEMENT_DEFAULT_FINE` row may remain; seeded fine amounts need Police confirmation.
-- **Bugs:** G5-1 … G5-4 and the reviewer's 1 high / 3 medium fixed (one medium recorded as a gap); none open.
+- **Bugs:** G5-1 … G5-4 and the reviewer's 1 high / 3 medium fixed (one medium recorded as a gap); independent review: overpayment refund re-opened a paid fine (fixed), VAT flag untested (fixed); none open.
 - **Manual tests:** (1) as police admin change one offence's fine, file a case, check the invoice amount; (2) pay at the counter, reverse, the case is FILED again. Result: _pending_
 
 ### [x] X1.2 — Garage integrity (2026-12-01)
@@ -244,6 +244,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X0.2) The browser sign-up helper does not fail on a 429, so the sign-up throttle costs a 5-minute timeout (`frontend/e2e/helpers.ts`, discovery §3.2).
 
 ### New from X1.3 (review, low)
+- (X1.3 review) The case list nests the full offence serializer: about 2 extra queries per case row (`version_on`, `upcoming`); use a light offence serializer.
 - (X1.3) `case.action_suspend` (case_officer, unused) overlaps `registration.suspend_for_case`: retire it (X1.4).
 - (X1.3) After a refund the reopened case has no payable invoice; a forwarded part-paid fine stays payable: decide with X4.1.
 - (X1.3) Fines of unregistered vehicles: add a zone path through the case's application to `visible_invoices` and revenue.

@@ -6,7 +6,7 @@ from django.db.models import Q
 
 from apps.iam.scoping import scope_queryset
 
-from .enums import CaseStatus, SubjectType
+from .enums import CLOSED_CASE_STATUSES, SubjectType
 from .models import EnfAccident, EnfCase, EnfEvidence
 
 
@@ -83,13 +83,13 @@ def vehicle_accident_count(vehicle: Any) -> int:
 
 
 def case_is_about(case_id: Any, registration: Any, user: Any) -> bool:
-    """Is the case one the user may read, not withdrawn, and about this registration's vehicle
+    """Is the case one the user may read, still open (FILED), and about this registration's vehicle
     (filed on the registration, or on its vehicle as the subject)? Checked before a suspension
     links the case (X1.3)."""
     return (
         readable_cases(user)
         .filter(pk=case_id)
-        .exclude(status=CaseStatus.WITHDRAWN)
+        .exclude(status__in=CLOSED_CASE_STATUSES)
         .filter(
             Q(registration_id=registration.pk)
             | Q(subject_type=SubjectType.VEHICLE, subject_id=registration.vehicle_id)

@@ -175,7 +175,12 @@ def file_case(
     with transaction.atomic():
         # one filing of an offence at a time: two cases filed together against the same subject
         # must not both count as the first (repeat amount)
-        EnfOffenceType.objects.select_for_update().get(pk=offence.pk)
+        if (
+            not EnfOffenceType.objects.select_for_update()
+            .filter(pk=offence.pk, is_active=True)
+            .exists()
+        ):  # taken out of use while this filing waited
+            raise BusinessRuleError.from_code("OFFENCE_NOT_FOUND", code=offence_code)
         quote = offences.fine_for(offence=offence, subject_type=subject_type, subject_id=subject_id)
         case_no = numbering.case_no(timezone.localdate().year)
         case = EnfCase(
@@ -256,9 +261,11 @@ def _net_paid(invoice: Invoice) -> Decimal:
     from apps.finance.enums import RefundStatus
     from apps.finance.models import Refund
 
-    refunded = Refund.objects.filter(invoice=invoice, status=RefundStatus.PAID_OUT).aggregate(
-        t=Sum("amount")
-    )["t"]
+    refunded = (  # an overpayment never counted in paid_total, nor does its refund
+        Refund.objects.filter(invoice=invoice, status=RefundStatus.PAID_OUT)
+        .exclude(payment__failure_code="OVERPAYMENT")
+        .aggregate(t=Sum("amount"))["t"]
+    )
     return max(Decimal("0"), Decimal(invoice.paid_total) - Decimal(refunded or 0))
 
 

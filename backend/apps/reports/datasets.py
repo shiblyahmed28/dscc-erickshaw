@@ -810,7 +810,8 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
     # the same scope as the case list of the API
     qs = enforcement_selectors.scoped_cases(user, permission)
     if f.op_zones:
-        qs = qs.filter(registration__op_zone_id__in=_uuid_ids(f.op_zones))
+        ids = _uuid_ids(f.op_zones)
+        qs = qs.filter(Q(registration__op_zone_id__in=ids) | Q(application__op_zone_id__in=ids))
     if f.wards:
         qs = qs.filter(
             registration__vehicle__applications__registration_ward_id__in=_uuid_ids(f.wards)

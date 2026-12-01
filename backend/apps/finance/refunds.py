@@ -202,9 +202,12 @@ def record_payout(
     refund.stamp(actor)
     refund.save()
     invoice = Invoice.objects.select_for_update().get(pk=refund.invoice_id)
-    paid_back = Refund.objects.filter(invoice=invoice, status=RefundStatus.PAID_OUT).aggregate(
-        t=Sum("amount")
-    )["t"]
+    # a refund of an overpayment gives back money that never counted on the invoice
+    paid_back = (
+        Refund.objects.filter(invoice=invoice, status=RefundStatus.PAID_OUT)
+        .exclude(payment__failure_code="OVERPAYMENT")
+        .aggregate(t=Sum("amount"))["t"]
+    )
     if Decimal(paid_back or 0) >= Decimal(invoice.paid_total) > 0:
         invoice.status = InvoiceStatus.REFUNDED
         invoice.stamp(actor)

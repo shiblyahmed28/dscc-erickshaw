@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.3 review] — 2026-12-01 — Independent review of X1.3
+### Fixed
+- A refund of an overpayment (a second payment on a fine already paid, never counted on the invoice) marked the fine REFUNDED, re-opened the settled case and let it be withdrawn with the money still held. Refunds of overpayments no longer count, in finance's REFUNDED check (`refunds.record_payout`) and in the case's money-held check.
+- A test now fails if the offence version's VAT flag is ignored (fee row VAT on, offence off → no VAT).
+- The offence services check `settings.police.enforcement` themselves (hard rule 21), not only the API view. Offence codes are ASCII only.
+- A filing re-checks under the lock that the offence is still in use. A suspension can link only an open (FILED) case, the same rule as the case page's button.
+- The cases report's zone filter and the case notifications' zone also use the application of an unregistered vehicle.
+### Checks
+- 5 new regression tests (`test_money.py`). `make ci` green in 967 s: backend 2308 passed / 4 skipped, coverage 94 %; frontend 655 passed; build green. `make e2e` 44 of 44 in 338 s.
+### Review
+- `phase-reviewer` agent on commit `ac48a57`, run from the session that built X1.3 (not cleared; the agent starts without that history). Verdict: PASS WITH FIXES (0 high, 2 medium fixed, 7 low: 6 fixed, 1 in TODO). It confirmed the five fixes of the in-session review and the lock order.
+### Manual tests
+- Unchanged from `[X1.3]`. Result: pending.
+
 ## [X1.3] — 2026-12-01 — Enforcement money: offence master, fine invoices, reversal, locks ★
 ### Added
 - Offence fines as effective-dated versions (`enf_offence_fine`: fine, repeat fine, VAT flag), edited by the police administrator on the new Police settings page "Offences and fines" (`/settings/offences`): list, add an offence, change a fine from a date (dry run first), put in or out of use. API: `offence-types` POST/PATCH, `versions/`, `change-fine/`, `delete-fine/`. `seed_offences` (in `seed_all`).
