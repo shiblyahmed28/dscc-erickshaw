@@ -14,8 +14,9 @@ from django.contrib.gis.geos import Point
 from django.db import transaction
 
 from apps.core import audit, numbering
-from apps.core.enums import AuditAction
+from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.models import File
 
 from . import geometry
 from .enums import GarageStatus
@@ -53,8 +54,12 @@ ENTITY = {
 }
 
 
+_SAME_PIN = 1e-7  # degrees, about a centimetre
+
+
 def _snap(obj: Any, kind: str) -> dict[str, Any]:
     wanted = [*(f for f in FIELDS[kind] if f != "area"), "status", "ward_id", "is_active"]
+    wanted.append("ward_overridden")
     if kind == "garage":
         wanted += ["garage_no", "owner_person_id", "area_id"]
     data = audit.snapshot(obj, wanted)
@@ -99,6 +104,25 @@ def _check_owner(owner_person_id: Any) -> None:
     person_model = apps.get_model("person", "Person")
     if not person_model.objects.filter(pk=owner_person_id).exists():
         raise BusinessRuleError.from_code("PERSON_NOT_FOUND")
+
+
+def _chose_ward(point: Point, ward: Ward, ward_id: Any) -> bool:
+    """True when a person chose a ward that the pin does not give."""
+    detected = ward_for_point(point.x, point.y)
+    return ward_id is not None and (detected is None or detected.pk != ward.pk)
+
+
+def _check_photo(actor: Any, file_id: Any, current: Any = None) -> None:
+    """A garage photo is a picture uploaded as a garage photo, by the person attaching it."""
+    if file_id is None or file_id == current:
+        return
+    photo = File.objects.filter(pk=file_id, purpose=FilePurpose.GARAGE_PHOTO).first()
+    if (
+        photo is None
+        or not photo.mime_type.startswith("image/")
+        or photo.uploaded_by_id != getattr(actor, "pk", None)
+    ):
+        raise BusinessRuleError.from_code("GARAGE_PHOTO_INVALID")
 
 
 def _clean(kind: str, fields: dict[str, Any]) -> dict[str, Any]:
@@ -168,7 +192,9 @@ def create_place(
                 _check_owner(owner_person_id)
             extras = {"garage_no": numbering.garage_no(), "owner_person_id": owner_person_id}
         if kind == "garage":
+            _check_photo(actor, clean.get("photo_file_id"))
             clean = _garage_address(clean, ward, actor, "garage:new")
+        extras["ward_overridden"] = _chose_ward(point, ward, ward_id)
         obj = model(ward=ward, location=point, **clean, **extras)
         obj.stamp(actor)
         obj.save()
@@ -202,15 +228,24 @@ def update_place(
         locked = model.objects.select_for_update().select_related("ward").get(pk=obj.pk)
         before = _snap(locked, kind)
         extra: dict[str, Any] = {}
-        moved = lon is not None or lat is not None
-        if moved:
+        moved = False
+        if lon is not None or lat is not None:
             point = make_point(
                 locked.location.x if lon is None else lon, locked.location.y if lat is None else lat
             )
-            locked.location = point
+            # a form that sends the same pin back has not moved it: a chosen ward stays (G4-5)
+            moved = (
+                abs(point.x - locked.location.x) > _SAME_PIN
+                or abs(point.y - locked.location.y) > _SAME_PIN
+            )
+            if moved:
+                locked.location = point
         if moved or ward_id is not None:
             ward, extra = resolve_ward(locked.location, ward_id, ward_override_reason)
             locked.ward = ward
+            locked.ward_overridden = _chose_ward(locked.location, ward, ward_id)
+        if kind == "garage" and "photo_file_id" in clean:
+            _check_photo(actor, clean["photo_file_id"], locked.photo_file_id)
         if kind == "garage" and owner_person_id is not ...:
             if owner_person_id is not None:
                 _check_owner(owner_person_id)

@@ -31,7 +31,7 @@ from apps.fleet.models import BlueBook, QrToken, Registration, RegistrationStatu
 from apps.geo.models import OpZone
 from apps.person.models import Person
 
-from . import form1, limits, transitions
+from . import form1, gates, limits, transitions
 from .enums import ISSUING_TYPES, ApplicationState, EventType
 from .models import Application
 from .services import record_event
@@ -103,6 +103,8 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
         if app.state != ApplicationState.REGISTERED:
             raise BusinessRuleError.from_code("ISSUANCE_NOT_APPROVED")
         vehicle, zone = _lock_and_check(app)
+        if not gates.garage_approved(app):  # checked again: it may have changed since approval
+            raise BusinessRuleError.from_code("ISSUANCE_GARAGE_NOT_APPROVED")
         if vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).exists():
             raise BusinessRuleError.from_code("ISSUANCE_ALREADY_REGISTERED")
         owner = fleet_selectors.current_owner(vehicle)

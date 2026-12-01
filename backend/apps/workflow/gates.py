@@ -10,13 +10,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from apps.compliance import selectors as compliance
+from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
+from apps.geo.enums import GarageStatus
 from apps.person.models import Person
 
 from . import billing, limits
-from .enums import ApplicationType, Channel, DocStatus
-from .models import Application
+from .enums import ISSUING_TYPES, ApplicationType, Channel, DocStatus
+from .models import Application, ApplicationStep
 from .required_documents import NAME_PROOF, OWNER_NAME_FIELDS, documents_for
 from .steps import ONLINE_NOT_NEEDED
 
@@ -171,11 +173,19 @@ def name_proof_verified(app: Application) -> bool:
     )
 
 
-def implicit_gates(app: Application) -> list[str]:
-    """Gates a request type always has, whatever its policy step lists: they also hold for
-    requests opened before the rule, and an edit of the policy cannot remove them."""
-    names = _REQUEST_GATES.get(app.type, ())
-    return list(names)
+def garage_approved(app: Application) -> bool:
+    """The vehicle's garage is approved (X1.2): a garage typed on the form waits for DSCC."""
+    link = fleet_selectors.current_garage(app.vehicle) if app.vehicle else None
+    return link is not None and link.garage.status == GarageStatus.APPROVED
+
+
+def implicit_gates(app: Application, step: ApplicationStep | None = None) -> list[str]:
+    """Gates a step always has, whatever its policy step lists: they also hold for applications
+    opened before the rule, and an edit of the policy cannot remove them."""
+    names = list(_REQUEST_GATES.get(app.type, ()))
+    if step is not None and step.is_final and app.type in ISSUING_TYPES:
+        names.append("GARAGE_APPROVED")
+    return names
 
 
 _ON_REGISTRATION = ("REGISTRATION_LIVE",)
@@ -203,3 +213,4 @@ register("FITNESS_COUNTERSIGNED", fitness_countersigned, "GATE_FITNESS_COUNTERSI
 register("NID_LIMIT_OK", nid_limit_ok, "GATE_NID_LIMIT_OK")
 register("QUOTA_AVAILABLE", quota_available, "GATE_QUOTA_AVAILABLE")
 register("HANDED_OVER", handed_over, "GATE_HANDED_OVER")
+register("GARAGE_APPROVED", garage_approved, "GATE_GARAGE_APPROVED")

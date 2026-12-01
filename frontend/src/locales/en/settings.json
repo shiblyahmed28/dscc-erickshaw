@@ -441,7 +441,8 @@
       "fitness": "Fitness and re-inspection",
       "countersign": "Countersign",
       "assignment": "Tasks and booking",
-      "system": "System"
+      "system": "System",
+      "garage": "Garage"
     },
     "choice": {
       "BN_ONLY": "Bangla only",

@@ -271,6 +271,7 @@ class PlaceSerializer(s.ModelSerializer[Any]):
         "status",
         "is_sample",
         "is_active",
+        "ward_overridden",
     ]
 
 

@@ -3,9 +3,11 @@
 from typing import Any
 
 from django.contrib.gis.geos import Point
-from django.db.models import QuerySet
+from django.db.models import Count, F, Q, QuerySet
+from django.utils import timezone
 
 from . import mapquery
+from .enums import GarageStatus
 from .geometry import as_geojson
 from .models import SRID, AdminZone, Area, Garage, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
@@ -199,6 +201,29 @@ def get_op_zone(zone_id: Any) -> OpZone | None:
 
 def get_garage(garage_id: Any) -> Garage | None:
     return Garage.objects.select_related("ward__op_zone").filter(pk=garage_id).first()
+
+
+def lock_garage(garage_id: Any) -> Garage:
+    """The garage row, locked until the transaction ends (capacity checks)."""
+    return Garage.objects.select_for_update().get(pk=garage_id)
+
+
+def pickable_garages() -> QuerySet[Garage]:
+    """What the pickers offer: approved, active garages with a free place (capacity 0: no limit)."""
+    taken = Count(
+        "vehicle_links",
+        filter=Q(
+            vehicle_links__is_primary=True,
+            vehicle_links__period__contains=timezone.localdate(),
+        ),
+    )
+    return (
+        Garage.objects.filter(is_active=True, status=GarageStatus.APPROVED)
+        .annotate(taken=taken)
+        .filter(Q(capacity=0) | Q(taken__lt=F("capacity")))
+        .select_related("ward__op_zone")
+        .order_by("garage_no")
+    )
 
 
 def _place_props(obj: Any, extra: dict[str, Any]) -> dict[str, Any]:

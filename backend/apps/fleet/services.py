@@ -664,15 +664,14 @@ def assign_garage(
     start: date | None = None,
     request: Any = None,
 ) -> VehicleGarage:
-    """Link a vehicle to a garage. A new primary closes the old primary (one at a time)."""
+    """Link a vehicle to a garage. A new primary closes the old primary (one at a time).
+
+    The capacity is checked with the garage row locked, so two assignments can never both take
+    the last place. Lock order: vehicle, then garage (after person and zone)."""
     start = start or _today()
     garage = geo_selectors.get_garage(garage_id)
     if garage is None:
         raise _err("GARAGE_NOT_FOUND")
-    if garage.status in (GarageStatus.CLOSED, GarageStatus.SUSPENDED):
-        raise _err("GARAGE_NOT_USABLE")
-    if bool(settings_store.get_value("GARAGE_BLOCK_AT_CAPACITY") or False) and garage.over_capacity:
-        raise _err("GARAGE_AT_CAPACITY")
     with transaction.atomic():
         locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         if locked.status in CLOSED_STATUSES:
@@ -680,13 +679,16 @@ def assign_garage(
         open_links = VehicleGarage.objects.filter(vehicle=locked, period__upper_inf=True)
         same = open_links.filter(garage=garage, is_primary=primary).first()
         if same is not None:
-            return same
+            return same  # nothing changes, so a full or closed garage does not matter
+        garage = geo_selectors.lock_garage(garage.pk)
+        if garage.status in (GarageStatus.CLOSED, GarageStatus.SUSPENDED):
+            raise _err("GARAGE_NOT_USABLE")
+        if primary and garage_blocks(garage):
+            raise _err("GARAGE_AT_CAPACITY")
         closed: list[str] = []
         if primary:
             for old in open_links.filter(is_primary=True):
-                old.period = _close(old.period, start)
-                old.stamp(actor)
-                old.save()
+                _end_link(actor, old, "GARAGE_CHANGED", start)
                 closed.append(str(old.garage_id))
         link = VehicleGarage(
             vehicle=locked, garage=garage, period=open_period(start), is_primary=primary
@@ -708,6 +710,59 @@ def assign_garage(
             request=request,
         )
     return link
+
+
+def garage_blocks(garage: Any) -> bool:
+    """True when the garage takes no new primary vehicle: full, and the setting says block."""
+    return bool(settings_store.get_value("GARAGE_BLOCK_AT_CAPACITY")) and garage.over_capacity
+
+
+def _end_link(actor: Any, link: VehicleGarage, reason: str, on: date) -> None:
+    link.period = _close(link.period, on)
+    link.ended_at = timezone.now()
+    link.ended_reason = reason
+    link.stamp(actor)
+    link.save()
+
+
+def close_garage_links(*, actor: Any, vehicle_id: Any, reason: str, request: Any = None) -> int:
+    """Close every open garage link of a vehicle (history is kept); the places are free at once."""
+    with transaction.atomic():
+        Vehicle.objects.select_for_update().filter(pk=vehicle_id).first()
+        links = list(VehicleGarage.objects.filter(vehicle_id=vehicle_id, period__upper_inf=True))
+        for link in links:
+            _end_link(actor, link, reason, _today())
+            audit.record(
+                actor=actor if getattr(actor, "pk", None) else None,
+                action=AuditAction.UPDATE,
+                entity="fleet.vehicle_garage",
+                entity_id=link.pk,
+                before={"open": True},
+                after={
+                    "vehicle_id": str(vehicle_id),
+                    "garage_id": str(link.garage_id),
+                    "ended_reason": reason,
+                },
+                request=request,
+            )
+    return len(links)
+
+
+def restore_garage_link(*, actor: Any, vehicle: Vehicle, reason: str) -> bool:
+    """Take back the place a vehicle lost for ``reason`` (an overturned rejection). False when
+    the garage can no longer take it; True when there is nothing to restore."""
+    lost = (
+        VehicleGarage.objects.filter(vehicle=vehicle, ended_reason=reason, is_primary=True)
+        .order_by("-ended_at")
+        .first()
+    )
+    if lost is None or selectors.current_garage(vehicle) is not None:
+        return True
+    try:
+        assign_garage(actor=actor, vehicle=vehicle, garage_id=lost.garage_id)
+    except BusinessRuleError:
+        return False
+    return True
 
 
 # ------------------------------------------------------------------ driver assignments

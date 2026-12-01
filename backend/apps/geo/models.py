@@ -182,6 +182,7 @@ class Garage(MasterModel):
     area_other_text = models.CharField(max_length=150, blank=True)
     address_line = models.CharField(max_length=200, blank=True)
     ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="garages")
+    ward_overridden = models.BooleanField(default=False)  # X1.2: a person chose it, not the pin
     location = gis.PointField(srid=SRID)
     capacity = models.PositiveIntegerField(default=0)
     has_charging = models.BooleanField(default=False)
@@ -219,6 +220,7 @@ class _Place(MasterModel):
     name_bn = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150)
     ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="+")
+    ward_overridden = models.BooleanField(default=False)
     location = gis.PointField(srid=SRID)
     capacity = models.PositiveIntegerField(default=0)
     licence_no = models.CharField(max_length=50, blank=True)

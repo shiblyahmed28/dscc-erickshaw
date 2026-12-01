@@ -19,6 +19,7 @@ from apps.fleet import documents
 from apps.fleet.models import BlueBook, QrToken, Registration
 from apps.workflow import approvals, fitness, issuance, services
 from apps.workflow.models import Application
+from apps.workflow.tests.factories import approve_garage
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     open_task,
@@ -73,7 +74,7 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", o
             filled = world.fill(
                 world.draft(kind), owner={"mode": "existing", "person_id": str(owner.pk)}
             )
-            app = services.submit_application(actor=world.actor, application=filled)
+            app = approve_garage(services.submit_application(actor=world.actor, application=filled))
         app = simulation.advance(app, world.actor)
     verify_docs(app)
     # the W5.1 stage chain (NEW) has payment steps; other types still run the older officer chain

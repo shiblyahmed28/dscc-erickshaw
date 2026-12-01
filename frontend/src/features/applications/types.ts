@@ -123,6 +123,14 @@ export interface ServiceRequestRow {
 }
 
 export interface ApplicationDetail extends ApplicationRow {
+  /** The vehicle's current garage (staff only). */
+  garage?: {
+    id: string
+    garage_no: string
+    name_bn: string
+    name_en: string
+    status: 'PENDING' | 'APPROVED' | 'SUSPENDED' | 'CLOSED'
+  } | null
   /** This officer may correct the registration area now (an open task of the application). */
   can_correct_area?: boolean
   /** Set for service and transfer requests: what is asked to change. */

@@ -218,6 +218,9 @@ class VehicleGarage(BaseModel):
     garage = models.ForeignKey("geo.Garage", on_delete=models.PROTECT, related_name="vehicle_links")
     period = DateRangeField()
     is_primary = models.BooleanField(default=True)
+    # X1.2: when and why the link was closed (a same-day period becomes empty and keeps no date)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ended_reason = models.CharField(max_length=40, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

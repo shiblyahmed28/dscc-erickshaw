@@ -194,7 +194,7 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 
 ### 9.2 Settings permissions (W1.2)
 
-`settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence` (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only their tab. Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
+`settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence`, `settings.dscc.garage` (X1.2) (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only their tab. Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
 
 ### 9.3 Application stages (W5.1)
 

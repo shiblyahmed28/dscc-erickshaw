@@ -320,6 +320,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * @description ``POST …/submit/``: submit Form-1 of a bought form (the fitness and registration fees come
+         *     later, each at its own stage).
+         */
         post: operations["citizen_applications_submit_create"];
         delete?: never;
         options?: never;
@@ -7682,7 +7686,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Garages an application can be linked to (not closed or suspended), with their pin. */
+        /** @description Garages an application can be linked to (approved, with a free place), with their pin. */
         get: operations["workflow_wizard_garages_retrieve"];
         put?: never;
         post?: never;
@@ -8058,6 +8062,10 @@ export interface components {
             };
             /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
             readonly nid_check: {
+                [key: string]: unknown;
+            };
+            /** @description The vehicle's current garage and its status (staff only, X1.2). */
+            readonly garage: {
                 [key: string]: unknown;
             };
             readonly form_data: {
@@ -8686,6 +8694,7 @@ export interface components {
             readonly status: components["schemas"]["Status57fEnum"];
             readonly is_sample: boolean;
             readonly is_active: boolean;
+            readonly ward_overridden: boolean;
             readonly licence_no: string;
             /** Format: date */
             readonly licence_valid_to: string | null;
@@ -8932,6 +8941,10 @@ export interface components {
             };
             /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
             readonly nid_check: {
+                [key: string]: unknown;
+            };
+            /** @description The vehicle's current garage and its status (staff only, X1.2). */
+            readonly garage: {
                 [key: string]: unknown;
             };
             readonly form_data: {
@@ -9345,6 +9358,10 @@ export interface components {
             readonly nid_check: {
                 [key: string]: unknown;
             };
+            /** @description The vehicle's current garage and its status (staff only, X1.2). */
+            readonly garage: {
+                [key: string]: unknown;
+            };
             readonly form_data: {
                 [key: string]: unknown;
             };
@@ -9713,7 +9730,7 @@ export interface components {
             readonly mime_type: string;
             readonly size_bytes: number;
             readonly sha256: string;
-            readonly purpose: components["schemas"]["PurposeF2aEnum"];
+            readonly purpose: components["schemas"]["Purpose5feEnum"];
         };
         FileAppeal: {
             grounds: string;
@@ -9737,7 +9754,7 @@ export interface components {
         FileUpload: {
             /** Format: uri */
             file: string;
-            purpose: components["schemas"]["PurposeF2aEnum"];
+            purpose: components["schemas"]["Purpose5feEnum"];
         };
         /**
          * @description * `XLSX` - Excel (.xlsx)
@@ -9765,6 +9782,7 @@ export interface components {
             readonly status: components["schemas"]["Status57fEnum"];
             readonly is_sample: boolean;
             readonly is_active: boolean;
+            readonly ward_overridden: boolean;
             readonly garage_no: string;
             /** Format: uuid */
             readonly owner_person: string | null;
@@ -10933,6 +10951,7 @@ export interface components {
             readonly status: components["schemas"]["Status57fEnum"];
             readonly is_sample: boolean;
             readonly is_active: boolean;
+            readonly ward_overridden: boolean;
             readonly licence_no: string;
             /** Format: date */
             readonly licence_valid_to: string | null;
@@ -12161,6 +12180,7 @@ export interface components {
          * @description * `PERSON_DOC` - Person document
          *     * `APPLICATION_DOC` - Application document
          *     * `VEHICLE_PHOTO` - Vehicle photo
+         *     * `GARAGE_PHOTO` - Garage photo
          *     * `EVIDENCE` - Evidence
          *     * `STAFF_PHOTO` - Staff photo
          *     * `STAFF_SIGNATURE` - Staff signature
@@ -12170,7 +12190,7 @@ export interface components {
          *     * `OTHER` - Other
          * @enum {string}
          */
-        PurposeF2aEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        Purpose5feEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
         Question: {
             question: string;
         };
@@ -18351,7 +18371,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description A UUID string identifying this approved model. */
                 id: string;
             };
             cookie?: never;

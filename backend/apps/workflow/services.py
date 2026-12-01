@@ -482,7 +482,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                     if form["zone_garage"].get("owner_is_garage_owner")
                     else None,
                     request=request,
-                    **{k: v for k, v in g.items() if k in place_services.FIELDS["garage"]},
+                    **g,
                 )
             if vehicle is not None and garage is not None:
                 fleet_services.assign_garage(

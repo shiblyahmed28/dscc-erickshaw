@@ -17,7 +17,7 @@ from apps.fleet.models import ChassisMaster, Vehicle, VehicleBattery
 from apps.workflow import appeals, approvals, fitness, issuance, services
 from apps.workflow.enums import Flag
 from apps.workflow.models import Application
-from apps.workflow.tests.factories import vehicle_new
+from apps.workflow.tests.factories import approve_garage, vehicle_new
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     open_task,
@@ -53,7 +53,8 @@ def draft_with(world, vehicle):
 
 
 def submit(world, vehicle):
-    return services.submit_application(actor=world.actor, application=draft_with(world, vehicle))
+    app = services.submit_application(actor=world.actor, application=draft_with(world, vehicle))
+    return approve_garage(app)
 
 
 def manual(world, **over):

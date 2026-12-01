@@ -73,6 +73,7 @@ def cancel_registration(*, actor: Any, registration: Registration, reason: str) 
         vehicle.stamp(actor)
         vehicle.save()
         services.end_assignments(actor=actor, vehicle=vehicle, reason="Registration cancelled")
+        services.close_garage_links(actor=actor, vehicle_id=vehicle.pk, reason="REGISTRATION_ENDED")
     return reg
 
 

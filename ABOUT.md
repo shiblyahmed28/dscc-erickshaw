@@ -50,10 +50,10 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 ### Garages and charging stations
 
 - **Garage:** number, Bangla and English name, owner, address, ward and zone (found from the map pin; another ward needs a reason), capacity, charging available, solar, charging licence number and expiry date, and a status (approved, suspended, closed; suspending or closing needs a reason). Citizens are offered only approved garages. The vehicle's operating zone is its garage's zone (setting `ZONE_SOURCE`).
-- **Occupancy:** the system counts the vehicles on each garage and knows when it is full. The DSCC setting `GARAGE_BLOCK_AT_CAPACITY` (off by default) refuses a new assignment to a full garage.
+- **Occupancy:** the system counts the vehicles on each garage and knows when it is full. The DSCC setting `GARAGE_BLOCK_AT_CAPACITY` (on by default) refuses a new assignment to a full garage, also when two arrive at once. A place is freed when an application is rejected, withdrawn, cancelled or expires, when the garage is changed and when a registration is cancelled. A registration is approved and issued only with an **approved** garage.
 - **Charging station** (called *charging point* in the screens): name, ward, map position, capacity, licence number and expiry date, operator and status. It has its own list and form and a map layer; parking areas work the same way. The licence expiry date is stored and shown: **nothing acts on it or reminds anyone**. There is no booking or usage record for a charging station.
 - **Screens:** Garages & charging (lists, add and edit with a map pin) and the map layers.
-- **Not built or open:** garage approval-number field; photo upload (and the stored photo id is not checked); occupancy and the full-garage warning on the screens; places are not freed when an application is cancelled, rejected or withdrawn; two assignments at the same moment can pass the capacity block; the counter wizard drops the garage's area and address line. A **garage licensing** application type exists in the code but has no workflow (a later phase). Undecided: may a garage that is still pending be used in a registration?
+- **Not built or open:** garage approval-number field; a screen to upload the garage photo (the server checks it); occupancy and the full-garage warning on the screens; the final approver cannot approve a garage unless they also manage garages. A **garage licensing** application type exists in the code but has no workflow (a later phase).
 
 ### Driver licence
 
@@ -89,7 +89,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Manufacturers and chassis records, battery data (seat count must be given: 2 or 4; the default-3 rule was retired in W0.2) | empty | Settings → Chassis information | built [R3.1] |
 | Highest speed limiter rating (25 km/h) and horn rating (40 dB) a manufacturer may submit (`CHASSIS_MAX_SPEED_LIMITER_KMH`, `CHASSIS_MAX_HORN_DB`) | 25 / 40 | Settings → DSCC → Registration | built [W4.1] |
 | Who verifies and who approves submitted chassis | permissions `chassis.verify` and `chassis.approve` on any role | Roles and permissions | built [W4.2] (verification officer, CRO by default) |
-| Block a new assignment to a full garage (`GARAGE_BLOCK_AT_CAPACITY`) | off | Settings → DSCC settings | built [W9.1] (see the open items above) |
+| Block a new assignment to a full garage (`GARAGE_BLOCK_AT_CAPACITY`) | on | Settings → DSCC settings → Garage | built [X1.2] |
 | Where a vehicle's operating zone comes from (`ZONE_SOURCE`: garage, or the owner's address) | garage | Settings → DSCC settings | built [W1.2, W7.2] |
 | Driver licence: mandatory items (`DRIVER_LICENCE_REQUIRED_ITEMS`) and validity (`DRIVER_LICENCE_VALIDITY_MONTHS`) | none / 12 | Settings → DSCC settings | built [W9.2] (no licence screen yet) |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |

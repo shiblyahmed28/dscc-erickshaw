@@ -9,7 +9,7 @@ from typing import Any
 from django.db.models import Q, QuerySet
 
 from apps.fleet.models import Vehicle, VehicleOwnership
-from apps.geo.enums import GarageStatus
+from apps.geo import selectors as geo_selectors
 from apps.geo.models import Garage
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.enums import DRAFT_STATES, Channel, EventType
@@ -58,11 +58,7 @@ def my_vehicles(user: Any) -> QuerySet[Vehicle]:
 
 
 def approved_garages() -> QuerySet[Garage]:
-    return (
-        Garage.objects.filter(is_active=True, status=GarageStatus.APPROVED)
-        .select_related("ward__op_zone")
-        .order_by("garage_no")
-    )
+    return geo_selectors.pickable_garages()
 
 
 # events a citizen may see, with their own wording (never internal comments or officer names)

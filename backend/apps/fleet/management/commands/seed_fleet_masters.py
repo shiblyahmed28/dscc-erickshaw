@@ -14,6 +14,7 @@ from django.db import transaction
 from apps.fleet.enums import ManufacturerStatus, ModelStatus
 from apps.fleet.models import ApprovedModel, Manufacturer
 from apps.geo import place_services
+from apps.geo.enums import GarageStatus
 from apps.geo.models import ChargingPoint, Garage, ParkingArea, Ward
 
 MAKERS = [
@@ -114,6 +115,10 @@ class Command(BaseCommand):
                         is_sample=True,
                     )
                     places += 1
+            for garage in Garage.objects.filter(is_sample=True, status=GarageStatus.PENDING):
+                place_services.set_place_status(
+                    actor=None, obj=garage, kind="garage", status=GarageStatus.APPROVED
+                )
         self.stdout.write(
             f"seed_fleet_masters: {makers} manufacturers, {models} models, {places} places created"
         )

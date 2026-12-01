@@ -23,7 +23,7 @@ from apps.workflow.models import (
     Clarification,
     Escalation,
 )
-from apps.workflow.tests.factories import World
+from apps.workflow.tests.factories import World, approve_garage
 
 pytestmark = pytest.mark.django_db
 _n = itertools.count(1)
@@ -84,7 +84,7 @@ def senior_role(db):
 
 def submitted(world, type="NEW"):
     app = world.fill(world.draft(type))
-    return services.submit_application(actor=world.actor, application=app)
+    return approve_garage(services.submit_application(actor=world.actor, application=app))
 
 
 def verify_docs(app):

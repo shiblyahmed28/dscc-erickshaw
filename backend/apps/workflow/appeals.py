@@ -21,9 +21,11 @@ from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
 from apps.core.permissions import user_has_permission
 from apps.fleet import chassis_services
+from apps.fleet import services as fleet_services
 
 from . import engine, letters, transitions
 from .enums import (
+    ISSUING_TYPES,
     AppealDecision,
     ApplicationState,
     EventType,
@@ -135,6 +137,21 @@ def _reserve_chassis_again(app: Application, actor: Any, request: Any) -> None:
             app.flags = [*app.flags, Flag.CHASSIS_UNAVAILABLE]
 
 
+def _take_garage_again(app: Application, appeal: Appeal, actor: Any) -> None:
+    """The rejection freed the garage place (X1.2); an overturned appeal takes it back. If the
+    garage is full by now the note says so, and the final approval waits for another garage."""
+    vehicle = app.vehicle
+    if vehicle is None or app.type not in ISSUING_TYPES:
+        return
+    if not fleet_services.restore_garage_link(
+        actor=actor, vehicle=vehicle, reason="APPLICATION_REJECTED"
+    ):
+        appeal.decision_note = (
+            f"{appeal.decision_note}\nThe garage can no longer take this vehicle: "
+            "assign another garage on the vehicle page before the final approval."
+        )
+
+
 def decide_appeal(
     *, actor: Any, appeal: Appeal, decision: str, note: str, request: Any = None
 ) -> Appeal:
@@ -174,6 +191,7 @@ def decide_appeal(
                 actor=actor, application=app, note="The rejection was overturned on appeal."
             )
             _reserve_chassis_again(app, actor, request)
+            _take_garage_again(app, row, actor)
         row.stamp(actor)
         row.save()
         app.stamp(actor)

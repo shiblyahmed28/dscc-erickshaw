@@ -27,7 +27,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel
 from apps.geo import selectors as geo_selectors
-from apps.geo.models import Garage, OpZone, Ward
+from apps.geo.models import OpZone, Ward
 from apps.iam.models import User
 from apps.iam.selectors import effective_access
 from apps.person import services as person_services
@@ -425,16 +425,9 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     @action(detail=True, methods=["get"], url_path="garage-options", pagination_class=None)
     def garage_options(self, request: Request, pk: str) -> Response:
         """W7.1: the approved garages the verification officer may pick from."""
-        from apps.geo.enums import GarageStatus
-        from apps.geo.models import Garage
-
         app = self.get_object()
         self._acting(request, app)
-        rows = (
-            Garage.objects.filter(status=GarageStatus.APPROVED, is_active=True)
-            .select_related("ward__op_zone")
-            .order_by("garage_no")
-        )
+        rows = geo_selectors.pickable_garages()
         term = request.query_params.get("q", "").strip()
         if term:  # the list is cut at 500: search by number or name
             rows = rows.filter(
@@ -628,15 +621,11 @@ class WizardZonesView(_WizardView):
 
 
 class WizardGaragesView(_WizardView):
-    """Garages an application can be linked to (not closed or suspended), with their pin."""
+    """Garages an application can be linked to (approved, with a free place), with their pin."""
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
-        rows = (
-            Garage.objects.filter(is_active=True, status__in=["PENDING", "APPROVED"])
-            .select_related("ward__op_zone")
-            .order_by("garage_no")
-        )
+        rows = geo_selectors.pickable_garages()
         return Response(
             [
                 {

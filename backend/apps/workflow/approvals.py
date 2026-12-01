@@ -113,7 +113,7 @@ def _audit(
 def gate_failures(app: Application, step: ApplicationStep) -> list[dict[str, Any]]:
     """The gates of ``step`` that do not hold yet, with bn/en text (shown before the click too)."""
     out = []
-    names = list(dict.fromkeys([*step.gates, *gates.implicit_gates(app)]))
+    names = list(dict.fromkeys([*step.gates, *gates.implicit_gates(app, step)]))
     for gate in gates.failed(app, names):
         bn, en = message_pair(gate.message_code)
         out.append({"gate": gate.name, "message_bn": bn, "message_en": en})

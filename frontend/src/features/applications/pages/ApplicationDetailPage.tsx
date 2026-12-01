@@ -102,6 +102,14 @@ export function ApplicationSections({
           <Section title={t('detail.garage')}>
             {name(form.zone_garage?.garage?.summary)}
             {form.zone_garage?.owner_is_garage_owner ? ` · ${t('zone.ownerIsGarageOwner')}` : ''}
+            {app.garage ? (
+              <span className="ms-2 inline-flex items-center gap-2">
+                <span dir="ltr">{app.garage.garage_no}</span>
+                <StatusChip variant={app.garage.status === 'APPROVED' ? 'good' : 'warning'}>
+                  {tf(`garages.status.${app.garage.status}`)}
+                </StatusChip>
+              </span>
+            ) : null}
           </Section>
           <Section title={t('detail.drivers')}>
             {drivers.length === 0

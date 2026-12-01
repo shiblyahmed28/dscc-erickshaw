@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
 import { PlaceForm } from './PlaceForm'
+import type { Place } from '../types'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -164,5 +165,55 @@ describe('PlaceForm', () => {
     expect(screen.getByLabelText('লাইসেন্স নং')).toBeInTheDocument()
     expect(screen.getByLabelText('পরিচালক')).toBeInTheDocument()
     expect(screen.queryByLabelText('চার্জিং আছে')).toBeNull()
+  })
+})
+
+describe('PlaceForm editing (X1.2)', () => {
+  const place = {
+    id: 'g1',
+    name_bn: 'গ্যারেজ',
+    name_en: 'Garage',
+    ward: 'w9',
+    lon: 0.5,
+    lat: 0.5,
+    capacity: 3,
+  } as unknown as Place
+
+  function edit(extra: { hideOwner?: boolean } = {}) {
+    mocks.apiFetch.mockResolvedValue([])
+    const onSubmit = vi.fn()
+    renderWithProviders(
+      <PlaceForm
+        kind="garage"
+        initial={place}
+        wardsGeo={WARDS_GEO as never}
+        submitting={false}
+        error={null}
+        onSubmit={onSubmit}
+        onCancel={() => undefined}
+        {...extra}
+      />,
+    )
+    return onSubmit
+  }
+
+  const save = () => userEvent.click(screen.getByRole('button', { name: /সংরক্ষণ|Save/ }))
+
+  it('does not send the pin when it did not move, so a chosen ward stays', async () => {
+    const onSubmit = edit()
+    await save()
+    const body = onSubmit.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(body).not.toHaveProperty('lon')
+    expect(body).not.toHaveProperty('lat')
+    expect(body).not.toHaveProperty('ward')
+  })
+
+  it('sends a moved pin, and no owner field where there is no owner picker', async () => {
+    const onSubmit = edit({ hideOwner: true })
+    await userEvent.click(screen.getByRole('button', { name: 'click outside' }))
+    await save()
+    const body = onSubmit.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(body).toMatchObject({ lon: 5, lat: 5 })
+    expect(body).not.toHaveProperty('owner_person')
   })
 })

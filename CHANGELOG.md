@@ -13,6 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.2] — 2026-12-01 — Garage integrity
+### Added
+- Final approval and issuance need the vehicle's garage to be APPROVED; officers see the garage and its status on the application.
+- `VehicleGarage.ended_at` / `ended_reason`; `ward_overridden` on garages, charging points and parking areas; file purpose `GARAGE_PHOTO` with an access rule (staff with the garage permission, in their area); setting group "Garage" with permission `settings.dscc.garage` (128 permissions).
+### Changed
+- Pickers and the form accept only approved garages with a free place (the counter used to accept pending ones). `GARAGE_BLOCK_AT_CAPACITY` is on by default. Unknown new-garage keys are refused.
+- Tests moved to the new rule: shared helpers approve the form's garage as DSCC would; the shared test garage is approved; the dev simulator approves it before the final approval; browser tests do the same (`approveGarage`); the permission count is 128.
+### Fixed
+- G4-1 capacity checked under a garage row lock. G4-2 places freed on reject, withdraw, cancel, expiry and registration cancel (restored by an overturned appeal). G4-3 the photo must be a real image upload; the purge deletes garages before files. G4-4 area and address line are kept. G4-5 an edit no longer loses a ward chosen by hand; the capacity setting has correct Bangla.
+### Migrations
+- `core 0012`, `core 0013` (setting group and default), `fleet 0019`, `geo 0007`; applied, reversed and applied again on the dev database.
+### Checks
+- 21 new garage tests (17 failed before the fixes). `make ci` green in 1004 s: backend 2267 passed / 4 skipped, coverage 94 %; frontend 652 passed (103 files); build green. `make e2e` 44 of 44 (run before a type-annotation-only fix in `transitions.py`). Two earlier `make ci` runs stopped at a blank line in `docs/DECISIONS.md` and at that type error. The purge was tested on the test database, not the dev data.
+- Review: self-review (not a ★ sub-phase).
+### Gaps
+- No screen uploads a garage photo; the garage owner's access comes with X7. The final approver (`cro`) lacks `garage.manage`, so another officer approves a typed garage; the review screen has no approve button. A citizen who picks a garage by id still gets a non-neutral garage message. The edit form does not show that a ward was chosen by hand. Applications in progress with a pending garage now wait for its approval.
+### Bugs
+- Found and fixed: G4-1 to G4-5. Open: none found.
+### Manual tests
+- (1) Fill a garage to capacity at the counter; the next application cannot choose it. (2) Reject one application; the place is free again. (3) Edit a garage with a manual ward; the ward stays. Result: pending.
+
 ## [X1.1 review] — 2026-12-01 — Independent review of X1.1 (account A)
 ### Fixed
 - **Correction:** `[X1.1]` said a drivers step without the `drivers` key keeps the saved drivers. It did **not**: the save step rebuilt the list as empty before the check ran, and the X1.1 test saved an empty list first so it could not notice. It does now, for online and counter drafts.

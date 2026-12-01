@@ -656,10 +656,12 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         if garage is None:
             errors.append(issue("GARAGE_NOT_FOUND", "garage.garage_id"))
             block["garage"] = {"mode": "existing"}
-        elif garage.status in ("CLOSED", "SUSPENDED") or (
-            app.channel == Channel.ONLINE and garage.status != "APPROVED"
-        ):  # a citizen picks an approved garage (or proposes their own)
+        elif garage.status != "APPROVED" or not garage.is_active:
+            # only an approved garage is picked; a new one waits for DSCC's approval (X1.2)
             errors.append(issue("GARAGE_NOT_USABLE", "garage.garage_id"))
+            block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
+        elif fleet_services.garage_blocks(garage) and not _already_in(app, garage):
+            errors.append(issue("GARAGE_AT_CAPACITY", "garage.garage_id"))
             block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
         else:
             block["garage"] = {
@@ -672,7 +674,10 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
                 },
             }
     elif mode == "new":
-        new = {k: v for k, v in (garage_raw.get("garage") or {}).items() if k in _GARAGE_KEYS}
+        given = garage_raw.get("garage") or {}
+        for key in sorted(set(given) - set(_GARAGE_KEYS)):  # never dropped silently (G4-4)
+            errors.append(issue("GARAGE_FIELD_UNKNOWN", f"garage.{key}"))
+        new = {k: v for k, v in given.items() if k in _GARAGE_KEYS}
         block["garage"] = {
             "mode": "new",
             "garage": new,
@@ -707,11 +712,22 @@ _GARAGE_KEYS = (
     "capacity",
     "address_bn",
     "address_en",
+    "area",
+    "area_other_text",
+    "address_line",
     "has_charging",
     "uses_solar",
     "charging_licence_no",
     "charging_licence_valid_to",
 )
+
+
+def _already_in(app: Application, garage: Any) -> bool:
+    """The application's own vehicle holds one of the places already."""
+    if app.vehicle is None:
+        return False
+    link = fleet_selectors.current_garage(app.vehicle)
+    return link is not None and link.garage_id == garage.pk
 
 
 def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:

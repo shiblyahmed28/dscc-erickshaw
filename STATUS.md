@@ -7,22 +7,22 @@
 | | |
 | --- | --- |
 | Current phase | **X1 Stabilise** (1/5) · progress **`Revision X: 4/36`** |
-| Last completed sub-phase | **X1.1** and its independent review (2026-12-01, account A; 3 high and 6 medium findings fixed) |
+| Last completed sub-phase | **X1.2** — Garage integrity (2026-12-01, account A) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X1.2 — Garage integrity** (`docs/prompts/X1.2-garage-integrity.md`, Sonnet) |
+| **Next sub-phase** | **X1.3 — Enforcement money** (★, `docs/prompts/X1.3-enforcement-money.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-01 (X1.1 review): all gates green — backend 2245 passed / 4 skipped, coverage 94 %, frontend 650, build green; 923 s.** `make e2e`: **44 of 44**, 330 s |
+| `make ci` on last commit | **2026-12-01 (X1.2): all gates green — backend 2267 passed / 4 skipped, coverage 94 %, frontend 652, build green; 1004 s.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. X1.2 — Garage integrity.
-- 2. The human's manual tests of X1.1, the X1.1 review and X0.1–X0.3.
-- 3. X1.3 (★, Opus) after X1.2.
+- 1. X1.3 — Enforcement money (★, Opus; independent review before X1.4).
+- 2. The human's manual tests of X1.2, X1.1, its review and X0.1–X0.3.
+- 3. X1.4 after the X1.3 review.
 
-## In progress (only when a sub-phase is half done)
+## In progress
 
-**No sub-phase is half built.**
+Nothing.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 
@@ -32,13 +32,14 @@
 | X0.3 | Revision X rules, ADRs, old prompts removed | 2026-11-30 | see `git log` (Refs: X0.3) | self | 64 prompts removed (P and R: built or superseded, in tag `pre-X`; W9, W10, W12: replaced by X4, X6, X7, X9.2); manual test pending |
 | X0.2 | Shared memory, X-aware commands, shorter trackers | 2026-11-30 | see `git log` (Refs: X0.2) | self | `/catchup` instead of `/resume` (ADR-X-001); manual test pending |
 | X0.1 | Merge kilocode into master, clean the repository | 2026-11-30 | `18c2874`, `aa51aed` (Refs: X0.1) | self: `make ci` green | `kilocode` deleted; tag `pre-X`; `stash@{0}` kept; manual test pending |
+| X1.2 | Garage integrity: capacity lock, freed places, purge, dropped fields, approval gate | 2026-12-01 | see `git log` (Refs: X1.2) | self-review |
 
 ## Phases
 
 | Phase | Status | Tag |
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
-| X1 Stabilise | in progress (1/5) | — |
+| X1 Stabilise | in progress (2/5) | — |
 | X2 Agreed changes and foundations | not started (0/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
@@ -66,6 +67,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X1.2 | G4-1…G4-5 and the APPROVED garage gate, with regression tests; older tests moved to the new rule; `make ci` and e2e green. |
 | 2026-12-01 | X1.1 review | Independent reviewer found 3 high and 6 medium issues (a claimed missing-key fix did not work; chassis lookup listed other vehicles; driver-change and throttle gaps); all fixed with tests; `make ci` and e2e green. |
 | 2026-12-01 | X1.1 | S1–S3 fixed with regression tests, per-NID allowlist + lock test, throttles, missing driver key, gender; reviewer PASS WITH FIXES, all high and medium fixed. |
 | 2026-12-01 | Audit X0 | Pass with deferred items; fixes `5b4f5c4`; browser tests 44 of 44 after the e-mail cap reset; 8 test workers; all phases on account A. |
@@ -75,4 +77,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-11-30 | X0.1 | `master` fast-forwarded, pushed, tagged `pre-X`; `kilocode` deleted. A commit "Starting X" made during `make ci` had picked up three coverage temp files: removed and ignored (the human chose to keep the commit). `docs.zip` deleted; stash kept; git hook rebuilt. |
 | 2026-11-30 | Audit W8, docs | Independent audit of W8.1 and W8.2; the human decided four rules (ADR-W-038); fixes with tests (approval re-checks, wrong-owner and reversed-payment holes, on-time renewals no longer overdue, no cancel while paying, job locks). Documentation brought up to date, with manufacturers, garages/charging and driver licences as they are. |
 | 2026-11-30 | FX2, W8.2, tooling | Browser tests rewritten for the current flow; W8.2 checked against its prompt and completed (owner renewal numbers, renewal window from the rules, cancel keeps two approvals). `make` test targets now hold performance mode. The sign-up limit (60 an hour) failed one repeat e2e run. |
-| 2026-11-30 | W8.1, FX3 G1–G3, tooling | Service requests, renewals and report builder fixed; W8.1 completed against its prompt (transfer 500 + VAT without the CRO, portal requests, reviewer view, ward renumbering, `enforcement` migration dependencies fixed with approval); backend tests now run in parallel (64 → 16 min, ADR-W-036). `make ci` green. |

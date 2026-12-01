@@ -9,6 +9,7 @@ from apps.fleet import chassis_services
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel
 from apps.fleet.tests.factories import make_garage, make_ward, make_zone
+from apps.geo.enums import GarageStatus
 from apps.person.tests.factories import fake_nid
 from apps.workflow import services, simulation
 from apps.workflow.models import Application
@@ -135,7 +136,8 @@ class World:
         self.model = fleet_services.create_model(
             actor=actor, manufacturer_id=self.maker.pk, model_name="S4", passenger_capacity=4
         )
-        self.garage = make_garage(self.ward)
+        # a form picks only an approved garage (X1.2)
+        self.garage = make_garage(self.ward, status=GarageStatus.APPROVED)
 
     def draft(self, type: str = "NEW") -> Application:
         """A counter form that is bought (number issued, FORM_BOUGHT), ready for Form-1."""
@@ -161,4 +163,16 @@ class World:
         return app
 
 
-__all__ = ["World", "date"]
+def approve_garage(app: Any) -> Any:
+    """What DSCC does before the final approval (X1.2): the garage typed on the form is
+    approved. Returns the application."""
+    from apps.geo.models import Garage
+
+    if app.vehicle_id:
+        Garage.objects.filter(
+            vehicle_links__vehicle_id=app.vehicle_id, vehicle_links__period__upper_inf=True
+        ).update(status=GarageStatus.APPROVED)
+    return app
+
+
+__all__ = ["World", "approve_garage", "date"]

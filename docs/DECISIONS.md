@@ -103,6 +103,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X15 | Run only the checks a change needs; no daily e-mail cap on Mailpit | Accepted (2026-12-01) |
 | ADR-X16 | Throttle rates are environment settings | Accepted (X1.1) |
 | ADR-X17 | NID tries have their own throttle; the citizen chassis search needs the whole number | Accepted (X1.1 review) |
+| ADR-X18 | Garage places and the approval gate: the points the X1.2 prompt did not settle | Accepted (X1.2) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -713,3 +714,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision.** An online step looks up at most two drivers, and a step that sends an NID counts against `CITIZEN_NID_TRY_RATE` (20/hour, environment setting, like ADR-X16). The citizen chassis search needs the exact whole number and returns only a pickable chassis without motor number, status or reason (the human chose to harden it now rather than wait for X2.2).
 
 **Consequences.** Citizens can no longer search by part of a number; X2.2 adds the sale code.
+
+### ADR-X18 Garage places and the approval gate (X1.2, 2026-12-01)
+
+**Context.** X1.2 fixes G4-1 to G4-5 and adds an APPROVED gate. Some cases were not in the prompt.
+
+**Decision.** (1) Places are freed in `workflow.transitions.set_state`, the one way a status changes, only for NEW/REGULARISE and only without a live registration. A cancelled registration frees its place too. (2) An overturned rejection takes the place back; if the garage filled up, the appeal note says to assign another garage on the vehicle page. (3) The gate is implicit on the deciding step (`is_final`), so no policy edit removes it. (4) Capacity 0 means no limit, as before. (5) The garage row is locked after the vehicle row: person → zone → vehicle → garage. (6) A data migration turns the seeded setting value on; a value an administrator saved is kept. (7) Sample garages are approved by the seed, and the dev simulator approves the form's garage as DSCC would.
+
+**Consequences.** A garage typed on a form must be approved by someone with `garage.manage` before the final approval. Test helpers do the same.

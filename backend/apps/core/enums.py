@@ -8,6 +8,7 @@ class FilePurpose(models.TextChoices):
     PERSON_DOC = "PERSON_DOC", _("Person document")
     APPLICATION_DOC = "APPLICATION_DOC", _("Application document")
     VEHICLE_PHOTO = "VEHICLE_PHOTO", _("Vehicle photo")
+    GARAGE_PHOTO = "GARAGE_PHOTO", _("Garage photo")
     EVIDENCE = "EVIDENCE", _("Evidence")
     STAFF_PHOTO = "STAFF_PHOTO", _("Staff photo")
     STAFF_SIGNATURE = "STAFF_SIGNATURE", _("Staff signature")

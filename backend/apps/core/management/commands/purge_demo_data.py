@@ -153,13 +153,15 @@ class Command(BaseCommand):
             cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
             # RESTART IDENTITY: the bigint ids of the logs start again at 1.
             cur.execute(f"TRUNCATE TABLE {tables} RESTART IDENTITY")
+            # garages point at their photo file and their owner (links are truncated above), so
+            # they go before both (X1.2, G4-3)
+            counts["garages"] = geo.Garage.objects.all().delete()[0]
             for model in by_delete:
                 cur.execute(f'DELETE FROM "{model._meta.db_table}"')  # noqa: S608
         fleet.Battery.objects.filter(chassis__isnull=True).delete()  # replacement batteries
         # Nothing references users or garages any more (audit, files, links are gone).
         for place in (geo.ChargingPoint, geo.ParkingArea):
             place.objects.filter(is_sample=False).delete()
-        counts["garages"] = geo.Garage.objects.all().delete()[0]
         counts.update(self._purge_sample_fleet_masters())
         counts["number sequences"] = self._reset_sequences()
         citizens = iam.User.objects.filter(user_type=iam.UserType.CITIZEN)

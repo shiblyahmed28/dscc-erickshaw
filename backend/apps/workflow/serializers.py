@@ -11,6 +11,7 @@ from rest_framework import serializers as s
 from apps.core import pii
 from apps.core.language import validate_bangla
 from apps.core.permissions import user_has_permission
+from apps.fleet import selectors as fleet_selectors
 from apps.person.models import NidCheck
 from apps.person.serializers import NidCheckSerializer
 
@@ -198,6 +199,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     )
     checks = s.SerializerMethodField()
     service_request = s.SerializerMethodField()
+    garage = s.SerializerMethodField()
     can_correct_area = s.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
@@ -210,6 +212,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "checks",
             "chassis_review",
             "nid_check",
+            "garage",
             "form_data",
             "documents",
             "vehicle_id",
@@ -230,6 +233,24 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         if user is None or getattr(user, "user_type", "") == "CITIZEN":
             return None
         return chassis_review.build(obj)
+
+    @extend_schema_field(dict)
+    def get_garage(self, obj: Application) -> dict[str, Any] | None:
+        """The vehicle's current garage and its status (staff only, X1.2)."""
+        user = self._user()
+        if user is None or getattr(user, "user_type", "") == "CITIZEN":
+            return None
+        link = fleet_selectors.current_garage(obj.vehicle) if obj.vehicle else None
+        if link is None:
+            return None
+        garage = link.garage
+        return {
+            "id": str(garage.pk),
+            "garage_no": garage.garage_no,
+            "name_bn": garage.name_bn,
+            "name_en": garage.name_en,
+            "status": garage.status,
+        }
 
     @extend_schema_field(dict)
     def get_nid_check(self, obj: Application) -> dict[str, Any] | None:

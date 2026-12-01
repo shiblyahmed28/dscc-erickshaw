@@ -102,16 +102,19 @@ export function PlaceForm({
     const body: Partial<PlaceBody> = {
       name_bn: name.bn.trim(),
       name_en: name.en.trim(),
-      lon: pin.lon,
-      lat: pin.lat,
       capacity: Number(capacity) || 0,
+    }
+    // an edit sends the pin only when it moved, so a ward chosen by hand stays (X1.2)
+    if (!initial || pin.lon !== initial.lon || pin.lat !== initial.lat) {
+      body.lon = pin.lon
+      body.lat = pin.lat
     }
     if (override) {
       body.ward = ward
       body.ward_override_reason = reason.trim()
     }
     if (kind === 'garage') {
-      body.owner_person = owner.id
+      if (!hideOwner) body.owner_person = owner.id
       body.area = address.area
       body.area_other_text = address.area_other_text
       body.address_line = address.address_line

@@ -10,9 +10,12 @@ from django.core.management import call_command
 from django.db import transaction
 
 from apps.core.exceptions import BusinessRuleError
+from apps.fleet import selectors as fleet_selectors
+from apps.geo import place_services
+from apps.geo.enums import GarageStatus
 
 from . import approvals, engine
-from .enums import StageKind, StepStatus, TaskStatus
+from .enums import ISSUING_TYPES, StageKind, StepStatus, TaskStatus
 from .models import Application, ApplicationDocument, ApprovalTask
 
 
@@ -126,10 +129,21 @@ def open_task(app: Application) -> ApprovalTask | None:
     )
 
 
+def approve_garage_of(app: Application, officer: Any) -> None:
+    """DSCC's approval of the garage typed on the form, before the final approval (X1.2)."""
+    link = fleet_selectors.current_garage(app.vehicle) if app.vehicle else None
+    if link is not None and link.garage.status != GarageStatus.APPROVED:
+        place_services.set_place_status(
+            actor=officer, obj=link.garage, kind="garage", status=GarageStatus.APPROVED
+        )
+
+
 def approve_open_task(app: Application, officer: Any) -> bool:
     task = open_task(app)
     if task is None:
         return False
+    if task.step.is_final and app.type in ISSUING_TYPES:
+        approve_garage_of(app, officer)  # the gate GARAGE_APPROVED
     approvals.approve(actor=officer, task=task, comment="simulated")
     return True
 

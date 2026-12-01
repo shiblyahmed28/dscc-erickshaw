@@ -778,6 +778,22 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "মালিকানা হস্তান্তর পরবর্তী ধাপে আসছে।",
         "Ownership transfer arrives in a later step.",
     ),
+    "GATE_GARAGE_APPROVED": (
+        "যানবাহনের গ্যারেজটি অনুমোদিত নয়। আগে গ্যারেজ অনুমোদন করুন অথবা অনুমোদিত গ্যারেজ নির্ধারণ করুন।",
+        "The vehicle's garage is not approved. Approve it first, or assign an approved one.",
+    ),
+    "ISSUANCE_GARAGE_NOT_APPROVED": (
+        "যানবাহনের গ্যারেজটি অনুমোদিত নয় বলে নিবন্ধন ইস্যু করা যায়নি।",
+        "The registration cannot be issued: the vehicle's garage is not approved.",
+    ),
+    "GARAGE_PHOTO_INVALID": (
+        "গ্যারেজের ছবিটি গ্রহণ করা যায়নি। একটি ছবি গ্যারেজের ছবি হিসেবে আপলোড করুন।",
+        "This garage photo cannot be used. Upload a picture as a garage photo.",
+    ),
+    "GARAGE_FIELD_UNKNOWN": (
+        "গ্যারেজের এই তথ্যটি গ্রহণ করা হয় না।",
+        "This garage detail is not accepted.",
+    ),
     "GARAGE_NOT_FOUND": ("গ্যারেজ খুঁজে পাওয়া যায়নি।", "Garage not found."),
     "GARAGE_NOT_USABLE": (
         "বন্ধ বা স্থগিত গ্যারেজে যানবাহন নিযুক্ত করা যায় না।",

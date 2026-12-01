@@ -91,6 +91,7 @@ def _d(
 _DSCC_REG = "registration"
 _DSCC_CIT = "citizen"
 _DSCC_LIC = "licence"
+_DSCC_GAR = "garage"
 
 _DEFS: list[SettingDef] = [
     _d(
@@ -429,12 +430,12 @@ _DEFS: list[SettingDef] = [
     _d(
         "GARAGE_BLOCK_AT_CAPACITY",
         "DSCC",
-        _DSCC_LIC,
+        _DSCC_GAR,
         BOOL,
-        False,
-        "গ্যারেজ পূর্ণ হলে যানবাহন বন্ধ করুন",
+        True,
+        "পূর্ণ গ্যারেজে যানবাহন সংযুক্তি বন্ধ রাখুন",
         "Block vehicle assignment when a garage is at capacity",
-        "চালু থাকলে দশগত গ্যারেজে নতুন যানবাহন সংযুক্ত করা যায় না।",
+        "চালু থাকলে ধারণক্ষমতা পূর্ণ গ্যারেজে নতুন যানবাহন সংযুক্ত করা যায় না।",
         "When on, a garage at capacity cannot be assigned a new primary vehicle.",
     ),
     # ---------------------------------------------------------------- Police

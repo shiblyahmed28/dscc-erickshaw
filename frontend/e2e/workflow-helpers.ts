@@ -390,6 +390,18 @@ export async function verifyDocuments(page: Page, id: string): Promise<void> {
   }
 }
 
+/** DSCC approves the garage typed on the form: the final approval waits for it (X1.2). */
+export async function approveGarage(page: Page, applicationId: string): Promise<void> {
+  const detail = await apiJson(page, 'GET', `/workflow/applications/${applicationId}/`)
+  const garage = (detail.data as { garage: { id: string; status: string } | null }).garage
+  expect(garage, 'the application has a garage').not.toBeNull()
+  if (!garage || garage.status === 'APPROVED') return
+  const done = await apiJson(page, 'POST', `/geo/garages/${garage.id}/status/`, {
+    status: 'APPROVED',
+  })
+  expect(done.status, JSON.stringify(done.data)).toBe(200)
+}
+
 /**
  * Walks a submitted NEW application through the W5–W7 chain (fitness fee, booking, a passing
  * inspection, countersign, registration fee, DSCC verification, final approval) and waits for the
@@ -441,6 +453,7 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
   await verifyDocuments(page, app.id)
   await approveTask(page, app.no, 'verification_officer')
   await waitForState(page, app.id, 'AWAITING_FINAL_APPROVAL')
+  await approveGarage(page, app.id)
   await approveTask(page, app.no, 'cro', {
     comment: 'ok',
     // R3.2: the chassis is typed in by hand, so the final approver must decide about the master

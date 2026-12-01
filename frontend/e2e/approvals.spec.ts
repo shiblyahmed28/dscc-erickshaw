@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { apiJson } from './helpers'
 import {
+  approveGarage,
   fillInspection,
   grantRoles,
   payStageInvoice,
@@ -138,7 +139,8 @@ test('a counter application goes through the officer steps in the inbox to issua
     )
     await approve()
 
-    // 4) CRO: the final decision (the fee is paid and the documents verified)
+    // 4) CRO: the final decision (the fee is paid, the documents verified, the garage approved)
+    await approveGarage(page, app.id)
     await openFromInbox('cro')
     await approve(true)
 

@@ -17,6 +17,7 @@ from apps.person import selectors as person_selectors
 from apps.person.models import OwnerProfile, Person
 from apps.workflow import approvals, gates, issuance, limits, services
 from apps.workflow.models import Application
+from apps.workflow.tests.factories import approve_garage
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     open_task,
@@ -259,7 +260,7 @@ def approved_up_to_final(world, person, callbacks, owner):
     )
     with callbacks(execute=True):
         filled = world.fill(world.draft(), owner={"mode": "existing", "person_id": str(owner.pk)})
-        app = services.submit_application(actor=world.actor, application=filled)
+        app = approve_garage(services.submit_application(actor=world.actor, application=filled))
         app = simulation.advance(app, world.actor)
     verify_docs(app)
     with callbacks(execute=True):

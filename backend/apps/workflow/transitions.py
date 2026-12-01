@@ -15,7 +15,7 @@ from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from .enums import IN_PROGRESS_STATES, STATE_INFO, ApplicationState
+from .enums import IN_PROGRESS_STATES, ISSUING_TYPES, STATE_INFO, ApplicationState
 from .models import Application, ApplicationStatus
 
 S = ApplicationState
@@ -58,6 +58,30 @@ def can_move(current: str, to: str) -> bool:
     return to == current or to in ALLOWED.get(current, frozenset())
 
 
+# an application that ends gives its garage place back (X1.2, G4-2)
+_FREES_THE_GARAGE: dict[str, str] = {
+    S.REJECTED: "APPLICATION_REJECTED",
+    S.WITHDRAWN: "APPLICATION_WITHDRAWN",
+    S.CANCELLED: "APPLICATION_CANCELLED",
+}
+
+
+def _free_the_garage(app: Application, reason: str, actor: Any) -> None:
+    """Only an application that brought the vehicle in: a refused service request on a
+    registered vehicle leaves its garage alone."""
+    from apps.fleet import services as fleet_services
+    from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+    from apps.fleet.models import Registration
+
+    if app.type not in ISSUING_TYPES or not app.vehicle_id:
+        return
+    if Registration.objects.filter(
+        vehicle_id=app.vehicle_id, status__in=LIVE_REGISTRATION_STATUSES
+    ).exists():
+        return
+    fleet_services.close_garage_links(actor=actor, vehicle_id=app.vehicle_id, reason=reason)
+
+
 def set_state(
     app: Application,
     to: str,
@@ -84,6 +108,8 @@ def set_state(
     )
     app.state = to
     app.save(update_fields=["state", "updated_at"])
+    if to in _FREES_THE_GARAGE:
+        _free_the_garage(app, _FREES_THE_GARAGE[to], actor)
     audit.record(  # every status change, also those no person made (payment, booking, system)
         actor=actor if getattr(actor, "pk", None) else None,
         action=AuditAction.UPDATE,
