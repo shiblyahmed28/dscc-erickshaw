@@ -162,11 +162,11 @@ if count + 1 > limit:
     mode BLOCK → refuse submission with BusinessRuleError("NID_LIMIT_EXCEEDED")
 ```
 **As built (P3.5, `workflow/limits.py`: the single place that counts):**
-- *Decision view* (submission, final approval): `count` = live (ACTIVE/SUSPENDED) registrations of vehicles the person currently owns + other open applications of the person (SUBMITTED, IN_REVIEW, RETURNED) + approved-not-issued (APPROVED) + `declared_regs_other_cc` + the inter-CC registry (mock 0); the application being checked is excluded. `exceeds = count + 1 > limit`. The breakdown (`registered`, `approved`, `open`, `declared`, `other_cc`) is returned to the UI and stored in the event.
+- *Decision view* (submission, final approval): `count` = live (ACTIVE/SUSPENDED) registrations of vehicles the person currently owns + other applications of the person in `workflow.enums.LIMIT_COUNTING_STATES` (every open state from Form-1 submitted on, RETURNED and a failed fitness waiting for re-inspection; a bought form with no Form-1 does not count) + `declared_regs_other_cc` + the inter-CC registry (mock 0); the application being checked is excluded. `exceeds = count + 1 > limit`. The breakdown (`registered`, `approved`, `open`, `declared`, `other_cc`) is returned to the UI and stored in the event.
 - *Issuance view* (`registered_only`): only registrations + declared + inter-CC, so that of two parallel issuances that would both pass the limit only one succeeds (the second waits on the person-row lock, sees the first registration and is refused under BLOCK).
 - The limit and the mode are read from `MAX_REG_PER_NID` **when the check runs**, so a rule change applies to applications already in flight.
 - **Only NEW and REGULARISE applications count** (an allowlist, `workflow.enums.LIMIT_COUNTED_TYPES`, X1.1): transfers, duplicates, cancellations, renewals and every service type never count, and a type added later does not count unless it is added there. The zone quota uses the same list.
-- WARN: submission allowed with flag `OVER_NID_LIMIT` and event `nid_limit.flagged`; the final approver must tick the acknowledgement and write a comment (stored on the task); issuance proceeds. BLOCK: the owner step is invalid ("N/5"), submission is refused again under the person lock, the final-step gate `NID_LIMIT_OK` refuses approval, and issuance refuses (`NID_LIMIT_EXCEEDED`, the application stays APPROVED, `issuance.failed`).
+- WARN: submission allowed with flag `OVER_NID_LIMIT` and event `nid_limit.flagged`; the final approver must tick the acknowledgement and write a comment (stored on the task); issuance proceeds. BLOCK: the owner step is invalid ("N/5"), submission is refused again under the person lock, the final-step gate `NID_LIMIT_OK` refuses approval, and issuance refuses (`NID_LIMIT_EXCEEDED`, the application keeps its approved state, `issuance.failed`).
 - Nightly scan (02:00 Asia/Dhaka): an owner whose registrations + declared + inter-CC already exceed the limit gets `over_limit_flag`; cleared when back under; `nid_limit.owner_flagged` for newly flagged.
 - Zone quota: `used` = live registrations in the zone + (decision view) APPROVED-not-issued applications of the zone; `full = quota set and used + 1 > quota`; gate `QUOTA_AVAILABLE` at final approval and a re-check under the zone-row lock at issuance (`QUOTA_FULL`). Lock order everywhere: person → zone → vehicle.
 
@@ -212,7 +212,7 @@ if count + 1 > limit:
   - *Transfer:* the applicant is the new owner (named by person id at the counter, by NID only in the portal; must already exist and be old enough); needs the current owner's signed consent (the files must be the filer's own application uploads and are checked before the buyer is looked up, so a portal refusal never shows whether an NID is on record, X1.5); the new owner's NID limit is checked at request time (BLOCK refuses, WARN flags) and again under lock on approval. Effect: the old ownership period closes and a new one opens (`acquired_by=TRANSFER`, `application_id`), `registration.owner_person_id` changes, driver assignments end only where the driver was the old owner, a new Blue Book row supersedes the old; plate, number and QR stay. Event `registration.transferred`.
   - *Duplicate plate:* the plate keeps its number; the QR token is replaced (the old one answers REVOKED) and the plate PDF is regenerated. *Duplicate Blue Book:* new Blue Book number, old one superseded.
   - *Cancel:* registration CANCELLED with a history row, QR revoked, vehicle CANCELLED, driver assignments ended, annual cycles starting after today WAIVED; the plate serial stays used and is never reissued. Event `registration.cancelled`.
-  - Each effect is atomic and idempotent; if it fails the application stays APPROVED with `issuance.failed`.
+  - Each effect is atomic and idempotent; if it fails the application keeps its approved state and `issuance.failed` is raised.
 - Zone change is not allowed in M1 (needs DSCC policy); modelled as cancel + new registration if ever required.
 - Refund on rejection: never automatic; a `finance_refund_decision` task goes to a user with `finance.refund_decide`.
 - Working days: Sunday–Thursday minus holidays in `core_working_day`.
@@ -302,12 +302,12 @@ The rules above describe what is wanted. This section says what the system does 
 | Zone and ward from the map pin; a manual ward needs a reason | enforced |
 | Only APPROVED garages offered to citizens; suspended or closed garages cannot be assigned | enforced |
 | Operating zone = garage's zone (`ZONE_SOURCE=GARAGE`) | enforced |
-| `GARAGE_BLOCK_AT_CAPACITY` refuses an assignment to a full garage | enforced, but two assignments at the same moment can both pass, and it also refuses re-saving and non-primary links |
-| A place is freed when its application is cancelled, rejected or withdrawn | **not done** |
+| `GARAGE_BLOCK_AT_CAPACITY` (on) refuses a new primary vehicle in a full garage, under the garage row lock | enforced (X1.2) |
+| A place is freed when its application is cancelled, rejected, withdrawn or expires and no other application on the vehicle is open | enforced (X1.2, audit X1) |
 | Charging licence and charging-point licence expiry | stored and shown; **nothing acts on it** |
 | Approval number; checked photos | **not built** |
 | Garage licensing | application type exists, no workflow (later phase) |
-| May a pending garage reach registration? | **undecided** |
+| May a pending garage reach registration? | **no**: the final approval and issuance need an APPROVED garage; the vehicle page links only approved garages (X1.2, audit X1) |
 
 ### Driver licence (W9.2: server only)
 

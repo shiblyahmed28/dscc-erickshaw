@@ -42,6 +42,16 @@ def test_the_api_section_names_methods_and_permissions():
     assert not any("(?P" in p or "<" in p for p, _ in got)
 
 
+def test_routes_nobody_can_call_are_left_out_and_extra_checks_are_named():
+    got = {(p, m): a for p, m, a in docgen.endpoints()}
+    assert ("/api/v1/fleet/chassis/{pk}/", "PUT") not in got  # no permission declared: refused
+    assert ("/api/v1/workflow/policies/{pk}/", "PATCH") not in got  # method not allowed
+    assert not any(".*" in p for p, _ in got)
+    assert "both are needed" in got[("/api/v1/finance/payments/{pk}/verify/", "POST")]
+    missing = [route for route in docgen.EXTRA_CHECKS if route not in got]
+    assert not missing, missing
+
+
 def test_the_database_section_lists_every_managed_table_with_its_columns():
     text = docgen.render("database")
     for model in docgen.project_models():

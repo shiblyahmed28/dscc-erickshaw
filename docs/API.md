@@ -367,7 +367,7 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/finance/mushak/{id}/pdf/` | GET | short-lived link to the PDF, remade first when the BIN changed (`finance.mushak_view`) | R4.2 |
 | `/finance/mushak/{id}/regenerate/` | POST | remake the PDF, same serial and amounts (`finance.mushak_cancel`, scoped by that permission's zones) | R4.2 |
 | `/finance/mushak/{id}/cancel/` | POST | `{reason}` (`finance.mushak_cancel`); 422 `MUSHAK_ALREADY_CANCELLED`, `REASON_REQUIRED` | R4.2 |
-| `/finance/vat-summary/` | GET | `?date_from&date_to&group=month\|fy` → documents, base, vat, tax, total, refund_vat (0 until P4.3), net_vat, cancelled, periods[], by_fee[] (`finance.mushak_view`) | R4.2 |
+| `/finance/vat-summary/` | GET | `?date_from&date_to&group=month\|fy` → documents, base, vat, tax, total, refund_vat (VAT of refunds paid out in the period, X1.4), net_vat, cancelled, periods[], by_fee[] (`finance.mushak_view`) | R4.2 |
 | `/finance/mushak-settings/` | GET PUT | BIN and supplier name/address (GET `finance.mushak_view` or `finance.tax_manage`; PUT `finance.tax_manage`); 422 `BIN_INVALID` | R4.2 |
 | `/citizen/invoices/{id}/mushak/` | GET | link to the Mushak-6.3 of the citizen's own paid invoice (404 when none or cancelled) | R4.2 |
 | invoices (R4.1) | | the invoice payload gains `vat_total`, `tax_total`, `show_tax`, and each line `vat_rate`, `vat_amount`, `tax_mode`, `tax_rate`, `tax_amount`, labels; `subtotal` is the fees before VAT and Tax; citizen `form_fee` gains `breakdown{base, vat, tax, total, show_tax, vat_rate, labels}` | R4.1 |
@@ -407,15 +407,14 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/citizen/applications/` | GET POST | own applications and drafts; POST `{type, basic?}` (W5.2) → a draft with the form-fee invoice (`form_fee.invoice_id`, pay on the payment page; no number until paid; 422 `PROFILE_INCOMPLETE` without a profile); 5 drafts/day. `PUT …/{id}/basic/` changes the basic details; Form-1 steps and `…/submit/` need the form bought (422 `FORM_NOT_BOUGHT`); `form_purchase` carries the source, validity and the receipt | P3.1, W5.2 |
 | `/citizen/applications/{id}/` | GET | `{…, form_data (own data, unmasked), steps, valid, form_fee{status DUE\|PAID, amount, ref}\|null, can_withdraw}`; no flags, no officer fields | P3.1 |
 | `/citizen/applications/{id}/steps/{step}/` | PUT | steps `vehicle, zone_garage, drivers, documents, declaration` (an `owner` body is ignored: the owner is always the citizen); → `{step, valid, errors, warnings, application}` | P3.1 |
-| `/citizen/applications/{id}/submit/` | POST | "confirm": with an active FORM fee → `AWAITING_PAYMENT`, else submitted at once; 422 `STEP_INVALID` names failing steps | P3.1 |
-| `/citizen/applications/{id}/mock-pay-form-fee/` | POST | only while `PAYMENT_MODE=mock` (404 otherwise); records `form_fee {PAID, MOCK-…}` and submits. `TODO(P4.2)` | P3.1 |
-| `/citizen/applications/{id}/withdraw/` | POST | `{reason}` while DRAFT, AWAITING_PAYMENT or SUBMITTED (422 `WITHDRAW_NOT_ALLOWED` once in review) | P3.1 |
+| `/citizen/applications/{id}/submit/` | POST | "confirm": submits Form-1 (the form fee was paid first, W5.2; later fees are their own stages); 422 `STEP_INVALID` names failing steps | P3.1, W5.2 |
+| `/citizen/applications/{id}/mock-pay-form-fee/` | POST | only while `PAYMENT_MODE=mock` (404 otherwise); pays the form-fee invoice of a DRAFT, and the paid hook issues the application number (422 `FORM_FEE_NOT_DUE`) | P3.1, W5.2 |
+| `/citizen/applications/{id}/withdraw/` | POST | `{reason}` while DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE or FITNESS_FAILED, or a fitness renewal whose countersign was refused (422 `WITHDRAW_NOT_ALLOWED` otherwise) | P3.1, W5.1 |
 | `/citizen/applications/{id}/timeline/` | GET | `[{at, event, title_bn, title_en, by: you\|office\|system, sla_due_on?}]`, only CREATED, SUBMITTED, RETURNED, CLARIFICATION_REQUESTED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN; no comments, no officer names | P3.1 |
 | `/citizen/vehicles/` | GET | own vehicles (`registration: null` until P3.4) | P3.1 |
 | `/citizen/garages/approved/`, `/zones/`, `/models/`, `/wards/` | GET | wizard lookups (approved garages only) | P3.1 |
 | `/citizen/files/` | POST | multipart `file` + `purpose` (APPLICATION_DOC, VEHICLE_PHOTO, PERSON_DOC); 30/hour; only the uploader can attach or read the file | P3.1 |
 | `/citizen/invoices/` (+ `/pay/`) | R A | | P4.2 |
-| `/citizen/drivers/` | R C | assign own drivers | later |
 | `/citizen/applications/{id}/appeal/` | GET POST | `{can_appeal, deadline, has_rejection_letter, appeal{…}}`; POST `{grounds, file_ids}` (object-level 404; 409 `APPEAL_EXISTS`); `/citizen/applications/{id}/letters/rejection\|appeal/` return 5-minute PDF links; `/citizen/vehicles/{id}/requests/` POST starts a duplicate, cancellation or transfer (buyer by `new_owner_nid` only) for the citizen's own vehicle | P3.5 |
 
 ### public (`/api/v1/public/…`, no auth, throttled)
@@ -489,17 +488,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-564 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. A view may check more inside (payee, state, own record).
-
-### .*
-
-| Path | Method | Access |
-| --- | --- | --- |
-| `/api/v1/.*` | GET | public |
-| `/api/v1/.*` | POST | public |
-| `/api/v1/.*` | PUT | public |
-| `/api/v1/.*` | PATCH | public |
-| `/api/v1/.*` | DELETE | public |
+554 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -606,9 +595,9 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/core/rules/versions/{pk}/` | DELETE | `settings.rules_manage` |
 | `/api/v1/core/rules/{code}/history/` | GET | `page.settings` |
 | `/api/v1/core/rules/{code}/versions/` | POST | `settings.rules_manage` |
-| `/api/v1/core/settings/` | GET | IsAuthenticated |
-| `/api/v1/core/settings/{key}/history/` | GET | IsAuthenticated |
-| `/api/v1/core/settings/{key}/versions/` | POST | IsAuthenticated |
+| `/api/v1/core/settings/` | GET | IsAuthenticated; only the settings whose own permission the user holds |
+| `/api/v1/core/settings/{key}/history/` | GET | IsAuthenticated; also the setting's own permission |
+| `/api/v1/core/settings/{key}/versions/` | POST | IsAuthenticated; also the setting's own permission |
 
 ### docs
 
@@ -680,7 +669,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/finance/payments/{pk}/` | GET | `page.revenue` |
 | `/api/v1/finance/payments/{pk}/requery/` | POST | `payment.record_counter` or `reconciliation.manage` |
 | `/api/v1/finance/payments/{pk}/reverse/` | POST | `payment.reverse` |
-| `/api/v1/finance/payments/{pk}/verify/` | POST | `payment.record_counter` or `reconciliation.manage` |
+| `/api/v1/finance/payments/{pk}/verify/` | POST | `payment.record_counter` or `reconciliation.manage`; both are needed: `payment.record_counter` and `reconciliation.manage` |
 | `/api/v1/finance/quote/` | POST | `page.settings` or `page.revenue` or `invoice.create` |
 | `/api/v1/finance/receipts/{pk}/pdf/` | GET | `page.revenue` |
 | `/api/v1/finance/reconciliations/` | GET | `reconciliation.manage` |
@@ -715,10 +704,9 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/chassis/batches/{batch_id}/rollback/` | POST | `chassis.import` |
 | `/api/v1/fleet/chassis/import/` | POST | `chassis.import` |
 | `/api/v1/fleet/chassis/settings/` | GET | `chassis.view` |
-| `/api/v1/fleet/chassis/settings/` | PATCH | `chassis.view` |
+| `/api/v1/fleet/chassis/settings/` | PATCH | `chassis.view`; also `chassis.manage` |
 | `/api/v1/fleet/chassis/template/` | GET | `chassis.view` |
 | `/api/v1/fleet/chassis/{pk}/` | GET | `chassis.view` |
-| `/api/v1/fleet/chassis/{pk}/` | PUT | checked in the view |
 | `/api/v1/fleet/chassis/{pk}/` | PATCH | `chassis.manage` |
 | `/api/v1/fleet/chassis/{pk}/` | DELETE | `chassis.manage` |
 | `/api/v1/fleet/chassis/{pk}/block/` | POST | `chassis.manage` |
@@ -726,7 +714,6 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/chassis/{pk}/unblock/` | POST | `chassis.manage` |
 | `/api/v1/fleet/manufacturers/` | GET | `page.settings` |
 | `/api/v1/fleet/manufacturers/` | POST | `settings.fleet_masters_manage` |
-| `/api/v1/fleet/manufacturers/{pk}/` | PUT | checked in the view |
 | `/api/v1/fleet/manufacturers/{pk}/` | PATCH | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/model-review/` | GET | `model.review` |
 | `/api/v1/fleet/model-review/{pk}/decide/` | POST | `model.review` |
@@ -746,7 +733,6 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/portal/chassis/` | POST | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/chassis/submit/` | POST | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/chassis/{pk}/` | GET | `page.manufacturer` |
-| `/api/v1/fleet/portal/chassis/{pk}/` | PUT | checked in the view |
 | `/api/v1/fleet/portal/chassis/{pk}/` | PATCH | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/chassis/{pk}/` | DELETE | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/chassis/{pk}/photos/` | POST | `manufacturer.chassis_manage` |
@@ -761,7 +747,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/registrations/{pk}/card-pdf/` | GET | `registration.print_card` |
 | `/api/v1/fleet/registrations/{pk}/card-status/` | GET | `registration.print_card` |
 | `/api/v1/fleet/registrations/{pk}/fitness-renewal/` | GET | `page.vehicles` |
-| `/api/v1/fleet/registrations/{pk}/fitness-renewal/` | POST | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/fitness-renewal/` | POST | `page.vehicles`; also `application.create_counter` |
 | `/api/v1/fleet/registrations/{pk}/handover/` | GET | `registration.handover` |
 | `/api/v1/fleet/registrations/{pk}/handover/cancel/` | POST | `registration.handover` |
 | `/api/v1/fleet/registrations/{pk}/handover/resend/` | POST | `registration.handover` |
@@ -776,7 +762,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/registrations/{pk}/regenerate/` | POST | `registration.issue_documents` |
 | `/api/v1/fleet/registrations/{pk}/reinstate/` | POST | `registration.suspend` |
 | `/api/v1/fleet/registrations/{pk}/reissue-qr/` | POST | `registration.issue_documents` |
-| `/api/v1/fleet/registrations/{pk}/requests/` | POST | `page.vehicles` |
+| `/api/v1/fleet/registrations/{pk}/requests/` | POST | `page.vehicles`; also the permission of the request type (`registration.transfer`, …) |
 | `/api/v1/fleet/registrations/{pk}/service-requests/` | POST | `application.create_counter` |
 | `/api/v1/fleet/registrations/{pk}/suspend/` | POST | `registration.suspend` or `registration.suspend_for_case` |
 | `/api/v1/fleet/vehicles/` | GET | `page.vehicles` |
@@ -967,7 +953,6 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | Path | Method | Access |
 | --- | --- | --- |
 | `/api/v1/person/drivers/` | GET | `page.drivers` |
-| `/api/v1/person/drivers/{pk}/` | PUT | checked in the view |
 | `/api/v1/person/drivers/{pk}/` | PATCH | `person.edit` |
 | `/api/v1/person/drivers/{pk}/apply-licence/` | POST | `driver.apply_licence` |
 | `/api/v1/person/drivers/{pk}/card-pdf/` | GET | `page.drivers` |
@@ -1144,7 +1129,6 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/workflow/policies/validate/` | POST | `page.settings` |
 | `/api/v1/workflow/policies/{pk}/` | GET | `page.settings` |
 | `/api/v1/workflow/policies/{pk}/` | PUT | `settings.policies_manage` |
-| `/api/v1/workflow/policies/{pk}/` | PATCH | checked in the view |
 | `/api/v1/workflow/policies/{pk}/activate/` | POST | `settings.policies_manage` |
 | `/api/v1/workflow/policies/{pk}/deactivate/` | POST | `settings.policies_manage` |
 | `/api/v1/workflow/wizard/chassis/` | GET | `application.create_counter` |

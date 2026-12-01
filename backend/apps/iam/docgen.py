@@ -24,6 +24,22 @@ DOCUMENTS: dict[str, str] = {
     "database": "DATABASE.md",
 }
 _METHODS = ("get", "post", "put", "patch", "delete")
+# checks a view makes itself beyond its permission map; a test fails if a route here is gone
+EXTRA_CHECKS: dict[tuple[str, str], str] = {
+    ("/api/v1/finance/payments/{pk}/verify/", "POST"): (
+        "both are needed: `payment.record_counter` and `reconciliation.manage`"
+    ),
+    ("/api/v1/fleet/chassis/settings/", "PATCH"): "also `chassis.manage`",
+    ("/api/v1/fleet/registrations/{pk}/requests/", "POST"): (
+        "also the permission of the request type (`registration.transfer`, …)"
+    ),
+    ("/api/v1/fleet/registrations/{pk}/fitness-renewal/", "POST"): (
+        "also `application.create_counter`"
+    ),
+    ("/api/v1/core/settings/", "GET"): "only the settings whose own permission the user holds",
+    ("/api/v1/core/settings/{key}/history/", "GET"): "also the setting's own permission",
+    ("/api/v1/core/settings/{key}/versions/", "POST"): "also the setting's own permission",
+}
 
 
 def markers(section: str) -> tuple[str, str]:
@@ -112,6 +128,17 @@ def _codes(value: Any) -> str:
     return " or ".join(f"`{v}`" for v in items)
 
 
+def _refused(cls: Any, key: str, method: str, initkwargs: dict[str, Any]) -> bool:
+    """Routed but nobody may call it: ``HasPermission`` with no permission declared for it."""
+    classes = initkwargs.get("permission_classes", getattr(cls, "permission_classes", []))
+    if "HasPermission" not in [getattr(c, "__name__", "") for c in classes]:
+        return False
+    if any("get_permissions" in vars(k) for k in cls.__mro__ if k.__module__.startswith("apps.")):
+        return False
+    mapping = getattr(cls, "permission_map", None) or {}
+    return not (key in mapping or method in mapping or getattr(cls, "required_permission", None))
+
+
 def _access(cls: Any, key: str, method: str, initkwargs: dict[str, Any]) -> str:
     classes = initkwargs.get("permission_classes", getattr(cls, "permission_classes", []))
     names = [getattr(c, "__name__", str(c)) for c in classes]
@@ -132,8 +159,8 @@ def endpoints() -> list[tuple[str, str, str]]:
     found: set[tuple[str, str, str]] = set()
     for raw, pattern in _walk(get_resolver().url_patterns):
         path = clean_path(raw)
-        if not path.startswith("/api/") or "{format}" in path:
-            continue
+        if not path.startswith("/api/") or "{format}" in path or ".*" in path:
+            continue  # ".*" is the 404 catch-all
         callback: Any = pattern.callback
         cls = getattr(callback, "cls", None) or getattr(callback, "view_class", None)
         if cls is None:
@@ -145,8 +172,15 @@ def endpoints() -> list[tuple[str, str, str]]:
             pairs = [(m, a) for m, a in actions.items() if m in _METHODS]
         else:
             pairs = [(m, m) for m in _METHODS if hasattr(cls, m)]
+        allowed = getattr(cls, "http_method_names", _METHODS)
         for method, key in pairs:
-            found.add((path, method.upper(), _access(cls, key, method, initkwargs)))
+            if method not in allowed or _refused(cls, key, method, initkwargs):
+                continue
+            access = _access(cls, key, method, initkwargs)
+            extra = EXTRA_CHECKS.get((path, method.upper()))
+            if extra:
+                access = f"{access}; {extra}"
+            found.add((path, method.upper(), access))
     order = {m.upper(): i for i, m in enumerate(_METHODS)}
     return sorted(found, key=lambda e: (e[0], order.get(e[1], 9)))
 
@@ -162,8 +196,8 @@ def render_api() -> str:
     out = [
         f"{len(rows)} operations. **Access** is the permission a staff user needs (any one when "
         "several are named; the data is also scoped to the user's zone, division or "
-        "organisation), or the permission class. A view may check more inside (payee, state, "
-        "own record).",
+        "organisation), or the permission class. Extra checks a view makes are named after a "
+        "semicolon; every view may also check the record's state, the payee or ownership.",
     ]
     for name in sorted(groups):
         out += [

@@ -158,7 +158,8 @@ DOCGEN := $(DC) --profile backend exec -T backend python manage.py gen_docs
 DOCGEN_PAIRS := rbac:docs/RBAC.md api:docs/API.md database:DATABASE.md
 docs-gen: ## Rewrite the generated sections of RBAC.md, API.md and DATABASE.md from the code
 	@set -e; for pair in $(DOCGEN_PAIRS); do s=$${pair%%:*}; f=$${pair#*:}; \
-	  $(DOCGEN) $$s < $$f > $$f.gen && cat $$f.gen > $$f && rm -f $$f.gen && echo "$$f: $$s regenerated"; done
+	  if ! $(DOCGEN) $$s < $$f > $$f.gen; then rm -f $$f.gen; exit 1; fi; \
+	  cat $$f.gen > $$f; rm -f $$f.gen; echo "$$f: $$s regenerated"; done
 check-docs: ## Fail when a generated section of those documents is out of date
 	@set -e; for pair in $(DOCGEN_PAIRS); do s=$${pair%%:*}; f=$${pair#*:}; \
 	  $(DOCGEN) $$s --check < $$f; done

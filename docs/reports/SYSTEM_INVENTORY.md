@@ -144,7 +144,7 @@ Evidence = commit hashes and paths. Where TODO.md/STATUS.md and the code disagre
 | W3.2 | Refunds, reconciliation, day-close ★ | DONE | `af86d92` | refund VAT on Mushak report still 0 |
 | W4.1 | Manufacturer portal | DONE | `8af6fcc`, `a690c17`, `6e8d1c6` | – |
 | W4.2 | Chassis approval | DONE | `96d1e1d` | no SLA for chassis review steps |
-| W5.1 | Workflow engine for the new flow ★ | DONE | `26d06fa`, `8f7dd0d`, `19d5637` | duplicated service-effect block in `engine.complete_application` (§6.3) |
+| W5.1 | Workflow engine for the new flow ★ | DONE | `26d06fa`, `8f7dd0d`, `19d5637` | – |
 | W5.2 | Buy Form | DONE | `ca1b019` | – |
 | W5.3 | Form-1 (Schedule I) + Bangla PDF | DONE | `f2189e9`, `2343c43` (super admin), `8c555b4` | Bangla-only checked on the server only (no client-side hint before save) |
 | W6.1 | Police divisions, routing, slots, booking | DONE | `1489d0f` | ward → division map seeded by judgement (`needs_review` on all 75) |
@@ -303,7 +303,7 @@ Adapters live in `backend/integrations/` (§4.9). The mock NID portal is a separ
 
 ### 4.5 Celery (`backend/config/celery.py`; beat in `config/settings/base.py:112` `CELERY_BEAT_SCHEDULE`, Asia/Dhaka)
 
-_X1.5: the beat table below lists 18 jobs; there are 19 (`reports.purge_expired_exports`, daily, is missing from it)._
+_The table below lacks one job: `reports.purge_expired_exports` (daily); 19 in all._
 
 | Beat entry → task | Schedule |
 | --- | --- |
@@ -427,7 +427,7 @@ Every route with its methods and permission: the generated list at the end of [`
 
 **Method:** read every `apps/*/models.py`, `enums.py` and the `RunSQL` in migrations, then checked the result against the live dev database (row counts in §9, sequences below). No model file differs from the last commit; the uncommitted changes touch services, views and serializers only.
 
-**Size:** **104 managed app tables**, plus 2 implicit `iam_user_*` M2M tables and 3 SQL views (one of them materialised). **106 migrations, all applied, none pending** (`showmigrations`): core 11, iam 12, geo 6, person 8, fleet 16, compliance 5, workflow 17, finance 16, police 2, enforcement 3, notify 3, ops 3, reports 4. The mock NID portal has its own database with one table (`records_nidrecord`).
+**Size:** the current table and column list is generated in [`DATABASE.md`](../../DATABASE.md#every-table-as-the-models-define-it-generated) (X1.5); the migration count changes with each sub-phase (`showmigrations`).
 
 **Conventions:**
 - Every BaseModel table has a UUID `id` plus `created_at/by` and `updated_at/by` (FK to iam.User, PROTECT). These columns are not repeated below.
@@ -445,20 +445,18 @@ Generated from `apps/*/enums.py`: [`DATABASE.md`](../../DATABASE.md#every-table-
 ### 5.3 Number sequences (`apps/core/numbering.py`; one `core_number_sequence` row per key, `SELECT … FOR UPDATE` inside `atomic()`)
 
 - **Yearly series** (`<KEY>-<YYYY>` → `<LABEL>-YYYY-NNNNNN`):
-  - Applications by kind: APP, FIT (fitness renewal), REN, OWN, VEH, TRF, DRV, DLC, DPL, DBB, CNL.
+  - Applications by kind: APP, FTR (fitness renewal), REN, OWC, VEH, TRF, DRC, DLC, DPL, DBB, CNL.
   - REG → `DSCC-ER-YYYY-NNNNNN`. Owner `OWN`, driver `DSCC-DRV`.
   - Fitness: INS (inspection), FIT (certificate).
   - Finance: INV, PAY, RCP, REF.
   - Fleet: CHB (chassis batch), BB (Blue Book).
   - Enforcement: CASE, ACC. Appeals: APL. Driver licence: DL.
-  - CMP (complaint) is defined and never used.
 - **Other series:**
   - `GAR` (not yearly, `GAR-NNNNNN`).
   - `REG-SERIAL`: the global 5-digit plate serial (`fleet/numbering_format.py`).
   - `MUSHAK63-<fy>` (DSCC) and `MUSHAK63-<payee>-<fy>` (treasury).
-  - `PLATE-<area>` exists and has no caller.
 - **Live rows today (16):** APL-2026, APP-2026, BB-2026, CHB-2026, DRV-2026, FIT-2026, GAR, INS-2026, INV-2026, MUSHAK63-2026-27, MUSHAK63-GOB_TREASURY-2026-27, OWN-2026, PAY-2026, RCP-2026, REG-2026, REG-SERIAL.
-- ⚠ **Shared counters (verified in code):** `request_no("FIT")` and `fitness_cert_no()` both use key `FIT-YYYY` and the same `FIT-YYYY-NNNNNN` format. `request_no("OWN")` and `owner_no()` both use `OWN-YYYY` with the same format. `request_no("DRV")` and `driver_no()` share `DRV-YYYY`; only the labels differ (`DRV-` vs `DSCC-DRV-`). Numbers never repeat, but a fitness-renewal application and a fitness certificate (or an owner-change request and an owner profile) look like the same kind of number, and each series has gaps.
+- Older request numbers shared counters with certificates and profiles (`FIT`, `OWN`, `DRV`); new requests use their own prefixes (`FTR`, `OWC`, `DRC`).
 
 ### 5.4 Files / storage
 
@@ -559,7 +557,7 @@ Sources: `apps/workflow/{enums,engine,transitions,gates,approvals,forms,regfee,c
 | Type | Kind / number | Chain (seeded policy) |
 | --- | --- | --- |
 | NEW | NEW_REGISTRATION / `APP-YYYY-NNNNNN` | staged chain of 12 stages (§6.2) |
-| REGULARISE | NEW_REGISTRATION / APP | ⚠ the **old 4-step chain** (verification → inspection → countersign → CRO); no payment or booking stages |
+| REGULARISE | NEW_REGISTRATION / APP | the NEW chain since X1.4, plus the `vehicle_proof` document |
 | FITNESS_RENEWAL | FIT | fitness fee → booking → inspection → countersign → Form-4 → COLLECTED (`workflow/renewals.py`) |
 | OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (W8.1) | OWC / VEH / DRC | SERVICE_FEE (payment) → VERIFICATION (verification_officer) → effect → COLLECTED (`service_requests.apply_service_effect`) |
 | TRANSFER | TRF | SERVICE_FEE (payment) → VERIFICATION (verification_officer); effect `effects._transfer` |
@@ -663,12 +661,11 @@ stateDiagram-v2
 
 ### 6.3 Approval policies, gates, SLA
 
-- **Policies seeded** (`seed_policies.py`; row counts differ per database): NEW (12 stages above); FITNESS_RENEWAL (stages 3–7); REGULARISE (the NEW stages since X1.4; before that 4 steps: verification_officer SLA 5 DOCS_VERIFIED → police_inspector SLA 10 INSPECTION_PASSED → police_countersigner SLA 7 FITNESS_COUNTERSIGNED → cro SLA 5 DOCS_VERIFIED+FEE_PAID+NID_LIMIT_OK+QUOTA_AVAILABLE); TRANSFER (verification_officer DOCS_VERIFIED → cro); DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, DRIVER_CARD (one officer step); CANCEL (officer → cro); OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (SERVICE_FEE payment → verification_officer). Edited at Settings → Policies (`settings.policies_manage`); `engine.validate_policy_steps` refuses unknown gates.
+- **Policies seeded** (`seed_policies.py`; row counts differ per database): NEW (12 stages above); FITNESS_RENEWAL (stages 3–7); REGULARISE (the NEW stages since X1.4; before that 4 steps: verification_officer SLA 5 DOCS_VERIFIED → police_inspector SLA 10 INSPECTION_PASSED → police_countersigner SLA 7 FITNESS_COUNTERSIGNED → cro SLA 5 DOCS_VERIFIED+FEE_PAID+NID_LIMIT_OK+QUOTA_AVAILABLE); TRANSFER (SERVICE_FEE payment → verification_officer, DOCS_VERIFIED; W8.1); DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, DRIVER_CARD (one officer step); CANCEL (officer → cro); OWNER_CHANGE / VEHICLE_CHANGE / DRIVER_CHANGE (the same two steps). Edited at Settings → Policies (`settings.policies_manage`); `engine.validate_policy_steps` refuses unknown gates.
 - **Engine:** the policy is copied onto the application as `ApplicationStep` rows. Steps sharing a number run in parallel. Modes: ANY_ONE / ALL (snapshot of eligible users) / MIN_N. A task is eligible to role + scope (zone, ward or POLICE_DIVISION) + `approval.act`; `dscc_admin` and `super_admin` can act on every task. SLA job `workflow.refresh_sla` (hourly) sets GREEN/AMBER/RED and emits `task.sla_amber` / `task.sla_breached`.
-- **Gates (8, `workflow/gates.py`):** DOCS_VERIFIED, NID_PRESENT, FEE_PAID, INSPECTION_PASSED, FITNESS_COUNTERSIGNED, NID_LIMIT_OK (blocks only in BLOCK mode; WARN needs an acknowledgement + comment), QUOTA_AVAILABLE (zone by `ZONE_SOURCE`), HANDED_OVER. They are checked on approve (`GATE_FAILED`).
+- **Gates (13, `workflow/gates.py`):** DOCS_VERIFIED, NID_PRESENT, FEE_PAID, INSPECTION_PASSED, FITNESS_COUNTERSIGNED, NID_LIMIT_OK (blocks only in BLOCK mode; WARN needs an acknowledgement + comment), QUOTA_AVAILABLE (zone by `ZONE_SOURCE`), HANDED_OVER, GARAGE_APPROVED (implicit on the final step), and for requests REGISTRATION_LIVE, REQUEST_OWNER_UNCHANGED, TRANSFER_ALLOWED, NAME_PROOF_VERIFIED. Checked on approve (`GATE_FAILED`).
 - **Checks** (`workflow_check_result`): rerunnable application checks (NID, chassis, quota …), shown on the decision panel; "Run the checks again" button.
 - **Decision clock:** `workflow.decision_clock` 07:00, warnings at `DECISION_WARN_DAYS` [15, 7, 5] days left; optional escalation `DECISION_ESCALATE_ON_DUE`.
-- ⚠ **Code defect:** in `engine.complete_application` the W8.1 service-effect branch appears **twice** (`engine.py` ≈ lines 806 and 822). The second copy cannot be reached. It does no harm today, but it is dead duplicated code.
 
 ### 6.4 Events and subscribers (`apps/core/events.py`: logged in `core_eventlog`, dispatched after commit)
 
@@ -902,7 +899,8 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | --- | --- | --- |
 | DRIVER_LICENCE_REQUIRED_ITEMS | list | [] |
 | DRIVER_LICENCE_VALIDITY_MONTHS | int | 12 |
-| GARAGE_BLOCK_AT_CAPACITY | bool | false (read in `fleet/services.py:668`; ⚠ TODO.md W9.1 still says "not yet wired": docs ≠ code) |
+| GARAGE_BLOCK_AT_CAPACITY | bool | true, DSCC group "garage" (X1.2) |
+| CITIZEN_NEUTRAL_REFUSAL_TEXT_BN / _EN | text | the one neutral citizen refusal (X1.1) |
 
 **Police · fitness** (`settings.police.fitness`)
 
@@ -1005,9 +1003,9 @@ Tax setting: VAT 15 %, Tax 0 % (PERCENT), from 2026-10-29. All rows are in effec
 | TRANSFER | Ownership transfer | 500 | yes | DSCC | yes | transfer request (W8.1) |
 | DUP_PLATE / DUP_BLUE_BOOK | Duplicates | 0 | yes | DSCC | **no** | duplicate requests (pending DSCC) |
 | PLATE_PRINT / CARD_PRINT | Reprint | 100 each | yes | DSCC | yes | reprints (first print free) |
-| FINE | Enforcement fine | per offence (default 500) | yes | GOB_TREASURY | yes | enforcement case |
+| FINE | Enforcement fine | per offence version (X1.3) | **no** | GOB_TREASURY | **no** | enforcement case |
 
-All rows have `tax_applicable` = true (Tax is 0 %). Gazette references: S.R.O. 384 Schedule II (FITNESS, REG_*, RENEW_*); "DSCC notice 3 Nov 2026" (FORM); "DSCC decision (Revision R)" (service and print fees).
+All rows except FINE have `tax_applicable` = true (Tax is 0 %). Gazette references: S.R.O. 384 Schedule II (FITNESS, REG_*, RENEW_*); "DSCC notice 3 Nov 2026" (FORM); "DSCC decision (Revision R)" (service and print fees).
 
 ---
 
