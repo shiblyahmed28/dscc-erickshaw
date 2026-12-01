@@ -5,7 +5,7 @@ argument-hint: [sub-phase, optional]
 
 # Hand off to the next session $ARGUMENTS
 
-The repository is the only memory the other account has. Do every step in order.
+The repository is the only memory both accounts share (either one may run the next session, ADR-X20). Do every step in order.
 
 1. `git branch --show-current` must be `master`. `git status --short` and `git log --oneline -5`.
 2. **Refuse to hand off with unexplained changes.** Every modified or untracked file must be either finished work that belongs in a commit, or half-built work you can describe. If you cannot say where a change came from (it may be the other account's or the human's), show it, ask, and stop.

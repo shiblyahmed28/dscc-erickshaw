@@ -16,7 +16,7 @@
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. Independent review of X1.3 in a fresh session (`/clear`, `phase-reviewer`, ADR-X14).
+- 1. Independent review of X1.3 in a fresh session (`/clear`, `phase-reviewer`, either account, ADR-X20).
 - 2. X1.4 — Loose ends (Sonnet).
 - 3. The human's manual tests of X1.3, X1.2, X1.1, its review and X0.1–X0.3.
 

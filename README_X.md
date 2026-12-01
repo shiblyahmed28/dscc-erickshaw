@@ -58,6 +58,8 @@ Follow `docs/prompts/X_PLAYBOOK.md` Part B:
 
 Never run both accounts at the same time.
 
+**Since 2026-12-01 (ADR-X20):** either account does everything; "A" and "B" above are session roles only.
+
 ## 5. Checks before you start
 
 - `make ci` was green on `kilocode` (Discovery-1).

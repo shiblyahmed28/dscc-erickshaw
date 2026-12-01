@@ -1,6 +1,6 @@
 # TODO.md — build tracker
 
-Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review by account B.
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
 **Current sub-phase: X1.4 — Loose ends (`docs/prompts/X1.4-loose-ends.md`, Sonnet) — after the independent review of X1.3.**
 

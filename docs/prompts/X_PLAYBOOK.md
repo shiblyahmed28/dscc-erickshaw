@@ -38,7 +38,7 @@ tests, run the Verify commands, commit with footer "Refs: <ID> review", then /ha
 
 Never run both accounts at the same time. Every session starts with `/catchup` (pulls and reads the handoff log) and ends with `/handoff` (commits and pushes).
 
-> **From 2026-11-30 (ADR-X14):** the human runs every phase on account A unless they say otherwise. The ★ reviews and phase audits stay required: run them on account A in a fresh session (`/clear`) with the read-only review agents, and record that they were done on A.
+> **From 2026-12-01 (ADR-X20; this wins over Part A, Part B and Part C):** both accounts are the human's own, and either one does everything. Read "Account A", "Account B", "builder" and "reviewer" as roles of a session, not of an account. The ★ reviews and phase audits stay required: run them in a fresh session (`/clear`, or the other account) with the read-only review agents. One session at a time.
 
 > **Checks (ADR-X15):** the "commands you can run yourself" boxes and each prompt's Verify follow `AGENTS.md` §10a "Which checks to run": `make ci` already contains the tests and lint, and documents-only changes need neither `make ci` nor `make e2e`.
 

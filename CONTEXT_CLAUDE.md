@@ -1,6 +1,6 @@
 # CONTEXT_CLAUDE.md — shared memory of the two Claude accounts
 
-All phases run on account A (ADR-X14); no session remembers another. ★ reviews and audits run in a fresh session. Start with `/catchup`, end with `/handoff`.
+The human has two Claude accounts, both their own, and uses either one for everything (ADR-X20: "account A/B" in older text means any session). No session remembers another. ★ reviews and audits run in a fresh session. Start with `/catchup`, end with `/handoff`.
 
 **Read order:** this file → `STATUS.md` → current part of `TODO.md` → `docs/REVISION_X.md` (wins over `REVISION_W.md`, older docs and prompts) → the sub-phase prompt. `AGENTS.md` holds the rules.
 
