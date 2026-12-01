@@ -12,7 +12,7 @@ class PersonConfig(AppConfig):
 
         timeline.register()
 
-        from . import counters, nid_limits
+        from . import checks, counters, nid_limits  # noqa: F401  (checks: system check)
         from .enums import NidLimitKind
 
         # X2.6: per-NID counts of the kinds this app can see (e-rickshaws: workflow)

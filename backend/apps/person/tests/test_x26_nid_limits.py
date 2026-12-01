@@ -423,3 +423,14 @@ def test_two_parallel_reservations_for_the_last_place_only_one_wins():
         t.join(30)
     assert sorted(outcomes) == ["NID_KIND_LIMIT_EXCEEDED", "ok"]
     assert DriverLicence.objects.filter(driver_profile__person=p).count() == 1
+
+
+@override_settings(HUB_ENABLED=True, NATIONAL_NID_PEPPER="")
+def test_the_system_check_refuses_the_hub_without_a_pepper():
+    from apps.person.checks import national_pepper
+
+    assert [e.id for e in national_pepper()] == ["person.E001"]
+    with override_settings(NATIONAL_NID_PEPPER="test-pepper-not-secret"):
+        assert [e.id for e in national_pepper()] == ["person.E002"]
+    with override_settings(NATIONAL_NID_PEPPER="other", HUB_ENABLED=False):
+        assert national_pepper() == []

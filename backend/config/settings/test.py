@@ -38,5 +38,6 @@ HUB_API_KEY = "test-hub-key"
 HUB_TIMEOUT_SECONDS = 1
 HUB_FAIL_MODE = "ALLOW"
 HUB_CACHE_SECONDS = 0
+HUB_DOWN_SECONDS = 0
 
 COUNTER_ACCOUNTS_ENABLED = False  # tests of the counter account turn it on

@@ -372,13 +372,14 @@ def test_the_nightly_scan_flags_and_clears_owners_and_emits_one_event(world):
         register(owner, world.zone)
     quiet = owner_of(world, "quiet")
     register(quiet, world.zone)
-    assert nid_limit_scan() == {"checked": 2, "flagged": 1, "cleared": 0}
+    # X2.6 review: + "skipped" (owners not decided while the hub is down)
+    assert nid_limit_scan() == {"checked": 2, "flagged": 1, "cleared": 0, "skipped": 0}
     owner.owner_profile.refresh_from_db()
     assert owner.owner_profile.over_limit_flag and owner.owner_profile.over_limit_flagged_at
     assert [p.pk for p in search_persons(over_limit=True)] == [owner.pk]
     first = EventLog.objects.filter(code="nid_limit.owner_flagged").count()
     assert first == 1
-    assert nid_limit_scan() == {"checked": 2, "flagged": 0, "cleared": 0}  # idempotent
+    assert nid_limit_scan() == {"checked": 2, "flagged": 0, "cleared": 0, "skipped": 0}
     assert EventLog.objects.filter(code="nid_limit.owner_flagged").count() == 1
     Registration.objects.filter(owner_person=owner).update(status="CANCELLED")
     assert nid_limit_scan()["cleared"] == 1

@@ -126,3 +126,35 @@ def test_a_counter_application_of_the_citizen_shows_no_counts_or_cities():
     )
     owner = CitizenApplicationSerializer().get_form_data(app)["owner"]
     assert owner == {"person_id": "x"}
+
+
+def test_officer_limit_errors_on_a_counter_application_become_the_neutral_refusal():
+    from apps.citizen.serializers import citizen_errors
+
+    errors = citizen_errors(
+        [
+            {"code": "NID_LIMIT_EXCEEDED", "field": "person", "message_bn": "৬/৫ DNCC ২",
+             "message_en": "6/5 (other city corporations: DNCC 2)"},
+            {"code": "NID_HUB_UNAVAILABLE", "field": "person", "message_bn": "হাব",
+             "message_en": "hub"},
+            {"code": "STEP_INVALID", "field": "x", "message_bn": "ক", "message_en": "k"},
+        ]
+    )  # fmt: skip
+    assert [e["code"] for e in errors] == [
+        "CITIZEN_NEUTRAL_REFUSAL",
+        "CITIZEN_NEUTRAL_REFUSAL",
+        "STEP_INVALID",
+    ]
+    _assert_neutral({"e": errors})
+    assert "hub" not in json.dumps(errors[:2])
+
+
+def test_a_transfer_shows_the_citizen_no_count_of_the_buyer():
+    from apps.citizen.serializers import CitizenApplicationSerializer
+
+    app = Application(
+        application_no="APP-X26-2",
+        type="TRANSFER",
+        form_data={"request": {"new_owner_id": "y", "nid_count": 7}},
+    )
+    assert CitizenApplicationSerializer().get_form_data(app)["request"] == {"new_owner_id": "y"}

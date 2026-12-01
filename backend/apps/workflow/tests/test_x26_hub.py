@@ -139,3 +139,55 @@ def test_a_registration_status_change_reports_the_owner(world, django_capture_on
             actor=None, registration=reg, reason="end of life"
         )
     assert mock.call(str(owner.pk)) in delay.call_args_list
+
+
+@override_settings(HUB_ENABLED=True)
+def test_a_transfer_also_reports_the_seller(world, django_capture_on_commit_callbacks):
+    seller = owner_of(world, "seller")
+    buyer = owner_of(world, "buyer")
+    app = app_row(buyer, world.zone, "UNDER_DSCC_VERIFICATION")
+    app.form_data = {"requested_by": str(seller.pk), "request": {"new_owner_id": str(buyer.pk)}}
+    app.save()
+    with (
+        mock.patch("apps.person.tasks.report_nid_counts.delay") as delay,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        transitions.set_state(app, "RETURNED")
+    assert sorted(c.args[0] for c in delay.call_args_list) == sorted(
+        [str(seller.pk), str(buyer.pk)]
+    )
+
+
+def test_the_nightly_scan_neither_flags_nor_clears_while_the_hub_is_down(world):
+    owner = owner_of(world, "scan")
+    owner.owner_profile.over_limit_flag = True
+    owner.owner_profile.save()
+    hub.set_down(True)
+    result = limits.scan_owners()
+    assert result["skipped"] >= 1 and result["cleared"] == 0
+    owner.owner_profile.refresh_from_db()
+    assert owner.owner_profile.over_limit_flag is True
+
+
+def test_the_automatic_check_warns_when_the_hub_is_down(world):
+    from apps.workflow.checks import _nid_limit
+
+    owner = owner_of(world, "chk")
+    app = app_row(owner, world.zone, "UNDER_DSCC_VERIFICATION")
+    hub.set_down(True)
+    status, detail = _nid_limit(app)
+    assert status == "WARN" and detail["hub_ok"] is False and detail["cities"] == {}
+
+
+@override_settings(HUB_DOWN_SECONDS=60)
+def test_after_a_failure_the_hub_is_not_asked_again_for_a_while(world):
+    from django.core.cache import cache
+
+    cache.clear()
+    owner = owner_of(world, "downmark")
+    hub.set_down(True)
+    assert limits.check_nid(owner).hub_ok is False
+    hub.set_down(False)
+    assert limits.check_nid(owner).hub_ok is False  # still marked down
+    cache.clear()
+    assert limits.check_nid(owner).hub_ok is True

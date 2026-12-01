@@ -13,6 +13,18 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.6 review] — 2026-12-02 — Independent review of X2.6
+### Fixed
+- A transfer reports the seller (`requested_by`) to the hub as well as the buyer.
+- The nightly owner scan leaves an owner as it is when the hub cannot be asked (new `skipped` count; the scan test's expected result gained it); after a failed call the hub is not asked again for `HUB_DOWN_SECONDS` (15, new setting in Compose and `DEPLOY.md`).
+- A citizen's view of their counter application shows the neutral refusal instead of the officer's limit errors (counts, cities, hub), and no buyer count in a transfer form.
+- The automatic `NID_LIMIT` check warns when the hub is down and lists the cities.
+- `manage.py check` refuses `HUB_ENABLED` with an empty `NATIONAL_NID_PEPPER` or one equal to `PII_HASH_PEPPER` (`person.E001`, `person.E002`).
+### Checks
+- `make ci` green (backend 2492 passed / 4 skipped, coverage 93.83 %, frontend 677, build); `make e2e` 45 of 45; `make lint` clean.
+### Gaps
+- Left as Follow-ups (TODO.md "New from X2.6"): gate wording when the hub blocks, duplicate queued reports, a vitest for the wizard fix, an eager retry test, one agreed NID form for a real hub, demo NIDs that carry hub counts.
+
 ## [X2.6] — 2026-12-02 — Per-NID limits, national hub (mock) and the mock NID portal
 ### Added
 - **`person/nid_limits.py` (ADR-X29):** `NidLimitService.check(person, kind)` and `.reserve(...)` (person-row lock inside the caller's transaction) for five kinds (`NidLimitKind`: ERICKSHAW, DRIVING, GARAGE, CHARGING, MANUFACTURER), each with BLOCK or WARN; local counters registered per app (`register_counter`: workflow e-rickshaws, person driving licences and garages); the other cities' counts from the national hub; `LimitResult` with `cities`, `hub_ok`, `hub_warning`, `refusal(citizen=…)`.

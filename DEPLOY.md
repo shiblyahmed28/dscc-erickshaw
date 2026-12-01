@@ -545,7 +545,7 @@ New environment values (`.env.prod`; all optional while there is no real hub):
 | `HUB_API_KEY` | This city's key at the hub (a secret) |
 | `NATIONAL_NID_PEPPER` | The pepper every city uses for the hub's NID hashes (a secret, the same in every city, different from `PII_HASH_PEPPER`) |
 | `HUB_FAIL_MODE` | `ALLOW` (default: go on, flag the application `HUB_UNAVAILABLE`) or `BLOCK` (refuse while the hub cannot be reached) |
-| `HUB_TIMEOUT_SECONDS`, `HUB_CACHE_SECONDS` | 3 and 30 by default |
+| `HUB_TIMEOUT_SECONDS`, `HUB_CACHE_SECONDS`, `HUB_DOWN_SECONDS` | 3, 30 and 15 by default (after a failed call the hub is not asked again for `HUB_DOWN_SECONDS`) |
 | `NIDMOCK_HUB_RATE_LIMIT_PER_MINUTE` | mock hub only: calls a minute per city (6000) |
 
 After switching the hub on, run `python manage.py hub_sync` once to report every person's counts. Restart `worker` and `beat`. The mock hub runs only inside the dev/demo `nidmock` service (`make nidmock-seed` creates its cities DSCC, DNCC and CCC); it is never part of the production stack.

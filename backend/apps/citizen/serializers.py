@@ -101,6 +101,19 @@ NEUTRAL_REVIEW_FLAG = "NEEDS_REVIEW"
 _OWNER_LIMIT_KEYS = ("nid_count", "nid_breakdown", "nid_cities")
 
 
+# X2.6 review: the officer's refusals on a counter application carry counts and cities
+_LIMIT_ERRORS = {"NID_LIMIT_EXCEEDED", "NID_KIND_LIMIT_EXCEEDED", "NID_HUB_UNAVAILABLE"}
+
+
+def citizen_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    from apps.workflow import steps
+
+    return [
+        steps.neutral_issue(e.get("field", "")) if e.get("code") in _LIMIT_ERRORS else e
+        for e in errors
+    ]
+
+
 def citizen_warnings(warnings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = [w for w in warnings if w.get("flag") not in _ABOUT_OTHERS | _LIMIT_FLAGS]
     if any(w.get("flag") in _LIMIT_FLAGS for w in warnings):
@@ -145,12 +158,15 @@ class CitizenApplicationSerializer(DraftSerializer):
         if isinstance(data.get("owner"), dict):  # X2.6: no per-NID counts or cities (rule 19)
             for key in _OWNER_LIMIT_KEYS:
                 data["owner"].pop(key, None)
+        if isinstance(data.get("request"), dict):  # a transfer's count of the buyer
+            data["request"].pop("nid_count", None)
         return data
 
     def get_steps(self, obj: Application) -> dict[str, Any]:
         steps_ = super().get_steps(obj)
         for step in steps_.values():
             step["warnings"] = citizen_warnings(step["warnings"])
+            step["errors"] = citizen_errors(step["errors"])
         return steps_
 
     def get_form_fee(self, obj: Application) -> dict[str, Any] | None:

@@ -63,8 +63,14 @@ def _nid_limit(app: Application) -> Result:
     from . import limits
 
     result = limits.check_nid(owner, exclude_application=app)
-    status = CheckStatus.WARN if result.exceeds else CheckStatus.PASS
-    return status, {"count": result.count, "limit": result.limit, "mode": result.mode}
+    status = CheckStatus.WARN if result.exceeds or not result.hub_ok else CheckStatus.PASS
+    return status, {
+        "count": result.count,
+        "limit": result.limit,
+        "mode": result.mode,
+        "cities": dict(result.cities),
+        "hub_ok": result.hub_ok,
+    }
 
 
 @check("CHASSIS_FREE")

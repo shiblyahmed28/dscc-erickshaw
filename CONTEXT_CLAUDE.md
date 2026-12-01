@@ -94,6 +94,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 05:00 — account unknown (env unset) — X2.6 independent review done
+- State: independent ★ review of X2.6 done (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high, 3 medium fixed, 4 of 8 low fixed, rest in TODO Follow-ups "New from X2.6". Nothing half built.
+- Last commit: `8e9faf6` chore(handoff): X2.6 done, independent review due
+- Changed: seller reported after a transfer; nightly scan skips owners while the hub is down (`skipped`), `HUB_DOWN_SECONDS`; citizen view turns officer limit errors neutral; automatic NID check warns on hub down; system check `person.E001/E002`. `make ci` (2492 / 677) and e2e 45/45 green.
+- Next: `/clear`, `/catchup`, then `/phase-done X2`, then `/audit-phase X2`, then `/subphase X3.1` (Opus).
+- Open questions: none new; manual tests pending (X2.3–X2.6 and earlier).
+- Traps: two full e2e runs and one single-spec run today: the 60-an-hour sign-up limit is close if another full run follows within the hour.
+
 ### 2026-12-02 03:47 — account unknown (env unset) — X2.6 done (★ review due)
 - State: X2.6 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed, 10 low: 5 fixed, rest in TODO Follow-ups "New from X2.6"). **The independent ★ review in a fresh session is still due** before `/phase-done X2`.
 - Last commit: `6de7d5f` feat(person): per-NID limits for every kind, a mock national hub and the new NID portal

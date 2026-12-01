@@ -304,6 +304,8 @@ HUB_API_KEY = env.str("HUB_API_KEY", default="")  # a secret: this city's key at
 HUB_TIMEOUT_SECONDS = env.float("HUB_TIMEOUT_SECONDS", default=3.0)
 HUB_FAIL_MODE = env.str("HUB_FAIL_MODE", default="ALLOW")
 HUB_CACHE_SECONDS = env.int("HUB_CACHE_SECONDS", default=30)
+# after a failed call, skip the hub for this long (one outage costs one timeout, not one per check)
+HUB_DOWN_SECONDS = env.int("HUB_DOWN_SECONDS", default=15)
 
 # --- Notifications (P3.6) ---
 # Gmail free accounts stop at ~500 mails a day: stay well under (docs/SECURITY.md §2).

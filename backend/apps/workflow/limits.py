@@ -179,13 +179,17 @@ def scan_owners() -> dict[str, int]:
     from apps.core import events
     from apps.person.models import OwnerProfile
 
-    flagged = cleared = checked = 0
+    flagged = cleared = checked = skipped = 0
     for profile in OwnerProfile.objects.select_related("person").iterator():
         person = profile.person
         if not person.has_nid:  # the limit cannot be checked without a NID
             continue
-        checked += 1
         check = check_nid(person, registered_only=True)
+        if not check.hub_ok:
+            # other cities unknown tonight: neither flag nor clear (X2.6 review)
+            skipped += 1
+            continue
+        checked += 1
         over = check.count > check.limit
         if over and not profile.over_limit_flag:
             profile.over_limit_flag = True
@@ -206,4 +210,4 @@ def scan_owners() -> dict[str, int]:
             profile.over_limit_flagged_at = None
             profile.save(update_fields=["over_limit_flag", "over_limit_flagged_at", "updated_at"])
             cleared += 1
-    return {"checked": checked, "flagged": flagged, "cleared": cleared}
+    return {"checked": checked, "flagged": flagged, "cleared": cleared, "skipped": skipped}

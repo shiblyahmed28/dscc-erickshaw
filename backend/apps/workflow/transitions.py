@@ -130,8 +130,10 @@ def set_state(
     )
     # X2.6: the counts the national hub holds for this city change with the state (after commit;
     # nothing happens while the hub is off)
-    new_owner = ((app.form_data or {}).get("request") or {}).get("new_owner_id")
-    nid_limits.report_later(app.applicant_person_id, new_owner)
+    form = app.form_data or {}
+    new_owner = (form.get("request") or {}).get("new_owner_id")
+    # a request's owner at the time (the seller of a transfer) loses a vehicle too
+    nid_limits.report_later(app.applicant_person_id, new_owner, form.get("requested_by"))
     return app
 
 

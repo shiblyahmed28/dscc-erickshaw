@@ -44,6 +44,7 @@ from .models import Person
 
 logger = logging.getLogger(__name__)
 _BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+_HUB_DOWN_KEY = "hub:down"  # set for HUB_DOWN_SECONDS after a failed call
 
 # (person, *, exclude_application, registered_only, on) -> {part: count}. A part whose name starts
 # with "declared" is the person's own statement about other cities: counted, never reported.
@@ -206,10 +207,15 @@ def other_cities(person: Person) -> tuple[dict[str, dict[str, int]], bool]:
         cached = cache.get(key)
         if cached is not None:
             return cached, True
+    down_for = int(getattr(settings, "HUB_DOWN_SECONDS", 0))
+    if down_for > 0 and cache.get(_HUB_DOWN_KEY):
+        return {}, False  # it failed a moment ago: do not wait for another timeout
     try:
         totals = get_registry().totals(digest)
     except HubUnavailable as exc:
         logger.warning("national hub unavailable: %s", exc)
+        if down_for > 0:
+            cache.set(_HUB_DOWN_KEY, True, down_for)
         return {}, False
     own = city.get_city().code
     others = {
