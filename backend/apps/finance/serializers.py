@@ -184,6 +184,11 @@ class InvoiceCreateSerializer(s.Serializer[Any]):
     note = s.CharField(max_length=200, required=False, allow_blank=True, default="")
 
 
+class InvoiceNidSearchSerializer(s.Serializer[Any]):
+    nid = s.CharField(max_length=40)
+    status = s.ChoiceField(choices=["OPEN"], required=False)
+
+
 class InvoiceCancelSerializer(s.Serializer[Any]):
     reason = s.CharField(max_length=300)
 

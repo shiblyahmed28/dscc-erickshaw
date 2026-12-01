@@ -251,16 +251,21 @@
   },
   "counter": {
     "title": "Counter payment",
-    "subtitle": "Find an unpaid invoice, then take cash or record a bank deposit slip.",
-    "find": "Invoice number (at least 3 characters)",
-    "results": "Unpaid invoices",
+    "subtitle": "Find an invoice that is still open, then take cash, record a pay order or a bank slip, or take a test mobile-banking payment.",
+    "find": "Invoice no., application no., name, mobile or NID",
+    "results": "Open invoices (unpaid or part paid)",
     "cash": "Take cash (the exact balance)",
     "reference": "Paper receipt number (optional)",
     "take": "Take the cash and issue a receipt",
     "recordSlip": "Record the bank slip",
     "paid": "Paid. Receipt issued.",
     "slipWaiting": "Slip recorded. A tax officer will verify it.",
-    "printReceipt": "Print receipt"
+    "printReceipt": "Print receipt",
+    "findHint": "A name, mobile or number of at least 3 characters. A NID (10, 13 or 17 digits) is searched with the button, not typed into a link.",
+    "searchNid": "Search by NID",
+    "none": "No open invoice found.",
+    "mobile": "Mobile banking (test mode)",
+    "mobileTake": "Take a test mobile-banking payment"
   },
   "payOrder": {
     "title": "Record a pay order",
@@ -363,5 +368,12 @@
       "DSCC": "DSCC",
       "GOB_TREASURY": "Treasury"
     }
+  },
+  "panel": {
+    "title": "Payments of this application",
+    "none": "This application has no invoice yet.",
+    "record": "Record payment",
+    "receipts": "Receipts",
+    "noReceipt": "No receipt was issued for this invoice."
   }
 }

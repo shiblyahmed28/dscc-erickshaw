@@ -22,6 +22,7 @@ import { stateLabelKey, hasForm1 } from '../states'
 import { RejectionActions } from '@/features/appeals/components/RejectionActions'
 import { RegistrationPanel } from '@/features/registration/components/RegistrationPanel'
 import { FlagChips } from '../components/Messages'
+import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
 import type { ApplicationDetail } from '../types'
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -177,6 +178,7 @@ function WithdrawRequest({ app }: { app: ApplicationDetail }) {
 /** Read-only view of a submitted application: the Schedule I data, flags, documents, timeline. */
 function Detail({ app }: { app: ApplicationDetail }) {
   const { t } = useTranslation('applications')
+  const { t: tp } = useTranslation('finance')
   const apiError = useApiError()
   const lang = useLang()
   const timeline = useTimeline(app.id)
@@ -251,6 +253,11 @@ function Detail({ app }: { app: ApplicationDetail }) {
       <RejectionActions application={app} />
       <ChassisReviewBanner review={app.chassis_review} />
       <ApplicationSections app={app} />
+      <Can perm="page.revenue">
+        <Section title={tp('panel.title')}>
+          <ApplicationPaymentsPanel applicationId={app.id} />
+        </Section>
+      </Can>
       <Section title={t('detail.timeline')}>
         <ol className="m-0 grid list-none gap-1 p-0">
           {(timeline.data ?? []).map((e) => (

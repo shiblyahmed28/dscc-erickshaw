@@ -334,11 +334,11 @@ def test_police_see_only_the_treasurys_invoices_and_payments(police_operator, ds
 
 
 def test_payments_module_still_exposes_the_counter_path_without_the_payee_check(actor):
-    """Services called by the system (billing at submit) are not an operator action."""
+    """Services called by the system (no user, as billing does at submit) are not an operator
+    action. Since X2.3 a staff user needs the counter and payee permissions (ADR-X26)."""
     inv = make(actor, "REG_2P")
-    done = invoices.record_counter_payment(actor=actor, invoice=inv, receipt_no="SYS-1")
+    done = invoices.record_counter_payment(actor=None, invoice=inv, receipt_no="SYS-1")
     assert done.status == InvoiceStatus.PAID
-    assert payees.may_record(actor, inv.payee) is False  # the system user holds no payee permission
     assert payments
 
 

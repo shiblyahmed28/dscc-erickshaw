@@ -286,6 +286,25 @@ def mock_pay(*, actor: Any, invoice_id: Any, request: Any = None) -> Invoice:
     return Invoice.objects.get(pk=invoice_id)
 
 
+_PAY_COUNTER = "payment.record_counter"
+
+
+def _assert_counter_operator(actor: Any, invoice: Invoice) -> None:
+    """X2.3 (ADR-X26): a receipt number marks the invoice paid, so only someone who may take that
+    money does it: ``payment.record_counter`` and the payee's own permission (DSCC or police)."""
+    from apps.iam import selectors as iam_selectors
+
+    if not (
+        iam_selectors.is_super_admin(actor)
+        or (
+            iam_selectors.effective_access(actor).has(_PAY_COUNTER)
+            and payees.may_record(actor, invoice.payee)
+        )
+    ):
+        bn, en = message_pair("PAYEE_OPERATOR_REQUIRED")
+        raise BusinessRuleError("PAYEE_OPERATOR_REQUIRED", bn, en, status=403)
+
+
 def record_counter_payment(
     *, actor: Any, invoice: Invoice, receipt_no: str, request: Any = None
 ) -> Invoice:
@@ -300,6 +319,7 @@ def record_counter_payment(
     if not receipt_no.strip():
         raise BusinessRuleError.from_code("RECEIPT_REQUIRED")
     if getattr(actor, "pk", None) is not None:
+        _assert_counter_operator(actor, invoice)
         counter_day.assert_open(actor)  # a closed counter day takes no more cash (W3.2)
     payments.record_cash(
         actor=actor,

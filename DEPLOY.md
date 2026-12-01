@@ -502,3 +502,14 @@ python manage.py seed_templates           # adds new events; it does not change 
 ```
 
 Saved notification texts are kept, so an older database's suspension and cancellation messages do not give the reason: correct them in Settings → Notifications. `seed_templates --reset` restores **all** texts, edited ones too.
+
+## 14. Upgrading to the X2.3 code (counter payments from the application screen)
+
+After the normal upgrade steps of §12:
+
+```bash
+python manage.py seed_permissions         # nothing new is registered, but run it so the registry and the table agree
+python manage.py seed_roles --add-missing # officer gets page.revenue, payment.record_counter and payment.record_dscc
+```
+
+Without the second command the officers of an existing server see no payment panel on the application and task screens. A custom role (one an administrator built) is not changed: give it those permissions in Administration → Roles. No migration is needed. Since X2.3 a counter receipt number on a transfer or duplicate request is accepted only from a user who holds `payment.record_counter` **and** the payee's own permission (`payment.record_dscc` or `payment.record_police`); a staff user without both gets `PAYEE_OPERATOR_REQUIRED` (403).

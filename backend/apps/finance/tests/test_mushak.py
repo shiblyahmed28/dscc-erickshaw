@@ -56,7 +56,11 @@ def object_store(monkeypatch):
 
 @pytest.fixture
 def actor(django_user_model):
-    return django_user_model.objects.create_user("m@dscc.local", "pw-12345-test", user_type="STAFF")
+    from apps.iam.testing import give_counter_rights
+
+    return give_counter_rights(
+        django_user_model.objects.create_user("m@dscc.local", "pw-12345-test", user_type="STAFF")
+    )
 
 
 def pay(actor, code="FITNESS", qty=1, **kw):

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
 import { Can } from '@/shared/auth/Can'
 import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -131,6 +132,7 @@ function ApplicantChecks({ app, task }: { app: ApplicationDetail; task: Approval
 export default function TaskReviewPage() {
   const { t } = useTranslation('approvals')
   const { t: ta } = useTranslation('applications')
+  const { t: tp } = useTranslation('finance')
   const lang = useLang()
   const apiError = useApiError()
   const { id } = useParams()
@@ -229,6 +231,11 @@ export default function TaskReviewPage() {
               ) : null}
             </>
           ) : null}
+          <Can perm="page.revenue">
+            <Section title={tp('panel.title')}>
+              <ApplicationPaymentsPanel applicationId={d.application.id} />
+            </Section>
+          </Can>
           <Section title={t('progress.title')}>
             <WorkflowProgress applicationId={d.application.id} />
           </Section>

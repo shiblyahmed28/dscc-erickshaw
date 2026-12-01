@@ -36,14 +36,50 @@ export function useDuesSummary() {
   })
 }
 
-export function useInvoices(f: { status: string; kind: string; search: string; page: number }) {
+export function useInvoices(f: {
+  status: string
+  kind: string
+  search: string
+  page: number
+  /** Only the invoices of one application (all stages, X2.3). */
+  application?: string
+  enabled?: boolean
+}) {
   return useQuery({
+    enabled: f.enabled ?? true,
     queryKey: ['finance', 'invoices', f],
     queryFn: () =>
       apiFetch<Paged<Invoice>>(
-        `/finance/invoices/?${qs({ status: f.status, kind: f.kind, search: f.search, page: f.page })}`,
+        `/finance/invoices/?${qs({
+          status: f.status,
+          kind: f.kind,
+          search: f.search,
+          page: f.page,
+          application: f.application ?? '',
+        })}`,
       ),
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Every invoice of one application, whatever its stage or status (the payments panel). */
+export function useApplicationInvoices(applicationId: string) {
+  return useQuery({
+    queryKey: ['finance', 'invoices', 'application', applicationId],
+    queryFn: () =>
+      apiFetch<Paged<Invoice>>(`/finance/invoices/?${qs({ application: applicationId })}`),
+  })
+}
+
+/** The counter's search by NID: a POST, and a mutation, so the number is in no URL and in no cache
+ * key (hard rule 2). Finds the invoices still open. */
+export function useInvoiceNidSearch() {
+  return useMutation({
+    mutationFn: (nid: string) =>
+      apiFetch<Invoice[]>('/finance/invoices/search/', {
+        method: 'POST',
+        body: { nid, status: 'OPEN' },
+      }),
   })
 }
 

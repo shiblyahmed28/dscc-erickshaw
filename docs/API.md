@@ -197,7 +197,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### finance and dues (P4.1)
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/finance/invoices/` | R C | `page.revenue`, scoped to vehicles in the user's scope (scope ALL also sees manual invoices); filters `status`, `kind`, `registration`, `payer`, `overdue=1`, `search`; POST needs `invoice.create` (`{payer_person_id, registration_id?, lines:[{code,quantity}], due_date?, note}`, fees must be active) | P4.1 |
+| `/finance/invoices/` | R C | `page.revenue`, scoped to vehicles in the user's scope (scope ALL also sees manual invoices); filters `status` (`OPEN` = UNPAID and PARTIAL, X2.3), `kind`, `registration`, `application=<id>` (every stage of one application, X2.3), `payer`, `overdue=1`, `search` (X2.3: invoice no., application no., payer name in Bangla or English, or payer mobile in any written form or 7+ digits of it; a term with the length of a NID (10, 13 or 17 digits, so a bare `8801…` too) is refused with 422 `SEARCH_NID_USE_POST`); POST needs `invoice.create` (`{payer_person_id, registration_id?, lines:[{code,quantity}], due_date?, note}`, fees must be active) | P4.1 |
+| `/finance/invoices/search/` | POST | X2.3: `page.revenue`, `{nid, status?: "OPEN"}` → up to 25 invoices (a plain array, newest first), scoped like the list. The number is in the body, matched by its keyed hash against the payer's and the applicant's NID; a 13-digit `8801…` is tried as a mobile number too, and a mobile (`01…`, `+8801…`) matches the payer's mobile. 422 `NID_INVALID_FORMAT` for anything that is neither | X2.3 |
 | `/finance/invoices/{id}/cancel/` | POST | `invoice.cancel`, `{reason}`, only UNPAID | P4.1 |
 | `/finance/invoices/{id}/pdf/` | GET | `{url, expires_at}`, audited export | P4.1 |
 | `/finance/invoices/{id}/pay/` | POST | `payment.record_counter`: staff start an online payment `{channel}` for an invoice in scope; `Idempotency-Key` honoured; 422 `INVOICE_ALREADY_PAID`, `PAYMENT_CHANNEL_UNAVAILABLE` | P4.2 |
@@ -487,7 +488,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-553 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+554 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -645,6 +646,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/finance/fees/quote/` | GET | `page.settings` or `page.revenue` |
 | `/api/v1/finance/invoices/` | GET | `page.revenue` |
 | `/api/v1/finance/invoices/` | POST | `invoice.create` |
+| `/api/v1/finance/invoices/search/` | POST | `page.revenue` |
 | `/api/v1/finance/invoices/{pk}/` | GET | `page.revenue` |
 | `/api/v1/finance/invoices/{pk}/cancel/` | POST | `invoice.cancel` |
 | `/api/v1/finance/invoices/{pk}/mock-pay/` | POST | `payment.record_counter` or `inspection.record` |

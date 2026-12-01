@@ -28,7 +28,7 @@ def test_the_feed_shows_alerts_and_payments_to_a_user_who_may_see_everything(ful
 def test_the_feed_is_limited_to_the_users_zones_and_hides_payments_without_revenue_access(
     full, person
 ):
-    officer = person("officer")  # zone A; no page.revenue
+    officer = person("cro")  # zone A; no page.revenue (the officer has it since X2.3)
     titles = {r["title_en"] for r in dashboard.activity(officer, f())["results"]}
     assert not any(t.startswith("Out-of-zone scan") for t in titles)  # the scanned vehicle is in B
     assert not any(t.startswith("Payment:") for t in titles)
@@ -113,7 +113,7 @@ def test_the_zone_page_is_scoped_and_needs_its_permission(full, person, django_u
 
 
 def test_revenue_is_hidden_from_users_without_revenue_access(full, admin, person):
-    officer = person("officer")
+    officer = person("cro")  # the officer role holds page.revenue since X2.3 (ADR-X26)
     k = selectors.kpis(officer, f())
     assert k["revenue"] is None and k["registered"] == 3
     q11 = selectors.answer_questions(officer, f())["answers"]["Q11"]

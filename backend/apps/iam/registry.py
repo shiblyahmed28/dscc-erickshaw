@@ -1213,6 +1213,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.transfer",  # may start a transfer or cancellation (P3.5); the
             "registration.cancel",  # approval chain still decides
             "application.create_counter",  # services after registration (W8 audit, D2)
+            "page.revenue",  # X2.3: the officer takes the payment of a counter application
+            "payment.record_counter",
+            "payment.record_dscc",
             "page.owners",
             "page.drivers",
             "person.create",

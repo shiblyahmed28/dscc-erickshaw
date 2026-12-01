@@ -8,8 +8,11 @@ from django.db.models import DecimalField, F, Model, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.core import pii
+from apps.core.exceptions import BusinessRuleError
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
+from apps.iam import contact
 from apps.iam.models import ScopeType, organisation_kind_of
 from apps.iam.selectors import effective_access
 
@@ -71,7 +74,69 @@ def visible_invoices(user: Any) -> QuerySet[Invoice]:
     if any(s.type == ScopeType.ALL for s in scopes):
         return qs
     vehicles = fleet_selectors.scope_vehicles(user, permission=REVENUE_PAGE).values("pk")
-    return qs.filter(Q(registration__vehicle__in=vehicles) | Q(application__vehicle__in=vehicles))
+    cond = Q(registration__vehicle__in=vehicles) | Q(application__vehicle__in=vehicles)
+    # X2.3: a police user's scope is a division, which no vehicle scope knows: the invoices of the
+    # applications routed to their divisions (the fitness fee) are theirs
+    divisions = [i for s in scopes if s.type == ScopeType.POLICE_DIVISION for i in s.ids]
+    if divisions:
+        cond |= Q(application__police_division_id__in=divisions)
+    return qs.filter(cond)
+
+
+def looks_like_nid(term: str) -> bool:
+    digits = pii.normalise_nid(term)
+    return digits.isascii() and digits.isdigit() and len(digits) in pii.NID_LENGTHS
+
+
+def _mobile_of(term: str) -> str | None:
+    """The normalised ``+8801XXXXXXXXX`` when ``term`` is a Bangladesh mobile number in any of its
+    written forms (``01…``, ``+8801…``, ``8801…``, Bangla digits), else ``None``."""
+    try:
+        return contact.normalise_mobile(term) or None
+    except contact.ContactError:
+        return None
+
+
+def search_invoices(qs: QuerySet[Invoice], term: str) -> QuerySet[Invoice]:
+    """Counter search (X2.3): an invoice number, an application number, the payer's name (Bangla
+    or English) or the payer's mobile number (all of it in any written form, or seven digits or
+    more of it). A full NID is never matched here (``invoices_of_nid_or_mobile`` through POST, so it
+    stays out of URLs: a bare 13-digit ``8801…`` has a NID's length, so the view refuses it)."""
+    text = term.strip()
+    cond = (
+        Q(invoice_no__icontains=text)
+        | Q(application__application_no__icontains=text)
+        | Q(payer_person__name_bn__icontains=text)
+        | Q(payer_person__name_en__icontains=text)
+    )
+    mobile = _mobile_of(text)
+    if mobile:
+        cond |= Q(payer_person__mobile__contains=contact.local_mobile(mobile))
+    else:
+        digits = pii.normalise_nid(text)
+        if digits.isascii() and digits.isdigit() and len(digits) >= 7:
+            cond |= Q(payer_person__mobile__contains=digits[-11:])
+    return qs.filter(cond)
+
+
+def invoices_of_nid_or_mobile(qs: QuerySet[Invoice], term: str) -> QuerySet[Invoice]:
+    """For the POST search: the invoices whose payer or whose application's applicant holds this
+    NID (matched by the keyed hash), or whose payer has this mobile number. A 13-digit ``8801…``
+    is both a possible NID and a mobile, so both are tried; the number is in a body, never a URL.
+    Raises ``NID_INVALID_FORMAT`` when ``term`` is neither a NID nor a mobile."""
+    mobile = _mobile_of(term)
+    try:
+        digest: str | None = pii.nid_hash(pii.validate_nid(term))
+    except BusinessRuleError:
+        if mobile is None:
+            raise
+        digest = None
+    cond = Q(pk__isnull=True)  # matches nothing; widened by what the term can be
+    if digest:
+        cond |= Q(payer_person__nid_hash=digest) | Q(application__applicant_person__nid_hash=digest)
+    if mobile:
+        cond |= Q(payer_person__mobile__contains=contact.local_mobile(mobile))
+    return qs.filter(cond)
 
 
 def own_invoices(user: Any) -> QuerySet[Invoice]:

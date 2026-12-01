@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BadgeCheck,
+  Banknote,
   Bike,
   Boxes,
   Building2,
@@ -223,6 +224,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: Wallet,
         permission: 'page.revenue',
         phase: 'P4.2',
+        ready: true,
+      },
+      {
+        key: 'counterPayment',
+        path: '/payments/counter',
+        icon: Banknote,
+        permission: 'payment.record_counter',
+        phase: 'X2.3',
         ready: true,
       },
       {

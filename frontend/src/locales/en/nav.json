@@ -31,6 +31,7 @@
     "chassis": "Chassis information",
     "mushak": "Mushak-6.3 & VAT",
     "payments": "Payments",
+    "counterPayment": "Counter payment",
     "refunds": "Refunds",
     "reconciliation": "Reconciliation",
     "counterDay": "Counter day",

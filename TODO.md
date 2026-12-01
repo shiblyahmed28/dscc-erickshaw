@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.3 — Counter payments from the application screen (`docs/prompts/X2.3-counter-payments.md`, Sonnet).** X2.2 is done (2026-12-01). Decide the staff-receipt permission question first (Follow-ups → "New from the X1 audit"; recommended: require both counter-payment permissions).
+**Current sub-phase: X2.4 — Blue Book in Bangla with cases and fines (`docs/prompts/X2.4-blue-book-bangla.md`, Sonnet).** X2.3 is done (2026-12-01). **Decide `stash@{0}` first** (three changes with no X prompt; its Bangla Blue Book overlaps X2.4; see Follow-ups, X0.1). The human's manual tests are still pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -28,7 +28,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ### X2 Agreed changes and foundations
 - [x] **X2.1** No masking anywhere ★ (Opus) — `docs/prompts/X2.1-no-masking.md`
 - [x] **X2.2** Registration: driver optional, no manual chassis or garage, silent chassis lookup (Sonnet) — `docs/prompts/X2.2-registration-changes.md`
-- [ ] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
+- [x] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
 - [ ] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
 - [ ] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
 - [ ] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
@@ -72,6 +72,17 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X2.3 — Counter payments from the application screen (2026-12-01)
+- [x] `ApplicationPaymentsPanel` on the officer application and task screens (every invoice of the application, all stages, UNPAID/PARTIAL/PAID; record cash, pay order, bank slip or test mobile banking; receipt printed from the panel); `RecordPaymentForm` shared with the counter page
+- [x] Menu item "Counter payment" (`payment.record_counter`): search open invoices by invoice no., application no., name, mobile, or NID by `POST /finance/invoices/search/` (a GET with a NID is refused); `GET /finance/invoices/?application=<id>&status=OPEN`
+- [x] `officer` role holds `page.revenue`, `payment.record_counter`, `payment.record_dscc`; a police user with a division scope sees the treasury's invoices of that division (before, a division scope matched no invoice)
+- [x] Staff receipt rule (decided by the human, ADR-X26): a receipt number on a transfer or duplicate request marks the invoice paid only for a user with `payment.record_counter` and the payee's own permission (`PAYEE_OPERATOR_REQUIRED`, 403)
+- [x] Tests: `finance/tests/test_x23_counter.py`, `finance/counterX23.test.tsx`, e2e `counter-payments.spec.ts`; `iam.testing.give_counter_rights`; old tests moved to the new rule (the `World` factory gives its actor the counter rights; `test_forms.py::test_only_an_operator_of_the_payee_takes_the_form_fee` now refuses a CRO, same assertions); `make api-types` run
+- [x] `make ci` green (backend **2410 passed** / 4 skipped, coverage **93.81 %**, frontend **665**, build); `make e2e` **45 of 45**; `make lint` clean; review: self (diff against AGENTS §4–5)
+- **Gaps:** (1) all payments stay mock (no gateway; by design until a real provider exists); (2) the panel takes the exact balance (no part payment at the counter): the backend rule (`finance/payments.py` `record_cash` takes the exact balance, W3.1) is tested and a part payment needs a decision first (not changed); (3) licence-application payments reuse the panel from X3.2; (4) ~~the `officer` default grants reach an existing server only through `seed_roles --add-missing`~~ documented: README row "After updating (X2.3)" and `DEPLOY.md` §14; (5) **one unexplained e2e failure**: in the first full `make e2e` run `citizen-apply.spec.ts` failed twice (first try and retry) at the step after the documents upload (the review heading never appeared); alone it passed (25 s) and the next two full runs (the last on the final code) passed 45/45; no X2.3 file touches the citizen flow and the spec runs before the new one; not reproduced, cause not found; a six-run repeat to catch it then hit the 60-an-hour sign-up limit (`frontend/e2e/README.md`) that the repeats used up, so it says nothing; if it fails again, run it with `--trace=retain-on-failure` and read the snapshot (do not raise or clear the sign-up limit: `frontend/e2e/README.md`; a repeat run uses it up)
+- **Bugs:** none open. Found and fixed: (0) a mobile typed as `+8801…` matched no invoice and a bare `8801…` was refused as a NID (now: `+8801…`/`01…` match by GET; a bare 13-digit number stays refused in a URL and the POST search tries it as a mobile as well; test `test_a_mobile_with_the_country_code_is_found_and_never_confused_with_a_nid`); (a) a police division scope matched no invoice; (b) the `World` factory change made `world.actor` an operator, so a test of the refusal did not raise (test moved to a CRO user); (c) `make api-types` had not been run for the new endpoint
+- **Manual tests (pending):** (1) create a counter application and pay the registration fee from its screen, print the receipt; (2) search the counter page by the owner's mobile and find a part-paid invoice
 
 ### [x] X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup (2026-12-01)
 - [x] Driver optional on both channels (`DRIVER_REQUIRED` gone); Blue Book prints "চালক নেই · No driver"
@@ -312,7 +323,10 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
 
 ### New from the X1 audit
-- **Decide (before or in X2.3):** may a staff user without `payment.record_counter` and the payee permission file a transfer or duplicate request with a counter receipt number (today the receipt marks it paid)? Recommendation: require both permissions.
+- ~~**Decide (before or in X2.3):**~~ **DECIDED 2026-12-01 (ADR-X26): require both permissions; built in X2.3, pending commit.** Was: may a staff user without `payment.record_counter` and the payee permission file a transfer or duplicate request with a counter receipt number (today the receipt marks it paid)? Recommendation: require both permissions.
+- ~~(X2.3) 13-digit `8801…` mobile in the counter search~~ fixed in X2.3 (see its Bugs). **Open, unchecked:** the top-bar global search (`workflow/search.py` `looks_like_nid`) and the person lists use the same length rule, so a bare `8801…` mobile is probably refused there too; a `+8801…` may not match a person's mobile; check and fix with `finance.selectors._mobile_of` as the model.
+- (X2.3) `citizen-apply.spec.ts` failed twice in one full e2e run and passed alone and in the next full run (see the X2.3 gaps); if it fails again, open a trace (`--trace on`) before anything else.
+- (X2.3) The session that built X2.3 left a background Claude session (started by the Claude daemon, `--fork-session`) that kept launching `make ci`; stop any such session before a test run (`pgrep -af 'fork-session|make ci'`).
 - (X1.1) The portal's transfer and profile-link refusals use fixed text, not the DSCC neutral text; a citizen submit with a typed chassis already recorded shows an application without vehicle or chassis (manual entry goes in X2.2); `VEHICLE_DUPLICATE` and `PERSON_EXISTS` races at submit still return data to a citizen.
 - (X1.2) The assign-garage target is not zone-scoped (confirm intent: the verification officer's garage change is cross-zone on purpose).
 - (X1.3) A fine falls due after a hard-coded 7 days (`finance.invoices.create_invoice`): make it a setting with X4.1.

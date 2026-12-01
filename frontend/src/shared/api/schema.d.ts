@@ -2082,6 +2082,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Counter search by NID (X2.3): the number is in the body, matched by its keyed hash. */
+        post: operations["finance_invoices_search_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/mock-gateway/checkout/{payment_no}/": {
         parameters: {
             query?: never;
@@ -10119,6 +10136,15 @@ export interface components {
          * @enum {string}
          */
         InvoiceLineTaxModeEnum: "PERCENT" | "FIXED";
+        InvoiceNidSearch: {
+            nid: string;
+            status?: components["schemas"]["InvoiceNidSearchStatusEnum"];
+        };
+        /**
+         * @description * `OPEN` - OPEN
+         * @enum {string}
+         */
+        InvoiceNidSearchStatusEnum: "OPEN";
         /**
          * @description * `UNPAID` - Unpaid
          *     * `PARTIAL` - Partly paid
@@ -17088,6 +17114,36 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    finance_invoices_search_create: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceNidSearch"];
+                "application/x-www-form-urlencoded": components["schemas"]["InvoiceNidSearch"];
+                "multipart/form-data": components["schemas"]["InvoiceNidSearch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"][];
                 };
             };
         };

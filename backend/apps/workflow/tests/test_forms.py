@@ -181,12 +181,13 @@ def test_a_pay_order_is_recorded_once_with_its_details(world, operator):
     assert two.state == S.DRAFT and two.application_no == ""
 
 
-def test_only_an_operator_of_the_payee_takes_the_form_fee(world):
-    app = forms.start_form(actor=world.actor, type="NEW", channel="COUNTER", basic=BASIC)
+def test_only_an_operator_of_the_payee_takes_the_form_fee(world, person):
+    # X2.3: ``world.actor`` is a counter operator now (the factory grants it), so the user who
+    # must be refused is one with no payment grants (a CRO)
+    plain = person("cro")
+    app = forms.start_form(actor=plain, type="NEW", channel="COUNTER", basic=BASIC)
     with pytest.raises(BusinessRuleError) as e:
-        forms.sell_at_counter(
-            actor=world.actor, application=app, method="COUNTER", receipt_no="R-9"
-        )
+        forms.sell_at_counter(actor=plain, application=app, method="COUNTER", receipt_no="R-9")
     assert e.value.code == "PAYEE_OPERATOR_REQUIRED"
     app.refresh_from_db()
     assert app.state == S.DRAFT and app.application_no == ""

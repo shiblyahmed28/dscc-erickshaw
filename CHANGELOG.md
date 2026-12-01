@@ -13,6 +13,35 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.3] — 2026-12-01 — Counter payments from the application screen
+### Added
+- `ApplicationPaymentsPanel` on the officer application and task screens: every invoice of the application (all stages) with its status, "Record payment" (cash with receipt, pay order, bank slip, test mobile banking), receipts printed from the panel; `RecordPaymentForm` shared with the counter page.
+- Finance menu item "Counter payment" (`payment.record_counter`): search open invoices (UNPAID and PARTIAL) by invoice no., application no., name, mobile, or NID by `POST /finance/invoices/search/` (a GET with a NID is refused).
+- `GET /finance/invoices/?application=<id>`, `status=OPEN`; `selectors.search_invoices`, `invoices_of_person_nid`.
+- Tests: `finance/tests/test_x23_counter.py` (every stage listed, search by each key with PARTIAL, NID only by POST, police-division scope, grants, the staff receipt rule), `finance/counterX23.test.tsx`, e2e `counter-payments.spec.ts`; `iam.testing.give_counter_rights`.
+### Changed
+- The `officer` role holds `page.revenue`, `payment.record_counter` and `payment.record_dscc` (it starts counter applications and now takes their payments).
+- **Staff receipt rule (decided by the human):** a receipt number on a transfer or duplicate request marks the invoice paid only for a user with `payment.record_counter` and the payee's own permission (403 `PAYEE_OPERATOR_REQUIRED` otherwise). ADR-X26.
+- A police user with a division scope now sees the treasury's invoices of that division's applications (before, a division scope matched no invoice).
+- `make api-types` regenerated (`/finance/invoices/search/`).
+- Counter search by mobile in every written form: `01…` and `+8801…` match the payer's mobile; a bare 13-digit `8801…` is still refused in a URL (NID length, rule 2) and the POST search tries it as a mobile as well as a NID (`selectors.invoices_of_nid_or_mobile` replaces `invoices_of_person_nid`).
+- Tests that filed a paid invoice as a plain staff user give that user the counter rights; `test_forms.py::test_only_an_operator_of_the_payee_takes_the_form_fee` refuses a CRO (the `World` factory's actor is an operator now; same assertions); four reports tests use the `cro` role as the user without revenue access (the officer has it now).
+### Removed
+- The old invoice-number-only, UNPAID-only counter search.
+### Database
+- No migration. Seeds: `seed_permissions`, `seed_roles --add-missing` (a server needs them for the officer's new grants).
+### Docs
+- ADR-X26; UI_GUIDE, BUSINESS_RULES, SECURITY; RBAC and API sections regenerated (`make docs-gen`).
+### Gaps
+- All payments stay mock (no gateway). The panel takes the exact balance (no part payment at the counter). Licence-application payments reuse the panel from X3.2.
+- One unexplained e2e failure: `citizen-apply.spec.ts` failed twice (try and retry) in the first full run, at the step after the documents upload; it passed alone and in the next two full runs (45/45). Not reproduced; no X2.3 file touches the citizen flow.
+- Checks: `make ci` green (backend 2410 passed / 4 skipped, coverage 93.81 %, frontend 665, build); `make e2e` 45/45 (final code); `make lint` clean.
+- The `officer` default grants reach an existing server only through `seed_roles --add-missing`: now in README ("After updating (X2.3)") and `DEPLOY.md` §14.
+### Bugs
+- None open. Found and fixed: a `+8801…` mobile matched no invoice (and a bare `8801…` was refused as a NID); a police division scope matched no invoice; the `World` factory change hid a refusal test (moved to a CRO user); `make api-types` had not been run.
+### Manual tests
+1. Create a counter application and pay the registration fee from its screen; print the receipt. (pending)
+
 ## [X2.2] — 2026-12-01 — Registration: driver optional, no manual chassis or garage, silent chassis lookup
 ### Added
 - `POST /citizen/chassis/` (number + sale code in the body; or the citizen's own NID as the recorded buyer): the same neutral answer for an unknown, unsold, registered, blocked, unapproved chassis or a wrong code, and a signed claim token on a match. Throttle `CHASSIS_LOOKUP_RATE` (10/min, per user and per IP; `.env.example`, Compose, README).

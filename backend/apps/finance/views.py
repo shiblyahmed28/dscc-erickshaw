@@ -22,6 +22,7 @@ from rest_framework.views import APIView
 from apps.core import audit, storage
 from apps.core.config_views import version_status
 from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration
@@ -37,6 +38,7 @@ from .serializers import (
     FeeVersionSerializer,
     InvoiceCancelSerializer,
     InvoiceCreateSerializer,
+    InvoiceNidSearchSerializer,
     InvoiceSerializer,
     MushakReasonSerializer,
     MushakSerializer,
@@ -355,6 +357,7 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     permission_map = {
         "list": REVENUE,
         "retrieve": REVENUE,
+        "search_by_nid": REVENUE,
         "create": CREATE_INVOICE,
         "cancel": CANCEL_INVOICE,
         "pdf": REVENUE,
@@ -373,8 +376,12 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
                 )
             ).distinct()
         p = self.request.query_params
-        if p.get("status"):
+        if p.get("status") == "OPEN":  # X2.3: UNPAID and PARTIAL, what the counter can still take
+            qs = qs.filter(status__in=OPEN_INVOICE_STATUSES)
+        elif p.get("status"):
             qs = qs.filter(status=p["status"])
+        if p.get("application"):
+            qs = qs.filter(application_id=p["application"])
         if p.get("kind"):
             qs = qs.filter(kind=p["kind"])
         if p.get("registration"):
@@ -384,8 +391,25 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         if p.get("overdue") in ("1", "true"):
             qs = qs.filter(status__in=OPEN_INVOICE_STATUSES, due_date__lt=timezone.localdate())
         if p.get("search"):
-            qs = qs.filter(invoice_no__icontains=p["search"].strip())
+            term = p["search"].strip()
+            if selectors.looks_like_nid(term):  # a NID goes in a POST body, never in a URL (rule 2)
+                raise BusinessRuleError.from_code("SEARCH_NID_USE_POST")
+            qs = selectors.search_invoices(qs, term)
         return qs
+
+    @extend_schema(
+        request=InvoiceNidSearchSerializer, responses={200: InvoiceSerializer(many=True)}
+    )
+    @action(detail=False, methods=["post"], url_path="search", pagination_class=None)
+    def search_by_nid(self, request: Request) -> Response:
+        """Counter search by NID (X2.3): the number is in the body, matched by its keyed hash (a
+        13-digit ``8801…`` is tried as a mobile number too)."""
+        body = InvoiceNidSearchSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        qs = selectors.invoices_of_nid_or_mobile(self.get_queryset(), body.validated_data["nid"])
+        if body.validated_data.get("status") == "OPEN":
+            qs = qs.filter(status__in=OPEN_INVOICE_STATUSES)
+        return Response(InvoiceSerializer(qs.order_by("-created_at")[:25], many=True).data)
 
     @extend_schema(request=InvoiceCreateSerializer, responses={201: InvoiceSerializer})
     def create(self, request: Request) -> Response:

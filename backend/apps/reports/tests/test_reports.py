@@ -210,7 +210,7 @@ def test_the_period_decides_which_scans_and_revenue_count(full, admin):
 
 
 def test_a_zone_officer_sees_only_their_zone_and_the_admin_the_sum(full, admin, person):
-    officer = person("officer")  # zone A only
+    officer = person("cro")  # zone A only; no revenue page (the officer has it since X2.3)
     mine = selectors.kpis(officer, f())
     assert (mine["registered"], mine["eligible"], mine["suspended"], mine["fitness_expired"]) == (
         3,
@@ -432,7 +432,7 @@ def test_drilldown_rows_carry_the_columns_a_list_needs_and_page(full, admin):
 
 
 def test_drilldowns_need_the_page_permission_of_the_list_they_open(full, person):
-    officer = person("officer")  # page.vehicles yes; page.revenue no
+    officer = person("cro")  # page.vehicles yes; page.revenue no (the officer has it since X2.3)
     assert api(officer).get(R + "drilldown/registered/").status_code == 200
     assert api(officer).get(R + "drilldown/revenue/").status_code == 403
     assert api(officer).get(R + "kpis/").status_code == 200

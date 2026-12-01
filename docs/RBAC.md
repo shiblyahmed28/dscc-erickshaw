@@ -218,7 +218,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `cro` | CRO | DSCC | 50 | 34 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `verification_officer` | Verification officer | DSCC | 30 | 24 |
-| `officer` | Officer | DSCC | 20 | 37 |
+| `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
@@ -303,9 +303,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `finance.tax_manage` | finance | ACTION | Manage VAT and tax | dscc_admin |
 | `invoice.cancel` | finance | ACTION | Cancel invoice | dscc_admin, finance_officer |
 | `invoice.create` | finance | ACTION | Create invoice | dscc_admin, finance_officer |
-| `page.revenue` | finance | PAGE | Fees & revenue | auditor, collection_desk, data_entry_operator, dscc_admin, finance_officer, police_admin, police_operator |
-| `payment.record_counter` | finance | ACTION | Record counter payment | collection_desk, data_entry_operator, dscc_admin, finance_officer, police_admin, police_operator |
-| `payment.record_dscc` | finance | ACTION | Record DSCC payments | collection_desk, data_entry_operator, dscc_admin, finance_officer |
+| `page.revenue` | finance | PAGE | Fees & revenue | auditor, collection_desk, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_operator |
+| `payment.record_counter` | finance | ACTION | Record counter payment | collection_desk, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_operator |
+| `payment.record_dscc` | finance | ACTION | Record DSCC payments | collection_desk, data_entry_operator, dscc_admin, finance_officer, officer |
 | `payment.record_police` | finance | ACTION | Record treasury payments | dscc_admin, police_admin, police_operator |
 | `payment.reverse` | finance | ACTION | Reverse payment | dscc_admin, finance_officer |
 | `reconciliation.manage` | finance | ACTION | Manage reconciliation | dscc_admin, finance_officer |

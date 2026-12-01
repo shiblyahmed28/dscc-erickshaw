@@ -135,6 +135,9 @@ class World:
     """A zone with one ward, an approved model and a manufacturer."""
 
     def __init__(self, actor: Any) -> None:
+        from apps.iam.testing import give_counter_rights
+
+        give_counter_rights(actor)  # X2.3: the counter operator who files receipts
         self.actor = actor
         self.zone = make_zone("Z9", "গ", "GA")
         self.ward = make_ward(1, self.zone)
