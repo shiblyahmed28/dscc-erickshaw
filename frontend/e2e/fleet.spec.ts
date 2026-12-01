@@ -200,7 +200,12 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     }
     expect(geojson.features.map((f) => f.id)).toContain(garageId)
 
-    // 6) assign it as the primary garage; the garage owner is the vehicle owner
+    // 6) assign it as the primary garage; the garage owner is the vehicle owner. The vehicle
+    // page offers only approved garages (audit X1), so DSCC approves it first
+    const approved = await apiJson(page, 'POST', `/geo/garages/${garageId}/status/`, {
+      status: 'APPROVED',
+    })
+    expect(approved.status, JSON.stringify(approved.data)).toBe(200)
     await page.goto(vehicleUrl)
     await page.getByRole('button', { name: 'গ্যারেজ নির্ধারণ করুন' }).click()
     await page.getByRole('dialog').getByLabel('গ্যারেজ', { exact: true }).selectOption(garageId)
