@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X1.4 — Loose ends (`docs/prompts/X1.4-loose-ends.md`, Sonnet).**
+**Current sub-phase: X1.5 — Close W8 and W11, make the documents true (`docs/prompts/X1.5-close-w8-w11-docs-true.md`, Sonnet).**
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -21,7 +21,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X1.1** Security holes S1–S3, per-NID counting, missing driver key, gender ★ (Opus) — `docs/prompts/X1.1-security-and-counting.md`
 - [x] **X1.2** Garage integrity: capacity lock, freed places, purge, dropped fields, approval gate (Sonnet) — `docs/prompts/X1.2-garage-integrity.md`
 - [x] **X1.3** Enforcement money: offence master, fine invoices, reversal, locks ★ (Opus) — `docs/prompts/X1.3-enforcement-money.md`
-- [ ] **X1.4** Loose ends: retired types, REGULARISE chain, dead code, small bugs (Sonnet) — `docs/prompts/X1.4-loose-ends.md`
+- [x] **X1.4** Loose ends: retired types, REGULARISE chain, dead code, small bugs (Sonnet) — `docs/prompts/X1.4-loose-ends.md`
 - [ ] **X1.5** Close W8 and W11, make the documents true (Sonnet) — `docs/prompts/X1.5-close-w8-w11-docs-true.md`
 
 ### X2 Agreed changes and foundations
@@ -114,6 +114,12 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 - **Bugs:** found and fixed: `SECURITY.md` and `BUSINESS_RULES.md` said the mock NID portal refuses NIDs not starting with 999; it accepts any 10, 13 or 17 digits. Open: none.
 - **Manual tests:** read the `AGENTS.md` hard rules; `ls docs/prompts` shows W0.1–W8.2, W11.1, X*, README, X_README, X_PLAYBOOK. Result: _pending_
 
+### [x] X1.4 — Loose ends (2026-12-01)
+- [x] OWNER_INFO_CHANGE retired · [x] REGULARISE on the NEW chain with `vehicle_proof` · [x] six failure events have rules · [x] `zone_clerk_*` removed · [x] inspection photo FK · [x] Form-3 Latin font · [x] refund VAT and Mushak · [x] e2e fails fast on the code limit · [x] dead code, docstrings, `TODO(P3)` (details in CHANGELOG `[X1.4]`, ADR-X21)
+- **Gaps:** DSCC to confirm the REGULARISE papers; affected deadlines of calendar/rule changes still not worked out; unbound Keycloak e-mail-code flow kept; other events without a rule are for X8.2.
+- **Bugs:** inspection photo 500, refund VAT paisa, Mushak refund VAT 0, code-limit hang: found and fixed; none open.
+- **Manual tests:** (1) create a REGULARISE application at the counter and walk it to issuance; (2) print Form-3 and check the Bangla text and E-RICKSHAW. Result: _pending_
+
 ### [x] X1.3 — Enforcement money ★ (2026-12-01)
 - [x] Offence fine versions, repeat fine, invoice built once, locked transitions, reversal/refund re-open, case.view, suspend_for_case (details in CHANGELOG `[X1.3]`, ADR-X19)
 - **Gaps:** unregistered vehicles' fines not in zone revenue/arrears; no re-billing after a refund (X4.1); a forwarded part-paid fine stays open; offences page lacks name/rule editing, VAT on add, delete of a scheduled fine; old `ENFORCEMENT_DEFAULT_FINE` row may remain; seeded fine amounts need Police confirmation.
@@ -171,13 +177,13 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [ ] FX3-W10.2 UI for accidents and violation history on vehicle, owner and driver profiles (lists, not only counts); check the accident notification context; accident statuses reuse case statuses
 - [ ] FX3-W11.1 Finish and commit the builder UI; serializers for the report and fine views (9 OpenAPI errors in total, then `make api-types`); build, share, export, expiry and Police-scope checks
 - [ ] FX4-3 Mock NID 999 rule and the `make nidmock-seed` text (D3)
-- [ ] FX4-4 Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)
-- [ ] FX4-5 Events: emitted without a rule (6), catalogued without a default (11), `registration.reinstated` never emitted — decide each, document
-- [ ] FX4-6 Mushak VAT report ignores refunds (`finance/mushak.py` `TODO(P4.3)`); stale `TODO(P3)` in `core/calendar_services.py`, `core/versioning.py` (calendar change reports no affected deadlines)
-- [ ] FX4-7 Dead code and docstrings: unused shadcn components, unused `PLATE-<area>` and `CMP` sequences, unbound Keycloak email-code flow, `plate_print.py` and `requests.py` docstrings
-- [ ] FX4-8 `plate_form3.html` uses a font that is not bundled; Bangla-only hint in the browser before save; Form-4 language (D6)
+- [x] FX4-4 (X1.4; GARAGE_LICENCE is no API choice and stays until X7) Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)
+- [x] FX4-5 (X1.4: failure events; the rest for X8.2) Events: emitted without a rule (6), catalogued without a default (11), `registration.reinstated` never emitted — decide each, document
+- [x] FX4-6 (X1.4; affected deadlines moved to Follow-ups) Mushak VAT report ignores refunds (`finance/mushak.py` `TODO(P4.3)`); stale `TODO(P3)` in `core/calendar_services.py`, `core/versioning.py` (calendar change reports no affected deadlines)
+- [x] FX4-7 (X1.4; Keycloak flow in Follow-ups) Dead code and docstrings: unused shadcn components, unused `PLATE-<area>` and `CMP` sequences, unbound Keycloak email-code flow, `plate_print.py` and `requests.py` docstrings
+- [ ] FX4-8 (font fixed in X1.4; the Bangla hint and Form-4 language remain) `plate_form3.html` uses a font that is not bundled; Bangla-only hint in the browser before save; Form-4 language (D6)
 - [ ] FX4-9 Docs match the code: `DATABASE.md` (inventory §5.6), `docs/API.md`, `docs/RBAC.md`, `STATUS.md`
-- [ ] FX4-10 Dev DB: `seed_roles --add-missing`; ask before removing `zone_clerk_*` and `senior_approver`
+- [x] FX4-10 (X1.4: `zone_clerk_*` removed) Dev DB: `seed_roles --add-missing`; ask before removing `zone_clerk_*` and `senior_approver`
 - [ ] FX5-1 `make ci` and `make e2e` green, tree clean
 - [ ] FX5-2 Manual tests for W8.1–W11.1 by the human; results recorded
 - [ ] FX6-1 `/phase-done W8` (after the manual tests). `/audit-phase W8` was run early, on `kilocode`, on 2026-11-30 (`docs/reports/audit-phase-W8.md`, tag `phase-W8-audited`); after the merge only the closing is left
@@ -241,11 +247,14 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X0.1) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
-- (X0.2) The browser sign-up helper does not fail on a 429, so the sign-up throttle costs a 5-minute timeout (`frontend/e2e/helpers.ts`, discovery §3.2).
+
+### New from X1.4
+- (X1.4) Work out the open deadlines a calendar or rule-version change would move (`calendar_services.affected_deadlines`, `versioning.Plan.open_deadlines` always empty).
+- (X1.4) The unbound Keycloak flow `dscc-citizen-email-otp` is still in `infra/keycloak/realm/realm-dscc.json`: remove it and check a fresh realm import.
+- (X1.4) `case.action_suspend` and `case.action_fine` are still unused permissions (retire with X4.1).
 
 ### New from X1.3 (review, low)
 - (X1.3 review) The case list nests the full offence serializer: about 2 extra queries per case row (`version_on`, `upcoming`); use a light offence serializer.
-- (X1.3) `case.action_suspend` (case_officer, unused) overlaps `registration.suspend_for_case`: retire it (X1.4).
 - (X1.3) After a refund the reopened case has no payable invoice; a forwarded part-paid fine stays payable: decide with X4.1.
 - (X1.3) Fines of unregistered vehicles: add a zone path through the case's application to `visible_invoices` and revenue.
 - (X1.3) Offences page: edit names/rule reference, VAT when adding, delete a scheduled fine; a back-dated fine change leaves older cases pointing at a version whose period no longer covers them (amount stays right).

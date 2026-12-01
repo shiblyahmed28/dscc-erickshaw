@@ -25,7 +25,6 @@ from apps.core.models import NumberSequence
         (numbering.blue_book_no, "BB-2026-000001"),
         (numbering.case_no, "CASE-2026-000001"),
         (numbering.appeal_no, "APL-2026-000001"),
-        (numbering.complaint_no, "CMP-2026-000001"),
     ],
 )
 def test_every_format_helper_matches_database_md(helper, expected):
@@ -38,13 +37,6 @@ def test_every_format_helper_matches_database_md(helper, expected):
 def test_garage_number_has_no_year():
     assert numbering.garage_no() == "GAR-000001"
     assert numbering.garage_no() == "GAR-000002"
-
-
-@pytest.mark.django_db
-def test_plate_serial_is_per_area_and_never_reused():
-    assert [numbering.plate_serial("KA") for _ in range(3)] == [1, 2, 3]
-    assert numbering.plate_serial("KHA") == 1
-    assert NumberSequence.objects.get(key="PLATE-KA").next_value == 4
 
 
 @pytest.mark.django_db

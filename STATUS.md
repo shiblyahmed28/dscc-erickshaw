@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | **X1 Stabilise** (3/5) · progress **`Revision X: 6/36`** |
-| Last completed sub-phase | **X1.3** — Enforcement money ★ (2026-12-01; independent review done, PASS WITH FIXES, fixed) |
+| Current phase | **X1 Stabilise** (4/5) · progress **`Revision X: 7/36`** |
+| Last completed sub-phase | **X1.4** — Loose ends (2026-12-01) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X1.4 — Loose ends** (`docs/prompts/X1.4-loose-ends.md`, Sonnet) |
+| **Next sub-phase** | **X1.5 — Close W8 and W11, make the documents true** (`docs/prompts/X1.5-close-w8-w11-docs-true.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-01 (X1.3): all gates green — backend 2303 passed / 4 skipped, coverage 94 %, frontend 655, build green; 987 s.** `make e2e`: **44 of 44** |
+| `make ci` on last commit | **2026-12-01 (X1.4): all gates green — backend 2334 passed / 4 skipped, coverage 94 %, frontend 656, build green; 1064 s.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. X1.4 — Loose ends (Sonnet).
-- 2. The human's manual tests of X1.3, X1.2, X1.1, its review and X0.1–X0.3.
-- 3. X1.5 — Close W8 and W11, make the documents true.
+- 1. X1.5 — Close W8 and W11, make the documents true (Sonnet).
+- 2. The human's manual tests of X1.4, X1.3, X1.2, X1.1, its review and X0.1–X0.3.
+- 3. `/phase-done X1` after X1.5.
 
 ## In progress
 
@@ -29,6 +29,7 @@ Nothing.
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
 | X1.3 | Enforcement money: fine versions, invoices built once, locks, reversal ★ | 2026-12-01 | see `git log` (Refs: X1.3) | in-session `phase-reviewer`: PASS WITH FIXES, fixed; then independent review (session not cleared): PASS WITH FIXES, fixed (`Refs: X1.3 review`) | manual test pending |
+| X1.4 | Loose ends: retired fee, REGULARISE, dead code, small bugs | 2026-12-01 | see `git log` (Refs: X1.4) | self-review | manual test pending |
 | X1.1 | Security holes S1–S3, per-NID counting, throttles ★ | 2026-12-01 | see `git log` (Refs: X1.1) | in-session reviewer, then independent review 2026-12-01 (account A, session not cleared): PASS WITH FIXES, fixed (`Refs: X1.1 review`) | manual test pending |
 | X0.3 | Revision X rules, ADRs, old prompts removed | 2026-11-30 | see `git log` (Refs: X0.3) | self | 64 prompts removed (P and R: built or superseded, in tag `pre-X`; W9, W10, W12: replaced by X4, X6, X7, X9.2); manual test pending |
 | X0.2 | Shared memory, X-aware commands, shorter trackers | 2026-11-30 | see `git log` (Refs: X0.2) | self | `/catchup` instead of `/resume` (ADR-X-001); manual test pending |
@@ -40,7 +41,7 @@ Nothing.
 | Phase | Status | Tag |
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
-| X1 Stabilise | in progress (3/5) | — |
+| X1 Stabilise | in progress (4/5) | — |
 | X2 Agreed changes and foundations | not started (0/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
@@ -68,6 +69,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X1.4 | Retired fee, REGULARISE on the NEW chain, six failure-event rules, zone_clerk roles removed, photo/font/refund-VAT/e2e fixes, dead code; `make ci` (2334 / 656) and e2e 44/44 green |
 | 2026-12-01 | X1.3 review | Independent reviewer: PASS WITH FIXES (0 high, 2 medium: overpayment refund re-opened a paid fine; VAT flag untested); fixed with tests, 6 of 7 low fixed; `make ci` and e2e 44/44 green. |
 | 2026-12-01 | X1.3 | Offence fine versions, invoices built once, locked transitions, reversal/refund re-open, case.view and suspend_for_case; reviewer PASS WITH FIXES (1 high, 3 medium) fixed or recorded; `make ci` (2303 passed, 94 %) and e2e 44/44 green |
 | 2026-12-01 | X1.2 | G4-1…G4-5 and the APPROVED garage gate, with regression tests; older tests moved to the new rule; `make ci` and e2e green. |
@@ -76,5 +78,4 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-01 | Audit X0 | Pass with deferred items; fixes `5b4f5c4`; browser tests 44 of 44 after the e-mail cap reset; 8 test workers; all phases on account A. |
 | 2026-11-30 | Phase X0 closed | Exit checks passed except `/catchup` from both accounts (not tested; the human chose to close with it pending). Tag `phase-X0`. |
 | 2026-11-30 | X0.3 | AGENTS rules for Revision X, ADR-X01…X10, 64 old prompts removed, two playbooks archived, links and outdated statements fixed. |
-| 2026-11-30 | X0.2 | `CONTEXT_CLAUDE.md`, `/handoff`, `/catchup`; commands and agents know X IDs; TODO and STATUS shortened with exact archive copies; force-push forms denied in `.claude/settings.json`. |
 | 2026-11-30 | Audit W8, docs | Independent audit of W8.1 and W8.2; the human decided four rules (ADR-W-038); fixes with tests (approval re-checks, wrong-owner and reversed-payment holes, on-time renewals no longer overdue, no cancel while paying, job locks). Documentation brought up to date, with manufacturers, garages/charging and driver licences as they are. |

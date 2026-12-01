@@ -310,18 +310,18 @@ def test_a_refund_includes_its_share_of_vat_and_tax_to_the_paisa(actor):
 def test_print_and_change_fees_are_configured_and_carry_vat(actor):
     amounts = {
         c: FeeType.objects.get(code=c).amount
-        for c in ("PLATE_PRINT", "CARD_PRINT", "OWNER_INFO_CHANGE")
+        for c in ("PLATE_PRINT", "CARD_PRINT", "OWNER_CHANGE")  # X1.4: OWNER_INFO_CHANGE retired
     }
     assert amounts == {
         "PLATE_PRINT": D("100.00"),
         "CARD_PRINT": D("100.00"),
-        "OWNER_INFO_CHANGE": D("1000.00"),
+        "OWNER_CHANGE": D("500.00"),
     }
     inv = invoices.create_invoice(
         actor=actor, kind=InvoiceKind.MANUAL,
-        lines=[("PLATE_PRINT", 1), ("CARD_PRINT", 1), ("OWNER_INFO_CHANGE", 1)],
+        lines=[("PLATE_PRINT", 1), ("CARD_PRINT", 1), ("OWNER_CHANGE", 1)],
     )  # fmt: skip
-    assert inv.vat_total == D("30.00") + D("150.00") and inv.total == D("1380.00")
+    assert inv.vat_total == D("30.00") + D("75.00") and inv.total == D("805.00")
 
 
 # ------------------------------------------------------------------ API

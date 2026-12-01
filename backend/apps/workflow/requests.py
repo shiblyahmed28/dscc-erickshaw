@@ -1,9 +1,9 @@
 """Requests made from an existing registration (P3.5): TRANSFER, DUPLICATE_PLATE,
 DUPLICATE_BLUE_BOOK and CANCEL. They are short forms, not the six-step wizard: the application is
 created and submitted in one transaction and then follows its seeded approval chain; the effect on
-the records happens when it is approved (``effects``). Fees are not billed here (P4): the fee is
-looked up and, when DSCC has not decided it yet, the flag ``FEE_PENDING_DSCC`` is set and the
-request continues.
+the records happens when it is approved (``effects``). The request's fee invoice is raised here
+(``billing.ensure_request_invoice``); when DSCC has not decided the fee yet, the flag
+``FEE_PENDING_DSCC`` is set and the request continues.
 """
 
 from datetime import date

@@ -13,7 +13,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
 }) => {
   test.setTimeout(240_000)
   const tag = randomBytes(3).toString('hex')
-  const roleCode = `zone_clerk_${tag}`
+  const roleCode = `e2e_clerk_${tag}` // X1.4: zone_clerk_* roles were removed
   const roleName = `জোন কেরানি ${tag}`
   const email = `clerk.${tag}@example.com`
   const newPassword = `Pw-${randomBytes(6).toString('hex')}-Aa1`
@@ -23,7 +23,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
   await page.goto('/officer/roles/new')
   await page.getByLabel(/^কোড/).fill(roleCode)
   await page.getByLabel('নাম (বাংলা)').fill(roleName)
-  await page.getByLabel('নাম (ইংরেজি)').fill(`Zone clerk ${tag}`)
+  await page.getByLabel('নাম (ইংরেজি)').fill(`E2E clerk ${tag}`)
   await page.getByLabel('বিদ্যমান রোল থেকে শুরু করুন').selectOption({ label: 'ডেটা এন্ট্রি অপারেটর' })
   const payment = page.getByRole('checkbox', { name: 'কাউন্টারে পরিশোধ গ্রহণ' })
   await expect(payment).toBeChecked() // copied from operator

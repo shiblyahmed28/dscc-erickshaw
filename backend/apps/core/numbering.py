@@ -111,10 +111,6 @@ def appeal_no(year: int) -> str:
     return _yearly("APL", "APL", year)
 
 
-def complaint_no(year: int) -> str:
-    return _yearly("CMP", "CMP", year)
-
-
 def garage_no() -> str:
     return next_number("GAR", fmt="GAR-{n:06d}")
 
@@ -122,8 +118,3 @@ def garage_no() -> str:
 def driver_licence_no(year: int) -> str:
     """The driver licence number: ``DL-YYYY-NNNNNN``."""
     return _yearly("DL", "DL", year)
-
-
-def plate_serial(area_en: str) -> int:
-    """Next plate serial for an area code (``KA``, ``KHA``...). Serials are never reused."""
-    return next_value(f"PLATE-{area_en}")

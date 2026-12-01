@@ -81,8 +81,18 @@ export async function lastMessageId(contact: string): Promise<string> {
 // a fresh random password per run (12+ characters with upper, lower and a digit)
 export const CITIZEN_PASSWORD = `Cz-${randomBytes(6).toString('hex')}-Aa1`
 
+/** Why a public sign-up call was refused, as the message of the test failure. */
+export function signupRefusal(name: string, status: number, code: string): string {
+  if (status === 429)
+    return `"${name}" answered 429: the sign-up limit, 60 an hour from one address (frontend/e2e/README.md)`
+  if (code === 'OTP_RATE_LIMIT')
+    return `"${name}" hit the one-time code limit (OTP_RATE_LIMIT): set OTP_MAX_PER_IP_PER_HOUR=200 in your local .env, restart the backend, or wait an hour (frontend/e2e/README.md)`
+  return `"${name}" was refused with ${status} ${code} (frontend/e2e/README.md)`
+}
+
 /** Clicks a button that calls a public sign-up route and fails at once when the route refuses the
- * call (429, `SignupIPThrottle`), instead of waiting minutes for a page that will not come. */
+ * call (429 `SignupIPThrottle`, or a 4xx such as `OTP_RATE_LIMIT`), instead of waiting minutes
+ * for a page that will not come. Only for steps that are expected to succeed. */
 export async function clickSignupButton(page: Page, name: string) {
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -90,10 +100,10 @@ export async function clickSignupButton(page: Page, name: string) {
     ),
     page.getByRole('button', { name }).click(),
   ])
-  if (response.status() === 429)
-    throw new Error(
-      `"${name}" answered 429: the sign-up limit, 60 an hour from one address (frontend/e2e/README.md)`,
-    )
+  if (response.status() >= 400) {
+    const body = (await response.json().catch(() => ({}))) as { code?: string }
+    throw new Error(signupRefusal(name, response.status(), body.code ?? ''))
+  }
 }
 
 /** Signs a citizen up through the real pages (code by email or mock SMS), then signs in with the

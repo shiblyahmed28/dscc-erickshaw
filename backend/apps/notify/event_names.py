@@ -115,16 +115,10 @@ NAMES: dict[str, tuple[str, str]] = {
 # emitted for the audit trail and for other code; no message text is built from them
 INTERNAL = frozenset(
     {
-        "appeal.letter_failed",
-        "application.form_number_failed",
-        "application.stage_resume_failed",
-        "application.fitness_failed",
         "fitness.refused",
         "invoice.cancelled",
         "invoice.paid",
-        "issuance.documents_failed",
         "registration.documents_needed",
-        "rejection.letter_failed",
         "scan.recorded",
     }
 )

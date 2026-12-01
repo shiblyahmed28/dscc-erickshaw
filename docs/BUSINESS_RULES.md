@@ -22,7 +22,7 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | 4(9) | No commercial operation in another City Corporation | Out-of-area scans flagged | P6.1 |
 | 4(10) | No operation without registration/renewal | Eligibility (§5) | P5.1 |
 | 4(11), Sch. IV | Fitness certificate per BUET standards, countersigned by Traffic Division | Gate FITNESS_COUNTERSIGNED | P3.3 |
-| 4(13) | Existing vehicles may be approved after modification | Application type REGULARISE | P3.1 |
+| 4(13) | Existing vehicles may be approved after modification | Application type REGULARISE: the NEW chain, plus `vehicle_proof` (X1.4, ADR-X21; papers to be confirmed by DSCC) | P3.1, X1.4 |
 | 4(14) | Insurance in phases | Optional `insurance_policy_no`; can become mandatory via rule `INSURANCE_REQUIRED` **(false)** | P2.2 |
 | 5(2) | Economic life 12 years; then cancel registration and plate | `economic_life_end`; nightly job cancels | P4.1 |
 | 5(3) | Speedometer/odometer | Checklist item | P3.3 |
@@ -79,7 +79,7 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `FITNESS` | 1,000 | each inspection; paid before the inspection is completed when `FITNESS_FEE_BEFORE_INSPECTION` is on |
 | `DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL` | DSCC decision | inactive until set |
 | `PLATE_PRINT`, `CARD_PRINT` | 100 each | **R4.1, changed in W0.2:** charged only for a later reprint (R5.2/R5.3 gate); never on the registration or renewal invoice |
-| `OWNER_INFO_CHANGE` | 1,000 | **R4.1**: owner information change (billed from R6.1) |
+| `OWNER_INFO_CHANGE` | — | **Retired (X1.4)**: replaced by `OWNER_CHANGE`; kept only so old invoices stay readable |
 
 **VAT and Tax (R4.1, ADR-R-008, ADR-R-018).** Every amount above is the fee *before* VAT. On each invoice line: `vat = round(base x vat_rate / 100)`, Tax = `round(base x rate / 100)` or `round(value x qty)` (fixed), `line total = base + vat + tax`, rounded half-up to whole taka. VAT is 15 % and Tax is 0 by default (no legal basis for a 15 % tax was found; DSCC finance must confirm); both are versioned from a date in Settings → VAT and Tax. Each fee type has `vat_applicable` / `tax_applicable` (default yes). The rates and labels used are copied onto every invoice line, so a later change never alters an issued invoice. A refund includes its share of VAT and Tax (`finance.tax.refund_breakdown`).
 

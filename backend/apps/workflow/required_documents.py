@@ -40,10 +40,15 @@ NAME_PROOF = RequiredDocument("name_proof", DocType.OTHER, subtype="NAME_PROOF",
 REQUEST_FEE = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, required=False, needs_file=False)
 
 _COMMON = (NID_COPY, PHOTO, SIGNATURE, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
+# Rule 4(13): an e-rickshaw already on the road has no sale from an approved model, so the
+# applicant shows how it is theirs (X1.4, ADR-X21)
+EXISTING_VEHICLE_PROOF = RequiredDocument(
+    "vehicle_proof", DocType.OWNERSHIP_PROOF, subtype="EXISTING_VEHICLE"
+)
 
 REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
     ApplicationType.NEW: _COMMON,
-    ApplicationType.REGULARISE: _COMMON,
+    ApplicationType.REGULARISE: (*_COMMON, EXISTING_VEHICLE_PROOF),
     ApplicationType.TRANSFER: (CONSENT, NEW_OWNER_NID_COPY, REQUEST_FEE),
     ApplicationType.DUPLICATE_PLATE: (GD_COPY, REQUEST_FEE),
     ApplicationType.DUPLICATE_BLUE_BOOK: (GD_COPY, REQUEST_FEE),

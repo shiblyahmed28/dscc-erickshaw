@@ -31,8 +31,8 @@ from apps.iam import signatory
 from apps.iam.scoping import scope_queryset
 
 from . import documents, selectors
-from .enums import InvoiceStatus, MushakStatus
-from .models import Invoice, Mushak63
+from .enums import InvoiceStatus, MushakStatus, RefundStatus
+from .models import Invoice, Mushak63, Refund
 
 logger = logging.getLogger(__name__)
 
@@ -413,11 +413,27 @@ def _sum(field: str) -> Any:
     return Coalesce(Sum(field), Value(ZERO, output_field=_MONEY))
 
 
+def _refund_vat(user: Any, *, date_from: date | None, date_to: date | None) -> Decimal:
+    """A cancelled document's VAT is not in the totals, so its refunds are not taken off; nor is a
+    refunded overpayment, which never had VAT counted."""
+    issued = register_queryset(user, {}).filter(status=MushakStatus.ISSUED)
+    qs = Refund.objects.filter(
+        status=RefundStatus.PAID_OUT, invoice_id__in=issued.values("invoice_id")
+    ).exclude(payment__failure_code="OVERPAYMENT")
+    if date_from:
+        qs = qs.filter(paid_out_at__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(paid_out_at__date__lte=date_to)
+    return Decimal(qs.aggregate(v=_sum("vat_amount"))["v"])
+
+
 def vat_summary(
     user: Any, *, date_from: date | None, date_to: date | None, group: str = "month"
 ) -> dict[str, Any]:
-    """Period totals of the register: base, VAT, Tax and the net (cancelled documents are counted
-    apart; refunds arrive with P4.3 and are 0 until then, the field is already in the answer)."""
+    """Period totals of the register: base, VAT, Tax and the net. Cancelled documents are counted
+    apart. ``refund_vat`` is the VAT of refunds paid out in the period (by payout date) on
+    invoices whose document the user may see and which still stands (X1.4); ``net_vat`` is the
+    VAT less it."""
     params: dict[str, str] = {}
     if date_from:
         params["date_from"] = date_from.isoformat()
@@ -435,7 +451,7 @@ def vat_summary(
     cancelled = qs.filter(status=MushakStatus.CANCELLED).aggregate(
         count=Count("id"), vat=_sum("vat_amount")
     )
-    refund_vat = ZERO  # TODO(P4.3): VAT of refunds, from the refund records
+    refund_vat = _refund_vat(user, date_from=date_from, date_to=date_to)
     rows = (
         live.annotate(period=TruncMonth("issued_at", tzinfo=timezone.get_current_timezone()))
         .values("period")

@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleError
 
-from .enums import CAPACITIES, CAPACITY_OF, FeeCode
+from .enums import CAPACITIES, CAPACITY_OF, RETIRED_FEES, FeeCode
 from .models import FeeType
 
 CACHE_SECONDS = 600
@@ -61,7 +61,7 @@ def get_fee(code: str, *, on: date | None = None, capacity: int | None = None) -
     inactive (not decided yet, cannot be billed). For capacity-specific codes a given ``capacity``
     must match the code (``FEE_CAPACITY_INVALID`` otherwise).
     """
-    if code not in FeeCode.values:
+    if code not in FeeCode.values or code in RETIRED_FEES:
         raise _not_configured(code)
     expected = CAPACITY_OF.get(code)
     if capacity is not None and expected is not None and capacity != expected:

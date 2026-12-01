@@ -203,7 +203,6 @@ Earlier (pre-W) commits without a prompt ID that are still in effect: `53b5676` 
 | Sample signatures | `seed_sample_signatures` for the seeded admins | iam | yes (dev) |
 | `check_duplicate_phones` | read-only report before `iam 0011` | iam | yes |
 | Benchmarks | `kpi_benchmark`, `map_benchmark` | reports | yes |
-| Shadcn UI primitives never used | `shared/components/ui/{select,dropdown-menu,separator,card,tooltip}.tsx` | frontend | dead code |
 
 ### 3.3 Deviations made inside prompts (differs from the prompt text)
 

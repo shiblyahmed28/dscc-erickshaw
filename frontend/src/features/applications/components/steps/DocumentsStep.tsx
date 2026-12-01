@@ -5,7 +5,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { FileUpload } from '@/shared/files/FileUpload'
 import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { REQUIRED_DOCS } from '../../types'
+import { REGULARISE_DOCS, REQUIRED_DOCS } from '../../types'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
 import { useWizardMode, WIZARD_PATHS } from '../WizardMode'
@@ -13,12 +13,14 @@ import { useWizardMode, WIZARD_PATHS } from '../WizardMode'
 type Item = { key: string; file_id: string }
 
 /** The checklist of papers handed over at the counter: a scan per item, plus the receipt number. */
-export function DocumentsStep({ value, info, saving, onChange }: StepProps) {
+export function DocumentsStep({ draft, value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('applications')
   const lang = useLang()
   const mode = useWizardMode()
   const citizen = mode === 'citizen'
-  const docs = REQUIRED_DOCS.filter(
+  const wanted =
+    draft.type === 'REGULARISE' ? [...REQUIRED_DOCS, ...REGULARISE_DOCS] : REQUIRED_DOCS
+  const docs = wanted.filter(
     (d) => !citizen || (d.key !== 'fee_receipt' && d.key !== 'signed_form'), // paid and declared online
   )
   const items = (value.items as Item[] | undefined) ?? []

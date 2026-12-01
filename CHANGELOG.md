@@ -13,6 +13,34 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.4] — 2026-12-01 — Loose ends: retired fee, REGULARISE chain, dead code, small bugs
+### Added
+- REGULARISE requires `vehicle_proof` (proof that the e-rickshaw on the road is the applicant's).
+- Rules (in-app, e-mail, push; bn and en) for the six failure events that notified nobody: appeal letter, rejection letter, form number, stage resume, issuance documents, fitness failure.
+- `NotoSans-Bold-Latin.ttf` (Latin subset) for the word E-RICKSHAW on the Gazette Form-3 plate.
+### Changed
+- REGULARISE runs the same staged chain as NEW (new policy version; ADR-X21).
+- The browser sign-up helper fails at once on any refusal, naming `OTP_RATE_LIMIT` and `OTP_MAX_PER_IP_PER_HOUR=200` (README, `.env.example`); its test role is `e2e_clerk_*`.
+- Tests moved to the new rules: the print/change fee test uses `OWNER_CHANGE`; the "no refund VAT" Mushak test no longer waits for P4.3; the matrix "internal event" case uses `invoice.paid`; test helpers add `vehicle_proof` for REGULARISE.
+### Removed
+- The `OWNER_INFO_CHANGE` fee (retired, rows and old invoices kept); the `zone_clerk_*` roles (users moved to `data_entry_operator`); five unused UI components (`select`, `dropdown-menu`, `separator`, `card`, `tooltip`); the unused number sequences `complaint_no` and `plate_serial` with their tests; stale docstrings and the `TODO(P3)`/`TODO(P4.3)` markers.
+### Fixed
+- An inspection photo sent through the API answered 500; now it is stored, and only an image the inspector uploaded is accepted.
+- Part refunds that added up to the whole invoice could give back 1 paisa too much VAT.
+- The Mushak VAT summary showed `refund_vat` 0.00 whatever was refunded.
+### Migrations
+- `finance 0018` (retire `OWNER_INFO_CHANGE`, reversible; applied, reversed, applied on the dev database); `iam 0014` (remove `zone_clerk_*`; reverse is a no-op, they were test leftovers). Dev DB: `seed_policies` (REGULARISE v2) and `seed_templates` run; 26 `zone_clerk_*` roles removed.
+### Checks
+- New regression tests (photo, refund VAT, retired fee, REGULARISE walk to handover, failure messages, `zone_clerk_*` migration, Form-3 fonts, one frontend test). `make lint` green; `make ci` green in 1064 s: backend 2334 passed / 4 skipped, coverage 94 %; frontend 656 passed (104 files); build green. `make e2e` 44 of 44 in 337 s. A first browser run failed 1 of 44: the wrong-code spec expects a refusal but used the helper that now fails on refusals; it uses a plain click, same assertions; both gates were run again.
+### Review
+- Self-review (not a ★ sub-phase).
+### Gaps
+- Which papers a REGULARISE application needs is a default DSCC should confirm. Calendar and rule changes still report no affected deadlines. The unbound Keycloak e-mail-code flow stays in the realm file (removing it needs a realm re-import to check). Other events without a rule (information, not failures) are for X8.2. `fitness.refused`, `registration.documents_needed` and `scan.recorded` stay internal.
+### Bugs
+- Found and fixed: the three above and the one-time-code limit hanging a browser run. Open: none known.
+### Manual tests
+- (1) Create a REGULARISE application at the counter and walk it to issuance. (2) Print Form-3 and check the Bangla text and the word E-RICKSHAW. Result: pending.
+
 ## [X1.3 review] — 2026-12-01 — Independent review of X1.3
 ### Fixed
 - A refund of an overpayment (a second payment on a fine already paid, never counted on the invoice) marked the fine REFUNDED, re-opened the settled case and let it be withdrawn with the money still held. Refunds of overpayments no longer count, in finance's REFUNDED check (`refunds.record_payout`) and in the case's money-held check.

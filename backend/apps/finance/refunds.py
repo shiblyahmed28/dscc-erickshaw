@@ -82,6 +82,28 @@ def request_refund(
     return _create(actor, payment, amount, reason, request)
 
 
+def _parts(payment: Payment, invoice: Invoice, value: Decimal) -> dict[str, Decimal]:
+    """The fee / VAT / Tax split of a refund of ``value``. The refund that completes the invoice's
+    total takes exactly the VAT and Tax not yet given back, so rounding of earlier part refunds
+    never leaves a paisa of VAT behind (X1.4). A refund of an overpayment is split on its own."""
+    parts = tax.refund_breakdown(invoice, value)
+    if payment.failure_code == "OVERPAYMENT":
+        return parts
+    earlier = (
+        Refund.objects.filter(invoice=invoice, status__in=COUNTING)
+        .exclude(payment__failure_code="OVERPAYMENT")
+        .aggregate(amount=Sum("amount"), vat=Sum("vat_amount"), tax=Sum("tax_amount"))
+    )
+    if Decimal(earlier["amount"] or 0) + value != Decimal(invoice.total):
+        return parts
+    vat = Decimal(invoice.vat_total) - Decimal(earlier["vat"] or 0)
+    tax_part = Decimal(invoice.tax_total) - Decimal(earlier["tax"] or 0)
+    base = value - vat - tax_part
+    if min(vat, tax_part, base) < 0:  # earlier refunds were split another way: keep proportions
+        return parts
+    return {"base": base, "vat": vat, "tax": tax_part, "total": value}
+
+
 def _create(
     actor: Any, payment: Payment, amount: Decimal | None, reason: str, request: Any
 ) -> Refund:
@@ -90,7 +112,7 @@ def _create(
     value = left if amount is None else Decimal(amount).quantize(Decimal("0.01"))
     if value <= 0 or value > left:
         raise BusinessRuleError.from_code("REFUND_AMOUNT_INVALID")
-    parts = tax.refund_breakdown(invoice, value)
+    parts = _parts(payment, invoice, value)
     refund = Refund(
         refund_no=numbering.refund_no(timezone.localdate().year),
         payment=payment,

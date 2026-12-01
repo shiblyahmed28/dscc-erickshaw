@@ -68,11 +68,6 @@ def _one(no: int, bn: str, en: str, role: str, days: int = 5) -> Step:
 
 DEFAULTS: dict[str, tuple[str, str, list[Step]]] = {
     ApplicationType.NEW: ("নতুন নিবন্ধন", "New registration", [REVIEW, INSPECT, TRAFFIC, APPROVE]),
-    ApplicationType.REGULARISE: (
-        "নিয়মিতকরণ",
-        "Regularisation",
-        [REVIEW, INSPECT, TRAFFIC, APPROVE],
-    ),
     ApplicationType.DUPLICATE_PLATE: (
         "ডুপ্লিকেট প্লেট",
         "Duplicate plate",
@@ -195,6 +190,15 @@ NEW_REGISTRATION: list[dict] = [
 ]  # fmt: skip
 
 
+def seed_regularise(stdout: Any = None) -> bool:
+    """X1.4 (Rule 4(13)): an e-rickshaw already on the road goes through the same chain as a new
+    one (form fee → fitness → registration fee → verification → decision → issuance). The old
+    unstaged REGULARISE policy is closed and replaced by a new version."""
+    return _seed_chain(
+        ApplicationType.REGULARISE, "নিয়মিতকরণ", "Regularisation", NEW_REGISTRATION, stdout
+    )
+
+
 # W6.3: the yearly fitness renewal: fitness fee → booking → inspection → countersign → Form-4. It
 # has no DSCC step and no decision: the countersigned certificate is the result.
 FITNESS_RENEWAL: list[dict] = [
@@ -308,6 +312,7 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         created = int(seed_new_registration(self.stderr))
+        created += int(seed_regularise(self.stderr))
         created += int(seed_fitness_renewal(self.stderr))
         for app_type, (name_bn, name_en, steps) in DEFAULTS.items():
             if app_type in (ApplicationType.NEW, ApplicationType.FITNESS_RENEWAL):

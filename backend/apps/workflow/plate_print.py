@@ -1,11 +1,11 @@
 # ruff: noqa: RUF001
 """Printing the licence plate (R5.2, R-D15, R-D27b).
 
-A plate may be printed only when the registration is ACTIVE, every invoice of the current renewal
-cycle is paid, and one paid invoice carrying a ``PLATE_PRINT`` line is not used yet. The
-registration invoice and each yearly renewal invoice already carry that line (R4.1), so they pay
-for the first print of their year; every further print (a lost or damaged plate) needs a new
-print-fee invoice. If the fee is not configured it is not asked for. Every print is stored in
+A plate may be printed only when the registration is ACTIVE, no invoice of the current renewal
+cycle is open and, for a reprint, one paid invoice carrying a ``PLATE_PRINT`` line is not used yet.
+The first plate of a registration is free (W7.2), and so is one reprint after a service changed what
+it shows (``SERVICE_DOCS_FREE``); the registration card works the same way with ``CARD_PRINT``.
+If the fee is not configured it is not asked for. Every print is stored in
 ``fleet_document_print``; the plate is not made before this check passes. Lives in ``workflow``
 because it reads compliance cycles and finance invoices, which sit above ``fleet``.
 """

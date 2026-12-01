@@ -656,6 +656,50 @@ def _issuance_failed(payload: dict[str, Any]) -> EventContext | None:
     return ctx
 
 
+# X1.4: failures a person has to act on (they were announced to nobody before)
+FAILURE_VARS = {**APP_VARS, "error": ("Error code", "ত্রুটির কোড")}
+
+
+def _failed_application(payload: dict[str, Any]) -> EventContext | None:
+    app = _application(payload)
+    if app is None:
+        return None
+    ctx = _application_context(app)
+    ctx.values["error"] = str(payload.get("code", ""))[:60]
+    return ctx
+
+
+for _code in ("application.form_number_failed", "application.stage_resume_failed"):
+    event(_code, FAILURE_VARS)(_failed_application)
+for _code in ("application.fitness_failed", "rejection.letter_failed"):
+    event(_code, APP_VARS)(_simple_application)
+
+
+@event(
+    "appeal.letter_failed",
+    {**APP_VARS, "appeal_no": ("Appeal number", "আপিল নম্বর")},
+)
+def _appeal_letter_failed(payload: dict[str, Any]) -> EventContext | None:
+    appeal = Appeal.objects.select_related("application").filter(pk=_id(payload, "appeal_id"))
+    found = appeal.first()
+    if found is None or found.application is None:
+        return None
+    ctx = _application_context(found.application)
+    ctx.values["appeal_no"] = found.appeal_no
+    ctx.officer_path = f"/officer/appeals/{found.pk}"
+    return ctx
+
+
+@event("issuance.documents_failed", {**REG_VARS, "error": ("Error code", "ত্রুটির কোড")})
+def _documents_failed(payload: dict[str, Any]) -> EventContext | None:
+    reg = _registration(payload)
+    if reg is None:
+        return None
+    ctx = _registration_context(reg)
+    ctx.values["error"] = str(payload.get("error", ""))[:60]
+    return ctx
+
+
 @event(
     "nid_limit.flagged",
     {**APP_VARS, "count": ("Registrations held", "ধারণকৃত নিবন্ধন"), "limit": ("Limit", "সীমা")},

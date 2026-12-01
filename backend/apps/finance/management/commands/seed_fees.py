@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 
 from apps.core import audit
 from apps.core.enums import AuditAction
-from apps.finance.enums import CAPACITY_OF, FeeCode
+from apps.finance.enums import CAPACITY_OF, RETIRED_FEES, FeeCode
 from apps.finance.models import FeeType, TaxSetting
 
 SCHEDULE_II = "S.R.O. 384-Law/2026, Schedule II"
@@ -16,6 +16,10 @@ DSCC_NOTICE = "DSCC notice, 3 Nov 2026"
 DSCC_REVISION_R = "DSCC decision (Revision R)"
 FROM_GAZETTE = date(2026, 10, 29)
 FROM_DSCC_NOTICE = date(2026, 11, 3)
+RETIRED_BN = "বাতিল ফি: পুরনো ইনভয়েস দেখার জন্য রাখা হয়েছে (W8.1-এর মালিকের তথ্য পরিবর্তন ফি এর জায়গায়)।"
+RETIRED_EN = (
+    "Retired fee: kept so old invoices stay readable (replaced by the W8.1 owner data change fee)."
+)
 PENDING_BN = "ডিএসসিসির সিদ্ধান্তের অপেক্ষায়: নির্ধারণ না হওয়া পর্যন্ত আদায় করা যাবে না।"
 PENDING_EN = "Pending DSCC decision: cannot be billed until the amount is set."
 
@@ -117,7 +121,7 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
         "1000",
         DSCC_REVISION_R,
         FROM_GAZETTE,
-        True,
+        False,  # retired in X1.4 (replaced by OWNER_CHANGE)
     ),
     # W8.1: services after registration — default 500 + VAT each, DSCC settings.
     FeeCode.OWNER_CHANGE: (
@@ -185,6 +189,14 @@ def _adopt_default(code: str) -> bool:
     return adopted
 
 
+def _note(code: str, active: bool, lang: str) -> str:
+    if code in RETIRED_FEES:
+        return RETIRED_BN if lang == "bn" else RETIRED_EN
+    if active:
+        return ""
+    return PENDING_BN if lang == "bn" else PENDING_EN
+
+
 class Command(BaseCommand):
     help = (
         "Seed the fee types (Schedule II, FORM from 2026-11-03, 4 pending fees inactive, "
@@ -214,8 +226,8 @@ class Command(BaseCommand):
                     "tax_applicable": code != FeeCode.FINE,
                     "gazette_ref": ref,
                     "is_active": active,
-                    "note_bn": "" if active else PENDING_BN,
-                    "note_en": "" if active else PENDING_EN,
+                    "note_bn": _note(code, active, "bn"),
+                    "note_en": _note(code, active, "en"),
                 },
             )
             created += was_created

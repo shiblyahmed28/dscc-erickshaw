@@ -195,7 +195,7 @@ def test_switching_a_cell_off_stops_the_messages_and_every_change_is_audited(adm
 def test_the_matrix_refuses_unknown_events_audiences_and_internal_events(admin):
     for event, audience, code in (
         ("no.such_event", "APPLICANT", "NOTIFY_EVENT_UNKNOWN"),
-        ("appeal.letter_failed", "APPLICANT", "NOTIFY_EVENT_UNKNOWN"),  # internal: no text
+        ("invoice.paid", "APPLICANT", "NOTIFY_EVENT_UNKNOWN"),  # internal: no text
         ("application.approved", "NOBODY", "NOTIFY_AUDIENCE_UNKNOWN"),
         ("application.approved", "ROLE:", "NOTIFY_AUDIENCE_UNKNOWN"),
     ):

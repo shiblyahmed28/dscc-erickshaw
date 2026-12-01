@@ -36,7 +36,8 @@ def default_is_working(day: date) -> bool:
 
 
 def affected_deadlines(day: date) -> list[Any]:
-    """Open deadlines a calendar change would move. TODO(P3): ask workflow; none exist yet."""
+    """Open deadlines a calendar change would move. Always empty: the system does not work this
+    out yet (TODO.md, Follow-ups)."""
     return []
 
 

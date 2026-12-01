@@ -43,7 +43,8 @@ class Adjust:
 
 @dataclass(frozen=True)
 class Plan:
-    """What a change would do. ``open_deadlines`` is the hook for P3 (deadlines that would move)."""
+    """What a change would do. ``open_deadlines`` (deadlines it would move) is always empty: not
+    worked out yet (TODO.md, Follow-ups)."""
 
     kind: str  # "change" | "edit" | "delete"
     effective_from: date | None
@@ -51,7 +52,7 @@ class Plan:
     adjusts: tuple[Adjust, ...] = ()
     deletes: Any = None
     back_dated: bool = False
-    open_deadlines: list[Any] = field(default_factory=list)  # TODO(P3): fill from workflow
+    open_deadlines: list[Any] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {

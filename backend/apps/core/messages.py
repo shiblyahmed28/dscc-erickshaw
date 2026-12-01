@@ -324,6 +324,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ফি নির্ধারণ করা নেই বা নিষ্ক্রিয় ({code})।",
         "The fee {code} is not configured or is inactive.",
     ),
+    "FEE_RETIRED": (
+        "{code} ফি বাতিল হয়ে গেছে: এটি আর চালু বা পরিবর্তন করা যায় না।",
+        "The {code} fee is retired: it cannot be switched on or changed any more.",
+    ),
     "FEE_CAPACITY_INVALID": (
         "যাত্রী ধারণক্ষমতা দুই বা চার হতে হবে।",
         "The passenger capacity must be 2 or 4.",

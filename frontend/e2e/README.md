@@ -40,4 +40,8 @@ The sign-up, one-time code and set-password routes allow 60 requests an hour fro
 (`SignupIPThrottle`). One full run uses about 20, plus any single-spec runs, so **a third full run
 within an hour is likely to fail** with 429 (seen 2026-11-30: `citizen-apply` showed "too many
 requests"; a spec that books an inspection fails at set-password). Wait for the hour to pass; do
-not raise or clear the limit. The one-time code limit per address is `OTP_MAX_PER_IP_PER_HOUR` (development).
+not raise or clear the limit.
+
+The one-time code limit per address is `OTP_MAX_PER_IP_PER_HOUR` (development only, default 5;
+production stays at 5). **Set `OTP_MAX_PER_IP_PER_HOUR=200` in your local `.env`** and recreate the
+backend before a full run. A step that hits it fails at once with `OTP_RATE_LIMIT` and this advice.

@@ -79,7 +79,7 @@ Admins create **custom roles** by copying a default role or starting empty, then
 
 ## 5. Approval chains (data, editable in Settings → Policies)
 
-Default policy for `NEW` and `REGULARISE` (all zones):
+Since W5.1 `NEW`, and since X1.4 `REGULARISE`, use the staged chain in `seed_policies.NEW_REGISTRATION` (form fee → submit → fitness fee → booking → inspection → countersign → Form-4 → registration fee → DSCC verification → CRO → issuance → collection). The table below is the older P3 chain:
 
 | Step | Name | Role | Mode | SLA (WD) | Gate |
 | --- | --- | --- | --- | --- | --- |

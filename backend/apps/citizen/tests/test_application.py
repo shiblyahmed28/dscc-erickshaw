@@ -32,11 +32,13 @@ def citizen(make_citizen):
     return user
 
 
-def documents(user, *, with_nid=True):
+def documents(user, *, with_nid=True, regularise=False):
     items = [{"key": "photo", "file_id": str(my_file(user, mime="image/png").pk)} for _ in range(2)]
     items.append({"key": "signature", "file_id": str(my_file(user, mime="image/png").pk)})
     if with_nid:
         items.insert(0, {"key": "nid_copy", "file_id": str(my_file(user).pk)})
+    if regularise:  # X1.4: the paper only a vehicle already on the road needs
+        items.append({"key": "vehicle_proof", "file_id": str(my_file(user).pk)})
     return {"receipt_no": "", "items": items}
 
 
@@ -45,7 +47,9 @@ def fill(c, app_id, world, user, **over):
         "vehicle": f.vehicle_new(world.model.pk),
         "zone_garage": f.zone_garage(world.zone),
         "drivers": {"drivers": []},
-        "documents": documents(user),
+        "documents": documents(
+            user, regularise=Application.objects.get(pk=app_id).type == "REGULARISE"
+        ),
         "declaration": {"signed": True},
     }
     data.update(over)

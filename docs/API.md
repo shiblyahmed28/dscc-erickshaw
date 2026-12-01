@@ -480,7 +480,6 @@ The API is token-based (Keycloak bearer JWT), so a mobile app needs no change: K
 | `/finance/mushak/` and `/finance/mushak/{id}/pdf/` | GET | Mushak-6.3; VAT report endpoints under `/reports/vat/` | R4.2 |
 | `/core/settings/number-format/` | GET PATCH | prefix, separator, zone part, preview | R5.1 |
 | `/fleet/registrations/{id}/print/plate/`, `…/print/card/` | POST | creates the print PDF after issue + fee paid; `?size=A6\|CR80` | R5.2 R5.3 |
-| `/workflow/applications/` (type `OWNER_INFO_CHANGE`) | POST | citizen and officer; fee BDT 1,000 + VAT before it reaches officers | R6.1 |
 
 
 ## Structured addresses (R1.3)

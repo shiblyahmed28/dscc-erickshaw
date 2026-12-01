@@ -319,7 +319,7 @@ def test_the_register_is_scoped_by_zone_and_filtered(world, django_user_model, g
     assert api(allz).get(F + "mushak/", {"date_from": "nope"}).status_code in (400, 422)
 
 
-def test_vat_summary_counts_quantities_and_leaves_refunds_at_zero_until_p4_3(
+def test_vat_summary_counts_quantities_and_has_no_refund_vat_without_a_refund(
     actor, django_user_model, grant
 ):
     pay(actor, "PLATE_PRINT", qty=3)
@@ -327,7 +327,7 @@ def test_vat_summary_counts_quantities_and_leaves_refunds_at_zero_until_p4_3(
     s = api(user).get(F + "vat-summary/").json()
     assert s["base"] == f"{sum(i.subtotal for i in Invoice.objects.all()):.2f}"
     assert s["vat"] == f"{sum(i.vat_total for i in Invoice.objects.all()):.2f}"
-    assert s["refund_vat"] == "0.00"  # TODO(P4.3): wire refund records; this must change then
+    assert s["refund_vat"] == "0.00"  # X1.4: refunds are wired (test_x14_refund_vat.py)
 
 
 def test_the_vat_summary_matches_the_invoices_and_counts_cancelled_apart(

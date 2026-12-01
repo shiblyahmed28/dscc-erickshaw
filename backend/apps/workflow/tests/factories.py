@@ -119,6 +119,15 @@ def documents_full() -> dict[str, Any]:
     return {"receipt_no": "R-1001", "items": items}
 
 
+def documents_for_app(app: Any) -> dict[str, Any]:
+    """The full set of ``documents_full`` plus what only this application type needs (X1.4: a
+    REGULARISE application shows that the vehicle on the road is the applicant's)."""
+    data = documents_full()
+    if app.type == "REGULARISE":
+        data["items"].append({"key": "vehicle_proof", "file_id": str(app_file().pk)})
+    return data
+
+
 class World:
     """A zone with one ward, an approved model and a manufacturer."""
 
@@ -154,7 +163,7 @@ class World:
             "vehicle": vehicle_new(self.model.pk),
             "zone_garage": zone_garage(self.zone),
             "drivers": drivers_two(),
-            "documents": documents_full(),
+            "documents": documents_for_app(app),
             "declaration": {"signed": True},
         }
         data.update(over)

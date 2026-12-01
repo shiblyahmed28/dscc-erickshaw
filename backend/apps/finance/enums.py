@@ -117,6 +117,9 @@ class PayeeCode(models.TextChoices):
 
 
 # fee code -> payee when a fee type is created without one; everything else is DSCC's
+# X1.4: kept so old invoices stay readable; never billed or switched on again. OWNER_INFO_CHANGE
+# was replaced by the W8.1 service fees (OWNER_CHANGE).
+RETIRED_FEES = frozenset({FeeCode.OWNER_INFO_CHANGE})
 TREASURY_FEES = frozenset({FeeCode.FITNESS, FeeCode.FINE})
 
 

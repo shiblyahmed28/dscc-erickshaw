@@ -41,6 +41,23 @@ describe('DocumentsStep', () => {
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(7)
   })
 
+  it('asks only a REGULARISE application for proof that the vehicle on the road is theirs', () => {
+    const step = (type: 'NEW' | 'REGULARISE') => (
+      <DocumentsStep
+        draft={makeDraft([], { type })}
+        value={{}}
+        info={undefined}
+        saving={false}
+        onChange={() => undefined}
+      />
+    )
+    const first = renderWithProviders(step('NEW'))
+    expect(screen.queryByTestId('doc-vehicle_proof')).not.toBeInTheDocument()
+    first.unmount()
+    renderWithProviders(step('REGULARISE'))
+    expect(screen.getByTestId('doc-vehicle_proof')).toHaveTextContent('আবশ্যক')
+  })
+
   it('removing a scan sends the remaining items and saves at once', async () => {
     const onChange = vi.fn()
     renderWithProviders(

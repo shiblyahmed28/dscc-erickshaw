@@ -313,6 +313,21 @@ def _is_open(insp: Inspection) -> None:
         raise BusinessRuleError.from_code("INSPECTION_NOT_OPEN")
 
 
+def _result_photo(actor: Any, insp: Inspection, item: ChecklistItem, value: Any) -> Any:
+    """The photo of one result as a File. The API sends its id (a UUID): it must be an image the
+    inspector uploaded, or the photo already stored on this result (a second save keeps it)."""
+    if value in (None, ""):
+        return None
+    pk = value.pk if isinstance(value, File) else value
+    stored = InspectionResult.objects.filter(inspection=insp, item=item, photo_file_id=pk).first()
+    if stored is not None:
+        return stored.photo_file
+    photo = File.objects.filter(pk=pk, uploaded_by=actor, mime_type__startswith="image/").first()
+    if photo is None:
+        raise BusinessRuleError.from_code("FILE_NOT_FOUND")
+    return photo
+
+
 def record_results(
     *, actor: Any, inspection: Inspection, results: Sequence[Mapping[str, Any]]
 ) -> Inspection:
@@ -329,9 +344,7 @@ def record_results(
             measured = entry.get("measured_value")
             if item.measure_unit and measured in (None, ""):
                 raise BusinessRuleError.from_code("INSPECTION_VALUE_REQUIRED", item=item.name_en)
-            photo = entry.get("photo_file")
-            if isinstance(photo, str):
-                photo = File.objects.filter(pk=photo, uploaded_by=actor).first()
+            photo = _result_photo(actor, insp, item, entry.get("photo_file"))
             InspectionResult.objects.update_or_create(
                 inspection=insp,
                 item=item,

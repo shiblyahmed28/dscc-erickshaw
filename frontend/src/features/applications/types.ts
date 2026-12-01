@@ -259,6 +259,11 @@ export interface RequiredDoc {
   needsFile: boolean
 }
 
+/** Mirrors `workflow/required_documents.py`: the extra paper of a vehicle already on the road. */
+export const REGULARISE_DOCS: RequiredDoc[] = [
+  { key: 'vehicle_proof', count: 1, required: true, needsFile: true },
+]
+
 /** Mirrors `workflow/required_documents.py` for NEW and REGULARISE. */
 export const REQUIRED_DOCS: RequiredDoc[] = [
   { key: 'nid_copy', count: 1, required: true, needsFile: true },

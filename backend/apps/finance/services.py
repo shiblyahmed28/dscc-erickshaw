@@ -13,7 +13,7 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.rule_services import check_back_dating, require_text
 
-from .enums import FeeCode
+from .enums import RETIRED_FEES, FeeCode
 from .models import FeeType
 
 FEE_FIELDS = (
@@ -65,6 +65,8 @@ def _record(actor: Any, fee: Any, before: Any, after: Any, reason: str, plan: An
 def _check_code(code: str) -> None:
     if code not in FeeCode.values:
         raise BusinessRuleError.from_code("FEE_NOT_CONFIGURED", code=code)
+    if code in RETIRED_FEES:
+        raise BusinessRuleError.from_code("FEE_RETIRED", code=code)
 
 
 def change_fee(
@@ -141,6 +143,7 @@ def edit_future_fee(
     gazette_ref: str | None = None,
     dry_run: bool = False,
 ) -> Outcome:
+    _check_code(fee.code)
     reason = require_text(reason, "REASON_REQUIRED")
     values: dict[str, Any] = {}
     if vat_applicable is not None:
