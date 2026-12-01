@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.4 — Blue Book in Bangla with cases and fines (`docs/prompts/X2.4-blue-book-bangla.md`, Sonnet).** X2.3 is done (2026-12-01). **Decide `stash@{0}` first** (three changes with no X prompt; its Bangla Blue Book overlaps X2.4; see Follow-ups, X0.1). The human's manual tests are still pending.
+**Current sub-phase: X2.5 — City identity settings (`docs/prompts/X2.5-city-identity.md`, Sonnet).** X2.4 is done (2026-12-02). The human's manual tests are still pending (X2.3 and X2.4 added).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -29,7 +29,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X2.1** No masking anywhere ★ (Opus) — `docs/prompts/X2.1-no-masking.md`
 - [x] **X2.2** Registration: driver optional, no manual chassis or garage, silent chassis lookup (Sonnet) — `docs/prompts/X2.2-registration-changes.md`
 - [x] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
-- [ ] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
+- [x] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
 - [ ] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
 - [ ] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
 
@@ -72,6 +72,16 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X2.4 — Blue Book in Bangla with cases and fines (2026-12-02)
+- [x] `pdf/blue_book.html` in Bangla only: labels, values from the master `*_bn` fields, Bangla digits and dates, English only for stored codes and the model name; "চালক নেই" when there is no driver; nothing masked (X2.1)
+- [x] Sections: registration, vehicle, owner, garage and charging, drivers, **fitness, renewals and dues, services history, cases and fines (date, case no., offence, amount, status, open fines), accidents** (new `fleet/bluebook_records.py`, `bluebook_view.py`, `bluebook_labels.py`)
+- [x] Regeneration (ADR-X27): the snapshot's `records` block is rebuilt and the PDF rendered again, **same Blue Book number**, after a suspension, reinstatement, cancellation, service, case filed/settled/reopened, fitness result, accident, or an invoice paid/cancelled (`fleet/bluebook_events.py`, asynchronous, ids only); issuance, transfer, duplicates and services already regenerate through `registration.documents_needed`, which now refreshes the records first (`documents.refresh_blue_book`, locked, audited)
+- [x] Tests: `workflow/tests/test_x24_bluebook.py` (Bangla and digits, no English label, a filed case appears and follows its status, suspension and a done service in the history, a refresh keeps number and identity and repeats, every listed event refreshes its vehicle's book, an old book still prints, a failing refresh never reaches the event), `fleet/tests/test_x24_labels.py` (every enum value has a Bangla word, money/date/digit helpers); the hook was switched off to prove the event tests fail without it; two old tests moved to the Bangla rule (`test_issuance.py`, `test_x22_registration.py`, ADR-X27)
+- [x] `make ci` green (backend **2423 passed** / 4 skipped, coverage **93.81 %**, frontend 665, build); `make e2e` **45 of 45**; `make lint` clean; review: self (diff against AGENTS §4–5); no migration (the snapshot is JSON)
+- **Gaps:** (1) the nightly `renewal.due` / `renewal.overdue` jobs do not refresh the books (a PDF per registration for a status word); the book prints the date its data was last refreshed, and a paid renewal refreshes it through `invoice.paid`; (2) a Blue Book printed before X2.4 has no `records`: it prints a note and gets them on its next event (no back-fill, as the prompt says); (3) accident rows show as soon as `EnfAccident` has them, the screens are X4.2; (4) `pypdf` cannot put Bengali vowel signs back in order, so tests check the Bangla words in the rendered HTML and only the digits and codes in the PDF text; (5) the cover still has the city name as fixed Bangla text (X2.5 makes it a setting); (6) `stash@{0}` was kept untouched and X2.4 was built from the prompt, not from it
+- **Bugs:** none open. No product bug found; a test-order trap (`seed_police` before the approval clashes with the `world` fixture's divisions) was avoided in the new tests.
+- **Manual tests (pending):** (1) file a case on a demo vehicle, open its Blue Book PDF and read the cases section and the open fines; (2) check the printed A5 layout with many cases or years (tables must break across pages, nothing cut off); (3) suspend and reinstate a demo registration and see the status lines in "সেবার ইতিহাস"
 
 ### [x] X2.3 — Counter payments from the application screen (2026-12-01)
 - [x] `ApplicationPaymentsPanel` on the officer application and task screens (every invoice of the application, all stages, UNPAID/PARTIAL/PAID; record cash, pay order, bank slip or test mobile banking; receipt printed from the panel); `RecordPaymentForm` shared with the counter page
@@ -318,7 +328,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X2.1 ★ review, low) `reports/management/commands/kpi_benchmark.py` builds NIDs as `f"{i:013d}"`; use realistic invented NIDs (rule 20).
 - (X2.1 ★ review, low) `citizen.json` `nidKept` ("shown only to you and DSCC staff", bn and en) leaves out police and hard-codes the city; reword to "authorised staff" or use the city setting in X2.5.
 - (X2.1 ★ review) Later sub-phases (X3 licensing, X4 enforcement) storing a NID in JSON must use `pii.seal` under `nid_sealed`, never `nid`; consider a shared helper or a test.
-- (X0.1) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
+- (X0.1; **2026-12-02 decided: keep it, untouched; X2.4 was built from its prompt, not from the stash**) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
 

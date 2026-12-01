@@ -44,7 +44,8 @@ def test_a_counter_application_without_a_driver_goes_through_issuance(
         issuance.issue_registration(application_id=app.pk)
     snapshot = app.vehicle.registrations.get().blue_books.get().snapshot
     assert snapshot["drivers"] == []
-    assert shown and "চালক নেই · No driver" in shown[0]
+    # X2.4: the Blue Book is Bangla only, so the old "চালক নেই · No driver" is now just the Bangla
+    assert shown and "চালক নেই" in shown[0] and "No driver" not in shown[0]
 
 
 def test_an_application_with_one_driver_still_works(world):

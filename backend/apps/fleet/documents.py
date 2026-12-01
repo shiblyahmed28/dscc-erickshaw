@@ -9,12 +9,14 @@ from typing import Any
 
 import segno
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
-from apps.core import pdf, settings_store
+from apps.core import audit, pdf, settings_store
+from apps.core.enums import AuditAction
 from apps.core.models import File
 
-from . import bluebook, plate_settings, qr
+from . import bluebook, bluebook_records, bluebook_view, plate_settings, qr
 from .models import BlueBook, QrToken, Registration
 
 IMAGE_DIR = settings.BASE_DIR / "static" / "images"
@@ -105,23 +107,19 @@ def render_plate(context: dict[str, Any], *, actor: Any, name: str) -> File:
 
 
 def render_blue_book(book: BlueBook, *, actor: Any) -> File:
-    """Rendered from the stored snapshot only, so the PDF always matches what was recorded."""
+    """Rendered from the stored snapshot only, so the PDF always matches what was recorded. Every
+    label and value is Bangla (X2.4); only values stored in English stay as stored."""
     snap = bluebook.display_snapshot(book.snapshot)
     reg = book.registration
     ctx = {
-        "snap": snap,
+        "v": bluebook_view.bangla_view(snap),
         "blue_book_no": book.blue_book_no,
-        "registration_no": reg.registration_no,
         "qr": qr_data_uri(reg),
-        "issued_on": _date_pair(date.fromisoformat(snap["issued_on"])),
-        "valid_until": _date_pair(date.fromisoformat(snap["registration"]["valid_until"])),
-        "valid_from": _date_pair(date.fromisoformat(snap["registration"]["valid_from"])),
-        "life_end": _date_pair(date.fromisoformat(snap["registration"]["economic_life_end"])),
         "history": [
-            {"no": b.blue_book_no, "on": _date_pair(b.issued_on)}
+            {"no": b.blue_book_no, "on": _date_bn(b.issued_on)}
             for b in reg.blue_books.order_by("issued_on", "created_at")
         ],
-        "printed_at": timezone.localtime().strftime("%d %B %Y, %H:%M"),
+        "printed_at": _printed_at(),
     }
     return pdf.render(
         "pdf/blue_book.html",
@@ -132,7 +130,47 @@ def render_blue_book(book: BlueBook, *, actor: Any) -> File:
     )
 
 
-def _date_pair(d: date) -> dict[str, str]:
-    from apps.compliance.documents import date_bn, date_en
+def refresh_blue_book(registration: Registration, *, actor: Any = None) -> BlueBook | None:
+    """X2.4 (ADR-X27): rebuild the live ``records`` of the registration's current Blue Book from
+    the records and render its PDF again. The Blue Book keeps its number and its identity
+    sections; the previous PDF stays in the file store. Returns ``None`` when it has no Blue
+    Book yet (nothing is made). Safe to repeat: a second call gives the same content."""
+    with transaction.atomic():
+        book = (
+            BlueBook.objects.select_for_update()
+            .filter(registration=registration, superseded_by__isnull=True)
+            .first()
+        )
+        if book is None:
+            return None
+        today = timezone.localdate()
+        before = (book.snapshot.get("records") or {}).get("as_of", "")
+        book.snapshot = {
+            **book.snapshot,
+            "records": bluebook_records.build_records(registration, today),
+        }
+        book.file = render_blue_book(book, actor=actor)
+        if actor is not None:
+            book.stamp(actor)
+        book.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.blue_book",
+            entity_id=book.pk,
+            before={"records_as_of": before},
+            after={"records_as_of": today.isoformat(), "blue_book_no": book.blue_book_no},
+        )
+    return book
 
-    return {"bn": date_bn(d), "en": date_en(d)}
+
+def _printed_at() -> str:
+    from apps.core.i18n import bn_digits
+
+    return bn_digits(timezone.localtime().strftime("%d/%m/%Y %H:%M"))
+
+
+def _date_bn(d: date) -> str:
+    from apps.compliance.documents import date_bn
+
+    return date_bn(d)

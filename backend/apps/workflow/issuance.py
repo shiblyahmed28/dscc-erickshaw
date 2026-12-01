@@ -214,11 +214,11 @@ def issue_registration(*, application_id: Any, actor: Any = None) -> Registratio
 def regenerate_documents(*, registration: Registration, actor: Any = None) -> Registration:
     """(Re)make the Blue Book PDF and the certificate PDF from stored data. The plate is not made
     here any more: it is printed on request after the payment checks (R5.2, ``plate_print``)."""
-    book = registration.blue_books.filter(superseded_by__isnull=True).first()
+    # X2.4: the live sections (fitness, dues, services, cases and fines) are rebuilt from the
+    # records first, so a regenerated Blue Book is never older than the data it shows
+    book = documents.refresh_blue_book(registration, actor=actor)
     if book is None:
         raise BusinessRuleError.from_code("ISSUANCE_NO_BLUE_BOOK")
-    book.file = documents.render_blue_book(book, actor=actor)
-    book.save()
     cert = compliance_selectors.valid_certificate(registration.vehicle_id) or (
         FitnessCertificate.objects.filter(vehicle_id=registration.vehicle_id)
         .exclude(status="REVOKED")

@@ -14,6 +14,9 @@ class FleetConfig(AppConfig):
         from .models import Registration
 
         timeline.register()
+        from . import bluebook_events
+
+        bluebook_events.register()  # X2.4: the Blue Book follows cases, fitness, dues and status
         from apps.person import selectors as person_selectors
 
         person_selectors.register_registration_counter(selectors.registrations_of_owner)

@@ -10,65 +10,106 @@ h1 { font-size: 15pt; margin: 0 0 2mm } h2 { font-size: 11pt; margin: 0 0 2mm; b
 .cover { text-align: center; padding-top: 30mm }
 .swatch { height: 8mm; border-radius: 1mm; margin: 3mm 0 }
 table { width: 100%; border-collapse: collapse; margin-bottom: 3mm }
-td { border: 0.2mm solid #9bb; padding: 1mm 1.5mm; vertical-align: top } td.k { width: 38%; background: #eef3f0; font-weight: 700 }
+td, th { border: 0.2mm solid #9bb; padding: 1mm 1.5mm; vertical-align: top; text-align: left } td.k { width: 38%; background: #eef3f0; font-weight: 700 }
+th { background: #eef3f0; font-weight: 700; font-size: 8.5pt }
 .muted { color: #567; font-size: 8.5pt }
 </style></head>
 <body>
 <div class="page cover">
-  <div style="font-weight:700;font-size:12pt">ঢাকা দক্ষিণ সিটি কর্পোরেশন<br>Dhaka South City Corporation</div>
-  <h1 style="margin-top:12mm">ব্লু-বুক · Blue Book</h1>
+  <div style="font-weight:700;font-size:12pt">ঢাকা দক্ষিণ সিটি কর্পোরেশন</div>
+  <h1 style="margin-top:12mm">ব্লু-বুক</h1>
   <div>{{ blue_book_no }}</div>
-  <div class="swatch" style="background:{{ snap.zone.colour_hex }}"></div>
-  <div style="font-size:14pt;font-weight:700">{{ snap.registration.plate_no_bn }}</div>
-  <div>{{ snap.registration.plate_no_en }}</div>
-  <p class="muted">নিবন্ধন ফি-মুক্ত (তফসিল-২) / Free of charge (Schedule II)</p>
+  <div class="swatch" style="background:{{ v.zone.colour_hex }}"></div>
+  <div style="font-size:14pt;font-weight:700">{{ v.plate }}</div>
+  <p class="muted">নিবন্ধন ফি-মুক্ত (তফসিল-২)</p>
 </div>
 
 <div class="page">
-  <h2>নিবন্ধন · Registration</h2>
+  <h2>নিবন্ধন</h2>
   <table>
-    <tr><td class="k">নিবন্ধন নম্বর / Registration No.</td><td>{{ registration_no }}</td></tr>
-    <tr><td class="k">নম্বর প্লেট / Plate</td><td>{{ snap.registration.plate_no_bn }}<br>{{ snap.registration.plate_no_en }}</td></tr>
-    <tr><td class="k">অঞ্চল / Zone</td><td>{{ snap.zone.code }} · {{ snap.zone.name_bn }} / {{ snap.zone.name_en }} ({{ snap.zone.colour_name_bn }})</td></tr>
-    <tr><td class="k">নিবন্ধনের তারিখ / Registered on</td><td>{{ issued_on.bn }} · {{ issued_on.en }}</td></tr>
-    <tr><td class="k">মেয়াদ / Valid</td><td>{{ valid_from.en }} – {{ valid_until.en }}<br>{{ valid_from.bn }} – {{ valid_until.bn }}</td></tr>
-    <tr><td class="k">অর্থনৈতিক আয়ুষ্কাল শেষ / Economic life ends</td><td>{{ life_end.bn }} · {{ life_end.en }}</td></tr>
+    <tr><td class="k">নিবন্ধন নম্বর</td><td>{{ v.registration_no }}</td></tr>
+    <tr><td class="k">নম্বর প্লেট</td><td>{{ v.plate }}</td></tr>
+    <tr><td class="k">অঞ্চল</td><td>{{ v.zone.code }} · {{ v.zone.name }}{% if v.zone.colour %} ({{ v.zone.colour }}){% endif %}</td></tr>
+    <tr><td class="k">প্রথম নিবন্ধনের তারিখ</td><td>{{ v.first_registered_on }}</td></tr>
+    <tr><td class="k">ব্লু-বুক ইস্যুর তারিখ</td><td>{{ v.issued_on }}</td></tr>
+    <tr><td class="k">মেয়াদ</td><td>{{ v.valid_from }} – {{ v.valid_until }}</td></tr>
+    <tr><td class="k">অর্থনৈতিক আয়ুষ্কাল শেষ</td><td>{{ v.economic_life_end }}</td></tr>
   </table>
-  <h2>যানবাহন · Vehicle</h2>
+  <h2>যানবাহন</h2>
   <table>
-    <tr><td class="k">চেসিস / Chassis No.</td><td>{{ snap.vehicle.chassis_no }}</td></tr>
-    <tr><td class="k">মোটর / Motor No.</td><td>{{ snap.vehicle.motor_no }}</td></tr>
-    <tr><td class="k">মডেল / Model</td><td>{{ snap.vehicle.model }}{% if snap.vehicle.manufacturer.name_en %} · {{ snap.vehicle.manufacturer.name_en }}{% endif %}</td></tr>
-    <tr><td class="k">আসন / Seats</td><td>{{ snap.vehicle.passenger_capacity }}</td></tr>
-    <tr><td class="k">রং / Colour</td><td>{{ snap.vehicle.body_colour|default:"—" }}</td></tr>
+    <tr><td class="k">চেসিস নম্বর</td><td>{{ v.vehicle.chassis_no }}</td></tr>
+    <tr><td class="k">মোটর নম্বর</td><td>{{ v.vehicle.motor_no }}</td></tr>
+    <tr><td class="k">মডেল</td><td>{{ v.vehicle.model }}{% if v.vehicle.manufacturer %} · {{ v.vehicle.manufacturer }}{% endif %}</td></tr>
+    <tr><td class="k">আসন সংখ্যা</td><td>{{ v.vehicle.seats|default:"—" }}</td></tr>
+    <tr><td class="k">রং</td><td>{{ v.vehicle.colour|default:"—" }}</td></tr>
+    <tr><td class="k">তৈরির বছর</td><td>{{ v.vehicle.year|default:"—" }}</td></tr>
   </table>
 </div>
 
 <div class="page">
-  <h2>মালিক · Owner</h2>
-  {% if snap.owner %}<table>
-    <tr><td class="k">নাম / Name</td><td>{{ snap.owner.name_bn }}{% if snap.owner.name_en %} · {{ snap.owner.name_en }}{% endif %}</td></tr>
-    <tr><td class="k">এনআইডি / NID</td><td>{{ snap.owner.nid|default:"—" }}</td></tr>
-    <tr><td class="k">ঠিকানা / Address</td><td>{{ snap.owner.address|default:"—" }}</td></tr>
-    <tr><td class="k">মোবাইল / Mobile</td><td>{{ snap.owner.mobile|default:"—" }}</td></tr>
-  </table>{% endif %}
-  <h2>গ্যারেজ ও চার্জিং · Garage and charging</h2>
-  {% if snap.garage %}<table>
-    <tr><td class="k">গ্যারেজ / Garage</td><td>{{ snap.garage.garage_no }} · {{ snap.garage.name_bn }} / {{ snap.garage.name_en }}</td></tr>
-    <tr><td class="k">ঠিকানা / Address</td><td>{{ snap.garage.address_bn }} {{ snap.garage.address_en }} (Ward {{ snap.garage.ward_number }})</td></tr>
-    <tr><td class="k">চার্জিং / Charging</td><td>{% if snap.garage.has_charging %}হ্যাঁ / Yes{% else %}না / No{% endif %}{% if snap.garage.uses_solar %} · সৌর / Solar{% endif %}{% if snap.garage.charging_licence_no %} · {{ snap.garage.charging_licence_no }}{% endif %}</td></tr>
+  <h2>মালিক</h2>
+  {% if v.owner %}<table>
+    <tr><td class="k">নাম</td><td>{{ v.owner.name }}</td></tr>
+    <tr><td class="k">জাতীয় পরিচয়পত্র নম্বর</td><td>{{ v.owner.nid|default:"—" }}</td></tr>
+    <tr><td class="k">ঠিকানা</td><td>{{ v.owner.address|default:"—" }}</td></tr>
+    <tr><td class="k">মোবাইল</td><td>{{ v.owner.mobile|default:"—" }}</td></tr>
   </table>{% else %}<p>—</p>{% endif %}
-  <h2>চালক · Drivers</h2>
-  {% if snap.drivers %}<table>{% for d in snap.drivers %}<tr><td class="k">{{ d.shift }}</td><td>{{ d.name_bn }}{% if d.name_en %} · {{ d.name_en }}{% endif %}</td></tr>{% endfor %}</table>{% else %}<p>চালক নেই · No driver</p>{% endif %}
+  <h2>গ্যারেজ ও চার্জিং</h2>
+  {% if v.garage %}<table>
+    <tr><td class="k">গ্যারেজ</td><td>{{ v.garage.garage_no }} · {{ v.garage.name }}</td></tr>
+    <tr><td class="k">ঠিকানা</td><td>{{ v.garage.address }} (ওয়ার্ড {{ v.garage.ward }})</td></tr>
+    <tr><td class="k">চার্জিং</td><td>{{ v.garage.charging }}{% if v.garage.solar == "হ্যাঁ" %} · সৌর বিদ্যুৎ{% endif %}{% if v.garage.charging_licence_no %} · {{ v.garage.charging_licence_no }}{% endif %}</td></tr>
+  </table>{% else %}<p>—</p>{% endif %}
+  <h2>চালক</h2>
+  {% if v.drivers %}<table>{% for d in v.drivers %}<tr><td class="k">{{ d.shift }}</td><td>{{ d.name }}</td></tr>{% endfor %}</table>{% else %}<p>চালক নেই</p>{% endif %}
 </div>
 
 <div class="page">
-  <h2>যাচাই · Verify</h2>
+  {% if v.records %}
+  <p class="muted">তথ্য হালনাগাদের তারিখ: {{ v.records.as_of }}</p>
+  <h2>ফিটনেস</h2>
+  {% if v.records.fitness %}<table>
+    <tr><td class="k">সনদ নম্বর</td><td>{{ v.records.fitness.cert_no }}</td></tr>
+    <tr><td class="k">অবস্থা</td><td>{{ v.records.fitness.status }}</td></tr>
+    <tr><td class="k">ইস্যুর তারিখ</td><td>{{ v.records.fitness.issued_on|default:"—" }}</td></tr>
+    <tr><td class="k">মেয়াদ শেষ</td><td>{{ v.records.fitness.valid_until|default:"—" }}</td></tr>
+  </table>{% else %}<p>কোনো ফিটনেস সনদ নেই</p>{% endif %}
+  <h2>নবায়ন ও বকেয়া</h2>
+  {% if v.records.cycles %}<table>
+    <tr><th>বছর</th><th>মেয়াদকাল</th><th>অবস্থা</th><th>চালান</th></tr>
+    {% for c in v.records.cycles %}<tr><td>{{ c.cycle }}</td><td>{{ c.period }}</td><td>{{ c.status }}</td><td>{% if c.invoice_no %}{{ c.invoice_no }}<br>{{ c.total }} · {{ c.invoice_status }}{% else %}—{% endif %}</td></tr>{% endfor %}
+  </table>{% endif %}
+  {% if v.records.dues %}<table>
+    <tr><th>চালান</th><th>ধরন</th><th>শেষ তারিখ</th><th>বকেয়া</th></tr>
+    {% for d in v.records.dues %}<tr><td>{{ d.invoice_no }}</td><td>{{ d.kind }}</td><td>{{ d.due_date|default:"—" }}</td><td>{{ d.balance }}</td></tr>{% endfor %}
+    <tr><td colspan="3" class="k">মোট বকেয়া</td><td><b>{{ v.records.dues_total }}</b></td></tr>
+  </table>{% else %}<p>কোনো বকেয়া নেই</p>{% endif %}
+  <h2>সেবার ইতিহাস</h2>
+  {% if v.records.services %}<table>
+    <tr><th>তারিখ</th><th>সেবা</th><th>নম্বর</th></tr>
+    {% for s in v.records.services %}<tr><td>{{ s.on }}</td><td>{{ s.what }}</td><td>{{ s.ref|default:"—" }}</td></tr>{% endfor %}
+  </table>{% else %}<p>কোনো সেবার তথ্য নেই</p>{% endif %}
+  <h2>মামলা ও জরিমানা</h2>
+  {% if v.records.cases %}<table>
+    <tr><th>তারিখ</th><th>মামলা নম্বর</th><th>অপরাধ</th><th>জরিমানা</th><th>অবস্থা</th></tr>
+    {% for c in v.records.cases %}<tr><td>{{ c.on }}</td><td>{{ c.case_no }}</td><td>{{ c.offence }}</td><td>{{ c.amount }}</td><td>{{ c.status }}</td></tr>{% endfor %}
+    <tr><td colspan="3" class="k">অনিষ্পন্ন জরিমানা</td><td colspan="2"><b>{{ v.records.open_fines }}</b></td></tr>
+  </table>{% else %}<p>কোনো মামলা নেই</p>{% endif %}
+  <h2>দুর্ঘটনা</h2>
+  {% if v.records.accidents %}<table>
+    <tr><th>তারিখ</th><th>নম্বর</th><th>স্থান</th><th>অবস্থা</th></tr>
+    {% for a in v.records.accidents %}<tr><td>{{ a.on }}</td><td>{{ a.accident_no }}</td><td>{{ a.location }}</td><td>{{ a.status }}</td></tr>{% endfor %}
+  </table>{% else %}<p>কোনো দুর্ঘটনার তথ্য নেই</p>{% endif %}
+  {% else %}<p class="muted">ফিটনেস, বকেয়া, সেবা, মামলা ও দুর্ঘটনার তথ্য পরবর্তী হালনাগাদে যুক্ত হবে।</p>{% endif %}
+</div>
+
+<div class="page">
+  <h2>যাচাই</h2>
   {% if qr %}<div style="text-align:center"><img src="{{ qr }}" style="width:40mm;height:40mm" alt="QR"></div>{% endif %}
-  <p class="muted" style="text-align:center">QR স্ক্যান করে যাচাই করুন / Scan to verify</p>
-  <h2>ইস্যুর ইতিহাস · Issue history</h2>
-  <table>{% for h in history %}<tr><td class="k">{{ h.no }}</td><td>{{ h.on.bn }} · {{ h.on.en }}</td></tr>{% endfor %}</table>
-  <p class="muted">{{ printed_at }}</p>
+  <p class="muted" style="text-align:center">QR স্ক্যান করে যাচাই করুন</p>
+  <h2>ইস্যুর ইতিহাস</h2>
+  <table>{% for h in history %}<tr><td class="k">{{ h.no }}</td><td>{{ h.on }}</td></tr>{% endfor %}</table>
+  <p class="muted">মুদ্রণের সময়: {{ printed_at }}</p>
 </div>
 </body>
 </html>

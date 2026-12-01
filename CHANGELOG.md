@@ -13,6 +13,36 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.4] — 2026-12-02 — Blue Book in Bangla with cases and fines
+### Added
+- **Blue Book PDF in Bangla only** (`templates/pdf/blue_book.html`): Bangla labels and values (master `*_bn` fields), Bangla digits and dates, "৳ ১,২৩৪.০০" amounts; English only for stored codes (registration, chassis, motor, case, invoice, certificate and garage numbers) and the model name; "চালক নেই" without a driver. NID, mobile and address in full (ADR-X01).
+- **New sections:** fitness, renewals and dues (with the total owed), services history (services, suspensions, reinstatements, cancellations, plate changes), **cases and fines** (date, case no., offence, amount, status, open fines), accidents.
+- **Regeneration after every change, same number** (ADR-X27): `fleet/bluebook_events.py` refreshes the snapshot's `records` block and renders the PDF again after a suspension, reinstatement, cancellation, service, case filed/settled/reopened, fitness result, accident, or an invoice paid/cancelled; `documents.refresh_blue_book` (one lock, an audit row, the old PDF kept).
+- `fleet/bluebook_records.py` (data), `bluebook_view.py` (Bangla display), `bluebook_labels.py` (status words; a test fails for an enum value without one).
+- Tests: `workflow/tests/test_x24_bluebook.py`, `fleet/tests/test_x24_labels.py` (13).
+### Changed
+- `workflow.issuance.regenerate_documents` refreshes the records first, so a regenerated book is never older than its data.
+- Two tests moved to the Bangla rule with the reason in ADR-X27: `test_issuance.py` (no "Blue Book" / "Garage and charging" text; Bangla digits for the NID and mobile) and `test_x22_registration.py` ("চালক নেই" without "No driver").
+### Removed
+- The English half of every Blue Book label and the English dates.
+### Database
+- No migration (the snapshot is JSON; `records` is a new key).
+### Docs
+- ADR-X27; `docs/BUSINESS_RULES.md`, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md` (system map).
+### Gaps
+- The nightly `renewal.due` / `renewal.overdue` jobs do not refresh the books; the book prints the date of its last refresh and a paid renewal refreshes it.
+- A Blue Book printed before X2.4 has no `records` until its next event (no back-fill).
+- Accident rows appear as soon as `EnfAccident` has them; the screens are X4.2.
+- Bangla words cannot be asserted in the PDF text (`pypdf` reorders vowel signs): tests check the rendered HTML, and the PDF for digits and codes.
+- The cover's city name is fixed Bangla text until X2.5.
+- Checks: `make ci` green (backend 2423 passed / 4 skipped, coverage 93.81 %, frontend 665, build); `make e2e` 45/45; `make lint` clean.
+### Bugs
+- None open.
+### Manual tests
+1. File a case on a demo vehicle, open its Blue Book and read the cases section. (pending)
+2. Print the A5 layout with many cases and years: tables break across pages, nothing is cut off. (pending)
+3. Suspend and reinstate a demo registration: the status lines appear in the services history. (pending)
+
 ## [X2.3] — 2026-12-01 — Counter payments from the application screen
 ### Added
 - `ApplicationPaymentsPanel` on the officer application and task screens: every invoice of the application (all stages) with its status, "Record payment" (cash with receipt, pay order, bank slip, test mobile banking), receipts printed from the panel; `RecordPaymentForm` shared with the counter page.

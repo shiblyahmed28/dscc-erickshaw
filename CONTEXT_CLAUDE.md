@@ -16,7 +16,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | iam | organisations, users, roles, permissions, scopes, Keycloak admin, one-time codes, staff profiles, act-as |
 | geo | colour and admin zones, wards, areas, roads, garages, charging and parking places |
 | person | persons (NID), owner and driver profiles, documents, driver card, driver licence (server only) |
-| fleet | manufacturers, models, chassis, vehicles, ownership/garage/driver periods, registrations, plate/card/Blue Book, QR, handover |
+| fleet | manufacturers, models, chassis, vehicles, ownership/garage/driver periods, registrations, plate/card/Blue Book (Bangla only; its `records` refreshed in place by events, X2.4), QR, handover |
 | workflow | applications, form purchase, approval engine, statuses, appeals, limits, issuance, service requests |
 | compliance | inspections, fitness certificates, annual cycles, renewals, eligibility |
 | police | divisions, ward map, inspection places, slots, bookings, police dashboard |

@@ -2,14 +2,18 @@
 stored on the ``BlueBook`` row, so a later change of the owner, garage or drivers never rewrites
 what was printed; the PDF is rendered from this snapshot only. The NID, mobile and address are
 shown in full (ADR-X01); the NID is stored sealed (encrypted, ``nid_sealed``) and opened by
-``display_snapshot`` at print time. Snapshots made before X2.1 keep their masked values."""
+``display_snapshot`` at print time. Snapshots made before X2.1 keep their masked values.
+
+X2.4: the snapshot also holds ``records`` (fitness, renewals and dues, services, cases and fines,
+accidents), the one block that is rebuilt after every event while the Blue Book keeps its number
+(``documents.refresh_blue_book``, ADR-X27). The identity sections stay as issued."""
 
 from datetime import date
 from typing import Any
 
 from apps.core import pii
 
-from . import selectors
+from . import bluebook_records, selectors
 from .models import Registration
 
 
@@ -102,4 +106,5 @@ def build_snapshot(registration: Registration, on: date) -> dict[str, Any]:
             for a in selectors.current_drivers(vehicle, on)
         ],
         "issued_on": on.isoformat(),
+        "records": bluebook_records.build_records(registration, on),
     }

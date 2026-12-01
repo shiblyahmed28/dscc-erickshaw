@@ -743,7 +743,7 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 - **Validity:** `REG_VALIDITY_YEARS` 12, economic life 12 years.
 - **Plate PDF:** on request (`registration.print_plate`). Gate: registration ACTIVE + current cycle paid + reprint fee. Template by `PLATE_TEMPLATE`: DSCC (yellow, green band) or FORM3 (Gazette Form-3, white on zone colour, QR). Every print is logged.
 - **Registration card:** A6 or CR80, two pages, owner photo, QR, rules text `CARD_RULES_BN` (a Gazette draft).
-- **Blue Book PDF:** rendered from the stored snapshot. The citizen downloads card and Blue Book only if `CITIZEN_CAN_DOWNLOAD_CARD` / `_BLUEBOOK` (both off).
+- **Blue Book PDF (X2.4):** rendered from the stored snapshot, in Bangla only; its `records` block (fitness, dues, services, cases and fines, accidents) is rebuilt and the PDF rendered again after each event listed in `fleet/bluebook_events.py` (same number, ADR-X27). The citizen downloads card and Blue Book only if `CITIZEN_CAN_DOWNLOAD_CARD` / `_BLUEBOOK` (both off).
 - **QR:** opaque 22-character token, URL `{OFFICER_BASE_URL}/q/{token}`. The resolver needs a staff login with `profile.view_via_qr`, is throttled and logs to `ops_qr_resolution`. A reissue revokes the old token.
 - **OTP handover:** collection desk sends a code (SMS or email, `iam_otp` HANDOVER), ticks the items and records `fleet_document_handover`. COLLECTED follows.
 
