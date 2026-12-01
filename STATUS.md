@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **X2 Agreed changes and foundations** (6/6, built and reviewed; `/phase-done X2` and the audit due) · progress **`Revision X: 14/36`** |
+| Current phase | **X3 Shared licensing engine** (0/5) · progress **`Revision X: 14/36`** · X2 closed (`phase-X2`), its audit due |
 | Last completed sub-phase | **X2.6** — Per-NID limits, national hub (mock) and the mock NID portal ★ (2026-12-02; in-session `phase-reviewer`: PASS WITH FIXES, fixed) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | `/phase-done X2`, then `/audit-phase X2`, then **X3.1 — Licence core ★** (`docs/prompts/X3.1-licence-core.md`, Opus) |
+| **Next sub-phase** | `/audit-phase X2` (fresh session), then **X3.1 — Licence core ★** (`docs/prompts/X3.1-licence-core.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-02 (X2.6 review fixes): all gates green — backend 2492 passed / 4 skipped, coverage 93.83 %, frontend 677, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. `/phase-done X2`, then `/audit-phase X2`.
+- 1. `/audit-phase X2` in a fresh session.
 - 2. **X3.1 — Licence core ★** (Opus).
 - 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
@@ -49,7 +49,7 @@ Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pyt
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
-| X2 Agreed changes and foundations | built and reviewed (6/6); `/phase-done X2` and the audit due | — |
+| X2 Agreed changes and foundations | **done** (6/6; manual tests pending); audit due | `phase-X2` |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
@@ -78,6 +78,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | Phase X2 | Closed: exit check met (results reused from `c81e777`; check-docs, check-migrations, hygiene run), tag `phase-X2`. Next: `/audit-phase X2`. |
 | 2026-12-02 | X2.6 review | Independent review: PASS WITH FIXES (3 medium fixed: seller reported after a transfer, scan skips hub-down owners, citizen sees no officer limit errors); `make ci` and e2e 45/45 green. |
 | 2026-12-02 | X2.6 ★ | NidLimitService (5 kinds), mock national hub in nidmock, portal redesign with 300 records, citizen-wizard upload bug fixed; in-session review fixed; `make ci` green (`6de7d5f`); independent review next. |
 | 2026-12-02 | handoff | X2.5 done and pushed (`78767a1`); next: X2.6 ★ (Opus) with a plan first. |

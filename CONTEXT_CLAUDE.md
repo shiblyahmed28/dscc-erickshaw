@@ -94,6 +94,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 05:20 — account unknown (env unset) — phase X2 closed
+- State: phase X2 closed (exit check met; tests reused from `c81e777`; check-docs, check-migrations and hygiene run now); tag `phase-X2`. Nothing half built.
+- Last commit: `c81e777` fix(person): X2.6 review — seller reported, scan safe when the hub is down, neutral citizen view
+- Changed: trackers only (CHANGELOG `[Phase X2]`, STATUS, TODO).
+- Next: `/clear`, `/catchup`, then `/audit-phase X2`, then `/subphase X3.1` (Opus).
+- Open questions: part payment at the counter (X2.3); manual tests X2.1–X2.6 pending.
+- Traps: the e2e sign-up limit was nearly used today (two full runs and one single spec): an audit that runs e2e should wait an hour.
+
 ### 2026-12-02 05:00 — account unknown (env unset) — X2.6 independent review done
 - State: independent ★ review of X2.6 done (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high, 3 medium fixed, 4 of 8 low fixed, rest in TODO Follow-ups "New from X2.6". Nothing half built.
 - Last commit: `8e9faf6` chore(handoff): X2.6 done, independent review due

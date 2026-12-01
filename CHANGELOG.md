@@ -13,6 +13,22 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X2] — 2026-12-02 — Agreed changes and foundations: closed (tag `phase-X2`)
+### Delivered
+- X2.1 no masking for staff anywhere (NIDs sealed at rest, secrets still hidden); X2.2 driver optional, chassis and garage only picked, silent chassis lookup for citizens; X2.3 counter payments from the application screen; X2.4 the Blue Book in Bangla with cases and fines, refreshed in place; X2.5 the city identity as settings; X2.6 per-NID limits for five kinds through one service, a mock national hub of hashes and counts, and the redesigned mock NID portal with 300 records.
+### Exit check (playbook Part D)
+- No masking, secrets hidden: X2.1 (★, two reviews). Driver optional, no manual chassis or garage, silent lookup: X2.2. Counter payments, Bangla Blue Book, city settings, per-NID limits with hub: X2.3–X2.6. TODO, STATUS and the CONTEXT_CLAUDE system map are current.
+- Test results reused (AGENTS.md §10a rule 2): tested tree = commit `c81e777` (X2.6 review fixes); only documents changed since. `make ci`: backend 2492 passed / 4 skipped, coverage 93.83 %; frontend 677; build green. `make e2e` 45 of 45. `make nidmock-test` 29 OK (X2.6). Run now: `make check-docs` (sections up to date), `make check-migrations` (no changes, system check clean), `make hygiene` (clean).
+### Gaps
+- Deferred review findings and follow-ups in TODO: X2.1 independent review (2 medium, 8 low; deferred by the human, including the NID in a person-list query string), "New from X2.3 and X2.4", "New from X2.6" (garage and licence-expiry hub reports, nightly resync, gate wording, one NID form for a real hub, demo NIDs with hub counts).
+- Decision open: part payment at the counter (X2.3). The hub is a mock; payments stay mock; the city's structural identifiers stay DSCC (ADR-X28).
+- Not looked at in a browser: the City settings page and logo upload (X2.5), the NID portal and the hub admin (X2.6).
+### Bugs
+- Fixed: everything under [X2.1]–[X2.6] and [X2.6 review], including the citizen wizard that lost uploads saved in a row (the unexplained X2.3 e2e failure).
+- Open: no known high bug; the deferred medium items of the X2.1 review (NID in a GET query string of the person lists) and the lows listed in TODO.
+### Manual tests
+- **All pending** (not run by the human): X2.1–X2.6 (TODO "Waiting for the human: manual tests").
+
 ## [X2.6 review] — 2026-12-02 — Independent review of X2.6
 ### Fixed
 - A transfer reports the seller (`requested_by`) to the hub as well as the buyer.

@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X3.1 — Licence core ★ (`docs/prompts/X3.1-licence-core.md`, Opus), after `/phase-done X2` + `/audit-phase X2` (the independent review of X2.6 is done).** X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
+**Current sub-phase: X3.1 — Licence core ★ (`docs/prompts/X3.1-licence-core.md`, Opus), after `/audit-phase X2`.** Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
