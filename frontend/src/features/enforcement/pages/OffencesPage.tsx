@@ -170,7 +170,11 @@ function FineDialog({
   const { t } = useTranslation('settings')
   const lang = useLang()
   const [fine, setFine] = useState(row.fine_amount ?? '')
-  const [repeat, setRepeat] = useState(row.repeat_amount ?? '')
+  // a repeat fine equal to the fine follows it (sent empty): otherwise raising the fine alone
+  // would leave repeat offenders paying less than a first offender (audit X1)
+  const [repeat, setRepeat] = useState(
+    row.repeat_amount && row.repeat_amount !== row.fine_amount ? row.repeat_amount : '',
+  )
   const [vat, setVat] = useState(row.current?.vat_applicable ?? false)
   const valid = AMOUNT.test(fine.trim()) && (repeat.trim() === '' || AMOUNT.test(repeat.trim()))
   const body = (i: { effective_from: string; reason: string }) => ({

@@ -317,7 +317,8 @@ export const OFFICER_MENU: MenuGroup[] = [
         key: 'enforcement',
         path: '/enforcement',
         icon: ShieldAlert,
-        permission: 'page.enforcement',
+        // the page lists cases, which only these two may read (audit X1)
+        permission: ['case.manage', 'case.view'],
         phase: 'W10.1',
         ready: true,
       },

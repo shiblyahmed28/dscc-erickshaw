@@ -392,7 +392,12 @@ export const routes: RouteObject[] = [
         'applications:done.ack',
       ),
       guarded('login-events', 'audit.view', <LoginEventsPage />, 'nav:item.loginEvents'),
-      guarded('enforcement', 'page.enforcement', <EnforcementPage />, 'nav:item.enforcement'),
+      guarded(
+        'enforcement',
+        ['case.manage', 'case.view'],
+        <EnforcementPage />,
+        'nav:item.enforcement',
+      ),
       guarded(
         'enforcement/:id',
         ['case.manage', 'case.view'],

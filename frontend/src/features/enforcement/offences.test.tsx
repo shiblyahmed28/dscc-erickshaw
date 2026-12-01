@@ -80,6 +80,29 @@ describe('offences and fines (Police settings)', () => {
     expect(mocks.apiFetch).toHaveBeenCalledWith('/enforcement/offence-types/?all=1')
   })
 
+  it('lets a repeat fine equal to the fine follow a new fine', async () => {
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/enforcement/offence-types/?all=1')
+        return Promise.resolve([{ ...ROW, repeat_amount: '1000.00' }])
+      return Promise.resolve({ plan: PLAN, version: null })
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<OffencesPage />)
+    await user.click(await screen.findByRole('button', { name: settings.offences.changeFine }))
+    expect(screen.getByLabelText(settings.offences.repeatLabel)).toHaveValue('')
+    const fine = screen.getByLabelText(settings.offences.fineLabel)
+    await user.clear(fine)
+    await user.type(fine, '1500')
+    await user.type(screen.getByLabelText(settings.change.reason), 'r')
+    await user.click(screen.getByRole('button', { name: settings.change.review }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/enforcement/offence-types/o1/change-fine/', {
+        method: 'POST',
+        body: expect.objectContaining({ fine_amount: '1500', repeat_amount: '' }),
+      }),
+    )
+  })
+
   it('changes a fine from a date: a dry run first, then the change', async () => {
     const user = userEvent.setup()
     renderWithProviders(<OffencesPage />)
