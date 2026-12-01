@@ -11,7 +11,7 @@
 | In progress | Nothing is half built. Development is **localhost only**. |
 | **Next sub-phase** | `/phase-done X1`, then **X2.1 — No masking anywhere** (★, `docs/prompts/X2.1-no-masking.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-01 (X1.5): all gates green — backend 2354 passed / 4 skipped, coverage 94 %, frontend 656, build green, generated docs checked; 982 s.** `make e2e`: **44 of 44** |
+| `make ci` on last commit | **2026-12-01 (audit X1): all gates green — backend 2373 passed / 4 skipped, coverage 94 %, frontend 657, build green; 972 s.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -42,7 +42,7 @@ Nothing.
 | Phase | Status | Tag |
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
-| X1 Stabilise | built (5/5); `/phase-done X1` due | — |
+| X1 Stabilise | built and audited (5/5, pass with deferred items); `/phase-done X1` due | `phase-X1-audited` |
 | X2 Agreed changes and foundations | not started (0/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
@@ -61,6 +61,8 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Blockers / waiting on DSCC or the human
 
+- **Decide (audit X1):** should a staff user need the counter-payment and payee permissions to file a request with a receipt number? (TODO "New from the X1 audit"; recommended: yes.)
+
 - **The human:** the pending manual tests (TODO.md).
 - **DSCC:** does the end of the economic life forgive overdue renewal years (today: yes); confirm wards 7, 63, 73 and give official boundary data; the BIN; official text of the card rules; Tax = 0; pending fees and holidays. More in TODO.md, "Open questions for DSCC".
 - **Not fixable by code alone:** real payment, SMS, push and NID providers (accounts, documents, keys).
@@ -70,6 +72,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |
 | 2026-12-01 | X1.5 | W8.1/W8.2/W11.1 audits; fixed a transfer NID leak and eight other bugs; docs generated from code; `make ci` (2354 / 656) and e2e 44/44 green |
 | 2026-12-01 | X1.4 | Retired fee, REGULARISE on the NEW chain, six failure-event rules, zone_clerk roles removed, photo/font/refund-VAT/e2e fixes, dead code; `make ci` (2334 / 656) and e2e 44/44 green |
 | 2026-12-01 | X1.3 review | Independent reviewer: PASS WITH FIXES (0 high, 2 medium: overpayment refund re-opened a paid fine; VAT flag untested); fixed with tests, 6 of 7 low fixed; `make ci` and e2e 44/44 green. |
@@ -79,4 +82,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-01 | X1.1 | S1–S3 fixed with regression tests, per-NID allowlist + lock test, throttles, missing driver key, gender; reviewer PASS WITH FIXES, all high and medium fixed. |
 | 2026-12-01 | Audit X0 | Pass with deferred items; fixes `5b4f5c4`; browser tests 44 of 44 after the e-mail cap reset; 8 test workers; all phases on account A. |
 | 2026-11-30 | Phase X0 closed | Exit checks passed except `/catchup` from both accounts (not tested; the human chose to close with it pending). Tag `phase-X0`. |
-| 2026-11-30 | Audit W8, docs | Independent audit of W8.1 and W8.2; the human decided four rules (ADR-W-038); fixes with tests (approval re-checks, wrong-owner and reversed-payment holes, on-time renewals no longer overdue, no cancel while paying, job locks). Documentation brought up to date, with manufacturers, garages/charging and driver licences as they are. |

@@ -13,6 +13,23 @@ Entry template:
 ### Known gaps
 ```
 
+## [Audit X1] — 2026-12-01 — Phase X1 audit
+### Fixed
+- **Security (predates X1):** a citizen could mark their own transfer or duplicate request fee as paid by sending a receipt number (SUCCESS counter payment, receipt, Mushak and revenue, no money). Refused in the portal, in the request service and in finance.
+- Garages: a future start date escaped the capacity count (API no longer takes it); the vehicle page linked unapproved garages; ending one application closed another's place; a bad typed garage was a 500; a rounded map pin counted as moved; citizen garage refusals revealed status.
+- Two new drivers with one NID were accepted at the step and failed at submit.
+- A new fine kept the old repeat fine when only the fine was changed (repeat offenders paid less); the enforcement page showed an error to roles that cannot read cases.
+- Failure alerts: a failed reversal said the fee was paid; two alerts pointed to buttons that do not exist; a fitness failure was called closed. Three unused serializers; the retired fee in the fee list.
+- Generated API list: routes nobody can call and the 404 catch-all removed; in-view extra permissions named; `make docs-gen` stops on an error. Stale statements in BUSINESS_RULES, RBAC, API, DATABASE, the inventory and ABOUT.
+### Changed (tests moved to the new rule)
+- `fleet/tests/test_api.py::test_assign_garage_and_owner_is_garage_owner` uses approved garages; `finance/tests/test_fee_api.py` expects 16 fee codes without the retired one; `frontend/e2e/fleet.spec.ts` approves its new garage before assigning it from the vehicle page.
+### Checks
+- `make ci` green in 972 s: backend 2373 passed / 4 skipped, coverage 94 %; frontend 657 passed (104 files); build and `check-docs` green. `make e2e` 44 of 44 in 332 s. 19 new backend tests and 1 frontend test; each fix had a failing test first where it changed behaviour. Earlier runs: one `make ci` stopped at hygiene because report files were edited while the hooks ran; one browser run failed 1 of 44 (`fleet.spec.ts` assigned a PENDING garage from the vehicle page; it now approves it first).
+### Gaps
+- Deferred findings in TODO "New from the X1 audit". Dev DB: the four unedited failure-alert templates were reseeded.
+### Manual tests
+- As a citizen, send a transfer with a made-up receipt number (API): the invoice stays unpaid. Move a vehicle to a garage from the vehicle page: only approved garages are offered. Change a fine with an equal repeat fine: the new repeat fine follows. Result: pending.
+
 ## [X1.5] — 2026-12-01 — Close W8 and W11, make the documents true
 ### Added
 - Generated sections in `docs/RBAC.md`, `docs/API.md` and `DATABASE.md` (tables and every status value) from the code: `make docs-gen`, and `make check-docs` in `make ci` (`manage.py gen_docs`, ADR-X22).

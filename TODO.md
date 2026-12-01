@@ -215,11 +215,11 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [!] 2 persons in the dev DB have non-999 NIDs: the human checks whether they are real
 
 #### G4 — Garages (W9.1)
-- [ ] G4-1 Capacity block race (check runs before the transaction, no garage lock); it also blocks re-saving and non-primary links
-- [ ] G4-2 Garage links are never closed on cancel, reject or withdraw (places never freed)
-- [ ] G4-3 `photo_file_id` is unchecked and has no access rule; `purge_demo_data` fails once a garage has a photo
-- [ ] G4-4 Wizard drops the garage's `area`, `area_other_text` and `address_line`
-- [ ] G4-5 Block setting in the wrong group with bad Bangla; editing a place drops the ward override
+- [x] G4-1 (X1.2, audit X1) Capacity block race (check runs before the transaction, no garage lock); it also blocks re-saving and non-primary links
+- [x] G4-2 (X1.2, audit X1) Garage links are never closed on cancel, reject or withdraw (places never freed)
+- [x] G4-3 (X1.2, audit X1) `photo_file_id` is unchecked and has no access rule; `purge_demo_data` fails once a garage has a photo
+- [x] G4-4 (X1.2, audit X1) Wizard drops the garage's `area`, `area_other_text` and `address_line`
+- [x] G4-5 (X1.2, audit X1) Block setting in the wrong group with bad Bangla; editing a place drops the ward override
 - [ ] G4-6 Approval number field is missing
 
 #### G5 — Enforcement, accidents, licences (W10, W9.2 rest)
@@ -265,6 +265,13 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).
 
+### New from the X1 audit
+- **Decide (before or in X2.3):** may a staff user without `payment.record_counter` and the payee permission file a transfer or duplicate request with a counter receipt number (today the receipt marks it paid)? Recommendation: require both permissions.
+- (X1.1) The portal's transfer and profile-link refusals use fixed text, not the DSCC neutral text; a citizen submit with a typed chassis already recorded shows an application without vehicle or chassis (manual entry goes in X2.2); `VEHICLE_DUPLICATE` and `PERSON_EXISTS` races at submit still return data to a citizen.
+- (X1.2) The assign-garage target is not zone-scoped (confirm intent: the verification officer's garage change is cross-zone on purpose).
+- (X1.3) A fine falls due after a hard-coded 7 days (`finance.invoices.create_invoice`): make it a setting with X4.1.
+- (X1.4) No screen or API retries a rejection letter, an appeal letter or a missing form number (the alerts say to ask technical support); REGULARISE applications already on the old chain now also need `vehicle_proof`.
+
 ### New from X1.5 (audit follow-ups, large or needing a decision)
 - (W8.1) Profiles list at most 20 applications; no tests for a failed apply rolling back or a rejection leaving records unchanged; driver-change lock order is vehicle before person (rule 16); `move_ward` re-formats with today's number format; portal transfer design (seller cannot see or withdraw it, the buyer is billed, an unpaid request blocks printing); present address editable without fee; duplicate plate/card requests end READY_FOR_COLLECTION with no handover; `DRIVER_CHANGE_DRIVER_NOT_FOUND` message code looks unused.
 - (W8.2) No screen waives a renewal year (`useWaiveCycle` has no caller) although finance is told to waive it; `waive_cycle`/`close_cycles`/`move_future_invoices` lock the cycle before the invoice (payments do the reverse: possible deadlock); `LIFE_WARNING_DAYS` hard-coded (rule 1); the cycle timeline assumes 12 years; databases seeded earlier keep the old `registration.suspended` template; a year paid ahead is waived on cancellation with no refund; paid fitness renewal on a cancelled registration may not be blocked at inspection (not traced).
@@ -283,7 +290,6 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - (X1.3) The FINE fee row amount is unused but still editable on the fees page: add a note.
 
 ### New from X1.1 (review, low)
-- (X1.1 review, X1.2) Citizen garage step still answers `GARAGE_NOT_FOUND` / `GARAGE_NOT_USABLE` / `GARAGE_AT_CAPACITY` for a garage id they send (rule 19).
 - (X1.1 review) After submit, a citizen's `drivers` step is re-validated and shows invalid with the neutral refusal (the new driver was rewritten as an existing person): skip re-validation once submitted.
 - (X1.1 review) `test_two_parallel_new_submits…` would also pass on the old code (the person lock existed) and depends on timing: force the overlap at the lock.
 - (X1.1 review) No test shows the default user/anon throttles firing; a rejected model's note is not shown to the manufacturer; malformed `drivers`/`person` bodies answer 500; `SYSTEM_INVENTORY.md` not refreshed for X1.1.
