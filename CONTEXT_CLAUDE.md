@@ -94,6 +94,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 03:47 — account unknown (env unset) — X2.6 done (★ review due)
+- State: X2.6 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed, 10 low: 5 fixed, rest in TODO Follow-ups "New from X2.6"). **The independent ★ review in a fresh session is still due** before `/phase-done X2`.
+- Last commit: `6de7d5f` feat(person): per-NID limits for every kind, a mock national hub and the new NID portal
+- Changed: `person/nid_limits.py` (`NidLimitService.check/reserve`, 5 kinds, counters registered per app, ADR-X29); settings group `nid_limits` (8 settings, `settings.dscc.nid_limits`, 130 permissions); `integrations/intercc` HTTP adapter + mock; `NATIONAL_NID_PEPPER`, `HUB_*` env (dev on, prod off); Celery `person.report_nid_counts` after every application/registration status change; `hub_sync`; flag `HUB_UNAVAILABLE`; citizens see one neutral `NEEDS_REVIEW` line; nidmock `hub` app (+ `hub/0001`), portal at `/nidmock/` (admin moved to `/nidmock/admin/`, login `/nidmock/login/`), 300 records. Fixed the citizen wizard losing uploads (the X2.3 e2e flake).
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X2.6` (tell it not to run tests); then `/phase-done X2` and `/audit-phase X2`; then `/subphase X3.1`.
+- Open questions: none new. Manual tests pending (X2.3–X2.6 and earlier); the portal and hub admin were never looked at in a browser.
+- Traps: `make nidmock-test` is not in `make ci`: run it after any `nidmock/` change. The nidmock container runs `seed_hub` at start (Compose `command`); after a nidmock code change `make nidmock-up`. In dev every NID check may call the hub (HTTP, 3 s timeout, 30 s cache): if nidmock is down, applications get `HUB_UNAVAILABLE`. A full e2e run was done once today plus two single-spec runs: mind the 60-an-hour sign-up limit.
+
 ### 2026-12-02 02:30 — account unknown (env unset) — X2.5 done
 - State: X2.5 built, checked (`make ci` 2438 / 675, coverage 93.84 %, e2e 45/45, lint clean) and committed; nothing half built. Not ★ (self-review). Phase X2 is 5/6; X2.6 is the last and a ★ sub-phase.
 - Last commit: `78767a1` feat(core): the city identity is a setting (name, code, logo, plate prefix, map centre)

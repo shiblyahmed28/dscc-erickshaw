@@ -11,7 +11,7 @@
 | In progress | Nothing is half built. Development is **localhost only**. |
 | **Next sub-phase** | **Independent ★ review of X2.6** (fresh session, `phase-reviewer`, ADR-X20), then `/phase-done X2` and `/audit-phase X2`, then **X3.1 — Licence core ★** (`docs/prompts/X3.1-licence-core.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X2.6): all gates green — backend 2485 passed / 4 skipped, coverage 93.83 %, frontend 677, build green.** `make e2e`: full `make e2e` 44 of 45: `citizen-apply.spec.ts` lost a photo on the documents step (citizen wizard bug, fixed in X2.6), then passed alone; the full run was not repeated (sign-up limit) · `make nidmock-test`: 29 OK |
+| `make ci` on last commit | **2026-12-02 (X2.6, `6de7d5f`): all gates green — backend 2485 passed / 4 skipped, coverage 93.83 %, frontend 677, build green.** `make e2e`: full `make e2e` 44 of 45: `citizen-apply.spec.ts` lost a photo on the documents step (citizen wizard bug, fixed in X2.6), then passed alone; the full run was not repeated (sign-up limit) · `make nidmock-test`: 29 OK |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -78,7 +78,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
-| 2026-12-02 | X2.6 ★ | NidLimitService (5 kinds), mock national hub in nidmock, portal redesign with 300 records; in-session review fixed; `make ci` green; independent review next. |
+| 2026-12-02 | X2.6 ★ | NidLimitService (5 kinds), mock national hub in nidmock, portal redesign with 300 records, citizen-wizard upload bug fixed; in-session review fixed; `make ci` green (`6de7d5f`); independent review next. |
 | 2026-12-02 | handoff | X2.5 done and pushed (`78767a1`); next: X2.6 ★ (Opus) with a plan first. |
 | 2026-12-02 | X2.5 | City identity settings: group `city`, `core/city.py`, `{city}` number token, city object in every PDF/e-mail/SMS/message, public endpoint, frontend variables and logo, two scan tests (ADR-X28); `make ci` (2438 / 675, 93.84 %) and e2e 45/45 green. |
 | 2026-12-02 | handoff | X2.3 and X2.4 done and pushed; X2.5 plan approved (no code); tracking updated. |
