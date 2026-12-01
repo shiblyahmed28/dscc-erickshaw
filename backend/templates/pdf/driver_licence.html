@@ -25,8 +25,8 @@
 </head>
 <body>
 <div class="head">
-  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন</div>
-  <div class="sub">Dhaka South City Corporation</div>
+  <div class="org">{{ city.name_bn }}</div>
+  <div class="sub">{{ city.name_en }}</div>
   <div class="title">চালক লাইসেন্স<br>Driver Licence</div>
 </div>
 
@@ -62,11 +62,11 @@
 
 <div class="box">
   <h2>শর্তাবলী / Conditions</h2>
-  <p style="margin:0; font-size:9pt">এই লাইসেন্স ঢাকা দক্ষিণ সিটি কর্পোরেশনের এলাকায় ই-রিকশা চালানোর জন্য উল্লিখিত মেয়াদ পর্যন্ত বৈধ। লাইসেন্সধারীকে প্রযোজ্য সকল সড়ক পরিবহন আইন ও বিধি মেনে চলতে হবে। This licence is valid for driving an e-rickshaw under the jurisdiction of Dhaka South City Corporation. The licence holder must comply with all applicable traffic laws and regulations.</p>
+  <p style="margin:0; font-size:9pt">এই লাইসেন্স {{ city.name_bn }}-এর এলাকায় ই-রিকশা চালানোর জন্য উল্লিখিত মেয়াদ পর্যন্ত বৈধ। লাইসেন্সধারীকে প্রযোজ্য সকল সড়ক পরিবহন আইন ও বিধি মেনে চলতে হবে। This licence is valid for driving an e-rickshaw under the jurisdiction of {{ city.name_en }}. The licence holder must comply with all applicable traffic laws and regulations.</p>
 </div>
 
 <div class="foot">
-  ডিএসসিসি ই-রিকশা ব্যবস্থাপনা · DSCC E-rickshaw Management System
+  {{ city.short_bn }} ই-রিকশা ব্যবস্থাপনা · {{ city.short_en }} E-rickshaw Management System
 </div>
 </body>
 </html>

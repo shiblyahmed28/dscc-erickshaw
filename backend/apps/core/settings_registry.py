@@ -13,6 +13,7 @@ format, plate, card, signatory, BIN, chassis fields): they are versioned and lis
 permission and link, but not rendered by the generic form.
 """
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -42,6 +43,8 @@ class SettingDef:
     managed: bool = False  # edited by its own page; the generic form skips it
     editor: str = ""  # path of that page
     item: str = ""  # element type of a json list: "int" or "text"
+    pattern: str = ""  # a text must match it completely (when not empty)
+    required: bool = False  # a text may not be empty
     extra: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def as_dict(self) -> dict[str, Any]:
@@ -92,8 +95,178 @@ _DSCC_REG = "registration"
 _DSCC_CIT = "citizen"
 _DSCC_LIC = "licence"
 _DSCC_GAR = "garage"
+_DSCC_CITY = "city"  # X2.5: the city corporation that runs the system
 
 _DEFS: list[SettingDef] = [
+    # ---- X2.5: the city identity (read through ``core.city.get_city``)
+    _d(
+        "CITY_CODE",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "DSCC",
+        "শহরের কোড",
+        "City code",
+        "নতুন নিবন্ধন ও চালক নম্বরের শুরুতে বসে (যেমন DSCC-ER-২০২৬-…) এবং ইংরেজি সংক্ষিপ্ত নাম হিসেবে ব্যবহৃত হয়। বড় হাতের ইংরেজি অক্ষর ও অঙ্ক, ২ থেকে ১০ অক্ষর। আগের নম্বর বদলায় না।",  # noqa: E501
+        "The prefix of new registration and driver numbers (for example DSCC-ER-2026-…) and the short English name. Capital letters and digits, 2 to 10 characters. Numbers already issued do not change.",  # noqa: E501
+        pattern=r"[A-Z][A-Z0-9]{1,9}",
+        required=True,
+    ),
+    _d(
+        "CITY_NAME_BN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
+        "শহরের নাম (বাংলা)",
+        "City name (Bangla)",
+        "সব নথি, ইমেইল ও পোর্টালের শিরোনামে।",
+        "On every document, e-mail and portal heading.",
+        required=True,
+    ),
+    _d(
+        "CITY_NAME_EN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "Dhaka South City Corporation",
+        "শহরের নাম (ইংরেজি)",
+        "City name (English)",
+        "",
+        "",
+        required=True,
+    ),
+    _d(
+        "CITY_SHORT_BN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "ডিএসসিসি",
+        "সংক্ষিপ্ত নাম (বাংলা)",
+        "Short name (Bangla)",
+        "বার্তা ও বাক্যের ভেতরে (যেমন “ডিএসসিসির নাগরিক পোর্টাল”)।",
+        "Inside messages and sentences.",
+        required=True,
+    ),
+    _d(
+        "PLATE_CITY_BN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "ঢাকা দক্ষিণ",
+        "নম্বর প্লেটের শহরের নাম (বাংলা)",
+        "Plate city name (Bangla)",
+        "নম্বর প্লেটের শুরুর অংশ। নম্বরের বিন্যাস সম্পাদক যে মান রাখে সেটাই প্রাধান্য পায়।",
+        "The first part of the plate number. A value saved in the number format editor wins.",
+        required=True,
+    ),
+    _d(
+        "PLATE_CITY_EN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "Dhaka South",
+        "নম্বর প্লেটের শহরের নাম (ইংরেজি)",
+        "Plate city name (English)",
+        "",
+        "",
+        required=True,
+    ),
+    _d(
+        "CITY_ADDRESS_BN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "নগর ভবন, ঢাকা-১০০০",
+        "ঠিকানা (বাংলা)",
+        "Address (Bangla)",
+        "চালান ও চিঠির মাথায়। খালি হলে ঠিকানা ছাপা হয় না।",
+        "On invoices and letters. Empty: no address is printed.",
+    ),
+    _d(
+        "CITY_ADDRESS_EN",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "Nagar Bhaban, Dhaka-1000",
+        "ঠিকানা (ইংরেজি)",
+        "Address (English)",
+        "",
+        "",
+    ),
+    _d(
+        "CITY_WEBSITE",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "www.dscc.gov.bd",
+        "ওয়েবসাইট",
+        "Website",
+        "নম্বর প্লেট ও নথির নিচে।",
+        "On the plate and at the foot of documents.",
+        pattern=r"[A-Za-z0-9][A-Za-z0-9.\-/:_]{2,100}",
+    ),
+    _d(
+        "CITY_HOTLINE",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "",
+        "হটলাইন",
+        "Hotline",
+        "খালি হলে ছাপা হয় না।",
+        "Empty: not printed.",
+    ),
+    _d(
+        "CITY_LOGO",
+        "DSCC",
+        _DSCC_CITY,
+        TEXT,
+        "",
+        "লোগো",
+        "Logo",
+        "আপলোড করা ছবির ফাইল। খালি হলে সিস্টেমের নিজস্ব লোগো ব্যবহার হয়।",
+        "The uploaded image file. Empty: the bundled logo is used.",
+    ),
+    _d(
+        "MAP_CENTER_LAT",
+        "DSCC",
+        _DSCC_CITY,
+        DECIMAL,
+        "23.72",
+        "মানচিত্রের কেন্দ্র (অক্ষাংশ)",
+        "Map centre (latitude)",
+        "",
+        "",
+        minimum=-90,
+        maximum=90,
+    ),
+    _d(
+        "MAP_CENTER_LNG",
+        "DSCC",
+        _DSCC_CITY,
+        DECIMAL,
+        "90.41",
+        "মানচিত্রের কেন্দ্র (দ্রাঘিমাংশ)",
+        "Map centre (longitude)",
+        "",
+        "",
+        minimum=-180,
+        maximum=180,
+    ),
+    _d(
+        "MAP_DEFAULT_ZOOM",
+        "DSCC",
+        _DSCC_CITY,
+        INT,
+        12,
+        "মানচিত্রের ডিফল্ট জুম",
+        "Map default zoom",
+        "",
+        "",
+        minimum=3,
+        maximum=19,
+    ),
     _d(
         "INPUT_LANGUAGE",
         "DSCC",
@@ -621,11 +794,11 @@ _DEFS: list[SettingDef] = [
         "SYSTEM",
         "system",
         TEXT,
-        "DSCC",
+        "",
         "এসএমএস প্রেরকের নাম (মাস্ক)",
         "SMS sender name (masked)",
-        help_bn="ফোনে যে নামে বার্তা দেখা যায়; প্রদানকারীর অনুমোদিত নাম হতে হবে।",
-        help_en="The name shown on the phone; it must be approved by the provider.",
+        help_bn="ফোনে যে নামে বার্তা দেখা যায়; প্রদানকারীর অনুমোদিত নাম হতে হবে। খালি হলে শহরের কোড ব্যবহার হয়।",
+        help_en="The name shown on the phone; it must be approved by the provider. Empty: the city code is used.",  # noqa: E501
     ),
     _d(
         "ADAPTER_EMAIL_ENABLED",
@@ -851,11 +1024,22 @@ def validate_value(definition: SettingDef, value: Any) -> Any:
             number = Decimal(str(value))
         except InvalidOperation:
             raise _bad(key, "a number") from None
+        if (
+            not number.is_finite()
+            or (lo is not None and number < lo)
+            or (hi is not None and number > hi)
+        ):
+            raise _bad(key, f"a number between {lo} and {hi}" if lo is not None else "a number")
         return str(number)
     if t == TEXT:
         if not isinstance(value, str):
             raise _bad(key, "text")
-        return value.strip()
+        text = value.strip()
+        if definition.required and not text:
+            raise _bad(key, "text that is not empty")
+        if text and definition.pattern and not re.fullmatch(definition.pattern, text):
+            raise _bad(key, "text in the allowed form")
+        return text
     if t == CHOICE:
         if value not in definition.choices:
             raise _bad(key, "one of " + ", ".join(definition.choices))

@@ -1,8 +1,8 @@
 {
   "app": {
-    "org": "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
+    "org": "{{cityName}}",
     "system": "ই-রিকশা ব্যবস্থাপনা সিস্টেম",
-    "emblem": "DSCC"
+    "emblem": "{{cityCode}}"
   },
   "portal": {
     "officer": "অফিসার পোর্টাল",
@@ -14,7 +14,7 @@
     "notSignedIn": "সাইন ইন করা নেই"
   },
   "footer": {
-    "copyright": "© {{year}} ঢাকা দক্ষিণ সিটি কর্পোরেশন",
+    "copyright": "© {{year}} {{cityName}}",
     "version": "সংস্করণ {{version}}",
     "backend": {
       "label": "সার্ভারের অবস্থা",
@@ -25,7 +25,7 @@
   },
   "theme": {
     "label": "থিম",
-    "dscc": "ডিএসসিসি",
+    "dscc": "{{cityShort}}",
     "light": "লাইট",
     "dark": "ডার্ক"
   },
@@ -41,7 +41,7 @@
     "arrives": "এই অংশটি {{phase}}-এ আসবে।"
   },
   "dashboard": {
-    "subtitle": "ডিএসসিসি ই-রিকশা নিবন্ধনের সারসংক্ষেপ",
+    "subtitle": "{{cityShort}} ই-রিকশা নিবন্ধনের সারসংক্ষেপ",
     "sampleNote": "নিচের সংখ্যাগুলো নমুনা, প্রকৃত তথ্য নয়।",
     "kpi": {
       "registered": "নিবন্ধিত ই-রিকশা",

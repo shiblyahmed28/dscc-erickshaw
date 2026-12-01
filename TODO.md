@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.5 — City identity settings (`docs/prompts/X2.5-city-identity.md`, Sonnet).** X2.4 is done (2026-12-02). **The X2.5 plan is approved and written in `STATUS.md` → "In progress"; no code yet.** The human's manual tests are still pending (X2.3 and X2.4 added).
+**Current sub-phase: X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★ (`docs/prompts/X2.6-nid-limits-hub-nid-portal.md`, Opus, independent review).** X2.5 is done (2026-12-02). The human's manual tests are still pending (X2.3, X2.4 and X2.5 added).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -30,7 +30,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X2.2** Registration: driver optional, no manual chassis or garage, silent chassis lookup (Sonnet) — `docs/prompts/X2.2-registration-changes.md`
 - [x] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
 - [x] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
-- [ ] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
+- [x] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
 - [ ] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
 
 ### X3 Shared licensing engine
@@ -72,6 +72,19 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X2.5 — City identity settings (2026-12-02)
+- [x] Settings group `city` (DSCC owner, permission `settings.dscc.city`, 129 permissions): `CITY_CODE`, `CITY_NAME_BN/EN`, `CITY_SHORT_BN`, `PLATE_CITY_BN/EN`, `CITY_ADDRESS_BN/EN`, `CITY_WEBSITE`, `CITY_HOTLINE`, `CITY_LOGO`, `MAP_CENTER_LAT/LNG`, `MAP_DEFAULT_ZOOM`; defaults are today's DSCC values; validation (code 2–10 capital letters/digits, names not empty, latitude/longitude/zoom ranges)
+- [x] One reader `core/city.py`; `{city}` token in `numbering` (registration and driver numbers); the registration search prefix; the plate prefix as the default of the managed number format
+- [x] Every PDF gets a `city` object (`core/pdf.render_bytes`); 15 templates and the e-mail frame use it; plate and card use the city's logo, name, website and address; SMS/OTP texts, `core/messages.py`, the applicant's status wording, notification defaults (`{{ city_name }}`, `{{ city_short }}`), the Mushak supplier, the signatory office, the SMS sender (setting or the code), the OpenAPI title and the e-mail default read the city
+- [x] Public `GET /api/v1/core/city/` and `/core/city/logo/`; `CITY_LOGO` is a versioned setting holding an uploaded image (PNG/JPEG/WebP ≤ 2 MB), bundled DSCC logo as the fallback (also when the file cannot be read); `make api-types` run
+- [x] Frontend: `useCity()`, `CityProvider`, variables `{{cityName}}`, `{{cityShort}}`, `{{cityCode}}` in 26 locale files (values only; first values are today's), `Logo` and `BaseMap` (centre and zoom) follow the settings, a logo upload control on the City settings group
+- [x] Tests: `core/tests/test_x25_city.py` (defaults, number prefix, plate prefix, every PDF template, e-mail, status words, SMS texts and sender, messages, public endpoint, logo upload and fallback, permissions and validation, no database read at import), `test_x25_city_scan.py` (no Python string or template names the city, with an allow-list and reasons), frontend `city.test.tsx`, `noCityName.test.ts`, `CityLogoInput.test.tsx`; the three guards were switched off one by one to prove they fail
+- [x] Old tests moved with the reason in ADR-X28: the permission count (128 → 129), three frontend tests that compared with a raw locale string or rendered `Brand` without a query client (`cityWords` helper in `test/utils.tsx`)
+- [x] `make ci` green (backend **2438 passed** / 4 skipped, coverage **93.84 %**, frontend **675**, build); `make e2e` **45 of 45**; `make lint` clean; review: self (diff against AGENTS §4–5); no migration (settings rows only)
+- **Gaps:** (1) notification texts already saved in a database keep their old words (`seed_templates` never changes saved texts; `--reset` also resets edited ones); (2) the structural identifiers stay: `OrganisationKind.DSCC`, role and permission names, the payee code `DSCC`, `DSCC_BIN`, settings group names, the state `UNDER_DSCC_VERIFICATION` (multi-tenancy is out of scope), and the scan allow-lists the enum display labels, the geo tracing tools and the default organisation and payee rows with a reason each; (3) the English short name is the city code; (4) an existing server whose `SMS_SENDER_NAME` row was seeded as "DSCC" keeps it; (5) old PDFs in the file store keep the words they were printed with; (6) the Form-1 addressee line no longer ends with ", ঢাকা"; (7) the Bangla possessive is written "{{cityShort}}-এর" for any name; (8) **not looked at in a browser:** the City settings page, the logo upload and the map re-centring
+- **Bugs:** none open. Found and fixed before the commit: a notification sample read the database at import time (caught by `manage.py check -W error::RuntimeWarning`, now guarded by a test).
+- **Manual tests (pending):** (1) in Settings → City identity change the names and the code to a test city, then open an invoice, a receipt and the Blue Book PDF: the heading and the footer carry the test city and the registration number prefix of a new application changes; (2) upload a PNG logo: the sign-in pages, the side bar and the new PDFs show it, "use the bundled logo" brings the old one back; (3) change the map centre: the maps open there; (4) put everything back to the DSCC values
 
 ### [x] X2.4 — Blue Book in Bangla with cases and fines (2026-12-02)
 - [x] `pdf/blue_book.html` in Bangla only: labels, values from the master `*_bn` fields, Bangla digits and dates, English only for stored codes and the model name; "চালক নেই" when there is no driver; nothing masked (X2.1)
@@ -215,6 +228,7 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 
 - [ ] X0.1, X0.2 and X0.3 (above).
 - [ ] **X2.3** Create a counter application and pay the registration fee from its screen; print the receipt. Search the counter page by the owner's mobile and find a part-paid invoice. Result: _pending_
+- [ ] **X2.5** In Settings → City identity switch to a test city (names, code, a PNG logo, map centre): an invoice, a receipt and the Blue Book PDF, the sign-in page, the side bar and the maps show it, a new application's number starts with the new code; then put the DSCC values back. Result: _pending_
 - [ ] **X2.4** File a case on a demo vehicle, open its Blue Book PDF and read the cases section and the open fines; print the A5 layout with many cases and years (tables break across pages, nothing cut off); suspend and reinstate a demo registration and read the status lines in the services history. Result: _pending_
 - [ ] **W8 manual tests** (W8.1 and W8.2, written again in X1.5; services and renewals have no browser test). Result: _pending_
   1. As `data_entry_operator` start a battery change at the counter, pay its fee, verify it as `verification_officer`; the vehicle shows the new battery and a new Blue Book.
@@ -316,6 +330,8 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ## Follow-ups
 
 ### New from X2.3 and X2.4 (all gaps in one place, 2026-12-02)
+- **(X2.5) Flake seen once:** `core/tests/test_celery.py::test_ping_task_eager` failed with a `RuntimeError` in one large mixed parallel run; it passes alone, in the `core` parallel run and in two later `make ci` runs. If it comes back, look for a test that switches Celery eager mode and does not restore it.
+- **(X2.5) After the city change:** run `seed_templates --reset` on a server only if DSCC accepts that it resets the edited notification texts too; otherwise edit the saved texts by hand (see the gaps of X2.5).
 Each is also in the sub-phase record above; this list is the one to work from.
 - **Decision (X2.3):** part payment at the counter. `finance/payments.py` `record_cash` takes the exact balance only (W3.1, tested), so the panel cannot take a part of an invoice and a PARTIAL invoice can only be completed with its exact balance. Decide whether the counter may take a part payment; if yes it needs a rule, an ADR and a test change.
 - **Unchecked (X2.3):** the top-bar global search (`workflow/search.py` `looks_like_nid`) and the person lists use the same length rule as the invoice search, so a bare 13-digit `8801…` mobile is probably refused there too, and `+8801…` may not match a person's mobile. Check; fix with `finance.selectors._mobile_of` as the model.

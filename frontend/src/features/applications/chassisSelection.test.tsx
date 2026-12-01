@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import bn from '@/locales/bn/applications.json'
-import { renderWithProviders } from '@/test/utils'
+import { cityWords, renderWithProviders } from '@/test/utils'
 import type { ChassisMatch } from './api/applicationApi'
 import { ChassisReviewBanner } from './components/ChassisReviewBanner'
 import { ChassisPicker } from './components/steps/ChassisPicker'
@@ -133,7 +133,7 @@ describe('ChassisReviewBanner', () => {
   it('shows a red alert with the typed data when the chassis is not in the master', () => {
     renderWithProviders(<ChassisReviewBanner review={review()} />)
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent(bn.chassisReview.notInMaster)
+    expect(alert).toHaveTextContent(cityWords(bn.chassisReview.notInMaster))
     expect(alert).toHaveTextContent('MAN-1')
   })
 

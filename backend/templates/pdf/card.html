@@ -37,7 +37,7 @@ body { font-family: "Noto Sans Bengali", sans-serif; color: #111 }
 <body>
 <div class="page">
   <img class="abs logo" src="{{ logo }}" alt="">
-  <div class="abs org">ঢাকা দক্ষিণ সিটি কর্পোরেশন<small>নগর ভবন, ঢাকা-১০০০<br>{{ website }}</small></div>
+  <div class="abs org">{{ city.name_bn }}<small>{% if city.address_bn %}{{ city.address_bn }}<br>{% endif %}{{ city.website }}</small></div>
   <div class="abs rule"></div>
   <div class="abs title">রেজিস্ট্রেশন কার্ড</div>
   <div class="abs photo"><img src="{{ photo }}" alt=""></div>

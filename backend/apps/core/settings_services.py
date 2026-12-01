@@ -9,7 +9,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from . import audit, settings_registry, settings_store, versioning
+from . import audit, city, settings_registry, settings_store, versioning
 from .enums import AuditAction
 from .exceptions import BusinessRuleError
 from .models import Setting
@@ -42,6 +42,8 @@ def change_setting(
     """Set ``key`` to ``value`` from ``effective_from`` (today by default; never in the past)."""
     definition = _definition(key)
     stored = settings_registry.validate_value(definition, value)
+    if key == "CITY_LOGO":  # X2.5: an image the documents can carry, or empty (the bundled logo)
+        city.check_logo(stored)
     today = timezone.localdate()
     start = effective_from or today
     if start < today:

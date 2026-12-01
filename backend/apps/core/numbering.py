@@ -37,8 +37,13 @@ def next_value(key: str) -> int:
 
 
 def next_number(key: str, *, fmt: str) -> str:
-    """Next number of series ``key`` rendered with ``fmt``, e.g. ``"APP-2026-{n:06d}"``."""
-    return fmt.format(n=next_value(key))
+    """Next number of series ``key`` rendered with ``fmt``, e.g. ``"APP-2026-{n:06d}"``. A
+    ``{city}`` in ``fmt`` is the city code (setting ``CITY_CODE``, X2.5), so
+    ``"{city}-ER-2026-{n:06d}"`` gives ``DSCC-ER-2026-000001``. Only new numbers take a changed
+    code; numbers already issued keep theirs."""
+    from .city import get_city
+
+    return fmt.format(n=next_value(key), city=get_city().code)
 
 
 def _yearly(prefix: str, label: str, year: int) -> str:
@@ -56,7 +61,7 @@ def request_no(prefix: str, year: int) -> str:
 
 
 def registration_no(year: int) -> str:
-    return _yearly("REG", "DSCC-ER", year)
+    return _yearly("REG", "{city}-ER", year)
 
 
 def owner_no(year: int) -> str:
@@ -64,7 +69,7 @@ def owner_no(year: int) -> str:
 
 
 def driver_no(year: int) -> str:
-    return _yearly("DRV", "DSCC-DRV", year)
+    return _yearly("DRV", "{city}-DRV", year)
 
 
 def fitness_cert_no(year: int) -> str:

@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import exceptions, generics, status
@@ -11,7 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import files, health, storage
+from . import city, files, health, storage
 from .filters import AuditLogFilter
 from .models import AuditLog, File
 from .permissions import HasPermission
@@ -44,6 +45,37 @@ class HealthView(APIView):
     def get(self, request: Request) -> Response:
         result = health.run_checks()
         return Response(result, status=503 if result["status"] == health.DOWN else 200)
+
+
+class CityView(APIView):
+    """``GET /api/v1/core/city/``: the corporation's name, contact lines, logo link and map centre
+    (X2.5). Public: the sign-in pages and the QR page show it before anyone is known. Nothing
+    secret is in it (``core.city.public``)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[Any] = []
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        response = Response(city.public())
+        response["Cache-Control"] = "public, max-age=60"
+        return response
+
+
+class CityLogoView(APIView):
+    """``GET /api/v1/core/city/logo/``: the uploaded logo, or the bundled one. Public, like the
+    page that shows it; the link carries the file id, so a new logo is a new URL."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[Any] = []
+
+    @extend_schema(responses={200: bytes})
+    def get(self, request: Request) -> HttpResponse:
+        data, mime = city.logo_bytes()
+        response = HttpResponse(data, content_type=mime)
+        response["Cache-Control"] = "public, max-age=3600"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class ApiNotFoundView(APIView):

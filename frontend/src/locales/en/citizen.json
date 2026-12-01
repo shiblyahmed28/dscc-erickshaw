@@ -30,7 +30,7 @@
       "REGULARISE": "Regularise my existing e-rickshaw"
     },
     "kindHelp": {
-      "NEW": "For an e-rickshaw that is not yet registered with Dhaka South City Corporation.",
+      "NEW": "For an e-rickshaw that is not yet registered with {{cityName}}.",
       "REGULARISE": "For an e-rickshaw already running on the road that needs to be brought into the system."
     },
     "basic": "Basic details",
@@ -103,7 +103,7 @@
     "timeline": "Progress",
     "by": {
       "you": "You",
-      "office": "DSCC office",
+      "office": "{{cityShort}} office",
       "system": "System"
     },
     "continue": "Continue the application",
@@ -127,7 +127,7 @@
   "profile": {
     "setupTitle": "Set up your profile",
     "setupHint": "Enter your national ID first.",
-    "nidKept": "Your NID is stored encrypted and shown only to you and DSCC staff.",
+    "nidKept": "Your NID is stored encrypted and shown only to you and {{cityShort}} staff.",
     "continue": "Continue",
     "save": "Save",
     "saved": "Profile saved",

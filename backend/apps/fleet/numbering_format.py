@@ -17,7 +17,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, settings_store
+from apps.core import audit, city, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -37,8 +37,8 @@ MAX_NUMBER_LENGTH = 40  # fleet_registration.plate_no_bn / plate_no_en
 @dataclass(frozen=True)
 class NumberFormat:
     use_city_prefix: bool = True
-    city_prefix_bn: str = "ঢাকা দক্ষিণ"
-    city_prefix_en: str = "Dhaka South"
+    city_prefix_bn: str = ""  # empty here: ``default_format`` fills it from PLATE_CITY_BN (X2.5)
+    city_prefix_en: str = ""
     zone_part_mode: str = "BANGLA_LETTER"
     zone_fixed_bn: str = "ই"
     zone_fixed_en: str = "E"
@@ -50,6 +50,13 @@ class NumberFormat:
         return 10**self.serial_digits - 1
 
 
+def default_format() -> NumberFormat:
+    """The format when nothing is stored: the plate prefix is the city's (settings ``PLATE_CITY_BN``
+    and ``PLATE_CITY_EN``, X2.5). A format saved in the editor keeps its own prefix."""
+    c = city.get_city()
+    return NumberFormat(city_prefix_bn=c.plate_bn, city_prefix_en=c.plate_en)
+
+
 def _err(code: str, **fmt: Any) -> BusinessRuleError:
     return BusinessRuleError.from_code(code, **fmt)
 
@@ -58,7 +65,7 @@ def get_format(on: date | None = None) -> NumberFormat:
     row = settings_store.row(KEY, on)
     stored = row.value if row is not None else {}
     known = {k: v for k, v in stored.items() if k in NumberFormat.__dataclass_fields__}
-    return NumberFormat(**known)
+    return NumberFormat(**{**asdict(default_format()), **known})
 
 
 def get_label_bn() -> str:
@@ -67,7 +74,7 @@ def get_label_bn() -> str:
 
 
 def validate(data: dict[str, Any]) -> NumberFormat:
-    fmt = NumberFormat(**{**asdict(NumberFormat()), **data})
+    fmt = NumberFormat(**{**asdict(default_format()), **data})
     if fmt.zone_part_mode not in ZONE_MODES:
         raise _err("NUMBER_FORMAT_INVALID", field="zone_part_mode")
     if fmt.separator not in SEPARATORS:

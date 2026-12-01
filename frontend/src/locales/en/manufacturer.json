@@ -6,7 +6,7 @@
     "validTo": "valid until {{date}}",
     "invalid": "licence expired or suspended: chassis cannot be added or submitted",
     "seats": "allowed seats: {{seats}}",
-    "soon": "The licence ends in {{days}} days: send the renewal to DSCC before then, or adding and submitting chassis stops."
+    "soon": "The licence ends in {{days}} days: send the renewal to {{cityShort}} before then, or adding and submitting chassis stops."
   },
   "status": {
     "DRAFT": "Draft",
@@ -33,7 +33,7 @@
     "empty": "No models yet. Add the first one.",
     "seatsOf": "{{seats}} seats",
     "modelStatus": {
-      "PENDING": "Waiting for DSCC",
+      "PENDING": "Waiting for {{cityShort}}",
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
       "WITHDRAWN": "Withdrawn"
@@ -142,6 +142,6 @@
   },
   "notManufacturer": {
     "title": "This page is for manufacturer accounts",
-    "help": "You are signed in with a DSCC or police account. A manufacturer's models, chassis and imports are managed by that manufacturer's own users; DSCC reviews them under Chassis review."
+    "help": "You are signed in with a {{cityShort}} or police account. A manufacturer's models, chassis and imports are managed by that manufacturer's own users; {{cityShort}} reviews them under Chassis review."
   }
 }

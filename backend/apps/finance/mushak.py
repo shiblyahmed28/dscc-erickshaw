@@ -23,7 +23,7 @@ from django.db.models import Count, DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
-from apps.core import audit, numbering, pdf, pii, settings_store, storage
+from apps.core import audit, city, numbering, pdf, pii, settings_store, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
@@ -45,13 +45,19 @@ _MONEY = DecimalField(max_digits=14, decimal_places=2)
 
 # ------------------------------------------------------------------ settings (BIN, supplier)
 
-DEFAULTS: dict[str, str] = {
-    "DSCC_BIN": "",
-    "MUSHAK_SUPPLIER_NAME_BN": "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
-    "MUSHAK_SUPPLIER_NAME_EN": "Dhaka South City Corporation",
-    "MUSHAK_SUPPLIER_ADDRESS_BN": "নগর ভবন, ঢাকা-১০০০",
-    "MUSHAK_SUPPLIER_ADDRESS_EN": "Nagar Bhaban, Dhaka-1000",
-}
+
+def _default(code: str) -> str:
+    """The supplier is the city corporation unless the tax page says otherwise (X2.5)."""
+    c = city.get_city()
+    return {
+        "DSCC_BIN": "",
+        "MUSHAK_SUPPLIER_NAME_BN": c.name_bn,
+        "MUSHAK_SUPPLIER_NAME_EN": c.name_en,
+        "MUSHAK_SUPPLIER_ADDRESS_BN": c.address_bn,
+        "MUSHAK_SUPPLIER_ADDRESS_EN": c.address_en,
+    }[code]
+
+
 FIELDS = {
     "bin": "DSCC_BIN",
     "supplier_name_bn": "MUSHAK_SUPPLIER_NAME_BN",
@@ -65,7 +71,7 @@ def _setting(code: str) -> str:
     row = settings_store.row(code)
     if row is not None and "v" in row.value:
         return str(row.value["v"])
-    return DEFAULTS[code]
+    return _default(code)
 
 
 def get_settings() -> dict[str, str]:

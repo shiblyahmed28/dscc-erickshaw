@@ -13,6 +13,43 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.5] — 2026-12-02 — City identity settings
+### Added
+- **Settings group `city`** (DSCC owner, permission `settings.dscc.city`): `CITY_CODE`, `CITY_NAME_BN/EN`, `CITY_SHORT_BN`, `PLATE_CITY_BN/EN`, `CITY_ADDRESS_BN/EN`, `CITY_WEBSITE`, `CITY_HOTLINE`, `CITY_LOGO`, `MAP_CENTER_LAT/LNG`, `MAP_DEFAULT_ZOOM`. Defaults are today's DSCC values. New validation on settings: a text may be required and match a pattern; a decimal has a range.
+- **`core/city.py`** (ADR-X28): the one reader (`get_city`, `fill`, `registration_prefix`, `text_context`, `pdf_context`, `message_values`, `public`, `logo_bytes`, `check_logo`).
+- **`{city}` token in the numbering service:** registration and driver numbers start with the city code; a search term with that prefix is read as a registration number; numbers already issued keep theirs.
+- **Public endpoints** `GET /api/v1/core/city/` and `GET /api/v1/core/city/logo/` (no sign-in, cacheable, nothing secret).
+- **Frontend:** `useCity()` and `CityProvider`; translation variables `{{cityName}}`, `{{cityShort}}`, `{{cityCode}}`; `Logo` and `BaseMap` follow the settings; a logo upload control in Settings → City identity; `cityWords` test helper.
+- Tests: `core/tests/test_x25_city.py` (15 with the scan), `test_x25_city_scan.py`; frontend `city.test.tsx`, `noCityName.test.ts`, `CityLogoInput.test.tsx`.
+### Changed
+- Every PDF template and the e-mail frame print the city from the settings (15 templates); the plate and card use the city's logo, name, website and address; the logo is the uploaded image or the bundled one.
+- SMS and OTP texts, the messages of `core/messages.py`, the applicant's status wording, the notification default texts, the Mushak supplier, the signatory office, the SMS sender (`SMS_SENDER_NAME` or the city code), the OpenAPI title, the `DEFAULT_FROM_EMAIL` default and the sample plate numbers read the city.
+- The plate number prefix comes from `PLATE_CITY_BN/EN` unless a number format was saved in the editor.
+- 26 locale files: the corporation's name and short name are variables (values only; the first values are today's, so nothing changes before the answer arrives).
+- Old tests moved to the new rule (ADR-X28): the permission count (129), `OrgBrand`, `payments` and `chassisSelection` frontend tests.
+### Removed
+- The fixed corporation name in templates, messages, SMS texts, the status wording, `OFFICE_BN` and `PLATE_WEBSITE` in `fleet/documents.py`, and the fixed `DSCC-ER` and `DSCC-DRV` prefixes.
+### Fixed
+- A notification sample was read from the database at import time (found by `manage.py check -W error::RuntimeWarning`; a test guards it).
+### Database
+- No migration. `seed_settings` creates the 13 city rows; `seed_permissions` and `seed_roles --add-missing` give the DSCC administrator `settings.dscc.city`.
+### Docs
+- ADR-X28; `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/UI_GUIDE.md`, `docs/RBAC.md` (generated), `ABOUT.md`, `README.md`, `DEPLOY.md` §15, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md`, `.env.example`.
+### Gaps
+- Notification texts already saved in a database keep their old words.
+- The structural identifiers (`OrganisationKind.DSCC`, role and permission names, payee code, `DSCC_BIN`, settings group names, the state `UNDER_DSCC_VERIFICATION`) stay; the scan allow-lists enum display labels, geo tracing tools and default organisation and payee rows, each with a reason.
+- The English short name is the city code. An existing server's `SMS_SENDER_NAME` row seeded as "DSCC" stays. Old PDFs keep the words they were printed with. The Form-1 addressee line no longer ends with ", ঢাকা".
+- Not looked at in a browser: the City settings page, the logo upload and the map re-centring.
+- One flake seen once: `test_ping_task_eager` in a mixed parallel run (passes alone and in two `make ci` runs).
+- Checks: `make ci` green (backend 2438 passed / 4 skipped, coverage 93.84 %, frontend 675, build); `make e2e` 45/45; `make lint` clean.
+### Bugs
+- None open.
+### Manual tests
+1. Switch Settings → City identity to a test city and look at an invoice, a receipt and the Blue Book PDF; a new application's number starts with the new code. (pending)
+2. Upload a PNG logo: sign-in pages, side bar and new PDFs show it; "use the bundled logo" brings the old one back. (pending)
+3. Change the map centre: the maps open there. (pending)
+4. Put everything back to the DSCC values. (pending)
+
 ## [X2.4] — 2026-12-02 — Blue Book in Bangla with cases and fines
 ### Added
 - **Blue Book PDF in Bangla only** (`templates/pdf/blue_book.html`): Bangla labels and values (master `*_bn` fields), Bangla digits and dates, "৳ ১,২৩৪.০০" amounts; English only for stored codes (registration, chassis, motor, case, invoice, certificate and garage numbers) and the model name; "চালক নেই" without a driver. NID, mobile and address in full (ADR-X01).

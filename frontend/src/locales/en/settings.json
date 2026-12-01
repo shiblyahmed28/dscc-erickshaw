@@ -26,7 +26,7 @@
     },
     "offices": {
       "title": "Offices",
-      "summary": "DSCC offices and their zones"
+      "summary": "{{cityShort}} offices and their zones"
     },
     "policies": {
       "title": "Approval policies",
@@ -34,7 +34,7 @@
     },
     "tabs": "Settings area",
     "tab": {
-      "DSCC": "DSCC settings",
+      "DSCC": "{{cityShort}} settings",
       "POLICE": "Police settings",
       "SYSTEM": "System settings"
     }
@@ -44,7 +44,7 @@
   },
   "rules": {
     "title": "Regulatory rules",
-    "subtitle": "Values from the Gazette and DSCC decisions. A change starts on a date you choose; history is kept.",
+    "subtitle": "Values from the Gazette and {{cityShort}} decisions. A change starts on a date you choose; history is kept.",
     "columns": {
       "code": "Code",
       "description": "Meaning",
@@ -107,7 +107,7 @@
   },
   "fees": {
     "title": "Fees",
-    "subtitle": "Schedule II and DSCC fees with effective dates. An amount change starts on a date you choose.",
+    "subtitle": "Schedule II and {{cityShort}} fees with effective dates. An amount change starts on a date you choose.",
     "groups": {
       "application": "Application",
       "registration": "Registration",
@@ -127,8 +127,8 @@
       "taxes": "Taxes on top"
     },
     "active": "Active",
-    "pending": "Pending DSCC decision",
-    "pendingNote": "This fee cannot be billed until DSCC sets the amount and activates it.",
+    "pending": "Pending {{cityShort}} decision",
+    "pendingNote": "This fee cannot be billed until {{cityShort}} sets the amount and activates it.",
     "capacityValue": "{{count}}",
     "none": "—",
     "history": "History",
@@ -276,7 +276,7 @@
     "change": "Change VAT and Tax",
     "changeTitle": "Change VAT and Tax",
     "changeHint": "The new rates apply from the date you choose. Invoices already issued keep the rates they were issued with.",
-    "taxNote": "Tax is 0 by default: no legal basis for a 15% tax on these fees was found. DSCC finance must confirm before it is set.",
+    "taxNote": "Tax is 0 by default: no legal basis for a 15% tax on these fees was found. {{cityShort}} finance must confirm before it is set.",
     "history": "History",
     "editFuture": "Edit scheduled version",
     "deleteFuture": "Delete scheduled version",
@@ -316,7 +316,7 @@
     "title": "Mushak-6.3 supplier details",
     "hint": "Printed on every Mushak-6.3 tax invoice. The BIN is given by NBR.",
     "pending": "BIN not set: documents carry a \"BIN pending\" mark.",
-    "bin": "DSCC BIN (9 to 13 digits)",
+    "bin": "{{cityShort}} BIN (9 to 13 digits)",
     "nameBn": "Supplier name (Bangla)",
     "nameEn": "Supplier name (English)",
     "addressBn": "Address (Bangla)",
@@ -353,7 +353,7 @@
     "fixedBn": "Fixed text (Bangla)",
     "fixedEn": "Fixed text (English)",
     "serialDigits": "Serial digits",
-    "serialHint": "The serial is one count for all of DSCC; up to {{limit}} registrations. Widen it before it runs out.",
+    "serialHint": "The serial is one count for all of {{cityShort}}; up to {{limit}} registrations. Widen it before it runs out.",
     "cardLabel": "Label on the registration card",
     "cardLabelHint": "Printed next to the number on the card.",
     "note": "A change applies to registrations issued afterwards; numbers already issued never change. The ward is always two digits.",
@@ -414,7 +414,7 @@
     },
     "rules": "Rules on the back (Bangla)",
     "rulesHint": "Allowed tags: ol, ul, li, p, b, strong, i, em, br (others are removed). At most {{max}} characters.",
-    "draft": "DRAFT: these rules were written from S.R.O. 384-Law/2026 and are not confirmed by DSCC. Edit them and save.",
+    "draft": "DRAFT: these rules were written from S.R.O. 384-Law/2026 and are not confirmed by {{cityShort}}. Edit them and save.",
     "tooLong": "This text is too long for the card-printer size: it will be cut off. Shorten it.",
     "refresh": "Refresh preview",
     "save": "Save",
@@ -442,7 +442,8 @@
       "countersign": "Countersign",
       "assignment": "Tasks and booking",
       "system": "System",
-      "garage": "Garage"
+      "garage": "Garage",
+      "city": "City identity"
     },
     "choice": {
       "BN_ONLY": "Bangla only",
@@ -454,7 +455,12 @@
       "SLOTS_OR_PROPOSE": "Slots or the citizen's proposal",
       "SLOTS_ONLY": "Slots only",
       "PROPOSE_ONLY": "Proposal only"
-    }
+    },
+    "logoUploaded": "Uploaded logo",
+    "logoBundled": "The bundled logo",
+    "logoHint": "A PNG, JPEG or WebP image, at most 2 MB. Every document and portal uses the new logo.",
+    "logoUse": "Use the bundled logo",
+    "logoChosen": "Chosen file: {{name}}"
   },
   "offences": {
     "title": "Offences and fines",

@@ -8,6 +8,7 @@ from typing import Any
 from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 
+from apps.core import city
 from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
@@ -144,7 +145,7 @@ def registration_search(qs: QuerySet[Registration], term: str) -> QuerySet[Regis
     text = term.strip()
     if not text:
         return qs
-    if text.upper().startswith("DSCC-ER"):
+    if text.upper().startswith(city.registration_prefix()):
         return qs.filter(registration_no__icontains=text)
     if numbering_format.looks_like_number(text):
         en, bn = numbering_format.search_tokens(text)

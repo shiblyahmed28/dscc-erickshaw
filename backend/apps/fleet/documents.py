@@ -12,7 +12,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, pdf, settings_store
+from apps.core import audit, city, pdf, settings_store
 from apps.core.enums import AuditAction
 from apps.core.models import File
 
@@ -22,10 +22,8 @@ from .models import BlueBook, QrToken, Registration
 IMAGE_DIR = settings.BASE_DIR / "static" / "images"
 PLATE_GREEN = "#0B7A3E"
 PLATE_RED = "#D7261E"
-PLATE_WEBSITE = "www.dscc.gov.bd"
 DESIGN_W_MM = 210.0  # the template is drawn on A5 landscape and scaled to the chosen size
 DESIGN_H_MM = 148.0
-OFFICE_BN = "ঢাকা দক্ষিণ সিটি কর্পোরেশন"
 
 
 def live_token(registration: Registration) -> QrToken | None:
@@ -65,8 +63,8 @@ def plate_context(
         "zone_colour": zone_colour or layout.background,
         "green": PLATE_GREEN,
         "red": PLATE_RED,
-        "office_bn": OFFICE_BN,
-        "website": PLATE_WEBSITE,
+        "office_bn": city.get_city().name_bn,
+        "website": city.get_city().website,
         "vehicle_label": layout.vehicle_label,
         "registration_no_bn": registration_no_bn,
         "application_no": application_no,
@@ -77,7 +75,7 @@ def plate_context(
         "design_scale": round(scale, 4),
         "design_width_mm": round(width / scale, 2),
         "design_height_mm": round(height / scale, 2),
-        "logo": (IMAGE_DIR / "dscc-logo.png").as_uri(),
+        "logo": city.logo_data_uri(),
         "icon": (IMAGE_DIR / "erickshaw-icon.svg").as_uri(),
         "signatory": signatory,
         "signature": signature_uri,

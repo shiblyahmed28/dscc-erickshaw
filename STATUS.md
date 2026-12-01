@@ -6,38 +6,29 @@
 
 | | |
 | --- | --- |
-| Current phase | **X2 Agreed changes and foundations** (4/6) · progress **`Revision X: 12/36`** |
-| Last completed sub-phase | **X2.4** — Blue Book in Bangla with cases and fines (2026-12-02; self-review) |
+| Current phase | **X2 Agreed changes and foundations** (5/6) · progress **`Revision X: 13/36`** |
+| Last completed sub-phase | **X2.5** — City identity settings (2026-12-02; self-review) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X2.5 — City identity settings** (`docs/prompts/X2.5-city-identity.md`, Sonnet) |
+| **Next sub-phase** | **X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★** (`docs/prompts/X2.6-nid-limits-hub-nid-portal.md`, **Opus**; independent review in a fresh session before X3) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X2.4): all gates green — backend 2423 passed / 4 skipped, coverage 93.81 %, frontend 665, build green.** `make e2e`: **45 of 45** |
+| `make ci` on last commit | **2026-12-02 (X2.5): all gates green — backend 2438 passed / 4 skipped, coverage 93.84 %, frontend 675, build green.** `make e2e`: **45 of 45** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X2.5 — City identity settings** (`docs/prompts/X2.5-city-identity.md`): the city name, code, logo and address become settings; the Blue Book cover's fixed Bangla city name and the other documents' fixed names move to them.
-- 2. X2.6 — per-NID limits, national hub (mock) and the mock NID portal ★ (Opus, independent review).
-- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.4, the audit's three, X0.1–X0.3.
+- 1. **X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★** (`docs/prompts/X2.6-nid-limits-hub-nid-portal.md`, Opus; a plan first, an independent review after). It closes phase X2.
+- 2. After X2.6: the independent ★ review, then `/phase-done X2` and `/audit-phase X2`.
+- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.5, the audit's three, X0.1–X0.3.
 
 ## In progress
 
-Nothing is half built. **X2.5 — City identity settings:** survey done and plan **approved by the human (2026-12-02)**, no code written yet. The approved plan (prompt: `docs/prompts/X2.5-city-identity.md`):
-1. New settings group `city` (DSCC owner; new permission `settings.dscc.city` in `iam/registry.py` with grants, seeds and the count tests): `CITY_CODE`, `CITY_NAME_BN/EN`, `CITY_SHORT_BN`, `PLATE_CITY_BN/EN`, `CITY_ADDRESS_BN/EN`, `CITY_WEBSITE`, `CITY_HOTLINE`, `CITY_LOGO` (a file id; the registry has no file type, so a small upload control), `MAP_CENTER_LAT/LNG`, `MAP_DEFAULT_ZOOM`. Defaults are today's DSCC values.
-2. One reader `core/city.py` (`get_city()`); a `{CITY}` token in `core/numbering.py` for the registration and driver prefixes (`DSCC-ER-`, `DSCC-DRV-`; existing numbers keep theirs).
-3. The plate prefix stays in the existing managed number format (`fleet/numbering_format.py` `NumberFormat`): `PLATE_CITY_BN/EN` become its defaults, a stored format row still wins.
-4. `core/pdf.py` adds a `city` object to every PDF context; about 15 PDF templates and `templates/email/base.html` use it; SMS/OTP (`iam/otp.py`), `notify/defaults.py`, `core/messages.py`, Mushak supplier defaults, `fleet/documents.py` `OFFICE_BN`, the OpenAPI title read it; the PDFs use the uploaded logo with the bundled DSCC image as fallback.
-5. Public `GET /api/v1/core/city/` (no sign-in, no secrets) for the portals; then `make api-types`.
-6. Frontend: `useCity()` feeds `Logo`, `Brand`, the title and the locale strings that name the city; `BaseMap` reads the centre and zoom; a City settings page with the generic form plus a logo upload.
-7. Tests: `CITY_CODE=CCC` changes new number prefixes and PDF headers; the Blue Book cover uses the setting; a grep test forbids the city-name phrases ("Dhaka South", "ঢাকা দক্ষিণ", "ডিএসসিসি") in code outside an allowlist (seeds, settings defaults, migrations, tests, geo data) and a literal "DSCC" in user-facing templates and message catalogues.
-8. Docs: ADR, UI_GUIDE, API.md, DATABASE.md, README "After updating" row, CHANGELOG, TODO, STATUS.
-**Not renamed on purpose** (multi-tenancy is out of scope): `OrganisationKind.DSCC`, role and permission names, the payee code `DSCC`, `DSCC_BIN`, the settings group names. No schema migration (settings rows only); a server needs `seed_settings`, `seed_permissions`, `seed_roles --add-missing`.
-Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). Docker may need `sg docker -c '…'` in a session started before the group change.
+Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X2.5 | City identity settings | 2026-12-02 | see `git log` (Refs: X2.5) | self-review | manual test pending; ADR-X28; structural DSCC identifiers stay (multi-tenancy out of scope) |
 | X2.4 | Blue Book in Bangla with cases and fines | 2026-12-02 | see `git log` (Refs: X2.4) | self-review | manual test pending; ADR-X27 (refresh in place, same number); `stash@{0}` kept untouched |
 | X2.3 | Counter payments from the application screen | 2026-12-01 | see `git log` (Refs: X2.3) | self-review | manual test pending; one unexplained e2e flake (TODO X2.3 gaps) |
 | X2.2 | Registration: driver optional, no manual chassis or garage, silent chassis lookup | 2026-12-01 | see `git log` (Refs: X2.2) | self-review | manual test pending |
@@ -57,7 +48,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
-| X2 Agreed changes and foundations | in progress (4/6) | — |
+| X2 Agreed changes and foundations | in progress (5/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
@@ -70,7 +61,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
-- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X27 (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
+- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X28 (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
 - P and R prompts removed: built or superseded, kept in git (tag `pre-X`). W9, W10 and W12 prompts replaced by X4, X6, X7 and X9.2.
 
 ## Blockers / waiting on DSCC or the human
@@ -86,6 +77,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | X2.5 | City identity settings: group `city`, `core/city.py`, `{city}` number token, city object in every PDF/e-mail/SMS/message, public endpoint, frontend variables and logo, two scan tests (ADR-X28); `make ci` (2438 / 675, 93.84 %) and e2e 45/45 green. |
 | 2026-12-02 | handoff | X2.3 and X2.4 done and pushed; X2.5 plan approved (no code); tracking updated. |
 | 2026-12-02 | X2.4 | Blue Book in Bangla only with fitness, dues, services, cases and fines, accidents; the `records` block is refreshed in place (same number) after 15 event types (ADR-X27); built from the prompt, not the stash; `make ci` (2423 / 665, 93.81 %) and e2e 45/45 green. |
 | 2026-12-01 | X2.3 | Counter payments: panel on the application and task screens, search by application no./name/mobile/NID (POST), police-division scope, officer grants, staff receipt rule (ADR-X26); one `World`-factory regression fixed; `make ci` (2410 / 665, 93.81 %) and e2e 45/45 green after a background session that kept launching `make ci` was stopped. |

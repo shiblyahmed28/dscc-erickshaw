@@ -180,7 +180,7 @@
     "ack": "I have reviewed the NID limit warning"
   },
   "chassis": {
-    "question": "This chassis is not in the DSCC chassis master. Add it?",
+    "question": "This chassis is not in the {{cityShort}} chassis master. Add it?",
     "yes": "Yes, add it to the master",
     "no": "No, keep it as a manual entry",
     "manufacturer": "Manufacturer",

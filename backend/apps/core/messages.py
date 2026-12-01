@@ -75,6 +75,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সেটিংয়ের মান সঠিক নয় ({key})।",
         "The value of the setting {key} is not valid: expected {why}.",
     ),
+    "CITY_LOGO_INVALID": (
+        "লোগো হিসেবে একটি ছবি (PNG, JPEG বা WebP, সর্বোচ্চ ২ এমবি) আপলোড করতে হবে।",
+        "The logo must be an uploaded image (PNG, JPEG or WebP, at most 2 MB).",
+    ),
     "SETTING_MANAGED": (
         "এই সেটিং নিজস্ব পাতা থেকে বদলাতে হয়।",
         "This setting is changed from its own page ({editor}).",
@@ -262,8 +266,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "Choose an area or type the area name.",
     ),
     "ADDRESS_MUST_BE_INSIDE": (
-        "মালিকের বর্তমান ঠিকানা ঢাকা দক্ষিণ সিটি করপোরেশনের মধ্যে হতে হবে।",
-        "The owner's present address must be inside Dhaka South City Corporation.",
+        "মালিকের বর্তমান ঠিকানা {city_name_bn}-এর মধ্যে হতে হবে।",
+        "The owner's present address must be inside {city_name_en}.",
     ),
     "ADDRESS_OUTSIDE_NOT_ALLOWED": (
         "শুধু স্থায়ী ঠিকানা সিটি করপোরেশনের বাইরে হতে পারে।",
@@ -285,8 +289,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "The geometry is not valid (for example it crosses itself).",
     ),
     "GEOMETRY_OUTSIDE_BBOX": (
-        "জ্যামিতিটি ডিএসসিসি এলাকার বাইরে।",
-        "The geometry lies outside the DSCC area.",
+        "জ্যামিতিটি {city_short_bn} এলাকার বাইরে।",
+        "The geometry lies outside the {city_short_en} area.",
     ),
     "CODE_EXISTS": ("এই কোডটি ইতিমধ্যে আছে।", "This code already exists."),
     "VERSION_NO_BASE": (
@@ -520,8 +524,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "The chassis is not reserved for this application.",
     ),
     "WARN_CHASSIS_NOT_IN_MASTER": (
-        "চেসিসটি ডিএসসিসির চেসিস তালিকায় নেই; অনুমোদনকারী সিদ্ধান্ত নেবেন।",
-        "The chassis is not in the DSCC chassis master; the approver will decide.",
+        "চেসিসটি {city_short_bn}-এর চেসিস তালিকায় নেই; অনুমোদনকারী সিদ্ধান্ত নেবেন।",
+        "The chassis is not in the {city_short_en} chassis master; the approver will decide.",
     ),
     "WARN_CHASSIS_UNAVAILABLE": (
         "আপিলের পর চেসিসটি আর খালি নেই।",
@@ -719,8 +723,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A decision on this model has already been taken.",
     ),
     "CITIZEN_NEUTRAL_REFUSAL": (
-        "এই তথ্য দিয়ে আবেদন এগোনো যাচ্ছে না। সাহায্যের জন্য ডিএসসিসি অফিসে যোগাযোগ করুন।",
-        "The application cannot go ahead with this information. Please contact the DSCC office.",
+        "এই তথ্য দিয়ে আবেদন এগোনো যাচ্ছে না। সাহায্যের জন্য {city_short_bn} অফিসে যোগাযোগ করুন।",
+        "The application cannot go ahead with this information. Please contact the {city_short_en} office.",  # noqa: E501
     ),
     "MODEL_WITHDRAWN": (
         "এই মডেলের অনুমোদন প্রত্যাহার করা হয়েছে।",
@@ -1510,8 +1514,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "cannot be chosen.",
     ),
     "CITIZEN_DOWNLOAD_OFF": (
-        "এই নথি ডিএসসিসি ডেস্ক থেকে সংগ্রহ করতে হবে; অনলাইনে ডাউনলোড করা যায় না।",
-        "This document is collected at the DSCC desk; it cannot be downloaded online.",
+        "এই নথি {city_short_bn} ডেস্ক থেকে সংগ্রহ করতে হবে; অনলাইনে ডাউনলোড করা যায় না।",
+        "This document is collected at the {city_short_en} desk; it cannot be downloaded online.",
     ),
     "REFUND_APPEAL_OPEN": (
         "আপিলের সময় শেষ না হওয়া পর্যন্ত বা আপিল নিষ্পত্তি না হওয়া পর্যন্ত এই টাকা ফেরত দেওয়া যাবে না।",
@@ -1524,8 +1528,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "Correct the vehicle details of the application.",
     ),
     "GARAGE_CHANGE_STATE": (
-        "এই অবস্থায় গ্যারেজ বদলানো যায় না। আবেদন ডিএসসিসি যাচাই বা চূড়ান্ত অনুমোদনের অপেক্ষায় থাকতে হবে।",
-        "The garage cannot be changed in this status. The application must be under DSCC "
+        "এই অবস্থায় গ্যারেজ বদলানো যায় না। আবেদন {city_short_bn} যাচাই বা চূড়ান্ত অনুমোদনের অপেক্ষায় থাকতে হবে।",
+        "The garage cannot be changed in this status. The application must be under {city_short_en} "  # noqa: E501
         "verification or awaiting final approval.",
     ),
     "GARAGE_CHANGE_SAME": (
@@ -1550,16 +1554,16 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "Choose the new owner.",
     ),
     "TRANSFER_NEW_OWNER_NOT_FOUND": (
-        "নতুন মালিক ডিএসসিসিতে নিবন্ধিত নন; কাউন্টারে তাকে আগে নিবন্ধন করুন।",
-        "The new owner is not registered with DSCC; register them at the counter first.",
+        "নতুন মালিক {city_short_bn}-এ নিবন্ধিত নন; কাউন্টারে তাকে আগে নিবন্ধন করুন।",
+        "The new owner is not registered with {city_short_en}; register them at the counter first.",
     ),
     "TRANSFER_CONSENT_REQUIRED": (
         "বর্তমান মালিকের স্বাক্ষরিত সম্মতিপত্র সংযুক্ত করুন।",
         "Attach the current owner's signed consent.",
     ),
     "WARN_FEE_PENDING_DSCC": (
-        "এই আবেদনের ফি এখনও ডিএসসিসি নির্ধারণ করেনি; ফি পরে নেওয়া হবে।",
-        "DSCC has not decided the fee for this application yet; it will be billed later.",
+        "এই আবেদনের ফি এখনও {city_short_bn} নির্ধারণ করেনি; ফি পরে নেওয়া হবে।",
+        "{city_short_en} has not decided the fee for this application yet; it will be billed later.",  # noqa: E501
     ),
     "NOTIFY_EVENT_UNKNOWN": ("অজানা ইভেন্ট।", "Unknown event."),
     "NOTIFY_AUDIENCE_UNKNOWN": ("অজানা প্রাপক।", "Unknown recipient."),
@@ -1819,6 +1823,17 @@ MESSAGES: dict[str, tuple[str, str]] = {
 def message_pair(code: str, /, **fmt: object) -> tuple[str, str]:
     """(bn, en) for a code; ``{placeholders}`` are filled from ``fmt``."""
     bn, en = MESSAGES.get(code, MESSAGES["server_error"])
+    if "{city_" in bn or "{city_" in en:  # the city's own names (X2.5), read only when needed
+        from . import city
+
+        c = city.get_city()
+        names = {
+            "city_name_bn": c.name_bn,
+            "city_name_en": c.name_en,
+            "city_short_bn": c.short_bn,
+            "city_short_en": c.short_en,
+        }
+        fmt = {**names, **fmt}
     if fmt:
         bn = bn.format(**{k: bn_digits(v) for k, v in fmt.items()})
         en = en.format(**fmt)

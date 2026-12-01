@@ -51,6 +51,8 @@ class EventContext:
 COMMON_VARIABLES = {
     "recipient_name": ("Name of the person who gets the message", "প্রাপকের নাম"),
     "link": ("Link to the page", "পাতার লিংক"),
+    "city_name": ("Name of the city corporation", "সিটি কর্পোরেশনের নাম"),
+    "city_short": ("Short name of the city corporation", "সিটি কর্পোরেশনের সংক্ষিপ্ত নাম"),
 }
 VARIABLES: dict[str, dict[str, tuple[str, str]]] = {}
 Builder = Callable[[dict[str, Any]], EventContext | None]
@@ -749,10 +751,7 @@ _SAMPLES: dict[str, Any] = {
     "link": "https://example.dscc.gov.bd/open/0000",
     "application_no": "APP-2026-000042",
     "application_type": labels.TYPE["NEW"],
-    "application_state": labels.STATE["UNDER_DSCC_VERIFICATION"],
     "zone_name": {"bn": "অঞ্চল গ", "en": "Zone GA"},
-    "registration_no": "DSCC-ER-2026-000001",
-    "plate_no": {"bn": "ঢাকা দক্ষিণ-গ-০০০১", "en": "Dhaka South-GA-0001"},
     "inspection_no": "INS-2026-000001",
     "cert_no": "FIT-2026-000001",
     "appeal_no": "APL-2026-000001",
@@ -773,13 +772,23 @@ def sample_values(code: str) -> dict[str, Any]:
     """Made-up values for every variable of an event, for the template editor's preview."""
     from datetime import date, timedelta
 
+    from apps.core import city
+
+    c = city.get_city()
+    # samples that carry the city's own words (X2.5): its number prefix and plate prefix
+    own: dict[str, Any] = {
+        "application_state": labels.pair(labels.STATE, "UNDER_DSCC_VERIFICATION"),
+        "registration_no": f"{city.registration_prefix()}-2026-000001",
+        "plate_no": {"bn": f"{c.plate_bn}-গ-০০০১", "en": f"{c.plate_en}-GA-0001"},
+        **city.message_values(),
+    }
     base = date.today()
     out: dict[str, Any] = {}
     for name in variables_of(code):
         if name in _SAMPLE_DATES:
             out[name] = base + timedelta(days=10 if name != "valid_until" else 4380)
         else:
-            out[name] = _SAMPLES.get(name, "…")
+            out[name] = own.get(name, _SAMPLES.get(name, "…"))
     return out
 
 

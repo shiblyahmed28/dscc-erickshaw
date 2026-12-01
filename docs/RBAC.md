@@ -175,7 +175,7 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 
 ### 9.2 Settings permissions (W1.2)
 
-`settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence`, `settings.dscc.garage` (X1.2) (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only their tab. Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
+`settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence`, `settings.dscc.garage` (X1.2), `settings.dscc.city` (X2.5) (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only their tab. Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
 
 ### 9.3 Application stages (W5.1)
 
@@ -214,7 +214,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 | Role | Name | Organisation | Rank | Permissions |
 | --- | --- | --- | --- | --- |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 123 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 124 |
 | `cro` | CRO | DSCC | 50 | 34 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `verification_officer` | Verification officer | DSCC | 30 | 24 |
@@ -231,9 +231,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 128 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 129 |
 
-### Permissions (128) and the default roles that hold them
+### Permissions (129) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -359,6 +359,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `report.revenue` | reports | REPORT | Revenue reports | auditor, dscc_admin, finance_officer |
 | `report.schedule` | reports | REPORT | Schedule reports | auditor, dscc_admin, finance_officer |
 | `settings.dscc.citizen` | settings | ACTION | DSCC citizen visibility settings | dscc_admin |
+| `settings.dscc.city` | settings | ACTION | City identity settings | dscc_admin |
 | `settings.dscc.garage` | settings | ACTION | Garage settings | dscc_admin |
 | `settings.dscc.licence` | settings | ACTION | Driver licence settings | dscc_admin |
 | `settings.dscc.registration` | settings | ACTION | DSCC registration settings | dscc_admin |

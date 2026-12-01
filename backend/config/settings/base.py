@@ -339,8 +339,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "DSCC E-Rickshaw API",
-    "DESCRIPTION": "Dhaka South City Corporation e-rickshaw management system.",
+    "TITLE": "E-Rickshaw Management API",
+    "DESCRIPTION": "E-rickshaw registration and monitoring for a city corporation.",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": r"/api/v1",

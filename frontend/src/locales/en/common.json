@@ -1,8 +1,8 @@
 {
   "app": {
-    "org": "Dhaka South City Corporation",
+    "org": "{{cityName}}",
     "system": "E-Rickshaw Management System",
-    "emblem": "DSCC"
+    "emblem": "{{cityShort}}"
   },
   "portal": {
     "officer": "Officer Portal",
@@ -14,7 +14,7 @@
     "notSignedIn": "Not signed in"
   },
   "footer": {
-    "copyright": "© {{year}} Dhaka South City Corporation",
+    "copyright": "© {{year}} {{cityName}}",
     "version": "Version {{version}}",
     "backend": {
       "label": "Server status",
@@ -25,7 +25,7 @@
   },
   "theme": {
     "label": "Theme",
-    "dscc": "DSCC",
+    "dscc": "{{cityShort}}",
     "light": "Light",
     "dark": "Dark"
   },
@@ -41,7 +41,7 @@
     "arrives": "This section arrives in {{phase}}."
   },
   "dashboard": {
-    "subtitle": "Overview of DSCC e-rickshaw registration",
+    "subtitle": "Overview of {{cityShort}} e-rickshaw registration",
     "sampleNote": "The numbers below are samples, not real data.",
     "kpi": {
       "registered": "Registered e-rickshaws",

@@ -513,3 +513,15 @@ python manage.py seed_roles --add-missing # officer gets page.revenue, payment.r
 ```
 
 Without the second command the officers of an existing server see no payment panel on the application and task screens. A custom role (one an administrator built) is not changed: give it those permissions in Administration → Roles. No migration is needed. Since X2.3 a counter receipt number on a transfer or duplicate request is accepted only from a user who holds `payment.record_counter` **and** the payee's own permission (`payment.record_dscc` or `payment.record_police`); a staff user without both gets `PAYEE_OPERATOR_REQUIRED` (403).
+
+## 15. Upgrading to the X2.5 code (the city identity as settings)
+
+After the normal upgrade steps of §12:
+
+```bash
+python manage.py seed_settings            # the city group, with today's DSCC values as defaults
+python manage.py seed_permissions         # settings.dscc.city
+python manage.py seed_roles --add-missing # the DSCC administrator gets it
+```
+
+Nothing changes on screen until an administrator edits **Settings → City identity**. A change of the **city code** affects new registration and driver numbers only. The logo is uploaded on the same page (PNG, JPEG or WebP, at most 2 MB). `DEFAULT_FROM_EMAIL` in `.env.prod` should carry the corporation's name (the built-in default is now neutral). Notification texts saved before X2.5 keep their old words; the default texts use the city variables.

@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance.models import AnnualCycle
-from apps.core import audit, bangla_calendar, settings_store, storage
+from apps.core import audit, bangla_calendar, city, settings_store, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -412,7 +412,7 @@ def preview_pdf(*, layout: plate_settings.PlateLayout) -> bytes:
     ]
     context = _context(
         layout,
-        registration_no_bn="ঢাকা দক্ষিণ-ক-০৭-০০০০১",
+        registration_no_bn=f"{city.get_city().plate_bn}-ক-০৭-০০০০১",
         qr=documents.sample_qr(),
         application_no="নমুনা",
         dates=dates,

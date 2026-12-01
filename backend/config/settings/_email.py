@@ -10,7 +10,7 @@ def email_settings(env: environ.Env) -> dict[str, Any]:
     common: dict[str, Any] = {
         "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         "DEFAULT_FROM_EMAIL": env.str(
-            "DEFAULT_FROM_EMAIL", default="DSCC E-Rickshaw <no-reply@example.com>"
+            "DEFAULT_FROM_EMAIL", default="E-Rickshaw <no-reply@example.com>"
         ),
         "EMAIL_TIMEOUT": 10,
     }

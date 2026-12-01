@@ -10,8 +10,8 @@ _REG = "fleet_registration (ACTIVE, SUSPENDED) via rpt_vehicle_status"
 
 QUESTIONS: dict[str, dict[str, Any]] = {
     "Q1": {
-        "bn": "ডিএসসিসির অধীনে নিবন্ধিত গাড়ি: নিবন্ধন সক্রিয় বা স্থগিত।",
-        "en": "Registered under DSCC: registrations that are ACTIVE or SUSPENDED.",
+        "bn": "সিটি কর্পোরেশনের অধীনে নিবন্ধিত গাড়ি: নিবন্ধন সক্রিয় বা স্থগিত।",
+        "en": "Registered under the city corporation: registrations that are ACTIVE or SUSPENDED.",
         "source": _REG,
     },
     "Q2": {

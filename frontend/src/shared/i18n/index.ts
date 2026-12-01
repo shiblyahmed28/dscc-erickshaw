@@ -2,6 +2,7 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import type { Lang } from './format'
 import { resources } from './resources'
+import { cityVariables, DEFAULT_CITY, followLanguage } from '@/shared/city/city'
 
 export const LANG_STORAGE_KEY = 'dscc.lang'
 export const LANGS: readonly Lang[] = ['bn', 'en']
@@ -69,10 +70,15 @@ export function initI18n(initial: Lang = readStoredLang()) {
       supportedLngs: [...LANGS],
       ns: [...NAMESPACES],
       defaultNS: 'common',
-      interpolation: { escapeValue: false },
+      interpolation: {
+        escapeValue: false,
+        // the city's words in the strings (X2.5): today's until the server's arrive (CityProvider)
+        defaultVariables: cityVariables(DEFAULT_CITY, initial),
+      },
       initAsync: false,
     })
     i18n.on('languageChanged', applyHtmlLang)
+    followLanguage()
   }
   applyHtmlLang(i18n.language)
   return i18n

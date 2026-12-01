@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { I18nextProvider } from 'react-i18next'
+import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
 import { headerDetails } from '@/shared/auth/headerDetails'
 import type { Me } from '@/shared/auth/useMe'
@@ -48,9 +50,11 @@ describe('Brand with the user organisation (W1.3)', () => {
   it('shows the DSCC name and, for police, the police logo and text beside it', () => {
     mocks.me = { data: me(org('POLICE', 'বাংলাদেশ পুলিশ (ট্রাফিক)', 'Bangladesh Police (Traffic)')) }
     render(
-      <I18nextProvider i18n={i18n}>
-        <Brand />
-      </I18nextProvider>,
+      <QueryClientProvider client={createQueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <Brand />
+        </I18nextProvider>
+      </QueryClientProvider>,
     )
     expect(screen.getByText('ঢাকা দক্ষিণ সিটি কর্পোরেশন')).toBeInTheDocument()
     const box = screen.getByTestId('org-brand')
@@ -66,9 +70,11 @@ describe('Brand with the user organisation (W1.3)', () => {
     ]) {
       mocks.me = { data }
       const view = render(
-        <I18nextProvider i18n={i18n}>
-          <Brand />
-        </I18nextProvider>,
+        <QueryClientProvider client={createQueryClient()}>
+          <I18nextProvider i18n={i18n}>
+            <Brand />
+          </I18nextProvider>
+        </QueryClientProvider>,
       )
       expect(screen.queryByTestId('org-brand')).not.toBeInTheDocument()
       view.unmount()
@@ -78,9 +84,11 @@ describe('Brand with the user organisation (W1.3)', () => {
   it('a manufacturer shows its name without a logo', () => {
     mocks.me = { data: me(org('MANUFACTURER', 'নমুনা মোটরস', 'Sample Motors')) }
     render(
-      <I18nextProvider i18n={i18n}>
-        <Brand />
-      </I18nextProvider>,
+      <QueryClientProvider client={createQueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <Brand />
+        </I18nextProvider>
+      </QueryClientProvider>,
     )
     const box = screen.getByTestId('org-brand')
     expect(box).toHaveTextContent('নমুনা মোটরস')

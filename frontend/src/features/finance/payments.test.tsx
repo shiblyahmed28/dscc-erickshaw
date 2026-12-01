@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import finance from '@/locales/bn/finance.json'
-import { renderWithProviders } from '@/test/utils'
+import { cityWords, renderWithProviders } from '@/test/utils'
 import CounterPaymentPage from './pages/CounterPaymentPage'
 import PayInvoicePage from './pages/PayInvoicePage'
 import PaymentReturnPage from './pages/PaymentReturnPage'
@@ -197,7 +197,7 @@ describe('Citizen Pay page', () => {
   it('says so when no channel is available and still offers the bank slip', async () => {
     serve([])
     page()
-    expect(await screen.findByText(finance.pay.noChannel)).toBeInTheDocument()
+    expect(await screen.findByText(cityWords(finance.pay.noChannel))).toBeInTheDocument()
     expect(screen.getByText(finance.pay.bank.title)).toBeInTheDocument()
   })
 })

@@ -255,7 +255,7 @@
     "edit": "Edit",
     "noLicence": "No licence recorded",
     "modelStatus": {
-      "PENDING": "Waiting for DSCC",
+      "PENDING": "Waiting for {{cityShort}}",
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
       "WITHDRAWN": "Withdrawn"
@@ -315,7 +315,7 @@
     "year": "Year",
     "colour": "Colour",
     "seats": "Seats",
-    "seatsHint": "Empty = the DSCC default",
+    "seatsHint": "Empty = the {{cityShort}} default",
     "bodyType": "Body type",
     "length": "Length (mm)",
     "width": "Width (mm)",

@@ -16,7 +16,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import bangla_calendar, pii, storage
+from apps.core import bangla_calendar, city, pii, storage
 from apps.core import pdf as core_pdf
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -180,8 +180,8 @@ def _context(
         "background": layout.background,
         "crop_marks": layout.crop_marks,
         "d": DIMENSIONS[layout.size],
-        "logo": (documents.IMAGE_DIR / "dscc-logo.png").as_uri(),
-        "website": documents.PLATE_WEBSITE,
+        "logo": city.logo_data_uri(),
+        "website": city.get_city().website,
         "rows": rows,
         "photo": photo,
         "qr": qr_uri,
@@ -269,7 +269,7 @@ def preview_pdf(*, layout: card_settings.CardLayout, rules: str | None = None) -
     clip = CLIP[layout.size]
     rows = [
         ("ক্রমিক নম্বর", bn_digits("APP-2026-000001")),
-        ("ই-রিকশা নিবন্ধন নম্বর", "ঢাকা দক্ষিণ-ক-০৭-০০০০১"),
+        ("ই-রিকশা নিবন্ধন নম্বর", f"{city.get_city().plate_bn}-ক-০৭-০০০০১"),
         ("যানবাহনের ধরণ", f"{VEHICLE_TYPE_BN} ({bn_digits(4)} আসন)"),
         ("নাম", _clip(long_name, clip["name"]) if compact else long_name),
         ("পিতার নাম", "নমুনা পিতা"),

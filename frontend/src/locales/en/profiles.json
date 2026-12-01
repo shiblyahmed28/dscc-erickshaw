@@ -119,7 +119,7 @@
     },
     "citizen": {
       "title": "Use the officer app to scan",
-      "body": "QR codes on plates and cards open only for DSCC staff. Your own vehicles are in your citizen portal.",
+      "body": "QR codes on plates and cards open only for {{cityShort}} staff. Your own vehicles are in your citizen portal.",
       "link": "Open my citizen portal"
     }
   },
@@ -130,7 +130,7 @@
   },
   "chassis": {
     "origin": {
-      "MASTER": "From the DSCC chassis list",
+      "MASTER": "From the {{cityShort}} chassis list",
       "MANUAL": "Entered manually"
     },
     "edited": "Edited after selection"

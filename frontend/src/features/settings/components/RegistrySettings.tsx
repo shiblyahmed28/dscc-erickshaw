@@ -25,6 +25,7 @@ import {
 import { todayDhaka } from '../lib/dates'
 import { fromDraft, toDraft, useDisplayValue, valueValid } from '../lib/registryValue'
 import { ChangeVersionDialog } from './ChangeVersionDialog'
+import { CityLogoInput } from './CityLogoInput'
 
 /** The typed input of one setting; ``draft`` is the form state, ``onChange`` returns the stored form. */
 function ValueInput({
@@ -39,6 +40,9 @@ function ValueInput({
   const { t } = useTranslation('settings')
   const lang = useLang()
   const label = lang === 'bn' ? entry.label_bn : entry.label_en
+  if (entry.key === 'CITY_LOGO') {
+    return <CityLogoInput label={label} draft={draft} onChange={onChange} />
+  }
   if (entry.type === 'bool') {
     return (
       <Field label={label}>

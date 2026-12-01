@@ -67,6 +67,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 
 | Item | Default | Where | Status |
 | --- | --- | --- | --- |
+| City identity: code, names, plate prefix, address, website, hotline, logo, map centre and zoom (X2.5) | DSCC values | Settings → City identity | built |
 | Regulated rules (NID limit, validity years, deadlines, speed limits, time windows) | per Gazette | Settings → Rules | built |
 | NID limit mode WARN / BLOCK | WARN | Settings → Rules | built |
 | Fees (all fee types, effective dates) | per Schedule II | Settings → Fees | built |

@@ -47,7 +47,7 @@ def _admin() -> User:
         .first()
     )
     if user is None:
-        raise CommandError("no DSCC administrator: run `make seed-dev-users` first")
+        raise CommandError("no `dscc_admin` user: run `make seed-dev-users` first")
     return user
 
 

@@ -6,7 +6,7 @@ Stored in ``core_setting`` (group ``signatory``). R4.2, R5.2 and R5.3 read it th
 
 from typing import Any
 
-from apps.core import audit, settings_store
+from apps.core import audit, city, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
@@ -26,15 +26,16 @@ OFFICE_EN = "SIGNATORY_OFFICE_EN"
 DEFAULTS: dict[str, Any] = {
     TITLE_BN: "প্রধান রাজস্ব কর্মকর্তা",
     TITLE_EN: "Chief Revenue Officer",
-    OFFICE_BN: "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
-    OFFICE_EN: "Dhaka South City Corporation",
-}
+}  # the office defaults to the city's name (``_get``, X2.5)
 
 
 def _get(code: str) -> Any:
     row = settings_store.row(code)
     if row is not None and "v" in row.value:
         return row.value["v"]
+    if code in (OFFICE_BN, OFFICE_EN):
+        c = city.get_city()
+        return c.name_bn if code == OFFICE_BN else c.name_en
     return DEFAULTS.get(code)
 
 

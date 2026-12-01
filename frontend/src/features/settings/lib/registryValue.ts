@@ -5,6 +5,8 @@ import type { SettingEntry } from '../api/settingsApi'
 export function useDisplayValue() {
   const { t } = useTranslation('settings')
   return (entry: SettingEntry, value: unknown): string => {
+    if (entry.key === 'CITY_LOGO')
+      return t(value ? 'registry.logoUploaded' : 'registry.logoBundled')
     if (entry.type === 'bool') return t(value ? 'registry.yes' : 'registry.no')
     if (entry.type === 'choice')
       return t(`registry.choice.${String(value)}`, { defaultValue: String(value) })

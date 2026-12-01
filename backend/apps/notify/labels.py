@@ -35,4 +35,7 @@ DECISION = {
 
 
 def pair(table: dict[str, dict[str, str]], key: str) -> dict[str, str]:
-    return table.get(key, {"bn": key, "en": key})
+    from apps.core import city
+
+    found = table.get(key, {"bn": key, "en": key})
+    return {"bn": city.fill(found["bn"]), "en": city.fill(found["en"])}  # the city's words (X2.5)

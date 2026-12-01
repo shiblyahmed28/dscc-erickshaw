@@ -566,8 +566,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "পরিশোধ সম্পন্ন হয়নি: {{ invoice_no }}",
                 "Payment not completed: {{ invoice_no }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ invoice_no }} চালানের পরিশোধ ({{ payment_no }}) সম্পন্ন হয়নি ({{ reason }})। কোনো অর্থ কাটা গেলে ডিএসসিসির সাথে যোগাযোগ করুন; অন্যথায় আবার চেষ্টা করুন।",
-                "Dear {{ recipient_name }},\n\nThe payment ({{ payment_no }}) for invoice {{ invoice_no }} was not completed ({{ reason }}). If money was deducted, contact DSCC; otherwise try again.",
+                "প্রিয় {{ recipient_name }},\n\n{{ invoice_no }} চালানের পরিশোধ ({{ payment_no }}) সম্পন্ন হয়নি ({{ reason }})। কোনো অর্থ কাটা গেলে {{ city_short }}-এর সাথে যোগাযোগ করুন; অন্যথায় আবার চেষ্টা করুন।",
+                "Dear {{ recipient_name }},\n\nThe payment ({{ payment_no }}) for invoice {{ invoice_no }} was not completed ({{ reason }}). If money was deducted, contact {{ city_short }}; otherwise try again.",
             ),
             "IN_APP": Text(
                 "পরিশোধ সম্পন্ন হয়নি: {{ invoice_no }}",
@@ -583,8 +583,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "লাইসেন্সের মেয়াদ শেষ হচ্ছে: {{ manufacturer }}",
                 "Licence ending soon: {{ manufacturer }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} এর লাইসেন্স ({{ licence_no }}) আর {{ days_left }} দিন পরে, {{ valid_to }} তারিখে শেষ হবে। মেয়াদ শেষ হলে নতুন চেসিস যোগ বা জমা দেওয়া যাবে না। নবায়নের তথ্য ঢাকা দক্ষিণ সিটি কর্পোরেশনকে জানান।",
-                "Dear {{ recipient_name }},\n\nThe licence of {{ manufacturer }} ({{ licence_no }}) ends in {{ days_left }} days, on {{ valid_to }}. After that no new chassis can be added or submitted. Please send the renewal to Dhaka South City Corporation.",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} এর লাইসেন্স ({{ licence_no }}) আর {{ days_left }} দিন পরে, {{ valid_to }} তারিখে শেষ হবে। মেয়াদ শেষ হলে নতুন চেসিস যোগ বা জমা দেওয়া যাবে না। নবায়নের তথ্য {{ city_name }}-কে জানান।",
+                "Dear {{ recipient_name }},\n\nThe licence of {{ manufacturer }} ({{ licence_no }}) ends in {{ days_left }} days, on {{ valid_to }}. After that no new chassis can be added or submitted. Please send the renewal to {{ city_name }}.",
             ),
             "IN_APP": Text(
                 "লাইসেন্স শেষ হচ্ছে: {{ manufacturer }}",
@@ -600,8 +600,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "লাইসেন্সের মেয়াদ শেষ: {{ manufacturer }}",
                 "Licence expired: {{ manufacturer }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} এর লাইসেন্স ({{ licence_no }}) {{ valid_to }} তারিখে শেষ হয়েছে। নতুন লাইসেন্সের তথ্য ঢাকা দক্ষিণ সিটি কর্পোরেশনকে জানানো না পর্যন্ত নতুন চেসিস যোগ বা জমা দেওয়া যাবে না।",
-                "Dear {{ recipient_name }},\n\nThe licence of {{ manufacturer }} ({{ licence_no }}) ended on {{ valid_to }}. Until the new licence is recorded by Dhaka South City Corporation, no new chassis can be added or submitted.",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }} এর লাইসেন্স ({{ licence_no }}) {{ valid_to }} তারিখে শেষ হয়েছে। নতুন লাইসেন্সের তথ্য {{ city_name }}-কে জানানো না পর্যন্ত নতুন চেসিস যোগ বা জমা দেওয়া যাবে না।",
+                "Dear {{ recipient_name }},\n\nThe licence of {{ manufacturer }} ({{ licence_no }}) ended on {{ valid_to }}. Until the new licence is recorded by {{ city_name }}, no new chassis can be added or submitted.",
             ),
             "IN_APP": Text(
                 "লাইসেন্সের মেয়াদ শেষ: {{ manufacturer }}",

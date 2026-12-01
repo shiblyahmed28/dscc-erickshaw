@@ -11,7 +11,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, city
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
@@ -132,12 +132,12 @@ def set_state(
 
 def label(state: str) -> dict[str, str]:
     bn, en, *_ = STATE_INFO.get(state, (state, state, True, "", ""))
-    return {"bn": bn, "en": en}
+    return {"bn": city.fill(bn), "en": city.fill(en)}
 
 
 def next_action(state: str) -> dict[str, str]:
     *_, bn, en = STATE_INFO.get(state, ("", "", True, "", ""))
-    return {"bn": bn, "en": en}
+    return {"bn": city.fill(bn), "en": city.fill(en)}
 
 
 def citizen_visible(state: str) -> bool:

@@ -12,7 +12,7 @@ td.num { text-align: right !important; white-space: nowrap }
 </style></head>
 <body>
 <div class="head">
-  <div class="org">ঢাকা দক্ষিণ সিটি কর্পোরেশন · Dhaka South City Corporation</div>
+  <div class="org">{{ city.name_bn }} · {{ city.name_en }}</div>
   <h1>চালান · Invoice</h1>
   <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬ (সংশোধিত) / S.R.O. 384-Law/2026 as amended</div>
 </div>
@@ -43,8 +43,8 @@ td.num { text-align: right !important; white-space: nowrap }
   <img src="{{ qr_svg }}" alt="">
   <div>
     <b>পরিশোধের উপায় / How to pay</b><br>
-    অনলাইনে নাগরিক পোর্টালে "বকেয়া" পাতা থেকে অথবা ডিএসসিসির কাউন্টারে বা ব্যাংকে। QR কোড স্ক্যান করুন।<br>
-    Online from the "Dues" page of the DSCC citizen portal, or at a DSCC counter or bank. Scan the QR code.
+    অনলাইনে নাগরিক পোর্টালে "বকেয়া" পাতা থেকে অথবা {{ city.short_bn }}-এর কাউন্টারে বা ব্যাংকে। QR কোড স্ক্যান করুন।<br>
+    Online from the "Dues" page of the {{ city.short_en }} citizen portal, or at a {{ city.short_en }} counter or bank. Scan the QR code.
   </div>
 </div>
 <div class="foot">{{ invoice_no }}</div>

@@ -11,11 +11,11 @@
     "unlisted": "Unlisted areas"
   },
   "sample": "Sample",
-  "sampleNote": "Sample data: replace it with the official data from DSCC.",
+  "sampleNote": "Sample data: replace it with the official data from {{cityShort}}.",
   "source": {
     "OFFICIAL": "Official",
     "OSM": "OpenStreetMap",
-    "DSCC_MAP_TRACED": "Traced from the DSCC map",
+    "DSCC_MAP_TRACED": "Traced from the {{cityShort}} map",
     "SAMPLE": "Sample"
   },
   "zones": {
@@ -47,7 +47,7 @@
     "assignment": "Colour zone set by",
     "assignmentValue": {
       "MAP_JUDGEMENT": "Judged from the map: to confirm",
-      "CONFIRMED": "Confirmed by DSCC",
+      "CONFIRMED": "Confirmed by {{cityShort}}",
       "MANUAL": "Set in master settings"
     },
     "title": "Wards",
@@ -159,7 +159,7 @@
     "edit": "Edit admin zone",
     "number": "No.",
     "saved": "Admin zone saved",
-    "note": "Administrative zones are DSCC's own divisions; their boundaries are not drawn yet.",
+    "note": "Administrative zones are {{cityShort}}'s own divisions; their boundaries are not drawn yet.",
     "empty": "No administrative zones"
   },
   "areas": {
@@ -243,7 +243,7 @@
     "zone": "Colour zone",
     "line": "Full address (write in Bangla)",
     "lineHint": "For example: বাড়ি ১২, সড়ক ৩, ব্লক-খ. The area and the ward number are added to it automatically.",
-    "outside": "This address is outside Dhaka South City Corporation",
+    "outside": "This address is outside {{cityName}}",
     "outsideText": "District, upazila, village",
     "outsideHint": "Free text; no area or ward is needed.",
     "wardChanged": "The ward was changed from the area's ward. The colour zone stays the area's zone and officers will see a notice.",

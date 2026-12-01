@@ -22,10 +22,11 @@ def get_sender() -> SmsSender:
 
 
 def sender_name() -> str:
-    """The masked sender shown on the phone (setting ``SMS_SENDER_NAME``, default DSCC)."""
-    from apps.core import settings_store
+    """The masked sender shown on the phone: setting ``SMS_SENDER_NAME``, else the city code
+    (``CITY_CODE``, X2.5)."""
+    from apps.core import city, settings_store
 
-    return str(settings_store.get_value("SMS_SENDER_NAME", default="DSCC") or "DSCC")
+    return str(settings_store.get_value("SMS_SENDER_NAME", default="") or city.get_city().code)
 
 
 __all__ = [

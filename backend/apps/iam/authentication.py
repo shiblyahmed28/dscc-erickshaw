@@ -78,7 +78,7 @@ def decode_token(token: str) -> dict[str, Any]:
     except jwt.PyJWTError as exc:
         raise exceptions.AuthenticationFailed("Invalid token.") from exc
     if claims.get("azp") not in known_clients():
-        raise exceptions.AuthenticationFailed("Token was not issued for a DSCC client.")
+        raise exceptions.AuthenticationFailed("Token was not issued for this system's client.")
     return claims
 
 

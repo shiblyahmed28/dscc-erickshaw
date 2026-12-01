@@ -23,8 +23,14 @@ BN_BOLD = "NotoSansBengali-Bold.ttf"
 
 
 def render_bytes(template: str, context: dict[str, Any]) -> bytes:
-    """PDF bytes of ``template`` with ``context`` (``font_dir`` is added for @font-face)."""
-    html = render_to_string(template, {**context, "font_dir": FONT_DIR.as_uri()})
+    """PDF bytes of ``template`` with ``context``. ``font_dir`` is added for @font-face, and
+    ``city`` (name, contact lines, logo; X2.5) unless the caller passes its own."""
+    from . import city
+
+    # ``city`` is the corporation's name, contact lines and logo (X2.5): no template names it
+    html = render_to_string(
+        template, {"city": city.pdf_context(), **context, "font_dir": FONT_DIR.as_uri()}
+    )
     pdf: bytes = HTML(string=html, base_url=str(settings.BASE_DIR)).write_pdf()
     return pdf
 

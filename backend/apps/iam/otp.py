@@ -16,7 +16,7 @@ from django.core.mail import send_mail
 from django.db.models import F
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, city
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from integrations.sms import get_sender, sender_name
@@ -24,37 +24,40 @@ from integrations.sms import get_sender, sender_name
 from .enums import OtpChannel, OtpPurpose
 from .models import Otp, User
 
+# {name_bn}, {short_bn}, {short_en} are the city's (``core.city``, X2.5); ``_names()`` fills them
 _TEXT = {
     OtpPurpose.SIGNUP: (
-        "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: আপনার নিবন্ধনের কোড {code}। "
-        "কোডটি {minutes} মিনিট চলবে। কাউকে জানাবেন না।",
-        "DSCC e-rickshaw: your sign-up code is {code}. "
+        "{name_bn} ই-রিকশা: আপনার নিবন্ধনের কোড {code}। কোডটি {minutes} মিনিট চলবে। কাউকে জানাবেন না।",
+        "{short_en} e-rickshaw: your sign-up code is {code}. "
         "It is valid for {minutes} minutes. Do not share it.",
     ),
     OtpPurpose.RESET: (
-        "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: পাসওয়ার্ড রিসেটের কোড {code}। "
-        "কোডটি {minutes} মিনিট চলবে। কাউকে জানাবেন না।",
-        "DSCC e-rickshaw: your password reset code is {code}. "
+        "{name_bn} ই-রিকশা: পাসওয়ার্ড রিসেটের কোড {code}। কোডটি {minutes} মিনিট চলবে। কাউকে জানাবেন না।",
+        "{short_en} e-rickshaw: your password reset code is {code}. "
         "It is valid for {minutes} minutes. Do not share it.",
     ),
     OtpPurpose.ADD_CONTACT: (
-        "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: যোগাযোগের তথ্য যাচাইয়ের কোড {code}। "
-        "কোডটি {minutes} মিনিট চলবে।",
-        "DSCC e-rickshaw: your code to confirm this contact is {code}. "
+        "{name_bn} ই-রিকশা: যোগাযোগের তথ্য যাচাইয়ের কোড {code}। কোডটি {minutes} মিনিট চলবে।",
+        "{short_en} e-rickshaw: your code to confirm this contact is {code}. "
         "It is valid for {minutes} minutes.",
     ),
 }
 _TEXT[OtpPurpose.HANDOVER] = (
-    "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: নথি গ্রহণের কোড {code}। শুধু ডিএসসিসি ডেস্কের কর্মকর্তাকে "
+    "{name_bn} ই-রিকশা: নথি গ্রহণের কোড {code}। শুধু {short_bn} ডেস্কের কর্মকর্তাকে "
     "বলুন। কোডটি {minutes} মিনিট চলবে।",
-    "DSCC e-rickshaw: your document collection code is {code}. Tell it only to the officer at "
-    "the DSCC desk. It is valid for {minutes} minutes.",
+    "{short_en} e-rickshaw: your document collection code is {code}. Tell it only to the "
+    "officer at the {short_en} desk. It is valid for {minutes} minutes.",
 )
 _LINK_TEXT = (
-    "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা: আপনার অ্যাকাউন্ট তৈরি হয়েছে। পাসওয়ার্ড দিতে এই লিংকে যান "
-    "(২৪ ঘণ্টা চলবে): {url}",
-    "DSCC e-rickshaw: your account was created. Set your password here (valid 24 hours): {url}",
+    "{name_bn} ই-রিকশা: আপনার অ্যাকাউন্ট তৈরি হয়েছে। পাসওয়ার্ড দিতে এই লিংকে যান (২৪ ঘণ্টা চলবে): {url}",
+    "{short_en} e-rickshaw: your account was created. "
+    "Set your password here (valid 24 hours): {url}",
 )
+
+
+def _names() -> dict[str, str]:
+    c = city.get_city()
+    return {"name_bn": c.name_bn, "short_bn": c.short_bn, "short_en": c.short_en}
 
 
 def _digest(*parts: str) -> str:
@@ -83,7 +86,11 @@ def deliver(channel: str, target: str, text_bn: str, text_en: str, *, lang: str 
     text = text_en if lang == "en" else text_bn
     if channel == OtpChannel.EMAIL:
         send_mail(
-            subject=("DSCC e-rickshaw" if lang == "en" else "ঢাকা দক্ষিণ সিটি কর্পোরেশন ই-রিকশা"),
+            subject=(
+                f"{city.get_city().short_en} e-rickshaw"
+                if lang == "en"
+                else f"{city.get_city().name_bn} ই-রিকশা"
+            ),
             message=text,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[target],
@@ -143,8 +150,8 @@ def issue(
         _dispatch(
             channel,
             target,
-            bn.format(code=code, minutes=minutes),
-            en.format(code=code, minutes=minutes),
+            bn.format(code=code, minutes=minutes, **_names()),
+            en.format(code=code, minutes=minutes, **_names()),
             lang,
         )
     return otp
@@ -234,7 +241,13 @@ def issue_set_password_link(*, user: User, channel: str, target: str, lang: str 
     from apps.core import links  # local: links needs settings only
 
     url = f"{links.citizen_base()}/citizen/set-password?token={token}"
-    _dispatch(channel, target, _LINK_TEXT[0].format(url=url), _LINK_TEXT[1].format(url=url), lang)
+    _dispatch(
+        channel,
+        target,
+        _LINK_TEXT[0].format(url=url, **_names()),
+        _LINK_TEXT[1].format(url=url, **_names()),
+        lang,
+    )
     return otp
 
 

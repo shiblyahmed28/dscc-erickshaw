@@ -80,8 +80,12 @@ def flatten(values: dict[str, Any], lang: str) -> dict[str, Any]:
 
 def render(text: str, values: dict[str, Any], lang: str) -> str:
     """Render ``text`` with ``values`` flattened to ``lang``. Unknown variables render empty."""
+    from apps.core import city
+
+    # the city's name is always available to a template (X2.5); an event's own value wins
+    merged = {**city.message_values(), **values}
     return (
-        _ENGINE.from_string(text).render(Context(flatten(values, lang), autoescape=False)).strip()
+        _ENGINE.from_string(text).render(Context(flatten(merged, lang), autoescape=False)).strip()
     )
 
 

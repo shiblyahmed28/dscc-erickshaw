@@ -126,7 +126,7 @@
     "cancel": "Cancel",
     "cancelTitle": "Cancel {{serial}}?",
     "empty": "No Mushak-6.3 yet",
-    "binPending": "The DSCC BIN is not set yet: every document carries a \"BIN pending\" mark until it is entered in Settings → VAT and Tax, then regenerate the PDFs.",
+    "binPending": "The {{cityShort}} BIN is not set yet: every document carries a \"BIN pending\" mark until it is entered in Settings → VAT and Tax, then regenerate the PDFs.",
     "tab": {
       "register": "Register",
       "summary": "VAT summary"
@@ -140,7 +140,7 @@
     "title": "Pay an invoice",
     "amount": "Amount to pay",
     "channels": "Payment channels",
-    "noChannel": "No online payment channel is available now. Use the bank deposit below or visit a DSCC counter.",
+    "noChannel": "No online payment channel is available now. Use the bank deposit below or visit a {{cityShort}} counter.",
     "notPayable": "This invoice cannot be paid (it may already be paid).",
     "back": "Back to dues",
     "receipt": "Download receipt",
@@ -175,7 +175,7 @@
     },
     "bank": {
       "title": "Pay by bank deposit",
-      "hint": "Deposit the exact amount at the bank, then enter the slip details. DSCC verifies the slip before your invoice is marked paid.",
+      "hint": "Deposit the exact amount at the bank, then enter the slip details. {{cityShort}} verifies the slip before your invoice is marked paid.",
       "bank": "Bank name",
       "branch": "Branch",
       "slipNo": "Slip number",
@@ -200,7 +200,7 @@
       },
       "FAILED": {
         "title": "Payment not completed",
-        "text": "The payment failed. If money was deducted, contact DSCC with the payment number below."
+        "text": "The payment failed. If money was deducted, contact {{cityShort}} with the payment number below."
       },
       "CANCELLED": {
         "title": "Payment cancelled",
@@ -208,7 +208,7 @@
       },
       "REVERSED": {
         "title": "Payment reversed",
-        "text": "This payment was reversed by DSCC."
+        "text": "This payment was reversed by {{cityShort}}."
       }
     },
     "payee": "Paid to",
@@ -365,7 +365,7 @@
       "VERIFIED": "Verified"
     },
     "payee": {
-      "DSCC": "DSCC",
+      "DSCC": "{{cityShort}}",
       "GOB_TREASURY": "Treasury"
     }
   },

@@ -1356,6 +1356,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/core/city/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /api/v1/core/city/``: the corporation's name, contact lines, logo link and map centre
+         *     (X2.5). Public: the sign-in pages and the QR page show it before anyone is known. Nothing
+         *     secret is in it (``core.city.public``).
+         */
+        get: operations["core_city_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/city/logo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /api/v1/core/city/logo/``: the uploaded logo, or the bundled one. Public, like the
+         *     page that shows it; the link carries the file id, so a new logo is a new URL.
+         */
+        get: operations["core_city_logo_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/core/files/": {
         parameters: {
             query?: never;
@@ -2091,7 +2132,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Counter search by NID (X2.3): the number is in the body, matched by its keyed hash. */
+        /**
+         * @description Counter search by NID (X2.3): the number is in the body, matched by its keyed hash (a
+         *     13-digit ``8801…`` is tried as a mobile number too).
+         */
         post: operations["finance_invoices_search_create"];
         delete?: never;
         options?: never;
@@ -15893,6 +15937,46 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    core_city_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_city_logo_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

@@ -100,13 +100,13 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
     ),
     S.REGISTRATION_FEE_PAID: (
         "নিবন্ধন ফি পরিশোধিত", "Registration fee paid", True,
-        "আপনার কিছু করার নেই: ডিএসসিসি আবেদন যাচাই করবে।",
-        "Nothing to do: DSCC will check the application.",
+        "আপনার কিছু করার নেই: {city_short_bn} আবেদন যাচাই করবে।",
+        "Nothing to do: {city_short_en} will check the application.",
     ),
     S.UNDER_DSCC_VERIFICATION: (
-        "ডিএসসিসি যাচাই চলছে", "Under DSCC verification", True,
-        "আপনার কিছু করার নেই: ডিএসসিসি নথি যাচাই করছে।",
-        "Nothing to do: DSCC is checking the documents.",
+        "{city_short_bn} যাচাই চলছে", "Under {city_short_en} verification", True,
+        "আপনার কিছু করার নেই: {city_short_bn} নথি যাচাই করছে।",
+        "Nothing to do: {city_short_en} is checking the documents.",
     ),
     S.RETURNED: (
         "সংশোধনের জন্য ফেরত", "Returned for correction", True,
@@ -132,8 +132,8 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
     ),
     S.READY_FOR_COLLECTION: (
         "সংগ্রহের জন্য প্রস্তুত", "Ready for collection", True,
-        "পাঠানো কোড নিয়ে ডিএসসিসি ডেস্ক থেকে প্লেট ও কাগজ সংগ্রহ করুন।",
-        "Collect the plate and the papers at the DSCC desk with the code sent to you.",
+        "পাঠানো কোড নিয়ে {city_short_bn} ডেস্ক থেকে প্লেট ও কাগজ সংগ্রহ করুন।",
+        "Collect the plate and the papers at the {city_short_en} desk with the code sent to you.",
     ),
     S.COLLECTED: ("সংগৃহীত", "Collected", True, "সম্পন্ন।", "Done."),
     S.CANCELLED: (

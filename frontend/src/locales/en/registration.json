@@ -82,7 +82,7 @@
       "CANCEL": "Cancel the registration"
     },
     "help": {
-      "TRANSFER": "The new owner must already be registered with DSCC. The plate and registration number stay the same.",
+      "TRANSFER": "The new owner must already be registered with {{cityShort}}. The plate and registration number stay the same.",
       "DUPLICATE_PLATE": "The plate keeps its number; the old QR code stops working.",
       "DUPLICATE_BLUE_BOOK": "A new Blue Book number is issued and the old one is replaced.",
       "CANCEL": "The registration and its QR code end; the plate number is never used again."

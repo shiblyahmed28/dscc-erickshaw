@@ -15,7 +15,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import linebreaks
 
-from apps.core import audit
+from apps.core import audit, city
 from apps.core.enums import AuditAction
 from apps.core.models import EventLog
 from integrations.sms import get_sender, sender_name
@@ -154,6 +154,7 @@ def _html(message: Message) -> str:
             "body_html": linebreaks(message.body),
             "link": message.link,
             "lang": message.language,
+            "city": city.text_context(),
         },
     )
 

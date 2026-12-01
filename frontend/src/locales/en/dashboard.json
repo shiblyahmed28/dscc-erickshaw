@@ -1,6 +1,6 @@
 {
   "title": "Dashboard",
-  "subtitle": "The state of e-rickshaws in DSCC.",
+  "subtitle": "The state of e-rickshaws in {{cityShort}}.",
   "headline": "{{pct}}% of registered e-rickshaws are legally eligible to operate",
   "asof": "As of {{time}}",
   "period": {

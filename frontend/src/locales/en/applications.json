@@ -92,7 +92,7 @@
     "FITNESS_COMPLETED": "Fitness completed",
     "REGISTRATION_FEE_DUE": "Registration fee due",
     "REGISTRATION_FEE_PAID": "Registration fee paid",
-    "UNDER_DSCC_VERIFICATION": "Under DSCC verification",
+    "UNDER_DSCC_VERIFICATION": "Under {{cityShort}} verification",
     "RETURNED": "Returned",
     "AWAITING_FINAL_APPROVAL": "Awaiting final approval",
     "REJECTED": "Rejected",
@@ -177,13 +177,13 @@
     "change": "Change",
     "dupNote": "A vehicle with this number already exists: the application is flagged and no second vehicle is created.",
     "chassis": {
-      "title": "Choose the chassis from the DSCC chassis list",
+      "title": "Choose the chassis from the {{cityShort}} chassis list",
       "search": "Chassis or motor number (at least 4 characters)",
       "searchHint": "The vehicle details are filled in from the list.",
       "use": "Use this chassis",
       "passengers": "{{count}} passengers",
       "none": "No approved chassis found for this number.",
-      "fromMaster": "From the DSCC chassis list",
+      "fromMaster": "From the {{cityShort}} chassis list",
       "lockedNote": "These details come from the chassis list and cannot be changed here.",
       "edited": "Edited after selection: {{fields}}",
       "controller": "Controller no.",
@@ -195,10 +195,10 @@
         "CHASSIS_RESERVED": "Already reserved by another application.",
         "CHASSIS_USED": "Already used by another vehicle.",
         "CHASSIS_BLOCKED": "This chassis is blocked and cannot be used.",
-        "CHASSIS_NOT_APPROVED": "DSCC has not approved this chassis yet.",
+        "CHASSIS_NOT_APPROVED": "{{cityShort}} has not approved this chassis yet.",
         "CHASSIS_LICENCE_INVALID": "The manufacturer's licence is not valid."
       },
-      "details": "Chassis details (from the DSCC chassis list)",
+      "details": "Chassis details (from the {{cityShort}} chassis list)",
       "info": {
         "manufacturer": "Manufacturer",
         "model": "Model",
@@ -249,7 +249,7 @@
     "garage": "Garage",
     "existing": "Choose an existing garage",
     "useGarage": "Use this garage",
-    "noGarages": "No approved garage with a free place. Ask DSCC to approve one.",
+    "noGarages": "No approved garage with a free place. Ask {{cityShort}} to approve one.",
     "chosen": "Garage",
     "change": "Change",
     "pickOnMap": "Garages on the map",
@@ -329,7 +329,7 @@
     "open": "Open the application",
     "another": "New application",
     "ack": "Acknowledgement of application",
-    "ackText": "DSCC e-rickshaw registration: this slip confirms that the application below was received at the counter.",
+    "ackText": "{{cityShort}} e-rickshaw registration: this slip confirms that the application below was received at the counter.",
     "applicant": "Applicant",
     "received": "Received on"
   },
@@ -387,7 +387,7 @@
     "NAME_PROOF": "Proof of the new name"
   },
   "chassisReview": {
-    "notInMaster": "Chassis not in the DSCC chassis master",
+    "notInMaster": "Chassis not in the {{cityShort}} chassis master",
     "edited": "Edited after selection",
     "decision": {
       "ADD_TO_MASTER": "Added to the chassis master by the approver",
