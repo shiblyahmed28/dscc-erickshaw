@@ -30,6 +30,38 @@ class CitizenStepThrottle(_PerUser):
         return SimpleRateThrottle.parse_rate(self, rate)
 
 
+class CitizenNidTryThrottle(_PerUser):
+    """X1.1 review M3: each new driver's NID can be tested by the neutral answer, so steps that
+    send one are limited much more tightly than other steps (``CITIZEN_NID_TRY_RATE``). A step
+    without a typed NID is not counted."""
+
+    scope = "citizen_nid_try"
+
+    def get_rate(self) -> str:
+        from django.conf import settings
+
+        return str(settings.CITIZEN_NID_TRY_RATE)
+
+    def parse_rate(self, rate: str | None) -> tuple[int | None, int | None]:
+        return SimpleRateThrottle.parse_rate(self, rate)
+
+    def allow_request(self, request: Any, view: Any) -> bool:
+        if not _sends_a_nid(request.data):
+            return True
+        return super().allow_request(request, view)
+
+
+def _sends_a_nid(body: Any) -> bool:
+    drivers = body.get("drivers") if hasattr(body, "get") else None
+    if not isinstance(drivers, list):
+        return False
+    for entry in drivers:
+        person = entry.get("person") if isinstance(entry, dict) else None
+        if isinstance(person, dict) and person.get("nid"):
+            return True
+    return False
+
+
 class DraftCreateThrottle(_PerUser):
     scope = "citizen_draft"
     rate = "5/86400"

@@ -42,7 +42,12 @@ from . import (
     serializers,
     services,
 )
-from .enums import DRAFT_STATES, SUBMITTED_OPEN_STATES, ApplicationState
+from .enums import (
+    DRAFT_STATES,
+    LIMIT_COUNTED_TYPES,
+    SUBMITTED_OPEN_STATES,
+    ApplicationState,
+)
 from .models import Application
 from .throttles import ChassisLookupThrottle, NidCheckThrottle
 
@@ -591,7 +596,11 @@ class WizardZonesView(_WizardView):
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
         used = dict(
-            Application.objects.filter(state__in=SUBMITTED_OPEN_STATES, op_zone__isnull=False)
+            Application.objects.filter(
+                state__in=SUBMITTED_OPEN_STATES,
+                op_zone__isnull=False,
+                type__in=LIMIT_COUNTED_TYPES,  # the same allowlist as the quota check (X1.1)
+            )
             .values("op_zone")
             .annotate(n=Count("id"))
             .values_list("op_zone", "n")
@@ -690,6 +699,7 @@ class WizardChassisView(_WizardView):
     "already used by another vehicle"; nothing else of the master is listed."""
 
     throttle_classes = [ChassisLookupThrottle]
+    citizen = False  # the citizen subclass asks for the whole number and gets little back
 
     @extend_schema(
         parameters=[OpenApiParameter("q", str), OpenApiParameter("application", str)],
@@ -709,6 +719,7 @@ class WizardChassisView(_WizardView):
                 "results": chassis_services.lookup_for_application(
                     request.query_params.get("q", ""),
                     application_id=mine.pk if mine else None,
+                    citizen=self.citizen,
                 ),
                 "fields_editable": chassis_services.fields_editable(),
             }

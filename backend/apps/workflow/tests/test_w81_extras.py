@@ -333,7 +333,8 @@ def test_the_portal_never_takes_a_person_id_for_a_new_driver(issued, owner_login
         },
         format="json",
     )
-    assert out.status_code == 422 and out.json()["code"] == "DRIVER_CHANGE_DRIVER_NOT_FOUND"
+    # X1.1 review M4: a portal refusal about a person is neutral; no person id is accepted
+    assert out.status_code == 422 and out.json()["code"] == "CITIZEN_NEUTRAL_REFUSAL"
 
 
 def test_an_owner_sees_who_drives_and_asks_to_remove_one(issued, owner_login):

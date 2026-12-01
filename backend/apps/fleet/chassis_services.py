@@ -525,14 +525,23 @@ def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> s
     return _not_pickable(chassis)
 
 
-def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 10) -> list[dict]:
+def lookup_for_application(
+    q: str, *, application_id: Any = None, limit: int = 10, citizen: bool = False
+) -> list[dict]:
     """Search for the vehicle step: needs four characters of a chassis or motor number; every match
-    is returned with whether it can be picked, so the form can say why not."""
+    is returned with whether it can be picked, so the form can say why not. A citizen must type
+    the whole chassis number and gets only a chassis they can pick, without its motor number,
+    status or reason (X1.1 review H2; X2.2 adds the sale code)."""
     norm = normalise_serial(q)
     if len(norm) < 4:
         return []
+    match = (
+        Q(chassis_no=norm)
+        if citizen
+        else Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm)
+    )
     rows = (
-        ChassisMaster.objects.filter(Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm))
+        ChassisMaster.objects.filter(match)
         # W4.1/W4.2: only what DSCC approved; an available one also needs a maker with a valid
         # licence (reserved and used ones stay listed so the form can say why they cannot be picked)
         .filter(approval_status=ChassisApproval.APPROVED)
@@ -553,18 +562,20 @@ def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 1
     out = []
     for c in rows:
         reason = unselectable_reason(c, application_id)
+        if citizen and reason:
+            continue
         out.append(
             {
                 "id": str(c.pk),
                 "chassis_no": c.chassis_no,
-                "motor_no": c.motor_no,
+                "motor_no": "" if citizen else c.motor_no,
                 "manufacturer_name_bn": c.manufacturer.name_bn,
                 "manufacturer_name_en": c.manufacturer.name_en,
                 "model": c.model,
                 "manufacture_year": c.manufacture_year,
                 "colour": c.colour,
                 "passenger_capacity": passenger_capacity_of(c),
-                "status": c.status,
+                "status": ChassisStatus.AVAILABLE if citizen else c.status,
                 "selectable": not reason,
                 "reason": reason,
             }

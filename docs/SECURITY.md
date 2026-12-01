@@ -104,7 +104,14 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 | S2 | The vehicle step accepted any existing vehicle id from a citizen | Citizens cannot use `mode: existing` for a vehicle (neutral refusal); at submit an existing vehicle must belong to the application's owner, and an online application never uses one |
 | S3 | A manufacturer's own model was approved automatically, also with an expired licence | Portal models start `PENDING`, need a valid licence, and only a `model.review` holder (verification officer, CRO, DSCC admin) approves or rejects them (`/fleet/model-review/`, Chassis review → Models) |
 
-**Throttles (X1.1, ADR-X16):** every API call is throttled per user (`API_RATE_USER`, 600/min) and per address (`API_RATE_ANON`, 60/min); citizen Form-1 steps, submit and wizard lookups also per citizen (`CITIZEN_STEP_RATE`, 60/min). The answer is the neutral `throttled` text. The health checks are exempt. **Residual risk:** a neutral refusal on the NID field still says that the NID is not usable; the step limit bounds how many NIDs a citizen can try.
+**Added after the independent review (X1.1 review):**
+- A citizen's chassis search needs the **whole chassis number** and returns only a chassis they can pick, without motor number, status or reason (`/citizen/chassis/`). X2.2 adds the sale code.
+- A citizen picking a chassis that cannot be used, or typing a number held in the chassis master, gets the neutral refusal with no record detail; unknown and unavailable ids look alike. Duplicate-number warnings and the other vehicles' ids are removed from every citizen response (officers still see them).
+- A portal driver change gives the same neutral refusal for every reason that depends on the person. **Residual:** a successful request still shows that the NID is on record (10 an hour per account).
+- Steps that send a driver's NID have their own limit (`CITIZEN_NID_TRY_RATE`, 20/hour), and an online step looks up at most two drivers.
+- Open: the citizen garage step still answers `GARAGE_NOT_FOUND` / `GARAGE_NOT_USABLE`.
+
+**Throttles (X1.1, ADR-X16, ADR-X17):** every API call is throttled per user (`API_RATE_USER`, 600/min) and per address (`API_RATE_ANON`, 60/min); citizen Form-1 steps, submit and wizard lookups also per citizen (`CITIZEN_STEP_RATE`, 60/min). The answer is the neutral `throttled` text. The health checks, the public zone list and the development mock checkout are exempt. The citizen profile and application list calls, which had been left without a limit, use the defaults too. **Residual risk:** a neutral refusal on the NID field still says that the NID is not usable; the step limit bounds how many NIDs a citizen can try.
 
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 

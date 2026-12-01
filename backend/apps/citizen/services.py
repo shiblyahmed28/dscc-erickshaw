@@ -16,6 +16,7 @@ from apps.finance import invoices as finance_invoices
 from apps.finance import tax
 from apps.finance.enums import FeeCode, InvoiceStatus
 from apps.fleet import selectors as fleet_selectors
+from apps.fleet.enums import Shift
 from apps.iam.models import User
 from apps.person import services as person_services
 from apps.person.models import Person
@@ -379,6 +380,17 @@ def registration_request(
         raise
 
 
+# a removal names a person id: whether it exists or drives the vehicle must not show
+_ABOUT_A_DRIVER = {"PERSON_NOT_FOUND", "DRIVER_CHANGE_NOT_ASSIGNED"}
+
+
+def _neutral() -> BusinessRuleError:
+    from apps.workflow import steps
+
+    answer = steps.neutral_issue()
+    return BusinessRuleError(answer["code"], answer["message_bn"], answer["message_en"])
+
+
 def service_request(
     *,
     user: User,
@@ -395,18 +407,29 @@ def service_request(
     from apps.workflow import service_requests
 
     nid = payload.pop("driver_nid", None)
-    if type == "DRIVER_CHANGE" and str(payload.get("action", "")).upper() == "ADD":
+    action = str(payload.get("action", "")).upper()
+    adding = type == "DRIVER_CHANGE" and action == "ADD"
+    if adding:
         payload.pop("driver_person_id", None)
+        # what does not depend on the person is explained first; after the NID lookup every
+        # refusal is the same one, or the portal would tell whether an NID is on record (M4)
+        if str(payload.get("shift", "")).upper() not in dict(Shift.choices):
+            raise BusinessRuleError.from_code("DRIVER_CHANGE_INVALID_SHIFT")
         driver = person_selectors.lookup_by_nid(str(nid)) if nid else None
         if driver is None:
-            raise BusinessRuleError.from_code("DRIVER_CHANGE_DRIVER_NOT_FOUND")
+            raise _neutral()
         payload["driver_person_id"] = str(driver.pk)
-    return service_requests.create_service_request(
-        actor=user,
-        type=type,
-        registration=registration,
-        data=payload,
-        files=files,
-        channel="ONLINE",
-        request=request,
-    )
+    try:
+        return service_requests.create_service_request(
+            actor=user,
+            type=type,
+            registration=registration,
+            data=payload,
+            files=files,
+            channel="ONLINE",
+            request=request,
+        )
+    except BusinessRuleError as err:
+        if adding or (type == "DRIVER_CHANGE" and err.code in _ABOUT_A_DRIVER):
+            raise _neutral() from None
+        raise

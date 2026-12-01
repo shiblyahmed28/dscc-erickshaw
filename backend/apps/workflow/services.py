@@ -122,7 +122,8 @@ def _restore_nids(saved: dict[str, Any] | None, data: dict[str, Any], step: str)
         person = dict(out.get("person") or {})
         restore(person, (saved.get("person") if saved.get("mode") == "new" else None))
         out["person"] = person
-    elif step == "drivers":
+    elif step == "drivers" and "drivers" in out:
+        # without the key there is nothing to rebuild: the validator keeps the saved list (X1.1)
         old = saved.get("drivers") or []
         rows = []
         for i, entry in enumerate(out.get("drivers") or []):
@@ -413,9 +414,17 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                     chassis = ChassisMaster.objects.filter(pk=master_id).first()
                     if chassis is None:
                         raise BusinessRuleError.from_code("CHASSIS_NOT_FOUND")
-                    chassis_services.reserve_chassis(
-                        actor=actor, chassis=chassis, application_id=app.pk, request=request
-                    )
+                    try:
+                        chassis_services.reserve_chassis(
+                            actor=actor, chassis=chassis, application_id=app.pk, request=request
+                        )
+                    except BusinessRuleError:
+                        if app.channel != Channel.ONLINE:
+                            raise
+                        err = steps.neutral_issue("chassis_master_id")  # S2: say nothing about it
+                        raise BusinessRuleError(
+                            err["code"], err["message_bn"], err["message_en"]
+                        ) from None
                 v = vehicle_data["vehicle"]
                 extras = {k: v[k] for k in fleet_services.VEHICLE_FIELDS if k in v}
                 vehicle = fleet_services.create_vehicle(

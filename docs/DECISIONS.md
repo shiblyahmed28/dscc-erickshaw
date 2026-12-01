@@ -102,6 +102,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X14 | All phases run on account A (changes ADR-X10) | Accepted (2026-11-30) |
 | ADR-X15 | Run only the checks a change needs; no daily e-mail cap on Mailpit | Accepted (2026-12-01) |
 | ADR-X16 | Throttle rates are environment settings | Accepted (X1.1) |
+| ADR-X17 | NID tries have their own throttle; the citizen chassis search needs the whole number | Accepted (X1.1 review) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -704,3 +705,11 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Decision.** `API_RATE_USER` (600/min), `API_RATE_ANON` (60/min) and `CITIZEN_STEP_RATE` (60/min) are Django settings from the environment (`.env.example`). They are technical protection, not regulated values. The neutral citizen refusal text is a master setting (`CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`, DSCC citizen group). The health endpoints, the public zone list (cached, many citizens behind one address) and the development mock checkout are not throttled.
 
 **Consequences.** Changing a rate needs a restart, not the Settings page.
+
+### ADR-X17 NID tries have their own throttle; citizen chassis search needs the whole number (X1.1 review, 2026-12-01)
+
+**Context.** The independent review of X1.1 found that one step call could test four NIDs, and that the citizen chassis search listed other chassis with their motor numbers and states.
+
+**Decision.** An online step looks up at most two drivers, and a step that sends an NID counts against `CITIZEN_NID_TRY_RATE` (20/hour, environment setting, like ADR-X16). The citizen chassis search needs the exact whole number and returns only a pickable chassis without motor number, status or reason (the human chose to harden it now rather than wait for X2.2).
+
+**Consequences.** Citizens can no longer search by part of a number; X2.2 adds the sale code.

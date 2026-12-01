@@ -467,7 +467,11 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
     for field_name in ("chassis_no", "motor_no"):
         norm = fleet_services.normalise_serial(str(data.get(field_name, "")))
         if norm and ChassisMaster.objects.filter(**{field_name: norm}).exists():
-            errors.append(issue("CHASSIS_IN_MASTER", f"vehicle.{field_name}"))
+            errors.append(
+                neutral_issue(f"vehicle.{field_name}")
+                if app.channel == Channel.ONLINE
+                else issue("CHASSIS_IN_MASTER", f"vehicle.{field_name}")
+            )
     warnings.append(warning(Flag.CHASSIS_NOT_IN_MASTER))
     photos = _vehicle_photos(app, raw, errors)
     block = {
@@ -528,9 +532,19 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
         lambda pk: ChassisMaster.objects.select_related("manufacturer").filter(pk=pk).first(),
         raw.get("chassis_master_id"),
     )
+    online = app.channel == Channel.ONLINE
     if chassis is None:
-        return StepResult({"mode": "new"}, [issue("CHASSIS_NOT_FOUND", "chassis_master_id")])
+        refused = neutral_issue if online else None
+        error = (
+            refused("chassis_master_id")
+            if refused
+            else issue("CHASSIS_NOT_FOUND", "chassis_master_id")
+        )
+        return StepResult({"mode": "new"}, [error])
     reason = chassis_services.unselectable_reason(chassis, app.pk)
+    if reason and online:
+        # the same answer as for an unknown id, with no detail of the record (rule 19)
+        return StepResult({"mode": "new"}, [neutral_issue("chassis_master_id")])
     if reason:
         errors.append(issue("CHASSIS_NOT_AVAILABLE", "chassis_master_id"))
     data = chassis_services.vehicle_data_from_master(chassis)
@@ -708,6 +722,9 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
         raw = (app.form_data or {}).get("drivers") or {"drivers": []}
     entries_raw = list(raw.get("drivers") or [])
     citizen_person = _citizen_person_id(app)
+    too_many = len(entries_raw) > 2
+    if citizen_person is not None:
+        entries_raw = entries_raw[:2]  # never look up more NIDs than the two allowed (X1.1)
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     min_age = rules.int_("MIN_DRIVER_AGE", _today())
@@ -752,11 +769,7 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
     if not entries and app.channel != Channel.ONLINE:
         errors.append(issue("DRIVER_REQUIRED", "drivers"))
     shifts = [e.get("shift") for e in entries]
-    if (
-        len(entries_raw) > 2
-        or len(set(shifts)) != len(shifts)
-        or ("FULL" in shifts and len(shifts) > 1)
-    ):
+    if too_many or len(set(shifts)) != len(shifts) or ("FULL" in shifts and len(shifts) > 1):
         errors.append(issue("DRIVER_SHIFTS_INVALID", "drivers"))
     if sum(1 for e in entries if e.get("who") == "owner") > 1:
         errors.append(issue("DRIVER_DUPLICATE", "drivers"))

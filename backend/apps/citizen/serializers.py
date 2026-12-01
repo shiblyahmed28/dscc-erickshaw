@@ -10,7 +10,7 @@ from apps.core.language import validate_bangla
 from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
 from apps.workflow import billing, forms
-from apps.workflow.enums import ApplicationState, ApplicationType
+from apps.workflow.enums import ApplicationState, ApplicationType, Flag
 from apps.workflow.models import Application
 from apps.workflow.serializers import DraftSerializer, clean_form_data
 
@@ -88,6 +88,14 @@ class WithdrawSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=300)
 
 
+# warnings that say another vehicle holds the same number: officers see them, citizens never (H3)
+_ABOUT_OTHERS = {Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR}
+
+
+def citizen_warnings(warnings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [w for w in warnings if w.get("flag") not in _ABOUT_OTHERS]
+
+
 class CitizenApplicationSerializer(DraftSerializer):
     """List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
     drafts, ``form_fee`` for the payment step."""
@@ -118,7 +126,16 @@ class CitizenApplicationSerializer(DraftSerializer):
         return forms.basic_of(obj)  # their own details
 
     def get_form_data(self, obj: Application) -> dict[str, Any]:
-        return clean_form_data(obj.form_data, mask_mobile=False)  # their own data
+        data = clean_form_data(obj.form_data, mask_mobile=False)  # their own data
+        if isinstance(data.get("vehicle"), dict):
+            data["vehicle"].pop("duplicate_vehicle_ids", None)  # other people's vehicles (H3)
+        return data
+
+    def get_steps(self, obj: Application) -> dict[str, Any]:
+        steps_ = super().get_steps(obj)
+        for step in steps_.values():
+            step["warnings"] = citizen_warnings(step["warnings"])
+        return steps_
 
     def get_form_fee(self, obj: Application) -> dict[str, Any] | None:
         invoice = billing.form_invoice(obj)

@@ -81,6 +81,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Inspection checklist, inspection centres | seeded | Settings → Fitness | built |
 | Colour zones (colour, Bangla letter, code), quota | 4 zones | Settings → Geography | built (SAMPLE until R1.1) |
 | Ward → colour zone; area → colour zone override | map-based | Settings → Geography | built [R1.1, R1.2] |
+| Neutral refusal shown to a citizen (`CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`) | a fixed Bangla and English sentence | Settings → DSCC settings | built [X1.1] |
 | Area list per ward (Bangla + English, "Other") | from the map | Settings → Geography → Areas | built [R1.2] |
 | Show administrative zones on the map | on/off tick box | map controls | built [R1.3] |
 | Signatory (name, designation, signature image) | empty | Settings → Signatory | built [R2.1] |

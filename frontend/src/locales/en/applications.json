@@ -213,7 +213,10 @@
         "bodyType": "Body type",
         "size": "Length × width × height (mm)",
         "battery": "Battery"
-      }
+      },
+      "searchFull": "Full chassis number",
+      "searchFullHint": "Type the whole number exactly as it is on the chassis.",
+      "noneFull": "No chassis found for this number. Check it or enter the details manually."
     },
     "battery": {
       "title": "Battery",

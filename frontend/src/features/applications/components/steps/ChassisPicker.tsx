@@ -5,8 +5,10 @@ import { Button } from '@/shared/components/ui/button'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useWizardChassis, type ChassisMatch } from '../../api/applicationApi'
+import { useWizardMode } from '../WizardMode'
 
-/** Search the DSCC chassis list by four or more characters of a chassis or motor number. */
+/** Search the DSCC chassis list. Staff search by part of a chassis or motor number; a citizen must
+ * type the whole chassis number and sees no motor number or status (X1.1 review). */
 export function ChassisPicker({
   applicationId,
   saving,
@@ -19,6 +21,7 @@ export function ChassisPicker({
   onManual: () => void
 }) {
   const { t } = useTranslation('applications')
+  const citizen = useWizardMode() === 'citizen'
   const lang = useLang()
   const [term, setTerm] = useState('')
   const found = useWizardChassis(term, applicationId)
@@ -32,8 +35,8 @@ export function ChassisPicker({
     >
       <h3 className="m-0 text-sm font-semibold">{t('vehicle.chassis.title')}</h3>
       <TextField
-        label={t('vehicle.chassis.search')}
-        hint={t('vehicle.chassis.searchHint')}
+        label={t(citizen ? 'vehicle.chassis.searchFull' : 'vehicle.chassis.search')}
+        hint={t(citizen ? 'vehicle.chassis.searchFullHint' : 'vehicle.chassis.searchHint')}
         value={term}
         autoComplete="off"
         dir="ltr"
@@ -49,9 +52,11 @@ export function ChassisPicker({
             >
               <span className="flex flex-wrap items-center gap-2">
                 <strong dir="ltr">{c.chassis_no}</strong>
-                <span className="font-mono text-xs text-muted" dir="ltr">
-                  {c.motor_no}
-                </span>
+                {c.motor_no ? (
+                  <span className="font-mono text-xs text-muted" dir="ltr">
+                    {c.motor_no}
+                  </span>
+                ) : null}
                 {c.selectable ? (
                   <Button size="sm" className="ms-auto" disabled={saving} onClick={() => onPick(c)}>
                     {t('vehicle.chassis.use')}
@@ -79,7 +84,9 @@ export function ChassisPicker({
         </ul>
       ) : null}
       {long && rows.length === 0 && !found.isFetching && found.isSuccess ? (
-        <p className="m-0 text-sm text-muted">{t('vehicle.chassis.none')}</p>
+        <p className="m-0 text-sm text-muted">
+          {t(citizen ? 'vehicle.chassis.noneFull' : 'vehicle.chassis.none')}
+        </p>
       ) : null}
       <div>
         <Button variant="outline" onClick={onManual}>

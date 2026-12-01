@@ -13,6 +13,23 @@ Entry template:
 ### Known gaps
 ```
 
+## [X1.1 review] — 2026-12-01 — Independent review of X1.1 (account A)
+### Fixed
+- **Correction:** `[X1.1]` said a drivers step without the `drivers` key keeps the saved drivers. It did **not**: the save step rebuilt the list as empty before the check ran, and the X1.1 test saved an empty list first so it could not notice. It does now, for online and counter drafts.
+- Citizen chassis search needs the whole number and shows little; a chassis that cannot be picked, or a number held in the chassis master, answers neutrally; duplicate-number warnings and other vehicles' ids are removed from citizen responses.
+- Portal driver change: every refusal that depends on a person is the same neutral one.
+- At most two driver NIDs looked up per online step; `CITIZEN_NID_TRY_RATE` 20/hour (ADR-X17).
+- The citizen profile and application-list calls had no throttle at all; the throttle settings now reach the containers through both Compose files.
+- The wizard's zone "used" figure follows the same allowlist as the quota check; a test now fails if the submit-time ownership check is removed.
+### Changed (tests moved to the new rule)
+- `test_w81_extras.py::test_the_portal_never_takes_a_person_id_for_a_new_driver` expects the neutral refusal.
+### Checks
+- New regression tests failed before the fixes. `make lint` green; `make ci` green in 923 s: backend 2245 passed / 4 skipped, coverage 94 %; frontend 650 passed (103 files); build green. `make e2e` 44 of 44 in 330 s. The first `make ci` stopped at an extra blank line in `docs/DECISIONS.md` (fixed).
+### Review
+- Done by a `phase-reviewer` agent on account A. The calling session was not cleared first (it had built X1.1); the agent started without that history. Verdict: PASS WITH FIXES (3 high, 6 medium, all fixed; low ones in TODO.md).
+### Manual tests
+- As a citizen: type part of a chassis number (nothing shows), then the whole number; save the drivers step twice and check the drivers stay. Result: pending.
+
 ## [X1.1] — 2026-12-01 — Security holes S1–S3, per-NID counting, missing driver key, gender ★
 ### Fixed
 - **S1:** a citizen's Form-1 step no longer reveals another person: a known NID or any person other than the citizen's own gets one neutral refusal `CITIZEN_NEUTRAL_REFUSAL` (DSCC settings `CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`); staff steps unchanged.

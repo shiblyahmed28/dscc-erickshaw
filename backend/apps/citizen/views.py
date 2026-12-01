@@ -28,6 +28,7 @@ from apps.workflow.serializers import TrackerSerializer
 
 from . import selectors, serializers, services
 from .throttles import (
+    CitizenNidTryThrottle,
     CitizenStepThrottle,
     DraftCreateThrottle,
     ProfileLinkThrottle,
@@ -92,7 +93,8 @@ class ProfileView(_CitizenView):
     details until the first application is submitted."""
 
     def get_throttles(self) -> list[Any]:
-        return [ProfileLinkThrottle()] if self.request.method == "PUT" else []
+        extra = [ProfileLinkThrottle()] if self.request.method == "PUT" else []
+        return [*extra, *super().get_throttles()]  # the default limits always apply (X1.1)
 
     @extend_schema(
         request=serializers.LinkProfileSerializer, responses={201: serializers.ProfileSerializer}
@@ -119,10 +121,9 @@ class ProfileView(_CitizenView):
 
 
 class ApplicationListView(_CitizenView):
-    throttle_classes: list[Any] = []
-
     def get_throttles(self) -> list[Any]:
-        return [DraftCreateThrottle()] if self.request.method == "POST" else []
+        extra = [DraftCreateThrottle()] if self.request.method == "POST" else []
+        return [*extra, *super().get_throttles()]
 
     @extend_schema(responses=serializers.CitizenApplicationListSerializer(many=True))
     def get(self, request: Request) -> Response:
@@ -152,7 +153,7 @@ class ApplicationDetailView(_CitizenView):
 
 
 class StepView(_CitizenView):
-    throttle_classes = [CitizenStepThrottle]
+    throttle_classes = [CitizenStepThrottle, CitizenNidTryThrottle]
 
     @extend_schema(request=dict, responses={200: dict})
     def put(self, request: Request, pk: str, step: str) -> Response:
@@ -168,7 +169,7 @@ class StepView(_CitizenView):
                 "step": step,
                 "valid": result.valid,
                 "errors": result.errors,
-                "warnings": result.warnings,
+                "warnings": serializers.citizen_warnings(result.warnings),
                 "application": _out(request, app),
             }
         )
@@ -926,6 +927,7 @@ class ModelsView(workflow_views.WizardModelsView):
 class ChassisLookupView(workflow_views.WizardChassisView):
     permission_classes = [IsCitizenUser]
     throttle_classes = [CitizenStepThrottle]
+    citizen = True
 
 
 class WardsView(workflow_views.WizardWardsView):

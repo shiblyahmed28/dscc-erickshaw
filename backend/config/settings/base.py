@@ -320,6 +320,8 @@ globals().update(email_settings(env))
 API_RATE_USER = env.str("API_RATE_USER", default="600/min")
 API_RATE_ANON = env.str("API_RATE_ANON", default="60/min")
 CITIZEN_STEP_RATE = env.str("CITIZEN_STEP_RATE", default="60/min")
+# steps that send a driver's NID (the neutral refusal still answers yes or no)
+CITIZEN_NID_TRY_RATE = env.str("CITIZEN_NID_TRY_RATE", default="20/hour")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.iam.authentication.KeycloakJWTAuthentication"],
