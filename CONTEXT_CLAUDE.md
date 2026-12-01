@@ -93,6 +93,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 15:03 — account unknown (env unset) — X1.5 done
+- State: X1.5 built, checked, committed and pushed. Nothing half built. All five X1 sub-phases are done; the phase is not yet closed. Not ★; `subphase-auditor` ×3 (W8.1, W8.2, W11.1) + self-review.
+- Last commit: `356574c` fix: X1.5
+- Changed: portal-transfer NID leak fixed; eight other audit bugs; RBAC/API/DATABASE sections generated (`make docs-gen`, `check-docs` in `make ci`); case/accident reports follow their APIs (ADR-X22); stale docs corrected; W8/W11 manual-test lists and audit follow-ups in TODO. `make ci` green (2354 / 656), `make e2e` 44/44.
+- Next: `/clear`, `/catchup`, then `/phase-done X1` (tags `phase-X1`, `phase-W-closed`); after it X2.1 (★, Opus).
+- Open questions: DSCC to confirm the REGULARISE papers; Police to confirm fine amounts.
+- Traps: after changing a permission, role, route, model or choice run `make docs-gen`, or `make ci` fails at `check-docs`.
+
 ### 2026-12-01 14:21 — account unknown (env unset) — X1.4 done
 - State: X1.4 (loose ends) built, checked, committed and pushed. Nothing half built. Not ★; self-reviewed.
 - Last commit: `f5d6384` fix: X1.4
