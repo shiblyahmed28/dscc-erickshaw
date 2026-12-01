@@ -27,6 +27,7 @@ export type FlagCode =
   | 'CHASSIS_UNAVAILABLE'
   | 'FORM_FEE_OUTSIDE_SYSTEM'
   | 'DOCUMENT_BLURRY'
+  | 'HUB_UNAVAILABLE'
 
 export interface Paginated<T> {
   count: number

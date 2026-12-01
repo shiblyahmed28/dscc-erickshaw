@@ -274,8 +274,9 @@ def test_role_api_refusals(admin, kc, make_actor):
 def test_permission_catalogue(admin):
     body = api(admin).get("/api/v1/iam/permissions/").json()
     # X1.3: + case.view, registration.suspend_for_case; X2.1: - person.view_full_nid,
-    # person.view_mobile (the only FIELD permissions, ADR-X01); X2.5: + settings.dscc.city
-    assert len(body) == 129 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # person.view_mobile (the only FIELD permissions, ADR-X01); X2.5: + settings.dscc.city;
+    # X2.6: + settings.dscc.nid_limits
+    assert len(body) == 130 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

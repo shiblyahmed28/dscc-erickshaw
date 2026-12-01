@@ -11,3 +11,10 @@ class PersonConfig(AppConfig):
         from . import timeline
 
         timeline.register()
+
+        from . import counters, nid_limits
+        from .enums import NidLimitKind
+
+        # X2.6: per-NID counts of the kinds this app can see (e-rickshaws: workflow)
+        nid_limits.register_counter(NidLimitKind.DRIVING, counters.driving)
+        nid_limits.register_counter(NidLimitKind.GARAGE, counters.garage)

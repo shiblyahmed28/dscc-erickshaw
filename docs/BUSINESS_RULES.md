@@ -168,7 +168,20 @@ if count + 1 > limit:
 - **Only NEW and REGULARISE applications count** (an allowlist, `workflow.enums.LIMIT_COUNTED_TYPES`, X1.1): transfers, duplicates, cancellations, renewals and every service type never count, and a type added later does not count unless it is added there. The zone quota uses the same list.
 - WARN: submission allowed with flag `OVER_NID_LIMIT` and event `nid_limit.flagged`; the final approver must tick the acknowledgement and write a comment (stored on the task); issuance proceeds. BLOCK: the owner step is invalid ("N/5"), submission is refused again under the person lock, the final-step gate `NID_LIMIT_OK` refuses approval, and issuance refuses (`NID_LIMIT_EXCEEDED`, the application keeps its approved state, `issuance.failed`).
 - Nightly scan (02:00 Asia/Dhaka): an owner whose registrations + declared + inter-CC already exceed the limit gets `over_limit_flag`; cleared when back under; `nid_limit.owner_flagged` for newly flagged.
+- **X2.6 (ADR-X29):** the count is made by `person/nid_limits.py` (`NidLimitService`, every kind); `other_cc` is the other city corporations' registrations from the national hub (by NID hash; `cities` lists them per city), never this city's own report. Hub down: `HUB_FAIL_MODE` ALLOW goes on with the flag `HUB_UNAVAILABLE`, BLOCK refuses (`NID_HUB_UNAVAILABLE`). A citizen sees only the neutral refusal (BLOCK) or "an officer will check" (WARN), never counts or cities.
 - Zone quota: `used` = live registrations in the zone + (decision view) APPROVED-not-issued applications of the zone; `full = quota set and used + 1 > quota`; gate `QUOTA_AVAILABLE` at final approval and a re-check under the zone-row lock at issuance (`QUOTA_FULL`). Lock order everywhere: person → zone → vehicle.
+
+## 6b. Per-NID limits of the licences (X2.6)
+
+| Kind | Counted here | Limit (default) | Mode (default) |
+| --- | --- | --- | --- |
+| E-rickshaw registrations | §6 above | rule `MAX_REG_PER_NID` (5) | rule (WARN) |
+| Driving licences | active, unexpired licences | setting `NID_LIMIT_DRIVING` (1) | `NID_LIMIT_DRIVING_MODE` (BLOCK) |
+| Garage licences | garages the person owns: approved, pending or suspended | `NID_LIMIT_GARAGE` (1) | BLOCK |
+| Charging station licences | none yet (X7) | `NID_LIMIT_CHARGING` (1) | BLOCK |
+| Manufacturer licences | none yet (X5) | `NID_LIMIT_MANUFACTURER` (1) | BLOCK |
+
+Every kind adds the other city corporations' counts from the national hub. `exceeds = count + 1 > limit`; BLOCK refuses (`NID_KIND_LIMIT_EXCEEDED`), WARN goes on with a warning. The licence applications that call it come with X3.2 onward (`NidLimitService.reserve`, inside the transaction that writes the application).
 
 ## 7. Number plate (Schedule III)
 

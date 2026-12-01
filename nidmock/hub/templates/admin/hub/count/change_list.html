@@ -1,0 +1,22 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+  <div class="module" style="margin-bottom:1.5em">
+    <h2>Totals per city (sum of counts · NID hashes)</h2>
+    <table style="width:100%">
+      <thead>
+        <tr><th scope="col">City</th>{% for k in hub_kinds %}<th scope="col">{{ k }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in hub_totals %}
+          <tr>
+            <th scope="row">{{ row.city.code }} — {{ row.city.name_en }}</th>
+            {% for total, hashes in row.cells %}<td>{{ total }} · {{ hashes }}</td>{% endfor %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">No city yet: run <code>python manage.py seed_hub</code>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ block.super }}
+{% endblock %}

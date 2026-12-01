@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★ (`docs/prompts/X2.6-nid-limits-hub-nid-portal.md`, Opus, independent review).** X2.5 is done (2026-12-02). The human's manual tests are still pending (X2.3, X2.4 and X2.5 added).
+**Current sub-phase: X3.1 — Licence core ★ (`docs/prompts/X3.1-licence-core.md`, Opus), after the independent review of X2.6 in a fresh session and `/phase-done X2` + `/audit-phase X2`.** X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -31,7 +31,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
 - [x] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
 - [x] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
-- [ ] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
+- [x] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
 
 ### X3 Shared licensing engine
 - [ ] **X3.1** Licence core: one licence record for all modules ★ (Opus) — `docs/prompts/X3.1-licence-core.md`
@@ -72,6 +72,20 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★ (2026-12-02)
+- [x] `NidLimitService.check` / `.reserve` (person-row lock) in `person/nid_limits.py` for ERICKSHAW, DRIVING, GARAGE, CHARGING, MANUFACTURER with BLOCK/WARN; local counters registered per app; `workflow.limits.check_nid` is its e-rickshaw view (ADR-X29)
+- [x] Settings group `nid_limits` (`NID_LIMIT_<KIND>` 1 and `_MODE` BLOCK; e-rickshaws reuse `MAX_REG_PER_NID`), permission `settings.dscc.nid_limits` (130), seeded on the dev database
+- [x] Hub in `nidmock` (app `hub`: cities with hashed keys, counts, `POST /api/v1/hub/report/` and `/totals/`, admin totals, `seed_hub` DSCC/DNCC/CCC with demo counts)
+- [x] `NATIONAL_NID_PEPPER` (refused when empty or equal to the local pepper); adapter `HttpInterCcRegistry` with timeout; `HUB_ENABLED`, `HUB_URL`, `HUB_API_KEY`, `HUB_FAIL_MODE` (ALLOW default: flag `HUB_UNAVAILABLE`), `HUB_TIMEOUT_SECONDS`, `HUB_CACHE_SECONDS`; Celery `person.report_nid_counts` (retry) after every status change; `hub_sync`
+- [x] Officer screens: counts per city and the hub warning in the approval panel, `HUB_UNAVAILABLE` chip and filter; citizens get the neutral text (owner step, submission, transfer)
+- [x] Mock NID portal: Bangla/English search and record view with a photo placeholder at `/nidmock/` (login unchanged at `/nidmock/login/`, admin at `/nidmock/admin/`); 300 invented records (the 200 demo NIDs kept with their identity, 100 with 10/13/17 digits, addresses across Dhaka South wards)
+- [x] Tests: backend 43 new (person 34, workflow 6, citizen 3) + `test_limits.py` moved to the national hash; `nidmock` 28 (hub API, key, whitelist, admin, seed, portal search and record view); frontend 2; payload test checks only hash, kind, count and city leave
+- [x] Checks: `make ci` green (backend **2485 passed** / 4 skipped, coverage **93.83 %**, frontend **677**, build); `make lint` clean; `make nidmock-test` 29 OK; full `make e2e` **44 of 45** (`citizen-apply.spec.ts` found the citizen wizard bug below; after the fix it passed alone; the full run was not repeated because of the sign-up limit); after the one-file frontend fix: frontend tests 677, build, lint and type check green; review: in-session `phase-reviewer` (independent review due in a fresh session)
+- **Gaps:** (1) a garage change does not report to the hub by itself (geo sits below person): the person's next status change or `hub_sync` sends it; (2) charging and manufacturer licences count only the other cities until X7 and X5 register their counters, and no licence application calls `reserve` yet (X3.2 onward); (3) no nightly resync job (the report task retries with backoff; `hub_sync` by hand); (4) the hub is a mock (no inter-city contract, real keys or pepper exchange); (5) the portal was checked through the test client and nginx (status codes), not looked at in a browser
+- **Review (in-session `phase-reviewer`): PASS WITH FIXES, 0 high, 5 medium, 10 low.** Fixed: M1 the counter officer now reads the counts per other city in the refusal and warning text; M2 registration status changes (incl. end-of-life cancellation) report to the hub; M3 `nidmock` runs `seed_hub` on every start so the hub's cities and keys exist; M4 the hub has its own rate limit (`NIDMOCK_HUB_RATE_LIMIT_PER_MINUTE`, 6000); M5 the citizen's view drops the counts from the form and shows one neutral `NEEDS_REVIEW` line; L2 tests pinned and the HTTP report body checked; L4 `HUB_CACHE_SECONDS` in Compose; L5 one neutral flag for the citizen; L8 no hash search in the hub admin, ADR notes the pepper; L9 the import page text. Low items left: Follow-ups "New from X2.6".
+- **Bugs:** found and fixed: **the citizen wizard lost files** when several uploads saved in a row: `ApplyWizardPage.persist` dropped the step's local edits after any save, even when a newer upload had changed them meanwhile, so the page fell back to an older server copy and the next save had no photo. This was the unexplained `citizen-apply.spec.ts` failure of X2.3 (removed from Follow-ups); the counter wizard already had the guard; same guard added. Also: a test fixture ward number above 75 (the database allows 1–75); a locale placeholder `{{city}}` that the X2.5 city-variable scan read as a city name (renamed `{{name}}`). Open: none known.
+- **Manual tests (pending):** (1) open http://localhost:8080/nidmock/, sign in, search three records (a full NID, part of one, a name), open one, switch to English; (2) open the hub admin (`/nidmock/admin/hub/count/`), note DSCC's totals, register a vehicle for a demo owner and see DSCC's totals change (the worker sends the report after the status change)
 
 ### [x] X2.5 — City identity settings (2026-12-02)
 - [x] Settings group `city` (DSCC owner, permission `settings.dscc.city`, 129 permissions): `CITY_CODE`, `CITY_NAME_BN/EN`, `CITY_SHORT_BN`, `PLATE_CITY_BN/EN`, `CITY_ADDRESS_BN/EN`, `CITY_WEBSITE`, `CITY_HOTLINE`, `CITY_LOGO`, `MAP_CENTER_LAT/LNG`, `MAP_DEFAULT_ZOOM`; defaults are today's DSCC values; validation (code 2–10 capital letters/digits, names not empty, latitude/longitude/zoom ranges)
@@ -227,6 +241,7 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 ## Waiting for the human: manual tests
 
 - [ ] X0.1, X0.2 and X0.3 (above).
+- [ ] **X2.6** Open http://localhost:8080/nidmock/, search three records (full NID, part of one, a name), open one and switch to English; open `/nidmock/admin/hub/count/` and see DSCC's totals change after a registration. Result: _pending_
 - [ ] **X2.3** Create a counter application and pay the registration fee from its screen; print the receipt. Search the counter page by the owner's mobile and find a part-paid invoice. Result: _pending_
 - [ ] **X2.5** In Settings → City identity switch to a test city (names, code, a PNG logo, map centre): an invoice, a receipt and the Blue Book PDF, the sign-in page, the side bar and the maps show it, a new application's number starts with the new code; then put the DSCC values back. Result: _pending_
 - [ ] **X2.4** File a case on a demo vehicle, open its Blue Book PDF and read the cases section and the open fines; print the A5 layout with many cases and years (tables break across pages, nothing cut off); suspend and reinstate a demo registration and read the status lines in the services history. Result: _pending_
@@ -329,13 +344,24 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 
 ## Follow-ups
 
+### New from X2.6 (2026-12-02)
+- **Hub report of garages (X2.6):** a garage approved, suspended or closed does not queue a hub report (geo sits below person and cannot call `nid_limits.report_later`); the person's next status change or `manage.py hub_sync` sends it. X7 (garage licence through the workflow) should report through `set_state` like the others.
+- **Nightly resync (X2.6):** no beat job re-sends every person's counts after a long hub outage; the report task retries 8 times with backoff and `hub_sync` is by hand. Add one if DSCC runs the hub for real.
+- **(X2.6 review, low) Hub call under row locks:** submission, issuance and `reserve` ask the hub while they hold the person (and zone, vehicle) locks; a down hub costs `HUB_TIMEOUT_SECONDS` on every check because a failure is not cached. Cache a "hub down" answer for a few seconds or fetch the totals before the lock.
+- **(X2.6 review, low) Second counting path:** `fleet/profiles.nid_meter` still counts through `person_selectors.nid_registration_count` (it adds the hub total but shows no cities and ignores `hub_ok`); build it from `limits.check_nid`.
+- **(X2.6 review, low) `HUB_UNAVAILABLE` never clears** once set, and a hub outage at final approval or issuance (ALLOW) adds no flag; re-evaluate it at final approval.
+- **(X2.6 review, low) Issuance view counts other cities' open applications** (they report registered + open together); report the two separately if DSCC wants issuance to count only registrations elsewhere (ADR-X29).
+- **(X2.6 review, low) `make nidmock-test` is outside `make ci`:** run it after any change in `nidmock/` (28 tests in X2.6), or add it to `ci-gates`.
+- **Driving licence expiry (X2.6):** an expired licence leaves the count on a date, with no event, so the hub keeps the old count until the person's next change or `hub_sync`.
+- **X3.2 onward (X2.6):** each licence application calls `NidLimitService.reserve(person, kind, citizen=…)` inside the transaction that writes it; X5 and X7 register the MANUFACTURER and CHARGING counters (`nid_limits.register_counter`).
+
 ### New from X2.3 and X2.4 (all gaps in one place, 2026-12-02)
 - **(X2.5) Flake seen once:** `core/tests/test_celery.py::test_ping_task_eager` failed with a `RuntimeError` in one large mixed parallel run; it passes alone, in the `core` parallel run and in two later `make ci` runs. If it comes back, look for a test that switches Celery eager mode and does not restore it.
 - **(X2.5) After the city change:** run `seed_templates --reset` on a server only if DSCC accepts that it resets the edited notification texts too; otherwise edit the saved texts by hand (see the gaps of X2.5).
 Each is also in the sub-phase record above; this list is the one to work from.
 - **Decision (X2.3):** part payment at the counter. `finance/payments.py` `record_cash` takes the exact balance only (W3.1, tested), so the panel cannot take a part of an invoice and a PARTIAL invoice can only be completed with its exact balance. Decide whether the counter may take a part payment; if yes it needs a rule, an ADR and a test change.
 - **Unchecked (X2.3):** the top-bar global search (`workflow/search.py` `looks_like_nid`) and the person lists use the same length rule as the invoice search, so a bare 13-digit `8801…` mobile is probably refused there too, and `+8801…` may not match a person's mobile. Check; fix with `finance.selectors._mobile_of` as the model.
-- **Unexplained (X2.3):** `citizen-apply.spec.ts` failed twice in one early full e2e run (the review heading after the documents step never appeared); it passed alone and in three later full runs. If it fails again run it with `--trace=retain-on-failure` and read the snapshot; do not raise or clear the sign-up limit (a repeat run uses it up, `frontend/e2e/README.md`).
+- ~~**Unexplained (X2.3):** `citizen-apply.spec.ts` failures~~ found and fixed in X2.6: the citizen wizard dropped edits made while a save was on its way (see X2.6 bugs).
 - **By design until later (X2.3):** every payment is mock (no gateway) until a real provider exists; licence-application payments reuse `ApplicationPaymentsPanel` from X3.2.
 - **Deployment (X2.3):** an existing server needs `seed_permissions` and `seed_roles --add-missing` for the `officer` grants (README row "After updating (X2.3)", `DEPLOY.md` §14); a custom role is not changed.
 - **Choice to confirm (X2.4):** the nightly `renewal.due` / `renewal.overdue` jobs do not refresh Blue Books (a PDF per registration for one status word); the book prints the date of its last refresh and a paid renewal refreshes it (ADR-X27). Change it if DSCC wants the status word current every night.

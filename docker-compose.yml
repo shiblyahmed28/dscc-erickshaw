@@ -79,6 +79,15 @@ x-backend-env: &backend-env
   NID_VERIFY_PROVIDER: ${NID_VERIFY_PROVIDER:-mock}
   NIDMOCK_URL: ${NIDMOCK_URL:-http://nidmock:8000}
   NIDMOCK_API_KEY: ${NIDMOCK_API_KEY:-dev-key}
+  # X2.6: the mock national NID hub inside nidmock (dev/demo). NATIONAL_NID_PEPPER is shared by
+  # every city and must differ from PII_HASH_PEPPER; HUB_API_KEY is this city's key at the hub.
+  NATIONAL_NID_PEPPER: ${NATIONAL_NID_PEPPER:-dev-national-pepper-not-secret}
+  HUB_ENABLED: ${HUB_ENABLED:-true}
+  HUB_URL: ${HUB_URL:-http://nidmock:8000}
+  HUB_API_KEY: ${HUB_API_KEY:-dev-hub-dscc}
+  HUB_FAIL_MODE: ${HUB_FAIL_MODE:-ALLOW}
+  HUB_TIMEOUT_SECONDS: ${HUB_TIMEOUT_SECONDS:-3}
+  HUB_CACHE_SECONDS: ${HUB_CACHE_SECONDS:-30}
 
 services:
   db:
@@ -291,10 +300,15 @@ services:
     <<: *restart
     profiles: ["nidmock", "app", "backend"]
     build: ./nidmock
+    # X2.6: the hub's cities and keys exist as soon as the service runs (idempotent)
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_hub && python manage.py runserver 0.0.0.0:8000"]
     environment:
       NIDMOCK_DB_HOST: db
       NIDMOCK_DB_PASSWORD: ${NIDMOCK_DB_PASSWORD:-nidmock-dev}
       NIDMOCK_API_KEY: ${NIDMOCK_API_KEY:-dev-key}
+      # X2.6: the hub's city keys and the national pepper (only seed_hub uses the pepper)
+      NIDMOCK_HUB_CITY_KEYS: ${NIDMOCK_HUB_CITY_KEYS:-DSCC:dev-hub-dscc,DNCC:dev-hub-dncc,CCC:dev-hub-ccc}
+      NATIONAL_NID_PEPPER: ${NATIONAL_NID_PEPPER:-dev-national-pepper-not-secret}
       NIDMOCK_CSRF_TRUSTED_ORIGINS: ${PUBLIC_BASE_URL},${CITIZEN_BASE_URL:-http://localhost:8080},${OFFICER_BASE_URL:-http://localhost:8090}
     volumes:
       - ./nidmock:/app

@@ -158,6 +158,18 @@ def nid_hash(nid: str) -> str:
     ).hexdigest()
 
 
+def national_nid_hash(nid: str) -> str:
+    """X2.6 (ADR-X29): the hash the national hub knows a NID by: HMAC-SHA256 with the national
+    pepper, which every city shares and which must differ from this server's own pepper (so the
+    hub's hashes never equal the stored ``nid_hash``). Only this value leaves the server."""
+    pepper = getattr(settings, "NATIONAL_NID_PEPPER", "")
+    if not pepper:
+        raise ImproperlyConfigured("NATIONAL_NID_PEPPER is not set (see .env.example).")
+    if pepper == settings.PII_HASH_PEPPER:
+        raise ImproperlyConfigured("NATIONAL_NID_PEPPER must differ from PII_HASH_PEPPER.")
+    return hmac.new(pepper.encode("utf-8"), nid.encode("ascii"), hashlib.sha256).hexdigest()
+
+
 def code_hash(code: str) -> str:
     """Keyed hash (HMAC-SHA256, hex) of a one-time code such as a chassis sale code. The code is
     normalised first (no spaces or dashes, upper case, Bangla digits as ASCII), and the key is

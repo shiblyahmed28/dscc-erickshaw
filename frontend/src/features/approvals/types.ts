@@ -106,6 +106,10 @@ export interface TaskLimits {
       declared: number
       other_cc: number
     }
+    /** X2.6: registrations per other city corporation (national hub) */
+    cities: Record<string, number>
+    hub_ok: boolean
+    hub_warning: boolean
     ack_required: boolean
   }
   quota: null | { used: number; quota: number | null; full: boolean }

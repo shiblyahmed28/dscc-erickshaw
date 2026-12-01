@@ -865,6 +865,7 @@ _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
     "settings.dscc.licence": ("চালক লাইসেন্স সেটিংস", "Driver licence settings"),
     "settings.dscc.garage": ("গ্যারেজ সেটিংস", "Garage settings"),
     "settings.dscc.city": ("শহরের পরিচয় সেটিংস", "City identity settings"),
+    "settings.dscc.nid_limits": ("এনআইডি-প্রতি সীমার সেটিংস", "Per-NID limit settings"),
     "settings.police.fitness": ("পুলিশ ফিটনেস সেটিংস", "Police fitness settings"),
     "settings.police.countersign": ("পুলিশ প্রতিস্বাক্ষর সেটিংস", "Police countersign settings"),
     "settings.police.assignment": ("পুলিশ কাজ বণ্টন সেটিংস", "Police task and booking settings"),

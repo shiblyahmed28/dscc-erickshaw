@@ -1,0 +1,31 @@
+{% extends "records/portal_base.html" %}
+{% block main %}
+  <p><a href="{% url 'portal-home' %}">{{ t.back }}</a></p>
+  <article class="card" aria-labelledby="name-h" style="display:grid;grid-template-columns:140px 1fr;gap:24px">
+    <figure style="margin:0">
+      <svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="{{ t.photo }}" style="border:1px solid var(--line);border-radius:8px;background:var(--bg)">
+        <circle cx="60" cy="56" r="26" fill="var(--line)"/>
+        <path d="M18 140c4-30 22-44 42-44s38 14 42 44z" fill="var(--line)"/>
+      </svg>
+      <figcaption class="sub">{{ t.photo }}</figcaption>
+    </figure>
+    <div>
+      <h2 id="name-h" style="margin:0">{{ r.name }}</h2>
+      <p class="sub" style="margin:0 0 12px">{{ r.other_name }}</p>
+      <table>
+        <tbody>
+          <tr><th scope="row">{{ t.nid }}</th><td class="mono">{{ r.nid }}</td></tr>
+          <tr><th scope="row">{{ t.name_bn }}</th><td>{{ rec.name_bn }}</td></tr>
+          <tr><th scope="row">{{ t.name_en }}</th><td>{{ rec.name_en }}</td></tr>
+          <tr><th scope="row">{{ t.father }}</th><td>{{ father }}</td></tr>
+          <tr><th scope="row">{{ t.mother }}</th><td>{{ mother }}</td></tr>
+          <tr><th scope="row">{{ t.dob }}</th><td class="mono">{{ r.dob }}</td></tr>
+          <tr><th scope="row">{{ t.gender }}</th><td>{{ r.gender }}</td></tr>
+          <tr><th scope="row">{{ t.present }}</th><td>{{ rec.present_address }}</td></tr>
+          <tr><th scope="row">{{ t.permanent }}</th><td>{{ rec.permanent_address }}</td></tr>
+          <tr><th scope="row">{{ t.status }}</th><td><span class="chip {{ r.status }}">{{ r.status_label }}</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+{% endblock %}

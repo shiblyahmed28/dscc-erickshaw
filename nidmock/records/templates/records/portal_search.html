@@ -1,0 +1,37 @@
+{% extends "records/portal_base.html" %}
+{% block main %}
+  <form class="card" method="post" action="{% url 'portal-home' %}" role="search">{% csrf_token %}
+    <label for="q">{{ t.search_label }}</label>
+    <div class="row">
+      <input type="search" id="q" name="q" value="{{ query }}" autocomplete="off" aria-describedby="q-hint" autofocus>
+      <button type="submit">{{ t.search }}</button>
+    </div>
+    <p class="hint" id="q-hint">{{ t.search_hint }}</p>
+  </form>
+  <section class="card" aria-labelledby="results-h">
+    <div class="meta">
+      <h2 id="results-h">{{ heading }}{% if count is not None %} ({{ count }}){% endif %}</h2>
+      <span class="sub">{{ t.total }}: {{ total }}</span>
+    </div>
+    {% if rows %}
+      <table>
+        <thead>
+          <tr><th scope="col">{{ t.nid }}</th><th scope="col">{{ t.name }}</th><th scope="col">{{ t.dob }}</th><th scope="col">{{ t.status }}</th><th scope="col"><span class="sub">{{ t.open }}</span></th></tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="mono">{{ r.nid }}</td>
+              <td>{{ r.name }}<br><span class="sub">{{ r.other_name }}</span></td>
+              <td class="mono">{{ r.dob }}</td>
+              <td><span class="chip {{ r.status }}">{{ r.status_label }}</span></td>
+              <td><a href="{% url 'portal-record' r.id %}">{{ t.open }}</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{{ t.none }}</p>
+    {% endif %}
+  </section>
+{% endblock %}

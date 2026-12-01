@@ -171,6 +171,9 @@ export default function TaskReviewPage() {
         {flags.includes('OVER_NID_LIMIT') ? (
           <StatusChip variant="critical">{ta('flag.OVER_NID_LIMIT')}</StatusChip>
         ) : null}
+        {flags.includes('HUB_UNAVAILABLE') ? (
+          <StatusChip variant="warning">{ta('flag.HUB_UNAVAILABLE')}</StatusChip>
+        ) : null}
       </div>
       <ChassisReviewBanner review={d.chassis_review} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

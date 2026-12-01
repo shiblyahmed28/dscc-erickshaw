@@ -103,13 +103,12 @@ def nid_registration_count(person: Person) -> int:
 
 
 def intercc_count(person: Person) -> int:
-    """Registrations held in other City Corporations according to the inter-CC registry (mock until
-    P9.3); 0 for a person without a NID."""
-    if not person.nid_hash:
-        return 0
-    from integrations.intercc import get_registry
+    """E-rickshaw registrations held in other City Corporations according to the national hub
+    (X2.6); 0 for a person without a NID or while the hub cannot be asked."""
+    from . import nid_limits
 
-    return get_registry().count_registrations(person.nid_hash)
+    totals, _ok = nid_limits.other_cities(person)
+    return sum(totals.get("ERICKSHAW", {}).values())
 
 
 def get_by_nid_hash(digest: str) -> Person | None:

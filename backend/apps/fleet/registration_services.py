@@ -48,6 +48,10 @@ def set_status(
         before={"status": before},
         after={"status": to, "reason": reason, **({"case_id": str(case_id)} if case_id else {})},
     )
+    # X2.6: the owner's count at the national hub changes (after commit; off without a hub)
+    from apps.person import nid_limits
+
+    nid_limits.report_later(registration.owner_person_id)
     return registration
 
 

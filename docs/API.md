@@ -435,6 +435,17 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 
 ---
 
+## National NID hub (X2.6; outside this API)
+
+The per-NID counts of other city corporations come from a national hub, not from this API (ADR-X29). The mock hub runs in `nidmock/` (dev/demo only); both calls are `POST` with the city's key in `X-API-Key` and accept no other field:
+
+| Path | Body | Answer |
+| --- | --- | --- |
+| `/api/v1/hub/report/` | `{city, nid_hash, kind, count}`: `city` must be the key's city (403 otherwise); `nid_hash` 64 lower-case hex; `kind` one of `ERICKSHAW, DRIVING, GARAGE, CHARGING, MANUFACTURER`; `count` 0–1000 (replaces the city's earlier count) | `{ok: true}` |
+| `/api/v1/hub/totals/` | `{nid_hash}` | `{city: <caller>, totals: {kind: {city: count}}}` (counts above 0 of active cities) |
+
+401 without a valid key of an active city, 400 for any other field or a bad value, 429 above the rate limit. The backend calls them through `integrations/intercc` (`HUB_*` settings). Officer screens get the result in the approval task's `limits.nid` (`cities`, `hub_ok`, `hub_warning`, X2.6).
+
 ## Structured addresses (R1.3)
 
 Person (`present_*`, `permanent_*`), garage and application carry: `*_area` (id), `*_area_other_text`, `*_ward`, `*_ward_overridden`, `*_op_zone` (derived), `*_address_line`; the permanent address also `permanent_is_outside_dscc` + `permanent_outside_text`. The old `present_address` / `permanent_address` text columns stay as the **computed display string**. Writes send the structured keys; legacy free-text keys still work for imports. Rules (`geo.address.resolve_address`): area → ward = the area's ward, zone = the area's effective zone; another ward sets `*_ward_overridden` and keeps the area's zone (R-D3); "Other" text needs a ward and is queued in the unlisted-areas list; outside DSCC is allowed for the permanent address only; the owner's present address must be inside DSCC. Errors: `ADDRESS_AREA_UNKNOWN`, `ADDRESS_WARD_REQUIRED`, `ADDRESS_AREA_REQUIRED`, `ADDRESS_MUST_BE_INSIDE`, `ADDRESS_OUTSIDE_NOT_ALLOWED`, `ADDRESS_OUTSIDE_TEXT_REQUIRED`. Applications expose `registration_area`, `registration_ward`, `registration_ward_overridden` (+ names).

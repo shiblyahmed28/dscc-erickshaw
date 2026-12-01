@@ -30,5 +30,13 @@ NID_VERIFY_PROVIDER = "mock"
 NIDMOCK_URL = "http://nidmock.test"
 NIDMOCK_API_KEY = "test-key"
 NIDMOCK_TIMEOUT_SECONDS = 1
+# X2.6: the national hub is the in-memory mock unless a test switches HUB_ENABLED on
+NATIONAL_NID_PEPPER = "test-national-pepper-not-secret"
+HUB_ENABLED = False
+HUB_URL = "http://hub.test"
+HUB_API_KEY = "test-hub-key"
+HUB_TIMEOUT_SECONDS = 1
+HUB_FAIL_MODE = "ALLOW"
+HUB_CACHE_SECONDS = 0
 
 COUNTER_ACCOUNTS_ENABLED = False  # tests of the counter account turn it on

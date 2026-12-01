@@ -7,6 +7,7 @@ from rest_framework import serializers as s
 
 from apps.core import pii, settings_store
 from apps.core.language import validate_bangla
+from apps.core.messages import message_pair
 from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
 from apps.workflow import billing, forms
@@ -92,8 +93,20 @@ class WithdrawSerializer(s.Serializer[None]):
 _ABOUT_OTHERS = {Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR}
 
 
+# X2.6: warnings whose counts or reason (other cities, the hub) a citizen never sees; they become
+# one neutral line (rule 19; officers keep the flags)
+_LIMIT_FLAGS = {Flag.OVER_NID_LIMIT, Flag.HUB_UNAVAILABLE}
+NEUTRAL_REVIEW_FLAG = "NEEDS_REVIEW"
+# the per-NID counts an officer's owner step keeps in the form
+_OWNER_LIMIT_KEYS = ("nid_count", "nid_breakdown", "nid_cities")
+
+
 def citizen_warnings(warnings: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [w for w in warnings if w.get("flag") not in _ABOUT_OTHERS]
+    out = [w for w in warnings if w.get("flag") not in _ABOUT_OTHERS | _LIMIT_FLAGS]
+    if any(w.get("flag") in _LIMIT_FLAGS for w in warnings):
+        bn, en = message_pair("WARN_ONLINE_NEEDS_REVIEW")
+        out.append({"flag": NEUTRAL_REVIEW_FLAG, "message_bn": bn, "message_en": en})
+    return out
 
 
 class CitizenApplicationSerializer(DraftSerializer):
@@ -129,6 +142,9 @@ class CitizenApplicationSerializer(DraftSerializer):
         data = clean_form_data(obj.form_data)  # their own data
         if isinstance(data.get("vehicle"), dict):
             data["vehicle"].pop("duplicate_vehicle_ids", None)  # other people's vehicles (H3)
+        if isinstance(data.get("owner"), dict):  # X2.6: no per-NID counts or cities (rule 19)
+            for key in _OWNER_LIMIT_KEYS:
+                data["owner"].pop(key, None)
         return data
 
     def get_steps(self, obj: Application) -> dict[str, Any]:

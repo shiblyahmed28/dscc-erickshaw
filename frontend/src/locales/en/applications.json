@@ -117,7 +117,8 @@
     "CHASSIS_UNAVAILABLE": "Chassis taken after appeal",
     "FORM_FEE_OUTSIDE_SYSTEM": "Form fee paid outside the system",
     "DOCUMENT_BLURRY": "A document photo may be blurred",
-    "FORM_FEE_REVERSED": "Form fee payment reversed"
+    "FORM_FEE_REVERSED": "Form fee payment reversed",
+    "HUB_UNAVAILABLE": "National NID hub not reached"
   },
   "wizard": {
     "title": "Counter application {{no}}",

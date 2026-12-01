@@ -266,7 +266,22 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
                   </li>
                 ))}
               </ul>
+              {Object.keys(nidLimit.cities ?? {}).length > 0 ? (
+                <>
+                  <p className="m-0 mt-2 font-semibold">{t('limit.cities')}</p>
+                  <ul className="m-0 mt-1 list-disc ps-5">
+                    {Object.entries(nidLimit.cities).map(([city, count]) => (
+                      <li key={city}>{t('limit.city', { name: city, count: n(count) })}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
             </div>
+          ) : null}
+          {mode === 'approve' && nidLimit?.hub_warning ? (
+            <p role="status" className="m-0 rounded-lg border border-warn bg-warn/10 p-2 text-sm">
+              {t('limit.hubDown')}
+            </p>
           ) : null}
           {mode === 'approve' ? (
             <Area id="c" label={t('panel.comment')} value={comment} onChange={setComment} />

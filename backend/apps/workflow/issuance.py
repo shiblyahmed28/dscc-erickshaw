@@ -60,12 +60,7 @@ def _lock_and_check(app: Application) -> tuple[Any, OpZone]:
     if person is not None and person.has_nid:
         nid = limits.check_nid(person, exclude_application=app, registered_only=True)
         if nid.blocks:
-            raise BusinessRuleError.from_code(
-                "NID_LIMIT_EXCEEDED",
-                count=nid.count,
-                limit=nid.limit,
-                data={"breakdown": nid.breakdown},
-            )
+            raise nid.refusal()
     quota = limits.check_quota(zone, exclude_application=app, registered_only=True)
     if quota.full:
         raise BusinessRuleError.from_code("QUOTA_FULL", used=quota.used, quota=quota.quota)

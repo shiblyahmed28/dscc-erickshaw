@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | **X2 Agreed changes and foundations** (5/6) · progress **`Revision X: 13/36`** |
-| Last completed sub-phase | **X2.5** — City identity settings (2026-12-02; self-review) |
+| Current phase | **X2 Agreed changes and foundations** (6/6, built; independent ★ review of X2.6 due) · progress **`Revision X: 14/36`** |
+| Last completed sub-phase | **X2.6** — Per-NID limits, national hub (mock) and the mock NID portal ★ (2026-12-02; in-session `phase-reviewer`: PASS WITH FIXES, fixed) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★** (`docs/prompts/X2.6-nid-limits-hub-nid-portal.md`, **Opus**; independent review in a fresh session before X3) |
+| **Next sub-phase** | **Independent ★ review of X2.6** (fresh session, `phase-reviewer`, ADR-X20), then `/phase-done X2` and `/audit-phase X2`, then **X3.1 — Licence core ★** (`docs/prompts/X3.1-licence-core.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X2.5): all gates green — backend 2438 passed / 4 skipped, coverage 93.84 %, frontend 675, build green.** `make e2e`: **45 of 45** |
+| `make ci` on last commit | **2026-12-02 (X2.6): all gates green — backend 2485 passed / 4 skipped, coverage 93.83 %, frontend 677, build green.** `make e2e`: full `make e2e` 44 of 45: `citizen-apply.spec.ts` lost a photo on the documents step (citizen wizard bug, fixed in X2.6), then passed alone; the full run was not repeated (sign-up limit) · `make nidmock-test`: 29 OK |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X2.6 — Per-NID limits, national hub (mock) and the mock NID portal ★** (`docs/prompts/X2.6-nid-limits-hub-nid-portal.md`, Opus; a plan first, an independent review after). It closes phase X2.
-- 2. After X2.6: the independent ★ review, then `/phase-done X2` and `/audit-phase X2`.
-- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.5, the audit's three, X0.1–X0.3.
+- 1. **Independent ★ review of X2.6** in a fresh session (`/clear`, `phase-reviewer` on the commit `Refs: X2.6`; no tests run by the reviewer).
+- 2. `/phase-done X2`, then `/audit-phase X2`; then **X3.1 — Licence core ★** (Opus).
+- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
 ## In progress
 
@@ -28,6 +28,7 @@ Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pyt
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X2.6 | Per-NID limits, national hub (mock) and the mock NID portal ★ | 2026-12-02 | see `git log` (Refs: X2.6) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium, 10 low), mediums fixed, lows in TODO; **independent review due** | manual test pending; ADR-X29; nidmock `hub/0001` |
 | X2.5 | City identity settings | 2026-12-02 | see `git log` (Refs: X2.5) | self-review | manual test pending; ADR-X28; structural DSCC identifiers stay (multi-tenancy out of scope) |
 | X2.4 | Blue Book in Bangla with cases and fines | 2026-12-02 | see `git log` (Refs: X2.4) | self-review | manual test pending; ADR-X27 (refresh in place, same number); `stash@{0}` kept untouched |
 | X2.3 | Counter payments from the application screen | 2026-12-01 | see `git log` (Refs: X2.3) | self-review | manual test pending; one unexplained e2e flake (TODO X2.3 gaps) |
@@ -48,7 +49,7 @@ Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pyt
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
-| X2 Agreed changes and foundations | in progress (5/6) | — |
+| X2 Agreed changes and foundations | built (6/6); X2.6 independent review, `/phase-done X2` and the audit due | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
@@ -61,7 +62,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
-- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X28 (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
+- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X29 (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting, X29 per-NID limits of every kind and the national hub of hashes and counts). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
 - P and R prompts removed: built or superseded, kept in git (tag `pre-X`). W9, W10 and W12 prompts replaced by X4, X6, X7 and X9.2.
 
 ## Blockers / waiting on DSCC or the human
@@ -77,6 +78,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | X2.6 ★ | NidLimitService (5 kinds), mock national hub in nidmock, portal redesign with 300 records; in-session review fixed; `make ci` green; independent review next. |
 | 2026-12-02 | handoff | X2.5 done and pushed (`78767a1`); next: X2.6 ★ (Opus) with a plan first. |
 | 2026-12-02 | X2.5 | City identity settings: group `city`, `core/city.py`, `{city}` number token, city object in every PDF/e-mail/SMS/message, public endpoint, frontend variables and logo, two scan tests (ADR-X28); `make ci` (2438 / 675, 93.84 %) and e2e 45/45 green. |
 | 2026-12-02 | handoff | X2.3 and X2.4 done and pushed; X2.5 plan approved (no code); tracking updated. |

@@ -60,6 +60,14 @@ x-backend-env: &backend-env
   DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-DSCC E-Rickshaw <no-reply@example.com>}
   PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?set PII_ENCRYPTION_KEY}
   PII_HASH_PEPPER: ${PII_HASH_PEPPER:?set PII_HASH_PEPPER}
+  # X2.6: the national NID hub (off until a real hub exists; DEPLOY.md)
+  NATIONAL_NID_PEPPER: ${NATIONAL_NID_PEPPER:-}
+  HUB_ENABLED: ${HUB_ENABLED:-false}
+  HUB_URL: ${HUB_URL:-}
+  HUB_API_KEY: ${HUB_API_KEY:-}
+  HUB_FAIL_MODE: ${HUB_FAIL_MODE:-ALLOW}
+  HUB_TIMEOUT_SECONDS: ${HUB_TIMEOUT_SECONDS:-3}
+  HUB_CACHE_SECONDS: ${HUB_CACHE_SECONDS:-30}
   # API throttles (X1.1, ADR-X16/X17): per user, per address, per citizen step and NID try
   API_RATE_USER: ${API_RATE_USER:-600/min}
   API_RATE_ANON: ${API_RATE_ANON:-60/min}

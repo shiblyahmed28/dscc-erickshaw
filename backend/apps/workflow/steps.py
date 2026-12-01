@@ -353,22 +353,36 @@ def validate_owner(app: Application, raw: dict[str, Any]) -> StepResult:
             result.warnings.append(warning(Flag.NID_MISSING))  # the per-NID limit cannot be checked
         else:
             check = limits.check_nid(person, exclude_application=app)
-            if check.exceeds:
+            if online:
+                # X2.6, rule 19: a citizen sees no counts and no other city, only a neutral text;
+                # the flags still reach the officer
+                if check.blocks:
+                    result.errors.append(neutral_issue("person"))
+                else:
+                    bn, en = message_pair("WARN_ONLINE_NEEDS_REVIEW")
+                    for flag, raised in (
+                        (Flag.OVER_NID_LIMIT, check.warns),
+                        (Flag.HUB_UNAVAILABLE, check.hub_warning),
+                    ):
+                        if raised:
+                            result.warnings.append(
+                                {"flag": flag, "message_bn": bn, "message_en": en}
+                            )
+            elif check.exceeds or check.hub_blocks:
                 block["nid_count"] = check.count
                 block["nid_breakdown"] = check.breakdown
-                if check.mode == "BLOCK":  # the rule says refuse: the step is invalid (red)
-                    result.errors.append(
-                        issue(
-                            "NID_LIMIT_EXCEEDED",
-                            "person",
-                            count=check.count,
-                            limit=check.limit,
-                        )
-                    )
+                block["nid_cities"] = check.cities
+                if check.blocks:  # the rule says refuse: the step is invalid (red)
+                    result.errors.append(_from_exc(check.refusal(), "person"))
                 else:
-                    result.warnings.append(
-                        warning(Flag.OVER_NID_LIMIT, count=check.count, limit=check.limit)
-                    )
+                    warn = warning(Flag.OVER_NID_LIMIT, count=check.count, limit=check.limit)
+                    if check.result is not None:  # the counts per other city (X2.6)
+                        extra_bn, extra_en = check.result.cities_text()
+                        warn["message_bn"] += extra_bn
+                        warn["message_en"] += extra_en
+                    result.warnings.append(warn)
+            if not online and check.hub_warning:
+                result.warnings.append(warning(Flag.HUB_UNAVAILABLE))
             if person.nid_verify_status == "UNVERIFIED":
                 result.warnings.append(warning(Flag.NID_UNVERIFIED))
     elif block.get("mode") == "new":

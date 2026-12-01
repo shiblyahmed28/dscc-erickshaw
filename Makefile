@@ -191,10 +191,11 @@ nidmock-up: ## Mock NID portal (dev/demo): create its database, start it, reload
 	$(DC) exec -T db sh /docker-entrypoint-initdb.d/02-nidmock.sh
 	$(DC) --profile nidmock up -d --build nidmock
 	-$(DC) exec -T nginx nginx -s reload
-nidmock-seed: ## Load 200 synthetic NID records (all start with 999) into the mock portal
+nidmock-seed: ## Load about 300 invented NID records and the mock hub's demo cities and counts (X2.6)
 	$(DC) --profile nidmock exec -T nidmock python manage.py seed_records
+	$(DC) --profile nidmock exec -T nidmock python manage.py seed_hub
 nidmock-test: ## Tests of the mock NID portal
-	$(DC) --profile nidmock exec -T nidmock python manage.py test records -v 1
+	$(DC) --profile nidmock exec -T nidmock python manage.py test records hub -v 1
 nidmock-admin: ## Create the mock portal's own admin login (asks for a password)
 	$(DC) --profile nidmock exec nidmock python manage.py createsuperuser
 seed: ## Load masters (rules, calendar; safe to run again)

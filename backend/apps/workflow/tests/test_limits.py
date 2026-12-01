@@ -13,6 +13,7 @@ from apps.core.models import EventLog, RegulatoryRule
 from apps.fleet.enums import RegistrationStatus
 from apps.fleet.models import Registration, VehicleOwnership, open_period
 from apps.fleet.tests.factories import make_row_vehicle
+from apps.person import nid_limits
 from apps.person import selectors as person_selectors
 from apps.person.models import OwnerProfile, Person
 from apps.workflow import approvals, gates, issuance, limits, services
@@ -98,7 +99,7 @@ def test_every_component_of_the_count_is_reported(world):
     app_row(owner, world.zone, "READY_FOR_COLLECTION")  # counted through its registration, not here
     owner.owner_profile.declared_regs_other_cc = 1
     owner.owner_profile.save()
-    intercc.set_count(owner.nid_hash, 2)
+    intercc.set_count(nid_limits.national_hash(owner), 2)  # X2.6: the hub knows the national hash
     check = limits.check_nid(owner)
     assert check.breakdown == {
         "registered": 2,

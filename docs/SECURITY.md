@@ -18,6 +18,8 @@
 
 **Implementation notes (P2.1):** the NID is normalised to ASCII digits, hashed with `HMAC-SHA256(PII_HASH_PEPPER)` and encrypted with AES-256-GCM (`core/pii.py`, blob format and key rotation in ADR-007). Lookup is a POST body, never a URL; a search matches a full NID only exactly, by hash, in a POST body; error messages never carry it and audit rows keep it sealed (encrypted); staff see it in full (X2.1); production refuses to start without `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER`; in the `person` tests a fixture fails any test that leaks a 999-prefixed test NID into logs or audit rows (X2.1 widens it). **Back up the two keys: without them stored NIDs cannot be read or found.**
 
+**National NID hub (X2.6, ADR-X29):** the per-NID counts of other city corporations come from a national hub that receives only `HMAC-SHA256(NATIONAL_NID_PEPPER, NID)`, a kind code, a count and the city code: never a name, a date of birth, an address or the NID. `NATIONAL_NID_PEPPER` is the same in every city (so one NID gives one hash) and must differ from `PII_HASH_PEPPER` (the code refuses otherwise), so the hub's hashes never match a stored `nid_hash`. The hash travels in a JSON body, never a URL; the hub stores city API keys as SHA-256 hashes, refuses any field it does not need and never logs a hash. A hash of a 10–17 digit number can be guessed by anyone who holds the pepper: keep it secret like the local pepper, and never give it to the hub (the dev mock hub has it only to make demo counts).
+
 ## 2. Authentication (Keycloak)
 
 - Staff: password (min 12, history 5, expiry 180 days, lockout after 5 failures for 15 min) + **TOTP required**. WebAuthn optional for admins.

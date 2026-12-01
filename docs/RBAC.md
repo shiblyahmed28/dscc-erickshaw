@@ -214,7 +214,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 | Role | Name | Organisation | Rank | Permissions |
 | --- | --- | --- | --- | --- |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 124 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 125 |
 | `cro` | CRO | DSCC | 50 | 34 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `verification_officer` | Verification officer | DSCC | 30 | 24 |
@@ -231,9 +231,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 129 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 130 |
 
-### Permissions (129) and the default roles that hold them
+### Permissions (130) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -362,6 +362,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `settings.dscc.city` | settings | ACTION | City identity settings | dscc_admin |
 | `settings.dscc.garage` | settings | ACTION | Garage settings | dscc_admin |
 | `settings.dscc.licence` | settings | ACTION | Driver licence settings | dscc_admin |
+| `settings.dscc.nid_limits` | settings | ACTION | Per-NID limit settings | dscc_admin |
 | `settings.dscc.registration` | settings | ACTION | DSCC registration settings | dscc_admin |
 | `settings.police.assignment` | settings | ACTION | Police task and booking settings | police_admin |
 | `settings.police.countersign` | settings | ACTION | Police countersign settings | police_admin |

@@ -28,6 +28,12 @@ USE_X_FORWARDED_HOST = True
 API_KEY = env("NIDMOCK_API_KEY", "dev-key")
 RATE_LIMIT_PER_MINUTE = int(env("NIDMOCK_RATE_LIMIT_PER_MINUTE", "120"))
 
+# X2.6, the mock national hub: each city's key ("CODE:key,CODE:key"; only hashes are stored) and
+# the national pepper, used here only by ``seed_hub`` to make demo counts for demo NIDs
+HUB_RATE_LIMIT_PER_MINUTE = int(env("NIDMOCK_HUB_RATE_LIMIT_PER_MINUTE", "6000"))
+HUB_CITY_KEYS = env("NIDMOCK_HUB_CITY_KEYS", "DSCC:dev-hub-dscc,DNCC:dev-hub-dncc,CCC:dev-hub-ccc")
+NATIONAL_NID_PEPPER = env("NATIONAL_NID_PEPPER", "")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -36,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "records",
+    "hub",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -75,6 +82,7 @@ DATABASES = {
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LANGUAGE_CODE = "en"
+LOGIN_URL = "/nidmock/login/"
 TIME_ZONE = "Asia/Dhaka"
 USE_TZ = True
 USE_I18N = True

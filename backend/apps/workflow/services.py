@@ -384,14 +384,12 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         Person.objects.select_for_update().get(pk=owner.pk)
         nid_check = limits.check_nid(owner, exclude_application=app) if owner.has_nid else None
         if nid_check is not None and nid_check.blocks:
-            raise BusinessRuleError.from_code(
-                "NID_LIMIT_EXCEEDED",
-                count=nid_check.count,
-                limit=nid_check.limit,
-                data={"breakdown": nid_check.breakdown},
-            )
+            # a citizen gets the neutral refusal, an officer the counts per part and city (X2.6)
+            raise nid_check.refusal(citizen=app.channel == Channel.ONLINE)
         if nid_check is not None and nid_check.warns and Flag.OVER_NID_LIMIT not in flags:
             flags = [*flags, Flag.OVER_NID_LIMIT]
+        if nid_check is not None and nid_check.hub_warning and Flag.HUB_UNAVAILABLE not in flags:
+            flags = [*flags, Flag.HUB_UNAVAILABLE]
 
         zone = geo_selectors.get_op_zone(form["zone_garage"]["op_zone_id"])
         registration = steps.owner_registration({"mode": "existing", "person_id": str(owner.pk)})

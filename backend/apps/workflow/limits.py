@@ -8,9 +8,13 @@ the check runs**, so a rule change takes effect for applications already in flig
 Two views of the count:
 * the *decision* view (submission, final approval): live registrations + other open applications
   (SUBMITTED / IN_REVIEW / RETURNED / APPROVED-not-issued) + declared other-CC registrations +
-  the inter-CC registry;
+  the other cities' registrations from the national hub;
 * the *issuance* view (``registered_only``): only what is really registered plus the declared and
-  inter-CC numbers, so of two parallel issuances that would both exceed the limit only one wins.
+  other cities' numbers, so of two parallel issuances that would both exceed the limit only one
+  wins.
+
+X2.6: the counting itself is ``person.nid_limits.NidLimitService`` (every licence kind, hub and
+fail mode); ``erickshaw_counter`` is this app's local count, ``check_nid`` its e-rickshaw view.
 """
 
 from dataclasses import dataclass, field
@@ -19,9 +23,9 @@ from typing import Any
 
 from django.utils import timezone
 
-from apps.core import rules
 from apps.fleet import selectors as fleet_selectors
-from apps.person import selectors as person_selectors
+from apps.person import nid_limits
+from apps.person.enums import NidLimitKind
 from apps.person.models import Person
 
 from .enums import LIMIT_COUNTED_TYPES, LIMIT_COUNTING_STATES, ApplicationState
@@ -35,14 +39,43 @@ class NidCheck:
     mode: str  # WARN | BLOCK
     breakdown: dict[str, int] = field(default_factory=dict)
     exceeds: bool = False  # count + 1 > limit: one more registration would pass the limit
+    # X2.6: other cities' registrations from the national hub, and whether the hub answered
+    cities: dict[str, int] = field(default_factory=dict)
+    hub_ok: bool = True
+    hub_blocks: bool = False  # the hub is down and HUB_FAIL_MODE=BLOCK
+    result: nid_limits.LimitResult | None = field(default=None, compare=False, repr=False)
 
     @property
     def blocks(self) -> bool:
-        return self.exceeds and self.mode == "BLOCK"
+        return (self.exceeds and self.mode == "BLOCK") or self.hub_blocks
 
     @property
     def warns(self) -> bool:
         return self.exceeds and self.mode != "BLOCK"
+
+    @property
+    def hub_warning(self) -> bool:
+        """The hub could not be asked and HUB_FAIL_MODE=ALLOW: go on, flag it for the officer."""
+        return not self.hub_ok and not self.hub_blocks
+
+    def refusal(self, *, citizen: bool = False) -> Any:
+        if self.result is None:  # built by hand (a test stub): the plain e-rickshaw refusal
+            return nid_limits.LimitResult(
+                NidLimitKind.ERICKSHAW, self.count, self.limit, self.mode, dict(self.breakdown)
+            ).refusal(citizen=citizen)
+        return self.result.refusal(citizen=citizen)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "count": self.count,
+            "limit": self.limit,
+            "mode": self.mode,
+            "exceeds": self.exceeds,
+            "breakdown": dict(self.breakdown),
+            "cities": dict(self.cities),
+            "hub_ok": self.hub_ok,
+            "hub_warning": self.hub_warning,
+        }
 
 
 @dataclass(frozen=True)
@@ -53,22 +86,21 @@ class QuotaCheck:
     full: bool = False  # a quota is set and used + 1 > quota
 
 
-def check_nid(
+def erickshaw_counter(
     person: Person,
     *,
     exclude_application: Application | None = None,
     registered_only: bool = False,
     on: date | None = None,
-) -> NidCheck:
+) -> dict[str, int]:
+    """The local e-rickshaw count of a person (registered for the NidLimitService, X2.6)."""
     day = on or timezone.localdate()
-    rule = rules.nid_limit(day)
     declared = getattr(getattr(person, "owner_profile", None), "declared_regs_other_cc", 0)
     breakdown = {
         "registered": fleet_selectors.registrations_of_owner(person, day),
         "approved": 0,
         "open": 0,
         "declared": declared,
-        "other_cc": person_selectors.intercc_count(person),
     }
     if not registered_only:
         # only NEW and REGULARISE count (an allowlist, X1.1)
@@ -79,8 +111,35 @@ def check_nid(
             others = others.exclude(pk=exclude_application.pk)
         breakdown["approved"] = others.filter(state=ApplicationState.REGISTERED).count()
         breakdown["open"] = others.exclude(state=ApplicationState.REGISTERED).count()
-    count = sum(breakdown.values())
-    return NidCheck(count, rule.limit, rule.mode, breakdown, exceeds=count + 1 > rule.limit)
+    return breakdown
+
+
+def check_nid(
+    person: Person,
+    *,
+    exclude_application: Application | None = None,
+    registered_only: bool = False,
+    on: date | None = None,
+) -> NidCheck:
+    """The e-rickshaw view of ``NidLimitService.check`` (kept for its many callers)."""
+    result = nid_limits.NidLimitService.check(
+        person,
+        NidLimitKind.ERICKSHAW,
+        exclude_application=exclude_application,
+        registered_only=registered_only,
+        on=on,
+    )
+    return NidCheck(
+        result.count,
+        result.limit,
+        result.mode,
+        result.breakdown,
+        exceeds=result.exceeds,
+        cities=result.cities,
+        hub_ok=result.hub_ok,
+        hub_blocks=result.hub_blocks,
+        result=result,
+    )
 
 
 def check_quota(

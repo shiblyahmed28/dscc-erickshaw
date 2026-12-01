@@ -198,14 +198,8 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
         quota = limits.check_quota(app.op_zone, exclude_application=app) if app.op_zone else None
         return {
             "nid": (
-                {
-                    "count": nid.count,
-                    "limit": nid.limit,
-                    "mode": nid.mode,
-                    "exceeds": nid.exceeds,
-                    "breakdown": nid.breakdown,
-                    "ack_required": bool(obj.step.is_final and nid.warns),
-                }
+                # X2.6: + the other cities' counts and whether the national hub answered
+                {**nid.as_dict(), "ack_required": bool(obj.step.is_final and nid.warns)}
                 if nid
                 else None
             ),

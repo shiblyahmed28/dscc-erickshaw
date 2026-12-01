@@ -355,7 +355,12 @@ def vehicle_drivers(registration: Any) -> list[dict[str, Any]]:
 
 
 # what a refusal would tell the asker about the person behind the NID they typed
-_ABOUT_THE_BUYER = ("TRANSFER_NEW_OWNER_NOT_FOUND", "NID_LIMIT_EXCEEDED", "PERSON_TOO_YOUNG_OWNER")
+_ABOUT_THE_BUYER = (
+    "TRANSFER_NEW_OWNER_NOT_FOUND",
+    "NID_LIMIT_EXCEEDED",
+    "NID_HUB_UNAVAILABLE",
+    "PERSON_TOO_YOUNG_OWNER",
+)
 
 
 def registration_request(

@@ -70,6 +70,8 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | City identity: code, names, plate prefix, address, website, hotline, logo, map centre and zoom (X2.5) | DSCC values | Settings → City identity | built |
 | Regulated rules (NID limit, validity years, deadlines, speed limits, time windows) | per Gazette | Settings → Rules | built |
 | NID limit mode WARN / BLOCK | WARN | Settings → Rules | built |
+| Per-NID limits of driving, garage, charging and manufacturer licences, each with BLOCK / WARN (X2.6) | 1, BLOCK | Settings → Per-NID limits | built (the licence applications that use them come with X3–X7) |
+| National NID hub on/off, fail mode ALLOW / BLOCK (X2.6) | dev on, production off; ALLOW | server environment (`HUB_*`) | built (mock hub) |
 | Fees (all fee types, effective dates) | per Schedule II | Settings → Fees | built |
 | Working days and holidays | Fri/Sat weekend | Settings → Calendar | built |
 | Approval chains | seeded | Settings → Policies | built |

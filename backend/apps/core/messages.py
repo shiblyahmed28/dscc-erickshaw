@@ -914,6 +914,16 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই এনআইডিতে {count}টি নিবন্ধন/আবেদন আছে; সীমা {limit}টি।",
         "This NID already has {count} registrations or open applications; the limit is {limit}.",
     ),
+    # X2.6: a citizen never sees counts or other cities, only that an officer will check
+    "WARN_ONLINE_NEEDS_REVIEW": (
+        "এই আবেদনটি একজন কর্মকর্তা বাড়তি যাচাই করবেন।",
+        "An officer will check this application more closely.",
+    ),
+    "WARN_HUB_UNAVAILABLE": (
+        "জাতীয় এনআইডি হাবে যোগাযোগ করা যায়নি; অন্য সিটি কর্পোরেশনের সংখ্যা জানা নেই। পরে আবার দেখুন।",
+        "The national NID hub could not be reached; other city corporations' counts are unknown. "
+        "Check again later.",
+    ),
     "WARN_CITIZEN_LINK_UNVERIFIED": (
         "আবেদনকারীর অ্যাকাউন্ট ও এনআইডির সংযোগ এখনও যাচাই হয়নি।",
         "The applicant's account link to the NID has not been verified yet.",
@@ -1300,6 +1310,17 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "QUOTA_FULL": (
         "এই অঞ্চলের কোটা পূর্ণ ({used}/{quota})।",
         "The zone quota is full ({used}/{quota}).",
+    ),
+    # X2.6: the other licence kinds and the national hub
+    "NID_KIND_LIMIT_EXCEEDED": (
+        "এই এনআইডিতে সর্বোচ্চ সংখ্যক {kind_bn} আছে ({count}/{limit}); নতুন আবেদন নেওয়া যাবে না।",
+        "This NID already holds the most {kind_en} allowed ({count}/{limit}); "
+        "no further application is allowed.",
+    ),
+    "NID_HUB_UNAVAILABLE": (
+        "জাতীয় এনআইডি হাবে এখন যোগাযোগ করা যাচ্ছে না, তাই এনআইডি-প্রতি সীমা যাচাই করা যায়নি। পরে আবার চেষ্টা করুন।",
+        "The national NID hub cannot be reached now, so the per-NID limit could not be checked. "
+        "Try again later.",
     ),
     "NID_LIMIT_ACK_REQUIRED": (
         "এনআইডি সীমা সতর্কতা পর্যালোচনার নিশ্চয়তা ও মন্তব্য দিন।",

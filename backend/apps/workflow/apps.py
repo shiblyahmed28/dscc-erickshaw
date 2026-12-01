@@ -15,6 +15,14 @@ class WorkflowConfig(AppConfig):
         # open applications count against the applicant's NID limit (BUSINESS_RULES §6)
         person_selectors.register_registration_counter(open_applications_of)
 
+        from apps.person import nid_limits
+        from apps.person.enums import NidLimitKind
+
+        from .limits import erickshaw_counter
+
+        # X2.6: the local e-rickshaw count of the NidLimitService
+        nid_limits.register_counter(NidLimitKind.ERICKSHAW, erickshaw_counter)
+
         from . import appeals, issuance, open_requests, rejection, timeline  # noqa: F401
 
         timeline.register()

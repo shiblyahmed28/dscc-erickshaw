@@ -1,7 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
-<p><strong>Synthetic data only.</strong> NIDs must start with <code>999</code>; the import refuses
-anything else. Never load real people's data.</p>
+<p><strong>Invented data only.</strong> A NID has 10, 13 or 17 digits. Never load real people's
+data.</p>
 <p><a href="{% url 'admin:records_template' %}">Download the template</a></p>
 {% if problems %}
   <ul class="errorlist">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>

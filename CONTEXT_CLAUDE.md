@@ -15,7 +15,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | core | base models, rules, settings, calendar, numbering, files, audit, events, PDF, PII crypto, links, **city identity** (`city.py`, group `city`, ADR-X28: nothing else names the city) |
 | iam | organisations, users, roles, permissions, scopes, Keycloak admin, one-time codes, staff profiles, act-as |
 | geo | colour and admin zones, wards, areas, roads, garages, charging and parking places |
-| person | persons (NID), owner and driver profiles, documents, driver card, driver licence (server only) |
+| person | persons (NID), owner and driver profiles, documents, driver card, driver licence (server only), **per-NID limits of every kind** (`nid_limits.py` `NidLimitService`, national hub, X2.6, ADR-X29) |
 | fleet | manufacturers, models, chassis, vehicles, ownership/garage/driver periods, registrations, plate/card/Blue Book (Bangla only; its `records` refreshed in place by events, X2.4), QR, handover |
 | workflow | applications, form purchase, approval engine, statuses, appeals, limits, issuance, service requests |
 | compliance | inspections, fitness certificates, annual cycles, renewals, eligibility |
@@ -26,7 +26,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | reports | status view, KPIs, dashboard, map data, report builder and exports |
 | citizen | citizen portal API (own records only) · ops: field scans, QR resolutions |
 
-Outside systems only through `backend/integrations/` (`payments`, `sms`, `nid`, `intercc`); mock is the default. `nidmock/` is a separate mock NID service (Compose profile `nidmock`).
+Outside systems only through `backend/integrations/` (`payments`, `sms`, `nid`, `intercc` = the national NID hub: HTTP when `HUB_ENABLED`, in-memory mock otherwise); mock is the default. `nidmock/` is a separate mock NID service (Compose profile `nidmock`): the portal at `/nidmock/` (admin `/nidmock/admin/`, login `/nidmock/login/`) and the mock national hub (app `hub`, `/api/v1/hub/report|totals/`, cities DSCC/DNCC/CCC by `seed_hub`). Only NID **hashes** (`NATIONAL_NID_PEPPER`) and counts go to the hub.
 Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` and test helpers import other apps); writes live in `services.py`, reads in `selectors.py`; some apps split these into named modules.
 
 ### Workflow engine (`workflow/`)
@@ -37,13 +37,13 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 5. `gates.py` holds named conditions a step needs; apps register their own.
 6. A paid invoice advances a payment step (`engine.on_invoice_paid`; stalled ones are retried by a job).
 7. Issuance (`issuance.py`) is one transaction with row locks; PDFs are made after commit.
-8. `limits.py` counts the per-NID limit and the zone quota. Lock order: person → zone → vehicle → garage; payments: invoice → application. `transitions.set_state` frees the garage place when a NEW/REGULARISE application ends; final approval and issuance need an APPROVED garage (X1.2).
+8. `limits.py` counts the zone quota and is the e-rickshaw view of `person.nid_limits` (per-NID limit incl. other cities; hub down → flag `HUB_UNAVAILABLE` or refusal by `HUB_FAIL_MODE`); `set_state` queues a hub report after commit. Lock order: person → zone → vehicle → garage; payments: invoice → application. `transitions.set_state` frees the garage place when a NEW/REGULARISE application ends; final approval and issuance need an APPROVED garage (X1.2).
 9. Service requests: `service_requests.py`, `requests.py`; reversals: `reversals.py`. 20 states; types in `enums.ApplicationType`.
 
 ### Registries and shared services (reuse these; no parallel versions)
-- **Settings:** one `SettingDef` in `core/settings_registry.py` (69 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
+- **Settings:** one `SettingDef` in `core/settings_registry.py` (77 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
 - **Regulated values:** `core.rules.get` (`core_regulatory_rule`); fees only via `finance.fees.get_fee` (`finance_fee_type`); versioning `core/versioning.py`. Money is `Decimal`.
-- **Permissions:** `iam/registry.py` (129 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
+- **Permissions:** `iam/registry.py` (130 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
 - **Notify:** a new event needs `notify/event_names.py`, `catalogue.py` (whitelisted values) and `defaults.py`, bn + en; a completeness test enforces it. `seed_templates`.
 - **Events:** `core.events.emit`; subscribers run after commit and may be asynchronous.
 - **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).

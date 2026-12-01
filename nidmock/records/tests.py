@@ -186,14 +186,79 @@ class SyntheticDataRule(TestCase):
 
 
 class Seed(TestCase):
-    def test_seed_makes_200_synthetic_records_and_can_repeat(self):
+    def test_seed_makes_about_300_invented_records_and_can_repeat(self):
         out = StringIO()
         call_command("seed_records", stdout=out)
+        first = {r.nid: r.name_en for r in NidRecord.objects.all()}
         call_command("seed_records", stdout=out)
-        assert NidRecord.objects.count() == 200
-        assert all(r.nid.startswith("999") for r in NidRecord.objects.all())
-        assert NidRecord.objects.filter(status="BLOCKED").count() == 4
-        assert NidRecord.objects.filter(nid="9990000000001").exists()
+        assert NidRecord.objects.count() == 300
+        assert {r.nid: r.name_en for r in NidRecord.objects.all()} == first  # deterministic
+        demo = NidRecord.objects.filter(nid__startswith="999")
+        assert demo.count() == 200 and demo.filter(status="BLOCKED").count() == 4
+        one = NidRecord.objects.get(nid="9990000000001")  # the R3.3 identity is kept
+        assert (one.name_en, one.date_of_birth) == ("Karim Mia", date(1960, 4, 7))
+        lengths = {len(r.nid) for r in NidRecord.objects.exclude(nid__startswith="999")}
+        assert lengths == {10, 13, 17}
+        for r in NidRecord.objects.all():
+            assert r.name_bn and r.name_en and r.father_name_bn and r.mother_name_en
+            assert "ওয়ার্ড" in r.present_address and "ঢাকা-" in r.present_address
+            assert r.permanent_address.startswith("গ্রাম:")
+
+
+class Portal(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        call_command("seed_records", stdout=StringIO())
+        self.staff = User.objects.create_user("clerk", password="pw-x26-test", is_staff=True)
+
+    def test_the_portal_needs_the_admin_login(self):
+        r = self.client.get("/nidmock/")
+        assert r.status_code == 302 and r["Location"].startswith("/nidmock/login/")
+        assert self.client.get("/nidmock/record/1/").status_code == 302
+        from django.contrib.auth.models import User
+
+        plain = User.objects.create_user("plain", password="pw-x26-test")
+        self.client.force_login(plain)  # not staff
+        assert self.client.get("/nidmock/").status_code == 302
+
+    def test_search_by_nid_bangla_digits_part_of_a_nid_and_name(self):
+        self.client.force_login(self.staff)
+        home = self.client.get("/nidmock/")
+        assert home.status_code == 200 and "সাম্প্রতিক রেকর্ড".encode() in home.content
+        assert "৩০০".encode() in home.content  # the total, in Bangla digits
+        rec = NidRecord.objects.get(nid="9990000000001")
+        r = self.client.post("/nidmock/", {"q": "9990000000001"})
+        assert r.status_code == 200 and rec.name_bn.encode() in r.content
+        r = self.client.post("/nidmock/", {"q": BN_NID})
+        assert rec.name_bn.encode() in r.content
+        r = self.client.post("/nidmock/", {"q": "999000000000"})  # part of a NID
+        assert "(৯)".encode() in r.content  # 9990000000001 … 9990000000009
+        first = rec.name_en.split()[0]
+        r = self.client.post("/nidmock/", {"q": first})
+        assert rec.name_en.encode() in r.content
+        r = self.client.post("/nidmock/", {"q": "zzzz-no-such-name"})
+        assert "কোনো রেকর্ড পাওয়া যায়নি".encode() in r.content
+        r = self.client.post("/nidmock/", {"q": "12"})  # too few digits: nothing
+        assert "কোনো রেকর্ড পাওয়া যায়নি".encode() in r.content
+
+    def test_the_record_view_in_bangla_and_english(self):
+        self.client.force_login(self.staff)
+        rec = NidRecord.objects.get(nid="9990000000002")
+        r = self.client.get(f"/nidmock/record/{rec.pk}/")
+        assert r.status_code == 200
+        for value in (rec.name_bn, rec.father_name_bn, rec.present_address, "ছবি নেই"):
+            assert value.encode() in r.content
+        assert "৯৯৯০০০০০০০০০২".encode() in r.content
+        en = self.client.get(f"/nidmock/record/{rec.pk}/?lang=en")
+        assert rec.name_en.encode() in en.content and b"No photo" in en.content
+        assert b"9990000000002" in en.content
+        assert self.client.get("/nidmock/record/999999/").status_code == 404
+
+    def test_a_nid_search_never_puts_the_nid_in_a_url(self):
+        self.client.force_login(self.staff)
+        r = self.client.get("/nidmock/")
+        assert b'method="post"' in r.content and b'name="q"' in r.content
 
 
 class Routing(TestCase):
@@ -204,6 +269,7 @@ class Routing(TestCase):
             and b"/nidmock/static/admin/css/base.css" in login.content
         )
         assert self.client.get("/nidmock/").status_code == 302  # to /nidmock/login/
+        assert self.client.get("/nidmock/admin/").status_code == 302  # X2.6: the admin moved
         out = self.client.post(
             "/nidmock/api/v1/verify/", "{}", content_type="application/json"
         )

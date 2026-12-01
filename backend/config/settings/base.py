@@ -292,6 +292,19 @@ NIDMOCK_URL = env.str("NIDMOCK_URL", default="http://nidmock:8000")
 NIDMOCK_API_KEY = env.str("NIDMOCK_API_KEY", default="")  # a secret in any shared setup
 NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
 
+# --- National NID hub (X2.6, ADR-X29): per-NID counts shared between city corporations ---
+# Only HMAC hashes of the NID (with NATIONAL_NID_PEPPER, the same in every city and different
+# from PII_HASH_PEPPER), a kind and a count are exchanged; never a name. HUB_ENABLED=false uses
+# the in-memory mock (nothing leaves the server). HUB_FAIL_MODE: ALLOW (go on, flag the
+# application for the officer) or BLOCK (refuse while the hub cannot be reached).
+NATIONAL_NID_PEPPER = env.str("NATIONAL_NID_PEPPER", default="")
+HUB_ENABLED = env.bool("HUB_ENABLED", default=False)
+HUB_URL = env.str("HUB_URL", default="http://nidmock:8000")
+HUB_API_KEY = env.str("HUB_API_KEY", default="")  # a secret: this city's key at the hub
+HUB_TIMEOUT_SECONDS = env.float("HUB_TIMEOUT_SECONDS", default=3.0)
+HUB_FAIL_MODE = env.str("HUB_FAIL_MODE", default="ALLOW")
+HUB_CACHE_SECONDS = env.int("HUB_CACHE_SECONDS", default=30)
+
 # --- Notifications (P3.6) ---
 # Gmail free accounts stop at ~500 mails a day: stay well under (docs/SECURITY.md §2).
 EMAIL_MAX_PER_MINUTE = env.int("EMAIL_MAX_PER_MINUTE", default=20)

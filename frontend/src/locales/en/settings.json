@@ -443,9 +443,12 @@
       "assignment": "Tasks and booking",
       "system": "System",
       "garage": "Garage",
-      "city": "City identity"
+      "city": "City identity",
+      "nid_limits": "Per-NID limits"
     },
     "choice": {
+      "BLOCK": "Refuse",
+      "WARN": "Warn",
       "BN_ONLY": "Bangla only",
       "BN_EN": "Bangla and English",
       "GARAGE": "The garage",

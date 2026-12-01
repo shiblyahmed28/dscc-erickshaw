@@ -117,7 +117,8 @@
     "CHASSIS_UNAVAILABLE": "আপিলের পর চেসিস অন্যের হাতে",
     "FORM_FEE_OUTSIDE_SYSTEM": "ফরম ফি সিস্টেমের বাইরে পরিশোধিত",
     "DOCUMENT_BLURRY": "একটি নথির ছবি ঝাপসা হতে পারে",
-    "FORM_FEE_REVERSED": "ফরম ফির পরিশোধ বাতিল"
+    "FORM_FEE_REVERSED": "ফরম ফির পরিশোধ বাতিল",
+    "HUB_UNAVAILABLE": "জাতীয় এনআইডি হাবে যোগাযোগ হয়নি"
   },
   "wizard": {
     "title": "কাউন্টার আবেদন {{no}}",

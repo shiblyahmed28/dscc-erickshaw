@@ -127,15 +127,12 @@ def _transfer(
     if new_owner.has_nid:
         check = limits.check_nid(new_owner)
         if check.blocks:
-            raise BusinessRuleError.from_code(
-                "NID_LIMIT_EXCEEDED",
-                count=check.count,
-                limit=check.limit,
-                data={"breakdown": check.breakdown},
-            )
+            raise check.refusal()  # a citizen's request maps it to one neutral refusal
         if check.warns:
             flags.append(Flag.OVER_NID_LIMIT)
             request["nid_count"] = check.count
+        if check.hub_warning:
+            flags.append(Flag.HUB_UNAVAILABLE)
     else:
         flags.append(Flag.NID_MISSING)
     return new_owner, request, flags, docs

@@ -525,3 +525,27 @@ python manage.py seed_roles --add-missing # the DSCC administrator gets it
 ```
 
 Nothing changes on screen until an administrator edits **Settings → City identity**. A change of the **city code** affects new registration and driver numbers only. The logo is uploaded on the same page (PNG, JPEG or WebP, at most 2 MB). `DEFAULT_FROM_EMAIL` in `.env.prod` should carry the corporation's name (the built-in default is now neutral). Notification texts saved before X2.5 keep their old words; the default texts use the city variables.
+
+## 16. Upgrading to the X2.6 code (per-NID limits and the national hub)
+
+After the normal upgrade steps of §12:
+
+```bash
+python manage.py seed_settings            # group nid_limits: NID_LIMIT_<KIND> and _MODE
+python manage.py seed_permissions         # settings.dscc.nid_limits
+python manage.py seed_roles --add-missing # the DSCC administrator gets it
+```
+
+New environment values (`.env.prod`; all optional while there is no real hub):
+
+| Variable | Meaning |
+| --- | --- |
+| `HUB_ENABLED` | `true` sends and asks per-NID counts at the national hub; `false` (the production default) keeps everything on the server |
+| `HUB_URL` | The hub's base address (`…/api/v1/hub/report/` and `/totals/` are called) |
+| `HUB_API_KEY` | This city's key at the hub (a secret) |
+| `NATIONAL_NID_PEPPER` | The pepper every city uses for the hub's NID hashes (a secret, the same in every city, different from `PII_HASH_PEPPER`) |
+| `HUB_FAIL_MODE` | `ALLOW` (default: go on, flag the application `HUB_UNAVAILABLE`) or `BLOCK` (refuse while the hub cannot be reached) |
+| `HUB_TIMEOUT_SECONDS`, `HUB_CACHE_SECONDS` | 3 and 30 by default |
+| `NIDMOCK_HUB_RATE_LIMIT_PER_MINUTE` | mock hub only: calls a minute per city (6000) |
+
+After switching the hub on, run `python manage.py hub_sync` once to report every person's counts. Restart `worker` and `beat`. The mock hub runs only inside the dev/demo `nidmock` service (`make nidmock-seed` creates its cities DSCC, DNCC and CCC); it is never part of the production stack.

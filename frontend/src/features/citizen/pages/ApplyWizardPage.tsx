@@ -136,7 +136,13 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
   const persist = async (target: StepName, data: FormData): Promise<boolean> => {
     try {
       const res = await save.mutateAsync({ step: target, data })
-      setLocal((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== target)))
+      // keep edits made while this save was on its way (several uploads in a row): dropping them
+      // fell back to an older server copy and the next save lost a file (as the counter wizard)
+      setLocal((l) =>
+        l[target] === data
+          ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== target))
+          : l,
+      )
       return res.valid
     } catch (e) {
       toast.error(apiError(e))

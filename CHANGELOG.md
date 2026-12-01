@@ -13,6 +13,39 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.6] — 2026-12-02 — Per-NID limits, national hub (mock) and the mock NID portal
+### Added
+- **`person/nid_limits.py` (ADR-X29):** `NidLimitService.check(person, kind)` and `.reserve(...)` (person-row lock inside the caller's transaction) for five kinds (`NidLimitKind`: ERICKSHAW, DRIVING, GARAGE, CHARGING, MANUFACTURER), each with BLOCK or WARN; local counters registered per app (`register_counter`: workflow e-rickshaws, person driving licences and garages); the other cities' counts from the national hub; `LimitResult` with `cities`, `hub_ok`, `hub_warning`, `refusal(citizen=…)`.
+- **Settings group `nid_limits`** (DSCC owner, permission `settings.dscc.nid_limits`, 130 permissions): `NID_LIMIT_DRIVING`, `_GARAGE`, `_CHARGING`, `_MANUFACTURER` (default 1) and their `_MODE` (BLOCK/WARN, default BLOCK). E-rickshaws keep the rule `MAX_REG_PER_NID`.
+- **National hub adapter** `integrations/intercc`: `HttpInterCcRegistry` (`report`, `totals`, timeout, `X-API-Key`, hash only in the JSON body) and the in-memory mock; settings `NATIONAL_NID_PEPPER`, `HUB_ENABLED`, `HUB_URL`, `HUB_API_KEY`, `HUB_TIMEOUT_SECONDS`, `HUB_FAIL_MODE`, `HUB_CACHE_SECONDS`; `pii.national_nid_hash` (refuses an empty pepper or the local one).
+- Celery task `person.report_nid_counts` (retry with backoff), queued after commit by every status change (`transitions.set_state`, applicant and a transfer's new owner); `manage.py hub_sync`.
+- Flag `HUB_UNAVAILABLE` (hub down, ALLOW); messages `NID_KIND_LIMIT_EXCEEDED`, `NID_HUB_UNAVAILABLE`, `WARN_HUB_UNAVAILABLE`, `WARN_ONLINE_NEEDS_REVIEW`.
+- **Mock hub** (`nidmock/hub`): cities (code, names, API key stored as SHA-256), counts per city, hash and kind; `POST /api/v1/hub/report/` and `/totals/` (key → city, field whitelist, own city only); admin with totals per city and kind; `seed_hub` (DSCC, DNCC, CCC and demo counts).
+- **Mock NID portal redesign** (`nidmock/records/portal.py`): Bangla/English search (NID by POST, part of a NID, names) and record view with a photo placeholder, at `/nidmock/`; the admin moves to `/nidmock/admin/`, the login stays `/nidmock/login/`. `seed_records` makes 300 invented records: the 200 demo NIDs (same names, parents and birth dates) and 100 with 10, 13 and 17 digits, all with addresses in Dhaka South wards.
+- Officer UI: the approval panel lists the registrations per other city and warns when the hub could not be reached; the task page shows the `HUB_UNAVAILABLE` chip; the applications filter has the flag; Settings → Per-NID limits (bn + en).
+- Tests: `person/tests/test_x26_nid_limits.py` (34: kinds and modes, settings, hub totals, fail modes, payload, HTTP adapter, timeouts, cache key, lock race), `workflow/tests/test_x26_hub.py` (6: sixth e-rickshaw, DNCC counts, hub down ALLOW/BLOCK, approval panel, report after commit), `citizen/tests/test_x26_neutral_limit.py` (3), `nidmock` `hub/tests.py` and portal and seed tests in `records/tests.py` (28 in all), frontend approval-panel tests (2).
+### Changed
+- `workflow.limits.check_nid` is the e-rickshaw view of the service (same breakdown, plus `cities`, `hub_ok`); every refusal goes through `refusal()`; the online owner step and an online submission give a citizen the neutral refusal (BLOCK) or a neutral warning (WARN), never counts; the citizen transfer maps `NID_HUB_UNAVAILABLE` to its neutral refusal too.
+- `person.selectors.intercc_count` asks the hub (by the national hash) instead of the stub.
+- `intercc` mock keyed by national hash, kind and city; `test_limits.py` moved to the national hash (ADR-X29); permission count 129 → 130; nidmock seed test 200 → 300 records and the admin path.
+- Dev Compose turns the hub on (mock in `nidmock`); production Compose leaves it off.
+### Database
+- Main system: no migration (settings rows: `seed_settings` 8, `seed_permissions` 1, `seed_roles --add-missing`). `nidmock`: `hub/0001_initial` (City, Count).
+### Docs
+- ADR-X29; `docs/BUSINESS_RULES.md` §6 and §6b; `docs/SECURITY.md`; `docs/API.md` (hub); `DEPLOY.md` §16; `README.md`; `ABOUT.md`; `docs/reports/SYSTEM_INVENTORY.md`; `nidmock/README.md`; `docs/RBAC.md`, `DATABASE.md` (generated); `.env.example`.
+### Fixed
+- **The citizen wizard lost uploaded files** when several uploads saved in a row (`ApplyWizardPage.persist` cleared the step's local edits after any save, even newer ones); the cause of the unexplained `citizen-apply.spec.ts` failure in X2.3. Same guard as the counter wizard.
+### Checks
+- `make ci` green (backend 2485 passed / 4 skipped, coverage 93.83 %, frontend 677, build); `make lint` clean; `make nidmock-test` 29 OK; `make e2e` 44 of 45, the failing spec found the bug above and passed alone after the fix (the full run was not repeated: sign-up limit).
+### Review
+- In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium, 10 low). Fixed: counts per city in the counter officer's refusal and warning text; reports after registration status changes; `seed_hub` on every `nidmock` start; the hub's own rate limit; the citizen's view without counts (one neutral `NEEDS_REVIEW` line); tighter tests and an HTTP report-body test; `HUB_CACHE_SECONDS` in Compose; no hash search in the hub admin; the import page text. The rest are Follow-ups in `TODO.md`.
+### Gaps
+- Garage changes and a driving licence's date-based expiry do not report to the hub on their own: the next change of the person or `hub_sync` sends them. Charging and manufacturer licences count only other cities until X7 and X5 register their counters; the licence applications that call `reserve` come with X3.2 onward.
+- No nightly hub resync job (the report task retries; `hub_sync` by hand).
+- The hub is a mock: no real inter-city contract, keys or pepper exchange.
+### Manual tests
+- (1) Open http://localhost:8080/nidmock/, sign in, search three records (a full NID, part of one, a name), open one, switch to English. (2) Open the hub admin (`/nidmock/admin/hub/count/`) and see DSCC's totals change after a registration. Result: _pending_
+
 ## [X2.5] — 2026-12-02 — City identity settings
 ### Added
 - **Settings group `city`** (DSCC owner, permission `settings.dscc.city`): `CITY_CODE`, `CITY_NAME_BN/EN`, `CITY_SHORT_BN`, `PLATE_CITY_BN/EN`, `CITY_ADDRESS_BN/EN`, `CITY_WEBSITE`, `CITY_HOTLINE`, `CITY_LOGO`, `MAP_CENTER_LAT/LNG`, `MAP_DEFAULT_ZOOM`. Defaults are today's DSCC values. New validation on settings: a text may be required and match a pattern; a decimal has a range.

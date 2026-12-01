@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.core import audit, city
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
+from apps.person import nid_limits
 
 from .enums import (
     IN_PROGRESS_STATES,
@@ -127,6 +128,10 @@ def set_state(
         before={"state": current},
         after={"state": to, "step": getattr(step, "code", "") or ""},
     )
+    # X2.6: the counts the national hub holds for this city change with the state (after commit;
+    # nothing happens while the hub is off)
+    new_owner = ((app.form_data or {}).get("request") or {}).get("new_owner_id")
+    nid_limits.report_later(app.applicant_person_id, new_owner)
     return app
 
 

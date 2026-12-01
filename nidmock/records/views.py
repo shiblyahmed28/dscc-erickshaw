@@ -14,11 +14,11 @@ from . import matching
 from .models import NidRecord
 
 
-def _limited(key: str) -> bool:
+def _limited(key: str, per_minute: int | None = None) -> bool:
     """A fixed one-minute window per API key and caller; the NID itself is never part of a key."""
     bucket = f"nidmock:rate:{key}:{timezone.now():%Y%m%d%H%M}"
     cache.add(bucket, 0, 70)
-    return cache.incr(bucket) > settings.RATE_LIMIT_PER_MINUTE
+    return cache.incr(bucket) > (per_minute or settings.RATE_LIMIT_PER_MINUTE)
 
 
 @csrf_exempt

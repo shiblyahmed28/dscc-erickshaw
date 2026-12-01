@@ -103,11 +103,35 @@ describe('Decision panel: per-NID limit warning', () => {
       mode: 'WARN' as const,
       exceeds: true,
       breakdown: { registered: 5, approved: 0, open: 0, declared: 0, other_cc: 0 },
+      cities: {},
+      hub_ok: true,
+      hub_warning: false,
       ack_required: true,
       ...over,
     },
     quota: null,
     acknowledged: false,
+  })
+
+  it('lists the registrations in other city corporations (X2.6)', async () => {
+    const user = userEvent.setup()
+    const nid = limits({
+      count: 5,
+      breakdown: { registered: 3, approved: 0, open: 0, declared: 0, other_cc: 2 },
+      cities: { DNCC: 2 },
+    })
+    renderWithProviders(<DecisionPanel task={detail({ claimed_by_me: true, limits: nid })} />)
+    await user.click(screen.getByRole('button', { name: /^অনুমোদন$/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('অন্য সিটি কর্পোরেশনে নিবন্ধন')
+    expect(screen.getByRole('status')).toHaveTextContent('DNCC: ২')
+  })
+
+  it('warns when the national hub could not be reached (X2.6)', async () => {
+    const user = userEvent.setup()
+    const nid = limits({ exceeds: false, ack_required: false, hub_ok: false, hub_warning: true })
+    renderWithProviders(<DecisionPanel task={detail({ claimed_by_me: true, limits: nid })} />)
+    await user.click(screen.getByRole('button', { name: /^অনুমোদন$/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('জাতীয় এনআইডি হাবে যোগাযোগ করা যায়নি')
   })
 
   it('shows the count and breakdown and keeps Confirm off until it is acknowledged with a comment', async () => {

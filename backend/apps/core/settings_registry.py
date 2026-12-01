@@ -96,6 +96,7 @@ _DSCC_CIT = "citizen"
 _DSCC_LIC = "licence"
 _DSCC_GAR = "garage"
 _DSCC_CITY = "city"  # X2.5: the city corporation that runs the system
+_DSCC_NID = "nid_limits"  # X2.6: per-NID limits of the licence kinds
 
 _DEFS: list[SettingDef] = [
     # ---- X2.5: the city identity (read through ``core.city.get_city``)
@@ -610,6 +611,45 @@ _DEFS: list[SettingDef] = [
         "Block vehicle assignment when a garage is at capacity",
         "চালু থাকলে ধারণক্ষমতা পূর্ণ গ্যারেজে নতুন যানবাহন সংযুক্ত করা যায় না।",
         "When on, a garage at capacity cannot be assigned a new primary vehicle.",
+    ),
+    # ---- X2.6: per-NID limits of the licences (person.nid_limits). The e-rickshaw limit is the
+    # regulatory rule MAX_REG_PER_NID (Rules page), not a setting.
+    *(
+        _x
+        for _kind, _bn, _en in (
+            ("DRIVING", "ড্রাইভিং লাইসেন্স", "driving licences"),
+            ("GARAGE", "গ্যারেজ লাইসেন্স", "garage licences"),
+            ("CHARGING", "চার্জিং স্টেশন লাইসেন্স", "charging station licences"),
+            ("MANUFACTURER", "প্রস্তুতকারক লাইসেন্স", "manufacturer licences"),
+        )
+        for _x in (
+            _d(
+                f"NID_LIMIT_{_kind}",
+                "DSCC",
+                _DSCC_NID,
+                INT,
+                1,
+                f"এক এনআইডিতে সর্বোচ্চ {_bn}",
+                f"Most {_en} per NID",
+                "চালু লাইসেন্স ও খোলা আবেদন মিলিয়ে, সব সিটি কর্পোরেশনে (জাতীয় হাব)।",
+                "Active licences and open applications together, in every city corporation "
+                "(national hub).",
+                minimum=0,
+                maximum=100,
+            ),
+            _d(
+                f"NID_LIMIT_{_kind}_MODE",
+                "DSCC",
+                _DSCC_NID,
+                CHOICE,
+                "BLOCK",
+                f"সীমা পেরোলে ({_bn})",
+                f"Over the limit ({_en})",
+                "BLOCK: আবেদন নেওয়া হয় না। WARN: আবেদন চলে, কর্মকর্তা সতর্কবার্তা দেখেন।",
+                "BLOCK refuses the application; WARN lets it go on with a warning for the officer.",
+                choices=("BLOCK", "WARN"),
+            ),
+        )
     ),
     # ---------------------------------------------------------------- Police
     _d(

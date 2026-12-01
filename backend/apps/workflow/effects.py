@@ -69,12 +69,7 @@ def _transfer(app: Application, reg: Registration, actor: Any) -> None:
     if new_owner.has_nid:
         check = limits.check_nid(new_owner, exclude_application=app, registered_only=True)
         if check.blocks:
-            raise BusinessRuleError.from_code(
-                "NID_LIMIT_EXCEEDED",
-                count=check.count,
-                limit=check.limit,
-                data={"breakdown": check.breakdown},
-            )
+            raise check.refusal()
     old_owner_id = reg.owner_person_id
     person_services.ensure_owner_profile(actor=actor, person=new_owner)
     fleet_services.transfer_ownership(

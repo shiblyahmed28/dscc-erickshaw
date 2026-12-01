@@ -176,7 +176,10 @@
     "approved": "Approved, not issued",
     "open": "Other open applications",
     "declared": "Declared elsewhere",
-    "other_cc": "Inter-CC registry",
+    "other_cc": "Other city corporations (national hub)",
+    "cities": "Registrations in other city corporations",
+    "city": "{{name}}: {{count}}",
+    "hubDown": "The national NID hub could not be reached: registrations in other city corporations are not counted. Check again before the final decision.",
     "ack": "I have reviewed the NID limit warning"
   },
   "chassis": {

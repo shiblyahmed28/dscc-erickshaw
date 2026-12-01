@@ -89,3 +89,25 @@ class LicenceStatus(models.TextChoices):
     SUSPENDED = "SUSPENDED", _("Suspended")
     CANCELLED = "CANCELLED", _("Cancelled")
     EXPIRED = "EXPIRED", _("Expired")
+
+
+class NidLimitKind(models.TextChoices):
+    """X2.6: what a per-NID limit counts. The same codes go to the national hub."""
+
+    ERICKSHAW = "ERICKSHAW", _("E-rickshaw registrations")
+    DRIVING = "DRIVING", _("Driving licences")
+    GARAGE = "GARAGE", _("Garage licences")
+    CHARGING = "CHARGING", _("Charging station licences")
+    MANUFACTURER = "MANUFACTURER", _("Manufacturer licences")
+
+
+class LimitMode(models.TextChoices):
+    BLOCK = "BLOCK", _("Refuse")
+    WARN = "WARN", _("Warn")
+
+
+class HubFailMode(models.TextChoices):
+    """X2.6: what happens when the national hub cannot be reached (``HUB_FAIL_MODE``)."""
+
+    ALLOW = "ALLOW", _("Allow with a warning")
+    BLOCK = "BLOCK", _("Refuse")
