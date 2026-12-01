@@ -214,6 +214,8 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 ## Waiting for the human: manual tests
 
 - [ ] X0.1, X0.2 and X0.3 (above).
+- [ ] **X2.3** Create a counter application and pay the registration fee from its screen; print the receipt. Search the counter page by the owner's mobile and find a part-paid invoice. Result: _pending_
+- [ ] **X2.4** File a case on a demo vehicle, open its Blue Book PDF and read the cases section and the open fines; print the A5 layout with many cases and years (tables break across pages, nothing cut off); suspend and reinstate a demo registration and read the status lines in the services history. Result: _pending_
 - [ ] **W8 manual tests** (W8.1 and W8.2, written again in X1.5; services and renewals have no browser test). Result: _pending_
   1. As `data_entry_operator` start a battery change at the counter, pay its fee, verify it as `verification_officer`; the vehicle shows the new battery and a new Blue Book.
   2. As an owner in the portal, change your address to another ward: a new plate number appears, the old one stays on the card history, and the plate and card reprint is free.
@@ -312,6 +314,21 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from X2.3 and X2.4 (all gaps in one place, 2026-12-02)
+Each is also in the sub-phase record above; this list is the one to work from.
+- **Decision (X2.3):** part payment at the counter. `finance/payments.py` `record_cash` takes the exact balance only (W3.1, tested), so the panel cannot take a part of an invoice and a PARTIAL invoice can only be completed with its exact balance. Decide whether the counter may take a part payment; if yes it needs a rule, an ADR and a test change.
+- **Unchecked (X2.3):** the top-bar global search (`workflow/search.py` `looks_like_nid`) and the person lists use the same length rule as the invoice search, so a bare 13-digit `8801…` mobile is probably refused there too, and `+8801…` may not match a person's mobile. Check; fix with `finance.selectors._mobile_of` as the model.
+- **Unexplained (X2.3):** `citizen-apply.spec.ts` failed twice in one early full e2e run (the review heading after the documents step never appeared); it passed alone and in three later full runs. If it fails again run it with `--trace=retain-on-failure` and read the snapshot; do not raise or clear the sign-up limit (a repeat run uses it up, `frontend/e2e/README.md`).
+- **By design until later (X2.3):** every payment is mock (no gateway) until a real provider exists; licence-application payments reuse `ApplicationPaymentsPanel` from X3.2.
+- **Deployment (X2.3):** an existing server needs `seed_permissions` and `seed_roles --add-missing` for the `officer` grants (README row "After updating (X2.3)", `DEPLOY.md` §14); a custom role is not changed.
+- **Choice to confirm (X2.4):** the nightly `renewal.due` / `renewal.overdue` jobs do not refresh Blue Books (a PDF per registration for one status word); the book prints the date of its last refresh and a paid renewal refreshes it (ADR-X27). Change it if DSCC wants the status word current every night.
+- **Not done on purpose (X2.4):** a Blue Book printed before X2.4 has no `records` until its next event (no back-fill, as the prompt says).
+- **Waiting for X4.2 (X2.4):** accident rows show in the Blue Book as soon as `EnfAccident` has them; the accident screens are X4.2.
+- **Test limit (X2.4):** `pypdf` cannot put Bengali vowel signs back in order, so tests check the Bangla words in the rendered HTML and only digits and codes in the PDF text; the printed look is a manual test.
+- **X2.5 (X2.4):** the Blue Book cover still has the city name as fixed Bangla text (also Discovery-2 §(a): other templates); X2.5 moves the city name, code, logo and address to settings.
+- **Watch (X2.4):** every `invoice.paid` of an invoice that carries a registration renders a Blue Book PDF (asynchronous). Fine at demo volume; measure before a city-wide load.
+- **Handoff (X2.3, X2.4):** `/handoff` has not been run, so `CONTEXT_CLAUDE.md` has the system-map line but no handoff entry for X2.3 and X2.4.
 
 ### New in Revision X
 - (X2.1 review, low) The person factories still make 999-prefixed NIDs; switch them to realistic ones (ADR-X02) with the leak guard already covering both.
