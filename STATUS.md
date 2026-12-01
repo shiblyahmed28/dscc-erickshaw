@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **X2 Agreed changes and foundations** (0/6) · progress **`Revision X: 8/36`** |
-| Last completed sub-phase | **X1.5** — Close W8 and W11, make the documents true (2026-12-01) |
+| Current phase | **X2 Agreed changes and foundations** (1/6) · progress **`Revision X: 9/36`** |
+| Last completed sub-phase | **X2.1** — No masking anywhere ★ (2026-12-01; independent review in a fresh session still due) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X2.1 — No masking anywhere** (★, `docs/prompts/X2.1-no-masking.md`, Opus) |
+| **Next sub-phase** | **Independent review of X2.1** (fresh session, `phase-reviewer`, ADR-X20), then **X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup** (`docs/prompts/X2.2-registration-changes.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-01 (audit X1): all gates green — backend 2373 passed / 4 skipped, coverage 94 %, frontend 657, build green; 972 s.** `make e2e`: **44 of 44** |
+| `make ci` on last commit | **2026-12-01 (X2.1): all gates green — backend 2385 passed / 4 skipped, coverage 93.8 %, frontend 656, build green.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. X2.1 — No masking anywhere (★, Opus; independent review before X2.2).
+- 1. Independent review of X2.1 in a fresh session (★, ADR-X20), then X2.2.
 - 2. Decide the staff-receipt question (TODO "New from the X1 audit"); recommended: require both counter-payment permissions.
 - 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, the audit's three, X0.1–X0.3.
 
@@ -28,6 +28,7 @@ Nothing.
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X2.1 | No masking anywhere ★ | 2026-12-01 | see `git log` (Refs: X2.1) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 4 medium), fixed; **independent review in a fresh session still due** | manual test pending |
 | X1.3 | Enforcement money: fine versions, invoices built once, locks, reversal ★ | 2026-12-01 | see `git log` (Refs: X1.3) | in-session `phase-reviewer`: PASS WITH FIXES, fixed; then independent review (session not cleared): PASS WITH FIXES, fixed (`Refs: X1.3 review`) | manual test pending |
 | X1.4 | Loose ends: retired fee, REGULARISE, dead code, small bugs | 2026-12-01 | see `git log` (Refs: X1.4) | self-review | manual test pending |
 | X1.5 | Close W8 and W11, make the documents true | 2026-12-01 | see `git log` (Refs: X1.5) | `subphase-auditor` ×3 + self | manual test pending |
@@ -43,7 +44,7 @@ Nothing.
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
-| X2 Agreed changes and foundations | not started (0/6) | — |
+| X2 Agreed changes and foundations | in progress (1/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
@@ -72,6 +73,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X2.1 | No masking: full NID/mobile/email/address for staff, sealed NIDs in stored JSON, secrets-only audit, reveal and two permissions removed; in-session reviewer PASS WITH FIXES (4 medium) fixed; `make ci` (2385 / 656) and e2e 44/44 green. Independent review due. |
 | 2026-12-01 | Phase X1 closed | Exit check met (test results reused from `cc5d144`); tags `phase-X1` and `phase-W-closed`. Manual tests pending. |
 | 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |
 | 2026-12-01 | X1.5 | W8.1/W8.2/W11.1 audits; fixed a transfer NID leak and eight other bugs; docs generated from code; `make ci` (2354 / 656) and e2e 44/44 green |

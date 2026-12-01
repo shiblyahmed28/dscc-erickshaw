@@ -354,10 +354,6 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A person with this NID is already registered.",
     ),
     "PERSON_NOT_FOUND": ("ব্যক্তি খুঁজে পাওয়া যায়নি।", "Person not found."),
-    "REVEAL_REASON_REQUIRED": (
-        "এনআইডি দেখতে কমপক্ষে ১০ অক্ষরের কারণ লিখুন।",
-        "Give a reason of at least 10 characters to view the NID.",
-    ),
     "NID_CHANGE_REASON_REQUIRED": (
         "এনআইডি বদলাতে কারণ লিখুন।",
         "A reason is required to change the NID.",

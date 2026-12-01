@@ -1,4 +1,4 @@
-"""Fleet serializers. Owners are shown by name and masked NID only; the full NID never appears."""
+"""Fleet serializers. Owners are shown by name and NID, in full (ADR-X01)."""
 
 from typing import Any
 
@@ -111,12 +111,12 @@ class OwnerSerializer(s.Serializer[VehicleOwnership]):
     person_id = s.UUIDField(source="person.pk")
     name_bn = s.CharField(source="person.name_bn")
     name_en = s.CharField(source="person.name_en")
-    nid_masked = s.SerializerMethodField()
+    nid = s.SerializerMethodField()
     owner_no = s.SerializerMethodField()
     since = s.SerializerMethodField()
 
-    def get_nid_masked(self, obj: VehicleOwnership) -> str:
-        return pii.mask_optional_nid(obj.person.nid_last4)
+    def get_nid(self, obj: VehicleOwnership) -> str:
+        return pii.plain_nid(obj.person)
 
     def get_owner_no(self, obj: VehicleOwnership) -> str | None:
         profile = getattr(obj.person, "owner_profile", None)

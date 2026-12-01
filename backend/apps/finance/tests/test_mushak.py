@@ -497,3 +497,20 @@ def test_each_payee_has_its_own_serial_sequence_and_supplier(actor):
     assert (
         mushak.supplier_for(rows[d1.pk].payee)["supplier_name_en"] == "Dhaka South City Corporation"
     )
+
+
+def test_x21_the_mushak_pdf_prints_the_buyers_nid_in_full(actor, object_store):
+    """X2.1 (ADR-X01): text extracted from the Mushak-6.3 PDF has the full NID and no dots."""
+    from pypdf import PdfReader
+
+    from apps.person.tests.factories import make_person
+
+    payer = make_person(actor, nid="19876543210987654")
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("REG_4P", 1)])
+    Invoice.objects.filter(pk=inv.pk).update(payer_person=payer)
+    inv.refresh_from_db()
+    invoices.record_counter_payment(actor=actor, invoice=inv, receipt_no="R-1")
+    row = mushak.generate_pdf(Mushak63.objects.get(invoice=inv), actor=actor)
+    pdf = object_store[row.pdf.object_key]
+    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    assert "19876543210987654" in text.replace(" ", "") and "•" not in text

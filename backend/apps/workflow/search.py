@@ -1,7 +1,7 @@
 """Global search (top bar, Ctrl/⌘+K): persons, vehicles and applications, at most 5 each.
 
 * At least 3 characters. Every group is scoped like its own list (vehicles and applications by the
-  caller's zone scope) and shows masked identity only.
+  caller's zone scope) and shows the name, numbers and NID.
 * A full NID is matched by the keyed hash, never by text, and only through ``POST`` so it cannot
   end up in a URL or an access log; ``GET`` refuses a query that looks like a full NID.
 """
@@ -42,7 +42,7 @@ def _person(p: Any) -> dict[str, Any]:
         "id": str(p.pk),
         "name_bn": p.name_bn,
         "name_en": p.name_en,
-        "nid_masked": pii.mask_optional_nid(p.nid_last4),
+        "nid": pii.plain_nid(p),
         "owner_no": owner.owner_no if owner else None,
         "driver_no": driver.driver_no if driver else None,
         "link": f"/owners/{p.pk}"

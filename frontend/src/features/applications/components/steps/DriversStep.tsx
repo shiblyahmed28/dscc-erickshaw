@@ -39,8 +39,7 @@ export function DriversStep({ value, info, saving, onChange }: StepProps) {
         <ul className="m-0 grid list-none gap-2 p-0" aria-label={t('drivers.title')}>
           {entries.map((e, i) => {
             const s = e.summary as
-              | { name_bn: string; name_en: string; nid_masked: string; age: number | null }
-              | undefined
+              { name_bn: string; name_en: string; nid: string; age: number | null } | undefined
             return (
               <li
                 key={`${e.shift}-${i}`}
@@ -56,7 +55,7 @@ export function DriversStep({ value, info, saving, onChange }: StepProps) {
                 </span>
                 {s ? (
                   <span dir="ltr" className="font-mono text-xs text-muted">
-                    {digits(s.nid_masked) || '—'}
+                    {digits(s.nid) || '—'}
                   </span>
                 ) : null}
                 <Button

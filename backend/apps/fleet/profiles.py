@@ -13,7 +13,6 @@ from typing import Any
 from django.db.models import QuerySet
 
 from apps.core import pii, rules
-from apps.core.permissions import user_has_permission
 from apps.enforcement import selectors as enforcement
 from apps.geo.models import Garage
 from apps.iam.scoping import scope_queryset
@@ -142,12 +141,6 @@ def _today() -> date:
     return selectors._today()
 
 
-def mobile_for(user: Any, person: Person) -> str:
-    if user_has_permission(user, "person.view_mobile"):
-        return person.mobile
-    return pii.mask_mobile(person.mobile)
-
-
 def person_block(user: Any, person: Person, today: date) -> dict[str, Any]:
     owner = getattr(person, "owner_profile", None)
     driver = getattr(person, "driver_profile", None)
@@ -158,10 +151,8 @@ def person_block(user: Any, person: Person, today: date) -> dict[str, Any]:
         "photo_source": photo[1] if photo else "",
         "name_bn": person.name_bn,
         "name_en": person.name_en,
-        "nid_masked": pii.mask_optional_nid(
-            person.nid_last4
-        ),  # the full NID is only ever an audited reveal
-        "mobile": mobile_for(user, person),
+        "nid": pii.plain_nid(person),  # shown in full to staff (ADR-X01)
+        "mobile": person.mobile,
         "age": person.age_on(today),
         "occupation": person.occupation,
         "education": person.education,

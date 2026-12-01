@@ -29,7 +29,7 @@ export interface CitizenProfile {
   permanent_address_line: string
   permanent_is_outside_dscc: boolean
   permanent_outside_text: string
-  nid_masked: string
+  nid: string
   nid_verify_status: string
 }
 

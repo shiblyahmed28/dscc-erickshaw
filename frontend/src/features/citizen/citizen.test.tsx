@@ -39,7 +39,7 @@ const PROFILE = {
   marital_status: '',
   present_address: 'ঢাকা',
   permanent_address: 'কুমিল্লা',
-  nid_masked: '•••••• 4567',
+  nid: '1987654324567',
   nid_verify_status: 'UNVERIFIED',
 }
 const ME = (over: Record<string, unknown> = {}) => ({
@@ -261,7 +261,7 @@ describe('Profile', () => {
     expect(screen.getByLabelText('জন্ম তারিখ')).toBeDisabled()
     expect(screen.getByLabelText('মোবাইল নম্বর')).toBeEnabled()
     expect(screen.getByText(/বদলানো যায় না/)).toBeInTheDocument()
-    expect(screen.getByText('•••••• 4567')).toBeInTheDocument()
+    expect(screen.getByText('1987654324567')).toBeInTheDocument()
   })
 
   it('sends only what changed', async () => {

@@ -178,7 +178,7 @@ class DraftViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         return Response(
             {
                 "step": step,
-                "data": serializers.clean_form_data(result.data, mask_mobile=False),
+                "data": serializers.clean_form_data(result.data),
                 "valid": result.valid,
                 "errors": result.errors,
                 "warnings": result.warnings,
@@ -731,7 +731,7 @@ class WizardNidCheckView(_WizardView):
 
 
 class WizardVehiclesView(_WizardView):
-    """Vehicles matching a chassis number, shown by their owner's name and masked NID only."""
+    """Vehicles matching a chassis number, shown by their owner's name and NID (staff only)."""
 
     @extend_schema(parameters=[OpenApiParameter("chassis_no", str)], responses={200: dict})
     def get(self, request: Request) -> Response:
@@ -750,9 +750,7 @@ class WizardVehiclesView(_WizardView):
                     "capacity": vehicle.passenger_capacity,
                     "owner_name_bn": owner.person.name_bn if owner else "",
                     "owner_name_en": owner.person.name_en if owner else "",
-                    "owner_nid_masked": pii.mask_optional_nid(owner.person.nid_last4)
-                    if owner
-                    else "",
+                    "owner_nid": pii.plain_nid(owner.person) if owner else "",
                 }
             )
         return Response(out)

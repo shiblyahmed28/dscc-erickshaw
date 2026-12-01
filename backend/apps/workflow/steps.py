@@ -252,7 +252,8 @@ def _person_summary(person: Any) -> dict[str, Any]:
     return {
         "name_bn": person.name_bn,
         "name_en": person.name_en,
-        "nid_masked": pii.mask_optional_nid(person.nid_last4),
+        # stored in form_data, so the NID is kept sealed; ``clean_form_data`` opens it for display
+        "nid_sealed": pii.seal(bytes(person.nid_encrypted)) if person.nid_encrypted else "",
         "age": age_on(person.date_of_birth, _today()),
     }
 
@@ -262,7 +263,7 @@ def _new_person_summary(data: dict[str, Any]) -> dict[str, Any]:
     return {
         "name_bn": data.get("name_bn", ""),
         "name_en": data.get("name_en", ""),
-        "nid_masked": pii.mask_optional_nid(data.get("nid_last4", "")),
+        "nid_sealed": data.get("nid_encrypted", ""),  # already a sealed (base64) blob
         "age": age_on(dob, _today()) if dob else None,
     }
 

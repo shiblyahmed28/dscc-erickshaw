@@ -4,8 +4,7 @@ submitted (W5.3) and made again with the fitness certificate attached (W6.2).
 It carries the addressee, items 1 to 17 with the applicant's values, the declaration, the
 signature image and the date, all in Bangla: the form prints no English of its own, English
 shows only where the value comes from the data (items 2, 10, 12, 13, 14 and numbers). The NID is
-printed masked (dots and the last four digits): the full number stays behind the audited reveal
-(AGENTS.md hard rule 2).
+printed in full (ADR-X01).
 """
 
 import base64
@@ -18,7 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.compliance.documents import date_bn
-from apps.core import audit, pdf, storage
+from apps.core import audit, pdf, pii, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -82,10 +81,6 @@ def _model_name(model_id: Any) -> str:
         return ""
     found = ApprovedModel.objects.filter(pk=str(model_id)).first()
     return found.model_name if found else ""
-
-
-def _masked_nid(person: Any) -> str:
-    return f"••••{person.nid_last4}" if person.nid_last4 else ""
 
 
 def _certificate(app: Application) -> dict[str, str]:
@@ -152,7 +147,7 @@ def build_context(app: Application) -> dict[str, Any]:
         "present_address": person.present_address if person else "",
         "permanent_address": person.permanent_address if person else "",
         "education_bn": education,
-        "nid_masked": _masked_nid(person) if person else "",
+        "nid": pii.plain_nid(person) if person else "",
         "capacity_bn": bn_digits(capacity) if capacity else "",
         "maker": maker,
         "model_name": model_name,

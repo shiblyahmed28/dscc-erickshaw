@@ -269,14 +269,6 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "(advisory, never blocks)",
     ),
     _p(
-        "person.view_full_nid",
-        "person",
-        FIELD,
-        "পূর্ণ এনআইডি দেখা",
-        "View full NID",
-        "See the NID unmasked (every view is audited)",
-    ),
-    _p(
         "profile.view_via_qr",
         "person",
         ACTION,
@@ -291,14 +283,6 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "নথি ও ছবি দেখা",
         "View documents and photos",
         "Open uploaded documents and photos inline (any zone, read only)",
-    ),
-    _p(
-        "person.view_mobile",
-        "person",
-        FIELD,
-        "মোবাইল নম্বর দেখা",
-        "View mobile number",
-        "See the mobile number unmasked",
     ),
     _p(
         "driver.apply_licence",
@@ -968,9 +952,7 @@ _ADMIN = (
         "gps.manage_devices",
         "notification.templates_manage",
         "notification.log_view",
-        "person.view_full_nid",
         "person.nid_verify",
-        "person.view_mobile",
         "report.operations",
     }
     | _ASSISTANT
@@ -1113,8 +1095,6 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "application.return",
             "application.request_clarification",
             "person.verify_nid",
-            "person.view_full_nid",
-            "person.view_mobile",
             "page.approvals",
             "approval.act",
             "page.owners",
@@ -1237,8 +1217,6 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.drivers",
             "person.create",
             "person.edit",
-            "person.view_full_nid",
-            "person.view_mobile",
             "driver.issue_card",
             "driver.apply_licence",
             "page.garages",
@@ -1290,7 +1268,6 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.owners",
             "page.vehicles",
             "profile.view_via_qr",
-            "person.view_full_nid",
         },
     ),
     _role(
@@ -1321,7 +1298,6 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "application.view",
             "page.vehicles",
             "page.owners",
-            "person.view_full_nid",
             "registration.issue_documents",
             "registration.print_plate",
             "registration.print_card",

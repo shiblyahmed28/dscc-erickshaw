@@ -175,7 +175,9 @@ def test_a_known_nid_offers_the_existing_person(actor, world):
     err = next(e for e in r.errors if e["code"] == "PERSON_EXISTS")
     assert err["data"]["person_id"] == str(known.pk)
     app, r = save(actor, world.draft(), "owner", {"mode": "existing", "person_id": str(known.pk)})
-    assert r.valid and app.form_data["owner"]["summary"]["nid_masked"] == "•••••• 4567"
+    summary = app.form_data["owner"]["summary"]
+    assert r.valid and "9991234567" not in str(summary)  # stored sealed in form_data
+    assert pii.unseal(summary["nid_sealed"]) == "9991234567"
     assert Flag.NID_UNVERIFIED in flags(r)
 
 

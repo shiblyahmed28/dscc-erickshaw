@@ -19,7 +19,7 @@ const notFound = new ApiError({
   messageBn: 'নেই',
   messageEn: 'none',
 })
-const KNOWN = { id: 'p1', name_bn: 'করিম আলী', name_en: 'KARIM ALI', nid_masked: '•••••• 4567' }
+const KNOWN = { id: 'p1', name_bn: 'করিম আলী', name_en: 'KARIM ALI', nid: '1987654324567' }
 
 beforeEach(() => {
   mocks.apiFetch.mockReset()
@@ -71,19 +71,19 @@ describe('PersonEntry', () => {
     })
   })
 
-  it('shows the chosen person (masked) with a way to change', async () => {
+  it('shows the chosen person (NID in full) with a way to change', async () => {
     const onChange = vi.fn()
     renderWithProviders(
       <PersonEntry
         value={{
           mode: 'new',
-          summary: { name_bn: 'রহিম', name_en: 'RAHIM', nid_masked: '•••••• 4567', age: 17 },
+          summary: { name_bn: 'রহিম', name_en: 'RAHIM', nid: '1987654324567', age: 17 },
         }}
         onChange={onChange}
       />,
     )
     expect(screen.getByText('রহিম')).toBeInTheDocument()
-    expect(screen.getByText('•••••• ৪৫৬৭')).toBeInTheDocument()
+    expect(screen.getByText('১৯৮৭৬৫৪৩২৪৫৬৭')).toBeInTheDocument()
     expect(screen.getByText('বয়স ১৭')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'বদলান' }))
     expect(onChange).toHaveBeenCalledWith(null)

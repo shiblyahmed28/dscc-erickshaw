@@ -1,6 +1,8 @@
 """What a Blue Book shows (docs/BUSINESS_RULES.md §7). ``build_snapshot`` returns plain JSON
 stored on the ``BlueBook`` row, so a later change of the owner, garage or drivers never rewrites
-what was printed; the PDF is rendered from this snapshot only. The NID and mobile are masked."""
+what was printed; the PDF is rendered from this snapshot only. The NID, mobile and address are
+shown in full (ADR-X01); the NID is stored sealed (encrypted, ``nid_sealed``) and opened by
+``display_snapshot`` at print time. Snapshots made before X2.1 keep their masked values."""
 
 from datetime import date
 from typing import Any
@@ -15,10 +17,26 @@ def _person_block(person: Any) -> dict[str, Any]:
     return {
         "name_bn": person.name_bn,
         "name_en": person.name_en,
-        "nid_masked": pii.mask_optional_nid(person.nid_last4) if person.has_nid else "",
+        "nid_sealed": pii.seal(bytes(person.nid_encrypted)) if person.nid_encrypted else "",
         "address": person.present_address,
-        "mobile_masked": pii.mask_mobile(person.mobile) if person.mobile else "",
+        "mobile": person.mobile,
     }
+
+
+def display_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """The stored snapshot with the owner's NID opened (``nid``) for printing; an old snapshot's
+    ``nid_masked`` / ``mobile_masked`` stand in when the new keys are absent."""
+    snap = dict(snapshot)
+    owner = dict(snap.get("owner") or {})
+    if owner:
+        sealed = owner.pop("nid_sealed", "")
+        try:
+            owner["nid"] = pii.unseal(sealed) if sealed else owner.get("nid_masked", "")
+        except ValueError:  # an unreadable seal must not stop the print
+            owner["nid"] = ""
+        owner["mobile"] = owner.get("mobile") or owner.get("mobile_masked", "")
+        snap["owner"] = owner
+    return snap
 
 
 def build_snapshot(registration: Registration, on: date) -> dict[str, Any]:

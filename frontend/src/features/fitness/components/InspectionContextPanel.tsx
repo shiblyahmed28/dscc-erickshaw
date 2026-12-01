@@ -132,7 +132,7 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
       {ctx.nid ? (
         <p className="m-0 text-sm">
           <span className="font-semibold">{t('context.nid')}:</span>{' '}
-          {ctx.nid.has_nid ? <span dir="ltr">{ctx.nid.masked}</span> : t('context.noNid')} ·{' '}
+          {ctx.nid.has_nid ? <span dir="ltr">{ctx.nid.nid}</span> : t('context.noNid')} ·{' '}
           {ctx.nid.check
             ? t('context.nidCheck', {
                 status: t(`context.checkStatus.${ctx.nid.check.status}`, {

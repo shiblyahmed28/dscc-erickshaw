@@ -1,6 +1,6 @@
 # ABOUT — what this system is
 
-> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking; secrets stay hidden. Lines marked _(until X2.1)_ describe how the code works today.
+> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking; secrets stay hidden. Masking was removed from the code in X2.1.
 
 > For DSCC staff and the project owner. Plain language. **Kept up to date by every sub-phase** (marked *planned [Wn.m]* until built). Technical detail: `README.md`, `docs/`. The change requests behind the items: `docs/REVISION_R.md` and, current since 25 Nov 2026, **`docs/REVISION_W.md`** (the workflow redesign; it wins).
 
@@ -130,7 +130,7 @@ DSCC is about to change the payment rules in a new phase, **R07**. This section 
 - **How an invoice is paid:** online through bKash, Nagad, Rocket or SSLCommerz (cards and other wallets), by cash at the counter, or by a bank deposit slip. The full invoice balance is paid in one go; there are no part-payments online.
 - **When it counts as paid:** only after the payment provider itself confirms the payment (status, amount, currency and our reference). A browser return or a notification alone never marks an invoice paid.
 - **Bank deposits:** the payer or an operator enters the slip; a **different** person (a tax officer) verifies it before the invoice is paid.
-- **Receipts:** every successful payment gets a receipt `RCP-YYYY-NNNNNN` (Bangla and English PDF, QR that opens a masked verify page _(until X2.1)_). The e-mail carries a link to download it, not the PDF itself.
+- **Receipts:** every successful payment gets a receipt `RCP-YYYY-NNNNNN` (Bangla and English PDF, QR that opens a verify page with the payer's name in full, ADR-X12). The e-mail carries a link to download it, not the PDF itself.
 - **Reversal:** an authorised user can reverse a payment with a reason; the invoice becomes unpaid again and its Mushak-6.3 is cancelled. Reversal does not return money through the provider (refunds are P4.3).
 - **Print fees:** none for the first issue or at renewal; only a reprint needs a new paid print-fee invoice.
 - **Test mode:** the built-in test payment page is used while `PAYMENT_MODE=mock`. Production refuses test mode unless a demo install says so explicitly.

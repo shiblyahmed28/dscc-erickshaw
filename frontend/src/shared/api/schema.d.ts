@@ -3364,7 +3364,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The handover screen: ready?, the owner's contacts (masked), the items, the log. */
+        /** @description The handover screen: ready?, the owner's contacts, the items, the log. */
         get: operations["fleet_registrations_handover_retrieve"];
         put?: never;
         post?: never;
@@ -3820,7 +3820,7 @@ export interface paths {
         };
         /**
          * @description Live form check: vehicles already using this chassis or motor number (any status).
-         *     The owner is shown by name and masked NID only.
+         *     The owner is shown by name and NID.
          */
         get: operations["fleet_vehicles_check_duplicates_retrieve"];
         put?: never;
@@ -5917,23 +5917,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/person/persons/{id}/reveal-nid/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Shared query-string filters (never the NID: see ``selectors.search_persons``). */
-        post: operations["person_persons_reveal_nid_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/person/persons/{id}/timeline/": {
         parameters: {
             query?: never;
@@ -6344,7 +6327,7 @@ export interface paths {
         put?: never;
         /**
          * @description ``POST /public/citizen/code/``: send a sign-up or reset code to a mobile number or email.
-         *     Always 202 with the masked contact, whether or not an account exists.
+         *     Always 202 with the contact as typed, whether or not an account exists.
          */
         post: operations["public_citizen_code_create"];
         delete?: never;
@@ -6426,7 +6409,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description ``GET /public/receipts/{token}/``: the masked summary a receipt QR opens (no login). */
+        /**
+         * @description ``GET /public/receipts/{token}/``: the summary a receipt QR opens (no login; the payer's
+         *     name in full, ADR-X12).
+         */
         get: operations["public_receipts_retrieve"];
         put?: never;
         post?: never;
@@ -7816,7 +7802,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Vehicles matching a chassis number, shown by their owner's name and masked NID only. */
+        /** @description Vehicles matching a chassis number, shown by their owner's name and NID (staff only). */
         get: operations["workflow_wizard_vehicles_retrieve"];
         put?: never;
         post?: never;
@@ -8383,8 +8369,6 @@ export interface components {
             garage: string;
             /** @default true */
             primary: boolean;
-            /** Format: date */
-            start?: string;
         };
         Assignment: {
             /** Format: uuid */
@@ -9046,7 +9030,7 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly valid: boolean;
-            /** @description The basic details; the mobile number is masked as in ``form_data``. */
+            /** @description The basic details, in full. */
             readonly basic: {
                 [key: string]: string;
             };
@@ -9464,7 +9448,7 @@ export interface components {
                 [key: string]: unknown;
             };
             readonly valid: boolean;
-            /** @description The basic details; the mobile number is masked as in ``form_data``. */
+            /** @description The basic details, in full. */
             readonly basic: {
                 [key: string]: string;
             };
@@ -9491,7 +9475,7 @@ export interface components {
             readonly id: string;
             readonly name_bn: string;
             readonly name_en: string;
-            readonly nid_masked: string;
+            readonly nid: string;
             readonly has_nid: boolean;
             readonly mobile: string;
             readonly owner_no: string | null;
@@ -10354,7 +10338,7 @@ export interface components {
             readonly id: string;
             event_code: string;
             channel: components["schemas"]["Channel23fEnum"];
-            readonly to_address: string;
+            to_address?: string;
             readonly recipient_name: string;
             language?: string;
             subject?: string;
@@ -11643,7 +11627,7 @@ export interface components {
             readonly id: string;
             readonly name_bn: string;
             readonly name_en: string;
-            readonly nid_masked: string;
+            readonly nid: string;
             readonly has_nid: boolean;
             readonly mobile: string;
             readonly owner_no: string | null;
@@ -11702,7 +11686,7 @@ export interface components {
             readonly id: string;
             readonly name_bn: string;
             readonly name_en: string;
-            readonly nid_masked: string;
+            readonly nid: string;
             readonly has_nid: boolean;
             readonly mobile: string;
             readonly owner_no: string | null;
@@ -12115,7 +12099,7 @@ export interface components {
             permanent_address_line: string;
             permanent_is_outside_dscc: boolean;
             permanent_outside_text: string;
-            readonly nid_masked: string;
+            readonly nid: string;
             nid_verify_status: string;
         };
         ProfileApplicationRow: {
@@ -12194,7 +12178,7 @@ export interface components {
             photo_source: string;
             name_bn: string;
             name_en: string;
-            nid_masked: string;
+            nid: string;
             mobile: string;
             age: number;
             occupation: string;
@@ -12638,10 +12622,6 @@ export interface components {
         Results: {
             results: components["schemas"]["ResultInput"][];
         };
-        Reveal: {
-            /** @default  */
-            reason: string;
-        };
         ReviewModel: {
             /** Format: uuid */
             id: string;
@@ -12943,7 +12923,7 @@ export interface components {
             readonly emergency_contact_phone: string;
             readonly photo_file: string | null;
             readonly signature_file: string | null;
-            readonly nid_masked: string;
+            readonly nid: string;
             readonly present_area: string | null;
             readonly present_area_name_bn: string;
             readonly present_area_name_en: string;
@@ -13532,7 +13512,7 @@ export interface components {
             photo_source: string;
             name_bn: string;
             name_en: string;
-            nid_masked: string;
+            nid: string;
             mobile: string;
             age: number;
             occupation: string;
@@ -13606,7 +13586,7 @@ export interface components {
             photo_source: string;
             name_bn: string;
             name_en: string;
-            nid_masked: string;
+            nid: string;
             mobile: string;
             age: number;
             occupation: string;
@@ -24423,36 +24403,6 @@ export interface operations {
                 "application/json": components["schemas"]["RelinkAccount"];
                 "application/x-www-form-urlencoded": components["schemas"]["RelinkAccount"];
                 "multipart/form-data": components["schemas"]["RelinkAccount"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    person_persons_reveal_nid_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this person. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Reveal"];
-                "application/x-www-form-urlencoded": components["schemas"]["Reveal"];
-                "multipart/form-data": components["schemas"]["Reveal"];
             };
         };
         responses: {

@@ -228,8 +228,8 @@ class AuditLogQuerySet(models.QuerySet["AuditLog"]):
 class AuditLog(models.Model):
     """Append-only record of who did what (DATABASE.md §3, docs/SECURITY.md §5).
 
-    ``before``/``after`` are redacted snapshots: personal data never reaches this table
-    (``audit.record`` replaces the keys in ``settings.AUDIT_REDACT_FIELDS``). The runtime database
+    ``before``/``after`` are snapshots with secrets redacted (``audit.SECRET_KEYS``); personal data
+    is kept in full (ADR-X01), but a NID only encrypted (``nid_sealed``). The runtime database
     role also loses UPDATE/DELETE on it in P7.1; the guards here protect the ORM paths now.
     """
 

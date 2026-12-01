@@ -159,8 +159,8 @@ def update_basic(
             action=AuditAction.UPDATE,
             entity="workflow.application_basic",
             entity_id=app.pk,
-            before={k: bool(v) for k, v in before.items()},  # only which fields were set
-            after={k: bool(v) for k, v in details.items()},
+            before=before,  # in full (ADR-X01)
+            after=dict(details),
             request=request,
         )
     return app
@@ -516,8 +516,6 @@ def outside_system_rows(user: Any) -> Any:
 
 
 def outside_system_row(purchase: FormPurchase) -> dict[str, Any]:
-    from apps.core import pii
-
     app = purchase.application
     basic = basic_of(app)
     by = purchase.created_by
@@ -528,7 +526,7 @@ def outside_system_row(purchase: FormPurchase) -> dict[str, Any]:
         "type": app.type,
         "buyer_name_bn": basic.get("name_bn", ""),
         "buyer_name_en": basic.get("name_en", ""),
-        "buyer_mobile": pii.mask_mobile(basic.get("mobile", "")),
+        "buyer_mobile": basic.get("mobile", ""),
         "remark": purchase.remark,
         "marked_at": purchase.bought_at,
         "marked_by": (by.full_name_en or by.full_name_bn) if by else "",

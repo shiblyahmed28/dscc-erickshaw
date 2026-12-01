@@ -254,7 +254,7 @@ describe('Settings → Notifications', () => {
       id,
       event_code: 'application.approved',
       channel,
-      to_address: 'ow•••@example.com',
+      to_address: 'owner@example.com',
       recipient_name: 'Owner',
       language: 'bn',
       subject: `বিষয় ${id}`,

@@ -110,9 +110,8 @@ def test_police_see_every_zone_with_the_full_nid_and_cannot_edit(issued, person)
         "page.owners",
         "page.vehicles",
         "profile.view_via_qr",
-        "person.view_full_nid",
         "chassis.view",  # R3.1: the chassis master is readable, never writable
-    }  # exactly: view only, no mobile number, no write permission of any name
+    }  # exactly: view only, no write permission of any name (X2.1: no field permissions)
     other_zone = make_zone("Z8", "খ", "KHA")
     police = person("police_viewer", scope=ScopeType.ALL)
     elsewhere = person("officer", zone=other_zone)
@@ -123,8 +122,8 @@ def test_police_see_every_zone_with_the_full_nid_and_cannot_edit(issued, person)
     assert api(police).get(url).status_code == 200  # any zone
     assert api(elsewhere).get(url).status_code in (403, 404)  # an officer of another zone cannot
     pid = reg.owner_person_id
-    shown = api(police).post(f"/api/v1/person/persons/{pid}/reveal-nid/", {}, format="json")
-    assert shown.status_code == 200 and shown.json()["nid"]
+    shown = api(police).get(f"/api/v1/person/persons/{pid}/")
+    assert shown.status_code == 200 and shown.json()["nid"]  # in full, no reveal step (ADR-X01)
     assert (
         api(police)
         .patch(f"/api/v1/person/persons/{pid}/", {"mobile": "01700000000"}, format="json")

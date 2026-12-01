@@ -69,7 +69,7 @@ def _hints(registration: Registration) -> dict[str, str | None]:
     out: dict[str, str | None] = {}
     for channel in (OtpChannel.EMAIL, OtpChannel.SMS):
         target = contact_for(registration, channel)
-        out[channel] = contact.mask(channel, target) if target else None
+        out[channel] = target or None
     return out
 
 
@@ -95,7 +95,7 @@ def _describe(row: DocumentHandover | None) -> dict[str, Any] | None:
 
 
 def status(registration: Registration) -> dict[str, Any]:
-    """What the handover screen shows: can it start, the contacts (masked), the items that exist,
+    """What the handover screen shows: can it start, the contacts (in full), the items that exist,
     the current handover and the log of earlier ones."""
     app = application_of(registration)
     rows = list(registration.handovers.select_related("started_by", "delivered_by"))

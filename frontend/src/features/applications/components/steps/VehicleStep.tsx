@@ -333,7 +333,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
                     <strong dir="ltr">{v.chassis_no}</strong>
                     <span className="text-xs text-muted">
                       {lang === 'bn' ? v.owner_name_bn : v.owner_name_en || v.owner_name_bn} ·{' '}
-                      <span dir="ltr">{digits(v.owner_nid_masked)}</span>
+                      <span dir="ltr">{digits(v.owner_nid)}</span>
                     </span>
                     <Button
                       size="sm"

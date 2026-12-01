@@ -53,8 +53,9 @@ def _kc(call: Any, /, *args: Any, **kwargs: Any) -> Any:
 
 
 def request_code(*, purpose: str, raw_contact: str, ip: str | None, lang: str = "bn") -> str:
-    """Send a sign-up or reset code. Returns the masked contact. Same answer whether or not an
-    account exists: a code goes out only when it makes sense, and the limits count either way."""
+    """Send a sign-up or reset code. Returns the contact as typed (normalised). Same answer
+    whether or not an account exists: a code goes out only when it makes sense, and the limits
+    count either way."""
     if purpose not in (OtpPurpose.SIGNUP, OtpPurpose.RESET):
         raise BusinessRuleError.from_code("validation")
     channel, target = _classify(raw_contact)
@@ -138,7 +139,9 @@ def complete_signup(
 
 
 def otp_hint(channel: str, target: str) -> str:
-    return contact.mask(channel, target)
+    """The contact a code went to, in full (ADR-X01): it is what the person typed, and staff see
+    it in the audit log."""
+    return target
 
 
 def _pair(code: str) -> tuple[str, str]:

@@ -9,7 +9,7 @@ from django.core.management import call_command
 from pypdf import PdfReader
 from rest_framework.test import APIClient
 
-from apps.core import language
+from apps.core import language, pii
 from apps.core.i18n import bn_digits
 from apps.core.models import File
 from apps.person.serializers import PersonWriteSerializer
@@ -270,7 +270,7 @@ def pdf_text(file: File, store) -> str:
 
 # English may show only where the value comes from the data (items 2, 10, 12, 13, 14, numbers)
 DATA_KEYS = (
-    "application_no", "name_en", "nid_masked", "maker", "model_name", "chassis_no", "motor_no",
+    "application_no", "name_en", "nid", "maker", "model_name", "chassis_no", "motor_no",
     "insurance_policy_no", "battery_serial", "battery_capacity_ah", "form_receipt_no",
 )  # fmt: skip
 
@@ -314,10 +314,10 @@ def test_submitting_makes_a_schedule_one_pdf_and_the_status_is_fitness_fee_due(
         app.vehicle.motor_no,
         "INS-2026-77",
         person_.name_en,
-        f"••••{person_.nid_last4}",
+        nid,  # item 10: the NID in full (ADR-X01)
     ):
         assert expected in text, expected
-    assert nid not in text and nid[:6] not in text  # the NID is printed masked, never in full
+    assert "•" not in text
     assert_no_english(text, ctx=form1.build_context(app))
 
 
@@ -346,7 +346,7 @@ def test_the_pdf_carries_every_item_and_the_signature_picture(
     assert ctx["age_bn"] == bn_digits(
         form1.age_on(done.applicant_person.date_of_birth, ctx_day(done))
     )
-    assert ctx["nid_masked"].startswith("••••") and len(ctx["nid_masked"]) == 8
+    assert ctx["nid"] == pii.plain_nid(done.applicant_person)
     assert ctx["education_bn"]  # item 9
     assert ctx["capacity_bn"] == bn_digits(4)
     reader = PdfReader(io.BytesIO(object_store[done.form1_file.object_key]))

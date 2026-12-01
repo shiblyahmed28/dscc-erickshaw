@@ -54,7 +54,7 @@ class StaffProfileSerializer(s.Serializer[User]):
     emergency_contact_phone = s.SerializerMethodField()
     photo_file = s.SerializerMethodField()
     signature_file = s.SerializerMethodField()
-    nid_masked = s.SerializerMethodField()
+    nid = s.SerializerMethodField()
     present_area = s.SerializerMethodField()
     present_area_name_bn = s.SerializerMethodField()
     present_area_name_en = s.SerializerMethodField()
@@ -96,8 +96,9 @@ class StaffProfileSerializer(s.Serializer[User]):
         v = self._get(obj, "signature_file_id", None)
         return str(v) if v else None
 
-    def get_nid_masked(self, obj: User) -> str:
-        return pii.mask_optional_nid(str(self._get(obj, "nid_last4")))
+    def get_nid(self, obj: User) -> str:
+        p = self._p(obj)
+        return pii.plain_nid(p) if p is not None else ""
 
     def get_present_area(self, obj: User) -> str | None:
         v = self._get(obj, "present_area_id", None)

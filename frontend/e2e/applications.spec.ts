@@ -72,9 +72,10 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('APP-')
 
     // 2) owner: a new person (nothing is created yet)
-    await enterPerson(page, nid(), ownerName, true)
+    const ownerNid = nid()
+    await enterPerson(page, ownerNid, ownerName, true)
     await expect(page.getByText(ownerName)).toBeVisible()
-    await expect(page.getByText(/••••••/)).toBeVisible()
+    await expect(page.getByText(toBn(ownerNid))).toBeVisible() // in full (ADR-X01)
     await page.getByRole('button', { name: 'সংরক্ষণ করে এগিয়ে যান' }).click()
 
     // 3) vehicle: a new one with an approved model

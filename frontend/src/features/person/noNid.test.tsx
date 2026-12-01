@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PersonEntry } from '@/features/applications/components/PersonEntry'
 import VehicleCreatePage from '@/features/vehicles/pages/VehicleCreatePage'
 import { renderWithProviders } from '@/test/utils'
-import { MaskedNid } from './components/MaskedNid'
+import { NidValue } from './components/NidValue'
 import { SimilarPeople } from './components/SimilarPeople'
 import PersonCreatePage from './pages/PersonCreatePage'
 
@@ -23,9 +23,9 @@ const SIMILAR = {
   id: 'p-twin',
   name_bn: 'করিম মিয়া',
   name_en: 'KARIM MIA',
-  nid_masked: '',
+  nid: '',
   has_nid: false,
-  mobile: '017••••4521',
+  mobile: '01712344521',
   owner_no: null,
   driver_no: 'DRV-1',
   is_owner: false,
@@ -62,9 +62,9 @@ async function fillMinimalPerson(name = 'সুমন') {
   await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
 }
 
-describe('MaskedNid', () => {
-  it('says "NID not recorded" and offers no reveal button for a person without a NID', () => {
-    renderWithProviders(<MaskedNid personId="p1" masked="" />)
+describe('NidValue', () => {
+  it('says "NID not recorded" and offers no copy button for a person without a NID', () => {
+    renderWithProviders(<NidValue nid="" />)
     expect(screen.getByText('এনআইডি নথিভুক্ত নেই')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
@@ -161,7 +161,7 @@ describe('Wizard owner entry without a NID', () => {
   it('shows a saved person without a NID as "NID not recorded"', () => {
     renderWithProviders(
       <PersonEntry
-        value={{ mode: 'new', summary: { name_bn: 'সুমন', name_en: '', nid_masked: '', age: 30 } }}
+        value={{ mode: 'new', summary: { name_bn: 'সুমন', name_en: '', nid: '', age: 30 } }}
         onChange={vi.fn()}
       />,
     )

@@ -55,7 +55,7 @@ export default function VehicleCreatePage() {
                 name: pickLang(owner as unknown as Record<string, unknown>, 'name', lang),
               })}{' '}
               <span dir="ltr" className="font-mono text-xs text-muted">
-                {digits(owner.nid_masked) || '—'}
+                {digits(owner.nid) || '—'}
               </span>
             </span>
             <Button variant="outline" size="sm" onClick={() => setOwner(null)}>

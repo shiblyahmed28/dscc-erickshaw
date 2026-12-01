@@ -1,8 +1,7 @@
-"""Person API (docs/API.md `person`): registry, lookup, reveal, verification, documents, training.
+"""Person API (docs/API.md `person`): registry, lookup, verification, documents, training.
 
-Persons are a city-wide master (no zone scope, RBAC.md): lists show only non-sensitive columns and
-serializers mask the NID and mobile. The plain NID is returned only by ``reveal-nid`` (audited).
-Lookup is a POST so the NID never appears in a URL or an access log.
+Persons are a city-wide master (no zone scope, RBAC.md). Staff see the NID, mobile, email and
+address in full (ADR-X01). Lookup is a POST so the NID never appears in a URL or an access log.
 """
 
 from typing import Any, cast
@@ -28,7 +27,6 @@ from .licences import apply_driver_licence
 from .models import DriverCard, DriverLicence, Person, PersonDocument
 
 READ = ("page.owners", "page.drivers")
-REVEAL_SECONDS = 30
 
 
 def _flag(value: str | None) -> bool | None:
@@ -74,7 +72,6 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         "partial_update": "person.edit",
         "lookup": (*READ, "person.create"),
         "similar": (*READ, "person.create"),
-        "reveal_nid": "person.view_full_nid",
         "verify_nid": "person.verify_nid",
         "relink_account": "person.verify_nid",
         "nid_check": "person.nid_verify",
@@ -153,21 +150,6 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         return Response(
             serializers.PersonListSerializer(rows, many=True, context={"request": request}).data
         )
-
-    @extend_schema(request=serializers.RevealSerializer, responses={200: dict})
-    @action(detail=True, methods=["post"], url_path="reveal-nid")
-    def reveal_nid(self, request: Request, pk: str) -> Response:
-        ser = serializers.RevealSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        nid = services.reveal_nid(
-            actor=_user(request),
-            person=self.get_object(),
-            reason=ser.validated_data["reason"],
-            request=request,
-        )
-        response = Response({"nid": nid, "expires_in": REVEAL_SECONDS})
-        response["Cache-Control"] = "no-store"
-        return response
 
     @extend_schema(request=None, responses=serializers.PersonDetailSerializer)
     @action(detail=True, methods=["post"], url_path="verify-nid")

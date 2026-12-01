@@ -14,7 +14,7 @@ import { useLang } from '@/shared/i18n/useLang'
 import { usePerson, usePersonActions } from '../api/personApi'
 import { DocumentsTab } from '../components/DocumentsTab'
 import { DriverTab } from '../components/DriverTab'
-import { MaskedNid } from '../components/MaskedNid'
+import { NidValue } from '../components/NidValue'
 import { TrainingTab } from '../components/TrainingTab'
 import type { NidVerifyStatus, PersonDetail } from '../types'
 
@@ -78,9 +78,9 @@ function Detail({ person }: { person: PersonDetail }) {
       >
         <dl className="m-0 grid gap-3 sm:grid-cols-2">
           <div className="grid gap-0.5">
-            <dt className="text-xs text-muted">{t('nid.masked')}</dt>
+            <dt className="text-xs text-muted">{t('nid.label')}</dt>
             <dd className="m-0">
-              <MaskedNid personId={person.id} masked={person.nid_masked} />
+              <NidValue nid={person.nid} />
             </dd>
           </div>
           <Row label={t('detail.mobile')} value={digits(person.mobile)} />

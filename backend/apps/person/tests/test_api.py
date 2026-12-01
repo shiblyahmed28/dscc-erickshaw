@@ -15,8 +15,6 @@ ALL = (
     "person.create",
     "person.edit",
     "person.verify_nid",
-    "person.view_full_nid",
-    "person.view_mobile",
 )
 
 
@@ -61,16 +59,18 @@ def pfile(user):
     )
 
 
-def test_create_with_bangla_nid_shows_it_masked_everywhere(staff):
+def test_create_with_bangla_nid_shows_it_in_full_everywhere(staff):
+    """ADR-X01: staff see the NID and mobile in full, in the detail and the list."""
     u = staff(*ALL)
     r = api(u).post(P + "persons/", body(nid="৯৯৯১২৩৪৫৬৭", as_driver=True), format="json")
     assert r.status_code == 201, r.json()
     d = r.json()
-    assert d["nid_masked"] == "•••••• 4567" and d["driver_no"].startswith("DSCC-DRV-")
-    assert "nid" not in d and "nid_encrypted" not in d and "nid_hash" not in d
-    assert d["mobile"] == "01712344521"  # viewer holds person.view_mobile
+    assert d["nid"] == "9991234567" and d["driver_no"].startswith("DSCC-DRV-")
+    assert "nid_masked" not in d and "nid_encrypted" not in d and "nid_hash" not in d
+    assert d["mobile"] == "01712344521"
     lst = api(u).get(P + "persons/").json()["results"][0]
-    assert lst["nid_masked"] == "•••••• 4567" and "9991234567" not in str(lst)
+    assert lst["nid"] == "9991234567" and lst["mobile"] == "01712344521"
+    assert "•" not in str(lst)
 
 
 def test_duplicate_is_409_with_the_existing_person(staff):
@@ -80,7 +80,7 @@ def test_duplicate_is_409_with_the_existing_person(staff):
     assert r.status_code == 409
     j = r.json()
     assert j["code"] == "PERSON_EXISTS" and j["data"]["person_id"] == first["id"]
-    assert j["data"]["nid_masked"] == "•••••• 4567" and "9991234567" not in str(j)
+    assert "9991234567" not in str(j)  # never echoed in an error (rule 2): the officer typed it
 
 
 def test_invalid_nid_and_validation_errors(staff):
@@ -117,13 +117,13 @@ def test_search_filters_and_pagination(staff):
     assert c.get(P + "drivers/").json()["results"][0]["training_status"] == "NONE"
 
 
-def test_mobile_is_masked_without_view_mobile(staff):
+def test_any_reader_sees_nid_mobile_email_and_address_in_full(staff):
+    """No field permission any more: a plain owners-page reader sees everything in full."""
     owner = staff(*ALL)
-    p = make_person(owner)
-    viewer = staff("page.owners")
-    seen = api(viewer).get(f"{P}persons/{p.pk}/").json()
-    assert seen["mobile"] == "017••••4521"
-    assert api(owner).get(f"{P}persons/{p.pk}/").json()["mobile"] == "01712344521"
+    p = make_person(owner, nid="1987654321098", email="karim@example.com")
+    seen = api(staff("page.owners")).get(f"{P}persons/{p.pk}/").json()
+    assert seen["nid"] == "1987654321098" and seen["mobile"] == "01712344521"
+    assert seen["email"] == "karim@example.com" and seen["present_address"] == p.present_address
 
 
 def test_permission_matrix(staff):
@@ -131,7 +131,7 @@ def test_permission_matrix(staff):
     p = make_person(admin, nid="9991234567", as_driver=True)
     nobody, owners_only, drivers_only = staff(), staff("page.owners"), staff("page.drivers")
     creator, editor = staff("person.create"), staff("person.edit")
-    verifier, revealer = staff("person.verify_nid"), staff("person.view_full_nid")
+    verifier = staff("person.verify_nid")
     pid = str(p.pk)
     cases = [
         ("get", "persons/", None, {nobody: 403, owners_only: 200, drivers_only: 200, creator: 403}),
@@ -148,12 +148,6 @@ def test_permission_matrix(staff):
             "persons/lookup/",
             {"nid": "9991230001"},
             {nobody: 403, creator: 404, owners_only: 404},
-        ),
-        (
-            "post",
-            f"persons/{pid}/reveal-nid/",
-            {"reason": "needs a long reason"},
-            {owners_only: 403, editor: 403, revealer: 200},
         ),
         (
             "post",
@@ -186,23 +180,12 @@ def test_permission_matrix(staff):
     assert APIClient().get(P + "persons/").status_code in (401, 403)
 
 
-def test_reveal_returns_the_nid_once_with_an_audit_row_and_no_store(staff):
+def test_the_reveal_endpoint_is_gone(staff):
     admin = staff(*ALL)
     p = make_person(admin, nid="9991234567")
-    c = api(admin)
-    short = c.post(f"{P}persons/{p.pk}/reveal-nid/", {"reason": "short"}, format="json")
-    assert short.status_code == 422 and short.json()["code"] == "REVEAL_REASON_REQUIRED"
+    r = api(admin).post(f"{P}persons/{p.pk}/reveal-nid/", {"reason": "x" * 12}, format="json")
+    assert r.status_code == 404
     assert not AuditLog.objects.filter(action=AuditAction.VIEW_SENSITIVE).exists()
-    ok = c.post(
-        f"{P}persons/{p.pk}/reveal-nid/", {"reason": "Checking the NID copy"}, format="json"
-    )
-    assert ok.status_code == 200 and ok.json() == {"nid": "9991234567", "expires_in": 30}
-    assert ok["Cache-Control"] == "no-store"
-    assert AuditLog.objects.filter(action=AuditAction.VIEW_SENSITIVE, actor_user=admin).count() == 1
-    denied = api(staff("page.owners")).post(
-        f"{P}persons/{p.pk}/reveal-nid/", {"reason": "Checking the NID copy"}, format="json"
-    )
-    assert denied.status_code == 403 and "9991234567" not in denied.content.decode()
 
 
 def test_update_nid_needs_a_reason_and_wards_are_validated(staff):
@@ -214,7 +197,7 @@ def test_update_nid_needs_a_reason_and_wards_are_validated(staff):
     r = c.patch(
         f"{P}persons/{p.pk}/", {"nid": "9997654321", "reason": "Wrong digits typed"}, format="json"
     )
-    assert r.status_code == 200 and r.json()["nid_masked"] == "•••••• 4321"
+    assert r.status_code == 200 and r.json()["nid"] == "9997654321"
     bad = c.patch(
         f"{P}persons/{p.pk}/",
         {"present_ward": "00000000-0000-0000-0000-000000000000"},

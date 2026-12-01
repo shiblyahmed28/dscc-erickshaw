@@ -168,7 +168,7 @@ describe('Review step', () => {
     setup(complete(), '/applications/drafts/d1/declaration')
     const owner = await screen.findByRole('region', { name: 'মালিক' })
     expect(owner).toHaveTextContent('রহিম উদ্দিন')
-    expect(owner).toHaveTextContent('•••••• ৪৫৬৭')
+    expect(owner).toHaveTextContent('১৯৮৭৬৫৪৩২৪৫৬৭')
     expect(screen.getByRole('region', { name: 'যানবাহন' })).toHaveTextContent('WCH000001')
     expect(screen.getByRole('region', { name: 'অঞ্চল' })).toHaveTextContent('Z3 · অঞ্চল গ')
     expect(screen.getByRole('region', { name: 'চালক' })).toHaveTextContent('চালক এক')

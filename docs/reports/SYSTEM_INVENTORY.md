@@ -738,7 +738,7 @@ Every code in `reports/cache.py INVALIDATING` also drops the report cache (synch
 
 ### 6.7 Issuance
 
-- **One transaction** (`workflow/issuance.py`): registration ACTIVE + status history; vehicle REGISTERED; chassis USED; QR token; Blue Book `BB-YYYY-NNNNNN` (snapshot with NID and mobile masked); annual cycle 1; application READY_FOR_COLLECTION. PDFs are made after commit.
+- **One transaction** (`workflow/issuance.py`): registration ACTIVE + status history; vehicle REGISTERED; chassis USED; QR token; Blue Book `BB-YYYY-NNNNNN` (snapshot with the NID sealed and the mobile in full; printed in full, X2.1); annual cycle 1; application READY_FOR_COLLECTION. PDFs are made after commit.
 - **Numbers:** registration number `DSCC-ER-YYYY-NNNNNN`. Plate number from `fleet/numbering_format.py` (settings `FORMAT`, effective-dated): `[city][sep][zone part][sep][ward 2 digits][sep][global 5-digit serial REG-SERIAL]`, e.g. ঢাকা দক্ষিণ-ক-০৭-০০০০১. Zone part BANGLA_LETTER / ZONE_NUMBER / FIXED / NONE. The zone comes from the garage (`ZONE_SOURCE` = GARAGE) or the owner address.
 - **Validity:** `REG_VALIDITY_YEARS` 12, economic life 12 years.
 - **Plate PDF:** on request (`registration.print_plate`). Gate: registration ACTIVE + current cycle paid + reprint fee. Template by `PLATE_TEMPLATE`: DSCC (yellow, green band) or FORM3 (Gazette Form-3, white on zone colour, QR). Every print is logged.
@@ -839,7 +839,7 @@ Generated from `iam/registry.py`: [`docs/RBAC.md`](../RBAC.md#roles-and-permissi
   - PII is redacted from before/after: nid*, password, secret, token, mobile, phone, addresses, mail password.
   - A failed audit write raises only in DEBUG/test (`AUDIT_RAISE_ON_FAILURE`).
 - **DB: 4,326 rows.** UPDATE 1979, CREATE 1561, CONFIG_CHANGE 430, PAYMENT 134, VIEW_SENSITIVE 76, APPROVE 56, SUBMIT 36, EXPORT 15, LOGIN 14, ISSUE 13, CANCEL 8, REJECT 2, IMPORT 2.
-- **Entities audited:** every write service in iam, core, workflow, fleet, person, finance, compliance, police, enforcement, geo, notify, reports and ops (about 80 entity names), including NID reveals (VIEW_SENSITIVE), act-as, settings and rules (CONFIG_CHANGE), and exports.
+- **Entities audited:** every write service in iam, core, workflow, fleet, person, finance, compliance, police, enforcement, geo, notify, reports and ops (about 80 entity names), including document reads (VIEW_SENSITIVE; the NID reveal was removed in X2.1), act-as, settings and rules (CONFIG_CHANGE), and exports.
 - **History tables:**
   - `core_setting` and `core_regulatory_rule` (dated versions + reason/gazette ref; history API).
   - `finance_fee_type` and `finance_tax_setting` (dated versions).

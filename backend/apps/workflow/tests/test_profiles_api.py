@@ -3,11 +3,12 @@ from datetime import date
 import pytest
 from rest_framework.test import APIClient
 
-from apps.core import rules
+from apps.core import pii, rules
 from apps.fleet import services as fleet_services
 from apps.fleet.tests.factories import make_driver, make_garage, make_ward, make_zone
 from apps.iam.enums import ScopeType
 from apps.person import services as person_services
+from apps.person.models import Person
 from apps.person.tests.factories import make_person
 from apps.workflow.tests.factories import World
 
@@ -156,7 +157,7 @@ def test_vehicle_profile_has_the_frozen_keys_and_empty_later_phase_parts(staff, 
     assert set(body["owner"]) >= {
         "person_id",
         "name_bn",
-        "nid_masked",
+        "nid",
         "mobile",
         "occupation",
         "present_address",
@@ -167,7 +168,7 @@ def test_vehicle_profile_has_the_frozen_keys_and_empty_later_phase_parts(staff, 
     assert set(body["drivers"][0]) >= {
         "shift",
         "driver_no",
-        "nid_masked",
+        "nid",
         "age",
         "brta_licence_no",
         "marital_status",
@@ -195,15 +196,15 @@ def test_garage_owner_and_driver_flags(staff, city):
     assert three["garage"] is None  # no garage yet: null, not an error
 
 
-def test_the_profile_never_shows_the_nid_and_masks_mobile_without_the_permission(staff, city):
+def test_the_profile_shows_the_nid_mobile_and_address_in_full(staff, city):
+    """ADR-X01: any reader of the profile sees them in full; no field permission is needed."""
     plain = staff(*READ)
     r = get(plain, f"/api/v1/fleet/vehicles/{city['v1'].pk}/profile/")
-    text = r.content.decode()
-    assert "01712344521" not in text and r.json()["owner"]["mobile"] == "017••••4521"
-    assert r.json()["owner"]["nid_masked"].startswith("••")
-    privileged = staff(*READ, "person.view_mobile")
-    seen = get(privileged, f"/api/v1/fleet/vehicles/{city['v1'].pk}/profile/").json()
-    assert seen["owner"]["mobile"] == "01712344521"
+    owner = r.json()["owner"]
+    person = Person.objects.get(pk=owner["person_id"])
+    assert owner["mobile"] == "01712344521" and owner["nid"] == pii.plain_nid(person)
+    assert owner["present_address"] == person.present_address and "•" not in r.content.decode()
+    assert "nid_encrypted" not in r.content.decode()
 
 
 def test_a_vehicle_outside_the_callers_zone_is_a_404_and_a_bad_id_too(staff, city):

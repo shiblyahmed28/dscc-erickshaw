@@ -1,6 +1,5 @@
-"""Person serializers. The NID is only ever shown masked (``nid_masked``); the full number comes
-from the audited reveal endpoint. Mobile numbers are masked unless the viewer holds
-``person.view_mobile``."""
+"""Person serializers. Staff see the NID (``nid``), mobile, email and address in full (ADR-X01);
+persons are a city-wide master read under the person page permissions."""
 
 from typing import Any
 
@@ -8,7 +7,6 @@ from rest_framework import serializers
 
 from apps.core import pii
 from apps.core.language import validate_bangla
-from apps.core.serializers import MaskedField
 from apps.workflow.models import Application
 from integrations.nid import verify_mode
 
@@ -55,17 +53,16 @@ class DriverProfileSerializer(serializers.ModelSerializer[DriverProfile]):
 
 
 class _PersonBase(serializers.ModelSerializer[Person]):
-    nid_masked = serializers.SerializerMethodField()
+    nid = serializers.SerializerMethodField()
     has_nid = serializers.SerializerMethodField()
-    mobile = MaskedField(perm="person.view_mobile", mask_fn=pii.mask_mobile)
     owner_no = serializers.SerializerMethodField()
     driver_no = serializers.SerializerMethodField()
     is_owner = serializers.SerializerMethodField()
     is_driver = serializers.SerializerMethodField()
     present_ward_number = serializers.SerializerMethodField()
 
-    def get_nid_masked(self, obj: Person) -> str:
-        return pii.mask_optional_nid(obj.nid_last4)
+    def get_nid(self, obj: Person) -> str:
+        return pii.plain_nid(obj)
 
     def get_has_nid(self, obj: Person) -> bool:
         return obj.has_nid
@@ -98,7 +95,7 @@ class PersonListSerializer(_PersonBase):
             "id",
             "name_bn",
             "name_en",
-            "nid_masked",
+            "nid",
             "has_nid",
             "mobile",
             "owner_no",
@@ -307,10 +304,6 @@ class SimilarSerializer(serializers.Serializer[None]):
     name_bn = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
     date_of_birth = serializers.DateField(required=False, allow_null=True, default=None)
     mobile = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
-
-
-class RevealSerializer(serializers.Serializer[None]):
-    reason = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
 
 
 class ProfilesSerializer(serializers.Serializer[None]):

@@ -18,7 +18,7 @@ import type { PersonBody } from '../types'
 interface Existing {
   id: string
   name: string
-  masked: string
+  nid: string
 }
 
 /**
@@ -56,7 +56,7 @@ export default function PersonCreatePage() {
         setExisting({
           id: found.id,
           name: lang === 'bn' ? found.name_bn : found.name_en || found.name_bn,
-          masked: found.nid_masked,
+          nid: found.nid,
         })
         setPhase('exists')
       } else {
@@ -83,7 +83,7 @@ export default function PersonCreatePage() {
         setExisting({
           id: e.data.person_id,
           name: String(e.data.name_bn ?? ''),
-          masked: String(e.data.nid_masked ?? ''),
+          nid, // the error never echoes a NID: it is the one just typed
         })
         setPhase('exists')
         return
@@ -125,7 +125,7 @@ export default function PersonCreatePage() {
         <div role="alert" className="grid gap-2 rounded-xl border border-warn bg-warn/10 p-4">
           <p className="m-0 font-semibold">{t('new.exists')}</p>
           <p className="m-0">
-            {existing.name} · <span dir="ltr">{digits(existing.masked)}</span>
+            {existing.name} · <span dir="ltr">{digits(existing.nid)}</span>
           </p>
           <div>
             <Button asChild>

@@ -633,7 +633,7 @@ class DocumentHandover(BaseModel):
         max_length=10, choices=HandoverStatus.choices, default=HandoverStatus.STARTED
     )
     channel = models.CharField(max_length=5)  # EMAIL or SMS
-    target_hint = models.CharField(max_length=80, blank=True)  # masked contact, never the full one
+    target_hint = models.CharField(max_length=254, blank=True)  # the contact, in full (ADR-X01)
     otp = models.ForeignKey(
         "iam.Otp", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

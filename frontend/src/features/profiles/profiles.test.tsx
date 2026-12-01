@@ -28,18 +28,18 @@ vi.mock('@/features/vehicles/components/AssignDriverDialog', () => ({
 vi.mock('@/features/vehicles/components/AssignGarageDialog', () => ({
   AssignGarageDialog: () => null,
 }))
-vi.mock('@/features/person/components/MaskedNid', () => ({
-  MaskedNid: ({ masked }: { masked: string }) => <span>{masked}</span>,
+vi.mock('@/features/person/components/NidValue', () => ({
+  NidValue: ({ nid }: { nid: string }) => <span>{nid}</span>,
 }))
 
 const person = (over: Record<string, unknown> = {}) => ({
   person_id: 'p-owner',
   name_bn: 'করিম মিয়া',
   name_en: 'KARIM MIA',
-  nid_masked: '•••••• 4567',
+  nid: '1987654324567',
   photo_file: null,
   photo_source: '',
-  mobile: '017••••4521',
+  mobile: '01712344521',
   age: 38,
   occupation: 'ব্যবসা',
   education: 'PRIMARY',
@@ -291,7 +291,7 @@ describe('Vehicle profile', () => {
     )
   })
 
-  it('links the owner and each driver to their own profile and shows masked data only', async () => {
+  it('links the owner and each driver to their own profile and shows their data in full', async () => {
     open()
     const owner = await screen.findByRole('region', { name: 'মালিক' })
     expect(within(owner).getByRole('link', { name: 'করিম মিয়া' })).toHaveAttribute(
@@ -303,7 +303,7 @@ describe('Vehicle profile', () => {
       'href',
       '/drivers/p-drv',
     )
-    expect(drivers).toHaveTextContent('•••••• ৪৫৬৭'.replace('৪৫৬৭', '4567'))
+    expect(drivers).toHaveTextContent('1987654324567')
     expect(drivers).toHaveTextContent('L-77')
     expect(screen.queryByText(/999\d{7}/)).toBeNull()
   })

@@ -3,8 +3,10 @@
 Every builder returns an ``EventContext`` whose ``values`` hold **only whitelisted** facts: numbers
 that are on the paper forms anyway (application, registration, plate), names, dates, deadlines and
 links. A NID, a mobile number or an address is never put in a context, so a template cannot show
-it (docs/SECURITY.md). A builder returns ``None`` when the thing the event is about no longer
-exists; the event is then skipped with a log line, never an error.
+it: message bodies travel through outside SMS and e-mail providers and are kept in the delivery
+log (docs/SECURITY.md). This is not masking (ADR-X01): staff see those values in full on screens.
+A builder returns ``None`` when the thing the event is about no longer exists; the event is then
+skipped with a log line, never an error.
 """
 
 import logging

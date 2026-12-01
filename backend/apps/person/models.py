@@ -1,8 +1,8 @@
 """Person registry: persons (NID protected), owner and driver profiles, documents, training.
 
 One row per human being (DATABASE.md §6, BUSINESS_RULES §9). The NID is stored only as
-``nid_encrypted`` + ``nid_hash`` + ``nid_last4``; there is deliberately no ``nid`` property: the
-plain number is produced only by ``services.reveal_nid`` (audited).
+``nid_encrypted`` + ``nid_hash`` + ``nid_last4``; staff see it in full through ``pii.plain_nid``
+(ADR-X01), and it is never stored in plain text.
 """
 
 from datetime import date

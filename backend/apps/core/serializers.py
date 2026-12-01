@@ -1,11 +1,10 @@
-from collections.abc import Callable
 from typing import Any
 
 from rest_framework import serializers
 
+from .audit import open_sealed
 from .enums import FilePurpose
 from .models import AuditLog, File
-from .permissions import user_has_permission
 
 
 class FileUploadSerializer(serializers.Serializer[None]):
@@ -48,21 +47,9 @@ class AuditLogDetailSerializer(AuditLogSerializer):
         fields = [*AuditLogSerializer.Meta.fields, "before", "after", "user_agent"]
         read_only_fields = fields
 
-
-class MaskedField(serializers.Field[Any, Any, Any, Any]):
-    """Read-only field that returns the raw value only to users holding the FIELD permission
-    ``perm`` (docs/RBAC.md §6); everyone else gets ``mask_fn(value)``. The check uses the request
-    user in the serializer context, so a missing request masks the value (fail closed)."""
-
-    def __init__(self, *, perm: str, mask_fn: Callable[[Any], Any], **kwargs: Any) -> None:
-        kwargs["read_only"] = True
-        super().__init__(**kwargs)
-        self.perm = perm
-        self.mask_fn = mask_fn
-
-    def to_representation(self, value: Any) -> Any:
-        request = self.context.get("request")
-        user = getattr(request, "user", None)
-        if user is not None and user_has_permission(user, self.perm):
-            return value
-        return self.mask_fn(value)
+    def to_representation(self, instance: AuditLog) -> dict[str, Any]:
+        # a sealed NID is shown in full (ADR-X01); secrets stay "<redacted>"
+        data = super().to_representation(instance)
+        data["before"] = open_sealed(data.get("before"))
+        data["after"] = open_sealed(data.get("after"))
+        return data

@@ -158,7 +158,7 @@ export function StaffProfileForm({ profile, admin, busy, error, onSubmit }: Prop
             )}
           </Field>
         )}
-        {readOnly(t('staff.nid'), profile.nid_masked)}
+        {readOnly(t('staff.nid'), profile.nid)}
         {admin ? (
           <TextField
             label={t('staff.nidSet')}

@@ -70,7 +70,7 @@ class _Public(APIView):
 
 class CitizenCodeView(_Public):
     """``POST /public/citizen/code/``: send a sign-up or reset code to a mobile number or email.
-    Always 202 with the masked contact, whether or not an account exists."""
+    Always 202 with the contact as typed, whether or not an account exists."""
 
     @extend_schema(request=CitizenCodeRequestSerializer, responses={202: dict})
     def post(self, request: Request) -> Response:

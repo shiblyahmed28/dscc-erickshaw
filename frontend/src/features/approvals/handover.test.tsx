@@ -11,7 +11,7 @@ const base = {
   ready: true,
   can_start: true,
   delivered: false,
-  contacts: { EMAIL: 'o•••@example.com', SMS: '+88017•••••672' },
+  contacts: { EMAIL: 'owner@example.com', SMS: '+8801712345672' },
   items_available: ['PLATE', 'BLUE_BOOK'],
   current: null,
   log: [],
@@ -23,7 +23,7 @@ const started = {
     id: 'h1',
     status: 'STARTED',
     channel: 'EMAIL',
-    target_hint: 'o•••@example.com',
+    target_hint: 'owner@example.com',
     started_at: '2026-12-01T10:00:00Z',
     started_by: 'Desk',
     resend_count: 0,
@@ -41,11 +41,11 @@ beforeEach(() => {
 })
 
 describe('Handover panel', () => {
-  it('sends the code to the channel the officer chooses, showing only masked contacts', async () => {
+  it('sends the code to the channel the officer chooses, showing the contacts in full', async () => {
     renderWithProviders(<HandoverPanel registrationId="r1" />)
     const panel = await screen.findByTestId('handover-panel')
-    expect(panel).toHaveTextContent('+88017•••••672')
-    expect(panel).not.toHaveTextContent('owner@')
+    expect(panel).toHaveTextContent('+8801712345672')
+    expect(panel).toHaveTextContent('owner@example.com') // in full (ADR-X01)
     await userEvent.selectOptions(within(panel).getByLabelText('কোড পাঠান'), 'EMAIL')
     await userEvent.click(within(panel).getByRole('button', { name: 'কোড পাঠান' }))
     await waitFor(() =>
@@ -57,7 +57,7 @@ describe('Handover panel', () => {
   })
 
   it('disables a channel the owner has no contact for', async () => {
-    mocks.apiFetch.mockResolvedValue({ ...base, contacts: { EMAIL: null, SMS: '+88017•••••672' } })
+    mocks.apiFetch.mockResolvedValue({ ...base, contacts: { EMAIL: null, SMS: '+8801712345672' } })
     renderWithProviders(<HandoverPanel registrationId="r1" />)
     const panel = await screen.findByTestId('handover-panel')
     const email = within(panel).getByRole('option', { name: /ইমেইল/ })

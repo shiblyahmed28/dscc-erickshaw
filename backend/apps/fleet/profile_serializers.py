@@ -68,7 +68,7 @@ class ProfilePersonBlock(s.Serializer[Any]):
     photo_source = s.CharField(allow_blank=True)
     name_bn = s.CharField()
     name_en = s.CharField(allow_blank=True)
-    nid_masked = s.CharField()
+    nid = s.CharField(allow_blank=True)
     mobile = s.CharField(allow_blank=True)
     age = s.IntegerField()
     occupation = s.CharField(allow_blank=True)

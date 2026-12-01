@@ -1,8 +1,8 @@
 """Person write paths (AGENTS.md hard rules 2, 4, 5, 6).
 
-The NID enters through ``create_person`` / ``update_person`` (validated, hashed, encrypted) and
-leaves only through ``reveal_nid`` (reason required, audited). It is never logged, put in an
-audit row or an error message.
+The NID enters through ``create_person`` / ``update_person`` (validated, hashed, encrypted). Staff
+see it in full (ADR-X01, ``pii.plain_nid``); it is never logged, put in an error message or stored
+in plain text (audit rows keep it encrypted, ``audit.NID_SEALED_KEY``).
 """
 
 from collections.abc import Mapping
@@ -43,8 +43,6 @@ from .models import (
     PersonDocument,
     TrainingRecord,
 )
-
-REVEAL_REASON_MIN = 10
 
 # fields a caller may set on a person (the NID has its own path)
 PERSON_FIELDS = (
@@ -88,6 +86,7 @@ DRIVER_FIELDS = (
     "training_status",
 )
 _SNAPSHOT = (
+    "nid_encrypted",  # sealed by ``audit.snapshot``: the audit viewer shows the full NID
     "nid_last4",
     *PERSON_FIELDS,
     "nid_verify_status",
@@ -123,7 +122,6 @@ def _exists_error(person: Person) -> ConflictError:
         data={
             "person_id": str(person.pk),
             "name_bn": person.name_bn,
-            "nid_masked": pii.mask_optional_nid(person.nid_last4),
         },
     )
 
@@ -436,7 +434,7 @@ def add_training_record(
     return record
 
 
-# ------------------------------------------------------------------ NID verification & reveal
+# ------------------------------------------------------------------ NID verification
 
 
 def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
@@ -569,29 +567,6 @@ def check_nid(
             request=request,
         )
     return {**_check_payload(result), "id": str(row.pk), "person_id": str(person.pk)}
-
-
-def reveal_nid(*, actor: Any, person: Person, reason: str = "", request: Any = None) -> str:
-    """The full NID for a holder of ``person.view_full_nid`` (the view checks it). R2.2 (ADR-R-004,
-    R-D19/R-D20): no reason prompt any more, so ``reason`` may be empty (recorded as a profile
-    view); a reason that is given must still be 10 or more characters. Every call writes an audit
-    row (action ``VIEW_SENSITIVE``) that records who and why, never the number."""
-    reason = reason.strip()
-    if not person.has_nid or person.nid_encrypted is None:
-        raise BusinessRuleError.from_code("NID_NOT_SET")
-    if reason and len(reason) < REVEAL_REASON_MIN:
-        raise BusinessRuleError.from_code("REVEAL_REASON_REQUIRED")
-    reason = reason or "profile view"
-    nid = pii.decrypt(bytes(person.nid_encrypted))
-    audit.record(
-        actor=actor,
-        action=AuditAction.VIEW_SENSITIVE,
-        entity="person.person",
-        entity_id=person.pk,
-        after={"field": "nid", "reason": reason},
-        request=request,
-    )
-    return nid
 
 
 # ------------------------------------------------------------------ driver ID card

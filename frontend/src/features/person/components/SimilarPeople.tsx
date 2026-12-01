@@ -22,7 +22,7 @@ export function SimilarPeople({ query }: { query: SimilarQuery }) {
               {pickLang(p as unknown as Record<string, unknown>, 'name', lang)}
             </Link>
             <span className="text-xs text-muted">
-              {[p.owner_no, p.driver_no, p.has_nid ? p.nid_masked : t('nid.missing')]
+              {[p.owner_no, p.driver_no, p.has_nid ? p.nid : t('nid.missing')]
                 .filter(Boolean)
                 .map((v) => (lang === 'bn' ? toBnDigits(String(v)) : String(v)))
                 .join(' · ')}

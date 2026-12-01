@@ -16,6 +16,7 @@ from django.db.models import Count, F, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.compliance.models import FitnessCertificate
+from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
 from apps.enforcement import selectors as enforcement_selectors
@@ -106,7 +107,7 @@ _COLUMNS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "OWNERS": (
         ("name_bn", "নাম (বাংলা)", "Name (bn)"),
         ("name_en", "নাম (ইংরেজি)", "Name (en)"),
-        ("nid_last4", "এনআইডির শেষ ৪", "NID last 4"),  # noqa: RUF001
+        ("nid", "এনআইডি", "NID"),
         ("vehicle_count", "যানবাহনের সংখ্যা", "Vehicle count"),
         ("zone", "অঞ্চল", "Zone"),
     ),
@@ -717,7 +718,7 @@ def rows_owners(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any
                 {
                     "name_bn": p.name_bn,
                     "name_en": p.name_en,
-                    "nid_last4": p.nid_last4,
+                    "nid": pii.plain_nid(p),
                     "vehicle_count": zone_row["vehicle_count"],
                     "zone": zone_row["op_zone__code"] or "",
                 }

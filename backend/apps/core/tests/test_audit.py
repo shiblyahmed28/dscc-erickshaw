@@ -37,7 +37,7 @@ def rec(**kw):
     return audit.record(**{**defaults, **kw})
 
 
-# ---------------------------------------------------------------- snapshot and redaction
+# ---------------------------------------------------------------- snapshot and secrets
 
 
 def test_snapshot_is_json_safe_and_can_select_fields():
@@ -74,45 +74,79 @@ def test_json_safe_converts_every_awkward_type():
     assert sorted(out["s"]) == [1, 2] and isinstance(out["o"], str)
 
 
-def test_redaction_is_recursive_case_insensitive_and_non_mutating():
+def test_secrets_are_redacted_recursively_case_insensitively_and_without_mutating():
     original = {
-        "NID": "1234567890",
+        "Password": "hunter2-hunter2",
         "name": "Rahim",
-        "contact": {"Mobile": "01700000000", "emails": ["a@example.com"]},
-        "items": [{"password": "x", "ok": 1}, "plain"],
+        "contact": {"Mobile": "01712345678", "emails": ["rahim@example.com"]},
+        "items": [{"otp": "481516", "ok": 1}, "plain"],
+        "password_mode": "LINK",  # a word that merely starts with "password" is not a secret
     }
-    out = pii.redact(original, ["nid", "mobile", "password"])
-    assert out["NID"] == "<redacted>" and out["name"] == "Rahim"
-    assert out["contact"]["Mobile"] == "<redacted>" and out["contact"]["emails"] == [
-        "a@example.com"
-    ]
-    assert out["items"][0] == {"password": "<redacted>", "ok": 1} and out["items"][1] == "plain"
-    assert original["NID"] == "1234567890"  # input untouched
+    row = rec(after=original)
+    assert row.after["Password"] == "<redacted>" and row.after["name"] == "Rahim"
+    assert row.after["contact"] == {"Mobile": "01712345678", "emails": ["rahim@example.com"]}
+    assert row.after["items"][0] == {"otp": "<redacted>", "ok": 1}
+    assert row.after["items"][1] == "plain" and row.after["password_mode"] == "LINK"
+    assert original["Password"] == "hunter2-hunter2"  # input untouched
 
 
-def test_record_redacts_every_configured_field():
-    after = {
+def test_record_redacts_every_secret_and_keeps_personal_data_in_full():
+    """ADR-X01: the audit log hides secrets only. NID, mobile, email and address stay readable."""
+    secrets_ = {
         k: "secret-value"
         for k in (
-            "nid",
-            "nid_encrypted",
-            "nid_hash",
             "password",
+            "new_password",
             "secret",
+            "client_secret",
             "token",
-            "mobile",
-            "phone",
-            "present_address",
-            "permanent_address",
+            "access_token",
+            "otp",
+            "otp_code",
+            "code_hash",
+            "api_key",
+            "private_key",
+            "encryption_key",
+            "pepper",
+            "national_nid_pepper",
+            "pii_hash_pepper",
             "email_host_password",
+            "nid_hash",
         )
     }
-    after["status"] = "ACTIVE"
-    row = rec(before={"phone": "017"}, after=after)
-    assert row.before == {"phone": "<redacted>"}
-    assert row.after["status"] == "ACTIVE"
-    assert all(v == "<redacted>" for k, v in row.after.items() if k != "status")
+    personal = {
+        "mobile": "01712345678",
+        "phone": "01812345678",
+        "email": "rahim@example.com",
+        "present_address": "বাড়ি ১২, রোড সাত, ধানমন্ডি",
+        "permanent_address": "গ্রাম কালিয়া, নড়াইল",
+        "status": "ACTIVE",
+    }
+    row = rec(before={"phone": "01812345678"}, after={**secrets_, **personal})
+    assert row.before == {"phone": "01812345678"}
+    assert {k: row.after[k] for k in personal} == personal
+    assert all(row.after[k] == "<redacted>" for k in secrets_)
     assert "secret-value" not in str(AuditLog.objects.values_list("after", flat=True))
+
+
+def test_the_secret_list_does_not_depend_on_settings():
+    """The list is a constant in ``core/audit.py``: no setting can make the log keep a secret."""
+    assert isinstance(audit.SECRET_KEYS, frozenset)
+    for key in ("password", "otp", "token", "secret", "national_nid_pepper", "api_key"):
+        assert audit.is_secret_key(key) and audit.is_secret_key(key.upper())
+    for key in ("mobile", "email", "present_address", "nid", "name_bn", "password_mode"):
+        assert not audit.is_secret_key(key)
+    from django.conf import settings
+
+    assert not hasattr(settings, "AUDIT_REDACT_FIELDS")  # the old setting is gone
+
+
+def test_a_nid_is_stored_sealed_and_the_viewer_shows_it_in_full(staff):
+    nid = "1987654321098"
+    row = rec(actor=staff, after={"nid": nid, "name_bn": "করিম"})
+    assert nid not in str(row.after) and set(row.after) == {"nid_sealed", "name_bn"}
+    body = api(staff).get(f"/api/v1/core/audit-logs/{row.pk}/").json()
+    assert body["after"] == {"nid": nid, "name_bn": "করিম"}
 
 
 # ---------------------------------------------------------------- record
@@ -330,9 +364,10 @@ def test_filters(staff, citizen):
 
 
 def test_detail_returns_before_and_after(staff):
-    row = rec(actor=staff, before={"a": 1}, after={"a": 2, "nid": "123"})
+    row = rec(actor=staff, before={"a": 1}, after={"a": 2, "nid": "1234567890", "token": "t"})
     body = api(staff).get(f"/api/v1/core/audit-logs/{row.pk}/").json()
-    assert body["before"] == {"a": 1} and body["after"] == {"a": 2, "nid": "<redacted>"}
+    assert body["before"] == {"a": 1}
+    assert body["after"] == {"a": 2, "nid": "1234567890", "token": "<redacted>"}
     assert "user_agent" in body
     assert api(staff).get("/api/v1/core/audit-logs/999999/").status_code == 404
     assert api().get(f"/api/v1/core/audit-logs/{row.pk}/").status_code == 401
@@ -364,3 +399,11 @@ def test_file_upload_writes_an_audit_row_without_the_file_name(staff, monkeypatc
     assert row.after["sha256"] == resp.json()["sha256"] and row.after["purpose"] == "PERSON_DOC"
     assert row.request_id == "rid-upload"
     assert "NID-1234567890" not in str(row.after)  # personal data never reaches the audit log
+
+
+def test_an_already_sealed_text_blob_is_kept_sealed(staff):
+    sealed = pii.seal_nid("1987654321098")
+    row = rec(actor=staff, after={"nid_encrypted": sealed})
+    assert row.after == {"nid_sealed": sealed}
+    body = api(staff).get(f"/api/v1/core/audit-logs/{row.pk}/").json()
+    assert body["after"] == {"nid": "1987654321098"}

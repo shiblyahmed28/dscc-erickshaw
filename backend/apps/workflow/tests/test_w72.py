@@ -184,13 +184,10 @@ def last_code() -> str:
     return found.group(1)
 
 
-def test_the_registration_waits_for_collection_with_masked_contacts(issued, person):
+def test_the_registration_waits_for_collection_with_the_contacts_in_full(issued, person):
     status = handover.status(issued)
     assert status["ready"] and status["can_start"] and not status["delivered"]
-    assert (
-        status["contacts"]["EMAIL"].endswith("@example.com") and "•" in status["contacts"]["EMAIL"]
-    )
-    assert "owner72" not in str(status)  # never the full address
+    assert status["contacts"]["EMAIL"] == "owner72@example.com"  # in full (ADR-X01)
     assert status["items_available"] == ["BLUE_BOOK"]  # nothing printed yet
 
 
@@ -200,8 +197,7 @@ def test_an_officer_starts_a_handover_the_owner_tells_the_code_and_the_applicati
     reg, desk = issued, person("collection_desk")
     plate_print.print_plate(actor=world.actor, registration=reg)
     row = handover.start(actor=desk, registration=reg, channel="EMAIL")
-    assert row.status == "STARTED" and row.target_hint.endswith("@example.com")
-    assert "owner72@example.com" not in row.target_hint
+    assert row.status == "STARTED" and row.target_hint == "owner72@example.com"
     assert len(mail.outbox) >= 1 and mail.outbox[-1].to == ["owner72@example.com"]
 
     done = handover.verify(

@@ -150,7 +150,7 @@ const context: InspectionContext = {
     mismatches: ['colour'],
   },
   documents: [],
-  nid: { has_nid: true, masked: '••••4417', verify_status: 'VERIFIED', check: null },
+  nid: { has_nid: true, nid: '1987654324417', verify_status: 'VERIFIED', check: null },
   booking: null,
   violations: { available: false, items: [] },
   verification: { documents: true, nid: true, chassis: true },
@@ -249,7 +249,7 @@ describe('Inspection form', () => {
     expect(await within(panel).findByTestId('cmp-colour')).toHaveTextContent('মেলেনি')
     expect(within(panel).getByTestId('cmp-chassis_no')).toHaveTextContent('মিলেছে')
     expect(within(panel).getByTestId('cmp-colour')).toHaveClass('bg-bad/10')
-    expect(panel).toHaveTextContent('••••4417')
+    expect(panel).toHaveTextContent('1987654324417')
   })
 
   it('cannot be completed until documents, NID and chassis are ticked', async () => {

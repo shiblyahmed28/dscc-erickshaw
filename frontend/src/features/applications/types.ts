@@ -249,7 +249,7 @@ export interface WizardVehicle {
   capacity: number
   owner_name_bn: string
   owner_name_en: string
-  owner_nid_masked: string
+  owner_nid: string
 }
 
 export interface RequiredDoc {

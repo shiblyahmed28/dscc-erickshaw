@@ -27,9 +27,7 @@ def test_a_new_citizen_creates_and_links_a_person_without_leaking_the_nid(make_c
     user.refresh_from_db()
     person = Person.objects.get(pk=user.person_id)
     assert person.name_bn == body["name_bn"] and user.person_link_verified is False
-    assert body["nid"] not in r.content.decode() and r.json()["nid_masked"].endswith(
-        body["nid"][-4:]
-    )
+    assert r.json()["nid"] == body["nid"]  # their own NID, in full (ADR-X01)
     row = AuditLog.objects.get(entity="iam.user", entity_id=str(user.pk))
     assert (
         row.after is not None
@@ -145,3 +143,18 @@ def test_profile_link_attempts_are_limited_per_citizen(make_citizen):
     codes = [api(user).put(URL, payload(nid="12ab"), format="json").status_code for _ in range(6)]
     assert codes[:5] == [422] * 5 and codes[5] == 429
     cache.clear()
+
+
+def test_x21_a_citizen_sees_only_their_own_nid_and_never_another_persons_record(make_citizen):
+    """X2.1: no masking is not wider access. A citizen reads their own NID in full; another
+    person's record stays closed (rule 19), on the staff person API and in the citizen API."""
+    me, other = make_citizen(), make_citizen()
+    mine = api(me).put(URL, payload(nid="1987654321098"), format="json")
+    assert mine.status_code == 201 and mine.json()["nid"] == "1987654321098"
+    theirs = payload(nid="2987654321098", mobile="01812345678")
+    assert api(other).put(URL, theirs, format="json").status_code == 201
+    other.refresh_from_db()
+    got = api(me).get("/api/v1/citizen/me/")
+    assert got.status_code == 200 and "2987654321098" not in got.content.decode()
+    staff_api = api(me).get(f"/api/v1/person/persons/{other.person_id}/")
+    assert staff_api.status_code in (401, 403) and "2987654321098" not in staff_api.content.decode()

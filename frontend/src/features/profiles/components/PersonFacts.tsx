@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { MaskedNid } from '@/features/person/components/MaskedNid'
+import { NidValue } from '@/features/person/components/NidValue'
 import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { useNidChecks } from '@/features/person/nidCheck/useNidChecks'
 import { formatNumber } from '@/shared/i18n/format'
@@ -9,20 +9,17 @@ import { Field } from './parts'
 
 type PersonBlock = OwnerSummary['person']
 
-/** Identity, family and address of a person (NID masked; reveal stays the audited action). */
+/** Identity, family and address of a person, all in full (ADR-X01). */
 export function PersonFacts({ p, family = true }: { p: PersonBlock; family?: boolean }) {
   const { t } = useTranslation('profiles')
   const { t: tp } = useTranslation('person')
   const lang = useLang()
   const n = (v: number) => formatNumber(v, lang)
-  const checks = useNidChecks(p.person_id, Boolean(p.nid_masked))
+  const checks = useNidChecks(p.person_id, Boolean(p.nid))
   return (
     <>
       <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field
-          label={t('person.nid')}
-          value={<MaskedNid personId={p.person_id} masked={p.nid_masked} />}
-        />
+        <Field label={t('person.nid')} value={<NidValue nid={p.nid} />} />
         <Field label={t('person.mobile')} value={p.mobile} />
         <Field label={t('person.age')} value={n(p.age)} />
         <Field label={t('person.occupation')} value={p.occupation} />
@@ -45,7 +42,7 @@ export function PersonFacts({ p, family = true }: { p: PersonBlock; family?: boo
         <Field label={t('person.presentAddress')} value={p.present_address} />
         <Field label={t('person.permanentAddress')} value={p.permanent_address} />
       </dl>
-      {p.nid_masked ? (
+      {p.nid ? (
         <NidCheckPanel
           path={`/person/persons/${p.person_id}/nid-check/`}
           last={checks.data?.[0] ?? null}

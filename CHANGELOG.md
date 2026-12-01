@@ -13,6 +13,35 @@ Entry template:
 ### Known gaps
 ```
 
+## [X2.1] — 2026-12-01 — No masking anywhere ★
+### Added
+- `pii.plain_nid` (the one display path for a NID), `pii.seal` / `pii.seal_nid` / `pii.unseal` (a NID in stored JSON stays encrypted: key `nid_sealed`).
+- `audit.SECRET_KEYS` + `SECRET_SUFFIXES`: the audit log hides secrets only (passwords, one-time codes and hashes, tokens, keys, peppers, signatures, `nid_hash`); the list is a constant that no setting changes. `audit.open_sealed`: the audit detail shows a sealed NID in full.
+- Frontend `NidValue` (the full NID with a copy button) replaces `MaskedNid`.
+- Tests: full NID per format (serializers, profiles, search, inspection context, Blue Book, Form-1 and receipt PDFs by text extraction, OWNERS CSV/XLSX export, audit view); the audit still hides a password and an OTP; the secret list is setting-independent; a citizen cannot read another person's record; no route takes a NID parameter; the person leak guard finds realistic NIDs (`test_leak_guard.py`).
+### Changed
+- Staff see NID, mobile, email and address in full on every screen, PDF (Blue Book, Form-1, receipt, invoice, Mushak-6.3), report and export (OWNERS: `nid_last4` → `nid`), the delivery log, the handover screen and the audit log (ADR-X01, ADR-X12). API fields renamed: `nid_masked` → `nid`, `owner_nid_masked` → `owner_nid`, inspection `nid.masked` → `nid.nid`, Blue Book snapshot `nid_masked`/`mobile_masked` → `nid_sealed`/`mobile`, public receipt `payer_masked` → `payer_name_bn`/`payer_name_en`.
+- The public receipt page shows the payer's name in full (it still never shows a NID, mobile or address); a citizen sees the full NID they typed for a driver being added (the name stays hidden until approval).
+- OTP and handover contact hints hold the contact in full; the payment scrub keeps `msisdn`; the basic-details audit records the values, not only "set"; `check_duplicate_phones` prints the number.
+- `PERSON_EXISTS` no longer echoes the NID (rule 2: no NID in an error); the officer's typed number is shown instead.
+- The person test guard (`person/tests/conftest.py`) checks every stored NID, not only 999-prefixed ones.
+- Benchmark and limit-test fixtures store a real encrypted NID instead of `b"x"`.
+### Removed
+- `POST /person/persons/{id}/reveal-nid/`, `services.reveal_nid`, the message `REVEAL_REASON_REQUIRED`; the permissions `person.view_full_nid` and `person.view_mobile` (130 → 128 permissions); `MaskedField`, `pii.mask_*`, `pii.redact`, `contact.mask`, `mask_address`; the setting `AUDIT_REDACT_FIELDS`; `MaskedNid` and its reveal hook; locale keys `nid.masked`, `nid.reveal*`, `nid.hide`, `nid.shownFor` (new: `nid.copy`, `nid.copied`).
+### Database (migrations: iam/0015_x21_remove_masking_permissions, iam/0016_x21_target_hint_full, fleet/0020_x21_target_hint_full)
+- `iam 0015` removes every grant of the two permissions and deactivates them (reverse restores the default grants); `target_hint` of `iam_otp` and `fleet_document_handover` grows from 80 to 254 characters. All three reversed and re-applied on the dev database.
+### Docs
+- ADR-X24 (how no masking was built: sealed NIDs, the secret list, what stays out); ADR-X01 lists what was removed. SECURITY, RBAC, API, DATABASE, BUSINESS_RULES, UI_GUIDE, MANUALS, ABOUT, PROJECT_STRUCTURE, SYSTEM_INVENTORY, AGENTS and CONTEXT_CLAUDE no longer describe masking; generated sections regenerated (`make docs-gen`).
+### Gaps
+- Blue Book snapshots and PDFs made before X2.1 keep their masked values (they are what was printed); audit rows written before X2.1 keep `<redacted>` for the personal data hidden then.
+- Notification texts still carry no NID, mobile or address (bodies go through outside providers and the delivery log; ADR-X24 (5)).
+- A saved report that used the old `nid_last4` column of OWNERS drops that column (choose `nid`).
+- The person factories still make 999-prefixed NIDs (ADR-X02 asks for realistic ones); the guard now works for both. Changing the factories is a wider test change (follow-up).
+### Bugs
+- Found by the ★ review (PASS WITH FIXES, 0 high, 4 medium), fixed: (M1) one unreadable NID blob broke whole lists and PDFs; `plain_nid` and the Blue Book print now fall back to an empty NID with a log line; (M2) the citizen NID-try throttle counted every resend of a saved driver NID; it now counts only NIDs not already saved (test); (M3) three UI strings (bn and en) still said the NID or personal data was masked; (M4) invoice and Mushak-6.3 PDFs had no full-NID test (added). Low, fixed: a text-sealed NID was dropped by the audit; staff NID changes now audited sealed; `iam 0016`/`fleet 0020` reverse by cutting long hints first; stale comments; a vacuous settings check; secret list adds `authorization`, `cookie`, `credential(s)`, `session_key`. Open: see Gaps.
+### Manual tests
+- **Pending (the human):** (1) open a person profile, a Blue Book PDF and an export: full NID and mobile; (2) open the audit log after a password reset: no password or code visible.
+
 ## [Phase X1] — 2026-12-01 — Stabilise: closed (tags `phase-X1`, `phase-W-closed`)
 ### Delivered
 - X1.1 security holes S1–S3 and the per-NID counting allowlist; X1.2 garage integrity and the approved-garage gate; X1.3 enforcement money (dated fines, invoices built once, reversal and refund re-open a case); X1.4 loose ends (retired fee, REGULARISE on the NEW chain, failure alerts, small bugs); X1.5 W8 and W11 closed, reference documents generated from the code. The phase audit (`docs/reports/audit-phase-X1.md`) found and fixed a citizen self-paid-fee hole and gaps in all five.

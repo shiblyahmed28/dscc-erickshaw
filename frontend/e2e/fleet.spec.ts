@@ -73,18 +73,16 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await expect(page).toHaveURL(/\/officer\/vehicles\/[0-9a-f-]{36}$/)
     const vehicleUrl = page.url()
     const vehicleId = vehicleUrl.split('/').pop() ?? ''
-    // the profile page: chassis in the heading, status chip, owner section with the masked NID
+    // the profile page: chassis in the heading, status chip, owner section with the NID
     await expect(
       page.getByRole('heading', { name: chassis.replace(/-/g, ''), level: 2 }),
     ).toBeVisible() // stored normalised
     await expect(page.getByText(/খসড়া/).first()).toBeVisible()
-    // the owner's NID: this viewer holds `person.view_full_nid`, so the full number appears by
-    // itself (ADR-R-004; the page shows the mask only until it arrives). Hidden, only the mask
-    // is left: no run of digits long enough to be an NID.
+    // the owner's NID in full, at once, with no reveal step (X2.1, ADR-X01)
     const owner = page.getByRole('region', { name: 'মালিক', exact: true })
-    await owner.getByRole('button', { name: 'লুকান' }).click()
-    await expect(owner.getByTestId('nid-value')).toContainText('••••••')
-    await expect(owner.getByTestId('nid-value')).not.toContainText(/[0-9০-৯]{10}/)
+    await expect(owner.getByTestId('nid-value')).toContainText(/[০-৯]{10}/)
+    await expect(owner.getByTestId('nid-value')).not.toContainText('•')
+    await expect(owner.getByRole('button', { name: 'লুকান' })).toHaveCount(0)
 
     // 2) the same chassis again shows a live warning; saving is refused by the server too
     await page.goto('/officer/vehicles/new')

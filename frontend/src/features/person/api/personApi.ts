@@ -124,17 +124,6 @@ export function useUpdatePerson(id: string) {
   })
 }
 
-/** The full NID, once per call; the caller must forget it after 30 seconds. */
-export function useRevealNid(id: string) {
-  return useMutation({
-    mutationFn: (reason: string) =>
-      apiFetch<{ nid: string; expires_in: number }>(`${ROOT}/persons/${id}/reveal-nid/`, {
-        method: 'POST',
-        body: { reason },
-      }),
-  })
-}
-
 export function usePersonActions(id: string) {
   const invalidate = useInvalidate()
   const post = <T>(path: string, body?: unknown) =>

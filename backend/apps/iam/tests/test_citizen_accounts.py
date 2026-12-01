@@ -88,11 +88,10 @@ def test_email_is_lowercased_and_disposable_domains_are_refused():
         contact.normalise_email("not-an-email@")
 
 
-def test_classify_masks_and_the_placeholder_is_not_a_real_email():
+def test_classify_and_the_placeholder_is_not_a_real_email():
     assert contact.classify("01712345678") == ("SMS", "+8801712345678")
     assert contact.classify("A@b.com") == ("EMAIL", "a@b.com")
-    assert contact.mask("SMS", "+8801712345678") == "+88017•••••678"
-    assert contact.mask("EMAIL", "rahim@x.com") == "r•••@x.com"
+    assert not hasattr(contact, "mask")  # no masking (ADR-X01)
     ph = contact.placeholder_email("+8801712345678")
     assert not contact.has_real_email(ph) and contact.has_real_email("a@b.com")
 
@@ -104,6 +103,7 @@ def test_a_code_is_hashed_expires_and_is_used_once():
     row = otp.issue(purpose="SIGNUP", channel="EMAIL", target="a@b.com")
     code = _code_in_mail()
     assert code not in (row.code_hash, row.target_hash, row.target_hint)
+    assert row.target_hint == "a@b.com"  # the contact in full (ADR-X01); the code stays hidden
     assert abs((row.expires_at - row.created_at).total_seconds() - 300) < 2
     otp.verify(purpose="SIGNUP", channel="EMAIL", target="a@b.com", code=code)
     with pytest.raises(BusinessRuleError) as e:  # used up

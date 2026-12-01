@@ -3,14 +3,14 @@ import { expect, test } from '@playwright/test'
 import { apiJson } from './helpers'
 
 // Person registry journey (P2.1). The e2e officer has role `admin`, which cannot create persons, so
-// the test temporarily gives it the `officer` role (person.create/edit/view_full_nid) and ends that
+// the test temporarily gives it the `officer` role (person.create/edit) and ends that
 // assignment at the end. Persons are history and are never deleted: each run adds one synthetic
 // person whose NID starts with 999 (obviously fake) and is unique per run.
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
 const toBn = (s: string) => s.replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d)
 
-test('create with a Bangla NID, find it, duplicate offers the existing record, reveal is audited', async ({
+test('create with a Bangla NID, find it, duplicate offers the existing record, NID in full', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -55,8 +55,7 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, r
     const personUrl = page.url()
     const personId = personUrl.split('/').pop() ?? ''
 
-    // 2) R2.2: the e2e officer holds person.view_full_nid (admin holds every permission), so the
-    // profile shows the full NID without a prompt; driver number assigned at once
+    // 2) X2.1 (ADR-X01): the profile shows the full NID, no reveal step; driver number at once
     const card = page.getByRole('region', { name: 'পরীক্ষামূলক চালক' })
     await expect(card.getByTestId('nid-value')).toHaveText(toBn(nid))
     await expect(card.getByText(/চালক DSCC-DRV-২০২৬-\d{6}|চালক DSCC-DRV-[০-৯-]+/)).toBeVisible()
@@ -80,21 +79,21 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, r
     await expect(page).toHaveURL(personUrl)
     expect(urls.some((u) => u.includes(nid))).toBe(false)
 
-    // 5) R2.2: opening the profile is an audited view; Hide masks the number, Show brings it back
+    // 5) X2.1: the NID stays in full with a copy button and no hide or reveal step; the audit
+    // log shows the person's creation with the full NID in its detail
     await expect(page.getByTestId('nid-value')).toHaveText(toBn(nid))
-    await page.getByRole('button', { name: /লুকান/ }).click()
-    await expect(page.getByTestId('nid-value')).toHaveText(`•••••• ${toBn(last4)}`)
-    await page.getByRole('button', { name: /দেখুন/ }).click()
-    await expect(page.getByTestId('nid-value')).toHaveText(toBn(nid))
+    await expect(page.getByRole('button', { name: /লুকান/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'কপি' })).toBeVisible()
     const audit = (
       await apiJson(
         page,
         'GET',
-        `/core/audit-logs/?entity=person.person&entity_id=${personId}&action=VIEW_SENSITIVE`,
+        `/core/audit-logs/?entity=person.person&entity_id=${personId}&action=CREATE`,
       )
-    ).data as { results: Array<{ after: { reason?: string } | null }> }
-    expect(audit.results.length).toBeGreaterThanOrEqual(1)
-    expect(JSON.stringify(audit)).not.toContain(nid)
+    ).data as { results: Array<{ id: number }> }
+    expect(audit.results.length).toBe(1)
+    const detail = await apiJson(page, 'GET', `/core/audit-logs/${audit.results[0]?.id}/`)
+    expect((detail.data as { after: { nid?: string } }).after.nid).toBe(nid)
 
     // 6) manual verification needs a verified NID copy: the server refuses without one
     const verify = await apiJson(page, 'POST', `/person/persons/${personId}/verify-nid/`)

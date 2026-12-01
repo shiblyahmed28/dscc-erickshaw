@@ -12,7 +12,7 @@ from pypdf import PdfReader
 
 from apps.compliance import eligibility
 from apps.compliance.models import AnnualCycle
-from apps.core import events, storage
+from apps.core import events, pii, storage
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog, RegulatoryRule
 from apps.fleet import documents
@@ -288,6 +288,12 @@ def test_documents_are_generated_after_issue_and_regenerated_on_demand(
         )
 
     assert reg.registration_no in text(book.file) and "Blue Book" in text(book.file)
+    # X2.1 (ADR-X01): the owner's NID and mobile in full on the PDF; the stored snapshot keeps
+    # the NID sealed (encrypted at rest)
+    owner = reg.owner_person
+    assert pii.plain_nid(owner) in text(book.file).replace(" ", "")
+    assert owner.mobile in text(book.file) and "•" not in text(book.file)
+    assert pii.plain_nid(owner) not in str(book.snapshot) and book.snapshot["owner"]["nid_sealed"]
     assert "Garage and charging" in text(book.file) and book.snapshot["garage"][
         "garage_no"
     ] in text(book.file)

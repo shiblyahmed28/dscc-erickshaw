@@ -146,7 +146,7 @@ export function VehicleForm({
                 {t('form.dup.detail', {
                   status: t(`vehicles.status.${d.status}`),
                   owner: lang === 'bn' ? d.owner_name_bn : d.owner_name_en || d.owner_name_bn,
-                  nid: digits(d.owner_nid_masked),
+                  nid: digits(d.owner_nid),
                 })}{' '}
                 <Link to={`/vehicles/${d.vehicle_id}`}>{t('form.dup.open')}</Link>
               </li>

@@ -41,7 +41,7 @@ ol.items .v { flex: 1; font-weight: 700; min-height: 5mm }
   <li><span class="n">৭.</span><span class="q">বর্তমান ঠিকানা</span><span class="v">{{ present_address }}{% if zone %}<br><span class="hint">অঞ্চল: {{ zone }}</span>{% endif %}</span></li>
   <li><span class="n">৮.</span><span class="q">স্থায়ী ঠিকানা</span><span class="v">{{ permanent_address }}</span></li>
   <li><span class="n">৯.</span><span class="q">শিক্ষাগত যোগ্যতা</span><span class="v">{{ education_bn }}</span></li>
-  <li><span class="n">১০.</span><span class="q">জাতীয় পরিচয়পত্র নম্বর</span><span class="v">{{ nid_masked }}</span></li>
+  <li><span class="n">১০.</span><span class="q">জাতীয় পরিচয়পত্র নম্বর</span><span class="v">{{ nid }}</span></li>
   <li><span class="n">১১.</span><span class="q">যানের ধরন ও যাত্রী ধারণক্ষমতা</span><span class="v">তিন চাকার নিম্নগতির ব্যাটারিচালিত রিকশা (ই-রিকশা), যাত্রী {{ capacity_bn }} জন</span></li>
   <li><span class="n">১২.</span><span class="q">প্রস্তুতকারকের নাম ও মডেল</span><span class="v">{{ maker }}{% if model_name %} · {{ model_name }}{% endif %}</span></li>
   <li><span class="n">১৩.</span><span class="q">চেসিস নম্বর</span><span class="v">{{ chassis_no }}</span></li>

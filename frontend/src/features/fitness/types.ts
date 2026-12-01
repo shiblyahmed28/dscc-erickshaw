@@ -174,7 +174,7 @@ export interface InspectionContext {
   }[]
   nid: {
     has_nid: boolean
-    masked: string
+    nid: string
     verify_status: string
     check: { status: string; detail: Record<string, unknown> } | null
   } | null

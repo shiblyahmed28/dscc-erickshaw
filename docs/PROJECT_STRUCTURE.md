@@ -1,6 +1,6 @@
 # PROJECT_STRUCTURE.md — folders and files
 
-> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Lines marked _(until X2.1)_ describe how the code works today.
+> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Masking was removed from the code in X2.1.
 
 Created in P0.1–P0.3 and filled phase by phase. The phase tag after an item says when it first appears. If a file doesn't fit any folder here, ask before inventing a new top-level folder.
 
@@ -143,7 +143,7 @@ dscc-erickshaw/
         │   ├── theme/      tokens.css  ThemeProvider.tsx  ThemeSwitch.tsx
         │   ├── layout/     OfficerLayout.tsx  CitizenLayout.tsx  Sidebar.tsx  TopBar.tsx  Footer.tsx
         │   ├── components/ ui/ (shadcn)  DataTable  KpiTile  StatusChip  PlateBadge  ZoneSwatch
-        │   │               Timeline  FileUpload  NidInput  MaskedNid  EmptyState  ConfirmDialog
+        │   │               Timeline  FileUpload  NidInput  NidValue  EmptyState  ConfirmDialog
         │   ├── charts/     EChart wrapper + presets
         │   ├── map/        BaseMap.tsx  layers/*
         │   └── utils/
@@ -163,7 +163,7 @@ dscc-erickshaw/
 | Service function | verb_noun | `issue_registration()`, `record_payment()` |
 | Selector | noun or get_/list_ | `vehicle_status_list()`, `get_owner_summary()` |
 | API path | plural kebab | `/api/v1/fleet/registrations/`, `/api/v1/workflow/approval-tasks/` |
-| Permission code | `<module>.<action>` | `registration.approve`, `person.view_full_nid` _(until X2.1)_ |
+| Permission code | `<module>.<action>` | `registration.approve`, `person.verify_nid` |
 | React component | PascalCase file | `OwnerProfilePage.tsx` |
 | Hook | `use` + noun | `useRegistrations()` |
 | i18n key | `namespace:section.key` | `vehicle:profile.chassisNo` |

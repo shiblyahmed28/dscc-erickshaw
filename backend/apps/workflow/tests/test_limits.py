@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 from django.db import connection
 
-from apps.core import events, rules
+from apps.core import events, pii, rules
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog, RegulatoryRule
 from apps.fleet.enums import RegistrationStatus
@@ -49,7 +49,8 @@ def set_mode(mode: str, limit: int = 5) -> None:
 def owner_of(world, nid_suffix="1"):
     owner = Person.objects.create(
         name_bn="মালিক", name_en="OWNER", date_of_birth=date(1985, 1, 1), gender="MALE",
-        nid_hash=f"hash-{nid_suffix}", nid_last4="4417", nid_encrypted=b"x",
+        nid_hash=f"hash-{nid_suffix}", nid_last4="4417",
+        nid_encrypted=pii.encrypt("1987654324417"),
     )  # fmt: skip
     OwnerProfile.objects.create(person=owner, owner_no=f"OWN-T-{nid_suffix}")
     return owner

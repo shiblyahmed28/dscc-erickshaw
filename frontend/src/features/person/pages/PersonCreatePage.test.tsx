@@ -17,7 +17,7 @@ const DETAIL = {
   id: 'p-1',
   name_bn: 'করিম আলী',
   name_en: 'KARIM ALI',
-  nid_masked: '•••••• 4567',
+  nid: '1987654324567',
 }
 const notFound = () =>
   new ApiError({
@@ -73,7 +73,7 @@ describe('PersonCreatePage', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('এই এনআইডি আগেই নিবন্ধিত')
     expect(alert).toHaveTextContent('করিম আলী')
-    expect(alert).toHaveTextContent('•••••• ৪৫৬৭')
+    expect(alert).toHaveTextContent('১৯৮৭৬৫৪৩২৪৫৬৭')
     expect(within(alert).getByRole('link', { name: 'বিদ্যমান রেকর্ড খুলুন' })).toHaveAttribute(
       'href',
       '/persons/p-1',
@@ -130,7 +130,7 @@ describe('PersonCreatePage', () => {
             code: 'PERSON_EXISTS',
             messageBn: 'আছে',
             messageEn: 'exists',
-            data: { person_id: 'p-9', name_bn: 'সালমা', nid_masked: '•••••• 1111' },
+            data: { person_id: 'p-9', name_bn: 'সালমা', nid: '1987654321111' },
           }),
         )
       return Promise.resolve([])

@@ -1,6 +1,6 @@
 {
   "title": "Audit log",
-  "subtitle": "Who changed what in the system and when. Personal data stays hidden.",
+  "subtitle": "Who changed what in the system and when. Only secrets (passwords, codes, keys) are hidden.",
   "filters": {
     "entity": "Entity (e.g. core.file)",
     "entityId": "Entity ID",

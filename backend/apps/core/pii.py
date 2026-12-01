@@ -1,9 +1,9 @@
-"""Personal-data helpers: NID validation, AES-256-GCM encryption, keyed hashing and masking.
+"""Personal-data helpers: NID validation, AES-256-GCM encryption and keyed hashing.
 
-Hard rule (AGENTS.md §5.2): a plain NID is never logged, cached, put in a URL, an error message, an
-audit row or a test snapshot. Only ``encrypt`` output, ``nid_hash`` and the last four digits are
-stored. ``decrypt`` is called only by the audited reveal service and by the NID verification
-service (to pass the number to the verifier).
+Hard rule (AGENTS.md §5.2, ADR-X01): staff see the NID in full (``plain_nid``), but a plain NID is
+never logged, cached, put in a URL or an error message, and never stored: only ``encrypt`` output,
+``nid_hash`` and the last four digits are stored (audit rows keep the encrypted form too, see
+``apps.core.audit``).
 
 Stored blob = ``key_id (1 byte) ‖ nonce (12 bytes) ‖ ciphertext ‖ GCM tag``. The key id names
 the key used, so a new key can be introduced (``PII_KEY_ID``) while old blobs stay readable through
@@ -14,8 +14,8 @@ import base64
 import binascii
 import hashlib
 import hmac
+import logging
 import os
-from collections.abc import Iterable
 from typing import Any
 
 from cryptography.exceptions import InvalidTag
@@ -28,24 +28,7 @@ NID_LENGTHS = (10, 13, 17)
 _NONCE_BYTES = 12
 _SEPARATORS = {" ", "-", chr(0x200C), chr(0x200D), chr(0xA0)}  # incl. zero-width / no-break
 _BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
-
-
-def redact(value: Any, keys: Iterable[str]) -> Any:
-    """Copy of ``value`` with each dict entry whose key is in ``keys`` set to ``"<redacted>"``.
-
-    Works recursively through dicts and lists; key matching is case-insensitive. The input is not
-    modified.
-    """
-    wanted = {k.lower() for k in keys}
-
-    def walk(node: Any) -> Any:
-        if isinstance(node, dict):
-            return {k: (REDACTED if str(k).lower() in wanted else walk(v)) for k, v in node.items()}
-        if isinstance(node, list | tuple):
-            return [walk(v) for v in node]
-        return node
-
-    return walk(value)
+logger = logging.getLogger(__name__)
 
 
 # ------------------------------------------------------------------ NID format
@@ -68,22 +51,42 @@ def validate_nid(raw: str) -> str:
     return nid
 
 
-def mask_optional_nid(last4: str) -> str:
-    """Masked NID, or an empty string for a person registered without a NID."""
-    return mask_nid(last4) if last4 else ""
+def seal(blob: bytes) -> str:
+    """An encrypted NID blob as text (base64), for JSON that is stored: audit rows, document
+    snapshots. The NID stays encrypted at rest; ``unseal`` gives the number back for display."""
+    return base64.b64encode(bytes(blob)).decode("ascii")
 
 
-def mask_nid(last4: str) -> str:
-    """Display form built from the stored last four digits only."""
-    return f"•••••• {last4}" if last4 else "••••••"
+def seal_nid(nid: str) -> str:
+    return seal(encrypt(nid))
 
 
-def mask_mobile(mobile: str) -> str:
-    """``01712344521`` → ``017••••4521``; short values are fully masked."""
-    digits = str(mobile or "")
-    if len(digits) < 8:
-        return "•" * len(digits)
-    return f"{digits[:3]}{'•' * (len(digits) - 7)}{digits[-4:]}"
+def unseal(text: str) -> str:
+    """The NID inside a ``seal`` value; ``ValueError`` when it cannot be read."""
+    try:
+        return decrypt(base64.b64decode(text, validate=True))
+    except binascii.Error as exc:
+        raise ValueError("sealed value is not base64") from exc
+
+
+def plain_nid(holder: Any) -> str:
+    """The full NID of a person or staff profile (anything with ``nid_encrypted``), or an empty
+    string when none is stored. Revision X (ADR-X01): staff see the NID in full, so this is the one
+    display path; the number still never goes into a URL, a log line or a cache key."""
+    blob = getattr(holder, "nid_encrypted", None)
+    if not blob:
+        return ""
+    try:
+        return decrypt(bytes(blob))
+    except ValueError:
+        # one unreadable blob (an unknown key id, a damaged row) must not break a whole list or
+        # PDF; the log line names the record, never data
+        logger.warning(
+            "stored NID could not be decrypted for %s %s",
+            type(holder).__name__,
+            getattr(holder, "pk", "?"),
+        )
+        return ""
 
 
 # ------------------------------------------------------------------ keys

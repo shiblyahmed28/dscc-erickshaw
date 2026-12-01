@@ -2,6 +2,7 @@ import pytest
 from django.db import IntegrityError, transaction
 from rest_framework.test import APIClient
 
+from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.fleet import services as fleet_services
 from apps.person import selectors
@@ -74,13 +75,13 @@ def test_the_api_creates_and_shows_a_person_without_a_nid(staff):
     )
     assert r.status_code == 201, r.content
     body = r.json()
-    assert body["has_nid"] is False and body["nid_masked"] == "" and body["driver_no"]
+    assert body["has_nid"] is False and body["nid"] == "" and body["driver_no"]
     with_nid = api(u).post(
         "/api/v1/person/persons/",
         {"nid": fake_nid(), "name_bn": "সুমন ২", "date_of_birth": "1990-01-01", "gender": "MALE"},
         format="json",
     )
-    assert with_nid.json()["has_nid"] is True and with_nid.json()["nid_masked"].startswith("••")
+    assert with_nid.json()["has_nid"] is True and len(with_nid.json()["nid"]) == 10
     blank = api(u).post(
         "/api/v1/person/persons/",
         {"nid": "", "name_bn": "ফাঁকা", "date_of_birth": "1990-01-01", "gender": "MALE"},
@@ -112,12 +113,9 @@ def test_a_nid_can_be_added_later_without_a_reason_but_changing_one_needs_it(sta
     assert e.value.code == "PERSON_EXISTS"
 
 
-def test_reveal_and_verify_say_there_is_no_nid(staff):
+def test_verify_says_there_is_no_nid(staff):
     actor = staff()
     p = make_person(actor, nid=None)
-    with pytest.raises(BusinessRuleError) as e:
-        person_services.reveal_nid(actor=actor, person=p, reason="needed for the file")
-    assert e.value.code == "NID_NOT_SET"
     from django.test import override_settings
 
     with override_settings(NID_VERIFY_MODE="manual"), pytest.raises(BusinessRuleError) as e2:
@@ -140,7 +138,7 @@ def test_similar_people_are_offered_as_a_hint_and_never_block(staff):
         format="json",
     )
     assert r.status_code == 200 and [x["id"] for x in r.json()] == [str(twin.pk)]
-    assert "nid" not in r.json()[0]  # masked only: there is never a plain NID field
+    assert r.json()[0]["nid"] == pii.plain_nid(twin)  # in full (ADR-X01)
     assert (
         api(staff()).post("/api/v1/person/persons/similar/", {}, format="json").status_code == 403
     )
@@ -159,7 +157,7 @@ def test_the_counter_wizard_accepts_an_owner_and_drivers_without_a_nid_and_flags
     owner = {"mode": "new", "person": no_nid()}
     app, r = services.save_step(actor=world.actor, application=app, step="owner", data=owner)
     assert r.valid and [w["flag"] for w in r.warnings] == ["NID_MISSING"]
-    assert r.data["summary"]["nid_masked"] == ""
+    assert r.data["summary"]["nid_sealed"] == ""  # no NID to seal
     drivers = {
         "drivers": [{"shift": "DAY", "who": "new", "person": no_nid(date_of_birth="1991-01-01")}]
     }

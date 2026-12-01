@@ -1,11 +1,12 @@
 """What the police inspector sees about the application before and while inspecting (W6.2):
 the application and its booking, the manufacturer's data against the applicant's entries side by
 side (mismatches marked), the documents, the NID check, and the violation history (empty until
-the enforcement work of W10). The NID appears only masked (hard rule 2)."""
+the enforcement work of W10). The NID is shown in full (ADR-X01)."""
 
 from typing import Any
 
 from apps.compliance.models import Inspection
+from apps.core import pii
 from apps.fleet.models import ChassisMaster, Vehicle
 from apps.fleet.services import normalise_serial
 from apps.police.models import InspectionBooking
@@ -131,7 +132,7 @@ def _nid(app: Application) -> dict[str, Any]:
     check = CheckResult.objects.filter(application=app, code="NID_MOCK").first()
     return {
         "has_nid": bool(person and person.has_nid),
-        "masked": f"••••{person.nid_last4}" if person and person.nid_last4 else "",
+        "nid": pii.plain_nid(person) if person else "",
         "verify_status": person.nid_verify_status if person else "",
         "check": {"status": check.status, "detail": check.detail} if check else None,
     }

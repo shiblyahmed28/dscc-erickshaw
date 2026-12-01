@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.1 — No masking anywhere ★ (`docs/prompts/X2.1-no-masking.md`, Opus). **
+**Current sub-phase: X2.2 — Registration: driver optional, no manual chassis or garage, silent chassis lookup (`docs/prompts/X2.2-registration-changes.md`, Sonnet); first the independent review of X2.1 (★). **
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -26,7 +26,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X1.5** Close W8 and W11, make the documents true (Sonnet) — `docs/prompts/X1.5-close-w8-w11-docs-true.md`
 
 ### X2 Agreed changes and foundations
-- [ ] **X2.1** No masking anywhere ★ (Opus) — `docs/prompts/X2.1-no-masking.md`
+- [x] **X2.1** No masking anywhere ★ (Opus) — `docs/prompts/X2.1-no-masking.md`
 - [ ] **X2.2** Registration: driver optional, no manual chassis or garage, silent chassis lookup (Sonnet) — `docs/prompts/X2.2-registration-changes.md`
 - [ ] **X2.3** Counter payments from the application screen (Sonnet) — `docs/prompts/X2.3-counter-payments.md`
 - [ ] **X2.4** Blue Book in Bangla with cases and fines (Sonnet) — `docs/prompts/X2.4-blue-book-bangla.md`
@@ -72,6 +72,25 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X2.1 — No masking anywhere ★ (2026-12-01)
+Checklist (Discovery-2 §B1 + grep):
+- [x] Helpers: `pii.mask_nid/mask_optional_nid/mask_mobile`, `contact.mask`, `MaskedField` removed; `pii.plain_nid()` added
+- [x] Person list/detail/similar, driver list: full NID, mobile (`person/serializers.py`); duplicate-person error (`person/services.py`)
+- [x] 360° profiles (`fleet/profiles.py`, `profile_serializers.py`); fleet owner, duplicate chassis (`fleet/serializers.py`, `fleet/views.py`)
+- [x] Wizard lookup and summaries (`workflow/views.py`, `workflow/steps.py`); form_data and draft mobile (`workflow/serializers.py`); outside-bought forms (`workflow/forms.py`); basic-details audit
+- [x] Inspection context; global search; staff profile own NID; citizen profile own NID
+- [x] Handover contacts and OTP/sign-up `target_hint`; driver-add service request (full NID, name still hidden from the citizen)
+- [x] PDFs: Blue Book, Form-1, receipt, invoice, Mushak-6.3, public receipt payer name, CR80 card address
+- [x] OWNERS report and exports; notification delivery log; notification catalogue rule; duplicate-phone command; payment scrub (`msisdn`)
+- [x] Audit: secrets-only constant in `core/audit.py`; NID kept encrypted in rows and shown in full in the viewer
+- [x] Reveal endpoint and `person.view_full_nid` / `person.view_mobile` removed (migration drops grants); count tests
+- [x] Frontend: `MaskedNid`, reveal, `•` handling, AuditDiff; types and api-types
+- [x] Person test guard works with realistic NIDs
+- [x] Review (in-session `phase-reviewer`): PASS WITH FIXES, 4 medium fixed (unreadable blob broke lists, NID-try throttle counted resends, three UI strings, invoice/Mushak PDF tests); independent review in a fresh session still due (ADR-X20)
+- **Gaps:** pre-X2.1 Blue Book snapshots/PDFs and audit rows keep their masked or `<redacted>` values; notification texts still carry no NID/mobile/address (ADR-X24 (5)); a saved OWNERS report with the old `nid_last4` column drops it; factories still make 999 NIDs (follow-up).
+- **Bugs:** found and fixed by the review (see CHANGELOG [X2.1]); open: none known.
+- **Manual tests (pending):** (1) open a person profile, a Blue Book PDF and an export: full NID and mobile; (2) open the audit log after a password reset: no password or code visible.
 
 ### [x] X0.1 — Merge kilocode into master and clean the repository (2026-11-30)
 - [x] Revision X pack, `README_X.md` and discovery reports committed; `docs.zip` deleted (approved)
@@ -262,6 +281,10 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ## Follow-ups
 
 ### New in Revision X
+- (X2.1 review, low) The person factories still make 999-prefixed NIDs; switch them to realistic ones (ADR-X02) with the leak guard already covering both.
+- (X2.1 review, low) No test asserts the full name/mobile/email values in the `workflow.application_basic` audit row (`forms.update_basic`).
+- (X2.1 review, low) `test_w62.py` context check sits under `if nid and nid.nid_last4:` and can pass without running; make the fixture always have a NID.
+- (X2.1) Index rows for ADR-X19…X23 are missing from the table at the top of `docs/DECISIONS.md`.
 - (X0.1) `stash@{0}` (local only): **three** changes have no X prompt yet: the counter form's `BANGLA_ONLY` error, the payment revenue cards with `/finance/payments/kpis/`, and a guard for a missing photo on the registration card. Its Bangla Blue Book overlaps X2.4. Decide before X2.4; do not drop the stash before then.
 - (X0.3) Docstrings in `citizen/services.py`, `citizen/throttles.py` and `geo/address.py` name removed P/R prompts.
 - (X0.3) The root `REVISION_W.md` is a second copy of `docs/REVISION_W.md`: remove one (with `README_W.md`).

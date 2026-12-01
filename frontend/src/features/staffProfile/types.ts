@@ -31,7 +31,7 @@ export interface StaffProfile {
   emergency_contact_phone: string
   photo_file: string | null
   signature_file: string | null
-  nid_masked: string
+  nid: string
   present_area: string | null
   present_area_name_bn: string
   present_area_name_en: string

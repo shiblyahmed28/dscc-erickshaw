@@ -34,7 +34,7 @@ const EDUCATION = [
 ]
 
 export interface FormResult {
-  /** Create: every field. Edit: only what changed (a masked mobile is never sent back). */
+  /** Create: every field. Edit: only what changed. */
   body: Partial<PersonBody>
   asOwner: boolean
   asDriver: boolean
@@ -93,8 +93,7 @@ function fromDetail(p: PersonDetail): PersonBody {
     spouse_name: p.spouse_name,
     date_of_birth: p.date_of_birth,
     gender: p.gender,
-    // an edit starts from what the viewer is allowed to see: a masked mobile is never sent back
-    mobile: p.mobile.includes('•') ? '' : p.mobile,
+    mobile: p.mobile,
     email: p.email,
     occupation: p.occupation,
     education: p.education,

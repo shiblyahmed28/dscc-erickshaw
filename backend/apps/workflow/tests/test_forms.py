@@ -273,8 +273,8 @@ def test_the_report_lists_legacy_forms_for_those_who_may_see_them(world, admin, 
     assert res.status_code == 200
     rows = res.json()["results"]
     assert [r["application_no"] for r in rows] == [legacy.application_no]
-    assert rows[0]["remark"] == "Receipt book 12" and rows[0]["buyer_mobile"].count("•") > 0
-    assert "01712344521" not in str(rows)  # the mobile is masked
+    assert rows[0]["remark"] == "Receipt book 12"
+    assert rows[0]["buyer_mobile"].endswith("01712344521")  # in full (ADR-X01)
     nobody = APIClient()
     nobody.force_authenticate(operator)
     assert nobody.get("/api/v1/reports/forms-outside-system/").status_code == 403
@@ -393,7 +393,7 @@ def test_the_receipt_shows_the_application_number(world, object_store):
     assert captured["payer_en"] == "RAHIM UDDIN"  # no person yet: the basic details
 
 
-def test_the_basic_mobile_is_masked_for_staff_who_may_not_see_it(world, operator, admin):
+def test_the_basic_mobile_is_shown_in_full_to_every_staff_reader(world, operator, admin):
     from types import SimpleNamespace
 
     from apps.workflow.serializers import DraftSerializer
@@ -405,5 +405,5 @@ def test_the_basic_mobile_is_masked_for_staff_who_may_not_see_it(world, operator
         return DraftSerializer(app, context={"request": request}).data["basic"]["mobile"]
 
     assert shown(operator) == "+8801712344521"  # the one who is entering it
-    assert shown(admin) == "+8801712344521"  # holds person.view_mobile
-    assert shown(world.actor) != "+8801712344521" and "•" in shown(world.actor)
+    assert shown(admin) == "+8801712344521"
+    assert shown(world.actor) == "+8801712344521"  # no field permission any more (ADR-X01)

@@ -31,7 +31,7 @@ export interface VehicleOwner {
   person_id: string
   name_bn: string
   name_en: string
-  nid_masked: string
+  nid: string
   owner_no: string | null
   since: string
 }
@@ -86,7 +86,7 @@ export interface Duplicate {
   status: VehicleStatus
   owner_name_bn: string
   owner_name_en: string
-  owner_nid_masked: string
+  owner_nid: string
 }
 
 export interface Manufacturer {

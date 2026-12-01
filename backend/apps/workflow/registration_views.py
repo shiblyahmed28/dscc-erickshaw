@@ -304,7 +304,7 @@ class RegistrationViewSet(
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"], url_path="handover")
     def handover(self, request: Request, pk: str) -> Response:
-        """The handover screen: ready?, the owner's contacts (masked), the items, the log."""
+        """The handover screen: ready?, the owner's contacts, the items, the log."""
         return Response(handover_module.status(self.get_object()))
 
     @extend_schema(request=ser.HandoverStartSerializer, responses={200: dict})

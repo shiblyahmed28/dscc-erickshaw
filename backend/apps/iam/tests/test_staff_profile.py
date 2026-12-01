@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 from rest_framework.test import APIClient
 
-from apps.core import storage
+from apps.core import pii, storage
 from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import AuditLog, File
@@ -232,7 +232,9 @@ def test_api_self_and_admin_paths(make_actor, kc):
         f"/api/v1/iam/users/{clerk.pk}/profile/", {"designation_en": "Boss"}, format="json"
     )
     assert done.status_code == 200 and done.json()["designation_en"] == "Boss"
-    assert "nid_masked" in done.json() and "nid_encrypted" not in done.json()
+    assert "nid_masked" not in done.json()
+    assert done.json()["nid"] == pii.plain_nid(clerk.staff_profile)  # in full (ADR-X01)
+    assert "nid_encrypted" not in done.json()
 
 
 def test_api_signatory_and_postings(make_actor, kc, store):

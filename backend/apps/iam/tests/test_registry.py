@@ -26,7 +26,8 @@ def test_page_codes_are_pages_and_vice_versa():
 
 
 def test_field_and_report_kinds():
-    assert codes_of_kind(PermissionKind.FIELD) == {"person.view_full_nid", "person.view_mobile"}
+    # X2.1 (ADR-X01): the two masking permissions were the only FIELD ones; none is left
+    assert codes_of_kind(PermissionKind.FIELD) == set()
     assert all(c.startswith("report.") for c in codes_of_kind(PermissionKind.REPORT))
 
 

@@ -1,6 +1,6 @@
 # RBAC.md — roles, permissions, scopes, approvals
 
-> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Lines marked _(until X2.1)_ describe how the code works today.
+> **Revision X (`docs/REVISION_X.md`) wins over this file.** Agreed: no masking for staff; secrets stay hidden; NIDs stay encrypted at rest and out of URLs; invented, realistic sample data (ADR-X01, ADR-X02). Masking was removed from the code in X2.1.
 
 > **Revision W (2026-11-25) wins.** Users, roles and scopes gain an **organisation** axis (DSCC, Police, Treasury, Manufacturer, Citizen). The default roles of §4 and the approval chains of §5 are replaced by the organisation roles in **§9** from W1.1; until then the old roles keep working. Every page, action, approval step and settings group is a permission, and who may act on a step is decided in Roles and permissions.
 
@@ -23,7 +23,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | --- | --- | --- |
 | PAGE | may open a screen | `page.dashboard`, `page.users` |
 | ACTION | may perform an operation | `registration.approve`, `payment.record_counter` |
-| FIELD | may see a sensitive field unmasked | `person.view_full_nid`, `person.view_mobile` _(until X2.1)_ |
+| FIELD | may see a sensitive field | none since X2.1 (no masking, ADR-X01); the kind stays for later use |
 | REPORT | may run/export a report | `report.revenue`, `report.export` |
 
 ## 3. Permission catalogue (seeded from `apps/iam/registry.py`)
@@ -34,7 +34,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Applications | `page.applications`, `application.create_counter`, `application.view`, `application.edit_draft`, `application.verify_documents`, `application.return`, `application.request_clarification`, `application.withdraw` |
 | Approvals | `page.approvals`, `approval.act` (on tasks assigned to the user's roles), `approval.escalate`, `approval.reassign`, `approval.view_all` |
 | Registration | `page.vehicles`, `registration.approve_final`, `registration.reject`, `registration.issue_documents`, `registration.suspend`, `registration.suspend_for_case` (a suspension linked to an enforcement case, X1.3: `cro`), `registration.cancel`, `registration.transfer`, `registration.print_plate` |
-| Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `person.view_full_nid` (FIELD), `person.view_mobile` (FIELD), `driver.issue_card`, `driver.apply_licence` (officer, data_entry_operator, administrators) _(until X2.1)_ |
+| Person | `page.owners`, `page.drivers`, `person.create`, `person.edit`, `person.verify_nid`, `driver.issue_card`, `driver.apply_licence` (officer, data_entry_operator, administrators); the NID and mobile are shown in full to every reader (X2.1) |
 | Garage | `page.garages`, `garage.manage` |
 | Fitness | `page.fitness`, `inspection.record`, `fitness.countersign` |
 | Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.record_dscc`, `payment.record_police`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
@@ -92,7 +92,7 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 
 - `HasPermission` reads `permission_map[action]`; missing entry = deny (fail closed).
 - `ScopedQuerySetMixin` filters by `scope_field` (or `scope_path` like `registration__op_zone_id`, `ward__op_zone_id`).
-- FIELD permissions are applied in serializers via `MaskedField(perm=...)` (`core/serializers.py`; fails closed without a request). The mobile number uses `person.view_mobile`. The full NID is never in a serializer: it comes only from `POST /person/persons/{id}/reveal-nid/` (`person.view_full_nid`, reason optional since R2.2, `VIEW_SENSITIVE` audit). _(until X2.1)_
+- X2.1 (ADR-X01): no field permissions. Serializers show the NID (`pii.plain_nid`), mobile, email and address in full to anyone who may open the record; `MaskedField`, the reveal endpoint and `person.view_full_nid` / `person.view_mobile` were removed (migration `iam 0015` drops their grants). Who may open a record is still decided by page permissions and zone scope.
 - **Persons are a city-wide master** (P2.1): no zone scope on `person_person`, because de-duplication by NID must see every person. Lists show only non-sensitive columns; vehicle lists inside a person's profile are scoped (P2.4). `dscc_admin` holds them like every other DSCC permission.
 - **Vehicles (P2.2)** are scoped through `page.vehicles` (and `vehicle.manage` for writes): OP_ZONE scope → `fleet_vehicle.op_zone_id`; WARD scope → the ward of the vehicle's current primary garage; a vehicle with no zone is visible only to ALL-scope users and to the user who created it (`created_by`). An out-of-scope vehicle is a 404. Implemented in `fleet.selectors.scope_vehicles` (the creator rule cannot be expressed with `ScopedQuerySetMixin`).
 - **Garages, charging points and parking areas** are scoped by their ward (OP_ZONE → `ward__op_zone_id`, WARD → `ward_id`); read `page.garages` or `page.map`, write `garage.manage`. Manufacturers and models: read `page.settings`, write `settings.fleet_masters_manage`.
@@ -123,7 +123,7 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 
 ## 8. Revision R additions (design; seeded by the sub-phase in brackets)
 
-New role **`police`** (rank below `inspector`): scope ALL zones; PAGE `page.owners`, `page.vehicles`; ACTION none; may view owner and vehicle profiles, photos and documents (R-D40), the **full NID without a reason prompt** (`person.view_full_nid` is granted to this role; ADR-R005), and the QR landing page; staff login with MFA, session 30 days `[R2.2]`. **As built:** permissions the common base (`page.dashboard`, `file.upload`, `staff.edit_own_profile`) + `page.owners`, `page.vehicles`, `profile.view_via_qr`, `person.view_full_nid` (no mobile number); every role holding `page.owners` or `page.vehicles` also gets `profile.view_via_qr`; role rank 5. `profile.view_via_qr` is held by every role that has `page.owners` or `page.vehicles` (pinned by a test). Reading the full NID still writes one audit row (no number in it). _(until X2.1)_
+New role **`police`** (rank below `inspector`): scope ALL zones; PAGE `page.owners`, `page.vehicles`; ACTION none; may view owner and vehicle profiles, photos and documents (R-D40), the **full NID** (since X2.1 every reader sees it; ADR-X01), and the QR landing page; staff login with MFA, session 30 days `[R2.2]`. **As built:** permissions the common base (`page.dashboard`, `file.upload`, `staff.edit_own_profile`) + `page.owners`, `page.vehicles`, `profile.view_via_qr`; every role holding `page.owners` or `page.vehicles` also gets `profile.view_via_qr`; role rank 5. `profile.view_via_qr` is held by every role that has `page.owners` or `page.vehicles` (pinned by a test).
 
 New permission codes (names are proposals, final in the sub-phase): `staff.edit_own_profile` (every staff role; final), `staff.manage_profiles`, `settings.signatory_manage` (admin only; final, catalogue now 86) `[R2.1]`; `profile.view_via_qr` (R2.2, final), `document.view` (R2.3, final: every staff role incl. police and auditor; catalogue 88) `[R2.2/R2.3]`; `chassis.view` (R3.1, final, ACTION kind; admin, super admin, approver, reviewer, officer, operator, police, auditor), `chassis.manage` and `chassis.import` (R3.1, final; admin and super admin only; catalogue 91), no new permission in R3.2: the add-to-master question goes to whoever approves the final step (`approval.act`), who may add a record to the master through that dialog **without holding `chassis.manage`** (a deliberate exception: the approver decides, the record is audited) and the lookup is open to `application.create_counter` and to citizens (R3.2, see ADR-R-016); `person.nid_verify` (R3.3, final: operator, reviewer, officer, approver, admin; catalogue 92; separate from the older `person.verify_nid` that records a manual verification); `finance.tax_manage` (R4.1, final: admin and super admin; catalogue 93), `settings.number_format_manage` (R5.1, final, ACTION kind; admin and super admin; catalogue 96), `finance.mushak_view` and `finance.mushak_cancel` (R4.2, final, ACTION kind; view: super admin, admin, tax officer, approver, auditor; cancel: super admin, tax officer, approver; catalogue 95; the BIN is edited with `finance.tax_manage`) `[R4.2]`; `report.vat` `[R5.1]`; `settings.plate_manage` (R5.2, final, ACTION kind; admin and super admin; catalogue 97), `registration.print_card` (R5.3, final; officer and admin) and `settings.card_manage` (R5.3, final; admin and super admin; catalogue 99); `registration.print_plate` and `registration.print_card` (already catalogued: plate print; card print is new) `[R5.2/R5.3]`; `application.create_owner_change`, `application.process_owner_change` `[R6.1]`; `settings.areas_manage` `[R1.2]`.
 
@@ -214,26 +214,26 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 | Role | Name | Organisation | Rank | Permissions |
 | --- | --- | --- | --- | --- |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 125 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 123 |
 | `cro` | CRO | DSCC | 50 | 34 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
-| `verification_officer` | Verification officer | DSCC | 30 | 26 |
-| `officer` | Officer | DSCC | 20 | 39 |
-| `collection_desk` | Collection desk | DSCC | 15 | 20 |
+| `verification_officer` | Verification officer | DSCC | 30 | 24 |
+| `officer` | Officer | DSCC | 20 | 37 |
+| `collection_desk` | Collection desk | DSCC | 15 | 19 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
 | `auditor` | Auditor | DSCC | 0 | 31 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 11 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
-| `police_admin` | Police administrator | POLICE | 70 | 47 |
+| `police_admin` | Police administrator | POLICE | 70 | 46 |
 | `police_countersigner` | Police countersigner | POLICE | 40 | 16 |
 | `case_officer` | Case officer | POLICE | 30 | 21 |
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
-| `police_viewer` | Police viewer | POLICE | 5 | 9 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 130 |
+| `police_viewer` | Police viewer | POLICE | 5 | 8 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 128 |
 
-### Permissions (130) and the default roles that hold them
+### Permissions (128) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -341,8 +341,6 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `person.edit` | person | ACTION | Edit person | dscc_admin, officer |
 | `person.nid_verify` | person | ACTION | Check NID with the NID service | cro, data_entry_operator, dscc_admin, officer, verification_officer |
 | `person.verify_nid` | person | ACTION | Verify NID | dscc_admin, verification_officer |
-| `person.view_full_nid` | person | FIELD | View full NID | collection_desk, dscc_admin, officer, police_admin, police_viewer, verification_officer |
-| `person.view_mobile` | person | FIELD | View mobile number | dscc_admin, officer, verification_officer |
 | `profile.view_via_qr` | person | ACTION | Open profiles from a QR code | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, verification_officer |
 | `page.vehicles` | registration | PAGE | E-rickshaw profiles | auditor, case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer |
 | `registration.approve_final` | registration | ACTION | Final approval | cro, dscc_admin |

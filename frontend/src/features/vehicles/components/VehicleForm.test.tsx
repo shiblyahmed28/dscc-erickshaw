@@ -31,7 +31,7 @@ const DUP = {
   status: 'DRAFT',
   owner_name_bn: 'করিম আলী',
   owner_name_en: 'KARIM ALI',
-  owner_nid_masked: '•••••• 4567',
+  owner_nid: '1987654324567',
 }
 
 function setup(over: { mode?: 'create' | 'edit'; initial?: never; onSubmit?: () => void } = {}) {
@@ -71,13 +71,13 @@ beforeEach(() => {
 })
 
 describe('VehicleForm', () => {
-  it('warns live when the chassis number already exists, with the owner masked and a link', async () => {
+  it('warns live when the chassis number already exists, with the owner and a link', async () => {
     setup()
     await userEvent.type(screen.getByLabelText('চেসিস নম্বর'), 'CH-1')
     const warning = await screen.findByRole('alert', undefined, { timeout: 3000 })
     expect(warning).toHaveTextContent('এই চেসিস নম্বরে আগেই একটি যানবাহন আছে')
     expect(warning).toHaveTextContent('করিম আলী')
-    expect(warning).toHaveTextContent('•••••• ৪৫৬৭')
+    expect(warning).toHaveTextContent('১৯৮৭৬৫৪৩২৪৫৬৭')
     expect(warning).not.toHaveTextContent('9991')
     expect(screen.getByRole('link', { name: 'খুলুন' })).toHaveAttribute('href', '/vehicles/v-9')
   })

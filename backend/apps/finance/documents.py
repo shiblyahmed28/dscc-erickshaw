@@ -6,7 +6,7 @@ from typing import Any
 import segno
 
 from apps.compliance.documents import date_bn, date_en
-from apps.core import links, pdf
+from apps.core import links, pdf, pii
 from apps.core.models import File
 
 from . import tax
@@ -96,7 +96,7 @@ def render_invoice(invoice: Invoice, *, actor: Any) -> File:
         "due_en": date_en(invoice.due_date),
         "payer_bn": payer.name_bn if payer else "",
         "payer_en": payer.name_en if payer else "",
-        "nid_masked": f"••••{payer.nid_last4}" if payer and payer.nid_last4 else "",
+        "nid": pii.plain_nid(payer) if payer else "",
         "subject_ref": (reg.registration_no if reg else (app.application_no if app else "")),
         "lines": [
             {

@@ -1,5 +1,5 @@
-"""Person reads. Persons are a city-wide master (no zone scope, RBAC.md): lists carry only
-non-sensitive columns and the serializers mask the NID and mobile by permission."""
+"""Person reads. Persons are a city-wide master (no zone scope, RBAC.md): the serializers
+show the NID and mobile in full to every reader (X2.1, ADR-X01)."""
 
 from collections.abc import Callable
 from typing import Any

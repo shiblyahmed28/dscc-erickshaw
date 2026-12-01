@@ -191,6 +191,25 @@ def test_m3_steps_that_try_a_nid_have_their_own_tighter_limit(citizen):
     assert own.status_code == 200
 
 
+@override_settings(CITIZEN_NID_TRY_RATE="2/hour")
+def test_x21_resending_the_saved_driver_nid_is_not_counted(citizen):
+    """X2.1: the browser now gets the saved NID back in full and sends it again with every save
+    of the step (a shift change); an unchanged NID tests nothing new, so it is not counted."""
+    app_id, _ = start(citizen)
+    first = put_step(citizen, app_id, "drivers", {"drivers": [driver()]})
+    assert first.status_code == 200
+    saved = first.json()["application"]["form_data"]["drivers"]["drivers"]
+    assert saved[0]["person"]["nid"]  # shown in full (ADR-X12)
+    for shift in ("NIGHT", "DAY", "NIGHT"):
+        again = [{**saved[0], "shift": shift}]
+        assert put_step(citizen, app_id, "drivers", {"drivers": again}).status_code == 200
+    # a NID that is new still counts: one more is allowed, the next is refused
+    codes = [
+        put_step(citizen, app_id, "drivers", {"drivers": [driver()]}).status_code for _ in range(2)
+    ]
+    assert codes == [200, 429]
+
+
 # M5 -------------------------------------------------------------------------------------------
 
 

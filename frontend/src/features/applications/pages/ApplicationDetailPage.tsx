@@ -76,7 +76,7 @@ export function ApplicationSections({
         <>
           <Section title={t('detail.owner')}>
             {name(form.owner?.summary)} ·{' '}
-            <span dir="ltr">{digits(form.owner?.summary?.nid_masked) || '—'}</span>
+            <span dir="ltr">{digits(form.owner?.summary?.nid) || '—'}</span>
             {app.applicant_person_id ? (
               <>
                 {' '}

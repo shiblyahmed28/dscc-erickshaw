@@ -21,7 +21,6 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from integrations.sms import get_sender, sender_name
 
-from . import contact
 from .enums import OtpChannel, OtpPurpose
 from .models import Otp, User
 
@@ -131,7 +130,7 @@ def issue(
         purpose=purpose,
         channel=channel,
         target_hash=thash,
-        target_hint=contact.mask(channel, target),
+        target_hint=target,
         user=user,
         ip=ip or None,
         expires_at=now + timedelta(seconds=settings.OTP_TTL_SECONDS),
@@ -226,7 +225,7 @@ def issue_set_password_link(*, user: User, channel: str, target: str, lang: str 
         purpose=OtpPurpose.SET_PASSWORD,
         channel=channel,
         target_hash=target_hash(channel, target),
-        target_hint=contact.mask(channel, target),
+        target_hint=target,
         user=user,
         expires_at=now + timedelta(hours=settings.SET_PASSWORD_LINK_HOURS),
     )

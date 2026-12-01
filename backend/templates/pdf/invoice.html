@@ -19,7 +19,7 @@ td.num { text-align: right !important; white-space: nowrap }
 <table class="kv">
   <tr><td class="k">প্রাপক / Payee</td><td colspan="3">{{ payee_bn }} · {{ payee_en }}</td></tr>
   <tr><td class="k">চালান নম্বর / Invoice No.</td><td>{{ invoice_no }}</td><td class="k">তারিখ / Date</td><td>{{ issue_bn }} · {{ issue_en }}</td></tr>
-  <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid_masked %}<br>NID {{ nid_masked }}{% endif %}</td><td class="k">পরিশোধের শেষ তারিখ / Due date</td><td>{{ due_bn }} · {{ due_en }}</td></tr>
+  <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid %}<br>NID {{ nid }}{% endif %}</td><td class="k">পরিশোধের শেষ তারিখ / Due date</td><td>{{ due_bn }} · {{ due_en }}</td></tr>
   <tr><td class="k">রেফারেন্স / Reference</td><td colspan="3">{{ subject_ref|default:"—" }}</td></tr>
 </table>
 <table class="lines">

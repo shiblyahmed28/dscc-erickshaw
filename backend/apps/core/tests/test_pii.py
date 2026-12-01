@@ -91,14 +91,26 @@ def test_missing_or_bad_keys_fail_loudly():
         pii.nid_hash("9991234567")
 
 
-def test_masks_show_only_the_allowed_digits():
-    assert pii.mask_nid("4567") == "•••••• 4567" and pii.mask_nid("") == "••••••"
-    assert pii.mask_mobile("01712344521") == "017••••4521"
-    assert pii.mask_mobile("123") == "•••" and pii.mask_mobile("") == ""
+def test_plain_nid_and_seal_round_trip():
+    """ADR-X01: staff see the full NID; stored JSON keeps it only sealed."""
+
+    class Holder:
+        nid_encrypted = pii.encrypt("19876543210987654")
+
+    assert pii.plain_nid(Holder()) == "19876543210987654"
+    assert pii.plain_nid(object()) == ""
+    sealed = pii.seal_nid("1987654321")
+    assert "1987654321" not in sealed and pii.unseal(sealed) == "1987654321"
+    with pytest.raises(ValueError):
+        pii.unseal("not base64!")
 
 
-def test_redact_still_works():
-    assert pii.redact({"a": {"NID": "1"}, "l": [{"nid": "2", "x": 3}]}, ["nid"]) == {
-        "a": {"NID": "<redacted>"},
-        "l": [{"nid": "<redacted>", "x": 3}],
-    }
+def test_an_unreadable_blob_shows_no_nid_and_raises_nothing(caplog):
+    """X2.1 review M1: one damaged row must not break a whole list or PDF."""
+
+    class Holder:
+        pk = "p-1"
+        nid_encrypted = b"x"
+
+    assert pii.plain_nid(Holder()) == ""
+    assert "could not be decrypted for Holder p-1" in caplog.text

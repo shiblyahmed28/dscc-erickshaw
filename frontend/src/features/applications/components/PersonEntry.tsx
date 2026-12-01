@@ -44,7 +44,7 @@ export function PersonEntry({ value, onChange, saving, requireAddress }: Props) 
   const onDraft = useCallback((b: PersonBody) => setDraft(b), [])
   const digits = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
   const summary = value?.summary as
-    { name_bn: string; name_en: string; nid_masked: string; age: number | null } | undefined
+    { name_bn: string; name_en: string; nid: string; age: number | null } | undefined
 
   const reset = () => {
     setNid('')
@@ -60,7 +60,7 @@ export function PersonEntry({ value, onChange, saving, requireAddress }: Props) 
           {lang === 'bn' ? summary.name_bn : summary.name_en || summary.name_bn}
         </span>
         <span dir="ltr" className="font-mono text-xs text-muted">
-          {digits(summary.nid_masked) || tp('nid.missing')}
+          {digits(summary.nid) || tp('nid.missing')}
         </span>
         {summary.age !== null ? (
           <span className="text-xs">{t('person.age', { n: digits(summary.age) })}</span>
@@ -139,7 +139,7 @@ export function PersonEntry({ value, onChange, saving, requireAddress }: Props) 
           <p className="m-0 font-semibold">{t('person.found')}</p>
           <p className="m-0">
             {lang === 'bn' ? found.name_bn : found.name_en || found.name_bn} ·{' '}
-            <span dir="ltr">{digits(found.nid_masked) || tp('nid.missing')}</span>
+            <span dir="ltr">{digits(found.nid) || tp('nid.missing')}</span>
           </p>
           <div>
             <Button

@@ -27,7 +27,7 @@ export default function AcknowledgementPage() {
     return <ErrorState message={q.isError ? apiError(q.error) : t('detail.notFound')} />
   const app = q.data
   const owner = app.form_data.owner?.summary as
-    { name_bn: string; name_en: string; nid_masked: string } | undefined
+    { name_bn: string; name_en: string; nid: string } | undefined
   const digits = (v: string) => (lang === 'bn' ? toBnDigits(v) : v)
   return (
     <article className="mx-auto grid max-w-2xl gap-4 rounded-xl border border-line bg-surface p-8 print:border-0 print:p-0">
@@ -47,7 +47,7 @@ export default function AcknowledgementPage() {
           <dd className="m-0">
             {owner ? (lang === 'bn' ? owner.name_bn : owner.name_en || owner.name_bn) : '—'}{' '}
             <span dir="ltr" className="font-mono text-xs">
-              {digits(owner?.nid_masked ?? '')}
+              {digits(owner?.nid ?? '')}
             </span>
           </dd>
         </div>

@@ -14,7 +14,7 @@ const RESULT = {
       id: 'p1',
       name_bn: 'করিম মিয়া',
       name_en: 'KARIM MIA',
-      nid_masked: '•••••• 4567',
+      nid: '1987654324567',
       owner_no: 'OWN-1',
       driver_no: null,
       link: '/owners/p1',

@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.core import pdf, settings_store
 from apps.core.models import File
 
-from . import plate_settings, qr
+from . import bluebook, plate_settings, qr
 from .models import BlueBook, QrToken, Registration
 
 IMAGE_DIR = settings.BASE_DIR / "static" / "images"
@@ -106,7 +106,7 @@ def render_plate(context: dict[str, Any], *, actor: Any, name: str) -> File:
 
 def render_blue_book(book: BlueBook, *, actor: Any) -> File:
     """Rendered from the stored snapshot only, so the PDF always matches what was recorded."""
-    snap = book.snapshot
+    snap = bluebook.display_snapshot(book.snapshot)
     reg = book.registration
     ctx = {
         "snap": snap,

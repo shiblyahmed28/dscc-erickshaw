@@ -19,6 +19,7 @@ from apps.compliance.tests.test_fitness import (  # noqa: F401  (fixtures and he
     run,
     seeded,
 )
+from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, UserRole
@@ -112,7 +113,7 @@ def test_ticks_and_notes_are_audited_validated_and_locked_after_completion(case)
     assert e.value.code == "INSPECTION_NOT_OPEN"
 
 
-def test_the_context_api_shows_the_comparison_and_never_the_full_nid(case):
+def test_the_context_api_shows_the_comparison_and_the_full_nid(case):
     insp = _start(case)
     got = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/context/")
     assert got.status_code == 200, got.content
@@ -124,7 +125,7 @@ def test_the_context_api_shows_the_comparison_and_never_the_full_nid(case):
     text = got.content.decode()
     nid = case["app"].applicant_person
     if nid and nid.nid_last4:
-        assert f"••••{nid.nid_last4}" in text
+        assert pii.plain_nid(nid) in text  # in full (ADR-X01)
     assert "nid_encrypted" not in text and "nid_hash" not in text
 
 
@@ -384,14 +385,14 @@ def test_division_rule_edges(case, person):
     services.check_countersign_rules(everywhere, cert.inspection)  # an ALL scope always does
 
 
-def test_the_context_shows_only_the_masked_nid(case):
+def test_the_context_shows_the_full_nid(case):
     insp = _start(case)
     got = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/context/")
     nid = got.json()["nid"]
-    assert nid["has_nid"] and nid["masked"].startswith("••••") and len(nid["masked"]) == 8
-    text = got.content.decode()
     person_row = case["app"].applicant_person
-    assert person_row.nid_last4 in nid["masked"]
+    assert nid["has_nid"] and nid["nid"] == pii.plain_nid(person_row) and "•" not in nid["nid"]
+    assert "masked" not in nid
+    text = got.content.decode()
     assert "nid_encrypted" not in text and "nid_hash" not in text
 
 

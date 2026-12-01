@@ -208,19 +208,6 @@ GEO_DSCC_BBOX = tuple(
     float(v) for v in env.str("GEO_DSCC_BBOX", default="90.33,23.65,90.53,23.80").split(",")
 )
 TRUSTED_PROXY_COUNT = 1
-AUDIT_REDACT_FIELDS = (
-    "nid",
-    "nid_encrypted",
-    "nid_hash",
-    "password",
-    "secret",
-    "token",
-    "mobile",
-    "phone",
-    "present_address",
-    "permanent_address",
-    "email_host_password",
-)
 # True: a failed audit write raises (dev, tests). False (production default): log at ERROR, go on.
 AUDIT_RAISE_ON_FAILURE = env.bool("AUDIT_RAISE_ON_FAILURE", default=DEBUG)
 # Dev only: lets `purge_demo_data` delete demo data (also needs DEBUG). Never in production.

@@ -16,8 +16,8 @@ const ROW = {
   id: 'p-1',
   name_bn: 'করিম আলী',
   name_en: 'KARIM ALI',
-  nid_masked: '•••••• 4567',
-  mobile: '017••••4521',
+  nid: '1987654324567',
+  mobile: '01712344521',
   owner_no: 'OWN-2026-000001',
   driver_no: 'DSCC-DRV-2026-000001',
   is_owner: true,
@@ -45,15 +45,15 @@ beforeEach(() => {
 })
 
 describe('Owners and Drivers lists', () => {
-  it('owners: masked NID and mobile, owner number, ward, status, and the person link', async () => {
+  it('owners: full NID and mobile, owner number, ward, status, and the person link', async () => {
     setup('owners', ['page.owners', 'person.create'])
     const table = await screen.findByRole('table', { name: 'মালিক প্রোফাইল' })
     expect(within(table).getByRole('link', { name: 'করিম আলী' })).toHaveAttribute(
       'href',
       '/owners/p-1',
     )
-    expect(within(table).getByText('•••••• ৪৫৬৭')).toBeInTheDocument()
-    expect(within(table).getByText('০১৭••••৪৫২১')).toBeInTheDocument()
+    expect(within(table).getByText('১৯৮৭৬৫৪৩২৪৫৬৭')).toBeInTheDocument()
+    expect(within(table).getByText('০১৭১২৩৪৪৫২১')).toBeInTheDocument()
     expect(within(table).getByText('OWN-২০২৬-০০০০০১')).toBeInTheDocument()
     expect(within(table).getByText('ওয়ার্ড ৭')).toBeInTheDocument()
     expect(within(table).getByText('যাচাই হয়নি')).toBeInTheDocument()

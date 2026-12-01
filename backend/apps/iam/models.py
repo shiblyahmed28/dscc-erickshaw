@@ -253,7 +253,7 @@ class Otp(models.Model):
     purpose = models.CharField(max_length=12, choices=OtpPurpose.choices)
     channel = models.CharField(max_length=5, choices=OtpChannel.choices)
     target_hash = models.CharField(max_length=64)
-    target_hint = models.CharField(max_length=80, blank=True)  # masked, for screens and logs
+    target_hint = models.CharField(max_length=254, blank=True)  # the contact, in full (ADR-X01)
     code_hash = models.CharField(max_length=64)
     user = models.ForeignKey(
         User, null=True, blank=True, on_delete=models.PROTECT, related_name="+"

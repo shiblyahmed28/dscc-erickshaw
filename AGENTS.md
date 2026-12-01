@@ -50,7 +50,7 @@ Work on **one sub-phase at a time** (e.g. `P2.1`). Never start the next one in t
 
 ## 5. Hard rules (never break)
 
-Rules 2, 17 and 19–23 are Revision X (`docs/REVISION_X.md` §3). **Until X2.1 is built the code still masks NID and contacts:** do not remove existing masking before X2.1, and do not add new masking.
+Rules 2, 17 and 19–23 are Revision X (`docs/REVISION_X.md` §3). **X2.1 removed masking from the code** (ADR-X01, ADR-X24): do not add any back. Show a NID with `pii.plain_nid`; stored JSON keeps it sealed (`pii.seal`).
 
 1. **No regulated values in code.** Fees, the 5-per-NID limit, 12-year validity, working-day deadlines, speed limits, time windows → read from `core_regulatory_rule` / `finance_fee_type` via `apps.core.rules`. Tests may set them via fixtures.
 2. **No masking for staff; the NID stays protected.** Staff screens, PDFs, reports, exports and the audit log show NID, mobile, email and address in full. Store the NID only as `nid_encrypted` + `nid_hash` + `nid_last4` (encrypted at rest). Never put a NID in a URL, query string, cache key, log line or error message; a NID search uses a POST body or a header. Zone and permission checks (rule 3) still decide **who** sees a record.
@@ -83,7 +83,7 @@ Rules 2, 17 and 19–23 are Revision X (`docs/REVISION_X.md` §3). **Until X2.1 
 - Models inherit `apps.core.models.BaseModel` (UUID `id`, `created_at/by`, `updated_at/by`). Masters add `is_active`.
 - Enums: `models.TextChoices` in `enums.py`, values UPPER_SNAKE, labels via `gettext_lazy` with Bangla in locale.
 - Services: plain functions with keyword-only args, typed, take `actor: User`, return model instances, raise `apps.core.exceptions.BusinessRuleError(code, message_bn, message_en, *, status=None, data=None)` (or `BusinessRuleError.from_code(code, **fmt)` for catalogue messages in `apps/core/messages.py`; `ConflictError` for 409).
-- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (PII is redacted for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`. (Until X2.1 the audit log also redacts NID, mobile and addresses; after X2.1 it redacts secrets only.)
+- Models: call `obj.stamp(actor)` before saving to set `created_by`/`updated_by`. Every write path calls `apps.core.audit.record(actor=…, action=…, entity=…, entity_id=…, before=…, after=…)` (secrets are redacted and a NID is sealed for you). Numbers come from `apps.core.numbering`, regulated values from `apps.core.rules`, deadlines from `apps.core.calendar`, files from `apps.core.files.upload`. (The audit log hides secrets only, `audit.SECRET_KEYS`; X2.1.)
 - API: `/api/v1/…`, JSON snake_case, page-number pagination (`page`, `page_size` ≤ 100), filters via `django-filter`, errors in the shape in `docs/API.md`.
 - Celery tasks: idempotent, take IDs not objects, retry with backoff for network calls. A nightly job takes an explicit `today`, isolates one record's failure from the rest, and claims what it sends with a conditional update so a repeat sends nothing twice.
 - Settings: DSCC, Police and System values live in the settings registry (`core/settings_registry.py`, `settings_store`); regulated values (fees, limits, deadlines) stay in `core_regulatory_rule` / `finance_fee_type`.

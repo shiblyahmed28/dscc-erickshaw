@@ -48,6 +48,7 @@ _AUDIT = (
     "emergency_contact_phone",
     "photo_file_id",
     "signature_file_id",
+    "nid_encrypted",  # sealed by audit.snapshot: the audit viewer shows it in full (X2.1)
     "nid_last4",
     "present_area_id",
     "present_area_other_text",

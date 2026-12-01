@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import pytest
 from rest_framework.test import APIClient
 
-from apps.core import files
+from apps.core import files, pii
 from apps.core.models import AuditLog, File
 from apps.fleet import services
 from apps.fleet.tests.factories import make_driver, make_garage, make_person, make_ward, make_zone
@@ -65,7 +65,7 @@ def pfile(user):
     )
 
 
-def test_create_vehicle_returns_detail_with_owner_masked(staff, owner):
+def test_create_vehicle_returns_detail_with_the_owner_nid_in_full(staff, owner):
     u = staff("page.vehicles", "vehicle.manage")
     r = api(u).post(F + "vehicles/", vbody(owner, chassis_no="ab-12 34"), format="json")
     assert r.status_code == 201, r.json()
@@ -73,15 +73,14 @@ def test_create_vehicle_returns_detail_with_owner_masked(staff, owner):
     assert (
         d["chassis_no"] == "AB1234" and d["chassis_no_raw"] == "ab-12 34" and d["status"] == "DRAFT"
     )
-    assert d["owner"]["person_id"] == str(owner.pk) and d["owner"]["nid_masked"].startswith(
-        "••••••"
-    )
+    assert d["owner"]["person_id"] == str(owner.pk)
+    assert d["owner"]["nid"] == pii.plain_nid(owner) and "•" not in str(d["owner"])
     assert d["owner"]["owner_no"].startswith("OWN-") and d["drivers"] == [] and d["garage"] is None
-    assert "nid" not in str(d["owner"]).lower().replace("nid_masked", "")
+    assert "nid_encrypted" not in str(d["owner"]) and "nid_hash" not in str(d["owner"])
     assert d["owner_name_bn"] == owner.name_bn
 
 
-def test_duplicate_chassis_is_409_and_check_duplicates_masks_the_owner(staff, owner):
+def test_duplicate_chassis_is_409_and_check_duplicates_names_the_owner(staff, owner):
     u = staff("page.vehicles", "vehicle.manage")
     c = api(u)
     first = c.post(F + "vehicles/", vbody(owner), format="json").json()
@@ -93,7 +92,7 @@ def test_duplicate_chassis_is_409_and_check_duplicates_masks_the_owner(staff, ow
     q = c.get(F + "vehicles/check-duplicates/", {"chassis_no": "ch-1001", "motor_no": "zzz"}).json()
     assert [d["field"] for d in q["duplicates"]] == ["chassis"]
     dup = q["duplicates"][0]
-    assert dup["owner_name_bn"] == owner.name_bn and dup["owner_nid_masked"].startswith("••••••")
+    assert dup["owner_name_bn"] == owner.name_bn and dup["owner_nid"] == pii.plain_nid(owner)
     assert c.get(F + "vehicles/check-duplicates/", {"chassis_no": "fresh"}).json() == {
         "duplicates": []
     }

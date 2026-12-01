@@ -23,7 +23,7 @@ from django.db.models import Count, DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
-from apps.core import audit, numbering, pdf, settings_store, storage
+from apps.core import audit, numbering, pdf, pii, settings_store, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
@@ -315,7 +315,7 @@ def _context(mushak: Mushak63, cfg: dict[str, str]) -> dict[str, Any]:
             "name_bn": payer.name_bn if payer else "",
             "name_en": payer.name_en if payer else "",
             "address_bn": (payer.present_address if payer else "") or "",
-            "nid_masked": f"••••{payer.nid_last4}" if payer and payer.nid_last4 else "",
+            "nid": pii.plain_nid(payer) if payer else "",
         },
         "invoice_no": invoice.invoice_no,
         "subject_ref": ref,

@@ -46,18 +46,50 @@ class CitizenNidTryThrottle(_PerUser):
         return SimpleRateThrottle.parse_rate(self, rate)
 
     def allow_request(self, request: Any, view: Any) -> bool:
-        if not _sends_a_nid(request.data):
+        saved = _saved_nid_hashes(request, getattr(view, "kwargs", {}).get("pk"))
+        if not _sends_a_nid(request.data, saved):
             return True
         return super().allow_request(request, view)
 
 
-def _sends_a_nid(body: Any) -> bool:
+def _saved_nid_hashes(request: Any, pk: Any) -> set[str]:
+    """The NID hashes of the drivers already saved on the citizen's own draft. Since X2.1 the
+    browser gets a saved NID back in full and sends it again with every save of the step; an
+    unchanged NID tests nothing new, so it is not counted (ADR-X17 stays true)."""
+    from apps.workflow.models import Application
+
+    user = getattr(request, "user", None)
+    if not pk or not getattr(user, "pk", None):
+        return set()
+    app = Application.objects.filter(pk=pk, created_by=user).only("form_data").first()
+    drivers = ((app.form_data or {}).get("drivers") or {}) if app else {}
+    rows = drivers.get("drivers") if isinstance(drivers, dict) else None
+    out: set[str] = set()
+    for entry in rows or []:
+        person = entry.get("person") if isinstance(entry, dict) else None
+        if isinstance(person, dict) and person.get("nid_hash"):
+            out.add(str(person["nid_hash"]))
+    return out
+
+
+def _sends_a_nid(body: Any, saved: set[str] | None = None) -> bool:
+    """True when the body carries a driver NID that is not one already saved on the draft."""
+    from apps.core import pii
+
     drivers = body.get("drivers") if hasattr(body, "get") else None
     if not isinstance(drivers, list):
         return False
     for entry in drivers:
         person = entry.get("person") if isinstance(entry, dict) else None
-        if isinstance(person, dict) and person.get("nid"):
+        nid = person.get("nid") if isinstance(person, dict) else None
+        if not nid:
+            continue
+        if not saved:
+            return True
+        try:
+            if pii.nid_hash(pii.normalise_nid(str(nid))) not in saved:
+                return True
+        except ValueError:
             return True
     return False
 

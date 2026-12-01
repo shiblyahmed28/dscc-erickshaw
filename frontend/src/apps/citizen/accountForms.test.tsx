@@ -33,13 +33,13 @@ describe('register (W2.1)', () => {
   it('asks for the contact and name, sends the code, then takes code and password', async () => {
     const user = userEvent.setup()
     mocks.apiFetch
-      .mockResolvedValueOnce({ contact_hint: '+88017•••••678' })
+      .mockResolvedValueOnce({ contact_hint: '+8801712345678' })
       .mockResolvedValueOnce({ login: '01712345678' })
     renderWithProviders(<RegisterPage />)
     await user.type(screen.getByLabelText(/মোবাইল নম্বর বা ইমেইল/), '01712345678')
     await user.type(screen.getByLabelText(/নাম \(বাংলায়\)/), 'রহিম উদ্দিন')
     await user.click(screen.getByRole('button', { name: 'কোড পাঠান' }))
-    expect(await screen.findByText(/\+88017•••••678/)).toBeInTheDocument()
+    expect(await screen.findByText(/\+8801712345678/)).toBeInTheDocument()
     expect(mocks.apiFetch).toHaveBeenNthCalledWith(
       1,
       '/public/citizen/code/',
@@ -79,7 +79,7 @@ describe('register (W2.1)', () => {
 
   it('keeps a weak or mismatching password on the page', async () => {
     const user = userEvent.setup()
-    mocks.apiFetch.mockResolvedValueOnce({ contact_hint: 'a•••@example.com' })
+    mocks.apiFetch.mockResolvedValueOnce({ contact_hint: 'a@example.com' })
     renderWithProviders(<RegisterPage />)
     await user.type(screen.getByLabelText(/মোবাইল নম্বর বা ইমেইল/), 'a@example.com')
     await user.type(screen.getByLabelText(/নাম \(বাংলায়\)/), 'ক')
@@ -96,7 +96,7 @@ describe('register (W2.1)', () => {
   it('shows the server message when the code is wrong', async () => {
     const user = userEvent.setup()
     mocks.apiFetch
-      .mockResolvedValueOnce({ contact_hint: 'a•••@example.com' })
+      .mockResolvedValueOnce({ contact_hint: 'a@example.com' })
       .mockRejectedValueOnce(new Error('boom'))
     renderWithProviders(<RegisterPage />)
     await user.type(screen.getByLabelText(/মোবাইল নম্বর বা ইমেইল/), 'a@example.com')
@@ -116,7 +116,7 @@ describe('forgot password and the counter link (W2.1)', () => {
   it('sends a reset code, then saves the new password and signs in', async () => {
     const user = userEvent.setup()
     mocks.apiFetch
-      .mockResolvedValueOnce({ contact_hint: 'a•••@example.com' })
+      .mockResolvedValueOnce({ contact_hint: 'a@example.com' })
       .mockResolvedValueOnce({ ok: true, login: 'a@example.com' })
     renderWithProviders(<ForgotPasswordPage />)
     await user.type(screen.getByLabelText(/মোবাইল নম্বর বা ইমেইল/), 'a@example.com')
@@ -163,7 +163,7 @@ describe('add the second contact', () => {
     const user = userEvent.setup()
     mocks.me = { data: { contacts: { email: true, mobile: false } } }
     mocks.apiFetch
-      .mockResolvedValueOnce({ contact_hint: '+88017•••••678' })
+      .mockResolvedValueOnce({ contact_hint: '+8801712345678' })
       .mockResolvedValueOnce({})
     renderWithProviders(<AddContactCard />)
     expect(screen.getByText('আপনার মোবাইল নম্বর যোগ করুন')).toBeInTheDocument()

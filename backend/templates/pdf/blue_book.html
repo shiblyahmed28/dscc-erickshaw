@@ -48,9 +48,9 @@ td { border: 0.2mm solid #9bb; padding: 1mm 1.5mm; vertical-align: top } td.k { 
   <h2>মালিক · Owner</h2>
   {% if snap.owner %}<table>
     <tr><td class="k">নাম / Name</td><td>{{ snap.owner.name_bn }}{% if snap.owner.name_en %} · {{ snap.owner.name_en }}{% endif %}</td></tr>
-    <tr><td class="k">এনআইডি / NID</td><td>{{ snap.owner.nid_masked|default:"—" }}</td></tr>
+    <tr><td class="k">এনআইডি / NID</td><td>{{ snap.owner.nid|default:"—" }}</td></tr>
     <tr><td class="k">ঠিকানা / Address</td><td>{{ snap.owner.address|default:"—" }}</td></tr>
-    <tr><td class="k">মোবাইল / Mobile</td><td>{{ snap.owner.mobile_masked|default:"—" }}</td></tr>
+    <tr><td class="k">মোবাইল / Mobile</td><td>{{ snap.owner.mobile|default:"—" }}</td></tr>
   </table>{% endif %}
   <h2>গ্যারেজ ও চার্জিং · Garage and charging</h2>
   {% if snap.garage %}<table>

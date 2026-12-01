@@ -55,7 +55,7 @@ export const FULL_FORM = {
   owner: {
     mode: 'new',
     person: { name_bn: 'রহিম', nid_last4: '4567' },
-    summary: { name_bn: 'রহিম উদ্দিন', name_en: 'RAHIM UDDIN', nid_masked: '•••••• 4567', age: 37 },
+    summary: { name_bn: 'রহিম উদ্দিন', name_en: 'RAHIM UDDIN', nid: '1987654324567', age: 37 },
   },
   vehicle: {
     mode: 'new',
@@ -72,7 +72,7 @@ export const FULL_FORM = {
       {
         shift: 'DAY',
         who: 'new',
-        summary: { name_bn: 'চালক এক', name_en: 'DRIVER ONE', nid_masked: '•••••• 1111', age: 30 },
+        summary: { name_bn: 'চালক এক', name_en: 'DRIVER ONE', nid: '1987654321111', age: 30 },
       },
       { shift: 'NIGHT', who: 'owner' },
     ],

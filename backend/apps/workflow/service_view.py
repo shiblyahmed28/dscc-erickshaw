@@ -99,7 +99,7 @@ def describe(app: Any, *, staff: bool = False) -> dict[str, Any] | None:
 
     Only ``staff`` see the name of a driver who is being **added** before the change is approved:
     the owner named that person by NID, and showing the name would turn the portal into a way of
-    finding out whose NID a number is. The owner sees the NID's last digits."""
+    finding out whose NID a number is. The owner sees the NID they typed, in full (ADR-X12)."""
     if app.type not in SHOWN_TYPES:
         return None
     form = app.form_data or {}
@@ -128,10 +128,10 @@ def describe(app: Any, *, staff: bool = False) -> dict[str, Any] | None:
     elif app.type == ApplicationType.DRIVER_CHANGE:
         person = _person(request.get("driver_person_id"))
         hidden = not staff and request.get("action") == "ADD" and app.decision != "APPROVED"
-        if hidden and person is not None:
-            driver = pii.mask_nid(person.nid_last4) if person.nid_last4 else "—"
-        else:
-            driver = name_of(person)
+        # the name stays hidden from the citizen until approval (access control, ADR-X12); the
+        # NID they typed is shown in full
+        hide_name = hidden and person is not None
+        driver = (pii.plain_nid(person) or "—") if hide_name else name_of(person)
         row("action", "", request.get("action"))
         row("driver", "", driver)
         if request.get("shift"):

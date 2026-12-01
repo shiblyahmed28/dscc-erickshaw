@@ -16,7 +16,7 @@ export interface SearchResults {
     id: string
     name_bn: string
     name_en: string
-    nid_masked: string
+    nid: string
     owner_no: string | null
     driver_no: string | null
     link: string

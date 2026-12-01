@@ -1,5 +1,5 @@
-"""Application serializers. A saved draft never exposes the encrypted NID blobs; submitted
-applications also mask mobile numbers unless the viewer holds ``person.view_mobile``."""
+"""Application serializers. ``form_data`` keeps a NID only sealed (encrypted); the API opens it and
+shows it, the mobile, email and address in full (ADR-X01, ADR-X12)."""
 
 import copy
 from datetime import date
@@ -20,19 +20,31 @@ from .enums import AREA_CORRECTABLE_STATES, DRAFT_STATES, ApplicationType
 from .models import Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
 
-_HIDDEN = ("nid_encrypted", "nid_hash")
+_SEALED = ("nid_encrypted", "nid_sealed")
 
 
-def clean_form_data(form: dict[str, Any], *, mask_mobile: bool) -> dict[str, Any]:
-    """A copy of ``form_data`` safe to send: no encrypted NID, optionally masked mobile numbers."""
+def _open_nid(node: dict[str, Any]) -> None:
+    """Replace a sealed NID (a new person's ``nid_encrypted``, a summary's ``nid_sealed``) by the
+    full number under ``nid``; the keyed hash is dropped (it tells a reader nothing)."""
+    node.pop("nid_hash", None)
+    for key in _SEALED:
+        sealed = node.pop(key, None)
+        if isinstance(sealed, str) and sealed:
+            try:
+                node["nid"] = pii.unseal(sealed)
+            except ValueError:
+                node["nid"] = ""
+        elif key == "nid_sealed" and sealed is not None:
+            node.setdefault("nid", "")
+
+
+def clean_form_data(form: dict[str, Any]) -> dict[str, Any]:
+    """A copy of ``form_data`` to send: sealed NIDs opened, everything else as stored."""
     data = copy.deepcopy(form or {})
 
     def walk(node: Any) -> None:
         if isinstance(node, dict):
-            for key in _HIDDEN:
-                node.pop(key, None)
-            if mask_mobile and isinstance(node.get("mobile"), str):
-                node["mobile"] = pii.mask_mobile(node["mobile"])
+            _open_nid(node)
             for value in node.values():
                 walk(value)
         elif isinstance(node, list):
@@ -303,10 +315,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         return getattr(request, "user", None)
 
     def get_form_data(self, obj: Application) -> dict[str, Any]:
-        user = self._user()
-        may_see = user is not None and user_has_permission(user, "person.view_mobile")
-        editing = obj.state in DRAFT_STATES and user is not None and obj.created_by_id == user.pk
-        return clean_form_data(obj.form_data, mask_mobile=not (may_see or editing))
+        return clean_form_data(obj.form_data)
 
     def get_assisted_by_name(self, obj: Application) -> str:
         user = obj.assisted_by
@@ -361,16 +370,10 @@ class DraftSerializer(ApplicationDetailSerializer):
         return all(self._results(obj)[n].valid and n in saved for n in STEPS)
 
     def get_basic(self, obj: Application) -> dict[str, str]:
-        """The basic details; the mobile number is masked as in ``form_data``."""
+        """The basic details, in full."""
         from .forms import basic_of
 
-        user = self._user()
-        may_see = user is not None and user_has_permission(user, "person.view_mobile")
-        editing = obj.state in DRAFT_STATES and user is not None and obj.created_by_id == user.pk
-        basic = basic_of(obj)
-        if not (may_see or editing) and basic.get("mobile"):
-            basic["mobile"] = pii.mask_mobile(basic["mobile"])
-        return basic
+        return basic_of(obj)
 
     def get_form_purchase(self, obj: Application) -> dict[str, Any] | None:
         from .forms import purchase_summary

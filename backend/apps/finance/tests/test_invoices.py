@@ -174,3 +174,29 @@ def test_invoice_pdf_has_the_total_in_words(seeded, actor, monkeypatch):
     )
     assert seen["summary"]["base_bn"] == "৳ ১০,১০০.০০" and seen["summary"]["vat_bn"] == "৳ ১,৫০০.০০"
     assert seen["summary"]["show_tax"] is False  # Tax is 0: the row is hidden
+
+
+def test_x21_the_invoice_pdf_prints_the_payers_nid_in_full(seeded, actor, monkeypatch):
+    """X2.1 (ADR-X01): text extracted from the invoice PDF has the full NID and no dots."""
+    import io
+
+    from pypdf import PdfReader
+
+    from apps.core import pdf as pdf_module
+    from apps.person.tests.factories import make_person
+
+    made = {}
+    real = pdf_module.render_bytes
+
+    def keep(template, context):
+        made["bytes"] = real(template, context)
+        return made["bytes"]
+
+    monkeypatch.setattr(pdf_module, "render_bytes", keep)
+    payer = make_person(actor, nid="19876543210987654")
+    inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FORM", 1)])
+    Invoice.objects.filter(pk=inv.pk).update(payer_person=payer)
+    inv.refresh_from_db()
+    render_invoice(inv, actor=actor)
+    text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(made["bytes"])).pages)
+    assert "19876543210987654" in text.replace(" ", "") and "•" not in text

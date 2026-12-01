@@ -28,7 +28,7 @@ const PROFILE: StaffProfile = {
   emergency_contact_phone: '',
   photo_file: null,
   signature_file: null,
-  nid_masked: '••••4567',
+  nid: '1987654324567',
   present_area: null,
   present_area_name_bn: '',
   present_area_name_en: '',

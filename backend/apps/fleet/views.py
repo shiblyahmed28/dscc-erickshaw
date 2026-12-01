@@ -256,7 +256,7 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     @action(detail=False, methods=["get"], url_path="check-duplicates", pagination_class=None)
     def check_duplicates(self, request: Request) -> Response:
         """Live form check: vehicles already using this chassis or motor number (any status).
-        The owner is shown by name and masked NID only."""
+        The owner is shown by name and NID."""
         params = request.query_params
         out = []
         for field, vehicle in services.find_duplicates(
@@ -272,9 +272,7 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
                     "status": vehicle.status,
                     "owner_name_bn": owner.person.name_bn if owner else "",
                     "owner_name_en": owner.person.name_en if owner else "",
-                    "owner_nid_masked": pii.mask_optional_nid(owner.person.nid_last4)
-                    if owner
-                    else "",
+                    "owner_nid": pii.plain_nid(owner.person) if owner else "",
                 }
             )
         return Response({"duplicates": out})

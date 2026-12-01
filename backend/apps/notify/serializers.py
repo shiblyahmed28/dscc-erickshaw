@@ -5,8 +5,6 @@ from typing import Any
 
 from rest_framework import serializers as s
 
-from apps.core import pii
-
 from . import catalogue, rendering
 from .enums import AUDIENCE_PREFIXES, AUDIENCES, Channel
 from .models import EventRule, Message, Template
@@ -90,16 +88,7 @@ class EventRuleSerializer(s.ModelSerializer[EventRule]):
         return sorted(set(value))
 
 
-def mask_address(address: str) -> str:
-    """An email shows its first two letters; a mobile number is masked as everywhere else."""
-    if "@" in address:
-        local, _, domain = address.partition("@")
-        return f"{local[:2]}{'•' * max(len(local) - 2, 1)}@{domain}"
-    return pii.mask_mobile(address) if address else ""
-
-
 class MessageSerializer(s.ModelSerializer[Message]):
-    to_address = s.SerializerMethodField()
     recipient_name = s.SerializerMethodField()
 
     class Meta:
@@ -121,9 +110,6 @@ class MessageSerializer(s.ModelSerializer[Message]):
             "read_at",
             "created_at",
         ]
-
-    def get_to_address(self, obj: Message) -> str:
-        return mask_address(obj.to_address)
 
     def get_recipient_name(self, obj: Message) -> str:
         if obj.recipient_user:

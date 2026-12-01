@@ -3,7 +3,7 @@ import json
 import pytest
 from rest_framework.test import APIClient
 
-from apps.core import files
+from apps.core import files, pii
 from apps.fleet.tests.factories import make_zone
 from apps.iam.enums import ScopeType
 from apps.person.tests.factories import fake_nid
@@ -102,19 +102,20 @@ def test_create_draft_and_save_a_step_without_leaking_the_nid(staff, world):
     assert c.get(f"{W}drafts/{did}/").json()["application_no"].startswith("APP-")
     nid = fake_nid()
     out = c.put(f"{W}drafts/{did}/steps/owner/", f.owner_new(nid=nid), format="json").json()
-    assert out["valid"] is True and out["data"]["summary"]["nid_masked"].startswith("••••••")
+    assert out["valid"] is True and out["data"]["summary"]["nid"] == nid  # in full (ADR-X12)
     raw = json.dumps(out)
-    assert nid not in raw and "nid_encrypted" not in raw and "nid_hash" not in raw
+    assert "nid_encrypted" not in raw and "nid_hash" not in raw and "nid_sealed" not in raw
+    stored = Application.objects.get(pk=did).form_data["owner"]
+    assert nid not in json.dumps(stored)  # but kept sealed (encrypted) in the database
     again = c.get(f"{W}drafts/{did}/").json()
     assert (
         again["steps"]["owner"]["valid"] is True
         and again["steps"]["vehicle"]["saved"] is False
         and again["valid"] is False
     )
-    assert (
-        nid not in json.dumps(again)
-        and again["form_data"]["owner"]["person"]["nid_last4"] == nid[-4:]
-    )
+    person = again["form_data"]["owner"]["person"]
+    assert person["nid"] == nid and person["nid_last4"] == nid[-4:]  # in full (ADR-X01)
+    assert "nid_encrypted" not in json.dumps(again) and "nid_hash" not in json.dumps(again)
 
 
 def test_invalid_input_is_saved_and_reported_with_bn_en_messages(staff, world):
@@ -259,21 +260,18 @@ def test_visibility_of_submitted_applications(staff, world):
     assert post_draft(api(approver), "NEW").status_code == 403
 
 
-def test_a_draft_hides_mobile_numbers_from_other_editors_without_view_mobile(staff, world):
+def test_a_draft_shows_mobile_numbers_in_full_to_every_editor(staff, world):
     creator = api(staff(*OPERATOR))
     did = post_draft(creator, "NEW", buy=True).json()["id"]
     creator.put(f"{W}drafts/{did}/steps/zone_garage/", f.zone_garage(world.zone), format="json")
     creator.put(f"{W}drafts/{did}/steps/owner/", f.owner_new(mobile="01712344521"), format="json")
     scope = {"scope_type": ScopeType.OP_ZONE, "scope_ids": [str(world.zone.pk)]}
-    plain = staff(
-        "application.edit_draft", "application.create_counter", "person.view_mobile", **scope
-    )
-    masked = staff("application.edit_draft", "application.create_counter", **scope)
+    other = staff("application.edit_draft", "application.create_counter", **scope)
 
     def mobile(u):
         return api(u).get(f"{W}drafts/{did}/").json()["form_data"]["owner"]["person"]["mobile"]
 
-    assert mobile(plain) == "01712344521" and mobile(masked) == "017••••4521"
+    assert mobile(other) == "01712344521"  # no field permission any more (ADR-X01)
     assert (
         creator.get(f"{W}drafts/{did}/").json()["form_data"]["owner"]["person"]["mobile"]
         == "01712344521"
@@ -358,11 +356,7 @@ def test_wizard_lookups_work_for_an_operator_without_vehicle_or_garage_pages(sta
         passenger_capacity=4,
     )
     found = c.get(W + "wizard/vehicles/", {"chassis_no": "wiz 12"}).json()
-    assert (
-        found[0]["chassis_no"] == "WIZ123"
-        and found[0]["owner_nid_masked"].startswith("••••••")
-        and "nid" not in str(found).replace("nid_masked", "")
-    )
+    assert found[0]["chassis_no"] == "WIZ123" and found[0]["owner_nid"] == pii.plain_nid(owner)
     assert c.get(W + "wizard/vehicles/", {"chassis_no": "ab"}).json() == []
     for path in ("zones", "garages", "models", "wards", "vehicles"):
         assert api(staff("page.applications")).get(f"{W}wizard/{path}/").status_code == 403

@@ -145,8 +145,7 @@ def test_search_groups_persons_vehicles_and_applications(staff, setup):
     assert body["vehicles"][0]["link"] == f"/vehicles/{setup['vehicle'].pk}"
     by_name = c.get(SEARCH, {"q": "করিম"}).json()
     assert by_name["persons"][0]["name_en"] == "KARIM MIA"
-    assert by_name["persons"][0]["nid_masked"].endswith(setup["nid"][-4:])
-    assert setup["nid"] not in repr(by_name)
+    assert by_name["persons"][0]["nid"] == setup["nid"]  # in full (ADR-X01)
     by_app = c.get(SEARCH, {"q": app.application_no}).json()
     assert [a["application_no"] for a in by_app["applications"]] == [app.application_no]
     by_driver_no = c.get(SEARCH, {"q": setup["driver"].driver_profile.driver_no}).json()
@@ -171,7 +170,7 @@ def test_a_full_nid_is_refused_in_the_url_and_found_by_post_by_hash(staff, setup
     assert ok.status_code == 200
     hit = ok.json()["persons"]
     assert [p["name_en"] for p in hit] == ["KARIM MIA"] and ok.json()["vehicles"] == []
-    assert setup["nid"] not in ok.content.decode()
+    assert hit[0]["nid"] == setup["nid"]  # the answer shows it in full (ADR-X01)
     miss = c.post(SEARCH, {"q": fake_nid()}, format="json").json()
     assert miss["persons"] == []
     text = c.post(SEARCH, {"q": "KARIM"}, format="json").json()

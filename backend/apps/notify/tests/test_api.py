@@ -194,7 +194,7 @@ def test_the_delivery_log_filters_masks_addresses_and_resends(world, admin):
     ).json()
     listed = rows.get("results", rows)
     row = listed[0]
-    assert row["to_address"] == "ow•••@example.com" and "owner@" not in str(rows)
+    assert row["to_address"] == "owner@example.com"  # in full (ADR-X01)
     assert (
         client.get(N + "messages/", {"recipient": "nobody"}).json()
         in ([], {"count": 0, "next": None, "previous": None, "results": []})

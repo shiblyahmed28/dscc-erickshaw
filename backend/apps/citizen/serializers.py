@@ -47,11 +47,11 @@ class ProfileSerializer(s.Serializer[Any]):
     permanent_address_line = s.CharField(allow_blank=True)
     permanent_is_outside_dscc = s.BooleanField()
     permanent_outside_text = s.CharField(allow_blank=True)
-    nid_masked = s.SerializerMethodField()
+    nid = s.SerializerMethodField()
     nid_verify_status = s.CharField()
 
-    def get_nid_masked(self, obj: Any) -> str:
-        return pii.mask_optional_nid(obj.nid_last4)
+    def get_nid(self, obj: Any) -> str:
+        return pii.plain_nid(obj)  # their own NID, in full
 
 
 class LinkProfileSerializer(PersonWriteSerializer):
@@ -126,7 +126,7 @@ class CitizenApplicationSerializer(DraftSerializer):
         return forms.basic_of(obj)  # their own details
 
     def get_form_data(self, obj: Application) -> dict[str, Any]:
-        data = clean_form_data(obj.form_data, mask_mobile=False)  # their own data
+        data = clean_form_data(obj.form_data)  # their own data
         if isinstance(data.get("vehicle"), dict):
             data["vehicle"].pop("duplicate_vehicle_ids", None)  # other people's vehicles (H3)
         return data

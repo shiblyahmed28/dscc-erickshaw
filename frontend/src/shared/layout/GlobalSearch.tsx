@@ -31,7 +31,7 @@ function flatten(r: SearchResults | undefined, lang: 'bn' | 'en'): Hit[] {
       key: `p-${p.id}`,
       group: 'persons',
       label: (lang === 'bn' ? p.name_bn : p.name_en || p.name_bn) || p.name_bn,
-      detail: [p.owner_no, p.driver_no, p.nid_masked].filter(Boolean).join(' · '),
+      detail: [p.owner_no, p.driver_no, p.nid].filter(Boolean).join(' · '),
       link: p.link,
     })
   for (const v of r.vehicles)

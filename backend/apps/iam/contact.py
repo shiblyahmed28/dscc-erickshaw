@@ -79,14 +79,6 @@ def classify(raw: str) -> tuple[str, str]:
     return "SMS", normalise_mobile(text)
 
 
-def mask(channel: str, normalised: str) -> str:
-    """A form safe to show or log: ``+88017•••••678`` or ``r•••@gmail.com``."""
-    if channel == "EMAIL":
-        name, _, domain = normalised.partition("@")
-        return f"{name[:1]}•••@{domain}"
-    return f"{normalised[:6]}•••••{normalised[-3:]}"
-
-
 def placeholder_email(mobile: str) -> str:
     """``iam_user.email`` is required and unique; a mobile-only account gets this reserved-domain
     address (never mailed: ``has_real_email`` is False for it)."""

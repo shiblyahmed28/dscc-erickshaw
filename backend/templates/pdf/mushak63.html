@@ -38,7 +38,7 @@ td.num { text-align: right !important; white-space: nowrap }
     <td><b>ক্রেতা / Buyer</b><br>
       {{ buyer.name_bn|default:"—" }}{% if buyer.name_en %}<br><span class="muted">{{ buyer.name_en }}</span>{% endif %}<br>
       {{ buyer.address_bn|default:"—" }}<br>
-      {% if buyer.nid_masked %}NID {{ buyer.nid_masked }}<br>{% endif %}
+      {% if buyer.nid %}NID {{ buyer.nid }}<br>{% endif %}
       বিআইএন / BIN: —</td>
   </tr>
 </table>

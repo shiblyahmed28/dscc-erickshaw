@@ -24,7 +24,7 @@ const STATUS_VARIANT: Record<NidVerifyStatus, ChipVariant> = {
 
 const col = createColumns<DriverRow>()
 
-/** Owners and Drivers lists share this page: non-sensitive columns only, NID and mobile masked. */
+/** Owners and Drivers lists share this page; the NID and mobile are shown in full (ADR-X01). */
 export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
   const { t } = useTranslation('person')
   const lang = useLang()
@@ -63,7 +63,7 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
       header: t('list.columns.nid'),
       cell: ({ row }) => (
         <span dir="ltr" className="font-mono">
-          {digits(row.original.nid_masked) || '—'}
+          {digits(row.original.nid) || '—'}
         </span>
       ),
     }),

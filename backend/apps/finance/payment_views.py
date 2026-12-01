@@ -456,7 +456,8 @@ border-radius:.5rem;font-size:1rem;cursor:pointer}}
 
 
 class PublicReceiptView(APIView):
-    """``GET /public/receipts/{token}/``: the masked summary a receipt QR opens (no login)."""
+    """``GET /public/receipts/{token}/``: the summary a receipt QR opens (no login; the payer's
+    name in full, ADR-X12)."""
 
     authentication_classes: list[Any] = []
     permission_classes = [AllowAny]

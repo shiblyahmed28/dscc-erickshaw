@@ -1,6 +1,6 @@
 """Payment receipts (P4.2): ``RCP-YYYY-NNNNNN``, a bilingual PDF with the payer, invoice, lines,
 amount with words, channel, transaction id, time and a QR to a public verify page that shows only
-masked facts. The receipt is made in the transaction that marks the payment SUCCESS (the number
+a short summary. The receipt is made in the transaction that marks the payment SUCCESS (the number
 sequence has no gaps); the PDF is rendered right after, and a failure there never blocks the
 payment (the PDF is made again on request)."""
 
@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.compliance.documents import date_bn, date_en
-from apps.core import numbering, pdf
+from apps.core import numbering, pdf, pii
 from apps.core.models import File
 from apps.fleet import qr as fleet_qr
 
@@ -97,7 +97,7 @@ def render_pdf(receipt: Receipt, *, actor: Any = None) -> File:
         "reversed": payment.status == "REVERSED",
         "payer_bn": payer.name_bn if payer else basic.get("name_bn", ""),
         "payer_en": payer.name_en if payer else basic.get("name_en", ""),
-        "nid_masked": f"••••{payer.nid_last4}" if payer and payer.nid_last4 else "",
+        "nid": pii.plain_nid(payer) if payer else "",
         "invoice_no": invoice.invoice_no,
         "payee_bn": invoice.payee.name_bn,
         "payee_en": invoice.payee.name_en,
@@ -142,8 +142,9 @@ def ensure_pdf(receipt: Receipt, *, actor: Any = None) -> File:
 
 
 def public_summary(token: str) -> dict[str, Any] | None:
-    """What the public verify page shows: number, date, amount, channel, state and the masked
-    payer. Never a NID, mobile number, address or transaction id."""
+    """What the public verify page shows: number, date, amount, channel, state and the payer's
+    name in full (ADR-X12: no masking). It never adds a NID, mobile number, address or transaction
+    id, which the page never showed."""
     receipt = (
         Receipt.objects.select_related("payment__invoice__payer_person").filter(token=token).first()
     )
@@ -151,9 +152,6 @@ def public_summary(token: str) -> dict[str, Any] | None:
         return None
     payment = receipt.payment
     payer = payment.invoice.payer_person
-    name = payer.name_en or payer.name_bn if payer else ""
-    parts = name.split()
-    masked = " ".join(p[0] + "•" * max(len(p) - 1, 1) for p in parts) if parts else ""
     return {
         "receipt_no": receipt.receipt_no,
         "issued_on": timezone.localtime(receipt.issued_at).date().isoformat(),
@@ -163,5 +161,6 @@ def public_summary(token: str) -> dict[str, Any] | None:
         "payee": payment.invoice.payee.code,
         "invoice_no": payment.invoice.invoice_no,
         "status": "REVERSED" if payment.status == "REVERSED" else "VALID",
-        "payer_masked": masked,
+        "payer_name_bn": payer.name_bn if payer else "",
+        "payer_name_en": payer.name_en if payer else "",
     }

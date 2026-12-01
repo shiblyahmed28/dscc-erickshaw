@@ -4,16 +4,9 @@
     "hint": "{{count}} digits typed. A valid NID has {{a}}, {{b}} or {{c}} digits (Bangla digits are fine).",
     "valid": "{{count}} digits: format accepted.",
     "invalid": "Enter a valid NID: 10, 13 or 17 digits.",
-    "masked": "NID number (masked)",
-    "reveal": "Show",
-    "hide": "Hide",
-    "revealTitle": "View the full NID",
-    "revealDescription": "The full number is shown for {{seconds}} seconds. Every view is recorded in the audit log with your name and reason.",
-    "revealReason": "Reason (at least 10 characters)",
-    "revealReasonShort": "Write a reason of at least 10 characters.",
-    "revealConfirm": "Show the NID",
-    "shownFor": "Shown for {{seconds}} more seconds",
-    "missing": "NID not recorded"
+    "missing": "NID not recorded",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "owners": {
     "title": "Owner profiles",
@@ -71,7 +64,7 @@
     "exists": "This NID is already registered",
     "openExisting": "Open existing record",
     "notFound": "No record with this NID. Fill in the details below.",
-    "nidNote": "The NID is saved encrypted and shown masked.",
+    "nidNote": "The NID is stored encrypted and shown in full to staff.",
     "noNid": "Continue without a NID",
     "noNidNote": "No NID: the person is added and marked \"NID not recorded\". You can add the NID later."
   },

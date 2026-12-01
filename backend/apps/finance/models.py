@@ -428,7 +428,7 @@ class Payment(BaseModel):
 
 class Receipt(BaseModel):
     """The receipt of a SUCCESS payment, ``RCP-YYYY-NNNNNN``. ``token`` is what the public verify
-    page and the receipt QR carry (it reveals only a masked summary)."""
+    page and the receipt QR carry (it shows only a short summary)."""
 
     payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="receipt")
     receipt_no = models.CharField(max_length=30, unique=True)

@@ -5,7 +5,7 @@ import time_machine
 from django.test import override_settings
 from django.utils import timezone
 
-from apps.core import pii
+from apps.core import audit, pii
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import AuditLog
@@ -55,15 +55,13 @@ def test_create_stores_only_ciphertext_hash_and_last4(actor):
     stored = bytes(p.nid_encrypted)
     assert b"9991234567" not in stored and pii.decrypt(stored) == "9991234567"
     p.refresh_from_db()
-    assert not hasattr(p, "nid")  # no plain-NID property exists
+    assert not hasattr(p, "nid")  # no plain-NID property: ``pii.plain_nid`` decrypts on demand
+    assert pii.plain_nid(p) == "9991234567"
     row = AuditLog.objects.get(entity="person.person", action=AuditAction.CREATE)
-    assert "9991234567" not in str(row.after)
-    assert services.reveal_nid(actor=actor, person=p) == "9991234567"  # no reason: a profile view
-    last = AuditLog.objects.filter(action=AuditAction.VIEW_SENSITIVE).latest("at")
-    assert (
-        last.after == {"field": "nid", "reason": "profile view"}
-        and row.after["nid_last4"] == "4567"
-    )
+    # the audit row keeps the NID sealed (encrypted at rest) and the viewer opens it (ADR-X01)
+    assert "9991234567" not in str(row.after) and row.after["nid_last4"] == "4567"
+    assert audit.open_sealed(row.after)["nid"] == "9991234567"
+    assert row.after["mobile"] == "01712344521"  # personal data in full
 
 
 def test_the_same_nid_again_is_a_409_with_the_existing_person(actor):
@@ -71,11 +69,7 @@ def test_the_same_nid_again_is_a_409_with_the_existing_person(actor):
     with pytest.raises(ConflictError) as e:
         make_person(actor, nid="৯৯৯-১২৩৪-৫৬৭", name_bn="অন্য")
     assert e.value.code == "PERSON_EXISTS" and e.value.status_code == 409
-    assert e.value.data == {
-        "person_id": str(p.pk),
-        "name_bn": p.name_bn,
-        "nid_masked": "•••••• 4567",
-    }
+    assert e.value.data == {"person_id": str(p.pk), "name_bn": p.name_bn}
     assert "9991234567" not in str(e.value.data) + e.value.message_en
 
 
@@ -245,26 +239,6 @@ def test_off_mode_refuses_and_api_mode_uses_the_mock(actor):
         assert services.verify_nid(actor=actor, person=bad).nid_verify_status == "FAILED"
     with override_settings(NID_VERIFY_MODE="nonsense"), pytest.raises(BusinessRuleError):
         services.verify_nid(actor=actor, person=p)  # unknown mode behaves as manual
-
-
-# ---------------------------------------------------------------- reveal
-
-
-def test_reveal_needs_no_reason_but_a_given_one_must_be_long_enough_and_is_audited(actor):
-    """R2.2: holders of ``person.view_full_nid`` see the NID without a reason prompt."""
-    p = make_person(actor, nid="9991234567")
-    for bad in ("short", "         x"):
-        with pytest.raises(BusinessRuleError) as e:
-            services.reveal_nid(actor=actor, person=p, reason=bad)
-        assert e.value.code == "REVEAL_REASON_REQUIRED"
-    assert not AuditLog.objects.filter(action=AuditAction.VIEW_SENSITIVE).exists()
-    assert (
-        services.reveal_nid(actor=actor, person=p, reason="Check against NID copy") == "9991234567"
-    )
-    row = AuditLog.objects.get(action=AuditAction.VIEW_SENSITIVE)
-    assert row.entity_id == str(p.pk) and row.actor_user == actor
-    assert row.after == {"field": "nid", "reason": "Check against NID copy"}
-    assert "9991234567" not in str(row.after)
 
 
 # ---------------------------------------------------------------- selectors

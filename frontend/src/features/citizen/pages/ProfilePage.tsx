@@ -162,7 +162,7 @@ function Edit({ me, profile }: { me: CitizenMe; profile: CitizenProfile }) {
     <form onSubmit={submit} noValidate className="grid gap-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span dir="ltr" className="font-mono">
-          {profile.nid_masked}
+          {profile.nid}
         </span>
         <StatusChip variant={me.link_verified ? 'good' : 'warning'}>
           {me.link_verified ? t('profile.verified') : t('profile.notVerified')}

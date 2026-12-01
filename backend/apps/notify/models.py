@@ -120,7 +120,7 @@ class Message(BaseModel):
     )
     recipient_key = models.CharField(max_length=60)  # "user:<id>" or "person:<id>"
     channel = models.CharField(max_length=6, choices=Channel.choices)
-    to_address = models.CharField(max_length=254, blank=True)  # masked in the UI
+    to_address = models.CharField(max_length=254, blank=True)  # shown in full (ADR-X01)
     language = models.CharField(max_length=2, default="bn")
     subject = models.CharField(max_length=200, blank=True)
     body = models.TextField()

@@ -131,6 +131,7 @@ class Command(BaseCommand):
             Inspection,
             InspectionCentre,
         )
+        from apps.core import pii
         from apps.fleet.models import Registration, Vehicle, VehicleOwnership, open_period
         from apps.geo.models import OpZone
         from apps.iam.models import User
@@ -156,8 +157,9 @@ class Command(BaseCommand):
                     date_of_birth=date(1985, 1, 1),
                     gender="MALE",
                     nid_hash=f"bench-{i:08d}",
-                    nid_last4="0000",
-                    nid_encrypted=b"x",
+                    nid_last4=f"{i:013d}"[-4:],
+                    # a real blob: reports decrypt the NID to show it in full (ADR-X01)
+                    nid_encrypted=pii.encrypt(f"{i:013d}"),
                 )
                 for i in range(start, start + owners_n)
             ]
