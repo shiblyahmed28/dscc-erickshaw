@@ -68,6 +68,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | X1.3 review | Independent reviewer: PASS WITH FIXES (0 high, 2 medium: overpayment refund re-opened a paid fine; VAT flag untested); fixed with tests, 6 of 7 low fixed; `make ci` and e2e 44/44 green. |
 | 2026-12-01 | X1.3 | Offence fine versions, invoices built once, locked transitions, reversal/refund re-open, case.view and suspend_for_case; reviewer PASS WITH FIXES (1 high, 3 medium) fixed or recorded; `make ci` (2303 passed, 94 %) and e2e 44/44 green |
 | 2026-12-01 | X1.2 | G4-1…G4-5 and the APPROVED garage gate, with regression tests; older tests moved to the new rule; `make ci` and e2e green. |
 | 2026-12-01 | X1.1 review | Independent reviewer found 3 high and 6 medium issues (a claimed missing-key fix did not work; chassis lookup listed other vehicles; driver-change and throttle gaps); all fixed with tests; `make ci` and e2e green. |
@@ -76,5 +77,4 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-11-30 | Phase X0 closed | Exit checks passed except `/catchup` from both accounts (not tested; the human chose to close with it pending). Tag `phase-X0`. |
 | 2026-11-30 | X0.3 | AGENTS rules for Revision X, ADR-X01…X10, 64 old prompts removed, two playbooks archived, links and outdated statements fixed. |
 | 2026-11-30 | X0.2 | `CONTEXT_CLAUDE.md`, `/handoff`, `/catchup`; commands and agents know X IDs; TODO and STATUS shortened with exact archive copies; force-push forms denied in `.claude/settings.json`. |
-| 2026-11-30 | X0.1 | `master` fast-forwarded, pushed, tagged `pre-X`; `kilocode` deleted. A commit "Starting X" made during `make ci` had picked up three coverage temp files: removed and ignored (the human chose to keep the commit). `docs.zip` deleted; stash kept; git hook rebuilt. |
 | 2026-11-30 | Audit W8, docs | Independent audit of W8.1 and W8.2; the human decided four rules (ADR-W-038); fixes with tests (approval re-checks, wrong-owner and reversed-payment holes, on-time renewals no longer overdue, no cancel while paying, job locks). Documentation brought up to date, with manufacturers, garages/charging and driver licences as they are. |

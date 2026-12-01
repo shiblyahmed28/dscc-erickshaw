@@ -93,6 +93,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 12:55 — account unknown (env unset) — X1.3 review done
+- State: independent review of X1.3 done, findings fixed, committed and pushed. Nothing half built. Run from the session that built X1.3 (not cleared); the reviewer agent started without that history.
+- Last commit: `0fe952c` fix(enforcement): X1.3 review findings
+- Changed: refunds of an overpayment no longer count as money given back (finance `record_payout` and enforcement `_net_paid`); VAT-flag test; offence services check `settings.police.enforcement`; ASCII offence codes; filing re-checks the offence under the lock; suspension links only an open case; cases report and case notifications use the application's zone. `make ci` green (2308 / 655), `make e2e` 44/44.
+- Next: `/clear`, `/model sonnet`, `/catchup`, then `/subphase X1.4`.
+- Open questions: Police to confirm the seeded fine amounts.
+- Traps: an OVERPAYMENT payment is SUCCESS but not in `paid_total`; anything summing refunds against `paid_total` must exclude its refunds.
+
 ### 2026-12-01 12:21 — account A — X1.3 done
 - State: X1.3 (enforcement money, ★) built, checked, committed and pushed. Nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed or recorded). The independent ★ review in a fresh session is still due before X1.4 (ADR-X14).
 - Last commit: `ac48a57` feat(enforcement): X1.3
