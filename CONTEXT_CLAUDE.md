@@ -93,6 +93,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-01 18:55 — account unknown (env unset) — X2.1 done (★ review due)
+- State: X2.1 built, committed and pushed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (4 medium), all fixed. The **independent review in a fresh session is still due** (ADR-X20) before X2.2.
+- Last commit: `dbc9da8` feat(security): no masking anywhere for staff; NIDs sealed at rest
+- Changed: full NID/mobile/email/address for staff everywhere; `pii.plain_nid`, `pii.seal`/`unseal` (`nid_sealed` in audit rows, form_data summaries, Blue Book snapshots); `audit.SECRET_KEYS` (secrets-only audit); reveal endpoint and `person.view_full_nid`/`view_mobile` gone (128 permissions); `NidValue` replaces `MaskedNid`; migrations iam 0015/0016, fleet 0020. ADR-X24. `make ci` (2385 / 656) and e2e 44/44 green.
+- Next: `/clear`, `/model opus`, `/catchup`, then run the independent `phase-reviewer` on the X2.1 commit (Refs: X2.1); then `/subphase X2.2`.
+- Open questions: staff-receipt permission (X2.3); manual tests all pending (X2.1: profile/Blue Book/export full NID; audit after a password reset shows no secret).
+- Traps: never put a plain NID in stored JSON: seal it. Persons are city-wide, so every `page.owners`/`page.drivers` holder (police too) now sees every full NID. Old Blue Book snapshots and audit rows keep their masked values.
+
 ### 2026-12-01 17:48 — account unknown (env unset) — phase X1 closed
 - State: X1 closed and audited; tags `phase-X1`, `phase-W-closed`, `phase-X1-audited` pushed. Nothing half built.
 - Last commit: `75737b7` chore: close phase X1
