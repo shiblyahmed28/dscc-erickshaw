@@ -28,7 +28,7 @@ from apps.fleet.models import Registration
 from apps.person.models import Person
 
 from . import documents, fees, invoices, mushak, payees, selectors, services, tax, tax_services
-from .enums import OPEN_INVOICE_STATUSES, FeeCode, InvoiceKind
+from .enums import OPEN_INVOICE_STATUSES, RETIRED_FEES, FeeCode, InvoiceKind
 from .models import FeeType, Invoice, Mushak63, TaxSetting
 from .serializers import (
     FeeChangeSerializer,
@@ -76,7 +76,7 @@ class FeeTypesView(APIView):
         for row in FeeType.objects.order_by("code", "effective_from"):
             by_code.setdefault(row.code, []).append(row)
         out = []
-        for code in FeeCode.values:
+        for code in (c for c in FeeCode.values if c not in RETIRED_FEES):  # audit X1
             rows = by_code.get(code, [])
             current = next((r for r in rows if version_status(r, today) == "CURRENT"), None)
             upcoming = next((r for r in rows if version_status(r, today) == "FUTURE"), None)

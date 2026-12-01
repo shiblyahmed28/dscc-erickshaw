@@ -981,8 +981,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "আপিলের চিঠি তৈরি হয়নি: {{ appeal_no }}",
                 "Appeal letter not made: {{ appeal_no }}",
-                "{{ application_no }} আবেদনের আপিল {{ appeal_no }}-এর সিদ্ধান্তের চিঠি তৈরি করা যায়নি। আপিলের পাতা দেখুন।",
-                "The decision letter of appeal {{ appeal_no }} (application {{ application_no }}) could not be made. Check the appeal page.",
+                "{{ application_no }} আবেদনের আপিল {{ appeal_no }}-এর সিদ্ধান্তের চিঠি তৈরি করা যায়নি। কারিগরি সহায়তা নিন।",
+                "The decision letter of appeal {{ appeal_no }} (application {{ application_no }}) could not be made. Ask technical support.",
             ),
             "IN_APP": Text(
                 "আপিলের চিঠি তৈরি হয়নি: {{ appeal_no }}",
@@ -1025,20 +1025,20 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         [("PERMISSION:registration.issue_documents", ["EMAIL", "IN_APP", "PUSH"])],
         {
             "EMAIL": Text(
-                "আবেদন {{ application_no }}: পরের ধাপ শুরু হয়নি",
-                "Application {{ application_no }}: next stage did not start",
-                "{{ application_no }} আবেদনের ফি পরিশোধিত হয়েছে কিন্তু পরের ধাপ শুরু করা যায়নি ({{ error }})। কারিগরি সহায়তা নিন।",
-                "A fee of application {{ application_no }} is paid but the next stage could not start ({{ error }}). Ask technical support.",
+                "আবেদন {{ application_no }}: ফি-এর পরিবর্তন প্রয়োগ হয়নি",
+                "Application {{ application_no }}: a fee change was not applied",
+                "{{ application_no }} আবেদনের একটি ফি পরিশোধ বা বাতিল (রিভার্স) হয়েছে, কিন্তু আবেদনে তা প্রয়োগ করা যায়নি ({{ error }})। আবেদনটি এগিয়ে নেওয়ার আগে পেমেন্ট যাচাই করুন ও কারিগরি সহায়তা নিন।",
+                "A fee of application {{ application_no }} was paid or reversed, but the application could not be updated ({{ error }}). Check the payment before moving the application on, and ask technical support.",
             ),
             "IN_APP": Text(
-                "আবেদন {{ application_no }}: পরের ধাপ শুরু হয়নি",
-                "Application {{ application_no }}: next stage did not start",
+                "আবেদন {{ application_no }}: ফি-এর পরিবর্তন প্রয়োগ হয়নি",
+                "Application {{ application_no }}: a fee change was not applied",
                 "{{ error }}",
                 "{{ error }}",
             ),
             "PUSH": Text(
-                "আবেদন {{ application_no }}: পরের ধাপ শুরু হয়নি",
-                "Application {{ application_no }}: next stage did not start",
+                "আবেদন {{ application_no }}: ফি-এর পরিবর্তন প্রয়োগ হয়নি",
+                "Application {{ application_no }}: a fee change was not applied",
                 "{{ error }}",
                 "{{ error }}",
             ),
@@ -1050,8 +1050,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "ফিটনেসে অকৃতকার্য: {{ application_no }}",
                 "Fitness failed: {{ application_no }}",
-                "{{ application_no }} ({{ application_type }}) আবেদনটি ফিটনেস পরিদর্শনে অকৃতকার্য হয়ে বন্ধ হয়েছে। অঞ্চল: {{ zone_name }}।",
-                "Application {{ application_no }} ({{ application_type }}) failed the fitness inspection and is closed. Zone: {{ zone_name }}.",
+                "{{ application_no }} ({{ application_type }}) আবেদনটি ফিটনেস পরিদর্শনে অকৃতকার্য হয়েছে (পুলিশের নিয়ম অনুমোদন করলে পুনঃপরিদর্শন হতে পারে)। অঞ্চল: {{ zone_name }}।",
+                "Application {{ application_no }} ({{ application_type }}) failed the fitness inspection (a re-inspection may follow if the Police rules allow it). Zone: {{ zone_name }}.",
             ),
             "IN_APP": Text(
                 "ফিটনেসে অকৃতকার্য: {{ application_no }}",
@@ -1096,8 +1096,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "প্রত্যাখ্যানের চিঠি তৈরি হয়নি: {{ application_no }}",
                 "Rejection letter not made: {{ application_no }}",
-                "{{ application_no }} আবেদনের প্রত্যাখ্যানের চিঠি তৈরি করা যায়নি। আবেদনের পাতা থেকে চিঠি আবার তৈরি করুন।",
-                "The rejection letter of application {{ application_no }} could not be made. Make it again from the application page.",
+                "{{ application_no }} আবেদনের প্রত্যাখ্যানের চিঠি তৈরি করা যায়নি। কারিগরি সহায়তা নিন।",
+                "The rejection letter of application {{ application_no }} could not be made. Ask technical support.",
             ),
             "IN_APP": Text(
                 "প্রত্যাখ্যানের চিঠি তৈরি হয়নি: {{ application_no }}",

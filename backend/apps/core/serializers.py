@@ -20,11 +20,6 @@ class FileSerializer(serializers.ModelSerializer[File]):
         read_only_fields = fields
 
 
-class AuditActorSerializer(serializers.Serializer[None]):
-    id = serializers.UUIDField()
-    email = serializers.EmailField()
-
-
 class AuditLogSerializer(serializers.ModelSerializer[AuditLog]):
     actor = serializers.SerializerMethodField()
 

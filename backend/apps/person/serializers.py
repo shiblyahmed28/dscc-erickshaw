@@ -23,7 +23,6 @@ from .enums import (
 )
 from .models import (
     DriverCard,
-    DriverLicence,
     DriverProfile,
     NidCheck,
     OwnerProfile,
@@ -433,17 +432,3 @@ class ApplicationSerializer(serializers.Serializer[Application]):
     kind = serializers.CharField()
     state = serializers.CharField()
     sla_due_on = serializers.DateField(allow_null=True)
-
-
-class DriverLicenceSerializer(serializers.ModelSerializer[DriverLicence]):
-    class Meta:
-        model = DriverLicence
-        fields = [
-            "id",
-            "licence_no",
-            "issue_date",
-            "expiry_date",
-            "status",
-            "status_reason",
-        ]
-        read_only_fields = fields

@@ -90,10 +90,6 @@ class LegacyFormSerializer(s.Serializer[None]):
     remark = s.CharField(max_length=1000)
 
 
-class StepDataSerializer(s.Serializer[None]):
-    """The body of ``PUT drafts/{id}/steps/{step}/`` is the step's data, taken as it comes."""
-
-
 class RegistrationAreaSerializer(s.Serializer[None]):
     area = s.UUIDField()
     ward = s.UUIDField(required=False, allow_null=True)
