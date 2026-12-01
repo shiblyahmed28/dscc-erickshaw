@@ -54,7 +54,7 @@ ENTITY = {
 }
 
 
-_SAME_PIN = 1e-7  # degrees, about a centimetre
+_SAME_PIN = 1e-6  # degrees, about 10 cm: the API sends 6 decimals, so an echo has not moved
 
 
 def _snap(obj: Any, kind: str) -> dict[str, Any]:

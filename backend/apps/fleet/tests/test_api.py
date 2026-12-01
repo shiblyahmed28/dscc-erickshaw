@@ -7,6 +7,7 @@ from apps.core import files
 from apps.core.models import AuditLog, File
 from apps.fleet import services
 from apps.fleet.tests.factories import make_driver, make_garage, make_person, make_ward, make_zone
+from apps.geo.enums import GarageStatus
 from apps.iam.enums import ScopeType
 
 pytestmark = pytest.mark.django_db
@@ -267,7 +268,9 @@ def test_assign_garage_and_owner_is_garage_owner(staff, owner):
     u = staff("page.vehicles", "vehicle.manage")
     c = api(u)
     ward = make_ward(1, make_zone())
-    mine, other = make_garage(ward, owner=owner), make_garage(ward)
+    # audit X1: the vehicle page links only approved garages (X1.2 gate)
+    mine = make_garage(ward, owner=owner, status=GarageStatus.APPROVED)
+    other = make_garage(ward, status=GarageStatus.APPROVED)
     vid = c.post(F + "vehicles/", vbody(owner), format="json").json()["id"]
     r = c.post(f"{F}vehicles/{vid}/assign-garage/", {"garage": str(mine.pk)}, format="json").json()
     assert (

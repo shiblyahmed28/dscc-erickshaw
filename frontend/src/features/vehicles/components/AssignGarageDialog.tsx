@@ -26,9 +26,8 @@ function Inner({ vehicleId, onClose }: { vehicleId: string; onClose: () => void 
   const [garage, setGarage] = useState('')
   const [primary, setPrimary] = useState(true)
   const [message, setMessage] = useState<string | null>(null)
-  const usable = (garages.data ?? []).filter(
-    (g) => g.status === 'PENDING' || g.status === 'APPROVED',
-  )
+  // only an approved garage can take a vehicle from here (the API refuses any other)
+  const usable = (garages.data ?? []).filter((g) => g.status === 'APPROVED')
 
   const submit = async () => {
     setMessage(null)

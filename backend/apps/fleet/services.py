@@ -662,9 +662,13 @@ def assign_garage(
     garage_id: Any,
     primary: bool = True,
     start: date | None = None,
+    require_approved: bool = False,
     request: Any = None,
 ) -> VehicleGarage:
     """Link a vehicle to a garage. A new primary closes the old primary (one at a time).
+    ``require_approved``: only an approved, active garage (a direct move; a form's typed garage
+    is linked while PENDING and gated at the final approval). ``start`` is not offered by the
+    API: a future start would escape the capacity count.
 
     The capacity is checked with the garage row locked, so two assignments can never both take
     the last place. Lock order: vehicle, then garage (after person and zone)."""
@@ -681,7 +685,9 @@ def assign_garage(
         if same is not None:
             return same  # nothing changes, so a full or closed garage does not matter
         garage = geo_selectors.lock_garage(garage.pk)
-        if garage.status in (GarageStatus.CLOSED, GarageStatus.SUSPENDED):
+        if garage.status in (GarageStatus.CLOSED, GarageStatus.SUSPENDED) or (
+            require_approved and (garage.status != GarageStatus.APPROVED or not garage.is_active)
+        ):
             raise _err("GARAGE_NOT_USABLE")
         if primary and garage_blocks(garage):
             raise _err("GARAGE_AT_CAPACITY")

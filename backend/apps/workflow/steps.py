@@ -652,6 +652,7 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
     garage_raw = raw.get("garage") or {}
     mode = garage_raw.get("mode")
     if mode == "existing":
+        first_garage_error = len(errors)
         garage = _lookup(geo_selectors.get_garage, garage_raw.get("garage_id"))
         if garage is None:
             errors.append(issue("GARAGE_NOT_FOUND", "garage.garage_id"))
@@ -673,6 +674,9 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
                     "name_en": garage.name_en,
                 },
             }
+        if app.channel == Channel.ONLINE and len(errors) > first_garage_error:
+            # whether a garage exists, waits or is full is not the citizen's to learn (rule 19)
+            errors[first_garage_error:] = [neutral_issue("garage.garage_id")]
     elif mode == "new":
         given = garage_raw.get("garage") or {}
         for key in sorted(set(given) - set(_GARAGE_KEYS)):  # never dropped silently (G4-4)
@@ -689,6 +693,7 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         for key in ("name_bn", "address_bn"):  # W5.3: the Bangla fields refuse Latin letters
             if language.violates(str(new.get(key, ""))):
                 errors.append(issue("BANGLA_ONLY", f"garage.{key}"))
+        errors += _new_garage_errors(new, {e["field"] for e in errors})
         try:
             point = place_services.make_point(new.get("lon"), new.get("lat"))
             place_services.resolve_ward(
@@ -700,6 +705,20 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         errors.append(issue("GARAGE_REQUIRED", "garage.mode"))
         block["garage"] = {}
     return StepResult(block, errors, warnings)
+
+
+def _new_garage_errors(new: dict[str, Any], reported: set[str]) -> list[dict[str, Any]]:
+    """Types, lengths and the Bangla rule of a typed garage, as the garage API checks them: a bad
+    value is a step error, never a crash at submit (audit X1)."""
+    from apps.geo.serializers import GarageWriteSerializer
+
+    ser = GarageWriteSerializer(
+        data={k: v for k, v in new.items() if v not in (None, "")}, partial=True
+    )
+    if ser.is_valid():
+        return []
+    skip = {"garage.lon", "garage.lat", "garage.ward"}  # checked with the map pin below
+    return [e for e in _flatten(ser.errors, "garage.") if e["field"] not in reported | skip]
 
 
 _GARAGE_KEYS = (
@@ -743,6 +762,9 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
         entries_raw = entries_raw[:2]  # never look up more NIDs than the two allowed (X1.1)
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
+    # a NID typed twice in this form (the new owner's too) would fail at submit (audit X1)
+    owner_new = ((app.form_data or {}).get("owner") or {}).get("person") or {}
+    seen_nids: set[str] = {str(owner_new["nid_hash"])} if owner_new.get("nid_hash") else set()
     min_age = rules.int_("MIN_DRIVER_AGE", _today())
     for i, item in enumerate(entries_raw[:4]):
         shift = item.get("shift")
@@ -760,6 +782,11 @@ def validate_drivers(app: Application, raw: dict[str, Any]) -> StepResult:
             )
             errors += errs
             entry.update({k: v for k, v in block.items() if k != "mode"})
+            digest = (block.get("person") or {}).get("nid_hash") if who == "new" else None
+            if digest:
+                if str(digest) in seen_nids:
+                    errors.append(issue("DRIVER_DUPLICATE", f"drivers.{i}.person"))
+                seen_nids.add(str(digest))
             summary = block.get("summary") or {}
             if summary.get("age") is not None and summary["age"] < min_age:
                 errors.append(

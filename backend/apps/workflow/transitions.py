@@ -15,7 +15,13 @@ from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from .enums import IN_PROGRESS_STATES, ISSUING_TYPES, STATE_INFO, ApplicationState
+from .enums import (
+    IN_PROGRESS_STATES,
+    ISSUING_TYPES,
+    STATE_INFO,
+    TERMINAL_STATES,
+    ApplicationState,
+)
 from .models import Application, ApplicationStatus
 
 S = ApplicationState
@@ -79,6 +85,9 @@ def _free_the_garage(app: Application, reason: str, actor: Any) -> None:
         vehicle_id=app.vehicle_id, status__in=LIVE_REGISTRATION_STATUSES
     ).exists():
         return
+    others = Application.objects.filter(vehicle_id=app.vehicle_id, type__in=ISSUING_TYPES)
+    if others.exclude(pk=app.pk).exclude(state__in=TERMINAL_STATES).exists():
+        return  # another application on this vehicle is still open: the place is its own
     fleet_services.close_garage_links(actor=actor, vehicle_id=app.vehicle_id, reason=reason)
 
 

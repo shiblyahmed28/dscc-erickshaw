@@ -338,4 +338,3 @@ class EndAssignmentSerializer(s.Serializer[None]):
 class AssignGarageSerializer(s.Serializer[None]):
     garage = s.UUIDField()
     primary = s.BooleanField(required=False, default=True)
-    start = s.DateField(required=False)

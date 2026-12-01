@@ -384,7 +384,7 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             vehicle=vehicle,
             garage_id=ser.validated_data["garage"],
             primary=ser.validated_data["primary"],
-            start=ser.validated_data.get("start"),
+            require_approved=True,  # the vehicle page: only an approved garage (audit X1)
             request=request,
         )
         return self._fresh(request, vehicle)
