@@ -740,6 +740,7 @@ class VehicleRequestView(_CitizenView):
         data = dict(body.validated_data)
         kind = data.pop("type")
         data.pop("new_owner_id", None)  # a citizen names the buyer by NID only, never by person id
+        data.pop("fee_receipt_no", None)  # only a counter operator records a receipt (audit X1)
         app = services.registration_request(
             user=_user(request),
             type=kind,

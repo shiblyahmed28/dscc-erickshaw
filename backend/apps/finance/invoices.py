@@ -17,6 +17,7 @@ from django.utils import timezone
 from apps.core import audit, events, numbering
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
 
 from . import fees, payees, tax
 from .enums import (
@@ -288,8 +289,13 @@ def mock_pay(*, actor: Any, invoice_id: Any, request: Any = None) -> Invoice:
 def record_counter_payment(
     *, actor: Any, invoice: Invoice, receipt_no: str, request: Any = None
 ) -> Invoice:
-    """The counter took the money and wrote a receipt number (the invoice is paid in full)."""
+    """The counter took the money and wrote a receipt number (the invoice is paid in full).
+    Never a citizen: a receipt number is not a payment they can make (audit X1)."""
     from . import counter_day, payments
+
+    if getattr(actor, "user_type", None) == "CITIZEN":
+        bn, en = message_pair("PAYEE_OPERATOR_REQUIRED")
+        raise BusinessRuleError("PAYEE_OPERATOR_REQUIRED", bn, en, status=403)
 
     if not receipt_no.strip():
         raise BusinessRuleError.from_code("RECEIPT_REQUIRED")

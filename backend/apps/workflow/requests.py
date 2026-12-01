@@ -153,6 +153,10 @@ def create_request(
     if type not in REQUEST_TYPES:
         raise BusinessRuleError.from_code("REQUEST_TYPE_INVALID")
     today = timezone.localdate()
+    if channel != Channel.COUNTER or getattr(actor, "user_type", None) == "CITIZEN":
+        # a paper receipt number is the counter operator's: from anyone else it would mark the
+        # fee paid with no money taken (audit X1)
+        data = {k: v for k, v in data.items() if k != "fee_receipt_no"}
     with transaction.atomic():
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
         if reg.status not in LIVE_REGISTRATION_STATUSES:
