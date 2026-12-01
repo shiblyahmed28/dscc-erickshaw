@@ -43,7 +43,7 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 ### Registries and shared services (reuse these; no parallel versions)
 - **Settings:** one `SettingDef` in `core/settings_registry.py` (69 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
 - **Regulated values:** `core.rules.get` (`core_regulatory_rule`); fees only via `finance.fees.get_fee` (`finance_fee_type`); versioning `core/versioning.py`. Money is `Decimal`.
-- **Permissions:** `iam/registry.py` (127 permissions, 18 default roles) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
+- **Permissions:** `iam/registry.py` (130 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
 - **Notify:** a new event needs `notify/event_names.py`, `catalogue.py` (whitelisted values) and `defaults.py`, bn + en; a completeness test enforces it. `seed_templates`.
 - **Events:** `core.events.emit`; subscribers run after commit and may be asynchronous.
 - **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).

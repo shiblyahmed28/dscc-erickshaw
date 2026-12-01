@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X1] — 2026-12-01 — Stabilise: closed (tags `phase-X1`, `phase-W-closed`)
+### Delivered
+- X1.1 security holes S1–S3 and the per-NID counting allowlist; X1.2 garage integrity and the approved-garage gate; X1.3 enforcement money (dated fines, invoices built once, reversal and refund re-open a case); X1.4 loose ends (retired fee, REGULARISE on the NEW chain, failure alerts, small bugs); X1.5 W8 and W11 closed, reference documents generated from the code. The phase audit (`docs/reports/audit-phase-X1.md`) found and fixed a citizen self-paid-fee hole and gaps in all five.
+### Exit check (playbook Part D)
+- All five items met. Test results reused (AGENTS.md §10a rule 2): tested tree `cc5d144`, only documents changed since. `make ci`: backend 2373 passed / 4 skipped, coverage 94 %; frontend 657 passed; build green. `make e2e` 44 of 44. Run now: `make check-docs` (three sections up to date), `make check-migrations` (no changes, system check clean).
+- G4-6 (garage approval number) was never in X1.2's scope: X7.3 closes it (the licence number replaces it).
+### Gaps
+- Deferred audit findings and follow-ups in TODO ("New from the X1 audit", "New from X1.5", "New from X1.4", "New from X1.3", "New from X1.1"); screens X4, X6 and X7 still have to build (file a case, accidents, driver and garage licences).
+- Not decided: may a staff user without the counter-payment permissions file a request with a receipt number (recommended: require them; X2.3 at the latest). DSCC: REGULARISE papers. Police: fine amounts.
+### Bugs
+- Fixed: everything listed under [X1.1]–[X1.5] and [Audit X1]. Open: the deferred low findings; no known high or medium security or money bug apart from the staff-receipt question above.
+- A server that ran code from before the audit: check for counter payments created by citizen accounts.
+### Manual tests
+- **All pending** (not run by the human): X1.1–X1.5, the audit's three, the W8 and W11 lists.
+
 ## [Audit X1] — 2026-12-01 — Phase X1 audit
 ### Fixed
 - **Security (predates X1):** a citizen could mark their own transfer or duplicate request fee as paid by sending a receipt number (SUCCESS counter payment, receipt, Mushak and revenue, no money). Refused in the portal, in the request service and in finance.

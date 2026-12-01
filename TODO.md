@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X2.1 — No masking anywhere ★ (`docs/prompts/X2.1-no-masking.md`, Opus). Run `/phase-done X1` first.**
+**Current sub-phase: X2.1 — No masking anywhere ★ (`docs/prompts/X2.1-no-masking.md`, Opus). **
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -17,7 +17,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X0.2** Shared memory for two Claude accounts, commands that know X, smaller TODO and STATUS (Sonnet) — `docs/prompts/X0.2-shared-memory-two-accounts.md`
 - [x] **X0.3** Revision X rules in AGENTS and docs, remove old prompts (Sonnet) — `docs/prompts/X0.3-revision-x-rules-cleanup.md`
 
-### X1 Stabilise
+### X1 Stabilise — **closed 2026-12-01** (`phase-X1`, `phase-W-closed`; audited `phase-X1-audited`)
+- Phase gaps, bugs and manual tests: CHANGELOG `[Phase X1]`. Gaps: deferred audit findings and the staff-receipt decision. Bugs open: only the deferred low ones. Manual tests: all pending.
 - [x] **X1.1** Security holes S1–S3, per-NID counting, missing driver key, gender ★ (Opus) — `docs/prompts/X1.1-security-and-counting.md`
 - [x] **X1.2** Garage integrity: capacity lock, freed places, purge, dropped fields, approval gate (Sonnet) — `docs/prompts/X1.2-garage-integrity.md`
 - [x] **X1.3** Enforcement money: offence master, fine invoices, reversal, locks ★ (Opus) — `docs/prompts/X1.3-enforcement-money.md`
@@ -220,7 +221,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [x] G4-3 (X1.2, audit X1) `photo_file_id` is unchecked and has no access rule; `purge_demo_data` fails once a garage has a photo
 - [x] G4-4 (X1.2, audit X1) Wizard drops the garage's `area`, `area_other_text` and `address_line`
 - [x] G4-5 (X1.2, audit X1) Block setting in the wrong group with bad Bangla; editing a place drops the ward override
-- [ ] G4-6 Approval number field is missing
+- [ ] G4-6 Approval number field is missing (moved to X7.3: the garage licence number replaces it; not in X1.2 scope)
 
 #### G5 — Enforcement, accidents, licences (W10, W9.2 rest)
 - [x] G5-1 (X1.3) Fine amounts hard-coded in migration 0002: new migration to configurable data marked pending (`ENFORCEMENT_DEFAULT_FINE` unused); fix the R19-SIGNAL Bangla

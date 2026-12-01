@@ -6,19 +6,19 @@
 
 | | |
 | --- | --- |
-| Current phase | **X1 Stabilise** (5/5, not yet closed) · progress **`Revision X: 8/36`** |
+| Current phase | **X2 Agreed changes and foundations** (0/6) · progress **`Revision X: 8/36`** |
 | Last completed sub-phase | **X1.5** — Close W8 and W11, make the documents true (2026-12-01) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | `/phase-done X1`, then **X2.1 — No masking anywhere** (★, `docs/prompts/X2.1-no-masking.md`, Opus) |
+| **Next sub-phase** | **X2.1 — No masking anywhere** (★, `docs/prompts/X2.1-no-masking.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-01 (audit X1): all gates green — backend 2373 passed / 4 skipped, coverage 94 %, frontend 657, build green; 972 s.** `make e2e`: **44 of 44** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. `/phase-done X1` (exit check, tags `phase-X1` and `phase-W-closed`).
-- 2. X2.1 — No masking anywhere (★, Opus).
-- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X0.1–X0.3.
+- 1. X2.1 — No masking anywhere (★, Opus; independent review before X2.2).
+- 2. Decide the staff-receipt question (TODO "New from the X1 audit"); recommended: require both counter-payment permissions.
+- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, the audit's three, X0.1–X0.3.
 
 ## In progress
 
@@ -42,7 +42,7 @@ Nothing.
 | Phase | Status | Tag |
 | --- | --- | --- |
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
-| X1 Stabilise | built and audited (5/5, pass with deferred items); `/phase-done X1` due | `phase-X1-audited` |
+| X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
 | X2 Agreed changes and foundations | not started (0/6) | — |
 | X3 Shared licensing engine | not started (0/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
@@ -72,6 +72,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-01 | Phase X1 closed | Exit check met (test results reused from `cc5d144`); tags `phase-X1` and `phase-W-closed`. Manual tests pending. |
 | 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |
 | 2026-12-01 | X1.5 | W8.1/W8.2/W11.1 audits; fixed a transfer NID leak and eight other bugs; docs generated from code; `make ci` (2354 / 656) and e2e 44/44 green |
 | 2026-12-01 | X1.4 | Retired fee, REGULARISE on the NEW chain, six failure-event rules, zone_clerk roles removed, photo/font/refund-VAT/e2e fixes, dead code; `make ci` (2334 / 656) and e2e 44/44 green |
@@ -81,4 +82,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-01 | X1.1 review | Independent reviewer found 3 high and 6 medium issues (a claimed missing-key fix did not work; chassis lookup listed other vehicles; driver-change and throttle gaps); all fixed with tests; `make ci` and e2e green. |
 | 2026-12-01 | X1.1 | S1–S3 fixed with regression tests, per-NID allowlist + lock test, throttles, missing driver key, gender; reviewer PASS WITH FIXES, all high and medium fixed. |
 | 2026-12-01 | Audit X0 | Pass with deferred items; fixes `5b4f5c4`; browser tests 44 of 44 after the e-mail cap reset; 8 test workers; all phases on account A. |
-| 2026-11-30 | Phase X0 closed | Exit checks passed except `/catchup` from both accounts (not tested; the human chose to close with it pending). Tag `phase-X0`. |
