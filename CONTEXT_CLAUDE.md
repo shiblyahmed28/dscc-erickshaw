@@ -37,7 +37,7 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 5. `gates.py` holds named conditions a step needs; apps register their own.
 6. A paid invoice advances a payment step (`engine.on_invoice_paid`; stalled ones are retried by a job).
 7. Issuance (`issuance.py`) is one transaction with row locks; PDFs are made after commit.
-8. `limits.py` counts the per-NID limit and the zone quota. Lock order: person → zone → vehicle; payments: invoice → application.
+8. `limits.py` counts the per-NID limit and the zone quota. Lock order: person → zone → vehicle → garage; payments: invoice → application. `transitions.set_state` frees the garage place when a NEW/REGULARISE application ends; final approval and issuance need an APPROVED garage (X1.2).
 9. Service requests: `service_requests.py`, `requests.py`; reversals: `reversals.py`. 20 states; types in `enums.ApplicationType`.
 
 ### Registries and shared services (reuse these; no parallel versions)
@@ -92,6 +92,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-01 11:01 — account A — X1.2 done
+- State: X1.2 (garage integrity) built, checked, committed and pushed. Nothing half built. Not ★; self-reviewed.
+- Last commit: `df2026f` fix(garage): X1.2
+- Changed: capacity lock; places freed when an application ends; APPROVED gate at final approval and issuance; pickers offer approved garages with room; photo check and purge; area fields kept; manual ward kept; setting group "garage" (128 permissions). Migrations core 0012/0013, fleet 0019, geo 0007 applied to the dev database; permissions and roles reseeded; sample garages approved. `make ci` green (2267 / 652), `make e2e` 44/44.
+- Next: `/clear`, switch to Opus, `/catchup`, then `/subphase X1.3` (★: needs an independent review before X1.4).
+- Open questions: none. Gaps under X1.2 in `TODO.md` (no photo upload screen; `cro` cannot approve a typed garage).
+- Traps: a typed garage is PENDING, so tests that approve use `approve_garage` (workflow test factories) or `approveGarage` (e2e helpers). Run `make lint` before `make ci`. A text appended to a .md file must not end in a blank line.
 
 ### 2026-12-01 09:07 — account A — X1.1 review done
 - State: independent review of X1.1 done and its findings fixed, committed and pushed. Nothing half built. The review ran on account A in a session that had built X1.1 (not cleared); the reviewer agent started without that history.
