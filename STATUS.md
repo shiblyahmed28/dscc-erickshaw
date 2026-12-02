@@ -17,8 +17,8 @@
 ## Next to-do (top 3, from TODO.md)
 
 - 1. **X3.3 — Appointments and scored checklists ★** (Opus, plan first).
-- 2. The manual test of the vehicle page (Add vehicle: pick a chassis; migrated mode types numbers; ADR-X30).
-- 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
+- 2. **Decide** (X3.2 review): should zone- or ward-scoped officers handle licence applications (they have no operating zone today)?
+- 3. The human's manual tests: X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
 ## In progress
 
@@ -80,6 +80,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | handoff | X3.1 and X3.2 built, reviewed and pushed (`6a60091`); next: X3.3 ★ (Opus) with a plan first. |
 | 2026-12-02 | X3.2 review | Independent review: PASS WITH FIXES; renewal-once test, licence-fee pay button, rejected documents must be replaced, return reason shown, docs; zone-less licence applications documented (all-zones officers only). |
 | 2026-12-02 | X3.2 | Licence applications: neutral states, fee-first gate, licence chains, ISSUE_LICENCE, 12 fees, required-document settings, NID counter parts, citizen chooser and 5 tabs, officer review page (ADR-X32). Reviewer mediums fixed; `make ci` 2605/689 green; e2e 45/45. |
 | 2026-12-02 | X3.1 review | Independent review (fresh `phase-reviewer`): PASS WITH FIXES; expired-suspension bypass on the manufacturer page closed, PDF remade on expiry and quota use, reminder look-back, parent lock in quota use, old number refused up front; L4, L5 in TODO. |
@@ -89,12 +90,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | X2.6 review | Independent review: PASS WITH FIXES (3 medium fixed: seller reported after a transfer, scan skips hub-down owners, citizen sees no officer limit errors); `make ci` and e2e 45/45 green. |
 | 2026-12-02 | X2.6 ★ | NidLimitService (5 kinds), mock national hub in nidmock, portal redesign with 300 records, citizen-wizard upload bug fixed; in-session review fixed; `make ci` green (`6de7d5f`); independent review next. |
 | 2026-12-02 | handoff | X2.5 done and pushed (`78767a1`); next: X2.6 ★ (Opus) with a plan first. |
-| 2026-12-02 | X2.5 | City identity settings: group `city`, `core/city.py`, `{city}` number token, city object in every PDF/e-mail/SMS/message, public endpoint, frontend variables and logo, two scan tests (ADR-X28); `make ci` (2438 / 675, 93.84 %) and e2e 45/45 green. |
-| 2026-12-02 | handoff | X2.3 and X2.4 done and pushed; X2.5 plan approved (no code); tracking updated. |
-| 2026-12-02 | X2.4 | Blue Book in Bangla only with fitness, dues, services, cases and fines, accidents; the `records` block is refreshed in place (same number) after 15 event types (ADR-X27); built from the prompt, not the stash; `make ci` (2423 / 665, 93.81 %) and e2e 45/45 green. |
-| 2026-12-01 | X2.3 | Counter payments: panel on the application and task screens, search by application no./name/mobile/NID (POST), police-division scope, officer grants, staff receipt rule (ADR-X26); one `World`-factory regression fixed; `make ci` (2410 / 665, 93.81 %) and e2e 45/45 green after a background session that kept launching `make ci` was stopped. |
-| 2026-12-01 | X2.2 | Driver optional; chassis and garage only picked; `POST /citizen/chassis/` (number + sale code, neutral, throttled); officer status; old tests moved to the new rules (ADR-X25); `make ci` (2402 / 660) and e2e 44/44 green. |
-| 2026-12-01 | X2.1 review | Independent `phase-reviewer` on `dbc9da8`: PASS WITH FIXES (0 high; medium: person-list `?q=` accepts a full NID; citizens see staff-entered drivers' NIDs, needs decision; 8 low). Human: no fixing now, all recorded in TODO. No tests run (docs only). |
-| 2026-12-01 | X2.1 | No masking: full NID/mobile/email/address for staff, sealed NIDs in stored JSON, secrets-only audit, reveal and two permissions removed; in-session reviewer PASS WITH FIXES (4 medium) fixed; `make ci` (2385 / 656) and e2e 44/44 green. Independent review due. |
-| 2026-12-01 | Phase X1 closed | Exit check met (test results reused from `cc5d144`); tags `phase-X1` and `phase-W-closed`. Manual tests pending. |
-| 2026-12-01 | Audit X1 | Pass with deferred items; fixed a citizen self-paid-fee hole and garage, enforcement, alert, report-doc gaps; `make ci` (2373 / 657) and e2e 44/44 green |

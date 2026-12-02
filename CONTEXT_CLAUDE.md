@@ -96,6 +96,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 14:54 — account unknown (env unset) — handoff after X3.2 (X3.3 next)
+- State: X3.1 and X3.2 built, reviewed and pushed; Phase X3 2/5, `Revision X: 16/36`. Nothing half built, no uncommitted work, no test run in progress. Both independent ★ reviews ran with fresh `phase-reviewer` agents in the building session (not cleared), as recorded in STATUS.
+- Last commit: `6a60091` fix(licensing): X3.2 review
+- Changed this session: ADR-X30 commit pushed after e2e; X3.1 licence core (ADR-X31) and X3.2 licence applications (ADR-X32), each with its review fixes. Details in the entries below and CHANGELOG `[X3.1]`, `[X3.2]`.
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.3` (appointments and scored checklists ★, plan first).
+- Open questions: licence applications have no operating zone, so only all-zones officers handle them (decide whether zone-scoped officers should, and how; TODO X3.2 follow-ups M1). Before X3.3/X3.4 add tasks after DECISION, read the follow-up on the decision-step fallback (the decision is the last non-citizen task of a licence chain). Manual tests pending: X3.1, X3.2 and earlier.
+- Traps: `make api-types` can fail just after a backend change while the dev server reloads: retry, then run the frontend `typecheck` (a stale or narrowed type only shows there, and `make ci` stops at lint before the tests). Another database needs `make migrate`, then `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_templates`, `seed_fees`, `seed_policies` (done on this laptop's dev DB). Five full e2e runs today: mind the 60-an-hour sign-up limit.
+
 ### 2026-12-02 — account unknown (env unset) — X3.2 independent review done
 - State: independent ★ review of X3.2 (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high; M2, M3 and lows 7, 8, 9, 12 fixed; M1 (licence applications have no operating zone: only all-zones officers handle them) documented in ADR-X32, BUSINESS_RULES §6d and TODO. Nothing half built.
 - Last commit: `e607fb5` chore(handoff): X3.2 done, independent review due
