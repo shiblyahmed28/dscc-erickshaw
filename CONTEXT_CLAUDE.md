@@ -80,6 +80,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests. The daily e-mail cap (`EMAIL_MAX_PER_DAY`, 400) applies to Mailpit too: after many test runs in a day, mail stays queued until 00:01 and `notifications.spec.ts` fails.
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
+- An app that sorts before `iam` must not depend on a `licensing` migration: reversing `iam` past 0019 then fails (X4.1). Only a fresh test database shows it (`--create-db`); a reused one may have lost the Committee organisation. A migration changed before its commit also leaves reused test databases stale: run once with `--create-db`.
 - Older documents can claim more than the code does: check `docs/reports/DISCOVERY-1-state.md` and `DISCOVERY-2-code.md` (30 Nov 2026), then the code.
 - `stash@{0}` is local only and holds work not in `master` (`TODO.md`, X0.1). Never `git stash clear`.
 
@@ -98,6 +99,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-03 04:55 — account unknown (env unset) — X4.1 done (★ review due)
+- State: X4.1 built, committed and pushed; nothing half built; `Revision X: 20/36`. `make ci` 2829 / 729, coverage 94.01 %; e2e 45/45. In-session `phase-reviewer`: 2 high, 3 medium, 7 low, all fixed.
+- Last commit: `f812d79` feat(enforcement): file traffic cases, payer rules and the citizen's cases page
+- Changed: `/enforcement/new`, `/citizen/cases`, `payers.py`, `filing.py`, `blocks.py` (+ `workflow/blocks.py`), fine reminder job, 5 Police settings, ADR-X37. Dev database migrated and seeded; `worker` and `beat` restarted.
+- Next: `/clear`, `/catchup`, then the independent review of X4.1 (X_PLAYBOOK Part B: `phase-reviewer` on `Refs: X4.1`); then `/subphase X4.2` (Sonnet).
+- Open questions: the ADR-X37 choices for the human (one case per offence; the block leaves annual renewal payments alone; refunded fines not re-billed). X4.1 was built on Sonnet, not Opus.
+- Traps: not checked by hand in a browser, and no browser spec for filing or the citizen page. No dev user has the `case_officer` role: use `police.admin` or `inspector` (zone Z3).
 
 ### 2026-12-03 01:42 — account unknown (env unset) — phase X3 audited
 - State: audit done (pass with deferred items), tag `phase-X3-audited`; nothing half built or uncommitted; `Revision X: 19/36`. `make ci` 2795 / 724, coverage 94.00 %; e2e 45/45 (tested `442f44c`). The audit ran in the session that closed the phase; the five auditors started fresh.
@@ -331,11 +340,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then review X1.3: `phase-reviewer` on `git log --grep "Refs: X1.3"`, fix high/medium, commit with footer `Refs: X1.3 review`. Then `/subphase X1.4` (Sonnet).
 - Open questions: Police to confirm fine amounts (seeded defaults are not from the Gazette). Gaps under X1.3 in `TODO.md`.
 - Traps: business-rule errors are HTTP 422, not 400. A fine invoice must never carry the application (application flows would cancel it). `make_driver` returns the person (`.driver_profile` for the profile). Test functions with annotations are type-checked: narrow `fine_invoice` before use.
-
-### 2026-12-01 11:01 — account A — X1.2 done
-- State: X1.2 (garage integrity) built, checked, committed and pushed. Nothing half built. Not ★; self-reviewed.
-- Last commit: `df2026f` fix(garage): X1.2
-- Changed: capacity lock; places freed when an application ends; APPROVED gate at final approval and issuance; pickers offer approved garages with room; photo check and purge; area fields kept; manual ward kept; setting group "garage" (128 permissions). Migrations core 0012/0013, fleet 0019, geo 0007 applied to the dev database; permissions and roles reseeded; sample garages approved. `make ci` green (2267 / 652), `make e2e` 44/44.
-- Next: `/clear`, switch to Opus, `/catchup`, then `/subphase X1.3` (★: needs an independent review before X1.4).
-- Open questions: none. Gaps under X1.2 in `TODO.md` (no photo upload screen; `cro` cannot approve a typed garage).
-- Traps: a typed garage is PENDING, so tests that approve use `approve_garage` (workflow test factories) or `approveGarage` (e2e helpers). Run `make lint` before `make ci`. A text appended to a .md file must not end in a blank line.
