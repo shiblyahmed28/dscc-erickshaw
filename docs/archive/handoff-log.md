@@ -1,5 +1,13 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-01 09:07 — account A — X1.1 review done
+- State: independent review of X1.1 done and its findings fixed, committed and pushed. Nothing half built. The review ran on account A in a session that had built X1.1 (not cleared); the reviewer agent started without that history.
+- Last commit: `8d8e0c7` fix(security): X1.1 review findings
+- Changed: the missing `drivers` key fix now really works; citizen chassis search needs the whole number; neutral refusals for portal driver change and citizen vehicle picks; no duplicate-vehicle data to citizens; `CITIZEN_NID_TRY_RATE` (ADR-X17); Compose passes the four rates; wizard zone count uses the allowlist. `make ci` green (2245 / 650), `make e2e` 44/44. Containers were recreated.
+- Next: `/clear`, `/catchup`, then `/subphase X1.2` (Sonnet; not ★).
+- Open questions: none new. Low follow-ups under "New from X1.1" in `TODO.md`.
+- Traps: a test that saves an empty value first cannot prove "kept"; give it real data. `ruff --fix` removes fixture imports that lack `# noqa: F401`.
+
 ### 2026-12-01 02:48 — account A — X1.1 done
 - State: X1.1 built, verified and pushed. Nothing half built, nothing uncommitted. The ★ review in a fresh session is still required before X1.2 (ADR-X14); the in-session reviewer passed it with fixes, all high and medium fixed.
 - Last commit: `a0085f5` fix(security): X1.1 — neutral citizen refusals, own-vehicle check, pending models, per-NID allowlist

@@ -99,6 +99,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 01:42 — account unknown (env unset) — phase X3 audited
+- State: audit done (pass with deferred items), tag `phase-X3-audited`; nothing half built or uncommitted; `Revision X: 19/36`. `make ci` 2795 / 724, coverage 94.00 %; e2e 45/45 (tested `442f44c`). The audit ran in the session that closed the phase; the five auditors started fresh.
+- Last commit: `df10a0f` docs: Phase X3 audit report
+- Changed: ADR-X36 (licence signatory setting, withdraw while the licence fee is unpaid, auditor's read-only settings hub, select-all skips settings rights); per-NID limit on lapsed renewals and appeals; committee rights no longer pass the permission ceiling; fixes listed in `docs/reports/audit-phase-X3.md`.
+- Next: `/clear`, `/catchup`, then `/model opus`, `/subphase X4.1` (★, plan first). X4.1 also takes the police side of the licence QR (they can scan it but not open the licence).
+- Open questions: online appeal for licence applications and the settings tab placement (TODO, "New from the X3 audit"); DSCC: fresh licence after a suspended one expired? Manual tests pending.
+- Traps: `make ci > log; …` reports the last command's status: capture `make ci`'s own exit code. `seed_roles --add-missing` updates every default role although its message names two.
+
 ### 2026-12-03 00:14 — account unknown (env unset) — phase X3 closed
 - State: phase X3 closed and tagged `phase-X3`; nothing half built or uncommitted; `Revision X: 19/36`. Run now: 269 licensing and module tests, `check-docs`, `check-migrations`, `hygiene`. Reused from `a828683`: `make ci` 2769 / 723, coverage 93.99 %; e2e 45/45.
 - Last commit: `19cdfa4` chore: close phase X3
@@ -331,11 +339,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, switch to Opus, `/catchup`, then `/subphase X1.3` (★: needs an independent review before X1.4).
 - Open questions: none. Gaps under X1.2 in `TODO.md` (no photo upload screen; `cro` cannot approve a typed garage).
 - Traps: a typed garage is PENDING, so tests that approve use `approve_garage` (workflow test factories) or `approveGarage` (e2e helpers). Run `make lint` before `make ci`. A text appended to a .md file must not end in a blank line.
-
-### 2026-12-01 09:07 — account A — X1.1 review done
-- State: independent review of X1.1 done and its findings fixed, committed and pushed. Nothing half built. The review ran on account A in a session that had built X1.1 (not cleared); the reviewer agent started without that history.
-- Last commit: `8d8e0c7` fix(security): X1.1 review findings
-- Changed: the missing `drivers` key fix now really works; citizen chassis search needs the whole number; neutral refusals for portal driver change and citizen vehicle picks; no duplicate-vehicle data to citizens; `CITIZEN_NID_TRY_RATE` (ADR-X17); Compose passes the four rates; wizard zone count uses the allowlist. `make ci` green (2245 / 650), `make e2e` 44/44. Containers were recreated.
-- Next: `/clear`, `/catchup`, then `/subphase X1.2` (Sonnet; not ★).
-- Open questions: none new. Low follow-ups under "New from X1.1" in `TODO.md`.
-- Traps: a test that saves an empty value first cannot prove "kept"; give it real data. `ruff --fix` removes fixture imports that lack `# noqa: F401`.
