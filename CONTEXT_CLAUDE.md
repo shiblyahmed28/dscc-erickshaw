@@ -99,6 +99,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 20:27 — account unknown (env unset) — X3.4 done (★ review due)
+- State: X3.4 built, checked and committed; nothing half built. Phase X3 4/5, `Revision X: 18/36`. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 11 low), high and mediums fixed before the commit. **The independent ★ review in a fresh session is still due** before X3.5. `make ci` 2742 / 711, coverage 93.97 %; e2e 45/45. Built on Sonnet (the playbook suggests Opus).
+- Last commit: `a06d7e8` feat(licensing): licence committees with votes, chair decision and minutes
+- Changed: committees in `licensing` (ADR-X34), stage kind `COMMITTEE`, organisation and role kind `COMMITTEE`, roles `committee_member`/`committee_chair`, 5 permissions (145), setting `COMMITTEE_QUORUM_PERCENT`, events `committee.*`, screens `/committee`, `/committee/rounds/:id`, `/admin/committees`; approvals reject/return shared with the chair; licence policies can be saved through the API again. Migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` (dev DB migrated and seeded).
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.4` (tell it not to run tests); then `/subphase X3.5`.
+- Open questions: should the DSCC admin also create Committee accounts and grant committee roles (today: super admin only)? Is it intended that officers with `page.applications` see votes before the decision? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; X3.4 was not looked at in a browser).
+- Traps: a committee role gives permissions without scope (`iam/selectors._compute`): do not "fix" it. `register_access_rule` keeps one rule per purpose (X3.4 holds `APPLICATION_DOC`, `PERSON_DOC`, `COMMITTEE_FILE`). The full related-app test set takes over 10 minutes: run it in the background. The e2e sign-up limit: one full run at about 20:18.
+
 ### 2026-12-02 19:01 — account unknown (env unset) — X3.3 independent review done
 - State: independent ★ review of X3.3 in a fresh session: PASS WITH FIXES (0 high, 4 medium, 11 low); all mediums and five lows fixed, checked and committed. Nothing half built; Phase X3 3/5, `Revision X: 17/36`. `make ci` 2706 / 703, coverage 94.01 %; e2e 45/45.
 - Last commit: `17ebbfe` fix(licensing): X3.3 review
@@ -329,11 +337,3 @@ Entry template (written by `/handoff`):
 - Next: `/catchup`, then `/phase-done X0`; then `/subphase X1.1` on Opus (★: account B reviews it before X1.2).
 - Open questions: for X2.1, what stays hidden outside staff screens (public receipt page, a driver's NID shown to a citizen); the two `stash@{0}` items with no X prompt (decide before X2.4).
 - Traps: code still masks until X2.1: do not remove or extend masking before that. The officer sign-in error seen during a stack restart (about 21:52) has not been confirmed fixed by the human. `DSCC_AGENT_ACCOUNT` was not set in this session. The containers now run from the current folder.
-
-### 2026-11-30 21:50 — account unknown — X0.2
-- State: X0.1 and X0.2 done, committed and pushed. Nothing half built. Both manual tests are pending (`TODO.md`).
-- Last commit: `11e5a7f` docs: shared memory for two accounts; X-aware commands
-- Changed: one branch `master` (tag `pre-X`). X0.2: this file, `/handoff`, `/catchup`, X-aware commands and agents, short `TODO.md` and `STATUS.md` (originals in `docs/archive/`), force-push forms denied in `.claude/settings.json`, ADR-X-001. `make lint` green; `make ci` last ran in X0.1 (green); no application code has changed since.
-- Next: `/catchup`, then `/subphase X0.3`
-- Open questions: the two `stash@{0}` items with no X prompt (payment revenue cards, missing-photo guard on the card): decide before X2.4. Open FX lines are not yet assigned to X sub-phases.
-- Traps: the containers were last seen started from the old folder `dscc-erickshaw-kilocode` (run `make up` here before a reboot or Docker restart). `DSCC_AGENT_ACCOUNT` was not set in this session (`~/.claude-acc2`). `stash@{0}` exists only on this laptop. During X0.1 a commit made outside the session picked up temporary test files: do not commit while tests run.
