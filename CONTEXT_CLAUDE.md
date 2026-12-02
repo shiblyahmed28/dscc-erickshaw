@@ -97,6 +97,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 19:01 — account unknown (env unset) — X3.3 independent review done
+- State: independent ★ review of X3.3 in a fresh session: PASS WITH FIXES (0 high, 4 medium, 11 low); all mediums and five lows fixed, checked and committed. Nothing half built; Phase X3 3/5, `Revision X: 17/36`. `make ci` 2706 / 703, coverage 94.01 %; e2e 45/45.
+- Last commit: `17ebbfe` fix(licensing): X3.3 review
+- Changed: `appointment-slots/{id}/reopen/` (a time cannot be published twice); the move form drops officers who cannot be assigned; the answer to an appointment write is read unscoped (`selectors.appointment_rows`); places screen edits, with ward and English address; typed checklist numbers are rounded to 2 places before checks (settings are not); an application's end writes a reason code (`APPLICATION_*`).
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.4` (committees ★, plan first).
+- Open questions: zone-less licence applications (X3.2 M1). Lows in TODO under X3.3: L4 matters for X6.2 (the exam pass rule lives only in the template). X3.4 keeps the lock order application → appointment → slot (ADR-X33) and reads the decision-step fallback follow-up (X3.2). Manual tests pending (X3.3 and earlier).
+- Traps: `make ci` stops at lint before any test: run `make lint-be` after writing tests (mypy checks them). The e2e sign-up limit: one full run in this session.
+
 ### 2026-12-02 — account unknown (env unset) — X3.3 done (★ review due)
 - State: X3.3 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium fixed, several lows fixed; rest in TODO). **The independent ★ review in a fresh session is still due** before X3.4.
 - Last commit: `968a834` chore(handoff): X3.2 reviewed, X3.3 next (the X3.3 commit follows it)
