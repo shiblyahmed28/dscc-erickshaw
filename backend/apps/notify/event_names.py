@@ -99,11 +99,15 @@ NAMES: dict[str, tuple[str, str]] = {
     "rejection.letter_failed": ("প্রত্যাখ্যানের চিঠি তৈরি ব্যর্থ", "Rejection letter failed"),
     "scan.recorded": ("স্ক্যান নথিভুক্ত", "Scan recorded"),
     "fitness.refused": ("ফিটনেস প্রত্যাখ্যাত", "Fitness refused"),
+    # X3.1 (ADR-X31): no longer sent; the licence events replace them (kept for old log rows)
     "manufacturer.licence_expiring": (
-        "প্রস্তুতকারকের লাইসেন্স শেষ হচ্ছে",
-        "Manufacturer licence ending soon",
+        "প্রস্তুতকারকের লাইসেন্স শেষ হচ্ছে (আর পাঠানো হয় না)",
+        "Manufacturer licence ending soon (no longer sent)",
     ),
-    "manufacturer.licence_expired": ("প্রস্তুতকারকের লাইসেন্স শেষ", "Manufacturer licence expired"),
+    "manufacturer.licence_expired": (
+        "প্রস্তুতকারকের লাইসেন্স শেষ (আর পাঠানো হয় না)",
+        "Manufacturer licence expired (no longer sent)",
+    ),
     "chassis.batch_submitted": ("চেসিস তালিকা জমা", "Chassis list submitted"),
     "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),
     "chassis.batch_reviewed": ("চেসিসের সিদ্ধান্ত", "Chassis decision"),

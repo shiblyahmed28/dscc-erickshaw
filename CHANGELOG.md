@@ -46,6 +46,14 @@ Entry template:
 - A pattern changed from one with `{YYYY}` to one without starts a new series at 1; a clash with an older number is refused by the unique number (409), not renumbered.
 - The officer menu item sits in the Registration group until X3.5 groups the menu by module.
 - The licence profile has no "documents" section yet: a licence's documents are its application's, which come with X3.2.
+### Independent review (2026-12-02, fresh `phase-reviewer`, session not cleared): PASS WITH FIXES (0 high, 2 medium, 6 low)
+- Fixed (M1): a suspension that has since expired is not lifted by typing a new number on the manufacturer page either (`services._held_back`, shared with the same-number path).
+- Fixed (M2): the expiry job and every quota use remake the PDF after commit (it prints the status and the number used).
+- Fixed (L1): a reminder missed on a night the job did not run goes the next night (one-day look-back; `days_left` is the real count; the claim key still stops repeats).
+- Fixed (L2): `use_quota` locks the company licence before the model licence (the order `issue` uses).
+- Fixed (L3): an old or another company's number typed on the manufacturer page is refused (409 `LICENCE_NUMBER_TAKEN`) before anything is closed.
+- Fixed (L6): `manufacturer.licence_expiring` / `manufacturer.licence_expired` are labelled "no longer sent" in the notification matrix.
+- Open (TODO): L4 the reverse of `licensing/0002` does not restore a suffixed manufacturer number and would fail if a MODEL licence points at an adopted one (the migration is committed; not edited, hard rule 12); L5 check the six citizen tabs at 360 px in the manual test.
 ### Manual tests
 - Open the licence list and the manufacturer licence migrated from demo data; print it (PDF); scan the QR on your phone (signed in as staff: the profile opens; as a citizen: nothing). Result: pending.
 

@@ -306,6 +306,12 @@ def use_quota(
     if count < 1:
         raise BusinessRuleError("VALIDATION", "সংখ্যা ১ বা বেশি।", "The count must be 1 or more.")
     with transaction.atomic():
+        # parent before child, as ``issue`` locks them: a suspension of the company licence at
+        # the same moment cannot slip between the check and the write
+        pk: Any = getattr(licence, "pk", licence)
+        parent_id = Licence.objects.filter(pk=pk).values_list("parent_id", flat=True).first()
+        if parent_id is not None:
+            Licence.objects.select_for_update().filter(pk=parent_id).first()
         locked = _locked(licence)
         if locked.kind != LicenceKind.MODEL or locked.quota_total is None:
             raise _err("LICENCE_KIND_INVALID")
@@ -326,7 +332,7 @@ def use_quota(
             locked.status_reason = "quota used"
             locked.status_changed_at = timezone.now()
             _event(locked, LicenceEventType.CLOSED, actor=actor, reason="quota used")
-            _pdf_after_commit(locked.pk)
+        _pdf_after_commit(locked.pk)  # the PDF prints the number used
         locked.stamp(actor)
         locked.save()
         audit.record(
@@ -342,6 +348,16 @@ def use_quota(
 
 
 # ------------------------------------------------------------------ the manufacturer licence
+
+
+def _held_back(licence: Licence) -> bool:
+    """SUSPENDED now, or EXPIRED while it was suspended (the expiry event keeps ``previous``)."""
+    if licence.status == LicenceStatus.SUSPENDED:
+        return True
+    if licence.status != LicenceStatus.EXPIRED:
+        return False
+    last = licence.events.filter(type=LicenceEventType.EXPIRED).order_by("-at").first()
+    return bool(last and (last.data or {}).get("previous") == LicenceStatus.SUSPENDED)
 
 
 def sync_manufacturer_licence(
@@ -373,13 +389,18 @@ def sync_manufacturer_licence(
     if newest is not None and newest.status == LicenceStatus.CLOSED and newest.licence_no == number:
         return newest
     current = rows.exclude(status__in=FINAL_STATUSES).order_by("-issued_at").first()
-    if (
-        current is not None
-        and current.status == LicenceStatus.SUSPENDED
-        and current.licence_no != number
-    ):
-        # a new number never lifts a suspension (that needs ``licence.reinstate``)
-        raise _err("LICENCE_STATUS_INVALID")
+    if current is not None and current.licence_no != number:
+        if _held_back(current):
+            # a new number never lifts a suspension, also one that has since expired (that needs
+            # ``licence.reinstate``)
+            raise _err("LICENCE_STATUS_INVALID")
+        if Licence.objects.filter(licence_no=number).exists():
+            # an old or another company's number: refused before anything is closed
+            raise ConflictError(
+                "LICENCE_NUMBER_TAKEN",
+                "এই লাইসেন্স নম্বর ইতিমধ্যে ব্যবহৃত।",
+                "This licence number is already used.",
+            )
     if current is not None and current.licence_no == number:
         if current.valid_until == end:
             return current
@@ -388,10 +409,8 @@ def sync_manufacturer_licence(
         current.valid_from = min(current.valid_from, end)
         if current.status == LicenceStatus.EXPIRED and end >= today:
             # back to what it was before it expired: a licence suspended then stays suspended
-            last = current.events.filter(type=LicenceEventType.EXPIRED).order_by("-at").first()
-            was = (last.data or {}).get("previous") if last else None
             current.status = (
-                LicenceStatus.SUSPENDED if was == LicenceStatus.SUSPENDED else LicenceStatus.ACTIVE
+                LicenceStatus.SUSPENDED if _held_back(current) else LicenceStatus.ACTIVE
             )
             current.status_changed_at = timezone.now()
         current.stamp(actor)

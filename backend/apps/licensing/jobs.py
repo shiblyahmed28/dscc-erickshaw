@@ -21,6 +21,7 @@ from .models import Licence, LicenceEvent
 
 logger = logging.getLogger(__name__)
 ENTITY = "licensing.licence"
+LOOK_BACK_DAYS = 1  # a reminder missed on a night the job did not run goes the next night
 
 
 def expire_due(today: date | None = None) -> int:
@@ -68,6 +69,10 @@ def _expire_one(pk: Any, today: date) -> bool:
             before=before,
             after={"status": licence.status, "reason": "validity ended"},
         )
+        from . import tasks
+
+        # the PDF prints the status: remake it once the expiry is committed
+        transaction.on_commit(lambda: tasks.make_licence_pdf.delay(str(pk)))
         events.emit(
             "licence.expired",
             payload={"licence": str(licence.pk), "valid_until": str(licence.valid_until)},
@@ -87,20 +92,23 @@ def remind_expiring(today: date | None = None) -> int:
     today = today or timezone.localdate()
     sent = 0
     for days in reminder_days(today):
-        last_day = today + timedelta(days=days)
-        ids = Licence.objects.filter(status=LicenceStatus.ACTIVE, valid_until=last_day).values_list(
-            "pk", flat=True
-        )
-        for pk in list(ids):
+        # a night the job did not run is caught up the next night (the claim key stops a repeat)
+        window = (today + timedelta(days=days - LOOK_BACK_DAYS), today + timedelta(days=days))
+        rows = Licence.objects.filter(
+            status=LicenceStatus.ACTIVE, valid_until__range=window
+        ).values_list("pk", "valid_until")
+        for pk, last_day in list(rows):
+            if last_day is None:  # cannot happen (filtered on a range); keeps the type exact
+                continue
             try:
-                if _remind_one(pk, days, last_day):
+                if _remind_one(pk, days, last_day, today):
                     sent += 1
             except Exception:
                 logger.exception("licence %s: reminder failed", pk)
     return sent
 
 
-def _remind_one(pk: Any, days: int, last_day: date) -> bool:
+def _remind_one(pk: Any, days: int, last_day: date, today: date) -> bool:
     with transaction.atomic():
         licence = Licence.objects.select_for_update().get(pk=pk)
         if licence.status != LicenceStatus.ACTIVE or licence.valid_until != last_day:
@@ -110,7 +118,7 @@ def _remind_one(pk: Any, days: int, last_day: date) -> bool:
                 LicenceEvent.objects.create(
                     licence=licence,
                     type=LicenceEventType.REMINDED,
-                    data={"days_left": days, "valid_until": str(last_day)},
+                    data={"days_left": (last_day - today).days, "valid_until": str(last_day)},
                     dedupe_key=f"remind:{licence.pk}:{last_day}:{days}",
                 )
         except IntegrityError:
@@ -119,7 +127,7 @@ def _remind_one(pk: Any, days: int, last_day: date) -> bool:
             "licence.expiring",
             payload={
                 "licence": str(licence.pk),
-                "days_left": days,
+                "days_left": (last_day - today).days,
                 "valid_until": str(last_day),
             },
             actor=None,

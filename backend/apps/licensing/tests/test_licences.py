@@ -832,3 +832,66 @@ def test_the_seed_gives_the_sample_manufacturers_a_valid_licence_record(db):
     assert makers
     for maker in makers:
         assert manufacturers.licence_valid(maker), maker.name_en
+
+
+# ------------------------------------------------------------------ independent review (X3.1 ★)
+
+
+def test_a_suspension_that_has_expired_is_not_lifted_by_a_new_number(
+    officer, maker, company_licence
+):
+    from apps.fleet import services as fleet_services
+
+    services.suspend(actor=officer, licence=company_licence, reason="inspection")
+    yesterday = timezone.localdate() - timedelta(days=1)
+    Licence.objects.filter(pk=company_licence.pk).update(
+        valid_from=yesterday - timedelta(days=10), valid_until=yesterday
+    )
+    assert jobs.expire_due() == 1
+    with pytest.raises(BusinessRuleError) as exc:
+        fleet_services.update_manufacturer(actor=officer, manufacturer=maker, licence_no="NEW-9")
+    assert exc.value.code == "LICENCE_STATUS_INVALID"
+    assert not Licence.objects.filter(licence_no="NEW-9").exists()
+
+
+def test_an_old_number_typed_again_is_refused_before_anything_closes(
+    officer, maker, company_licence
+):
+    from apps.fleet import services as fleet_services
+
+    old = company_licence.licence_no
+    fleet_services.update_manufacturer(actor=officer, manufacturer=maker, licence_no="MFL-B")
+    with pytest.raises(ConflictError) as exc:
+        fleet_services.update_manufacturer(actor=officer, manufacturer=maker, licence_no=old)
+    assert exc.value.code == "LICENCE_NUMBER_TAKEN"
+    assert _company(maker.organisation_id).licence_no == "MFL-B"
+
+
+def test_the_expiry_job_and_quota_use_remake_the_pdf(
+    officer, holder, company_licence, django_capture_on_commit_callbacks, monkeypatch
+):
+    made: list[str] = []
+    monkeypatch.setattr(
+        "apps.licensing.tasks.make_licence_pdf.delay", lambda pk: made.append(str(pk))
+    )
+    licence = issue(officer, "LEARNER", holder_person=holder)
+    Licence.objects.filter(pk=licence.pk).update(valid_until=licence.valid_from)
+    made.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert jobs.expire_due(licence.valid_from + timedelta(days=1)) == 1
+    assert made == [str(licence.pk)]
+    model = model_licence(officer, holder, company_licence, quota=5)
+    made.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        services.use_quota(actor=officer, licence=model)
+    assert made == [str(model.pk)]  # the PDF prints the number used
+
+
+def test_a_reminder_missed_on_a_skipped_night_goes_the_next_night(officer, holder):
+    today = timezone.localdate()
+    licence = issue(officer, "GARAGE", holder_person=holder)
+    Licence.objects.filter(pk=licence.pk).update(valid_until=today + timedelta(days=6))
+    assert jobs.remind_expiring(today) == 1  # the 7-day reminder, a day late
+    sent = EventLog.objects.get(code="licence.expiring")
+    assert sent.payload["days_left"] == 6
+    assert jobs.remind_expiring(today) == 0

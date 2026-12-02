@@ -95,6 +95,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 — account unknown (env unset) — X3.1 independent review done
+- State: independent ★ review of X3.1 (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high, 2 medium and lows L1, L2, L3, L6 fixed; L4, L5 in TODO. Nothing half built.
+- Last commit: `c2739ec` feat(licensing): one licence record for every module (licence core)
+- Changed: `licensing/services.py` (`_held_back`: an expired suspension is not lifted by a new number; an old number refused up front; quota use locks the parent first and remakes the PDF), `jobs.py` (expiry remakes the PDF; reminders look back one day), notify labels for the retired manufacturer events. `make ci` 2562 / 685, coverage 93.90 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.2` (plan first).
+- Open questions: none new. Manual tests pending (X3.1 and earlier).
+- Traps: three full e2e runs today (the last at the end of this session): wait an hour before the next full run (sign-up limit 60 an hour).
+
 ### 2026-12-02 — account unknown (env unset) — X3.1 done (★ review due)
 - State: X3.1 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed; lows 5 and 6 fixed, 7–9 in TODO). **The independent ★ review in a fresh session is still due** before X3.2.
 - Last commit: `bb0dcd3` feat(fleet): staff vehicle create takes a picked approved chassis (ADR-X30) (the X3.1 commit follows it)
