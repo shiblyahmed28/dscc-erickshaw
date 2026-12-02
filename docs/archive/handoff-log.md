@@ -1,5 +1,13 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-11-30 23:09 — account unknown — Phase X0 closed, audit in progress
+- State: X0 closed (tag `phase-X0`) with one exit check pending: `/catchup` from both accounts. `/audit-phase X0` is half done: fixes committed (`5b4f5c4`, `make ci` green); its full `make e2e` rerun is queued for 00:04 in this session. `docs/reports/audit-phase-X0.md` is **uncommitted, on this laptop only**.
+- Last commit: `d0c34ff` chore: close phase X0
+- Changed: audit fixes (instructions, push rule: only exact `git push origin master` / `--tags` auto-allowed; ADR-X12 no masking with no exception; false statements; restored TODO items); phase records.
+- Next: in the same session, finish the audit after the rerun (report, `STATUS.md`, tag `phase-X0-audited`). If that session is gone: `/catchup`, run `make e2e`, then finish the report. After that `/subphase X1.1` on Opus (★: account B reviews it).
+- Open questions: the three `stash@{0}` changes with no X prompt (decide before X2.4).
+- Traps: the daily e-mail cap also counts Mailpit (queued until 00:01; `notifications.spec.ts` fails). Code still masks until X2.1: do not remove or add masking before it. `DSCC_AGENT_ACCOUNT` was not set in this session.
+
 ### 2026-11-30 22:15 — account unknown — X0.3
 - State: X0.3 done, committed and pushed. Nothing half built. Phase X0 is built (3/3) but not closed. Manual tests of X0.1–X0.3 are pending.
 - Last commit: `4e26670` docs: Revision X rules, ADR-X01 to X10, old prompts removed

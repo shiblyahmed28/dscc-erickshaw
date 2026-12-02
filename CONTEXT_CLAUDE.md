@@ -43,7 +43,7 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 8. `limits.py` counts the zone quota and is the e-rickshaw view of `person.nid_limits` (per-NID limit incl. other cities; hub down → flag `HUB_UNAVAILABLE` or refusal by `HUB_FAIL_MODE`); `set_state` queues a hub report after commit. Lock order: person → zone → vehicle → garage; payments: invoice → application. `transitions.set_state` frees the garage place when a NEW/REGULARISE application ends; final approval and issuance need an APPROVED garage (X1.2).
 9. Service requests: `service_requests.py`, `requests.py`; reversals: `reversals.py`. 33 states (13 neutral licence words, X3.2); types in `enums.ApplicationType`.
 10. **Licence applications (X3.2, ADR-X32):** `licence_apps.py`: fee first outside the chain (APP_FEE_DUE → paid hook → FORM_OPEN), submit starts the chain SUBMIT → VERIFICATION → DECISION → LICENCE_FEE → ISSUE (`ISSUE_LICENCE` in `licensing/application_issue.py`, providers per type for X5–X7); own transition table; staff review page `/licence-applications/:id`.
-11. **Committee stages (X3.4, ADR-X34):** stage kind `COMMITTEE` (code `COMMITTEE_DOCUMENTS`/`_POST_VISIT`) has no officer task; the chair's decision finishes, rejects or returns it. A committee role (organisation and role kind `COMMITTEE`, also held by DSCC/Police users) gives permissions **without any scope**. The super admin and the DSCC admin manage Committee accounts (`iam.selectors.shared_organisation_ids`) and grant committee roles; only the super admin edits those roles.
+11. **Committee stages (X3.4, ADR-X34):** stage kind `COMMITTEE` (code `COMMITTEE_DOCUMENTS`/`_POST_VISIT`) has no officer task; the chair's decision finishes, rejects or returns it. A committee role (organisation and role kind `COMMITTEE`, also held by DSCC/Police users) gives permissions **without any scope**. The super admin and the DSCC admin manage Committee accounts (`iam.selectors.shared_organisation_ids`) and give, change or end committee roles (nobody else, `assert_may_handle_role`); only the super admin edits those roles. A licence policy saved through the API must be submit → decision → fee (if any) → issue (`engine._check_licence_chain`). Account views use `iam.scoping.administration_queryset`.
 
 ### Registries and shared services (reuse these; no parallel versions)
 - **Settings:** one `SettingDef` in `core/settings_registry.py` (111 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
@@ -98,6 +98,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-02 21:58 — account unknown (env unset) — X3.4 independent review done
+- State: independent ★ review of X3.4 (both commits; fresh `phase-reviewer`, session **not** cleared): PASS WITH FIXES (0 high, 3 medium, 10 low); all mediums and four lows fixed, committed. Nothing half built. Phase X3 4/5, `Revision X: 18/36`. `make ci` 2760 / 713, coverage 93.98 %; e2e 45/45.
+- Last commit: `64596e1` fix(licensing): X3.4 review
+- Changed: DSCC admin reaches a Committee account's profile, signature and logins; committee roles handled only by the super admin and DSCC admins; licence policies must have the engine's shape (`POLICY_LICENCE_*`); minutes owned by nobody; committee list needs all-city scope; actor on cancelled rounds; create-user form preselects DSCC. No migration.
+- Next: `/clear`, `/catchup`, then `/subphase X3.5` (Sonnet); after it `/phase-done X3`.
+- Open questions: should retiring a committee end its seats (today members keep reading past rounds and NIDs)? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; committee screens not looked at in a browser).
+- Traps: the licence PDF (X3.1) and checklist PDF (X3.3) made on first open are owned by the opener, who keeps the right to download (TODO X3.4 follow-ups). Several full e2e runs today (last about 21:51): mind the 60-an-hour sign-up limit.
 
 ### 2026-12-02 21:10 — account unknown (env unset) — X3.4 decisions built (★ review still due)
 - State: X3.4 complete and pushed, nothing half built. Phase X3 4/5, `Revision X: 18/36`. The human answered the two open questions: the DSCC admin creates Committee accounts and grants committee roles as the super admin does (built), and officers seeing votes before the decision is intended. `make ci` 2746 / 712, coverage 93.97 %; e2e 45/45.
@@ -329,11 +337,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then `/subphase X1.1` on Opus. After it: `/clear` and review X1.1 with the `phase-reviewer` agent (footer `Refs: X1.1 review`) before X1.2.
 - Open questions: the three `stash@{0}` changes with no X prompt (decide before X2.4).
 - Traps: the daily e-mail cap also counts Mailpit (mail queued until 00:01). Code still masks until X2.1. Only the exact `git push origin master` and `git push origin --tags` are auto-allowed.
-
-### 2026-11-30 23:09 — account unknown — Phase X0 closed, audit in progress
-- State: X0 closed (tag `phase-X0`) with one exit check pending: `/catchup` from both accounts. `/audit-phase X0` is half done: fixes committed (`5b4f5c4`, `make ci` green); its full `make e2e` rerun is queued for 00:04 in this session. `docs/reports/audit-phase-X0.md` is **uncommitted, on this laptop only**.
-- Last commit: `d0c34ff` chore: close phase X0
-- Changed: audit fixes (instructions, push rule: only exact `git push origin master` / `--tags` auto-allowed; ADR-X12 no masking with no exception; false statements; restored TODO items); phase records.
-- Next: in the same session, finish the audit after the rerun (report, `STATUS.md`, tag `phase-X0-audited`). If that session is gone: `/catchup`, run `make e2e`, then finish the report. After that `/subphase X1.1` on Opus (★: account B reviews it).
-- Open questions: the three `stash@{0}` changes with no X prompt (decide before X2.4).
-- Traps: the daily e-mail cap also counts Mailpit (queued until 00:01; `notifications.spec.ts` fails). Code still masks until X2.1: do not remove or add masking before it. `DSCC_AGENT_ACCOUNT` was not set in this session.

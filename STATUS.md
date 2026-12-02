@@ -82,6 +82,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | X3.4 review | Independent review (session not cleared): PASS WITH FIXES; DSCC admin reaches the whole Committee account, police admins handle no committee role, licence chains validated, four lows. `make ci` 2760/713 green; e2e 45/45. |
 | 2026-12-02 | handoff | Decided: DSCC admin and super admin both create Committee accounts and grant committee roles (built, `2fe7d4c`); early view of votes intended. `make ci` 2746/712 green; e2e 45/45. Next: independent review of X3.4, then X3.5. |
 | 2026-12-02 | X3.4 ★ | Committees (ADR-X34): seats, COMMITTEE workflow stage, votes, quorum, chair decision, minutes, screens. Review high (a seat gave city-wide checklist rights) and mediums fixed; `make ci` 2742/711 green; e2e 45/45. |
 | 2026-12-02 | X3.3 review | Independent review in a fresh session: PASS WITH FIXES; slot reopen, departed officer on a move, 500 after leaving an appointment, place edit with ward and English address, five lows; `make ci` 2706/703 green; e2e 45/45. |
@@ -91,4 +92,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | X3.2 | Licence applications: neutral states, fee-first gate, licence chains, ISSUE_LICENCE, 12 fees, required-document settings, NID counter parts, citizen chooser and 5 tabs, officer review page (ADR-X32). Reviewer mediums fixed; `make ci` 2605/689 green; e2e 45/45. |
 | 2026-12-02 | X3.1 review | Independent review (fresh `phase-reviewer`): PASS WITH FIXES; expired-suspension bypass on the manufacturer page closed, PDF remade on expiry and quota use, reminder look-back, parent lock in quota use, old number refused up front; L4, L5 in TODO. |
 | 2026-12-02 | X3.1 | App `licensing` (Licence, LicenceEvent), numbers/validity from settings, actions, quota, nightly expiry and reminders, QR target LICENCE, base PDF, officer and citizen pages; manufacturer licence moved onto the record (ADR-X31). Reviewer high/mediums fixed; `make ci` 2558/685 green; e2e below. |
-| 2026-12-02 | Audit X2 | Pass with deferred items; six read-only auditors; fixed: Blue Book refresh on forwarded/withdrawn cases, public logo naming a person's file, hub settings checks, atomic chassis+sale write, malformed id filter 500; the staff vehicle-create decision taken by the human (option a, ADR-X30) and built: a new vehicle picks an approved chassis, typed numbers only for MIGRATION; final `make ci` and e2e results below. |
