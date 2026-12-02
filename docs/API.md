@@ -920,7 +920,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/geo/slow-areas/{pk}/` | GET | `page.map` or `page.settings` |
 | `/api/v1/geo/slow-areas/{pk}/` | PUT | `settings.geo_manage` |
 | `/api/v1/geo/slow-areas/{pk}/` | PATCH | `settings.geo_manage` |
-| `/api/v1/geo/wards/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/wards/` | GET | `page.map` or `page.settings` or `page.licences` |
 | `/api/v1/geo/wards/assign/` | POST | `settings.geo_manage` |
 | `/api/v1/geo/wards/geojson/` | GET | `page.map` or `page.settings` |
 | `/api/v1/geo/wards/{pk}/` | GET | `page.map` or `page.settings` |

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -10,6 +11,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
+import type { FileUrl } from '@/shared/files/useFileUrl'
 import { formatDate, formatDateTime, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { type LicenceAction, openLicencePdf, useLicence, useLicenceAction } from '../api/licenceApi'
@@ -30,6 +32,7 @@ const PERMISSION: Record<LicenceAction, string> = {
 /** One licence (X3.1): details, holder, QR, PDF, history, and suspend / reinstate / cancel. */
 export default function LicenceProfilePage() {
   const { t } = useTranslation('licences')
+  const { t: ta } = useTranslation('applications')
   const lang = useLang()
   const apiError = useApiError()
   const { id = '' } = useParams()
@@ -44,6 +47,10 @@ export default function LicenceProfilePage() {
   const pick = (v: { bn: string; en: string } | null | undefined) =>
     v ? (lang === 'bn' ? v.bn : v.en || v.bn) : ''
   const failed = (error: unknown) => toast.error(apiError(error))
+  const openFile = (fileId: string) =>
+    apiFetch<FileUrl>(`/core/files/${fileId}/url/`)
+      .then(({ url }) => window.open(url, '_blank', 'noopener'))
+      .catch(failed)
 
   const facts: [string, string][] = [
     [t('col.kind'), t(`kinds.${l.kind}`)],
@@ -156,6 +163,39 @@ export default function LicenceProfilePage() {
           </dl>
         </section>
       ) : null}
+
+      <section className="grid gap-2" aria-labelledby="licence-documents">
+        <h2 id="licence-documents" className="m-0 text-base font-semibold">
+          {t('documents.title')}
+        </h2>
+        {(l.documents ?? []).length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('documents.none')}</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {(l.documents ?? []).map((d) => (
+              <li
+                key={d.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3"
+              >
+                <span>
+                  {ta(`docType.${d.doc_type}`, { defaultValue: d.doc_type })} · {d.file_name}
+                  <span className="block text-xs text-muted">
+                    {d.application_no} · {t(`apps.docStatus.${d.status}`)}
+                  </span>
+                </span>
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  aria-label={t('documents.open', { name: d.file_name })}
+                  onClick={() => void openFile(d.file_id)}
+                >
+                  {t('documents.view')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="grid gap-2" aria-labelledby="licence-history">
         <h2 id="licence-history" className="m-0 text-base font-semibold">

@@ -402,7 +402,17 @@
     "OWNERSHIP_PROOF": "Ownership proof",
     "OTHER": "Other",
     "SIGNED_FORM": "Signed form",
-    "NAME_PROOF": "Proof of the new name"
+    "NAME_PROOF": "Proof of the new name",
+    "MEDICAL_CERT": "Medical certificate",
+    "TRAINING_CERT": "Training certificate",
+    "EDUCATION_CERT": "Education certificate",
+    "TRADE_LICENCE": "Trade licence",
+    "COMPANY_REG": "Company registration",
+    "TIN_CERT": "TIN certificate",
+    "PREMISES_DEED": "Ownership or rent deed of the premises",
+    "FIRE_SAFETY": "Fire safety clearance",
+    "ELECTRICITY": "Electricity connection papers",
+    "MODEL_SPEC": "Model specification"
   },
   "chassisReview": {
     "notInMaster": "Chassis not in the {{cityShort}} chassis master",

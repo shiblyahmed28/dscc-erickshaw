@@ -110,7 +110,7 @@ class Command(BaseCommand):
 
     def _signatories(self, user: User) -> None:
         current = signatory.current()
-        missing = {k: user.pk for k in ("plate", "card", "mushak") if current.get(k) is None}
+        missing = {k: user.pk for k in signatory.KINDS if current.get(k) is None}
         if missing:
             signatory.save(actor=user, data=missing)
             self.stdout.write(f"signatory set to {user.email} for: {', '.join(missing)}")

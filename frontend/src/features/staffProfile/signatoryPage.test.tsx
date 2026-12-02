@@ -18,6 +18,7 @@ const signatory = {
   plate: null,
   card: null,
   mushak: null,
+  licence: null,
 }
 const user = (id: string, has_signature: boolean) => ({
   id,
@@ -48,7 +49,8 @@ describe('SignatorySettingsPage', () => {
   it('offers a person who has a signature and shows no hint', async () => {
     serve([user('b', true)])
     renderWithProviders(<SignatorySettingsPage />)
-    expect((await screen.findAllByRole('option', { name: 'নাম b' })).length).toBe(3)
+    // plate, card, Mushak-6.3 and, from the X3 audit, licences
+    expect((await screen.findAllByRole('option', { name: 'নাম b' })).length).toBe(4)
     expect(screen.queryByText(iam.signatory.needSignature)).not.toBeInTheDocument()
   })
 })

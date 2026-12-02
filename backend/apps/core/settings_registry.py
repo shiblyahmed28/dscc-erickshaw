@@ -1139,6 +1139,14 @@ _MANAGED_ROWS: tuple[tuple[str, str, str, str, str, str], ...] = (
         "মূসক স্বাক্ষরকারী",
     ),
     (
+        "LICENCE_SIGNATORY_USER",
+        "signatory",
+        "settings.signatory_manage",
+        "/settings/signatory",
+        "Licence signatory",
+        "লাইসেন্সের স্বাক্ষরকারী",
+    ),
+    (
         "SIGNATORY_TITLE_BN",
         "signatory",
         "settings.signatory_manage",

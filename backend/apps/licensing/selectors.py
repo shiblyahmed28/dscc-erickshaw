@@ -83,7 +83,7 @@ def filter_licences(
         qs = qs.filter(ward_id=ward)
     expiring = (params.get("expiring") or "").strip()
     if expiring:
-        days = int(expiring) if expiring.isdigit() else -1
+        days = int(expiring) if expiring.isdecimal() else -1
         if not 0 <= days <= 3650:
             return qs.none()
         qs = qs.filter(
@@ -109,6 +109,26 @@ def citizen_licences(user: Any) -> QuerySet[Licence]:
     if person_id is None:
         return Licence.objects.none()
     return _base().filter(holder_person_id=person_id)
+
+
+def licence_documents(licence: Licence) -> QuerySet[ApplicationDocument]:
+    """The files behind a licence (X3.1 profile): those of the application that made it and of
+    its renewals. The caller has checked that the licence is within reach."""
+    from .enums import LicenceEventType
+
+    renewals = (
+        licence.events.filter(type=LicenceEventType.RENEWED)
+        .exclude(data__application="")
+        .values_list("data__application", flat=True)
+    )
+    ids = [licence.source_application_id, *renewals]
+    return (
+        ApplicationDocument.objects.filter(
+            application_id__in=[pk for pk in ids if pk], file__isnull=False
+        )
+        .select_related("application", "file")
+        .order_by("created_at")
+    )
 
 
 def subject_label(licence: Licence) -> dict[str, str]:

@@ -173,7 +173,8 @@ class UserPostingsView(_UserBase):
 
 
 class SignatoryView(APIView):
-    """``GET/PUT /iam/signatory/``: whose signature prints on plates, cards and Mushak-6.3."""
+    """``GET/PUT /iam/signatory/``: whose signature prints on plates, cards,
+    Mushak-6.3 and licences."""
 
     permission_classes = [HasPermission]
     permission_map = {

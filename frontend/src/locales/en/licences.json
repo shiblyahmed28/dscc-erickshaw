@@ -196,5 +196,11 @@
       "VERIFIED": "Verified",
       "REJECTED": "Rejected"
     }
+  },
+  "documents": {
+    "title": "Documents",
+    "none": "No documents are attached to this licence.",
+    "view": "View",
+    "open": "View {{name}}"
   }
 }

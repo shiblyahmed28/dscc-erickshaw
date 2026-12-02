@@ -1043,7 +1043,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
 _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
     "settings.dscc.registration": ("ডিএসসিসি নিবন্ধন সেটিংস", "DSCC registration settings"),
     "settings.dscc.citizen": ("ডিএসসিসি নাগরিক সেটিংস", "DSCC citizen visibility settings"),
-    "settings.dscc.licence": ("চালক লাইসেন্স সেটিংস", "Driver licence settings"),
+    "settings.dscc.licence": ("লাইসেন্স সেটিংস", "Licence settings"),
     "settings.dscc.garage": ("গ্যারেজ সেটিংস", "Garage settings"),
     "settings.dscc.city": ("শহরের পরিচয় সেটিংস", "City identity settings"),
     "settings.dscc.nid_limits": ("এনআইডি-প্রতি সীমার সেটিংস", "Per-NID limit settings"),
@@ -1163,9 +1163,9 @@ def _role(
     unknown = permissions - PERMISSION_CODES
     if unknown:  # a typo in a default role must fail at import, not silently grant nothing
         raise ValueError(f"Role {code}: unknown permission codes {sorted(unknown)}")
-    if permissions & {"page.owners", "page.vehicles"} and code != "auditor":
-        # R2.2: whoever opens owner/vehicle profiles may also scan a QR to them (a test pins the
-        # list of roles that hold it)
+    if permissions & {"page.owners", "page.vehicles", "page.licences"} and code != "auditor":
+        # R2.2: whoever opens owner, vehicle or licence profiles may also scan a QR to them (a
+        # test pins the list of roles that hold it)
         permissions = permissions | {"profile.view_via_qr"}
     return RoleDef(
         code,

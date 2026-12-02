@@ -163,7 +163,8 @@ class WardViewSet(
     _Base,
 ):
     permission_map = {
-        "list": READ,
+        # audit X3: the ward filter of the licence list needs the names (scoped like the rest)
+        "list": (*READ, "page.licences"),
         "retrieve": READ,
         "geojson": READ,
         "update": WRITE,

@@ -285,17 +285,19 @@
   },
   "signatory": {
     "title": "Signatories",
-    "subtitle": "Whose signature and title print on plates, cards and Mushak-6.3.",
+    "subtitle": "Whose signature and title print on plates, cards, Mushak-6.3 and licences.",
     "none": "Not set",
     "kind": {
       "plate": "Number plate",
       "card": "Registration card",
-      "mushak": "Mushak-6.3"
+      "mushak": "Mushak-6.3",
+      "licence": "Licences"
     },
     "preview": {
       "plate": "Plate signature preview",
       "card": "Card signature preview",
-      "mushak": "Mushak-6.3 signature preview"
+      "mushak": "Mushak-6.3 signature preview",
+      "licence": "Licence signature preview"
     },
     "printed": "Printed title and office",
     "titleBn": "Title (Bangla)",

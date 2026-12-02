@@ -101,7 +101,17 @@ class _PersonSerializer(s.Serializer):
     nid = s.CharField()
 
 
+class _DocumentSerializer(s.Serializer):
+    id = s.UUIDField()
+    doc_type = s.CharField()
+    status = s.CharField()
+    file_id = s.UUIDField()
+    file_name = s.CharField()
+    application_no = s.CharField()
+
+
 class LicenceDetailSerializer(LicenceListSerializer):
+    documents = s.SerializerMethodField()
     person = s.SerializerMethodField()
     parent_no = s.SerializerMethodField()
     issued_by_name = s.SerializerMethodField()
@@ -122,6 +132,7 @@ class LicenceDetailSerializer(LicenceListSerializer):
             "status_changed_at",
             "events",
             "qr",
+            "documents",
         ]
         read_only_fields = fields
 
@@ -151,6 +162,24 @@ class LicenceDetailSerializer(LicenceListSerializer):
     def get_source_application_no(self, obj: Licence) -> str:
         app = obj.source_application
         return str(getattr(app, "application_no", "") or "") if app else ""
+
+    @extend_schema_field(_DocumentSerializer(many=True))
+    def get_documents(self, obj: Licence) -> list[dict[str, Any]]:
+        request = self.context.get("request")
+        organisation = getattr(getattr(request, "user", None), "organisation", None)
+        if getattr(organisation, "kind", None) == "MANUFACTURER":
+            return []  # a manufacturer never reads DSCC's or the citizens' documents
+        return [
+            {
+                "id": str(d.pk),
+                "doc_type": d.doc_type,
+                "status": d.status,
+                "file_id": str(d.file_id),
+                "file_name": d.file.original_name if d.file else "",
+                "application_no": d.application.application_no,
+            }
+            for d in selectors.licence_documents(obj)
+        ]
 
     def get_qr(self, obj: Licence) -> str:
         from .documents import qr_data_uri

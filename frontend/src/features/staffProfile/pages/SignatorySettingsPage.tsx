@@ -13,7 +13,7 @@ import { useSaveSignatory, useSignatory } from '../api/staffProfileApi'
 import { StaffImage } from '../components/StaffImage'
 import type { Signatory, SignatoryPerson } from '../types'
 
-const KINDS = ['plate', 'card', 'mushak'] as const
+const KINDS = ['plate', 'card', 'mushak', 'licence'] as const
 
 function Preview({ s, kind }: { s: Signatory; kind: (typeof KINDS)[number] }) {
   const { t } = useTranslation('iam')
@@ -46,7 +46,8 @@ function Preview({ s, kind }: { s: Signatory; kind: (typeof KINDS)[number] }) {
   )
 }
 
-/** Settings → Signatory: whose signature and printed title go on plates, cards and Mushak-6.3. */
+/** Settings → Signatory: whose signature and printed title go on plates, cards, Mushak-6.3 and
+ * licences. */
 export default function SignatorySettingsPage() {
   const { t } = useTranslation('iam')
   const lang = useLang()
@@ -90,7 +91,7 @@ export default function SignatorySettingsPage() {
           {t('signatory.needSignature')}
         </p>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {KINDS.map((k) => (
           <section
             key={k}

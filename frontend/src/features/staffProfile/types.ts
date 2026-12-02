@@ -62,4 +62,5 @@ export interface Signatory {
   plate: SignatoryPerson | null
   card: SignatoryPerson | null
   mushak: SignatoryPerson | null
+  licence: SignatoryPerson | null
 }

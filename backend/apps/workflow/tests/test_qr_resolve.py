@@ -142,7 +142,8 @@ def test_which_roles_may_scan_to_a_profile():
     holders = {r.code for r in DEFAULT_ROLES if "profile.view_via_qr" in r.permissions}
     assert {"police_viewer", "dscc_admin", "super_admin"} <= holders
     assert all(
-        {"page.owners", "page.vehicles"} & r.permissions or r.code == "super_admin"
+        # audit X3: a licence profile is a profile too (its QR resolves like a plate's)
+        {"page.owners", "page.vehicles", "page.licences"} & r.permissions or r.code == "super_admin"
         for r in DEFAULT_ROLES
         if r.code in holders
     )  # only roles that open profiles at all

@@ -161,6 +161,7 @@ class SignatorySerializer(s.Serializer[None]):
     plate = s.UUIDField(required=False, allow_null=True)
     card = s.UUIDField(required=False, allow_null=True)
     mushak = s.UUIDField(required=False, allow_null=True)
+    licence = s.UUIDField(required=False, allow_null=True)
     title_bn = s.CharField(max_length=150, required=False)
     title_en = s.CharField(max_length=150, required=False)
     office_bn = s.CharField(max_length=150, required=False)

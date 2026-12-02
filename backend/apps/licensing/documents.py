@@ -66,11 +66,16 @@ def _date(day: Any) -> dict[str, str]:
 
 
 def _signatory(licence: Licence) -> dict[str, Any]:
+    """The licence signatory of the settings (audit X3); without one, whoever issued the licence
+    by hand (a licence issued after a paid fee has no issuer)."""
     from apps.compliance.documents import staff_signature_uri
     from apps.iam import signatory
+    from apps.iam.models import User
 
     chosen = signatory.current()
-    user = licence.issued_by
+    picked = chosen.get("licence")
+    user = User.objects.filter(pk=picked["user_id"]).first() if picked else None
+    user = user or licence.issued_by
     return {
         "name_bn": (user.full_name_bn or user.full_name_en) if user else "",
         "name_en": (user.full_name_en or "") if user else "",

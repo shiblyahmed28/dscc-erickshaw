@@ -18,6 +18,7 @@ KINDS = {
     "plate": "PLATE_SIGNATORY_USER",
     "card": "CARD_SIGNATORY_USER",
     "mushak": "MUSHAK_SIGNATORY_USER",
+    "licence": "LICENCE_SIGNATORY_USER",  # audit X3: whose signature licences carry
 }
 TITLE_BN = "SIGNATORY_TITLE_BN"
 TITLE_EN = "SIGNATORY_TITLE_EN"
@@ -76,7 +77,7 @@ def _describe(user_id: Any) -> dict[str, Any] | None:
 
 
 def resolve(kind: str) -> dict[str, Any] | None:
-    """What a printed document needs for ``kind`` (``plate`` / ``card`` / ``mushak``)."""
+    """What a printed document needs for ``kind`` (one of ``KINDS``)."""
     chosen = current()
     person = chosen.get(kind)
     if person is None:

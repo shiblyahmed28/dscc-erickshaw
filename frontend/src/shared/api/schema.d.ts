@@ -5304,9 +5304,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description ``GET/PUT /iam/signatory/``: whose signature prints on plates, cards and Mushak-6.3. */
+        /**
+         * @description ``GET/PUT /iam/signatory/``: whose signature prints on plates, cards,
+         *     Mushak-6.3 and licences.
+         */
         get: operations["iam_signatory_retrieve"];
-        /** @description ``GET/PUT /iam/signatory/``: whose signature prints on plates, cards and Mushak-6.3. */
+        /**
+         * @description ``GET/PUT /iam/signatory/``: whose signature prints on plates, cards,
+         *     Mushak-6.3 and licences.
+         */
         put: operations["iam_signatory_update"];
         post?: never;
         delete?: never;
@@ -11732,6 +11738,7 @@ export interface components {
             readonly status_changed_at: string | null;
             readonly events: components["schemas"]["LicenceEvent"][];
             readonly qr: string;
+            readonly documents: components["schemas"]["_Document"][];
         };
         LicenceEvent: {
             /** Format: uuid */
@@ -14644,6 +14651,8 @@ export interface components {
             card?: string | null;
             /** Format: uuid */
             mushak?: string | null;
+            /** Format: uuid */
+            licence?: string | null;
             title_bn?: string;
             title_en?: string;
             office_bn?: string;
@@ -15613,6 +15622,16 @@ export interface components {
         _Bilingual: {
             bn: string;
             en: string;
+        };
+        _Document: {
+            /** Format: uuid */
+            id: string;
+            doc_type: string;
+            status: string;
+            /** Format: uuid */
+            file_id: string;
+            file_name: string;
+            application_no: string;
         };
         _ModuleCount: {
             key: string;

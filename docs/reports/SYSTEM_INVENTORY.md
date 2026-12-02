@@ -317,6 +317,7 @@ _The table below lacks one job: `reports.purge_expired_exports` (daily); 19 in a
 | workflow.refresh_sla | every 3600 s |
 | fleet.expire_licences | every 3600 s |
 | compliance.generate_cycles | 01:00 |
+| licensing.daily (expiry and reminders, X3.1) | 01:15 |
 | compliance.update_cycle_status | 01:30 |
 | workflow.nid_limit_scan | 02:00 |
 | compliance.expire_certificates | 02:30 |
@@ -684,7 +685,7 @@ stateDiagram-v2
 | fitness.inspected, .failed, .passed, .countersigned, .revoked, .expired, .renewal_due | compliance/* | notify |
 | renewal.due, renewal.overdue; registration.life_ending, .cancelled, .transferred, .suspended, .handed_over, .qr_reissued, .service_done | compliance/cycles.py, jobs.py, fleet, workflow | notify (`registration.service_done` not catalogued, see below) |
 | invoice.created, .paid, .cancelled; payment.received, .failed, .mismatch, .reversed | finance | notify |
-| manufacturer.licence_expiring, .licence_expired; chassis.batch_submitted, .batch_verified, .batch_reviewed | fleet | notify |
+| licence.expiring, licence.expired (X3.1); chassis.batch_submitted, .batch_verified, .batch_reviewed | fleet | notify |
 | enforcement.case_filed, _settled, _forwarded, _withdrawn; accident.recorded | enforcement/services.py | notify |
 | export.ready | reports/services.py | notify |
 | nid_limit.flagged, nid_limit.owner_flagged; scan.recorded; issuance.failed, issuance.documents_failed; rejection.letter_failed; appeal.letter_failed; notify.daily_cap_near | various | notify / none |
@@ -783,7 +784,7 @@ Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SM
 | fitness.countersigned | owner IN_APP |
 | registration.transferred | owner and new owner EMAIL+IN_APP |
 | payment.mismatch | `reconciliation.manage` EMAIL+IN_APP |
-| manufacturer.licence_expiring / _expired | the manufacturer organisation EMAIL+IN_APP; `chassis.manage` IN_APP |
+| licence.expiring / licence.expired | the holder (a manufacturer organisation EMAIL+IN_APP); staff with `licence.suspend` IN_APP |
 | chassis.batch_submitted / _verified / _reviewed | `chassis.verify` / `chassis.approve` / the manufacturer organisation EMAIL+IN_APP |
 | export.ready | requester EMAIL+IN_APP |
 | issuance.failed | `registration.issue_documents` EMAIL+IN_APP |

@@ -895,3 +895,79 @@ def test_a_reminder_missed_on_a_skipped_night_goes_the_next_night(officer, holde
     sent = EventLog.objects.get(code="licence.expiring")
     assert sent.payload["days_left"] == 6
     assert jobs.remind_expiring(today) == 0
+
+
+# ------------------------------------------------------------------ audit Phase X3
+
+
+def test_every_role_that_opens_licences_may_scan_their_qr():
+    from apps.iam.registry import DEFAULT_ROLES
+
+    for role in DEFAULT_ROLES:
+        if "page.licences" in role.permissions and role.code != "auditor":
+            assert "profile.view_via_qr" in role.permissions, role.code
+
+
+def test_the_licence_signatory_of_the_settings_signs_the_pdf(officer, holder, django_user_model):
+    from apps.core import settings_store
+
+    licence = issue(officer, "DRIVING", holder_person=holder)
+    Licence.objects.filter(pk=licence.pk).update(issued_by=None)  # issued after a paid fee
+    licence.refresh_from_db()
+    assert documents.context(licence)["signatory"]["name_en"] == ""
+    signer = django_user_model.objects.create_user(
+        "signer@dscc.local", "pw", user_type="STAFF", full_name_en="Nusrat Jahan"
+    )
+    settings_store.save_current(
+        "LICENCE_SIGNATORY_USER",
+        {"v": str(signer.pk)},
+        group="signatory",
+        actor=officer,
+        reason="test",
+    )
+    assert documents.context(licence)["signatory"]["name_en"] == "Nusrat Jahan"
+
+
+@pytest.mark.parametrize("days", ["²", "abc", "-1"])
+def test_a_malformed_ending_within_filter_is_an_empty_list_not_an_error(officer, holder, days):
+    issue(officer, "DRIVING", holder_person=holder)
+    assert not selectors.filter_licences(Licence.objects.all(), {"expiring": days}).exists()
+
+
+def test_a_licensing_role_reads_the_wards_of_the_list_filter(grant, django_user_model):
+    staff = django_user_model.objects.create_user("lic-ward@dscc.local", "pw", user_type="STAFF")
+    grant(staff, "page.licences")
+    assert client(staff).get("/api/v1/geo/wards/").status_code == 200
+    assert client(staff).get("/api/v1/geo/op-zones/").status_code == 403
+
+
+def test_the_profile_lists_the_documents_of_the_application(
+    officer, holder, grant, django_user_model
+):
+    from apps.core.models import File
+    from apps.workflow.models import Application, ApplicationDocument
+
+    app = Application.objects.create(
+        application_no="DLA-AUDIT-1",
+        type="DRIVING_LICENCE",
+        kind="DRIVING_LICENCE",
+        state="ISSUED",
+        applicant_person=holder,
+    )
+    file = File.objects.create(
+        object_key="t/med.pdf",
+        original_name="med.pdf",
+        mime_type="application/pdf",
+        size_bytes=10,
+        sha256="3" * 64,
+        purpose="APPLICATION_DOC",
+        uploaded_by=officer,
+    )
+    ApplicationDocument.objects.create(application=app, doc_type="MEDICAL_CERT", file=file)
+    licence = issue(officer, "DRIVING", holder_person=holder, source_application=app)
+    reader = django_user_model.objects.create_user("reader@dscc.local", "pw", user_type="STAFF")
+    grant(reader, "page.licences")
+    body = client(reader).get(f"{API}{licence.pk}/").json()
+    assert [(d["file_name"], d["application_no"]) for d in body["documents"]] == [
+        ("med.pdf", "DLA-AUDIT-1")
+    ]

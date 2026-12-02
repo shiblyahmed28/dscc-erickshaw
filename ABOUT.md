@@ -42,7 +42,7 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 ### Manufacturers and chassis
 
 - Each manufacturer is an organisation of its own with the roles `manufacturer_admin` and `manufacturer_user`; the super admin can act as one. Its users work in the officer portal and see only their own records.
-- **Licence:** a licence number and expiry date are required, with the seat counts the maker may build (2, 4). Chassis can be added and submitted only while the licence is valid and the maker active; an hourly job suspends expired ones and sends notices.
+- **Licence:** a licence number and expiry date are required, with the seat counts the maker may build (2, 4). Chassis can be added and submitted only while the licence is valid and the maker active; an hourly job suspends manufacturers whose licence ended; the nightly licence job sends the reminders and the expiry notice.
 - **Screens:** models; chassis entered by hand; import of an Excel list with a ZIP of photos (batches). A chassis rated above the speed-limiter or horn limit set by DSCC (25 km/h, 40 dB by default) cannot be submitted.
 - **Approval in two steps:** a DSCC verification officer verifies, returns or rejects; the CRO approves or disapproves. Only an approved chassis of a licensed maker can be picked in Form-1, and a reserved or used chassis is never picked again.
 - **Not built:** the first user is not created together with the manufacturer (the super admin adds them); no deadline or reminder for chassis waiting at review. A maker created by the staff Excel import has no licence, so its chassis cannot be picked until one is recorded.

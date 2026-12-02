@@ -402,7 +402,17 @@
     "OWNERSHIP_PROOF": "মালিকানার প্রমাণ",
     "OTHER": "অন্যান্য",
     "SIGNED_FORM": "স্বাক্ষরিত ফরম",
-    "NAME_PROOF": "নতুন নামের প্রমাণপত্র"
+    "NAME_PROOF": "নতুন নামের প্রমাণপত্র",
+    "MEDICAL_CERT": "চিকিৎসা সনদ",
+    "TRAINING_CERT": "প্রশিক্ষণ সনদ",
+    "EDUCATION_CERT": "শিক্ষাগত সনদ",
+    "TRADE_LICENCE": "ট্রেড লাইসেন্স",
+    "COMPANY_REG": "কোম্পানি নিবন্ধন",
+    "TIN_CERT": "টিআইএন সনদ",
+    "PREMISES_DEED": "স্থাপনার মালিকানা বা ভাড়ার দলিল",
+    "FIRE_SAFETY": "অগ্নি নিরাপত্তা ছাড়পত্র",
+    "ELECTRICITY": "বিদ্যুৎ সংযোগের কাগজ",
+    "MODEL_SPEC": "মডেলের স্পেসিফিকেশন"
   },
   "chassisReview": {
     "notInMaster": "চেসিসটি {{cityShort}}-এর চেসিস তালিকায় নেই",

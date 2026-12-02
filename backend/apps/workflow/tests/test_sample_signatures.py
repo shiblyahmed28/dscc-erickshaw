@@ -38,7 +38,7 @@ def test_admins_get_a_valid_sample_signature_and_become_the_signatory(
     with Image.open(io.BytesIO(png)) as img:
         assert img.format == "PNG" and img.size == (600, 200) and img.mode == "RGBA"
     assert profiles.SIGNATURE_WIDTH[0] <= 600 <= profiles.SIGNATURE_WIDTH[1]
-    for kind in ("plate", "card", "mushak"):
+    for kind in ("plate", "card", "mushak", "licence"):
         assert signatory.resolve(kind)["user_id"] == str(admin.pk)
     first = profile.signature_file_id
     run(monkeypatch, admin.email)  # idempotent: an existing signature is kept

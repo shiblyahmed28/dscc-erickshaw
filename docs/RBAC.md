@@ -221,12 +221,12 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
 | `dscc_admin` | DSCC administrator | DSCC | 80 | 140 |
 | `cro` | CRO | DSCC | 50 | 40 |
-| `dl_examiner` | Driving examiner | DSCC | 30 | 11 |
-| `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 9 |
+| `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
+| `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
-| `garage_inspector` | Garage inspector | DSCC | 30 | 12 |
-| `licence_issuer` | Licence issuer | DSCC | 30 | 9 |
-| `licence_verification_officer` | Licence verification officer | DSCC | 30 | 12 |
+| `garage_inspector` | Garage inspector | DSCC | 30 | 13 |
+| `licence_issuer` | Licence issuer | DSCC | 30 | 10 |
+| `licence_verification_officer` | Licence verification officer | DSCC | 30 | 13 |
 | `verification_officer` | Verification officer | DSCC | 30 | 28 |
 | `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
@@ -322,7 +322,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `page.checklists` | licensing | PAGE | Checklists | auditor, committee_chair, committee_member, cro, dl_examiner, dscc_admin, garage_inspector, verification_officer |
 | `page.committee` | licensing | PAGE | Committee work | auditor, committee_chair, committee_member, dscc_admin |
 | `page.licences` | licensing | PAGE | Licences | auditor, cro, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer |
-| `settings.dscc.licence` | licensing | ACTION | Driver licence settings | dscc_admin |
+| `settings.dscc.licence` | licensing | ACTION | Licence settings | dscc_admin |
 | `settings.dscc.nid_limits` | licensing | ACTION | Per-NID limit settings | dscc_admin |
 | `chassis.approve` | manufacturer | ACTION | Approve verified chassis | cro, dscc_admin |
 | `chassis.import` | manufacturer | ACTION | Import chassis lists | dscc_admin |
@@ -369,7 +369,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `person.edit` | registration | ACTION | Edit person | dscc_admin, officer |
 | `person.nid_verify` | registration | ACTION | Check NID with the NID service | cro, data_entry_operator, dscc_admin, officer, verification_officer |
 | `person.verify_nid` | registration | ACTION | Verify NID | dscc_admin, verification_officer |
-| `profile.view_via_qr` | registration | ACTION | Open profiles from a QR code | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, verification_officer |
+| `profile.view_via_qr` | registration | ACTION | Open profiles from a QR code | case_officer, collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, verification_officer |
 | `registration.approve_final` | registration | ACTION | Final approval | cro, dscc_admin |
 | `registration.cancel` | registration | ACTION | Cancel registration | dscc_admin, officer |
 | `registration.handover` | registration | ACTION | Hand over the documents | collection_desk, dscc_admin |
