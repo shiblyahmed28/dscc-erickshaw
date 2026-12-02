@@ -43,7 +43,7 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 8. `limits.py` counts the zone quota and is the e-rickshaw view of `person.nid_limits` (per-NID limit incl. other cities; hub down → flag `HUB_UNAVAILABLE` or refusal by `HUB_FAIL_MODE`); `set_state` queues a hub report after commit. Lock order: person → zone → vehicle → garage; payments: invoice → application. `transitions.set_state` frees the garage place when a NEW/REGULARISE application ends; final approval and issuance need an APPROVED garage (X1.2).
 9. Service requests: `service_requests.py`, `requests.py`; reversals: `reversals.py`. 33 states (13 neutral licence words, X3.2); types in `enums.ApplicationType`.
 10. **Licence applications (X3.2, ADR-X32):** `licence_apps.py`: fee first outside the chain (APP_FEE_DUE → paid hook → FORM_OPEN), submit starts the chain SUBMIT → VERIFICATION → DECISION → LICENCE_FEE → ISSUE (`ISSUE_LICENCE` in `licensing/application_issue.py`, providers per type for X5–X7); own transition table; staff review page `/licence-applications/:id`.
-11. **Committee stages (X3.4, ADR-X34):** stage kind `COMMITTEE` (code `COMMITTEE_DOCUMENTS`/`_POST_VISIT`) has no officer task; the chair's decision finishes, rejects or returns it. A committee role (organisation and role kind `COMMITTEE`, also held by DSCC/Police users) gives permissions **without any scope**.
+11. **Committee stages (X3.4, ADR-X34):** stage kind `COMMITTEE` (code `COMMITTEE_DOCUMENTS`/`_POST_VISIT`) has no officer task; the chair's decision finishes, rejects or returns it. A committee role (organisation and role kind `COMMITTEE`, also held by DSCC/Police users) gives permissions **without any scope**. The super admin and the DSCC admin manage Committee accounts (`iam.selectors.shared_organisation_ids`) and grant committee roles; only the super admin edits those roles.
 
 ### Registries and shared services (reuse these; no parallel versions)
 - **Settings:** one `SettingDef` in `core/settings_registry.py` (111 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
@@ -98,6 +98,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-02 21:10 — account unknown (env unset) — X3.4 decisions built (★ review still due)
+- State: X3.4 complete and pushed, nothing half built. Phase X3 4/5, `Revision X: 18/36`. The human answered the two open questions: the DSCC admin creates Committee accounts and grants committee roles as the super admin does (built), and officers seeing votes before the decision is intended. `make ci` 2746 / 712, coverage 93.97 %; e2e 45/45.
+- Last commit: `2fe7d4c` feat(iam): DSCC administrators manage Committee accounts and grant committee roles
+- Changed: `iam.selectors.shared_organisation_ids` and `listed_role_kinds`; DSCC admins see Committee users, that organisation and the committee roles; the role editor is read only for a role of another organisation kind. No migration, no new permission.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on **both** commits with `Refs: X3.4` (`a06d7e8`, `2fe7d4c`; tell it not to run tests); commit with footer `Refs: X3.4 review`; then `/subphase X3.5` (Sonnet).
+- Open questions: zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; the committee screens were not looked at in a browser).
+- Traps: a DSCC admin can reset a Committee member's password (intended, ADR-X34): the review should weigh it. A committee role gives permissions without scope: do not "fix" it. Two full e2e runs this evening (about 20:18 and 21:00): mind the 60-an-hour sign-up limit.
 
 ### 2026-12-02 20:27 — account unknown (env unset) — X3.4 done (★ review due)
 - State: X3.4 built, checked and committed; nothing half built. Phase X3 4/5, `Revision X: 18/36`. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 11 low), high and mediums fixed before the commit. **The independent ★ review in a fresh session is still due** before X3.5. `make ci` 2742 / 711, coverage 93.97 %; e2e 45/45. Built on Sonnet (the playbook suggests Opus).
@@ -329,11 +337,3 @@ Entry template (written by `/handoff`):
 - Next: in the same session, finish the audit after the rerun (report, `STATUS.md`, tag `phase-X0-audited`). If that session is gone: `/catchup`, run `make e2e`, then finish the report. After that `/subphase X1.1` on Opus (★: account B reviews it).
 - Open questions: the three `stash@{0}` changes with no X prompt (decide before X2.4).
 - Traps: the daily e-mail cap also counts Mailpit (queued until 00:01; `notifications.spec.ts` fails). Code still masks until X2.1: do not remove or add masking before it. `DSCC_AGENT_ACCOUNT` was not set in this session.
-
-### 2026-11-30 22:15 — account unknown — X0.3
-- State: X0.3 done, committed and pushed. Nothing half built. Phase X0 is built (3/3) but not closed. Manual tests of X0.1–X0.3 are pending.
-- Last commit: `4e26670` docs: Revision X rules, ADR-X01 to X10, old prompts removed
-- Changed: `AGENTS.md` rules (2, 17, 19–23), ADR-X01…X10, 64 prompts removed (tag `pre-X`), old playbooks in `docs/archive/`, links and false 999 statements fixed, masking statements marked _(until X2.1)_. `make ci` green (2195 / 4 skipped, frontend 647); no application code changed; `make e2e` not run.
-- Next: `/catchup`, then `/phase-done X0`; then `/subphase X1.1` on Opus (★: account B reviews it before X1.2).
-- Open questions: for X2.1, what stays hidden outside staff screens (public receipt page, a driver's NID shown to a citizen); the two `stash@{0}` items with no X prompt (decide before X2.4).
-- Traps: code still masks until X2.1: do not remove or extend masking before that. The officer sign-in error seen during a stack restart (about 21:52) has not been confirmed fixed by the human. `DSCC_AGENT_ACCOUNT` was not set in this session. The containers now run from the current folder.

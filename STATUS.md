@@ -11,7 +11,7 @@
 | In progress | Nothing is half built. Development is **localhost only**. |
 | **Next sub-phase** | **X3.5 — Modules in the menu, settings and roles** (`docs/prompts/X3.5-modules-menu-settings.md`, Sonnet), after the independent review of X3.4 |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X3.4): all gates green — backend 2742 passed / 4 skipped, coverage 93.97 %, frontend 711, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-02 (X3.4, committee accounts): all gates green — backend 2746 passed / 4 skipped, coverage 93.97 %, frontend 712, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -66,7 +66,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
-- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X34 (X34 licence committees; X30 staff vehicle create, X31 one licence record, X32 licence applications on the engine, X33 appointments and checklists; the manufacturer licence's typed number and date are its mirror) (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting, X29 per-NID limits of every kind and the national hub of hashes and counts). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
+- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X34 (X34 licence committees, with the human's two decisions of 2026-12-02: the DSCC admin manages Committee accounts too, and officers see votes early; X30 staff vehicle create, X31 one licence record, X32 licence applications on the engine, X33 appointments and checklists; the manufacturer licence's typed number and date are its mirror) (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting, X29 per-NID limits of every kind and the national hub of hashes and counts). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
 - P and R prompts removed: built or superseded, kept in git (tag `pre-X`). W9, W10 and W12 prompts replaced by X4, X6, X7 and X9.2.
 
 ## Blockers / waiting on DSCC or the human
@@ -82,6 +82,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | handoff | Decided: DSCC admin and super admin both create Committee accounts and grant committee roles (built, `2fe7d4c`); early view of votes intended. `make ci` 2746/712 green; e2e 45/45. Next: independent review of X3.4, then X3.5. |
 | 2026-12-02 | X3.4 ★ | Committees (ADR-X34): seats, COMMITTEE workflow stage, votes, quorum, chair decision, minutes, screens. Review high (a seat gave city-wide checklist rights) and mediums fixed; `make ci` 2742/711 green; e2e 45/45. |
 | 2026-12-02 | X3.3 review | Independent review in a fresh session: PASS WITH FIXES; slot reopen, departed officer on a move, 500 after leaving an appointment, place edit with ward and English address, five lows; `make ci` 2706/703 green; e2e 45/45. |
 | 2026-12-02 | X3.3 | Appointments (slots never overbooked) and scored checklists with PDF (ADR-X33); reviewer mediums fixed; a test-isolation bug from X3.1 found and fixed; `make ci` 2696/700 green; e2e 45/45. |
@@ -91,4 +92,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | X3.1 review | Independent review (fresh `phase-reviewer`): PASS WITH FIXES; expired-suspension bypass on the manufacturer page closed, PDF remade on expiry and quota use, reminder look-back, parent lock in quota use, old number refused up front; L4, L5 in TODO. |
 | 2026-12-02 | X3.1 | App `licensing` (Licence, LicenceEvent), numbers/validity from settings, actions, quota, nightly expiry and reminders, QR target LICENCE, base PDF, officer and citizen pages; manufacturer licence moved onto the record (ADR-X31). Reviewer high/mediums fixed; `make ci` 2558/685 green; e2e below. |
 | 2026-12-02 | Audit X2 | Pass with deferred items; six read-only auditors; fixed: Blue Book refresh on forwarded/withdrawn cases, public logo naming a person's file, hub settings checks, atomic chassis+sale write, malformed id filter 500; the staff vehicle-create decision taken by the human (option a, ADR-X30) and built: a new vehicle picks an approved chassis, typed numbers only for MIGRATION; final `make ci` and e2e results below. |
-| 2026-12-02 | Phase X2 | Closed: exit check met (results reused from `c81e777`; check-docs, check-migrations, hygiene run), tag `phase-X2`. Next: `/audit-phase X2`. |
