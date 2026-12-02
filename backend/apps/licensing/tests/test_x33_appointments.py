@@ -361,6 +361,7 @@ def test_a_withdrawn_application_cancels_its_appointment_and_frees_the_slot(boss
     appt.refresh_from_db()
     slot.refresh_from_db()
     assert appt.status == AppointmentStatus.CANCELLED and slot.booked == 0
+    assert appt.reason == "APPLICATION_WITHDRAWN"  # a code the screens translate
     assert EventLog.objects.filter(code="appointment.cancelled").exists()
 
 

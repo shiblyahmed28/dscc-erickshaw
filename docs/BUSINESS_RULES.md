@@ -336,7 +336,7 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | --- | --- |
 | When | only while a licence application is under review (submitted and not ended) |
 | Purposes | DL_EXAM (driving; a published slot only), FACTORY_VISIT (manufacturer, model), SITE_VISIT (garage, charging); a visit may take a free date |
-| Slots | capacity per slot, never exceeded; published by weekday and time (public holidays skipped); a slot with scheduled appointments cannot be closed |
+| Slots | capacity per slot, never exceeded; published by weekday and time (public holidays skipped); a slot with scheduled appointments cannot be closed; a closed slot can be opened again (publishing the same time does not) |
 | One at a time | one scheduled appointment per application and purpose; done or missed only from its day; cancel needs a reason |
 | Application ends | withdrawn, rejected or cancelled: its scheduled appointments are cancelled and the places freed |
 | Checklists | by licence kind: factory and model test; driving exam; garage and charging site. One draft per application and kind |

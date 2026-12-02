@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/test/utils'
 import ChecklistRunPage from '@/features/checklists/pages/ChecklistRunPage'
 import { AppointmentPanel } from './components/AppointmentPanel'
 import AppointmentsPage from './pages/AppointmentsPage'
+import PlacesPage from './pages/PlacesPage'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -151,6 +152,107 @@ describe('appointments (X3.3)', () => {
       expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/appointments/ap1/reschedule/', {
         method: 'POST',
         body: { officers: ['o1'], reason: 'officer ill' },
+      }),
+    )
+  })
+
+  it('leaves out an officer who can no longer be assigned, and says so', async () => {
+    as(['page.appointments', 'appointment.schedule'])
+    const left = {
+      ...APPT,
+      officers: [...APPT.officers, { id: 'o2', name: 'বদলি হওয়া' }],
+      status: 'SCHEDULED',
+    }
+    const base = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation((path: string) =>
+      path.startsWith('/licensing/appointments/?')
+        ? Promise.resolve({ results: [left] })
+        : base(path),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<AppointmentsPage />)
+    await user.click(await screen.findByRole('button', { name: loc.move }))
+    expect(
+      await screen.findByText(loc.officersGone.replace('{{names}}', 'বদলি হওয়া')),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: loc.save }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/appointments/ap1/reschedule/', {
+        method: 'POST',
+        body: { officers: ['o1'], reason: '' },
+      }),
+    )
+  })
+
+  it('says in the reader’s language why the system cancelled', async () => {
+    as(['page.appointments'])
+    mocks.apiFetch.mockImplementation(() =>
+      Promise.resolve({
+        results: [{ ...APPT, status: 'CANCELLED', reason: 'APPLICATION_WITHDRAWN' }],
+      }),
+    )
+    renderWithProviders(<AppointmentsPage />)
+    expect(
+      await screen.findByText(new RegExp(loc.systemReason.APPLICATION_WITHDRAWN)),
+    ).toBeInTheDocument()
+  })
+
+  it('edits a place and opens a closed slot again', async () => {
+    as(['page.appointments', 'appointment.manage_places'])
+    const place = {
+      id: 'p1',
+      name_bn: 'কেন্দ্র',
+      name_en: 'Centre',
+      address_bn: '',
+      address_en: '',
+      ward: null,
+      purposes: ['SITE_VISIT'],
+      is_active: true,
+    }
+    const slot = {
+      id: 's1',
+      place: 'p1',
+      date: '2030-01-05',
+      start_time: '10:00:00',
+      end_time: '11:00:00',
+      capacity: 1,
+      booked: 0,
+      is_open: false,
+    }
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path.startsWith('/licensing/appointment-places/?'))
+        return Promise.resolve({ results: [place] })
+      if (path.startsWith('/licensing/appointment-slots/?'))
+        return Promise.resolve({ results: [slot] })
+      if (path === '/geo/lookup/wards/')
+        return Promise.resolve([{ id: 'w1', number: 7, name_bn: 'ওয়ার্ড ৭', name_en: 'Ward 7' }])
+      return Promise.resolve({})
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<PlacesPage />)
+    await user.click(await screen.findByRole('button', { name: loc.places.edit }))
+    const form = within(screen.getByRole('form', { name: loc.places.edit }))
+    await user.type(form.getByLabelText(loc.places.addressEn), '27 Road')
+    await user.selectOptions(form.getByLabelText(loc.places.ward), 'w1')
+    await user.click(form.getByRole('button', { name: loc.save }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/appointment-places/p1/', {
+        method: 'PATCH',
+        body: {
+          name_bn: 'কেন্দ্র',
+          name_en: 'Centre',
+          address_bn: '',
+          address_en: '27 Road',
+          ward: 'w1',
+          purposes: ['SITE_VISIT'],
+        },
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: loc.places.slots }))
+    await user.click(await screen.findByRole('button', { name: loc.places.reopen }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/appointment-slots/s1/reopen/', {
+        method: 'POST',
       }),
     )
   })

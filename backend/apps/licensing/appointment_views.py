@@ -48,7 +48,10 @@ def _uuid(value: str, what: str) -> str:
 
 
 def _date(value: str) -> date:
-    found = parse_date(value) if value else None
+    try:
+        found = parse_date(value) if value else None
+    except ValueError:  # a well-formed date that does not exist, such as 30 February
+        found = None
     if found is None:
         raise BusinessRuleError("VALIDATION", "তারিখ সঠিক নয়।", "The date is not valid.", status=400)
     return found
@@ -102,11 +105,11 @@ class SlotViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """``GET ?place=&from=&to=&purpose=&open=1``: the published times."""
 
     permission_classes = [HasPermission]
-    permission_map = {"list": READ, "bulk": MANAGE, "close": MANAGE}
+    permission_map = {"list": READ, "bulk": MANAGE, "close": MANAGE, "reopen": MANAGE}
     serializer_class = ser.AppointmentSlotSerializer
 
     def get_queryset(self) -> Any:
-        qs = AppointmentSlot.objects.select_related("place").order_by("date", "start_time")
+        qs = AppointmentSlot.objects.select_related("place").order_by("date", "start_time", "pk")
         params = self.request.query_params
         if params.get("place"):
             qs = qs.filter(place_id=uuid.UUID(_uuid(params["place"], "place")))
@@ -158,6 +161,13 @@ class SlotViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         slot = appointments.close_slot(actor=request.user, slot=self.get_object(), request=request)
         return Response(ser.AppointmentSlotSerializer(slot).data)
 
+    @extend_schema(request=None, responses={200: ser.AppointmentSlotSerializer})
+    @action(detail=True, methods=["post"])
+    def reopen(self, request: Request, pk: Any = None) -> Response:
+        _manage_all(request)
+        slot = appointments.reopen_slot(actor=request.user, slot=self.get_object(), request=request)
+        return Response(ser.AppointmentSlotSerializer(slot).data)
+
 
 class AppointmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """``GET ?mine=1&application=&from=&to=&status=``."""
@@ -197,7 +207,8 @@ class AppointmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         return qs.order_by("date", "start_time", "created_at")
 
     def _out(self, appointment: Appointment, code: int = 200) -> Response:
-        fresh = selectors.staff_appointments(self.request.user, SCHEDULE).get(pk=appointment.pk)
+        # not scoped again: an officer reaching it by assignment may have just left it
+        fresh = selectors.appointment_rows().get(pk=appointment.pk)
         return Response(ser.AppointmentSerializer(fresh).data, status=code)
 
     def _times(self, data: dict[str, Any]) -> dict[str, Any]:

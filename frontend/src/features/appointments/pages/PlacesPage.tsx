@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Field, TextField } from '@/features/iam/components/fields'
+import { useWardOptions } from '@/features/geo/address/addressApi'
+import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -23,36 +24,56 @@ import {
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
-function AddPlace() {
+/** Add a place, or change the one given. */
+function PlaceForm({ place, onDone }: { place?: AppointmentPlace; onDone?: () => void }) {
   const { t } = useTranslation('appointments')
+  const { t: tg } = useTranslation('geo')
+  const lang = useLang()
   const apiError = useApiError()
-  const { create } = usePlaceActions()
-  const [nameBn, setNameBn] = useState('')
-  const [nameEn, setNameEn] = useState('')
-  const [address, setAddress] = useState('')
-  const [purposes, setPurposes] = useState<AppointmentPurpose[]>([])
+  const { create, update } = usePlaceActions()
+  const wards = useWardOptions()
+  const [nameBn, setNameBn] = useState(place?.name_bn ?? '')
+  const [nameEn, setNameEn] = useState(place?.name_en ?? '')
+  const [addressBn, setAddressBn] = useState(place?.address_bn ?? '')
+  const [addressEn, setAddressEn] = useState(place?.address_en ?? '')
+  const [ward, setWard] = useState(place?.ward ?? '')
+  const [purposes, setPurposes] = useState<AppointmentPurpose[]>(place?.purposes ?? [])
+  const title = place ? t('places.edit') : t('places.add')
+  const callbacks = {
+    onSuccess: () => {
+      toast.success(t('saved'))
+      if (!place) {
+        setNameBn('')
+        setNameEn('')
+        setAddressBn('')
+        setAddressEn('')
+        setWard('')
+        setPurposes([])
+      }
+      onDone?.()
+    },
+    onError: (err: unknown) => toast.error(apiError(err)),
+  }
   return (
     <form
       className="grid gap-3 rounded-xl border border-line bg-surface p-4"
+      aria-label={title}
       onSubmit={(e) => {
         e.preventDefault()
-        create.mutate(
-          { name_bn: nameBn, name_en: nameEn, address_bn: address, purposes },
-          {
-            onSuccess: () => {
-              toast.success(t('saved'))
-              setNameBn('')
-              setNameEn('')
-              setAddress('')
-              setPurposes([])
-            },
-            onError: (err) => toast.error(apiError(err)),
-          },
-        )
+        const body = {
+          name_bn: nameBn,
+          name_en: nameEn,
+          address_bn: addressBn,
+          address_en: addressEn,
+          ward: ward || null,
+          purposes,
+        }
+        if (place) update.mutate({ id: place.id, ...body }, callbacks)
+        else create.mutate(body, callbacks)
       }}
     >
-      <h2 className="m-0 text-base font-semibold">{t('places.add')}</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <h2 className="m-0 text-base font-semibold">{title}</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           label={t('places.nameBn')}
           value={nameBn}
@@ -64,10 +85,33 @@ function AddPlace() {
           onChange={(e) => setNameEn(e.target.value)}
         />
         <TextField
-          label={t('places.address')}
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          label={t('places.addressBn')}
+          value={addressBn}
+          onChange={(e) => setAddressBn(e.target.value)}
         />
+        <TextField
+          label={t('places.addressEn')}
+          value={addressEn}
+          onChange={(e) => setAddressEn(e.target.value)}
+        />
+        <Field label={t('places.ward')}>
+          {(id) => (
+            <select
+              id={id}
+              className={selectClass}
+              value={ward}
+              onChange={(e) => setWard(e.target.value)}
+            >
+              <option value="">{tg('address.noWard')}</option>
+              {(wards.data ?? []).map((w) => (
+                <option key={w.id} value={w.id}>
+                  {tg('address.wardShort', { n: formatNumber(w.number, lang) })} ·{' '}
+                  {lang === 'bn' ? w.name_bn : w.name_en}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
       </div>
       <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0">
         <legend className="text-sm">{t('places.purposes')}</legend>
@@ -84,13 +128,22 @@ function AddPlace() {
           </label>
         ))}
       </fieldset>
-      <Button
-        type="submit"
-        className="min-h-11 justify-self-start"
-        disabled={!nameBn || !nameEn || purposes.length === 0 || create.isPending}
-      >
-        {t('places.add')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          className="min-h-11"
+          disabled={
+            !nameBn || !nameEn || purposes.length === 0 || create.isPending || update.isPending
+          }
+        >
+          {place ? t('save') : t('places.add')}
+        </Button>
+        {place ? (
+          <Button type="button" variant="outline" className="min-h-11" onClick={onDone}>
+            {t('back')}
+          </Button>
+        ) : null}
+      </div>
     </form>
   )
 }
@@ -100,7 +153,7 @@ function Slots({ place }: { place: AppointmentPlace }) {
   const lang = useLang()
   const apiError = useApiError()
   const slots = useSlots({ place: place.id })
-  const { bulk, close } = usePlaceActions()
+  const { bulk, close, reopen } = usePlaceActions()
   const [from, setFrom] = useState(todayIso)
   const [to, setTo] = useState(todayIso)
   const [days, setDays] = useState<number[]>([6, 0, 1, 2, 3])
@@ -205,7 +258,17 @@ function Slots({ place }: { place: AppointmentPlace }) {
                   {t('places.close')}
                 </Button>
               ) : (
-                <span className="text-sm text-muted">{t('places.closed')}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-muted">{t('places.closed')}</span>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={reopen.isPending}
+                    onClick={() => reopen.mutate(s.id, { onError: failed })}
+                  >
+                    {t('places.reopen')}
+                  </Button>
+                </span>
               )}
             </li>
           ))}
@@ -223,6 +286,7 @@ export default function PlacesPage() {
   const q = usePlaces()
   const { toggle } = usePlaceActions()
   const [open, setOpen] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
 
   if (q.isLoading) return <LoadingState />
   if (q.isError) return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
@@ -230,7 +294,7 @@ export default function PlacesPage() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('places.title')} />
-      <AddPlace />
+      <PlaceForm />
       {(q.data ?? []).length === 0 ? (
         <EmptyState title={t('places.none')} />
       ) : (
@@ -266,8 +330,17 @@ export default function PlacesPage() {
                   >
                     {p.is_active ? t('places.retire') : t('places.restore')}
                   </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    aria-expanded={editing === p.id}
+                    onClick={() => setEditing(editing === p.id ? null : p.id)}
+                  >
+                    {t('places.edit')}
+                  </Button>
                 </span>
               </div>
+              {editing === p.id ? <PlaceForm place={p} onDone={() => setEditing(null)} /> : null}
               {open === p.id ? <Slots place={p} /> : null}
             </li>
           ))}

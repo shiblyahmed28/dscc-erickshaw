@@ -5617,6 +5617,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/licensing/appointment-slots/{id}/reopen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?place=&from=&to=&purpose=&open=1``: the published times. */
+        post: operations["licensing_appointment_slots_reopen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/licensing/appointment-slots/bulk/": {
         parameters: {
             query?: never;
@@ -25180,6 +25197,27 @@ export interface operations {
         };
     };
     licensing_appointment_slots_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentSlot"];
+                };
+            };
+        };
+    };
+    licensing_appointment_slots_reopen_create: {
         parameters: {
             query?: never;
             header?: never;

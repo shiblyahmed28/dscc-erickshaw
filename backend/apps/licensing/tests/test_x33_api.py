@@ -333,3 +333,91 @@ def test_a_cancelled_assignment_opens_nothing(officer, staff):
     assert [a["id"] for a in c.get(BASE + "appointments/?mine=1").json()["results"]] == [
         str(appt.pk)
     ]
+
+
+# ------------------------------------------------------------------ independent review
+
+
+def test_a_closed_slot_can_be_opened_again(officer, staff):
+    from apps.core.models import AuditLog
+    from apps.licensing.models import AppointmentSlot
+
+    c = client(officer)
+    place = appointments.save_place(
+        actor=officer, name_bn="কেন্দ্র", name_en="Centre", purposes=["SITE_VISIT"]
+    )
+    body = {
+        "place": str(place.pk),
+        "date_from": tomorrow(),
+        "date_to": tomorrow(),
+        "weekdays": [0, 1, 2, 3, 4, 5, 6],
+        "times": [{"start": "10:00", "end": "11:00"}],
+        "capacity": 1,
+        "skip_holidays": False,
+    }
+    assert c.post(BASE + "appointment-slots/bulk/", body, format="json").status_code == 201
+    slot = AppointmentSlot.objects.get(place=place)
+    assert c.post(f"{BASE}appointment-slots/{slot.pk}/close/").json()["is_open"] is False
+    # publishing the same time again leaves it closed: reopening is its own act
+    assert c.post(BASE + "appointment-slots/bulk/", body, format="json").json()["created"] == 0
+    viewer = client(staff("slotviewer", "page.appointments"))
+    assert viewer.post(f"{BASE}appointment-slots/{slot.pk}/reopen/").status_code == 403
+    opened = c.post(f"{BASE}appointment-slots/{slot.pk}/reopen/")
+    assert opened.status_code == 200 and opened.json()["is_open"] is True, opened.content
+    assert AuditLog.objects.filter(
+        entity="licensing.appointment_slot", entity_id=str(slot.pk), after__is_open=True
+    ).exists()
+    listed = c.get(BASE + "appointment-slots/?open=1").json()["results"]
+    assert [s["id"] for s in listed] == [str(slot.pk)]
+
+
+def test_an_assigned_officer_may_leave_the_appointment_while_moving_it(staff, officer):
+    from apps.fleet.tests.factories import make_zone
+
+    zone = make_zone("Z83")
+    scoped = staff(
+        "zone83",
+        "page.appointments",
+        "appointment.schedule",
+        scope_type=ScopeType.OP_ZONE,
+        scope_ids=[zone.pk],
+    )
+    appt = appointments.schedule(
+        actor=officer,
+        application=make_app(officer),
+        purpose="SITE_VISIT",
+        day=timezone.localdate() + timedelta(days=1),
+    )
+    appt.officers.set([scoped])  # their only way to this application
+    moved = client(scoped).post(
+        f"{BASE}appointments/{appt.pk}/reschedule/", {"officers": []}, format="json"
+    )
+    assert moved.status_code == 200, moved.content
+    assert moved.json()["officers"] == []
+    assert client(scoped).get(f"{BASE}appointments/{appt.pk}/").status_code == 404
+
+
+def test_a_place_takes_an_english_address_and_a_ward_and_can_be_edited(officer):
+    from apps.fleet.tests.factories import make_ward, make_zone
+
+    ward = make_ward(72, make_zone("Z84"))
+    c = client(officer)
+    made = c.post(
+        BASE + "appointment-places/",
+        {"name_bn": "কেন্দ্র", "name_en": "Centr", "purposes": ["DL_EXAM"]},
+        format="json",
+    ).json()
+    edited = c.patch(
+        f"{BASE}appointment-places/{made['id']}/",
+        {"name_en": "Centre", "address_en": "27 Road", "ward": str(ward.pk)},
+        format="json",
+    )
+    assert edited.status_code == 200, edited.content
+    assert edited.json()["name_en"] == "Centre" and edited.json()["address_en"] == "27 Road"
+    assert edited.json()["ward"] == str(ward.pk)
+
+
+def test_a_date_that_does_not_exist_is_a_400(officer):
+    c = client(officer)
+    for url in ("appointments/?from=2026-02-30", "appointment-slots/?to=2026-13-01"):
+        assert c.get(BASE + url).status_code == 400, url

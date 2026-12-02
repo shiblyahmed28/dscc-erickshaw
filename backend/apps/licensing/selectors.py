@@ -198,15 +198,19 @@ def _reachable_applications(user: Any, permission: str) -> Q:
     return Q(application__in=in_scope) | assigned
 
 
+def appointment_rows() -> QuerySet[Appointment]:
+    """Appointments with what their serializer reads. **Unscoped**: for the answer to a write
+    whose reach was checked before it, which may have taken the writer off the appointment."""
+    return Appointment.objects.select_related(
+        "application__applicant_person", "place", "slot"
+    ).prefetch_related("officers", "history__actor")
+
+
 def staff_appointments(user: Any, permission: str = "page.appointments") -> QuerySet[Appointment]:
     # an officer keeps sight of their own appointments, cancelled ones included
     mine = Q(officers=user)
     ids = Appointment.objects.filter(_reachable_applications(user, permission) | mine).values("pk")
-    return (
-        Appointment.objects.filter(pk__in=ids)
-        .select_related("application__applicant_person", "place", "slot")
-        .prefetch_related("officers", "history__actor")
-    )
+    return appointment_rows().filter(pk__in=ids)
 
 
 def staff_runs(user: Any, permission: str = "page.checklists") -> QuerySet[ChecklistRun]:

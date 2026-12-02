@@ -20,6 +20,9 @@ import {
 import { OfficerPicker } from './OfficerPicker'
 import { TimeForm } from './TimeForm'
 
+/** Reasons the system writes when an application ends; anything else is what an officer typed. */
+const SYSTEM_REASONS = ['APPLICATION_REJECTED', 'APPLICATION_WITHDRAWN', 'APPLICATION_CANCELLED']
+
 const VARIANT: Record<string, ChipVariant> = {
   SCHEDULED: 'warning',
   DONE: 'good',
@@ -52,6 +55,10 @@ export function AppointmentCard({
   const place = (lang === 'bn' ? a.place_name_bn : a.place_name_en) || a.location
   const scheduled = a.status === 'SCHEDULED'
   const due = a.date <= todayIso()
+  // an officer who lost the role cannot be ticked off: a move leaves them out (the server refuses
+  // an officer who may not be assigned). Without the list, the officers stay as they are.
+  const assignable = staff.data?.map((o) => o.id)
+  const gone = assignable ? a.officers.filter((o) => !assignable.includes(o.id)) : []
 
   return (
     <li className="grid gap-2 rounded-xl border border-line bg-surface p-3">
@@ -78,7 +85,9 @@ export function AppointmentCard({
         {a.reschedule_count > 0
           ? ` · ${t('field.moved', { n: formatNumber(a.reschedule_count, lang) })}`
           : ''}
-        {a.reason ? ` · ${a.reason}` : ''}
+        {a.reason
+          ? ` · ${SYSTEM_REASONS.includes(a.reason) ? t(`systemReason.${a.reason}`) : a.reason}`
+          : ''}
       </span>
       {showApplication ? (
         <Can perm="page.checklists">
@@ -98,6 +107,11 @@ export function AppointmentCard({
           {moving ? (
             <div className="grid gap-3">
               <OfficerPicker options={staff.data ?? []} value={officers} onChange={setOfficers} />
+              {gone.length > 0 ? (
+                <p className="m-0 text-sm text-muted">
+                  {t('officersGone', { names: gone.map((o) => o.name).join(', ') })}
+                </p>
+              ) : null}
               <TextField
                 label={t('field.reason')}
                 value={reason}
@@ -106,13 +120,20 @@ export function AppointmentCard({
               />
               <TimeForm
                 purpose={a.purpose}
-                busy={reschedule.isPending}
+                busy={reschedule.isPending || staff.isLoading}
                 submitLabel={t('save')}
                 allowKeep
                 onCancel={() => setMoving(false)}
                 onSubmit={(time) =>
                   reschedule.mutate(
-                    { id: a.id, officers, reason, ...time },
+                    {
+                      id: a.id,
+                      reason,
+                      ...(assignable
+                        ? { officers: officers.filter((id) => assignable.includes(id)) }
+                        : {}),
+                      ...time,
+                    },
                     {
                       onSuccess: () => {
                         ok()

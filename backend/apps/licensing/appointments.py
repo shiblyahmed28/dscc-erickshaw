@@ -188,6 +188,27 @@ def close_slot(*, actor: Any, slot: AppointmentSlot, request: Any = None) -> App
     return locked
 
 
+@transaction.atomic
+def reopen_slot(*, actor: Any, slot: AppointmentSlot, request: Any = None) -> AppointmentSlot:
+    """Take appointments again on a slot that was closed (a time cannot be published twice)."""
+    locked = AppointmentSlot.objects.select_for_update().get(pk=slot.pk)
+    if locked.is_open:
+        return locked
+    locked.is_open = True
+    locked.stamp(actor)
+    locked.save(update_fields=["is_open", "updated_at", "updated_by"])
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="licensing.appointment_slot",
+        entity_id=locked.pk,
+        before={"is_open": False},
+        after={"is_open": True},
+        request=request,
+    )
+    return locked
+
+
 # ------------------------------------------------------------------ who and what
 
 
@@ -412,7 +433,9 @@ def schedule(
     appt.stamp(actor)
     appt.save()
     appt.officers.set(officers)
-    _log(appt, AppointmentAction.SCHEDULED, actor=actor, data={"to": _when(appt)})
+    _log(
+        appt, AppointmentAction.SCHEDULED, actor=actor, data={"to": _when(appt), "note": appt.note}
+    )
     _tell("appointment.scheduled", appt, actor)
     return appt
 
@@ -529,5 +552,5 @@ def cancel_for_application(app: Application, state: str, actor: Any) -> None:
     for appt in Appointment.objects.select_for_update().filter(
         application=app, status=AppointmentStatus.SCHEDULED
     ):
-        _end(appt, AppointmentStatus.CANCELLED, actor=actor, reason=f"application {state.lower()}")
+        _end(appt, AppointmentStatus.CANCELLED, actor=actor, reason=f"APPLICATION_{state}")
         _tell("appointment.cancelled", appt, actor)

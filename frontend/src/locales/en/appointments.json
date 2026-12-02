@@ -55,7 +55,6 @@
     "add": "Add a place",
     "nameBn": "Name (Bangla)",
     "nameEn": "Name (English)",
-    "address": "Address (Bangla)",
     "purposes": "Used for",
     "none": "No place yet.",
     "active": "In use",
@@ -74,7 +73,12 @@
     "close": "Close",
     "closed": "Closed",
     "taken": "{{booked}} of {{capacity}} taken",
-    "noSlots": "No upcoming slot."
+    "noSlots": "No upcoming slot.",
+    "addressBn": "Address (Bangla)",
+    "addressEn": "Address (English)",
+    "ward": "Ward",
+    "edit": "Edit the place",
+    "reopen": "Open again"
   },
   "weekday": {
     "0": "Monday",
@@ -177,5 +181,11 @@
       "NUMBER": "Measured number",
       "TEXT": "Text"
     }
+  },
+  "officersGone": "Can no longer be assigned, and saving takes them off: {{names}}",
+  "systemReason": {
+    "APPLICATION_REJECTED": "The application was rejected",
+    "APPLICATION_WITHDRAWN": "The application was withdrawn",
+    "APPLICATION_CANCELLED": "The application was cancelled"
   }
 }

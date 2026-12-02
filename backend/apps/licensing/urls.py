@@ -51,6 +51,11 @@ urlpatterns = [
         name="appointment-slot-close",
     ),
     path(
+        "appointment-slots/<uuid:pk>/reopen/",
+        appointment_views.SlotViewSet.as_view({"post": "reopen"}),
+        name="appointment-slot-reopen",
+    ),
+    path(
         "appointments/",
         appointment_views.AppointmentViewSet.as_view({"get": "list", "post": "create"}),
         name="appointments",

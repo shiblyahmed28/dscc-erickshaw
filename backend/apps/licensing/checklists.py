@@ -9,7 +9,7 @@ A signed run is frozen; its PDF is made after the commit.
 import re
 from collections.abc import Iterable, Mapping
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -60,18 +60,29 @@ def _bad(why: str) -> BusinessRuleError:
 # ------------------------------------------------------------------ settings-backed numbers
 
 
-def _decimal(value: Any) -> Decimal | None:
+def _parse(value: Any) -> Decimal | None:
+    """A finite number below what a column holds, else None."""
     if value is None or value == "":
         return None
     try:
         number = Decimal(str(value))
     except InvalidOperation:
         return None
-    return number if number.is_finite() and abs(number) < MAX_NUMBER else None
+    # copy_abs, not abs: abs() overflows on an exponent such as 1e1000000
+    return number if number.is_finite() and number.copy_abs() < MAX_NUMBER else None
+
+
+def _decimal(value: Any) -> Decimal | None:
+    """A typed number as its column stores it (two places), so every check sees what is kept."""
+    number = _parse(value)
+    if number is None:
+        return None
+    number = number.quantize(scoring.CENT, rounding=ROUND_HALF_UP)
+    return number if number.copy_abs() < MAX_NUMBER else None
 
 
 def setting_number(key: str, on: date) -> Decimal:
-    number = _decimal(settings_store.get_value(key, on=on))
+    number = _parse(settings_store.get_value(key, on=on))
     if number is None:
         raise _bad(f"the setting {key} has no number")
     return number
@@ -367,7 +378,7 @@ def _values(item: ChecklistTemplateItem, entry: Mapping[str, Any]) -> dict[str, 
     elif item.item_type in (ChecklistItemType.SCORE, ChecklistItemType.NUMBER):
         raw = entry.get("number")
         number = _decimal(raw)
-        if raw not in (None, "") and (number is None or abs(number) >= Decimal("100000000")):
+        if raw not in (None, "") and number is None:
             raise invalid
         if (
             number is not None
@@ -409,6 +420,7 @@ def save_answers(
             "yes": row.value_yes,
             "number": str(row.value_number) if row.value_number is not None else None,
             "text": row.value_text,
+            "remarks": row.remarks,
             "photo": str(row.photo_id) if row.photo_id else None,
         }
     locked.filled_by = actor

@@ -432,3 +432,39 @@ def test_a_run_never_hangs_on_a_cancelled_appointment(boss, seeded):
     with pytest.raises(BusinessRuleError) as exc:
         checklists.start_run(actor=boss, application=app, kind="GARAGE_SITE", appointment=appt)
     assert exc.value.code == "CHECKLIST_KIND_INVALID"
+
+
+# ------------------------------------------------------------------ independent review
+
+
+@pytest.mark.parametrize("reading", ["1e1000000", "-1e1000000", "99999999.999"])
+def test_an_extreme_reading_is_a_refusal_not_a_server_error(boss, seeded, reading):
+    run = run_of(boss, "GARAGE_SITE")
+    with pytest.raises(BusinessRuleError) as err:
+        checklists.save_answers(
+            actor=boss, run=run, answers=[{"item": "premises.capacity", "number": reading}]
+        )
+    assert err.value.code == "CHECKLIST_VALUE_INVALID"
+
+
+@pytest.mark.parametrize("weight", ["0.004", "1e1000000"])
+def test_a_weight_that_would_be_stored_as_nothing_or_overflows_is_refused(boss, weight):
+    with pytest.raises(BusinessRuleError) as err:
+        publish(boss, with_item(weight=weight, max_value=5))
+    assert err.value.code == "CHECKLIST_TEMPLATE_INVALID"
+
+
+def test_a_changed_remark_is_audited(boss, seeded):
+    from apps.core.models import AuditLog
+
+    run = run_of(boss, "GARAGE_SITE")
+    checklists.save_answers(
+        actor=boss,
+        run=run,
+        answers=[{"item": "premises.address_matches", "yes": True, "remarks": "গেট ভাঙা"}],
+    )
+    row = AuditLog.objects.filter(entity="licensing.checklist_run", entity_id=str(run.pk)).latest(
+        "at"
+    )
+    assert row.after is not None
+    assert row.after["answers"]["premises.address_matches"]["remarks"] == "গেট ভাঙা"

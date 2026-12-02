@@ -452,7 +452,7 @@ Appointments and runs are reached through their application (all-zones holders; 
 | --- | --- | --- |
 | `appointment-places/` (+ `{id}/`) | GET POST PATCH | read: any appointment permission; write: `appointment.manage_places` |
 | `appointment-slots/` | GET | `?place=&from=&to=&purpose=&open=1` |
-| `appointment-slots/bulk/` · `{id}/close/` | POST | `{place, date_from, date_to, weekdays[0-6], times[{start,end}], capacity, skip_holidays}` → `{created}`; 422 `SLOT_RANGE_INVALID`, `SLOT_HAS_BOOKINGS` |
+| `appointment-slots/bulk/` · `{id}/close/` · `{id}/reopen/` | POST | bulk `{place, date_from, date_to, weekdays[0-6], times[{start,end}], capacity, skip_holidays}` → `{created}` (an existing time, closed ones too, is left as it is); close takes no more bookings, reopen takes them again (`appointment.manage_places`); 422 `SLOT_RANGE_INVALID`, `SLOT_HAS_BOOKINGS` |
 | `appointments/` (+ `{id}/`) | GET POST | `page.appointments`; `?mine=1&application=&from=&to=&status=`; POST `{application, purpose, slot \| date+start_time+end_time, place?, location?, officers[], note}` (`appointment.schedule`) |
 | `appointments/{id}/reschedule/` · `cancel/` · `outcome/` | POST | reschedule: a new slot or date, officers, reason; cancel: `{reason}`; outcome `{status: DONE\|MISSED}` from the day. Codes: `SLOT_FULL`, `SLOT_CLOSED`, `SLOT_PAST`, `APPOINTMENT_EXISTS`, `APPOINTMENT_SLOT_REQUIRED`, `APPOINTMENT_TOO_EARLY` |
 | `appointment-officers/` | GET | holders of `page.appointments` |
@@ -544,7 +544,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-595 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+596 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -999,6 +999,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/licensing/appointment-slots/` | GET | `page.appointments` or `appointment.schedule` or `appointment.manage_places` |
 | `/api/v1/licensing/appointment-slots/bulk/` | POST | `appointment.manage_places` |
 | `/api/v1/licensing/appointment-slots/{pk}/close/` | POST | `appointment.manage_places` |
+| `/api/v1/licensing/appointment-slots/{pk}/reopen/` | POST | `appointment.manage_places` |
 | `/api/v1/licensing/appointments/` | GET | `page.appointments` or `appointment.schedule` |
 | `/api/v1/licensing/appointments/` | POST | `appointment.schedule` |
 | `/api/v1/licensing/appointments/{pk}/` | GET | `page.appointments` or `appointment.schedule` |

@@ -124,6 +124,15 @@ export interface BulkSlots {
   capacity: number
 }
 
+export interface PlaceBody {
+  name_bn: string
+  name_en: string
+  address_bn: string
+  address_en: string
+  ward: string | null
+  purposes: AppointmentPurpose[]
+}
+
 export function usePlaceActions() {
   const qc = useQueryClient()
   const done = async () => {
@@ -132,12 +141,13 @@ export function usePlaceActions() {
   }
   return {
     create: useMutation({
-      mutationFn: (body: {
-        name_bn: string
-        name_en: string
-        address_bn: string
-        purposes: AppointmentPurpose[]
-      }) => apiFetch<AppointmentPlace>(`${ROOT}/appointment-places/`, { method: 'POST', body }),
+      mutationFn: (body: PlaceBody) =>
+        apiFetch<AppointmentPlace>(`${ROOT}/appointment-places/`, { method: 'POST', body }),
+      onSuccess: done,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, ...body }: PlaceBody & { id: string }) =>
+        apiFetch<AppointmentPlace>(`${ROOT}/appointment-places/${id}/`, { method: 'PATCH', body }),
       onSuccess: done,
     }),
     toggle: useMutation({
@@ -156,6 +166,11 @@ export function usePlaceActions() {
     close: useMutation({
       mutationFn: (id: string) =>
         apiFetch(`${ROOT}/appointment-slots/${id}/close/`, { method: 'POST' }),
+      onSuccess: done,
+    }),
+    reopen: useMutation({
+      mutationFn: (id: string) =>
+        apiFetch(`${ROOT}/appointment-slots/${id}/reopen/`, { method: 'POST' }),
       onSuccess: done,
     }),
   }

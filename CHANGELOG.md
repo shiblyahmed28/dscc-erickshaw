@@ -37,6 +37,11 @@ Entry template:
 - For X5 to X7: several signed runs per application and kind are allowed (a FAIL can be followed by a new PASS): define which counts; a driving exam run needs no appointment and the screen never links one (X6.2: attempts, retake wait, exam link); an issued application does not cancel a future appointment; a RETURNED application's appointment can be cancelled but not moved.
 ### Manual tests
 - Create an exam centre with slots for next week; fill a demo garage checklist with a photo; print the PDF. Result: pending.
+### Independent ★ review (2026-12-02, fresh session; PASS WITH FIXES: 0 high, 4 medium, 11 low)
+- Fixed, medium: (M1) a closed slot could never be opened or published again: new `appointment-slots/{id}/reopen/` (`appointment.manage_places`, audited) and a button; (M2) an officer who lost the role blocked every move of their appointments: the form says who is left out and sends only assignable officers; (M3) an officer who reached an application only by assignment and took themself off during a move got a 500 although the move was saved; (M4) the places screen had no English address, no ward and no way to edit a place.
+- Fixed, low: a huge number or one that rounds past the column in a checklist answer or template was a 500, and a weight that rounds to 0.00 was accepted (typed numbers are now rounded to two places before the checks; settings are not); an impossible date filter (`2026-02-30`) was a 500; remarks and the appointment note are audited; the slot list has a unique order for paging; the reason the system writes when an application ends is a code the screens show in Bangla or English (it was English text).
+- Open lows: see TODO.md, X3.3.
+- Manual tests added: close a slot and open it again; edit a place (English address, ward). Result: pending.
 
 ## [X3.2] — 2026-12-02 — Licence applications on the workflow engine ★
 ### Added
