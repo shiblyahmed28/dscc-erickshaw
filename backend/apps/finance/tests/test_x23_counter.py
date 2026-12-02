@@ -228,3 +228,11 @@ def test_a_receipt_number_marks_an_invoice_paid_only_for_someone_who_may_take_th
     assert invoices.record_counter_payment(
         actor=None, invoice=fresh(), receipt_no="S-1"
     ).status == (InvoiceStatus.PAID)
+
+
+def test_a_malformed_id_filter_is_a_client_error_not_a_server_error(counter):
+    """X2 audit: ``?application=not-an-id`` (also registration and payer) was a 500."""
+    client = api(counter)
+    for key in ("application", "registration", "payer"):
+        r = client.get(f"{F}invoices/?{key}=not-an-id")
+        assert r.status_code == 400, (key, r.status_code)

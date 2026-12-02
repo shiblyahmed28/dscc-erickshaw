@@ -6,6 +6,7 @@ View needs ``page.settings`` (the quote also ``page.revenue``); every change nee
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from django.conf import settings
 from django.db.models import QuerySet
@@ -376,6 +377,16 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
                 )
             ).distinct()
         p = self.request.query_params
+        for key in (
+            "application",
+            "registration",
+            "payer",
+        ):  # X2 audit: a bad id is a 400, not a 500
+            if p.get(key):
+                try:
+                    UUID(p[key])
+                except ValueError:
+                    raise ValidationError({key: "must be an id."}) from None
         if p.get("status") == "OPEN":  # X2.3: UNPAID and PARTIAL, what the counter can still take
             qs = qs.filter(status__in=OPEN_INVOICE_STATUSES)
         elif p.get("status"):

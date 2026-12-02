@@ -1,9 +1,9 @@
 """The live sections of a Blue Book (X2.4): fitness, renewals and dues, the services history, cases
 and fines, accidents. They change after the Blue Book was issued, so they are rebuilt from the
-records at every event (``bluebook.refresh_records``) while the identity sections (owner, vehicle,
-garage, drivers) stay as they were printed. Plain JSON: dates are ISO strings, money is a
+records at every event (``documents.refresh_blue_book``) while the identity sections (owner,
+vehicle, garage, drivers) stay as they were printed. Plain JSON: dates are ISO strings, money is a
 two-decimal string (``Decimal`` never goes through float), status values are the enum codes; the
-Bangla words and digits are applied at print time (``bluebook.bangla_view``).
+Bangla words and digits are applied at print time (``bluebook_view.bangla_view``).
 
 Other apps are imported inside the functions: ``fleet`` is imported by all of them."""
 

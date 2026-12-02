@@ -160,7 +160,9 @@ export function RecordPaymentForm({
         <Button
           variant="outline"
           className="min-h-11 justify-self-start"
-          disabled={bank.isPending || !slip.bank_name.trim() || !slip.slip_no.trim()}
+          disabled={
+            bank.isPending || mayRecord === false || !slip.bank_name.trim() || !slip.slip_no.trim()
+          }
           onClick={() =>
             bank
               .mutateAsync({ ...slip, invoice_id: chosen.id, amount: chosen.balance })

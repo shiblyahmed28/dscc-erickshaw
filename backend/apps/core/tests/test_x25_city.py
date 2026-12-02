@@ -229,6 +229,16 @@ def test_an_uploaded_logo_is_served_and_printed_and_only_an_image_is_accepted(ad
     assert APIClient().get("/api/v1/core/city/").json()["logo_url"] is None
 
 
+def test_a_persons_document_cannot_be_named_as_the_public_logo(admin):
+    """X2 audit: the logo is served without signing in, so a PERSON_DOC image must be refused."""
+    doc = _logo_file()
+    doc.purpose = "PERSON_DOC"
+    doc.save(update_fields=["purpose"])
+    with pytest.raises(BusinessRuleError) as e:
+        svc.change_setting(actor=admin, key="CITY_LOGO", value=str(doc.pk))
+    assert e.value.code == "CITY_LOGO_INVALID"
+
+
 def test_an_unreadable_logo_falls_back_to_the_bundled_one(admin, monkeypatch):
     def broken(key, *, max_bytes):
         raise OSError("gone")

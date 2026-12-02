@@ -5,7 +5,7 @@ import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-he
 
 // E11 (P4.2): an invoice is paid through the mock bKash checkout (Success), the payment becomes
 // SUCCESS only after the server-side query, the invoice is PAID, a receipt exists and its public
-// verify page shows only masked facts; the same callback sent twice makes one receipt; a "Fail"
+// verify page shows the payer name in full and no NID, mobile or address; the same callback sent twice makes one receipt; a "Fail"
 // attempt leaves the invoice unpaid; the Payments list shows both. Written against the API like
 // E10; not run in this session (the Playwright image was offline), run `make e2e`.
 

@@ -106,7 +106,14 @@ def check_logo(file_id: str) -> None:
     if not file_id:
         return
     file = File.objects.filter(pk=file_id).first() if _is_uuid(file_id) else None
-    if file is None or file.mime_type not in LOGO_MIME or file.size_bytes > LOGO_MAX_BYTES:
+    # X2 audit: the logo is served without signing in, so only a file uploaded for no other purpose
+    # (not a person's document or photo) may be named
+    if (
+        file is None
+        or file.purpose != "OTHER"
+        or file.mime_type not in LOGO_MIME
+        or file.size_bytes > LOGO_MAX_BYTES
+    ):
         raise BusinessRuleError.from_code("CITY_LOGO_INVALID")
 
 

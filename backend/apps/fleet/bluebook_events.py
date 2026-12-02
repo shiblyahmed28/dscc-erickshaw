@@ -36,7 +36,14 @@ BY_VEHICLE = {
     "fitness.expired": "vehicle_id",
     "accident.recorded": "vehicle_id",
 }
-BY_CASE = ("enforcement.case_filed", "enforcement.case_settled", "enforcement.case_reopened")
+BY_CASE = (
+    "enforcement.case_filed",
+    "enforcement.case_settled",
+    "enforcement.case_reopened",
+    # X2 audit: a forwarded or withdrawn case changes the status and the open fines too
+    "enforcement.case_forwarded",
+    "enforcement.case_withdrawn",
+)
 BY_INVOICE = ("invoice.paid", "invoice.cancelled")
 OTHER = ("fitness.revoked",)
 CODES = (*BY_REGISTRATION, *BY_VEHICLE, *BY_CASE, *BY_INVOICE, *OTHER)
@@ -104,10 +111,15 @@ def refresh(registration_id: Any) -> None:
 
 def on_event(*, code: str, payload: dict[str, Any], log_id: int) -> None:
     try:
-        for rid in dict.fromkeys(registration_ids(code, payload)):  # each once, in order
-            refresh(rid)
+        ids = list(dict.fromkeys(registration_ids(code, payload)))  # each once, in order
     except Exception:
         logger.exception("the Blue Book was not refreshed after %s", code)
+        return
+    for rid in ids:  # X2 audit: one book's failure must not stop the others
+        try:
+            refresh(rid)
+        except Exception:
+            logger.exception("the Blue Book was not refreshed after %s", code)
 
 
 def register() -> None:

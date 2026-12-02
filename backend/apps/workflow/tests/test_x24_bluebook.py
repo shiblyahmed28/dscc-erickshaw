@@ -273,6 +273,8 @@ def _payloads(reg, case, cert):
         "enforcement.case_filed": {"case_id": case.pk},
         "enforcement.case_settled": {"case_id": case.pk},
         "enforcement.case_reopened": {"case_id": case.pk},
+        "enforcement.case_forwarded": {"case_id": case.pk},
+        "enforcement.case_withdrawn": {"case_id": case.pk},
         "invoice.paid": {"invoice_id": case.fine_invoice_id},
         "invoice.cancelled": {"invoice_id": case.fine_invoice_id},
     }
@@ -315,4 +317,19 @@ def test_a_failing_refresh_is_logged_and_never_reaches_the_event(issued, monkeyp
     bluebook_events.on_event(
         code="registration.suspended", payload={"registration_id": issued.pk}, log_id=0
     )
+    assert "the Blue Book was not refreshed" in caplog.text
+
+
+def test_one_failing_book_does_not_stop_the_refresh_of_the_others(monkeypatch, caplog):
+    seen: list = []
+
+    def flaky(registration_id):
+        seen.append(registration_id)
+        if registration_id == "a":
+            raise RuntimeError("pdf")
+
+    monkeypatch.setattr(bluebook_events, "refresh", flaky)
+    monkeypatch.setattr(bluebook_events, "registration_ids", lambda code, payload: ["a", "b", "a"])
+    bluebook_events.on_event(code="registration.suspended", payload={}, log_id=0)
+    assert seen == ["a", "b"]  # each once; the failure of "a" did not stop "b"
     assert "the Blue Book was not refreshed" in caplog.text

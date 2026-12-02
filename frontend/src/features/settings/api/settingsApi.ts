@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
+import { CITY_QUERY_KEY } from '@/shared/city/city'
 import type {
   CalendarYear,
   ChangeInput,
@@ -421,13 +422,18 @@ export function useSettingHistory(key: string | null) {
 /** Dry-run and real changes of one registry setting; each returns the server's plan. */
 export function useSettingActions(key: string) {
   const invalidate = useInvalidate('settings')
+  const qc = useQueryClient()
   const run = async (value: unknown, input: ChangeInput, dryRun: boolean) => {
     const path = `/core/settings/${key}/versions/`
     const res = await apiFetch<{ plan: Plan }>(dryRun ? dry(path) : path, {
       method: 'POST',
       body: { value, effective_from: input.effective_from, reason: input.reason },
     })
-    if (!dryRun) await invalidate()
+    if (!dryRun) {
+      await invalidate()
+      // a city setting (name, logo, map) is read by every page through the public city query
+      await qc.invalidateQueries({ queryKey: CITY_QUERY_KEY })
+    }
     return res.plan
   }
   return {

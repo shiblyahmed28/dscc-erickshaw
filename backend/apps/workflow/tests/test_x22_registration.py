@@ -122,3 +122,26 @@ def test_the_staff_can_record_a_sale_and_the_response_never_returns_the_code(wor
     assert short.status_code == 422 and short.json()["code"] == "SALE_CODE_INVALID"
     cleared = client.patch(f"/api/v1/fleet/chassis/{chassis.pk}/", {"sale_code": ""}, format="json")
     assert cleared.json()["sold"] is False
+
+
+def test_a_refused_sale_code_leaves_no_chassis_behind(world, person):
+    """X2 audit: the chassis and its sale code are one write; a code that is refused (422) must
+    not leave the chassis created."""
+    from apps.fleet.models import ChassisMaster
+
+    client = APIClient()
+    client.force_authenticate(person("dscc_admin"))
+    r = client.post(
+        "/api/v1/fleet/chassis/",
+        {
+            "manufacturer": str(world.maker.pk),
+            "chassis_no": "ATOM-1001",
+            "motor_no": "ATOMM-1001",
+            "seat_capacity": 4,
+            "sale_code": "AB",
+        },
+        format="json",
+    )
+    assert r.status_code == 422 and r.json()["code"] == "SALE_CODE_INVALID", r.json()
+    assert not ChassisMaster.objects.filter(chassis_no_raw__icontains="ATOM").exists()
+    assert not ChassisMaster.objects.filter(chassis_no__icontains="ATOM").exists()

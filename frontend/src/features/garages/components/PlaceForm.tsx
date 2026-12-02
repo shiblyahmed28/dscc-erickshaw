@@ -9,6 +9,7 @@ import { Button } from '@/shared/components/ui/button'
 import type { GeoCollection } from '@/shared/map/geo'
 import { pickLang, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useCity } from '@/shared/city/city'
 import { GeoJsonLayer } from '@/shared/map/GeoJsonLayer'
 import { featureAt } from '@/shared/map/geo'
 import { LocationPicker, type LonLat } from '@/shared/map/LocationPicker'
@@ -44,6 +45,7 @@ export function PlaceForm({
 }: Props) {
   const { t } = useTranslation('fleet')
   const lang = useLang()
+  const city = useCity()
   const fetchedGeo = useWardsGeoJson(!suppliedGeo)
   const wardsGeo = suppliedGeo ? { data: suppliedGeo } : fetchedGeo
   const fetchedWards = useWards(!suppliedGeo)
@@ -170,7 +172,7 @@ export function PlaceForm({
             type="number"
             step="any"
             value={pin?.lon ?? ''}
-            onChange={(e) => setPin({ lon: Number(e.target.value), lat: pin?.lat ?? 23.72 })}
+            onChange={(e) => setPin({ lon: Number(e.target.value), lat: pin?.lat ?? city.map.lat })}
             dir="ltr"
           />
           <TextField
@@ -178,7 +180,7 @@ export function PlaceForm({
             type="number"
             step="any"
             value={pin?.lat ?? ''}
-            onChange={(e) => setPin({ lon: pin?.lon ?? 90.41, lat: Number(e.target.value) })}
+            onChange={(e) => setPin({ lon: pin?.lon ?? city.map.lng, lat: Number(e.target.value) })}
             dir="ltr"
           />
         </div>

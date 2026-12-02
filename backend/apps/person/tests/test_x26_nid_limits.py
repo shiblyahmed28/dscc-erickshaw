@@ -434,3 +434,33 @@ def test_the_system_check_refuses_the_hub_without_a_pepper():
         assert [e.id for e in national_pepper()] == ["person.E002"]
     with override_settings(NATIONAL_NID_PEPPER="other", HUB_ENABLED=False):
         assert national_pepper() == []
+
+
+@override_settings(HUB_ENABLED=True, HUB_FAIL_MODE="BLOK", HUB_URL="http://hub", HUB_API_KEY="k")
+def test_a_mistyped_hub_fail_mode_is_a_system_error_not_a_silent_allow():
+    from apps.person.checks import hub_settings
+
+    assert [e.id for e in hub_settings()] == ["person.E003"]
+    with override_settings(HUB_FAIL_MODE="block"):
+        assert hub_settings() == []
+
+
+@override_settings(HUB_ENABLED=True, HUB_FAIL_MODE="ALLOW")
+def test_the_hub_on_needs_its_address_and_key():
+    from apps.person.checks import hub_settings
+
+    with override_settings(HUB_URL="http://hub", HUB_API_KEY=""):
+        assert [e.id for e in hub_settings()] == ["person.E004"]
+    with override_settings(HUB_URL="", HUB_API_KEY="k"):
+        assert [e.id for e in hub_settings()] == ["person.E004"]
+    with override_settings(HUB_URL="http://hub", HUB_API_KEY="k"):
+        assert hub_settings() == []
+
+
+def test_production_with_the_hub_off_says_so_in_the_system_checks():
+    from apps.person.checks import hub_settings
+
+    with override_settings(HUB_ENABLED=False, SETTINGS_MODULE="config.settings.prod"):
+        assert [w.id for w in hub_settings()] == ["person.W001"]
+    with override_settings(HUB_ENABLED=False, SETTINGS_MODULE="config.settings.test"):
+        assert hub_settings() == []

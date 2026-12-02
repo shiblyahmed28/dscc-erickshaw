@@ -3,6 +3,7 @@ photos, Excel template, import (dry run / apply) and batch rollback."""
 
 from typing import Any, cast
 
+from django.db import transaction
 from django.db.models import QuerySet
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -102,17 +103,22 @@ class ChassisViewSet(
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
         sale = {k: data.pop(k) for k in ("sale_code", "buyer_nid") if k in data}
-        obj = chassis_services.create_chassis(
-            actor=_user(request),
-            manufacturer_id=data.pop("manufacturer"),
-            chassis_no=data.pop("chassis_no"),
-            motor_no=data.pop("motor_no"),
-            battery=data.pop("battery", None),
-            request=request,
-            **data,
-        )
-        if sale:
-            chassis_services.set_sale(actor=_user(request), chassis=obj, request=request, **sale)
+        with (
+            transaction.atomic()
+        ):  # X2 audit: a refused sale code must not leave the chassis behind
+            obj = chassis_services.create_chassis(
+                actor=_user(request),
+                manufacturer_id=data.pop("manufacturer"),
+                chassis_no=data.pop("chassis_no"),
+                motor_no=data.pop("motor_no"),
+                battery=data.pop("battery", None),
+                request=request,
+                **data,
+            )
+            if sale:
+                chassis_services.set_sale(
+                    actor=_user(request), chassis=obj, request=request, **sale
+                )
         return Response(self._fresh(obj.pk), status=status.HTTP_201_CREATED)
 
     @extend_schema(request=cs.ChassisWriteSerializer, responses=cs.ChassisSerializer)
@@ -124,15 +130,18 @@ class ChassisViewSet(
             data["manufacturer_id"] = data.pop("manufacturer")
         battery = data.pop("battery", None) if "battery" in data else None
         sale = {k: data.pop(k) for k in ("sale_code", "buyer_nid") if k in data}
-        obj = chassis_services.update_chassis(
-            actor=_user(request),
-            chassis=self.get_object(),
-            battery=battery,
-            request=request,
-            **data,
-        )
-        if sale:
-            chassis_services.set_sale(actor=_user(request), chassis=obj, request=request, **sale)
+        with transaction.atomic():
+            obj = chassis_services.update_chassis(
+                actor=_user(request),
+                chassis=self.get_object(),
+                battery=battery,
+                request=request,
+                **data,
+            )
+            if sale:
+                chassis_services.set_sale(
+                    actor=_user(request), chassis=obj, request=request, **sale
+                )
         return Response(self._fresh(obj.pk))
 
     update = partial_update

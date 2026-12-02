@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X2 audit] — 2026-12-02 — audit of X2.1–X2.6 (`docs/reports/audit-phase-X2.md`)
+### Fixed
+- X2.4: a forwarded or withdrawn case now refreshes the Blue Book (the book kept showing the fine as filed and open); one registration's failed refresh no longer stops the refresh of the others.
+- X2.5: the public logo may only name a file uploaded for no other purpose (a person's document image could be made public by pasting its id); the city query is refetched after any setting save; the garage form's one-coordinate fallback uses the city's map centre.
+- X2.6: system checks `person.E003` (a mistyped `HUB_FAIL_MODE` no longer fails open silently), `person.E004` (hub on without `HUB_URL` or `HUB_API_KEY`) and warning `person.W001` (production with the hub off: the per-NID limits count this city only).
+- X2.2: creating or changing a chassis with a sale code is one transaction (a refused code left the chassis behind); `docs/API.md` described the old `GET /citizen/chassis/`.
+- X2.3: a malformed `?application=`, `?registration=` or `?payer=` on the invoice list is a 400, not a 500; the bank-slip button is disabled without the payee permission.
+### Gaps / Bugs / Manual tests
+- Gaps: the follow-ups under "New from the X2 audit" in `TODO.md` (one needs a decision: the staff vehicle create API still takes a typed chassis). Bugs open: none high. Manual tests: all X2 lists still pending (human).
+
 ## [Phase X2] — 2026-12-02 — Agreed changes and foundations: closed (tag `phase-X2`)
 ### Delivered
 - X2.1 no masking for staff anywhere (NIDs sealed at rest, secrets still hidden); X2.2 driver optional, chassis and garage only picked, silent chassis lookup for citizens; X2.3 counter payments from the application screen; X2.4 the Blue Book in Bangla with cases and fines, refreshed in place; X2.5 the city identity as settings; X2.6 per-NID limits for five kinds through one service, a mock national hub of hashes and counts, and the redesigned mock NID portal with 300 records.
