@@ -122,6 +122,10 @@ def _zone_name(zone: OpZone | None) -> dict[str, str]:
 
 
 def _application_context(app: Application) -> EventContext:
+    from apps.workflow.enums import LICENCE_TYPES
+
+    # licence applications have their own citizen pages (X3.2); the other list leaves them out
+    page = "licence-applications" if app.type in LICENCE_TYPES else "applications"
     return EventContext(
         values={
             "application_no": app.application_no,
@@ -135,7 +139,7 @@ def _application_context(app: Application) -> EventContext:
         applicant=app.applicant_person,
         owner=app.applicant_person,
         officer_path=f"/officer/applications/{app.pk}",
-        citizen_path=f"/citizen/applications/{app.pk}",
+        citizen_path=f"/citizen/{page}/{app.pk}",
     )
 
 

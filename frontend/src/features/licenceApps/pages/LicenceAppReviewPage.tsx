@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import type { FileUrl } from '@/shared/files/useFileUrl'
@@ -58,6 +59,16 @@ export default function LicenceAppReviewPage() {
         title={app.application_no || ta(`type.${app.type}`)}
         subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
       />
+
+      {(app.flags ?? []).length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {(app.flags ?? []).map((flag) => (
+            <StatusChip key={flag} variant={flag === 'OVER_NID_LIMIT' ? 'critical' : 'warning'}>
+              {ta(`flag.${flag}`)}
+            </StatusChip>
+          ))}
+        </div>
+      ) : null}
 
       {app.applicant ? (
         <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">

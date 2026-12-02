@@ -132,6 +132,7 @@ def review_payload(app: Application) -> dict[str, Any]:
     committee round page (X3.4). Staff only; the caller has checked the reach."""
     person = app.applicant_person
     data = _common(app)
+    data["flags"] = list(app.flags)  # staff only: a WARN limit, an unreachable hub (audit X3)
     data["applicant"] = (
         {
             "id": str(person.pk),
@@ -231,8 +232,9 @@ class CitizenLicenceApplicationsView(APIView):
     def get_throttles(self) -> list[Any]:
         from apps.citizen.throttles import DraftCreateThrottle
 
-        # the same daily cap as registration drafts (each makes an invoice)
-        return [DraftCreateThrottle()] if self.request.method == "POST" else []
+        # the same daily cap as registration drafts (each makes an invoice), beside the defaults
+        extra = [DraftCreateThrottle()] if self.request.method == "POST" else []
+        return [*super().get_throttles(), *extra]
 
     @extend_schema(responses={200: LicenceApplicationSerializer(many=True)})
     def get(self, request: Request) -> Response:

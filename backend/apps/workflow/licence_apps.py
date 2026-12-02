@@ -32,6 +32,7 @@ from .enums import (
     Channel,
     DocStatus,
     EventType,
+    Flag,
 )
 from .models import Application, ApplicationDocument
 
@@ -84,15 +85,53 @@ def _is_citizen(actor: Any) -> bool:
     return getattr(actor, "user_type", "") == "CITIZEN"
 
 
-def _reserve(app_type: str, person: Any, *, actor: Any, exclude: Any = None) -> None:
+def _lapsed(licence: Any) -> bool:
+    """Not counted by the per-NID limit any more (``selectors.active_licences_counter``): its
+    renewal takes a place again."""
+    from apps.licensing.enums import LicenceStatus
+
+    held = licence.status in (LicenceStatus.ACTIVE, LicenceStatus.SUSPENDED)
+    return not held or (
+        licence.valid_until is not None and licence.valid_until < timezone.localdate()
+    )
+
+
+def limit_kind(app_type: str, form_data: Any = None) -> str | None:
+    """The per-NID limit an application takes a place of: the kind it issues, or, for the renewal
+    of a lapsed licence, that licence's kind. A model or a live renewal takes none."""
+    if app_type != T.LICENCE_RENEWAL:
+        return NID_KIND.get(app_type)
+    from apps.licensing.models import Licence
+
+    licence_id = ((form_data or {}).get("licence") or {}).get("renews")
+    licence = Licence.objects.filter(pk=licence_id).first() if licence_id else None
+    return licence.kind if licence is not None and _lapsed(licence) else None
+
+
+def _reserve(kind: str | None, person: Any, *, actor: Any, exclude: Any = None) -> list[str]:
     """The per-NID limit of the licence kind (inside the caller's transaction; the person row is
-    locked first, AGENTS.md rule 16). A citizen gets the neutral refusal."""
-    kind = NID_KIND.get(app_type)
+    locked first, AGENTS.md rule 16). A citizen gets the neutral refusal. Returns the warnings
+    to keep on the application (a WARN limit, an unreachable hub)."""
     if kind is None:
-        return
+        return []
     from apps.person.nid_limits import NidLimitService
 
-    NidLimitService.reserve(person, kind, exclude_application=exclude, citizen=_is_citizen(actor))
+    result = NidLimitService.reserve(
+        person, kind, exclude_application=exclude, citizen=_is_citizen(actor)
+    )
+    raised = ((Flag.OVER_NID_LIMIT, result.warns), (Flag.HUB_UNAVAILABLE, result.hub_warning))
+    return [str(flag) for flag, on in raised if on]
+
+
+def reserve_again(app: Application, *, actor: Any) -> None:
+    """An appeal reopens a refused application, which no longer counted: take its place again
+    (audit X3). Call it before locking the application row (person first)."""
+    kind = limit_kind(app.type, app.form_data)
+    _reserve(kind, app.applicant_person, actor=actor, exclude=app.pk)
+
+
+def _with_flags(app: Application, raised: list[str]) -> None:
+    app.flags = [*app.flags, *[f for f in raised if f not in app.flags]]
 
 
 def _renewed_licence(actor: Any, person: Any, licence_id: Any) -> Any:
@@ -147,14 +186,17 @@ def create(
         raise _err("APPLICATION_TYPE_INVALID")
     if applicant is None:
         raise _err("PROFILE_INCOMPLETE")
+    from apps.person.models import Person
+
     with transaction.atomic():
-        _reserve(type, applicant, actor=actor)
+        Person.objects.select_for_update().get(pk=applicant.pk)  # first (AGENTS.md rule 16)
         licence_part: dict[str, Any] = {}
         if type == T.LICENCE_RENEWAL:
             licence = _renewed_licence(actor, applicant, renews)
             licence_part = {"renews": str(licence.pk), "kind": licence.kind}
         else:
             licence_part = {"kind": LICENCE_KIND[type]}
+        raised = _reserve(limit_kind(type, {"licence": licence_part}), applicant, actor=actor)
         app = Application(
             application_no="",
             type=type,
@@ -166,6 +208,7 @@ def create(
             if getattr(actor, "pk", None) and channel == Channel.COUNTER
             else None,
             form_data={"schema_version": 1, "licence": licence_part, "sections": {}},
+            flags=raised,
         )
         app.stamp(actor)
         app.save()
@@ -383,9 +426,10 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
             raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
         return approvals.resubmit(actor=actor, application=application, request=request)
     with transaction.atomic():
+        raised: list[str] = []
         if application.applicant_person_id:
-            _reserve(
-                application.type,
+            raised = _reserve(
+                limit_kind(application.type, application.form_data),
                 application.applicant_person,
                 actor=actor,
                 exclude=application.pk,
@@ -397,8 +441,9 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
         if missing:
             raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
         app.submitted_at = timezone.now()
+        _with_flags(app, raised)
         app.stamp(actor)
-        app.save(update_fields=["submitted_at", "updated_at", "updated_by"])
+        app.save(update_fields=["submitted_at", "flags", "updated_at", "updated_by"])
         record_event(application=app, event=EventType.SUBMITTED, actor=actor, data={})
         audit.record(
             actor=actor,
@@ -418,14 +463,24 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
     return app
 
 
-WITHDRAWABLE = (S.APP_FEE_DUE, S.FORM_OPEN, S.RETURNED, S.SUBMITTED, S.UNDER_VERIFICATION)
+# also while the licence fee is unpaid (audit X3): an approved applicant who will not pay must
+# have a way out, or the application holds their per-NID place for ever
+WITHDRAWABLE = (
+    S.APP_FEE_DUE,
+    S.FORM_OPEN,
+    S.RETURNED,
+    S.SUBMITTED,
+    S.UNDER_VERIFICATION,
+    S.LICENCE_FEE_DUE,
+)
 
 
 def withdraw(
     *, actor: Any, application: Application, reason: str, request: Any = None
 ) -> Application:
-    """The applicant withdraws before the decision; open work is cancelled and an unpaid fee is
-    cancelled (``services.withdraw_draft``, the same lock order as a payment)."""
+    """The applicant withdraws before the decision, or instead of paying the licence fee; open
+    work is cancelled and an unpaid fee is cancelled (``services.withdraw_draft``, the same lock
+    order as a payment)."""
     from .services import withdraw_draft
 
     if application.type not in LICENCE_TYPES:
@@ -445,11 +500,11 @@ def open_applications_counter(kind: str) -> Any:
     ) -> dict[str, int]:
         if registered_only:
             return {}
-        qs = Application.objects.filter(
-            applicant_person=person, type__in=types, state__in=LICENCE_OPEN_STATES
-        )
+        mine = Application.objects.filter(applicant_person=person, state__in=LICENCE_OPEN_STATES)
         if exclude_application is not None:
-            qs = qs.exclude(pk=exclude_application)
-        return {"open_applications": qs.count()}
+            mine = mine.exclude(pk=exclude_application)
+        renewals = mine.filter(type=T.LICENCE_RENEWAL, form_data__licence__kind=kind)
+        lapsed = sum(1 for app in renewals if limit_kind(app.type, app.form_data) is not None)
+        return {"open_applications": mine.filter(type__in=types).count() + lapsed}
 
     return count

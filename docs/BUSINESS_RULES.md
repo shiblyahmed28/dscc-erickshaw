@@ -324,9 +324,9 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Licence fee | after the decision: MFR_LIC, DL_LIC, GAR_LIC (none for a model or a renewal) |
 | Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it |
 | Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application |
-| Per-NID limit | checked at create and at submit for MANUFACTURER, DRIVING and GARAGE (`NID_LIMIT_<KIND>`); open applications and active licences both count |
-| Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded; a rejected file must be replaced |
-| Withdraw | while the fee is due, the form is open, it is returned, submitted or under verification (later stages: an officer rejects it); an unpaid fee is cancelled |
+| Per-NID limit | checked at create and at submit for MANUFACTURER, DRIVING and GARAGE (`NID_LIMIT_<KIND>`), for the renewal of a lapsed licence, and again when an appeal reopens a refused application; open applications and active licences both count. A WARN limit or an unreachable hub stays on the application as a flag |
+| Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded; a rejected file must be replaced, and once a newer file replaces it, it no longer blocks the verification |
+| Withdraw | while the application fee is due, the form is open, it is returned, submitted or under verification, and while the licence fee is unpaid (other later stages: an officer rejects it); an unpaid fee is cancelled |
 | One renewal | one open renewal per licence |
 | Who handles it | a licence application has no operating zone (until a module sets one), so only officers whose role is held for all zones get its tasks and see it; a zone- or ward-scoped officer does not (unmapped fails closed). Decided 2026-12-02: they should; not built yet |
 

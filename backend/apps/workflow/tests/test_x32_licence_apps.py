@@ -539,3 +539,127 @@ def test_a_rejected_document_must_be_replaced_before_the_submit(officer, person)
     )
     app.documents.update(status="REJECTED")
     assert licence_apps.missing_documents(app) == ["medical_certificate"]
+
+
+# ------------------------------------------------------------------ audit Phase X3
+
+
+def lapse(licence):
+    day = timezone.localdate()
+    Licence.objects.filter(pk=licence.pk).update(
+        status="EXPIRED",
+        valid_from=day - timedelta(days=400),
+        valid_until=day - timedelta(days=1),
+    )
+    licence.refresh_from_db()
+    return licence
+
+
+def test_a_lapsed_licence_is_not_renewed_past_the_limit(officer, person):
+    from apps.licensing import services as licensing
+
+    old = lapse(licensing.issue(actor=officer, kind="DRIVING", holder_person=person))
+    licensing.issue(actor=officer, kind="DRIVING", holder_person=person)  # the new one
+    with pytest.raises(BusinessRuleError) as exc:
+        licence_apps.create(actor=officer, type=T.LICENCE_RENEWAL, applicant=person, renews=old.pk)
+    assert exc.value.code == "NID_KIND_LIMIT_EXCEEDED"
+
+
+def test_an_open_renewal_of_a_lapsed_licence_takes_the_place(officer, person):
+    from apps.licensing import services as licensing
+
+    old = lapse(licensing.issue(actor=officer, kind="GARAGE", holder_person=person))
+    licence_apps.create(actor=officer, type=T.LICENCE_RENEWAL, applicant=person, renews=old.pk)
+    with pytest.raises(BusinessRuleError) as exc:
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    assert exc.value.code == "NID_KIND_LIMIT_EXCEEDED"
+
+
+def test_a_live_renewal_takes_no_new_place(officer, person):
+    from apps.licensing import services as licensing
+
+    live = licensing.issue(actor=officer, kind="GARAGE", holder_person=person)
+    app = licence_apps.create(
+        actor=officer, type=T.LICENCE_RENEWAL, applicant=person, renews=live.pk
+    )
+    assert licence_apps.limit_kind(app.type, app.form_data) is None
+
+
+def test_a_warn_limit_is_kept_on_the_application(officer, person):
+    setting.change_setting(actor=officer, key="NID_LIMIT_DRIVING_MODE", value="WARN")
+    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    second = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    assert "OVER_NID_LIMIT" in second.flags
+
+
+def test_an_approved_applicant_may_withdraw_instead_of_paying(officer, person):
+    app = pay_fee(
+        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+    )
+    licence_apps.submit(actor=officer, application=app)
+    app.refresh_from_db()
+    app = approve_next(approve_next(app, officer), officer)
+    assert app.state == S.LICENCE_FEE_DUE
+    licence_apps.withdraw(actor=officer, application=app, reason="will not pay")
+    app.refresh_from_db()
+    assert app.state == S.WITHDRAWN
+    assert not app.invoices.filter(status="UNPAID").exists()
+    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)  # place free
+
+
+def test_a_replaced_rejected_document_does_not_block_the_verification(officer, person):
+    from apps.core.models import File
+    from apps.workflow import gates
+
+    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    for n, status in enumerate(("REJECTED", "VERIFIED"), start=4):
+        file = File.objects.create(
+            object_key=f"t/d{n}.pdf",
+            original_name=f"d{n}.pdf",
+            mime_type="application/pdf",
+            size_bytes=10,
+            sha256=str(n) * 64,
+            purpose="APPLICATION_DOC",
+            uploaded_by=officer,
+        )
+        app.documents.create(doc_type="MEDICAL_CERT", file=file, status=status)
+        assert gates.docs_verified(app) is (status == "VERIFIED")
+
+
+def test_a_licence_application_notice_links_to_its_own_citizen_page(officer, person):
+    from apps.notify import catalogue
+
+    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    context = catalogue._application_context(app)
+    assert context.citizen_path == f"/citizen/licence-applications/{app.pk}"
+
+
+def test_the_dashboard_does_not_count_licence_applications(officer, person):
+    from apps.reports import selectors as reports
+    from apps.reports.filters import Filters
+
+    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    assert not reports.application_qs(officer, Filters()).filter(pk=app.pk).exists()
+
+
+def test_an_overturned_appeal_takes_the_place_again(officer, person):
+    from apps.workflow import appeals
+
+    app = pay_fee(
+        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+    )
+    licence_apps.submit(actor=officer, application=app)
+    approvals.reject(
+        actor=officer,
+        task=ApprovalTask.objects.get(application=app, status=TaskStatus.PENDING),
+        reason_bn="জমা দেওয়া নথিগুলো জাল প্রমাণিত হয়েছে",
+        reason_en="The submitted documents were found to be forged",
+    )
+    app.refresh_from_db()
+    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)  # a new one
+    appeal = appeals.file_appeal(actor=officer, application=app, grounds="পুনর্বিবেচনা চাই")
+    with pytest.raises(BusinessRuleError) as exc:
+        appeals.decide_appeal(actor=officer, appeal=appeal, decision="OVERTURNED", note="দেখুন")
+    assert exc.value.code == "NID_KIND_LIMIT_EXCEEDED"
+    app.refresh_from_db()
+    assert app.state == S.APPEALED  # nothing changed

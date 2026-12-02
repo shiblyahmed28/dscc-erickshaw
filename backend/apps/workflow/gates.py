@@ -8,6 +8,7 @@ that does not exist.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from apps.compliance import selectors as compliance
 from apps.fleet import selectors as fleet_selectors
@@ -61,8 +62,21 @@ def failed(app: Application, names: list[str]) -> list[Gate]:
 
 
 def docs_verified(app: Application) -> bool:
-    """Every uploaded document is VERIFIED and every required scan is present and verified."""
+    """Every uploaded document is VERIFIED and every required scan is present and verified. A
+    rejected file that a newer one of the same kind replaced is history, not a blocker."""
     rows = list(app.documents.all())
+
+    def replaced(row: Any) -> bool:
+        return row.status == DocStatus.REJECTED and any(
+            other.doc_type == row.doc_type
+            and other.subtype == row.subtype
+            and other.status != DocStatus.REJECTED
+            and other.file_id
+            and other.created_at > row.created_at
+            for other in rows
+        )
+
+    rows = [r for r in rows if not replaced(r)]
     if any(r.file_id and r.status != DocStatus.VERIFIED for r in rows):
         return False
     for spec in documents_for(app.type):

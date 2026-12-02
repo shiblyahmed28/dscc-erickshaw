@@ -55,6 +55,8 @@ export interface LicenceApp {
   licence: { id: string; licence_no: string; status: string } | null
 }
 export interface StaffLicenceApp extends LicenceApp {
+  /** Warnings kept on the application: a WARN limit, an unreachable hub. */
+  flags?: string[]
   applicant: {
     id: string
     name_bn: string

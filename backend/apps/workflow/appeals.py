@@ -23,9 +23,10 @@ from apps.core.permissions import user_has_permission
 from apps.fleet import chassis_services
 from apps.fleet import services as fleet_services
 
-from . import engine, letters, transitions
+from . import engine, letters, licence_apps, transitions
 from .enums import (
     ISSUING_TYPES,
+    LICENCE_TYPES,
     AppealDecision,
     ApplicationState,
     EventType,
@@ -187,6 +188,9 @@ def decide_appeal(
     if not note.strip():
         raise BusinessRuleError.from_code("APPEAL_NOTE_REQUIRED")
     with transaction.atomic():
+        refused = appeal.application
+        if decision == AppealDecision.OVERTURNED and refused.type in LICENCE_TYPES:
+            licence_apps.reserve_again(refused, actor=actor)  # audit X3
         row = (
             Appeal.objects.select_for_update(of=("self",))
             .select_related("rejected_by")

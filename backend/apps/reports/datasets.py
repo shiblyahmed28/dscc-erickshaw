@@ -33,6 +33,7 @@ from apps.iam.scoping import scope_queryset
 from apps.iam.selectors import effective_access
 from apps.person.models import DriverProfile, Person
 from apps.police.models import InspectionBooking
+from apps.workflow.enums import LICENCE_TYPES
 from apps.workflow.models import Application
 
 from . import filters as report_filters
@@ -424,7 +425,9 @@ def _report_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def rows_applications(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
     permission = _scope_permission(user, "application.view", "page.applications")
-    qs = Application.objects.select_related("applicant_person", "op_zone")
+    qs = Application.objects.select_related("applicant_person", "op_zone").exclude(
+        type__in=LICENCE_TYPES  # not counted by reports yet (ADR-X32, X8.1)
+    )
     qs = _scope(
         qs,
         user,

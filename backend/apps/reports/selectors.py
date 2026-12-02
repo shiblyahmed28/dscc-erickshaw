@@ -26,7 +26,12 @@ from apps.iam.selectors import effective_access
 from apps.ops.enums import ScanResult
 from apps.ops.models import FieldScan
 from apps.person.models import Person
-from apps.workflow.enums import IN_REVIEW_STATES, ISSUED_STATES, ApplicationState
+from apps.workflow.enums import (
+    IN_REVIEW_STATES,
+    ISSUED_STATES,
+    LICENCE_TYPES,
+    ApplicationState,
+)
 from apps.workflow.models import Application
 
 from . import definitions, revenue
@@ -94,7 +99,10 @@ def _zones(user: Any, f: Filters) -> list[str] | None:
 
 
 def application_qs(user: Any, f: Filters) -> QuerySet[Application]:
-    qs = Application.objects.select_related("op_zone", "applicant_person")
+    # registrations and their services only: licence applications are not counted yet (ADR-X32)
+    qs = Application.objects.select_related("op_zone", "applicant_person").exclude(
+        type__in=LICENCE_TYPES
+    )
     zones = _zones(user, f)
     return qs if zones is None else qs.filter(op_zone_id__in=zones)  # type: ignore[misc]
 

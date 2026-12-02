@@ -437,12 +437,12 @@ Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice 
 
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
-| `/citizen/licence-applications/` | GET POST | own licence applications; POST `{type: MANUFACTURER_LICENCE\|MODEL_APPROVAL\|DRIVING_LICENCE\|GARAGE_LICENCE\|LICENCE_RENEWAL, renews?}` → 201 in APP_FEE_DUE (422 `PROFILE_INCOMPLETE`, the per-NID limit refusal, `LICENCE_RENEWAL_INVALID`) | X3.2 |
+| `/citizen/licence-applications/` | GET POST | own licence applications; POST `{type: MANUFACTURER_LICENCE\|DRIVING_LICENCE\|GARAGE_LICENCE\|LICENCE_RENEWAL, renews?}` → 201 in APP_FEE_DUE (422 `LICENCE_TYPE_NOT_OPEN` for a type nothing can issue yet, `PROFILE_INCOMPLETE`, the per-NID limit refusal, `LICENCE_RENEWAL_INVALID`) | X3.2 |
 | `/citizen/licence-applications/{id}/` | GET | `{id, type, application_no, state, state_label, next_action, form_open, can_withdraw, sections, invoices[], required_documents[], documents[], history[], licence}` | X3.2 |
 | `/citizen/licence-applications/{id}/form/` | PUT | `{sections: {name: {…}}}` (data only, ≤ 64 KB); 422 `LICENCE_FORM_CLOSED` unless FORM_OPEN or RETURNED | X3.2 |
 | `/citizen/licence-applications/{id}/documents/` | POST | `{documents: {key: [file_id…]}}`; keys from `LICENCE_DOCUMENTS`; only the citizen's own uploads (422 `FILE_NOT_FOUND`, `DOCUMENT_KEY_INVALID`) | X3.2 |
 | `/citizen/licence-applications/{id}/submit/` | POST | per-NID limit again, required documents (422 `DOCUMENTS_MISSING`), then the policy; a RETURNED one is resubmitted | X3.2 |
-| `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED or UNDER_VERIFICATION; an unpaid fee is cancelled | X3.2 |
+| `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED, UNDER_VERIFICATION or LICENCE_FEE_DUE; an unpaid fee is cancelled | X3.2 |
 | `/workflow/licence-applications/{id}/` | GET | `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
 
 ### appointments and checklists (X3.3, ADR-X33; `/api/v1/licensing/…`, staff only)
