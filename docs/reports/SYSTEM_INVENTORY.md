@@ -216,7 +216,7 @@ As of X1.5 (2026-12-01):
 - **W11.1:** committed, with serializers; audit fixes in X1.5.
 - **W6.2:** Form-4 is bilingual (the prompt and Schedule IV are Bangla). **W6.1:** ward → division map seeded by ward-number bands, all `needs_review`.
 - **Number series:** new requests use `FTR`, `OWC`, `VEH`, `DRC` (older ones shared counters).
-- **REGULARISE** uses the NEW stage chain (X1.4). GARAGE_LICENCE has no API choice, so it cannot be created.
+- **REGULARISE** uses the NEW stage chain (X1.4). Licence applications (X3.2) are created through `/citizen/licence-applications/` (fee first).
 
 ---
 
@@ -564,7 +564,8 @@ Sources: `apps/workflow/{enums,engine,transitions,gates,approvals,forms,regfee,c
 | DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK | DPL / DBB | one `officer` step; fee inactive at 0 → flag `FEE_PENDING_DSCC` |
 | CANCEL | CNL | officer → CRO; effect `_cancel` |
 | DRIVER_CARD | DRIVER_LICENCE / DLC | one `officer` step; licence `DL-…` issued by `person/licences.py` (W9.2) |
-| GARAGE_LICENCE | NEW_REGISTRATION | no API choice creates it (rebuilt by X7) |
+| GARAGE_LICENCE | GARAGE_LICENCE / GLA | X3.2: fee first (GAR_APP), chain submit → verification → decision → GAR_LIC → ISSUE_LICENCE (module form: X7) |
+| MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, LICENCE_RENEWAL | own kinds / MLA, MDA, DLA, LRA | X3.2 (ADR-X32): fee first, neutral states, the same chain shape; module forms X5, X6 |
 | (RENEWAL_FEE) | REN | ⚠ kind and prefix exist, **no type maps to it and no REN- application is ever created** (W8.2 gap) |
 
 ### 6.2 New registration: statuses, transitions and triggers

@@ -61,10 +61,16 @@ export default function LicenceApplicationPage() {
         ) : null}
       </section>
 
-      {app.state === 'APP_FEE_DUE' && due ? (
+      {(app.state === 'APP_FEE_DUE' || app.state === 'LICENCE_FEE_DUE') && due ? (
         <section className="grid gap-2 rounded-xl border border-warn bg-warn/10 p-4">
-          <h2 className="m-0 text-base font-semibold">{t('apps.app.feeTitle')}</h2>
-          <p className="m-0 text-sm">{t('apps.app.feeHelp')}</p>
+          <h2 className="m-0 text-base font-semibold">
+            {app.state === 'LICENCE_FEE_DUE'
+              ? t('apps.app.licenceFeeTitle')
+              : t('apps.app.feeTitle')}
+          </h2>
+          <p className="m-0 text-sm">
+            {app.state === 'LICENCE_FEE_DUE' ? t('apps.app.licenceFeeHelp') : t('apps.app.feeHelp')}
+          </p>
           <p className="m-0" aria-label={t('apps.app.invoice')}>
             {due.invoice_no} · {formatMoney(due.total, lang)}
           </p>
@@ -138,6 +144,7 @@ export default function LicenceApplicationPage() {
           {app.history.map((h) => (
             <li key={`${h.state}-${h.at}`} className="text-sm">
               {pick(h.label)} · <span className="text-muted">{formatDateTime(h.at, lang)}</span>
+              {h.note ? <span className="block">{h.note}</span> : null}
             </li>
           ))}
         </ol>

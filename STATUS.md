@@ -7,16 +7,16 @@
 | | |
 | --- | --- |
 | Current phase | **X3 Shared licensing engine** (2/5) · progress **`Revision X: 16/36`** · X2 closed and audited (`phase-X2-audited`) |
-| Last completed sub-phase | **X3.2** — Licence applications on the workflow engine ★ (2026-12-02; in-session `phase-reviewer`: PASS WITH FIXES, mediums fixed; **independent review in a fresh session due**) |
+| Last completed sub-phase | **X3.2** — Licence applications on the workflow engine ★ (2026-12-02; in-session `phase-reviewer` and independent review: PASS WITH FIXES, mediums fixed or documented) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X3.3 — Appointments and scored checklists ★** (`docs/prompts/X3.3-appointments-checklists.md`, Opus), after the independent review of X3.2 |
+| **Next sub-phase** | **X3.3 — Appointments and scored checklists ★** (`docs/prompts/X3.3-appointments-checklists.md`, Opus), plan first |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X3.2, `5b1806e`): all gates green — backend 2605 passed / 4 skipped, coverage 93.91 %, frontend 689, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-02 (X3.2 review fixes): all gates green — backend 2607 passed / 4 skipped, coverage 93.91 %, frontend 689, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **Independent review of X3.2** in a fresh session (`phase-reviewer` on the commit `Refs: X3.2`), then **X3.3 — Appointments and scored checklists ★** (Opus, plan first).
+- 1. **X3.3 — Appointments and scored checklists ★** (Opus, plan first).
 - 2. The manual test of the vehicle page (Add vehicle: pick a chassis; migrated mode types numbers; ADR-X30).
 - 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
@@ -28,7 +28,7 @@ Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pyt
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| X3.2 | Licence applications on the workflow engine ★ | 2026-12-02 | `5b1806e` (Refs: X3.2) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed; 3 of 9 low fixed); **independent review due** | manual test pending; ADR-X32; migrations `finance/0019`, `workflow/0018` |
+| X3.2 | Licence applications on the workflow engine ★ | 2026-12-02 | `5b1806e` (Refs: X3.2) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 10 low), M2, M3 and 4 lows fixed, M1 documented (`Refs: X3.2 review`) | manual test pending; ADR-X32; migrations `finance/0019`, `workflow/0018` |
 | X3.1 | Licence core: one licence record for all modules ★ | 2026-12-02 | see `git log` (Refs: X3.1) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 2 medium, 6 low), mediums and 4 lows fixed (`Refs: X3.1 review`) | manual test pending; ADR-X31; migrations `licensing/0001`, `0002` (data), `fleet/0021` |
 | X2.6 | Per-NID limits, national hub (mock) and the mock NID portal ★ | 2026-12-02 | see `git log` (Refs: X2.6) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium, 10 low), mediums fixed; independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 8 low), mediums and 4 lows fixed (`Refs: X2.6 review`) | manual test pending; ADR-X29; nidmock `hub/0001` |
 | X2.5 | City identity settings | 2026-12-02 | see `git log` (Refs: X2.5) | self-review | manual test pending; ADR-X28; structural DSCC identifiers stay (multi-tenancy out of scope) |
@@ -80,6 +80,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | X3.2 review | Independent review: PASS WITH FIXES; renewal-once test, licence-fee pay button, rejected documents must be replaced, return reason shown, docs; zone-less licence applications documented (all-zones officers only). |
 | 2026-12-02 | X3.2 | Licence applications: neutral states, fee-first gate, licence chains, ISSUE_LICENCE, 12 fees, required-document settings, NID counter parts, citizen chooser and 5 tabs, officer review page (ADR-X32). Reviewer mediums fixed; `make ci` 2605/689 green; e2e 45/45. |
 | 2026-12-02 | X3.1 review | Independent review (fresh `phase-reviewer`): PASS WITH FIXES; expired-suspension bypass on the manufacturer page closed, PDF remade on expiry and quota use, reminder look-back, parent lock in quota use, old number refused up front; L4, L5 in TODO. |
 | 2026-12-02 | X3.1 | App `licensing` (Licence, LicenceEvent), numbers/validity from settings, actions, quota, nightly expiry and reminders, QR target LICENCE, base PDF, officer and citizen pages; manufacturer licence moved onto the record (ADR-X31). Reviewer high/mediums fixed; `make ci` 2558/685 green; e2e below. |

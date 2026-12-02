@@ -96,6 +96,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 — account unknown (env unset) — X3.2 independent review done
+- State: independent ★ review of X3.2 (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high; M2, M3 and lows 7, 8, 9, 12 fixed; M1 (licence applications have no operating zone: only all-zones officers handle them) documented in ADR-X32, BUSINESS_RULES §6d and TODO. Nothing half built.
+- Last commit: `e607fb5` chore(handoff): X3.2 done, independent review due
+- Changed: renewal-once test; citizen licence-fee pay button and return reasons; a rejected document must be replaced; docs (`ABOUT.md`, `SYSTEM_INVENTORY.md`). `make ci` 2607 / 689, coverage 93.91 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.3` (plan first).
+- Open questions: should a zone- or ward-scoped officer handle licence applications (X7 can set the zone from the garage's ward; driving and manufacturer licences have no ward)? Manual tests pending.
+- Traps: five full e2e runs today (the last at the end of this session): wait an hour before the next.
+
 ### 2026-12-02 — account unknown (env unset) — X3.2 done (★ review due)
 - State: X3.2 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed, 3 of 9 low fixed; the rest in TODO). **The independent ★ review in a fresh session is still due** before X3.3.
 - Last commit: `5b1806e` feat(workflow): licence applications on the workflow engine

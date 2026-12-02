@@ -95,6 +95,9 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Block a new assignment to a full garage (`GARAGE_BLOCK_AT_CAPACITY`) | on | Settings → DSCC settings → Garage | built [X1.2] |
 | Where a vehicle's operating zone comes from (`ZONE_SOURCE`: garage, or the owner's address) | garage | Settings → DSCC settings | built [W1.2, W7.2] |
 | Driver licence: mandatory items (`DRIVER_LICENCE_REQUIRED_ITEMS`) and validity (`DRIVER_LICENCE_VALIDITY_MONTHS`) | none / 12 | Settings → DSCC settings | built [W9.2] (no licence screen yet) |
+| Licences: number pattern per kind (`LICENCE_NUMBER_PATTERN_<KIND>`), validity per kind (`LICENCE_VALIDITY_<KIND>`), expiry reminders (`LICENCE_REMINDER_DAYS`) | `{CITY}-DL-{YYYY}-{SEQ:6}` …; 12M / 90D / 60M; 30, 7, 1 | Settings → DSCC settings → Licence | built [X3.1] |
+| Licence applications: required documents per type (`LICENCE_DOCS_<TYPE>`) | REVISION_X §8 lists | Settings → DSCC settings → Licence | built [X3.2] |
+| Licence fees: MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW | REVISION_X §5 | Settings → Fees | built [X3.2] |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
 | Allow editing fields filled from the chassis master | off | Settings → Chassis information | built [R3.2] |
 | Mock NID records | synthetic | mock portal admin | built [R3.3] |

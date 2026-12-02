@@ -361,7 +361,9 @@ def missing_documents(app: Application) -> list[str]:
     for doc in required_documents.documents_for(app.type):
         if not doc.required:
             continue
-        have = app.documents.filter(doc_type=doc.doc_type, file__isnull=False)
+        have = app.documents.filter(doc_type=doc.doc_type, file__isnull=False).exclude(
+            status=DocStatus.REJECTED  # a rejected file must be replaced
+        )
         if doc.subtype:
             have = have.filter(subtype=doc.subtype)
         if have.count() < doc.count:

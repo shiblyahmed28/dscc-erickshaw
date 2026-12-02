@@ -145,7 +145,9 @@
       "list": "My licence applications",
       "none": "No licence application yet.",
       "invoice": "Invoice",
-      "uploaded": "The file was added."
+      "uploaded": "The file was added.",
+      "licenceFeeTitle": "Pay the licence fee",
+      "licenceFeeHelp": "Approved: the licence is issued once the fee is paid."
     },
     "review": {
       "applicant": "Applicant",

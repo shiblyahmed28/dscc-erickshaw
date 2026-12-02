@@ -491,3 +491,51 @@ def test_a_paid_fee_whose_hook_failed_opens_on_retry(officer, person, monkeypatc
 def test_the_submit_never_skips_verification():
     assert not transitions.can_move(S.FORM_OPEN, S.AWAITING_ISSUE)
     assert not transitions.can_move(S.FORM_OPEN, S.AWAITING_DECISION)
+
+
+# ------------------------------------------------------------------ independent review (X3.2 ★)
+
+
+def test_a_renewal_is_applied_once(officer, person):
+    from apps.licensing import application_issue
+    from apps.licensing import services as licensing
+
+    licence = licensing.issue(actor=officer, kind="GARAGE", holder_person=person)
+    app = run(
+        licence_apps.create(
+            actor=officer, type=T.LICENCE_RENEWAL, applicant=person, renews=licence.pk
+        ),
+        officer,
+        licence_fee=False,
+    )
+    licence.refresh_from_db()
+    end = licence.valid_until
+    application_issue.issue_for_application(app, officer)  # a repeat of the issue stage
+    licence.refresh_from_db()
+    assert licence.valid_until == end
+    assert licence.events.filter(type="RENEWED", data__application=str(app.pk)).count() == 1
+
+
+def test_a_rejected_document_must_be_replaced_before_the_submit(officer, person):
+    from apps.core.models import File
+
+    setting.change_setting(
+        actor=officer, key="LICENCE_DOCS_DRIVING_LICENCE", value=["medical_certificate"]
+    )
+    app = pay_fee(
+        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+    )
+    file = File.objects.create(
+        object_key="t/m2.pdf",
+        original_name="m2.pdf",
+        mime_type="application/pdf",
+        size_bytes=10,
+        sha256="2" * 64,
+        purpose="APPLICATION_DOC",
+        uploaded_by=officer,
+    )
+    licence_apps.attach_documents(
+        actor=officer, application=app, documents={"medical_certificate": [file.pk]}
+    )
+    app.documents.update(status="REJECTED")
+    assert licence_apps.missing_documents(app) == ["medical_certificate"]
