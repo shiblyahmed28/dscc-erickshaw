@@ -6,7 +6,7 @@ import { PortalGate } from '@/features/manufacturer/components/PortalGate'
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage'
 import { RequirePermission } from '@/shared/auth/RequirePermission'
 import { ForbiddenPage, NotFoundPage } from '@/shared/pages/ErrorPages'
-import { ALL_MENU_ITEMS, SETTINGS_ANY } from './menu'
+import { ALL_MENU_ITEMS, SETTINGS_HUB } from './menu'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
 const RefundsPage = lazy(() => import('@/features/finance/pages/RefundsPage'))
@@ -243,7 +243,7 @@ export const routes: RouteObject[] = [
         'finance:counter.title',
       ),
       guarded('mushak', 'finance.mushak_view', <MushakPage />, 'finance:mushak.title'),
-      guarded('settings', SETTINGS_ANY, <SettingsHubPage />, 'nav:item.settings'),
+      guarded('settings', SETTINGS_HUB, <SettingsHubPage />, 'nav:item.settings'),
       {
         path: 'notifications',
         element: <NotificationsPage portal="officer" />,

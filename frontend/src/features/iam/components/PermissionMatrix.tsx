@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MODULES } from '@/apps/officer/menu'
+import { MODULES, SETTINGS_ANY } from '@/apps/officer/menu'
 import { Button } from '@/shared/components/ui/button'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -37,6 +37,9 @@ export function PermissionMatrix({ permissions, value, onChange, readOnly }: Pro
     return order.sort((a, b) => rank(a) - rank(b)).map((m) => ({ module: m, cells: grid.get(m)! }))
   }, [permissions])
 
+  // "select all" never touches the rights that change master settings (only administrators hold
+  // them, REVISION_X §3): those are ticked one by one
+  const bulk = (codes: string[]) => codes.filter((c) => !SETTINGS_ANY.includes(c))
   const toggleMany = (codes: string[]) => {
     const next = new Set(value)
     const allOn = codes.every((c) => next.has(c))
@@ -51,6 +54,7 @@ export function PermissionMatrix({ permissions, value, onChange, readOnly }: Pro
 
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+      {readOnly ? null : <p className="m-0 p-2 text-xs text-muted">{t('matrix.selectNote')}</p>}
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{t('roleEditor.matrix')}</caption>
         <thead>
@@ -70,7 +74,7 @@ export function PermissionMatrix({ permissions, value, onChange, readOnly }: Pro
                         variant="ghost"
                         size="sm"
                         aria-label={t('matrix.selectColumn', { kind: t(`matrix.kind.${kind}`) })}
-                        onClick={() => toggleMany(codes)}
+                        onClick={() => toggleMany(bulk(codes))}
                       >
                         ⇅
                       </Button>
@@ -95,7 +99,7 @@ export function PermissionMatrix({ permissions, value, onChange, readOnly }: Pro
                         variant="ghost"
                         size="sm"
                         aria-label={t('matrix.selectRow', { module: moduleLabel(module) })}
-                        onClick={() => toggleMany(rowCodes)}
+                        onClick={() => toggleMany(bulk(rowCodes))}
                       >
                         ⇅
                       </Button>

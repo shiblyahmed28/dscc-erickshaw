@@ -4,7 +4,13 @@ import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ALL_MENU_ITEMS, MODULES, OFFICER_MENU, SETTINGS_ANY } from '@/apps/officer/menu'
+import {
+  ALL_MENU_ITEMS,
+  MODULES,
+  OFFICER_MENU,
+  SETTINGS_ANY,
+  SETTINGS_HUB,
+} from '@/apps/officer/menu'
 import { routes } from '@/apps/officer/routes'
 import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
@@ -104,14 +110,15 @@ describe('OfficerLayout', () => {
     ).toEqual(['পুলিশ ফিটনেস', 'পরিদর্শনের বুকিং', 'পরিদর্শনের সময়সূচি'])
   })
 
-  it('offers the settings only to who may change one', async () => {
+  // audit X3 (the human's decision): who reads the settings pages gets the hub, read-only
+  it('offers the settings to who may change one and to who only reads the pages', async () => {
     mocks.me = meWith(['page.dashboard', 'page.settings'])
     renderAt('/')
     const nav = await screen.findByRole('navigation')
     const settings = ALL_MENU_ITEMS.find((i) => i.key === 'settings')!
-    expect(within(nav).queryByRole('link', { name: /সেটিংস ও নিয়ম/ })).toBeNull()
-    expect(settings.permission).toEqual(SETTINGS_ANY)
-    expect(SETTINGS_ANY).not.toContain('page.settings')
+    expect(within(nav).getByRole('link', { name: /সেটিংস ও নিয়ম/ })).toBeInTheDocument()
+    expect(settings.permission).toEqual(SETTINGS_HUB)
+    expect(SETTINGS_ANY).not.toContain('page.settings') // reading is not changing
   })
 
   it('closes a module and remembers it', async () => {

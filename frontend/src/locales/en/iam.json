@@ -186,7 +186,8 @@
       "finance": "Finance",
       "reports": "Reports and dashboards",
       "administration": "Administration"
-    }
+    },
+    "selectNote": "Select all leaves out the rights that change master settings; tick those one by one."
   },
   "offices": {
     "title": "Offices",

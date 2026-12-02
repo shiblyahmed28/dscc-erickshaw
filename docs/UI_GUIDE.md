@@ -73,7 +73,7 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 
 ### Officer Portal
 
-The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). A group's name opens its landing page (`/modules/<module>`: key counts and links); the chevron hides its pages (kept on the device). An empty group is not shown (Driving licence has no page until X6).
+The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). On wide screens a group's name opens its landing page (`/modules/<module>`: key counts and links); the chevron hides its pages (kept on the device). An empty group is not shown (Driving licence has no page until X6).
 
 | Menu group (module) | Pages | Permission |
 | --- | --- | --- |

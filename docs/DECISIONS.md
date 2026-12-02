@@ -116,6 +116,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X33 | Appointments and scored checklists live in `licensing`, beside the workflow engine: they do not move an application's state; templates are immutable versions and limits are read at signing | Accepted (X3.3) |
 | ADR-X34 | Licence committees: a COMMITTEE workflow stage; seats need a committee role, which DSCC and Police users may also hold; the chair's decision acts at once; one active committee per purpose | Accepted (X3.4) |
 | ADR-X35 | Modules: ten module codes on every permission, settings group and menu item; the shared licensing engine has its own menu group; the settings hub is for those who may change a setting | Accepted (X3.5) |
+| ADR-X36 | Phase X3 audit: a licence signatory setting; withdraw instead of paying the licence fee; the auditor's read-only settings hub; "select all" leaves out master-settings rights | Accepted (X3 audit) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -910,8 +911,20 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 2. **The shared licensing engine has its own menu group, "Licensing".** REVISION_X says it is "used by the three above" and names no group; listing its six pages under Manufacturer, Driving and Garage would triple them.
 3. **Dashboard, zone dashboard and map** stay on top and belong to the `reports` module. An item's module is its group's; a permission's module may differ (committee management is a licensing permission on an Administration page).
 4. **A module's landing page has no permission of its own**: each figure asks the permission and scope of the list it links to, and each link the page's permission.
-5. **Settings tabs are modules.** The hub opens only for who may change a master setting (REVISION_X §3), so `page.settings` alone (the auditor) no longer opens it; the single pages it guards (rules, fees, geography, offices …) are unchanged.
+5. **Settings tabs are modules.** Only who may change a master setting (REVISION_X §3) finds module tabs with fields; the single pages `page.settings` guards (rules, fees, geography, offices …) are unchanged. _Changed by ADR-X36: `page.settings` alone opens the hub again, read-only._
 6. **Licensing roles** of REVISION_X §10 are seeded with the licensing engine and application pages only; X4–X7 add the module rights, and no approval chain names the roles yet.
 7. **Confirmed 2026-12-02** (the human left the open points to the builder's judgement): the separate Licensing group stays; the auditor keeps read access to the single settings pages (`page.settings`: rules, fees, geography, offices), a read-only exception to the wording of REVISION_X §3, since an auditor's work is to read and every change still needs an administrator's right.
 
 **Consequences.** The Driving licence module has permissions but no page until X6, so its menu group is not shown.
+
+### ADR-X36 Decisions of the Phase X3 audit (2026-12-03)
+
+**Context.** The audit of X3 (`docs/reports/audit-phase-X3.md`) found gaps the documents did not settle; the human chose each.
+
+**Decision.**
+1. **Licence signatory.** A new setting `LICENCE_SIGNATORY_USER` (group `signatory`, like plate, card and Mushak) names the officer who signs every licence PDF; without it, whoever issued by hand. A licence issued after a paid fee has no issuer, so it printed unsigned before.
+2. **Unpaid licence fee.** The applicant may withdraw in `LICENCE_FEE_DUE` (the unpaid invoice is cancelled and the per-NID place freed). No deadline job.
+3. **Auditor.** Who holds `page.settings` opens the settings hub and finds the read-only page cards; the module tabs with fields stay for who may change a setting.
+4. **Select all.** On the Roles page it never ticks or clears a right that changes master settings (`SETTINGS_ANY`); those are ticked one by one.
+
+**Consequences.** Without asking, the audit also: counted `page.licences` with `page.owners` and `page.vehicles` for `profile.view_via_qr` (a licence profile is a profile; the police side comes with X4.1); made a right held only through a committee seat not count for the permission ceiling; and took a per-NID place for the renewal of a lapsed licence and for an overturned appeal. Tests that encoded the old rules were moved (the QR role list, three signatory selectors, the settings menu item).

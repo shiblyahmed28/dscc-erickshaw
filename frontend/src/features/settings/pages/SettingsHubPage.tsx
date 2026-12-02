@@ -224,7 +224,8 @@ function DsccCards({ module }: { module: ModuleCode }) {
 /**
  * Settings & rules (W1.2, X3.5): one tab per module. A tab shows only when the signed-in user
  * has something in it: a setting they may change (the API lists nothing else) or one of the
- * structured pages. The hub itself opens only for who may change a master setting.
+ * structured pages. Who only reads the settings pages (`page.settings`) finds those cards and
+ * nothing to change.
  */
 export default function SettingsHubPage() {
   const { t } = useTranslation('settings')

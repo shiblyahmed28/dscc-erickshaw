@@ -79,6 +79,27 @@ describe('PermissionMatrix', () => {
     expect(selected()).toBe('page.audit,page.users,page.vehicles')
   })
 
+  it('leaves the master-settings rights out of select all', async () => {
+    const withSettings = [
+      ...CATALOGUE,
+      p('settings.system', 'administration', 'ACTION', 'System settings'),
+    ]
+    function Local() {
+      const [value, setValue] = useState<ReadonlySet<string>>(new Set())
+      return (
+        <>
+          <PermissionMatrix permissions={withSettings} value={value} onChange={setValue} />
+          <output data-testid="selected">{[...value].sort().join(',')}</output>
+        </>
+      )
+    }
+    renderWithProviders(<Local />)
+    await userEvent.click(screen.getByRole('button', { name: 'প্রশাসন: সব বাছাই' }))
+    expect(selected()).toBe('page.audit,page.users,user.manage')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'System settings (bn)' }))
+    expect(selected()).toContain('settings.system')
+  })
+
   it('is read-only for users who cannot manage roles', async () => {
     renderWithProviders(<Harness initial={['page.users']} readOnly />)
     expect(screen.queryByRole('button', { name: /বাছাই/ })).toBeNull()

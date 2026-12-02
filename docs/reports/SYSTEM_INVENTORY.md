@@ -380,7 +380,7 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 | Officer | `reports/new`, `reports/:id`, `reports/:id/run`, `reports/revenue-by-payee` | ReportBuilderPage, RevenueByPayeePage | working (W11.1) |
 | Officer | `users`, `users/new`, `users/:id`, `roles`, `roles/new`, `roles/:id`, `login-events`, `admin/audit` | users/*, roles/*, audit/AuditLogPage | working |
 | Officer | `profile`, `settings/signatory` | MyProfilePage, SignatorySettingsPage | working |
-| Officer | `settings`, `settings/{rules,fees,tax,number-format,plate,card,calendar,fleet,geography,offices,chassis,chassis/:id,policies,notifications,notifications/matrix}` | settings hub (DSCC / Police / System tabs) and pages | working |
+| Officer | `settings`, `settings/{rules,fees,tax,number-format,plate,card,calendar,fleet,geography,offices,chassis,chassis/:id,policies,notifications,notifications/matrix}` | settings hub (one tab per module, X3.5) and pages | working |
 | Officer | `notifications`, `dev/sms-outbox`, `dev/upload` (DEV) | notify/*, files/DevUploadPage | working / dev only |
 | Officer | `q/:token` | qr/QrLandingPage (calls `/api/v1/qr/<t>/resolve/`, then redirects to the profile) | working |
 | Officer | `403`, `*` | ForbiddenPage, NotFoundPage | – |
@@ -858,7 +858,7 @@ Generated from `iam/registry.py`: [`docs/RBAC.md`](../RBAC.md#roles-and-permissi
 ## 8. Master settings and fees as built
 
 Values read from the dev database on 2026-11-30 (read-only queries). Settings live in `core_setting`: versioned by date, registry `apps/core/settings_registry.py`, read with `settings_store.get_value`.
-- **Where edited:** Officer portal → Settings hub `/officer/settings` (tabs DSCC / Police / System, generic form `RegistrySettings`).
+- **Where edited:** Officer portal → Settings hub `/officer/settings` (one tab per module, X3.5; generic form `RegistrySettings`).
 - **API:** `GET /api/v1/core/settings/` (only the keys the user may change), `POST /api/v1/core/settings/<key>/versions/`, `GET …/<key>/history/`.
 - **Permission:** `settings.<owner>.<group>` or `settings.system`.
 

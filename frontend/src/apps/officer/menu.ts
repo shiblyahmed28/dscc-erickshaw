@@ -53,8 +53,8 @@ export const MODULES = [
 ] as const
 export type ModuleCode = (typeof MODULES)[number]
 
-/** Who may open the settings hub: only who may change a master setting (REVISION_X §3, X3.5).
- * Reading one settings page (`page.settings`) does not open the hub. */
+/** The rights that change a master setting (REVISION_X §3). The module tabs of the hub hold only
+ * what such a right allows, and "select all" on the Roles page leaves them out. */
 export const SETTINGS_ANY = [
   'settings.dscc.registration',
   'settings.dscc.citizen',
@@ -78,6 +78,10 @@ export const SETTINGS_ANY = [
   'settings.fleet_masters_manage',
   'finance.tax_manage',
 ]
+
+/** Who may open the settings hub: who may change a setting, and who may read the settings pages
+ * (`page.settings`, the auditor), who finds only those read-only cards there (audit X3). */
+export const SETTINGS_HUB = ['page.settings', ...SETTINGS_ANY]
 
 export interface MenuItem {
   /** i18n key under `nav:item.<key>`. */
@@ -522,7 +526,7 @@ const GROUPS: GroupDefinition[] = [
         key: 'settings',
         path: '/settings',
         icon: Settings,
-        permission: SETTINGS_ANY,
+        permission: SETTINGS_HUB,
         phase: 'P1.4',
         ready: true,
       },

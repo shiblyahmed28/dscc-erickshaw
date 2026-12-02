@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useZones } from '@/features/geo/api/geoApi'
@@ -143,7 +143,9 @@ export default function RevenuePage() {
   const lang = useLang()
   const apiError = useApiError()
   const zones = useZones()
-  const [tab, setTab] = useState<Tab>('overdue')
+  const [params] = useSearchParams()
+  const asked = params.get('tab') as Tab | null // a link may name the tab (module landing page)
+  const [tab, setTab] = useState<Tab>(asked && TABS.includes(asked) ? asked : 'overdue')
   const [draft, setDraft] = useState({ zone: '', capacity: '', search: '' })
   const [applied, setApplied] = useState(draft)
   const [page, setPage] = useState(1)

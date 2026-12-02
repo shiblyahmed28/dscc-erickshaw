@@ -174,7 +174,7 @@ COUNTS: tuple[Count, ...] = (
     Count(m.LICENSING, "licences", "/licences", ("page.licences",), _licences()),
     Count(m.LICENSING, "appointments", "/appointments", ("page.appointments",), _appointments),
     Count(m.LICENSING, "committeeRounds", "/committee", ("page.committee",), _rounds),
-    Count(m.FINANCE, "unpaidInvoices", "/payments", ("page.revenue",), _invoices),
+    Count(m.FINANCE, "unpaidInvoices", "/revenue?tab=invoices", ("page.revenue",), _invoices),
     Count(m.REPORTS, "savedReports", "/reports", ("page.reports",), _saved_reports),
     Count(m.ADMINISTRATION, "users", "/users", ("page.users",), _users),
     Count(m.ADMINISTRATION, "roles", "/roles", ("page.roles",), _roles),
