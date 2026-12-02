@@ -165,10 +165,13 @@ def assert_can_manage_role(actor: User, role: Role) -> None:
 
 def assert_permission_ceiling(actor: User, codes: Any) -> None:
     """An organisation admin cannot hand out permissions they do not hold themselves (the super
-    admin holds all)."""
+    admin holds all). A right held only through a committee seat has no scope (X3.4) and does not
+    count: handing it on in an ordinary role would give it one (audit X3)."""
     if is_system_owner(actor):
         return
-    missing = sorted(set(codes) - selectors.effective_access(actor).permissions)
+    access = selectors.effective_access(actor)
+    held = {code for code in access.permissions if access.scopes_for(code)}
+    missing = sorted(set(codes) - held)
     if missing:
         bn, en = message_pair("PERMISSION_CEILING")
         raise BusinessRuleError("PERMISSION_CEILING", bn, en, data={"codes": missing})

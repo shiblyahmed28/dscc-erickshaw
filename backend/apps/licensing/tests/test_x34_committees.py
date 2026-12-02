@@ -706,3 +706,34 @@ def test_the_sitting_members_are_told_and_the_purge_keeps_the_committee(rbac_adm
     call_command("purge_demo_data", yes=True, verbosity=0)
     assert not CommitteeRound.objects.exists() and not CommitteeVote.objects.exists()
     assert Committee.objects.count() == 1 and CommitteeMembership.objects.count() == 3
+
+
+# ------------------------------------------------------------------ audit Phase X3
+
+
+def test_a_member_seated_while_a_round_is_open_is_told(rbac_admin, person_of):
+    from apps.core.models import EventLog
+    from apps.notify import catalogue
+
+    round_ = round_of(submitted(rbac_admin))  # no committee yet: it waits
+    committee = committees.save_committee(
+        actor=rbac_admin, name_bn="মডেল কমিটি", name_en="Model Committee", purpose="MODEL"
+    )
+    chair = person_of("late-chair", "committee_chair")
+    before = EventLog.objects.filter(code="committee.round_opened").count()
+    committees.add_member(actor=rbac_admin, committee=committee, user_id=chair.pk, role="CHAIR")
+    assert EventLog.objects.filter(code="committee.round_opened").count() == before + 1
+    context = catalogue._committee_context({"round": str(round_.pk), "members": [str(chair.pk)]})
+    assert context is not None and context.values["member_ids"] == [str(chair.pk)]
+
+
+def test_a_committee_right_is_not_one_an_administrator_can_hand_on(person_of):
+    from apps.iam.selectors import effective_access
+    from apps.iam.services import _common
+
+    member = person_of("seat-only", "committee_member")
+    access = effective_access(member)
+    assert access.has("committee.vote") and not access.scopes_for("committee.vote")
+    with pytest.raises(BusinessRuleError) as exc:
+        _common.assert_permission_ceiling(member, ["committee.vote"])
+    assert exc.value.code == "PERMISSION_CEILING"

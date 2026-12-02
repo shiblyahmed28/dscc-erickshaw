@@ -6,6 +6,7 @@ from datetime import time, timedelta
 from typing import Any
 
 import pytest
+import time_machine
 from django.db import IntegrityError, connections, transaction
 from django.utils import timezone
 
@@ -521,3 +522,40 @@ def test_a_started_slot_of_today_is_not_offered(boss, centre, grant):
     api.force_authenticate(boss)
     rows = api.get("/api/v1/licensing/appointment-slots/?open=1").json()["results"]
     assert [r["id"] for r in rows] == [str(later.pk)]
+
+
+# ------------------------------------------------------------------ audit Phase X3
+
+
+def test_moving_a_dated_visit_keeps_the_place_and_times_left_empty(boss):
+    appt = appointments.schedule(
+        actor=boss,
+        application=make_app(boss),
+        purpose="SITE_VISIT",
+        day=tomorrow(),
+        start_time=time(10, 0),
+        end_time=time(11, 0),
+        location="১২ নম্বর গ্যারেজ, লালবাগ",
+    )
+    moved = appointments.reschedule(actor=boss, appointment=appt, day=tomorrow(2))
+    assert (moved.date, moved.start_time, moved.end_time, moved.location) == (
+        tomorrow(2),
+        time(10, 0),
+        time(11, 0),
+        "১২ নম্বর গ্যারেজ, লালবাগ",
+    )
+
+
+def test_a_start_time_already_past_today_is_refused(boss):
+    with (
+        time_machine.travel("2026-12-02 15:00+06:00", tick=False),
+        pytest.raises(BusinessRuleError) as exc,
+    ):
+        appointments.schedule(
+            actor=boss,
+            application=make_app(boss),
+            purpose="SITE_VISIT",
+            day=timezone.localdate(),
+            start_time=time(9, 0),
+        )
+    assert exc.value.code == "APPOINTMENT_DATE_INVALID"

@@ -55,6 +55,8 @@ def detect_type(data: bytes, name: str, purpose: str) -> tuple[str, str]:
     """(mime, extension) from the content itself, or BusinessRuleError FILE_TYPE_NOT_ALLOWED."""
     kind = filetype.guess(data)
     mime = kind.mime if kind else None
+    if purpose == FilePurpose.CHECKLIST_PHOTO and not str(mime).startswith("image/"):
+        raise BusinessRuleError.from_code("FILE_TYPE_NOT_ALLOWED", data={"detected": mime})
     if mime in ALLOWED_MIME:
         return mime, ALLOWED_MIME[mime]
     if purpose == FilePurpose.IMPORT:

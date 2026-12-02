@@ -327,7 +327,11 @@ def _time_fields(
     if day is None:
         raise _err("APPOINTMENT_TIME_REQUIRED")
     bad_order = start_time is not None and end_time is not None and end_time <= start_time
-    if day < timezone.localdate() or bad_order or (end_time is not None and start_time is None):
+    now = timezone.localtime()
+    past = day < now.date() or (
+        day == now.date() and start_time is not None and start_time < now.time()
+    )
+    if past or bad_order or (end_time is not None and start_time is None):
         raise _err("APPOINTMENT_DATE_INVALID")
     if place is not None and (not place.is_active or purpose not in place.purposes):
         raise _err("SLOT_OTHER_PURPOSE")
@@ -482,6 +486,14 @@ def reschedule(
         ids = sorted(str(i) for i in (old_slot, slot_id) if i)
         list(AppointmentSlot.objects.select_for_update().filter(pk__in=ids).order_by("pk"))
         _release(old_slot)
+        if old_slot is None and slot_id is None:
+            # a visit of the officer's own date moved to another: what the form leaves empty stays
+            if place is None and not location.strip():
+                place, location = appt.place, appt.location
+            if start_time is None and end_time is None:
+                start_time, end_time = appt.start_time, appt.end_time
+            elif end_time is None and start_time == appt.start_time:
+                end_time = appt.end_time
         for name, value in _time_fields(
             purpose=appt.purpose,
             slot_id=slot_id,

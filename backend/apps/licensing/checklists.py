@@ -179,6 +179,14 @@ def _clean_item(data: Any, where: str) -> dict[str, Any]:
             out[name] = _check_setting_key(str(data.get(name) or ""))
         if (out["target_value"] is None) != (not out["tolerance_setting"]):
             raise _bad(f"{where}: a target needs a tolerance setting, and only then")
+        for fixed, setting in (("min_value", "min_setting"), ("max_value", "max_setting")):
+            if out[fixed] is not None and out[setting]:
+                raise _bad(f"{where}: give a number or a setting for {fixed}, not both")
+        if out["target_value"] is not None and any(
+            out[n] not in (None, "")
+            for n in ("min_value", "max_value", "min_setting", "max_setting")
+        ):
+            raise _bad(f"{where}: a target has no other limit")
         has_limit = out["target_value"] is not None or any(
             out[n] not in (None, "")
             for n in ("min_value", "max_value", "min_setting", "max_setting")
@@ -226,6 +234,8 @@ def publish_template(
             _clean_item(item, f"{where}, item {i}")
             for i, item in enumerate(raw.get("items") or [], start=1)
         ]
+        if section["pass_percent"] is not None and section["pass_setting"]:
+            raise _bad(f"{where}: give a pass mark or a setting, not both")
         if not items:
             raise _bad(f"{where}: no items")
         if len({i["code"] for i in items}) != len(items):
@@ -235,6 +245,9 @@ def publish_template(
         raise _bad("no sections")
     if len({s["code"] for s, _ in cleaned}) != len(cleaned):
         raise _bad("two sections share a code")
+
+    if pass_percent not in (None, "") and pass_setting:
+        raise _bad("overall: give a pass mark or a setting, not both")
 
     versions = ChecklistTemplate.objects.select_for_update().filter(kind=kind)
     list(versions.values_list("pk", flat=True))  # lock the kind's rows

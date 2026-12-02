@@ -1078,7 +1078,8 @@ def _committee_context(payload: dict[str, Any]) -> EventContext | None:
             "committee_name": {"bn": round_.committee.name_bn, "en": round_.committee.name_en},
             "round_no": round_.number,
             "decision": {"bn": bn, "en": en},
-            "member_ids": [str(s.user_id) for s in sitting_members(round_.committee_id)],
+            "member_ids": payload.get("members")
+            or [str(s.user_id) for s in sitting_members(round_.committee_id)],
         },
         zone=round_.application.op_zone,
         application=round_.application,

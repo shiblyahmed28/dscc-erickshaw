@@ -468,3 +468,33 @@ def test_a_changed_remark_is_audited(boss, seeded):
     )
     assert row.after is not None
     assert row.after["answers"]["premises.address_matches"]["remarks"] == "গেট ভাঙা"
+
+
+# ------------------------------------------------------------------ audit Phase X3
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"sections": with_item(max_value=35, max_setting="CHASSIS_MAX_HORN_DB")},
+        {"sections": with_item(min_value=5, min_setting="CHASSIS_MAX_HORN_DB")},
+        {"sections": with_item(target_value=15, tolerance_setting="DL_EXAM_PASS_PERCENT",
+                               max_value=20)},
+        {"sections": [{**GOOD_SECTIONS[0], "pass_percent": 80,
+                       "pass_setting": "DL_EXAM_PASS_PERCENT"}]},
+        {"pass_percent": 80, "pass_setting": "DL_EXAM_PASS_PERCENT"},
+    ],
+)  # fmt: skip
+def test_a_typed_number_beside_a_setting_is_refused_not_ignored(boss, kwargs):
+    with pytest.raises(BusinessRuleError) as exc:
+        publish(boss, **kwargs)
+    assert exc.value.code == "CHECKLIST_TEMPLATE_INVALID"
+
+
+def test_a_checklist_photo_upload_takes_pictures_only(boss):
+    from apps.core import files
+
+    with pytest.raises(BusinessRuleError) as exc:
+        files.detect_type(b"%PDF-1.4\n%x\n", "a.pdf", "CHECKLIST_PHOTO")
+    assert exc.value.code == "FILE_TYPE_NOT_ALLOWED"
+    assert files.detect_type(b"%PDF-1.4\n%x\n", "a.pdf", "APPLICATION_DOC")[1] == "pdf"

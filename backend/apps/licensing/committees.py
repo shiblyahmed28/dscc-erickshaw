@@ -182,6 +182,9 @@ def add_member(
         after={"committee": str(locked.pk), "user": str(user.pk), "role": role},
         request=request,
     )
+    # rounds already open (also one that waited for the committee) are news to the new member
+    for round_ in CommitteeRound.objects.filter(committee=locked, status=RoundStatus.OPEN):
+        _tell("committee.round_opened", round_, actor, only=[str(user.pk)])
     return seat
 
 
@@ -338,12 +341,14 @@ def cancel_open_rounds(
         )
 
 
-def _tell(code: str, round_: CommitteeRound, actor: Any) -> None:
-    events.emit(
-        code,
-        payload={"round": str(round_.pk), "application_id": str(round_.application_id)},
-        actor=_actor(actor),
-    )
+def _tell(code: str, round_: CommitteeRound, actor: Any, only: list[str] | None = None) -> None:
+    payload: dict[str, Any] = {
+        "round": str(round_.pk),
+        "application_id": str(round_.application_id),
+    }
+    if only is not None:
+        payload["members"] = only
+    events.emit(code, payload=payload, actor=_actor(actor))
 
 
 # ------------------------------------------------------------------ voting and deciding
