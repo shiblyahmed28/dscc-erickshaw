@@ -83,6 +83,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-03 | handoff | Retiring a committee ends its seats (`a828683`); PDF owner right kept; zone officers for licence applications to build later. Next: `/phase-done X3`. |
 | 2026-12-02 | handoff | X3.5 pushed (`e3484ce`); all X3 sub-phases built. Next: `/phase-done X3`, `/audit-phase X3`, then X4.1 ★. |
 | 2026-12-02 | X3.5 | Modules on permissions, settings and menu; collapsible module menu and landing pages; settings tabs by module (admins only); five licensing roles (ADR-X35). `make ci` and e2e 45/45 green. |
 | 2026-12-02 | X3.4 review | Independent review (session not cleared): PASS WITH FIXES; DSCC admin reaches the whole Committee account, police admins handle no committee role, licence chains validated, four lows. `make ci` 2760/713 green; e2e 45/45. |
@@ -92,4 +93,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | X3.3 | Appointments (slots never overbooked) and scored checklists with PDF (ADR-X33); reviewer mediums fixed; a test-isolation bug from X3.1 found and fixed; `make ci` 2696/700 green; e2e 45/45. |
 | 2026-12-02 | handoff | X3.1 and X3.2 built, reviewed and pushed (`6a60091`); next: X3.3 ★ (Opus) with a plan first. |
 | 2026-12-02 | X3.2 review | Independent review: PASS WITH FIXES; renewal-once test, licence-fee pay button, rejected documents must be replaced, return reason shown, docs; zone-less licence applications documented (all-zones officers only). |
-| 2026-12-02 | X3.2 | Licence applications: neutral states, fee-first gate, licence chains, ISSUE_LICENCE, 12 fees, required-document settings, NID counter parts, citizen chooser and 5 tabs, officer review page (ADR-X32). Reviewer mediums fixed; `make ci` 2605/689 green; e2e 45/45. |

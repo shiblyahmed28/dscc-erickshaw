@@ -1,5 +1,12 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-01 00:18 — account A — Faster checking (ADR-X15)
+- State: testing rules committed. **Code change written, not run, not committed** (the human asked for no tests): `backend/apps/notify/guard.py`, `backend/apps/notify/tests/test_notify.py`, `backend/config/settings/base.py`, `frontend/e2e/helpers.ts`, `frontend/e2e/auth-citizen.spec.ts`, `frontend/e2e/README.md`, `README.md`, `docs/SECURITY.md`. They exist only on this laptop; these uncommitted files are expected.
+- Last commit: `8043b20` before the rules commit
+- Next: when the human allows tests: `docker compose exec backend python -m pytest apps/notify/tests/test_notify.py -q -p no:cacheprovider`, then `make ci` (code change) and, as the browser test setup changed, `make e2e`; commit; restart `worker`; then `/subphase X1.1`.
+- Open questions: whether to verify now or together with X1.1.
+- Traps: `/subphase` needs a clean tree. The running `worker` still has the old e-mail cap until restarted.
+
 ### 2026-12-01 00:10 — account A — Audit X0 finished
 - State: X0 built, closed (`phase-X0`) and audited (`phase-X0-audited`): pass with deferred items. Nothing half built, nothing uncommitted. Account "A" is what the human said (`DSCC_AGENT_ACCOUNT` is not set).
 - Last commit: `8689327` docs: Phase X0 audit report

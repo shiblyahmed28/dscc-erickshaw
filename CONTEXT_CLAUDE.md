@@ -99,6 +99,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 00:08 — account unknown (env unset) — retired committees end their seats
+- State: nothing half built or uncommitted; phase X3 5/5 built, **not closed**; `Revision X: 19/36`. `make ci` 2769 / 723, coverage 93.99 %; e2e 45/45.
+- Last commit: `a828683` fix(licensing): retiring a committee ends its seats
+- Changed: retiring a committee ends all its seats (screen asks first). The human decided: licence and checklist PDF openers may keep the download right (no change); zone/ward officers should handle licence applications (**build later**, TODO "Decided by the human").
+- Next: `/clear`, `/catchup`, then `/phase-done X3`, `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
+- Open questions: none for the next steps. Manual tests pending (X3.4 committee flow, retiring a committee, X3.5 menu and module pages, and earlier).
+- Traps: committee minutes stay ownerless on purpose (unlike licence and checklist PDFs). Do not edit files while `make ci` runs its first step.
+
 ### 2026-12-02 23:18 — account unknown (env unset) — X3.5 done (phase X3 all built)
 - State: X3.5 built, checked and committed; nothing half built. Phase X3 5/5 built but **not closed**, `Revision X: 19/36`. Self-review (not ★). `make ci` 2768 / 722, coverage 93.99 %; e2e 45/45.
 - Last commit: `e3484ce` feat(ui): menu, settings and roles organised by module
@@ -331,10 +339,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then review X1.1: run the `phase-reviewer` agent on `git log --grep "Refs: X1.1"`, fix high/medium, commit with footer `Refs: X1.1 review` (also when nothing was found). Then `/subphase X1.2` (Sonnet).
 - Open questions: none new. Follow-ups "New from X1.1" in `TODO.md` (citizen vehicle-step chassis hints wait for X2.2).
 - Traps: the default API throttles now apply to every DRF view without its own; exempt a public or polled view explicitly. A fixed test NID can collide with `fake_nid` under parallel runs: generate NIDs.
-
-### 2026-12-01 00:18 — account A — Faster checking (ADR-X15)
-- State: testing rules committed. **Code change written, not run, not committed** (the human asked for no tests): `backend/apps/notify/guard.py`, `backend/apps/notify/tests/test_notify.py`, `backend/config/settings/base.py`, `frontend/e2e/helpers.ts`, `frontend/e2e/auth-citizen.spec.ts`, `frontend/e2e/README.md`, `README.md`, `docs/SECURITY.md`. They exist only on this laptop; these uncommitted files are expected.
-- Last commit: `8043b20` before the rules commit
-- Next: when the human allows tests: `docker compose exec backend python -m pytest apps/notify/tests/test_notify.py -q -p no:cacheprovider`, then `make ci` (code change) and, as the browser test setup changed, `make e2e`; commit; restart `worker`; then `/subphase X1.1`.
-- Open questions: whether to verify now or together with X1.1.
-- Traps: `/subphase` needs a clean tree. The running `worker` still has the old e-mail cap until restarted.
