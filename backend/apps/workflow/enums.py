@@ -361,6 +361,7 @@ class StageKind(models.TextChoices):
     PAYMENT = "PAYMENT", _("A fee is paid")
     BOOKING = "BOOKING", _("An inspection booking is confirmed")
     SYSTEM = "SYSTEM", _("The system does it")
+    COMMITTEE = "COMMITTEE", _("A committee votes and its chair decides")  # X3.4
 
 
 class StageOrganisation(models.TextChoices):
@@ -370,6 +371,7 @@ class StageOrganisation(models.TextChoices):
     POLICE = "POLICE", _("Police")
     CITIZEN = "CITIZEN", _("Applicant")
     SYSTEM = "SYSTEM", _("System")
+    COMMITTEE = "COMMITTEE", _("Committee")  # X3.4
 
 
 class CheckStatus(models.TextChoices):

@@ -119,3 +119,49 @@ CHECKLISTS_OF_KIND: dict[str, tuple[str, ...]] = {
     LicenceKind.GARAGE: (ChecklistKind.GARAGE_SITE, ChecklistKind.CHARGING_SITE),
     LicenceKind.CHARGING: (ChecklistKind.CHARGING_SITE,),
 }
+
+
+# ------------------------------------------------------------------ X3.4: committees
+
+
+class CommitteePurpose(models.TextChoices):
+    MANUFACTURER = "MANUFACTURER", _("Manufacturer licences")
+    MODEL = "MODEL", _("Model approvals")
+
+
+class CommitteeRole(models.TextChoices):
+    CHAIR = "CHAIR", _("Chair")
+    SECRETARY = "SECRETARY", _("Member-secretary")
+    MEMBER = "MEMBER", _("Member")
+
+
+# what a seat's role needs besides ``committee.vote``
+PERMISSION_OF_SEAT: dict[str, str] = {
+    CommitteeRole.CHAIR: "committee.decide",
+    CommitteeRole.SECRETARY: "committee.secretary",
+}
+
+
+class RoundPurpose(models.TextChoices):
+    DOCUMENTS = "DOCUMENTS", _("Documents")
+    POST_VISIT = "POST_VISIT", _("After the factory visit")
+
+
+# the workflow step codes of a COMMITTEE stage, and the round each opens
+ROUND_OF_STEP: dict[str, str] = {
+    "COMMITTEE_DOCUMENTS": RoundPurpose.DOCUMENTS,
+    "COMMITTEE_POST_VISIT": RoundPurpose.POST_VISIT,
+}
+
+
+class RoundStatus(models.TextChoices):
+    OPEN = "OPEN", _("Voting")
+    DECIDED = "DECIDED", _("Decided")
+    CLOSED = "CLOSED", _("Closed")
+    CANCELLED = "CANCELLED", _("Cancelled")
+
+
+class VoteChoice(models.TextChoices):
+    APPROVE = "APPROVE", _("Approve")
+    REJECT = "REJECT", _("Reject")
+    RETURN = "RETURN", _("Return for more information")

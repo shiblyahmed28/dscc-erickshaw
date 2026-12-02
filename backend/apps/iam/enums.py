@@ -63,6 +63,8 @@ class OrganisationKind(models.TextChoices):
     POLICE = "POLICE", _("Bangladesh Police (Traffic)")
     TREASURY = "TREASURY", _("Government treasury")
     MANUFACTURER = "MANUFACTURER", _("Manufacturer")
+    # X3.4: people who sit on licence committees (LGD, BUET, District Administration …)
+    COMMITTEE = "COMMITTEE", _("Committee")
     CITIZEN = "CITIZEN", _("Citizens")
 
 
@@ -73,6 +75,7 @@ class RoleKind(models.TextChoices):
     DSCC = "DSCC", _("DSCC")
     POLICE = "POLICE", _("Police")
     MANUFACTURER = "MANUFACTURER", _("Manufacturer")
+    COMMITTEE = "COMMITTEE", _("Committee")  # X3.4
     SYSTEM = "SYSTEM", _("System")
 
 

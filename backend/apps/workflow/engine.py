@@ -65,6 +65,8 @@ from .models import (
 from .services import record_event
 
 ACT = "approval.act"
+# stages somebody decides: an officer's task, or a committee (X3.4)
+DECIDING_KINDS = (StageKind.TASK, StageKind.COMMITTEE)
 # the stage columns a policy step hands on to the application's copy
 STAGE_FIELDS = (
     "code",
@@ -208,7 +210,7 @@ def start_workflow(*, app: Application, actor: Any, request: Any = None) -> bool
                 (
                     s.step_no
                     for s in steps
-                    if (s.stage_kind or StageKind.TASK) == StageKind.TASK
+                    if (s.stage_kind or StageKind.TASK) in DECIDING_KINDS
                     and s.organisation_kind not in (StageOrganisation.CITIZEN,)
                 ),
                 default=max(s.step_no for s in steps),
@@ -359,6 +361,15 @@ def _open(app: Application, step: ApplicationStep, actor: Any) -> None:
     if kind == StageKind.SYSTEM:
         if run_system_action(app, step, actor):
             finish_step(app, step, actor=actor)
+        return
+    if kind == StageKind.COMMITTEE:
+        from apps.licensing import committees
+
+        if not step.entry_state:
+            transitions.set_state(
+                app, ApplicationState.UNDER_COMMITTEE_REVIEW, actor=actor, step=step
+            )
+        committees.open_round(app, step, actor=actor)  # X3.4: waits for the chair's decision
         return
     if step.organisation_kind == StageOrganisation.CITIZEN:
         if applicant_step_done(app, step):
@@ -625,6 +636,14 @@ def complete_collection(*, app: Application, actor: Any) -> bool:
     return False
 
 
+def finish_committee_step(
+    app: Application, step: ApplicationStep, *, actor: Any, note: str = ""
+) -> None:
+    """The chair approved a COMMITTEE stage (X3.4; the application row is locked)."""
+    finish_step(app, step, actor=actor, note=note)
+    _continue(app, step, actor=actor)
+
+
 def complete_system_step(*, app: Application, code: str, actor: Any) -> bool:
     """A system step that finishes later (issuance) reports back here."""
     step = _active_step(app, StageKind.SYSTEM, code)
@@ -728,7 +747,7 @@ def finish_step(
         app.type in LICENCE_TYPES
         and step.is_final
         and not skipped
-        and (step.stage_kind or StageKind.TASK) == StageKind.TASK
+        and (step.stage_kind or StageKind.TASK) in DECIDING_KINDS
     ):
         _approve(app, actor)  # X3.2: the licence decision (the fee and the issue follow)
     if (
@@ -893,6 +912,9 @@ def close_open_work(app: Application, *, task_status: str, step_status: str) -> 
     app.workflow_steps.filter(status__in=[StepStatus.ACTIVE, StepStatus.PENDING]).update(
         status=step_status, updated_at=now
     )
+    from apps.licensing import committees
+
+    committees.cancel_open_rounds(app)  # X3.4: a closed stage takes no more votes
 
 
 def cancel_workflow(app: Application) -> None:
@@ -942,7 +964,9 @@ def _worse(new: str, old: str) -> bool:
 # ------------------------------------------------------------------ policy validation
 
 
-def validate_policy_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def validate_policy_steps(
+    steps: list[dict[str, Any]], application_type: str | None = None
+) -> list[dict[str, Any]]:
     """Problems in a proposed chain (empty list = valid). Each step dict has ``step_no``, ``role``
     (code or id), ``mode``, ``min_approvals``, ``sla_working_days``, ``gates``."""
     from apps.core.messages import message_pair
@@ -962,12 +986,25 @@ def validate_policy_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
         in (StageOrganisation.CITIZEN, StageOrganisation.SYSTEM)
         for s in steps
     )
-    if staged and not any(s.get("done_state") == ApplicationState.REGISTERED for s in steps):
+    if application_type in LICENCE_TYPES:
+        # a licence chain (X3.2) registers nothing: it needs somebody who decides
+        if not any(
+            s.get("stage_kind", StageKind.TASK) in DECIDING_KINDS
+            and s.get("organisation_kind") != StageOrganisation.CITIZEN
+            for s in steps
+        ):
+            add("POLICY_NO_DECISION", None)
+    elif staged and not any(s.get("done_state") == ApplicationState.REGISTERED for s in steps):
         # a staged chain must end its decision in REGISTERED (the status is reachable only from the
         # deciding step): without it the paid hook would fail on the last stage
         add("POLICY_NO_DECISION", None)
     for i, s in enumerate(steps):
         role = role_of(s.get("role"))
+        if s.get("stage_kind") == StageKind.COMMITTEE:
+            from apps.licensing.enums import ROUND_OF_STEP
+
+            if s.get("code") not in ROUND_OF_STEP or role is not None:
+                add("POLICY_COMMITTEE_STEP", i)
         officer_task = s.get("stage_kind", StageKind.TASK) == StageKind.TASK and s.get(
             "organisation_kind", StageOrganisation.DSCC
         ) not in (StageOrganisation.CITIZEN, StageOrganisation.SYSTEM)

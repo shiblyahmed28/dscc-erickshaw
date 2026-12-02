@@ -25,9 +25,14 @@ from .enums import (
     ChecklistKind,
     ChecklistResult,
     ChecklistRunStatus,
+    CommitteePurpose,
+    CommitteeRole,
     LicenceEventType,
     LicenceKind,
     LicenceStatus,
+    RoundPurpose,
+    RoundStatus,
+    VoteChoice,
 )
 
 _ORG_KINDS = [LicenceKind.MANUFACTURER, LicenceKind.MODEL]
@@ -424,4 +429,140 @@ class ChecklistAnswer(BaseModel):
         db_table = "licensing_checklist_answer"
         constraints = [
             models.UniqueConstraint(fields=["run", "item"], name="licensing_answer_unique")
+        ]
+
+
+# ------------------------------------------------------------------ X3.4: committees
+
+
+class Committee(MasterModel):
+    """The committee that reviews applications of one purpose (one active per purpose)."""
+
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    purpose = models.CharField(max_length=12, choices=CommitteePurpose.choices)
+
+    class Meta:
+        db_table = "licensing_committee"
+        ordering = ["purpose", "name_en"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["purpose"],
+                condition=Q(is_active=True),
+                name="licensing_one_active_committee",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+
+class CommitteeMembership(BaseModel):
+    """A seat from ``from_at`` until ``to_at`` (empty: still sitting). Ended, never deleted."""
+
+    committee = models.ForeignKey(Committee, on_delete=models.PROTECT, related_name="memberships")
+    user = models.ForeignKey("iam.User", on_delete=models.PROTECT, related_name="committee_seats")
+    role = models.CharField(max_length=10, choices=CommitteeRole.choices)
+    from_at = models.DateTimeField(default=timezone.now)
+    to_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "licensing_committee_membership"
+        ordering = ["from_at", "created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["committee", "user"],
+                condition=Q(to_at__isnull=True),
+                name="licensing_one_seat_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["committee"],
+                condition=Q(to_at__isnull=True, role=CommitteeRole.CHAIR),
+                name="licensing_one_chair",
+            ),
+            models.UniqueConstraint(
+                fields=["committee"],
+                condition=Q(to_at__isnull=True, role=CommitteeRole.SECRETARY),
+                name="licensing_one_secretary",
+            ),
+        ]
+
+
+class CommitteeRound(BaseModel):
+    """One vote on one application: opened by a COMMITTEE workflow stage, decided by the chair."""
+
+    application = models.ForeignKey(
+        "workflow.Application", on_delete=models.PROTECT, related_name="committee_rounds"
+    )
+    # empty while no committee of the purpose is active: the round waits for one
+    committee = models.ForeignKey(
+        Committee, null=True, blank=True, on_delete=models.PROTECT, related_name="rounds"
+    )
+    step = models.ForeignKey(
+        "workflow.ApplicationStep", on_delete=models.PROTECT, related_name="committee_rounds"
+    )
+    purpose = models.CharField(max_length=10, choices=RoundPurpose.choices)
+    number = models.PositiveSmallIntegerField()
+    status = models.CharField(max_length=9, choices=RoundStatus.choices, default=RoundStatus.OPEN)
+    opened_at = models.DateTimeField(default=timezone.now)
+    decision = models.CharField(max_length=7, choices=VoteChoice.choices, blank=True)
+    decision_remarks = models.CharField(max_length=1000, blank=True)
+    decided_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    # the quorum applied, and who sat and how they voted, as they were at the decision
+    summary = models.JSONField(default=dict, blank=True)
+    closed_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    closed_at = models.DateTimeField(null=True, blank=True)
+    minutes_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "licensing_committee_round"
+        ordering = ["-opened_at", "-number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "number"], name="licensing_round_number"
+            ),
+            models.UniqueConstraint(
+                fields=["step"],
+                condition=Q(status=RoundStatus.OPEN),
+                name="licensing_one_open_round",
+            ),
+        ]
+
+
+class CommitteeVote(BaseModel):
+    """A member's vote in a round, changed in place until the chair decides (each change
+    audited)."""
+
+    round = models.ForeignKey(CommitteeRound, on_delete=models.PROTECT, related_name="votes")
+    member = models.ForeignKey("iam.User", on_delete=models.PROTECT, related_name="+")
+    choice = models.CharField(max_length=7, choices=VoteChoice.choices)
+    remarks = models.CharField(max_length=1000, blank=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "licensing_committee_vote"
+        ordering = ["at"]
+        constraints = [
+            models.UniqueConstraint(fields=["round", "member"], name="licensing_one_vote")
+        ]
+
+
+class CommitteeAttachment(BaseModel):
+    """A paper the member-secretary adds to the minutes of a round."""
+
+    round = models.ForeignKey(CommitteeRound, on_delete=models.PROTECT, related_name="attachments")
+    file = models.ForeignKey("core.File", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        db_table = "licensing_committee_attachment"
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["round", "file"], name="licensing_round_file")
         ]

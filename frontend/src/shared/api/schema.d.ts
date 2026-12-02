@@ -5858,6 +5858,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/licensing/committee-candidates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who may be put on a committee. */
+        get: operations["licensing_committee_candidates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        get: operations["licensing_committee_rounds_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        get: operations["licensing_committee_rounds_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/attachments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        post: operations["licensing_committee_rounds_attachments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        post: operations["licensing_committee_rounds_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        post: operations["licensing_committee_rounds_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/minutes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        get: operations["licensing_committee_rounds_minutes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/visit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        post: operations["licensing_committee_rounds_visit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committee-rounds/{id}/vote/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        post: operations["licensing_committee_rounds_vote_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committees/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Committees and their seats (Administration). */
+        get: operations["licensing_committees_list"];
+        put?: never;
+        /** @description Committees and their seats (Administration). */
+        post: operations["licensing_committees_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committees/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Committees and their seats (Administration). */
+        patch: operations["licensing_committees_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/licensing/committees/{id}/members/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Committees and their seats (Administration). */
+        post: operations["licensing_committees_members_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/committees/{id}/members/{seat}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Committees and their seats (Administration). */
+        post: operations["licensing_committees_members_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/licensing/licences/": {
         parameters: {
             query?: never;
@@ -8705,7 +8927,7 @@ export interface components {
             readonly rejected_by_name: {
                 [key: string]: string;
             } | null;
-            decision?: components["schemas"]["DecisionEnum"] | components["schemas"]["BlankEnum"];
+            decision?: components["schemas"]["AppealDecisionEnum"] | components["schemas"]["BlankEnum"];
             decision_note?: string;
             readonly decided_by_name: {
                 [key: string]: string;
@@ -8717,6 +8939,12 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        /**
+         * @description * `UPHELD` - Rejection upheld
+         *     * `OVERTURNED` - Rejection overturned
+         * @enum {string}
+         */
+        AppealDecisionEnum: "UPHELD" | "OVERTURNED";
         Application: {
             /** Format: uuid */
             id: string;
@@ -9933,6 +10161,13 @@ export interface components {
             readonly sections: components["schemas"]["ChecklistSectionShape"][];
         };
         /**
+         * @description * `APPROVE` - Approve
+         *     * `REJECT` - Reject
+         *     * `RETURN` - Return for more information
+         * @enum {string}
+         */
+        ChoiceEnum: "APPROVE" | "REJECT" | "RETURN";
+        /**
          * @description List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
          *     drafts, ``form_fee`` for the payment step.
          */
@@ -10215,6 +10450,114 @@ export interface components {
             limit_acknowledged: boolean;
             chassis_decision?: components["schemas"]["ChassisDecision"];
         };
+        Committee: {
+            /** Format: uuid */
+            readonly id: string;
+            name_bn: string;
+            name_en: string;
+            purpose: components["schemas"]["CommitteePurposeEnum"];
+            is_active?: boolean;
+            readonly members: components["schemas"]["CommitteeSeat"][];
+        };
+        CommitteeAttachInput: {
+            /** Format: uuid */
+            file: string;
+        };
+        CommitteeCandidate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            organisation_kind: string;
+            can_chair: boolean;
+            can_be_secretary: boolean;
+        };
+        CommitteeDecisionInput: {
+            decision: components["schemas"]["Decision328Enum"];
+            /** @default  */
+            remarks: string;
+        };
+        /**
+         * @description * `MANUFACTURER` - Manufacturer licences
+         *     * `MODEL` - Model approvals
+         * @enum {string}
+         */
+        CommitteePurposeEnum: "MANUFACTURER" | "MODEL";
+        CommitteeRound: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application: components["schemas"]["_RoundApplication"];
+            readonly committee: components["schemas"]["_RoundCommittee"] | null;
+            readonly purpose: components["schemas"]["Purpose8cfEnum"];
+            readonly number: number;
+            readonly status: components["schemas"]["Status127Enum"];
+            readonly decision: components["schemas"]["Decision328Enum"];
+            /** Format: date-time */
+            readonly opened_at: string;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly my_vote: string;
+        };
+        CommitteeRoundDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application: components["schemas"]["_RoundApplication"];
+            readonly committee: components["schemas"]["_RoundCommittee"] | null;
+            readonly purpose: components["schemas"]["Purpose8cfEnum"];
+            readonly number: number;
+            readonly status: components["schemas"]["Status127Enum"];
+            readonly decision: components["schemas"]["Decision328Enum"];
+            /** Format: date-time */
+            readonly opened_at: string;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly my_vote: string;
+            readonly my_remarks: string;
+            readonly decision_remarks: string;
+            readonly members: components["schemas"]["_RoundMember"][];
+            readonly quorum: components["schemas"]["_RoundQuorum"];
+            readonly can: components["schemas"]["_RoundRights"];
+            readonly attachments: components["schemas"]["_RoundFile"][];
+            readonly visits: components["schemas"]["_RoundVisit"][];
+            readonly checklists: components["schemas"]["_RoundChecklist"][];
+            readonly review: components["schemas"]["StaffLicenceApplication"];
+        };
+        CommitteeSeat: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly user_id: string;
+            readonly name: string;
+            readonly email: string;
+            readonly organisation_kind: string;
+            readonly role: components["schemas"]["RoleEnum"];
+            /** Format: date-time */
+            readonly from_at: string;
+            /** Format: date-time */
+            readonly to_at: string | null;
+        };
+        CommitteeSeatInput: {
+            /** Format: uuid */
+            user: string;
+            role: components["schemas"]["RoleEnum"];
+        };
+        CommitteeVisitInput: {
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            start_time?: string | null;
+            /** Format: time */
+            end_time?: string | null;
+            /** @default  */
+            location: string;
+            /** @default  */
+            reason: string;
+        };
+        CommitteeVoteInput: {
+            choice: components["schemas"]["ChoiceEnum"];
+            /** @default  */
+            remarks: string;
+        };
         /** @description Confirm as asked (nothing given), into a slot, or at a place, date and time. */
         Confirm: {
             /** Format: uuid */
@@ -10269,11 +10612,12 @@ export interface components {
             note: string;
         };
         /**
-         * @description * `UPHELD` - Rejection upheld
-         *     * `OVERTURNED` - Rejection overturned
+         * @description * `APPROVE` - Approve
+         *     * `REJECT` - Reject
+         *     * `RETURN` - Return for more information
          * @enum {string}
          */
-        DecisionEnum: "UPHELD" | "OVERTURNED";
+        Decision328Enum: "APPROVE" | "REJECT" | "RETURN";
         Device: {
             platform: components["schemas"]["PlatformEnum"];
             token: string;
@@ -10879,7 +11223,7 @@ export interface components {
             readonly mime_type: string;
             readonly size_bytes: number;
             readonly sha256: string;
-            readonly purpose: components["schemas"]["Purpose3d9Enum"];
+            readonly purpose: components["schemas"]["PurposeB6dEnum"];
         };
         FileAppeal: {
             grounds: string;
@@ -10908,7 +11252,7 @@ export interface components {
         FileUpload: {
             /** Format: uri */
             file: string;
-            purpose: components["schemas"]["Purpose3d9Enum"];
+            purpose: components["schemas"]["PurposeB6dEnum"];
         };
         FineChangeInput: {
             fine_amount: string;
@@ -11201,6 +11545,16 @@ export interface components {
          */
         ItemsEnum: "PLATE" | "CARD" | "BLUE_BOOK";
         /**
+         * @description * `DSCC` - Dhaka South City Corporation
+         *     * `POLICE` - Bangladesh Police (Traffic)
+         *     * `TREASURY` - Government treasury
+         *     * `MANUFACTURER` - Manufacturer
+         *     * `COMMITTEE` - Committee
+         *     * `CITIZEN` - Citizens
+         * @enum {string}
+         */
+        Kind074Enum: "DSCC" | "POLICE" | "TREASURY" | "MANUFACTURER" | "COMMITTEE" | "CITIZEN";
+        /**
          * @description * `NEW_REGISTRATION` - New registration
          *     * `FITNESS_RENEWAL` - Fitness renewal
          *     * `RENEWAL_FEE` - Renewal fee
@@ -11220,15 +11574,6 @@ export interface components {
          * @enum {string}
          */
         Kind378Enum: "NEW_REGISTRATION" | "FITNESS_RENEWAL" | "RENEWAL_FEE" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "TRANSFER" | "DRIVER_CHANGE" | "DRIVER_LICENCE" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "MANUFACTURER_LICENCE" | "MODEL_APPROVAL" | "DRIVING_LICENCE" | "GARAGE_LICENCE" | "LICENCE_RENEWAL";
-        /**
-         * @description * `DSCC` - Dhaka South City Corporation
-         *     * `POLICE` - Bangladesh Police (Traffic)
-         *     * `TREASURY` - Government treasury
-         *     * `MANUFACTURER` - Manufacturer
-         *     * `CITIZEN` - Citizens
-         * @enum {string}
-         */
-        Kind90bEnum: "DSCC" | "POLICE" | "TREASURY" | "MANUFACTURER" | "CITIZEN";
         /**
          * @description * `INITIAL` - Initial
          *     * `ANNUAL` - Annual
@@ -11848,7 +12193,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             code: string;
-            kind: components["schemas"]["Kind90bEnum"];
+            kind: components["schemas"]["Kind074Enum"];
             name_bn: string;
             name_en: string;
             header_text_bn?: string;
@@ -11865,7 +12210,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly code: string;
-            readonly kind: components["schemas"]["Kind90bEnum"];
+            readonly kind: components["schemas"]["Kind074Enum"];
             readonly name_bn: string;
             readonly name_en: string;
         };
@@ -11874,9 +12219,10 @@ export interface components {
          *     * `POLICE` - Police
          *     * `CITIZEN` - Applicant
          *     * `SYSTEM` - System
+         *     * `COMMITTEE` - Committee
          * @enum {string}
          */
-        OrganisationKind9b8Enum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM";
+        OrganisationKind8d5Enum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM" | "COMMITTEE";
         OrganisationUpdate: {
             name_bn?: string;
             name_en?: string;
@@ -12114,6 +12460,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["ChecklistTemplate"][];
+        };
+        PaginatedCommitteeList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Committee"][];
+        };
+        PaginatedCommitteeRoundList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CommitteeRound"][];
         };
         PaginatedDriverListList: {
             /** @example 123 */
@@ -12483,6 +12859,15 @@ export interface components {
             battery?: components["schemas"]["BatteryWrite"] | null;
             sale_code?: string;
             buyer_nid?: string;
+        };
+        PatchedCommittee: {
+            /** Format: uuid */
+            readonly id?: string;
+            name_bn?: string;
+            name_en?: string;
+            purpose?: components["schemas"]["CommitteePurposeEnum"];
+            is_active?: boolean;
+            readonly members?: components["schemas"]["CommitteeSeat"][];
         };
         /** @description PATCH: every field optional; identity fields are refused once locked. */
         PatchedContact: {
@@ -13183,8 +13568,8 @@ export interface components {
             gates?: string[];
             allow_reject?: boolean;
             code?: string;
-            stage_kind?: components["schemas"]["StageKindEefEnum"];
-            organisation_kind?: components["schemas"]["OrganisationKind9b8Enum"];
+            stage_kind?: components["schemas"]["StageKindC7dEnum"];
+            organisation_kind?: components["schemas"]["OrganisationKind8d5Enum"];
             fee_code?: string;
             auto_skip_rule?: string;
             system_action?: string;
@@ -13210,9 +13595,9 @@ export interface components {
             /** @default  */
             code: string;
             /** @default TASK */
-            stage_kind: components["schemas"]["StageKindEefEnum"];
+            stage_kind: components["schemas"]["StageKindC7dEnum"];
             /** @default DSCC */
-            organisation_kind: components["schemas"]["OrganisationKind9b8Enum"];
+            organisation_kind: components["schemas"]["OrganisationKind8d5Enum"];
             /** @default  */
             fee_code: string;
             /** @default  */
@@ -13658,6 +14043,12 @@ export interface components {
             capacity: number;
         };
         /**
+         * @description * `DOCUMENTS` - Documents
+         *     * `POST_VISIT` - After the factory visit
+         * @enum {string}
+         */
+        Purpose8cfEnum: "DOCUMENTS" | "POST_VISIT";
+        /**
          * @description * `PERSON_DOC` - Person document
          *     * `APPLICATION_DOC` - Application document
          *     * `VEHICLE_PHOTO` - Vehicle photo
@@ -13669,10 +14060,11 @@ export interface components {
          *     * `IMPORT` - Import file
          *     * `REPORT_EXPORT` - Report export
          *     * `CHECKLIST_PHOTO` - Checklist photo
+         *     * `COMMITTEE_FILE` - Committee file
          *     * `OTHER` - Other
          * @enum {string}
          */
-        Purpose3d9Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "CHECKLIST_PHOTO" | "OTHER";
+        PurposeB6dEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "CHECKLIST_PHOTO" | "COMMITTEE_FILE" | "OTHER";
         Question: {
             question: string;
         };
@@ -14061,18 +14453,27 @@ export interface components {
          * @description * `DSCC` - DSCC
          *     * `POLICE` - POLICE
          *     * `MANUFACTURER` - MANUFACTURER
+         *     * `COMMITTEE` - COMMITTEE
          *     * `SYSTEM` - SYSTEM
          * @enum {string}
          */
-        RoleCreateOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "SYSTEM";
+        RoleCreateOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "COMMITTEE" | "SYSTEM";
+        /**
+         * @description * `CHAIR` - Chair
+         *     * `SECRETARY` - Member-secretary
+         *     * `MEMBER` - Member
+         * @enum {string}
+         */
+        RoleEnum: "CHAIR" | "SECRETARY" | "MEMBER";
         /**
          * @description * `DSCC` - DSCC
          *     * `POLICE` - Police
          *     * `MANUFACTURER` - Manufacturer
+         *     * `COMMITTEE` - Committee
          *     * `SYSTEM` - System
          * @enum {string}
          */
-        RoleOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "SYSTEM";
+        RoleOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "COMMITTEE" | "SYSTEM";
         RolePermissions: {
             codes: string[];
         };
@@ -14368,9 +14769,10 @@ export interface components {
          *     * `PAYMENT` - A fee is paid
          *     * `BOOKING` - An inspection booking is confirmed
          *     * `SYSTEM` - The system does it
+         *     * `COMMITTEE` - A committee votes and its chair decides
          * @enum {string}
          */
-        StageKindEefEnum: "TASK" | "PAYMENT" | "BOOKING" | "SYSTEM";
+        StageKindC7dEnum: "TASK" | "PAYMENT" | "BOOKING" | "SYSTEM" | "COMMITTEE";
         /**
          * @description * `DRAFT` - Draft
          *     * `FORM_BOUGHT` - Form bought
@@ -14408,6 +14810,14 @@ export interface components {
          * @enum {string}
          */
         StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
+        /**
+         * @description * `OPEN` - Voting
+         *     * `DECIDED` - Decided
+         *     * `CLOSED` - Closed
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        Status127Enum: "OPEN" | "DECIDED" | "CLOSED" | "CANCELLED";
         /**
          * @description * `APPLIED` - Applied
          *     * `ROLLED_BACK` - Rolled back
@@ -14693,17 +15103,19 @@ export interface components {
          *     * `POLICE` - POLICE
          *     * `CITIZEN` - CITIZEN
          *     * `SYSTEM` - SYSTEM
+         *     * `COMMITTEE` - COMMITTEE
          * @enum {string}
          */
-        TrackerStepOrganisationKindEnum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM";
+        TrackerStepOrganisationKindEnum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM" | "COMMITTEE";
         /**
          * @description * `TASK` - TASK
          *     * `PAYMENT` - PAYMENT
          *     * `BOOKING` - BOOKING
          *     * `SYSTEM` - SYSTEM
+         *     * `COMMITTEE` - COMMITTEE
          * @enum {string}
          */
-        TrackerStepStageKindEnum: "TASK" | "PAYMENT" | "BOOKING" | "SYSTEM";
+        TrackerStepStageKindEnum: "TASK" | "PAYMENT" | "BOOKING" | "SYSTEM" | "COMMITTEE";
         /**
          * @description * `PENDING` - PENDING
          *     * `ACTIVE` - ACTIVE
@@ -15190,6 +15602,71 @@ export interface components {
             mobile: string;
             email: string;
             nid: string;
+        };
+        _RoundApplication: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            type: string;
+            state: string;
+            applicant_bn: string;
+            applicant_en: string;
+        };
+        _RoundChecklist: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            status: string;
+            result: string;
+        };
+        _RoundCommittee: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+        };
+        _RoundFile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            file_id: string;
+            name: string;
+        };
+        _RoundMember: {
+            /** Format: uuid */
+            user: string;
+            name_bn: string;
+            name_en: string;
+            role: string;
+            counted: boolean;
+            choice: string;
+            remarks: string;
+        };
+        _RoundQuorum: {
+            percent: number;
+            members: number;
+            needed: number;
+            voted: number;
+            met: boolean;
+            counts: {
+                [key: string]: number;
+            };
+        };
+        _RoundRights: {
+            vote: boolean;
+            decide: boolean;
+            secretary: boolean;
+            visit: boolean;
+        };
+        _RoundVisit: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            start_time: string | null;
+            location: string;
         };
         _UserBrief: {
             /** Format: uuid */
@@ -25631,6 +26108,353 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    licensing_committee_candidates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeCandidate"][];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCommitteeRoundList"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_attachments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeAttachInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommitteeAttachInput"];
+                "multipart/form-data": components["schemas"]["CommitteeAttachInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeDecisionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommitteeDecisionInput"];
+                "multipart/form-data": components["schemas"]["CommitteeDecisionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_minutes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLink"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_visit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeVisitInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommitteeVisitInput"];
+                "multipart/form-data": components["schemas"]["CommitteeVisitInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
+    licensing_committee_rounds_vote_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeVoteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommitteeVoteInput"];
+                "multipart/form-data": components["schemas"]["CommitteeVoteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
+    licensing_committees_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCommitteeList"];
+                };
+            };
+        };
+    };
+    licensing_committees_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Committee"];
+                "application/x-www-form-urlencoded": components["schemas"]["Committee"];
+                "multipart/form-data": components["schemas"]["Committee"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Committee"];
+                };
+            };
+        };
+    };
+    licensing_committees_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCommittee"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCommittee"];
+                "multipart/form-data": components["schemas"]["PatchedCommittee"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Committee"];
+                };
+            };
+        };
+    };
+    licensing_committees_members_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeSeatInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommitteeSeatInput"];
+                "multipart/form-data": components["schemas"]["CommitteeSeatInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Committee"];
+                };
+            };
+        };
+    };
+    licensing_committees_members_end_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                seat: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Committee"];
                 };
             };
         };

@@ -33,6 +33,7 @@ SINGLE = (
     OrganisationKind.DSCC,
     OrganisationKind.POLICE,
     OrganisationKind.TREASURY,
+    OrganisationKind.COMMITTEE,
     OrganisationKind.CITIZEN,
 )
 

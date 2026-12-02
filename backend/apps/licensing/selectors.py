@@ -13,9 +13,10 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from apps.iam.scoping import organisation_queryset, scope_queryset
+from apps.workflow.models import ApplicationDocument
 
 from .enums import AppointmentStatus, LicenceKind, LicenceStatus
-from .models import Appointment, ChecklistRun, Licence
+from .models import Appointment, ChecklistRun, CommitteeMembership, CommitteeRound, Licence
 
 PAGE = "page.licences"
 
@@ -148,7 +149,9 @@ def active_licences_counter(kind: str) -> Any:
 # ------------------------------------------------------------------ X3.3: appointments, checklists
 
 
-STAFF_SIDE_KINDS = ("DSCC", "POLICE")  # X3.4 adds the committee's own path
+# Committee-organisation users are not here: they reach an application only through their own
+# committee's rounds (``committee_rounds``) or a visit they are put on, never by zone scope
+STAFF_SIDE_KINDS = ("DSCC", "POLICE")
 
 
 def is_staff_side(user: Any) -> bool:
@@ -160,10 +163,33 @@ def is_staff_side(user: Any) -> bool:
 
 
 def assigned_application_ids(user: Any) -> QuerySet[Appointment, Any]:
-    """Applications the user is assigned to through an appointment that was not cancelled."""
+    """Applications the user is assigned to through an appointment that was not cancelled. An
+    assignment that came with a committee seat ends with the seat (X3.4): the appointment keeps
+    who attended, and opens nothing any more."""
     return (
         Appointment.objects.filter(officers=user)
         .exclude(status=AppointmentStatus.CANCELLED)
+        .exclude(application_id__in=_applications_of_left_committees(user))
+        .values("application_id")
+    )
+
+
+def _applications_of_left_committees(user: Any) -> QuerySet[Any, Any]:
+    """Applications of committees the user used to sit on, unless a committee they still sit on
+    has a round of the same application."""
+    current = my_committee_ids(user)
+    left = (
+        CommitteeMembership.objects.filter(user=user, to_at__isnull=False)
+        .exclude(committee_id__in=current)
+        .values("committee_id")
+    )
+    return (
+        CommitteeRound.objects.filter(committee_id__in=left)
+        .exclude(
+            application_id__in=CommitteeRound.objects.filter(committee_id__in=current).values(
+                "application_id"
+            )
+        )
         .values("application_id")
     )
 
@@ -208,7 +234,7 @@ def appointment_rows() -> QuerySet[Appointment]:
 
 def staff_appointments(user: Any, permission: str = "page.appointments") -> QuerySet[Appointment]:
     # an officer keeps sight of their own appointments, cancelled ones included
-    mine = Q(officers=user)
+    mine = Q(officers=user) & ~Q(application_id__in=_applications_of_left_committees(user))
     ids = Appointment.objects.filter(_reachable_applications(user, permission) | mine).values("pk")
     return appointment_rows().filter(pk__in=ids)
 
@@ -230,3 +256,40 @@ def may_read_checklist_photo(user: Any, file: Any) -> bool:
         ):
             return True
     return False
+
+
+# ------------------------------------------------------------------ X3.4: committees
+
+
+def my_committee_ids(user: Any) -> QuerySet[Any, Any]:
+    """The committees the user sits on now."""
+    return CommitteeMembership.objects.filter(user=user, to_at__isnull=True).values("committee_id")
+
+
+def committee_rounds(user: Any) -> QuerySet[CommitteeRound]:
+    """The rounds a user may read: those of the committees they sit on (``page.committee``) and,
+    for DSCC and Police officers, those of the applications in their scope
+    (``page.applications``). Nothing else."""
+    from apps.core.permissions import user_has_permission
+    from apps.workflow import selectors as workflow_selectors
+
+    q = Q(pk__in=[])
+    if user_has_permission(user, "page.committee"):
+        q |= Q(committee_id__in=my_committee_ids(user))
+    if is_staff_side(user) and user_has_permission(user, "page.applications"):
+        q |= Q(application__in=workflow_selectors.scope_applications(user, "page.applications"))
+    return CommitteeRound.objects.filter(q).select_related(
+        "committee", "application__applicant_person", "step", "decided_by", "closed_by"
+    )
+
+
+def may_read_committee_file(user: Any, file: Any) -> bool:
+    """A minutes attachment, or a document of an application, is read by whoever may read a
+    round of it."""
+    rounds = committee_rounds(user)
+    return (
+        rounds.filter(attachments__file_id=file.pk).exists()
+        or ApplicationDocument.objects.filter(
+            file_id=file.pk, application_id__in=rounds.values("application_id")
+        ).exists()
+    )

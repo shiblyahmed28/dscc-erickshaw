@@ -408,7 +408,7 @@ class RoleCreateSerializer(s.Serializer[Role]):
     description_en = s.CharField(allow_blank=True, required=False, default="")
     rank = s.IntegerField(min_value=0, max_value=100, default=0)
     organisation_kind = s.ChoiceField(
-        choices=["DSCC", "POLICE", "MANUFACTURER", "SYSTEM"], required=False
+        choices=["DSCC", "POLICE", "MANUFACTURER", "COMMITTEE", "SYSTEM"], required=False
     )
     copy_from = s.UUIDField(required=False, allow_null=True, default=None)
     permissions = s.ListField(child=s.CharField(max_length=80), required=False, default=list)

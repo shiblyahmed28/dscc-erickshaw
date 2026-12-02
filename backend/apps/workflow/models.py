@@ -336,9 +336,9 @@ class ApprovalStep(BaseModel):
     # W5.1 stage: what the step waits for, whose work it is, the fee of a PAYMENT step, the action
     # of a SYSTEM step, and the statuses the application takes on entering, finishing or failing
     code = models.CharField(max_length=30, blank=True)
-    stage_kind = models.CharField(max_length=8, choices=StageKind.choices, default=StageKind.TASK)
+    stage_kind = models.CharField(max_length=10, choices=StageKind.choices, default=StageKind.TASK)
     organisation_kind = models.CharField(
-        max_length=8, choices=StageOrganisation.choices, default=StageOrganisation.DSCC
+        max_length=10, choices=StageOrganisation.choices, default=StageOrganisation.DSCC
     )
     fee_code = models.CharField(max_length=30, blank=True)
     auto_skip_rule = models.CharField(max_length=40, blank=True)
@@ -371,9 +371,9 @@ class ApplicationStep(BaseModel):
     # W5.1 stage: what the step waits for, whose work it is, the fee of a PAYMENT step, the action
     # of a SYSTEM step, and the statuses the application takes on entering, finishing or failing
     code = models.CharField(max_length=30, blank=True)
-    stage_kind = models.CharField(max_length=8, choices=StageKind.choices, default=StageKind.TASK)
+    stage_kind = models.CharField(max_length=10, choices=StageKind.choices, default=StageKind.TASK)
     organisation_kind = models.CharField(
-        max_length=8, choices=StageOrganisation.choices, default=StageOrganisation.DSCC
+        max_length=10, choices=StageOrganisation.choices, default=StageOrganisation.DSCC
     )
     fee_code = models.CharField(max_length=30, blank=True)
     auto_skip_rule = models.CharField(max_length=40, blank=True)

@@ -30,6 +30,7 @@ from .enums import (
     ApplicationState,
     EventType,
     Flag,
+    StageKind,
     StepStatus,
     TaskStatus,
 )
@@ -39,14 +40,40 @@ from .services import record_event
 logger = logging.getLogger(__name__)
 
 
-def rejecting_user(app: Application) -> Any:
-    """The user who rejected the application (the latest REJECTED task)."""
-    task = (
+def _rejecting_task(app: Application) -> Any:
+    return (
         app.approval_tasks.filter(status=TaskStatus.REJECTED)
-        .select_related("decided_by")
+        .select_related("step", "decided_by")
         .order_by("-decided_at")
         .first()
     )
+
+
+def _committee_refusal(app: Application) -> Any:
+    """The committee round that refused the application (X3.4), if no officer refused it later."""
+    from apps.licensing.models import CommitteeRound
+
+    row = (
+        CommitteeRound.objects.filter(application=app, decision="REJECT")
+        .select_related("step", "decided_by")
+        .order_by("-decided_at")
+        .first()
+    )
+    if row is None or row.decided_at is None:
+        return None
+    task = _rejecting_task(app)
+    if task is not None and task.decided_at is not None and task.decided_at > row.decided_at:
+        return None
+    return row
+
+
+def rejecting_user(app: Application) -> Any:
+    """The user who rejected the application: the chair of the refusing committee round, else
+    the latest REJECTED task."""
+    by_committee = _committee_refusal(app)
+    if by_committee is not None:
+        return by_committee.decided_by
+    task = _rejecting_task(app)
     return task.decided_by if task else None
 
 
@@ -236,6 +263,9 @@ def _reopen_rejected_step(app: Application, appeal: Appeal, actor: Any) -> tuple
         .first()
     )
     step = rejected.step if rejected is not None else None
+    by_committee = _committee_refusal(app)
+    if by_committee is not None:
+        step = by_committee.step  # X3.4: a committee refused it
     if step is None:  # an older record without the rejecting task: the final step, as before
         step = app.workflow_steps.filter(is_final=True).order_by("-step_no").first()
     if step is None:  # pragma: no cover - every application has a final step
@@ -270,6 +300,12 @@ def _reopen_rejected_step(app: Application, appeal: Appeal, actor: Any) -> tuple
             "waiting_again": [r.step_no for r in later],
         },
     )
+    if step.stage_kind == StageKind.COMMITTEE:
+        # the committee decides again, in a new round; there is no officer to exclude
+        from apps.licensing import committees
+
+        committees.open_round(app, step, actor=actor)
+        return note, step.entry_state or ApplicationState.UNDER_COMMITTEE_REVIEW
     excluded = appeal.rejected_by
     others = [
         u

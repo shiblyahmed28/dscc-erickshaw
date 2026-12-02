@@ -1,0 +1,232 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import loc from '@/locales/bn/committees.json'
+import common from '@/locales/bn/common.json'
+import { checkFile } from '@/shared/files/validation'
+import { renderWithProviders } from '@/test/utils'
+import { CommitteeHome } from './components/CommitteeHome'
+import CommitteeInboxPage from './pages/CommitteeInboxPage'
+import CommitteeRoundPage from './pages/CommitteeRoundPage'
+import CommitteesPage from './pages/CommitteesPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+
+vi.mock('@/shared/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/shared/api/client')>()),
+  apiFetch: mocks.apiFetch,
+}))
+
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+const APPLICATION = {
+  id: 'a1',
+  application_no: 'MDA-2026-000001',
+  type: 'MODEL_APPROVAL',
+  state: 'UNDER_COMMITTEE_REVIEW',
+  applicant_bn: 'রফিকুল ইসলাম',
+  applicant_en: 'RAFIQUL ISLAM',
+}
+const ROUND = {
+  id: 'r1',
+  application: APPLICATION,
+  committee: { id: 'c1', name_bn: 'মডেল কমিটি', name_en: 'Model committee' },
+  purpose: 'DOCUMENTS',
+  number: 1,
+  status: 'OPEN',
+  decision: '',
+  opened_at: '2030-01-05T10:00:00+06:00',
+  decided_at: null,
+  my_vote: '',
+}
+
+function detail(over: Record<string, unknown> = {}) {
+  return {
+    ...ROUND,
+    decision_remarks: '',
+    my_remarks: '',
+    members: [
+      {
+        user: 'u1',
+        name_bn: 'সভাপতি',
+        name_en: 'Chair',
+        role: 'CHAIR',
+        counted: true,
+        choice: '',
+        remarks: '',
+      },
+    ],
+    quorum: { percent: 50, members: 3, needed: 2, voted: 0, met: false, counts: {} },
+    can: { vote: true, decide: false, secretary: false, visit: false },
+    attachments: [],
+    visits: [],
+    checklists: [],
+    review: {
+      application_no: APPLICATION.application_no,
+      type: 'MODEL_APPROVAL',
+      state_label: { bn: 'কমিটির পর্যালোচনায়', en: 'Under committee review' },
+      applicant: { name_bn: 'রফিকুল ইসলাম', name_en: '', nid: '1234567890' },
+      sections: {},
+      documents: [],
+    },
+    ...over,
+  }
+}
+
+function as(permissions: string[]) {
+  mocks.me = {
+    data: { id: 'u', permissions, scopes: {}, all_scope_codes: permissions, is_super_admin: false },
+    isError: false,
+  }
+}
+
+const page = () =>
+  renderWithProviders(
+    <Routes>
+      <Route path="/committee/rounds/:id" element={<CommitteeRoundPage />} />
+    </Routes>,
+    { route: '/committee/rounds/r1' },
+  )
+
+beforeEach(() => mocks.apiFetch.mockReset())
+
+describe('committees (X3.4)', () => {
+  it('lists my rounds with a link to each', async () => {
+    as(['page.committee'])
+    mocks.apiFetch.mockResolvedValue({ results: [ROUND] })
+    renderWithProviders(<CommitteeInboxPage />)
+    expect(await screen.findByRole('link', { name: /MDA-2026-000001/ })).toHaveAttribute(
+      'href',
+      '/committee/rounds/r1',
+    )
+    expect(screen.getByText(loc.inbox.notVoted)).toBeInTheDocument()
+    expect(String(mocks.apiFetch.mock.calls[0]![0])).toContain('status=OPEN')
+  })
+
+  it('shows the applicant in full and asks for remarks on a vote against', async () => {
+    as(['page.committee', 'committee.vote'])
+    mocks.apiFetch.mockResolvedValue(detail())
+    const user = userEvent.setup()
+    page()
+    expect(await screen.findByText('1234567890')).toBeInTheDocument()
+    const form = within(screen.getByRole('form', { name: loc.vote.title }))
+    await user.click(form.getByRole('radio', { name: loc.choice.REJECT }))
+    expect(form.getByRole('button', { name: loc.vote.cast })).toBeDisabled()
+    await user.type(form.getByLabelText(loc.vote.remarks), 'weak brakes')
+    await user.click(form.getByRole('button', { name: loc.vote.cast }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/committee-rounds/r1/vote/', {
+        method: 'POST',
+        body: { choice: 'REJECT', remarks: 'weak brakes' },
+      }),
+    )
+    // no chair or secretary controls without that seat
+    expect(screen.queryByText(loc.decide.title)).toBeNull()
+    expect(screen.queryByText(loc.secretary.title)).toBeNull()
+  })
+
+  it('lets the chair decide only with the quorum, after a confirmation', async () => {
+    as(['page.committee', 'committee.decide'])
+    mocks.apiFetch.mockResolvedValue(
+      detail({
+        can: { vote: false, decide: true, secretary: false, visit: false },
+        quorum: { percent: 50, members: 3, needed: 2, voted: 2, met: true, counts: {} },
+      }),
+    )
+    const user = userEvent.setup()
+    page()
+    const section = within(await screen.findByRole('region', { name: loc.decide.title }))
+    await user.click(section.getByRole('radio', { name: loc.choice.APPROVE }))
+    await user.click(section.getByRole('button', { name: loc.decide.record }))
+    await user.click(await screen.findByRole('button', { name: common.action.confirm }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/committee-rounds/r1/decide/', {
+        method: 'POST',
+        body: { decision: 'APPROVE', remarks: '' },
+      }),
+    )
+  })
+
+  it('offers only people who can take the seat chosen', async () => {
+    as(['committee.manage'])
+    mocks.apiFetch.mockImplementation((path: string) =>
+      path === '/licensing/committee-candidates/'
+        ? Promise.resolve([
+            {
+              id: 'p1',
+              name: 'সভাপতি হতে পারেন',
+              email: 'a@c.local',
+              organisation_kind: 'COMMITTEE',
+              can_chair: true,
+              can_be_secretary: true,
+            },
+            {
+              id: 'p2',
+              name: 'শুধু সদস্য',
+              email: 'b@c.local',
+              organisation_kind: 'DSCC',
+              can_chair: false,
+              can_be_secretary: true,
+            },
+          ])
+        : Promise.resolve({
+            results: [
+              {
+                id: 'c1',
+                name_bn: 'মডেল কমিটি',
+                name_en: 'Model committee',
+                purpose: 'MODEL',
+                is_active: true,
+                members: [],
+              },
+            ],
+          }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<CommitteesPage />)
+    const form = within(await screen.findByRole('form', { name: loc.admin.addMember }))
+    expect(await form.findByRole('option', { name: /b@c.local/ })).toBeInTheDocument()
+    await user.selectOptions(form.getByLabelText(loc.admin.seat), 'CHAIR')
+    expect(form.queryByRole('option', { name: /b@c.local/ })).toBeNull()
+    await user.selectOptions(form.getByLabelText(loc.admin.person), 'p1')
+    await user.click(form.getByRole('button', { name: loc.admin.addMember }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/committees/c1/members/', {
+        method: 'POST',
+        body: { user: 'p1', role: 'CHAIR' },
+      }),
+    )
+  })
+
+  it('sends a member without the dashboard to the committee work', async () => {
+    as(['page.committee'])
+    renderWithProviders(
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <CommitteeHome>
+              <p>dashboard</p>
+            </CommitteeHome>
+          }
+        />
+        <Route path="/committee" element={<p>committee home</p>} />
+      </Routes>,
+      { route: '/' },
+    )
+    expect(await screen.findByText('committee home')).toBeInTheDocument()
+  })
+
+  it('takes documents and pictures as minutes papers', () => {
+    const file = (name: string, type: string) => ({ name, type, size: 10 })
+    expect(checkFile(file('a.pdf', 'application/pdf'), 'COMMITTEE_FILE')).toBeNull()
+    expect(checkFile(file('a.exe', 'application/x-msdownload'), 'COMMITTEE_FILE')).toBe('type')
+  })
+})

@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X3.4 — Committees ★ (`docs/prompts/X3.4-committees.md`, Opus), plan first.** X3.3 is done and independently reviewed (2026-12-02). Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
+**Current sub-phase: X3.5 — Modules in the menu, settings and roles (`docs/prompts/X3.5-modules-menu-settings.md`, Sonnet), after the independent review of X3.4 in a fresh session (ADR-X20).** X3.4 is done (2026-12-02). X3.3 is done and independently reviewed. Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -37,7 +37,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X3.1** Licence core: one licence record for all modules ★ (Opus) — `docs/prompts/X3.1-licence-core.md`
 - [x] **X3.2** Licence applications on the workflow engine ★ (Opus) — `docs/prompts/X3.2-licence-applications.md`
 - [x] **X3.3** Appointments and scored checklists ★ (Opus) — `docs/prompts/X3.3-appointments-checklists.md`
-- [ ] **X3.4** Committees: members, votes, chair decision, minutes ★ (Opus) — `docs/prompts/X3.4-committees.md`
+- [x] **X3.4** Committees: members, votes, chair decision, minutes ★ (Opus) — `docs/prompts/X3.4-committees.md`
 - [ ] **X3.5** Modules in the menu, settings and roles (Sonnet) — `docs/prompts/X3.5-modules-menu-settings.md`
 
 ### X4 Traffic enforcement
@@ -72,6 +72,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X3.4 — Committees: members, votes, chair decision, minutes ★ (2026-12-02)
+- Built: committees and seats, the `COMMITTEE` workflow stage, rounds, votes, quorum, the chair's decision, member-secretary work, minutes PDF, organisation and role kind `COMMITTEE`, 5 permissions, 2 events, screens, `make simulate-committee` (ADR-X34).
+- Review: in-session `phase-reviewer` PASS WITH FIXES (1 high, 5 medium, 11 low); the high, all mediums and the cheap lows fixed before the commit. **Independent review in a fresh session still due** (ADR-X20).
+- **Gaps:** no seeded chain has a committee stage and manufacturer applications are not open (X5.2); the chair sets no quota (X5.2); the policy editor has no committee-stage control; no reminder, deadline or escalation for a committee stage (X8.2).
+- **Bugs:** found and fixed: the demo purge missed the new tables; the review's findings (CHANGELOG `[X3.4]`). Open: none known.
+- **Follow-ups:** (X5.2) the post-visit round opens as soon as the documents round is approved: gate it on the visit and the signed checklists; the applicant cannot withdraw while under committee review; officers with `page.applications` see votes before the decision (confirm); only the super admin grants committee roles and creates Committee accounts (a DSCC admin's role list shows DSCC roles only); two committees formed at the same instant as a round opens could leave it waiting; reversing `workflow/0019` fails once a row holds `COMMITTEE`; the applicant is not checked against the members; no tests for parallel decide or vote against decide; the policy editor's live validation does not know the application type (licence chains show `POLICY_NO_DECISION`); the e-mail links of appointment and licence messages open the public origin, not the officer portal (older, X3.1/X3.3).
+- **Manual tests (result: pending):** as admin, create three users (chair with `committee_chair`, two with `committee_member`), form a Model approval committee; `make simulate-committee`; vote as each; decide as chair; open the minutes.
 
 ### [x] X3.3 — Appointments and scored checklists ★ (2026-12-02)
 - Built: appointment places, slots (no overbooking), appointments with history; versioned scored checklists, runs, signing, PDF; settings `DL_EXAM_PASS_PERCENT`, `SPEEDOMETER_TOLERANCE_PERCENT`; 6 permissions; three notification events; screens (ADR-X33).

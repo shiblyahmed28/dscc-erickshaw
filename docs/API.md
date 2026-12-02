@@ -461,6 +461,11 @@ Appointments and runs are reached through their application (all-zones holders; 
 | `checklist-runs/` (+ `{id}/`) | GET POST | `?application=`; POST `{application, kind, appointment?}` (`checklist.fill`) |
 | `checklist-runs/{id}/answers/` | PUT | `{answers: [{item: "section.item", yes \| number \| text, remarks, photo}]}` |
 | `checklist-runs/{id}/sign/` · `pdf/` | POST · GET | sign: 422 `CHECKLIST_INCOMPLETE`; pdf: 5-minute link, audited |
+| `committees/` (+ `{id}/`) | GET POST PATCH | `committee.manage` (writes: all of the city); a second active committee of a purpose is 409 `COMMITTEE_PURPOSE_TAKEN` |
+| `committees/{id}/members/` · `members/{seat}/end/` · `committee-candidates/` | POST · POST · GET | `{user, role: CHAIR\|SECRETARY\|MEMBER}`; seats are ended, never deleted |
+| `committee-rounds/` (+ `{id}/`) | GET | members of the round's committee (`page.committee`) or officers whose application scope holds it; `?status=&application=`. The detail carries the application read-only, members and votes, quorum and what the caller may do |
+| `committee-rounds/{id}/vote/` · `decide/` | POST | `{choice, remarks}` / `{decision, remarks}`; 403 `ROUND_NOT_MEMBER`, 409 `ROUND_NOT_OPEN`, 422 `QUORUM_NOT_MET`, `VOTE_REMARKS_REQUIRED`, `DECISION_REMARKS_REQUIRED` |
+| `committee-rounds/{id}/visit/` · `attachments/` · `close/` · `minutes/` | POST · POST · POST · GET | member-secretary: `{date, start_time?, location?, reason?}` sets or moves the factory visit; `{file}` (purpose `COMMITTEE_FILE`); close after the decision; the visit only from the latest round (409 `ROUND_NOT_CURRENT`). Minutes: 5-minute link, audited |
 
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
@@ -544,7 +549,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-596 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+610 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1015,6 +1020,20 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/licensing/checklist-templates/` | GET | `page.checklists` or `checklist.fill` or `checklist.manage_templates` |
 | `/api/v1/licensing/checklist-templates/` | POST | `checklist.manage_templates` |
 | `/api/v1/licensing/checklist-templates/{pk}/` | GET | `page.checklists` or `checklist.fill` or `checklist.manage_templates` |
+| `/api/v1/licensing/committee-candidates/` | GET | `committee.manage` |
+| `/api/v1/licensing/committee-rounds/` | GET | `page.committee` or `page.applications` |
+| `/api/v1/licensing/committee-rounds/{pk}/` | GET | `page.committee` or `page.applications` |
+| `/api/v1/licensing/committee-rounds/{pk}/attachments/` | POST | `committee.secretary` |
+| `/api/v1/licensing/committee-rounds/{pk}/close/` | POST | `committee.secretary` |
+| `/api/v1/licensing/committee-rounds/{pk}/decide/` | POST | `committee.decide` |
+| `/api/v1/licensing/committee-rounds/{pk}/minutes/` | GET | `page.committee` or `page.applications` |
+| `/api/v1/licensing/committee-rounds/{pk}/visit/` | POST | `committee.secretary` |
+| `/api/v1/licensing/committee-rounds/{pk}/vote/` | POST | `committee.vote` |
+| `/api/v1/licensing/committees/` | GET | `committee.manage` |
+| `/api/v1/licensing/committees/` | POST | `committee.manage` |
+| `/api/v1/licensing/committees/{pk}/` | PATCH | `committee.manage` |
+| `/api/v1/licensing/committees/{pk}/members/` | POST | `committee.manage` |
+| `/api/v1/licensing/committees/{pk}/members/{seat}/end/` | POST | `committee.manage` |
 | `/api/v1/licensing/licences/` | GET | `page.licences` |
 | `/api/v1/licensing/licences/{pk}/` | GET | `page.licences` |
 | `/api/v1/licensing/licences/{pk}/cancel/` | POST | `licence.cancel` |

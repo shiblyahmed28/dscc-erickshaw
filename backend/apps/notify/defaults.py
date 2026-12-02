@@ -1260,4 +1260,51 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # X3.4: licence committees (members only; not a key SMS event, REVISION_X §9)
+    "committee.round_opened": (
+        [("COMMITTEE_MEMBERS", ["EMAIL", "IN_APP", "PUSH"])],
+        {
+            "EMAIL": Text(
+                "কমিটির পর্যালোচনা: {{ application_no }}",
+                "Committee review: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ committee_name }}-এ আবেদন {{ application_no }}-এর পর্যায় {{ round_no }} ভোটের জন্য খোলা হয়েছে।",
+                "Dear {{ recipient_name }},\n\nRound {{ round_no }} of application {{ application_no }} is open for votes in the {{ committee_name }}.",
+            ),
+            "IN_APP": Text(
+                "ভোটের জন্য আবেদন {{ application_no }}",
+                "Application {{ application_no }} awaits votes",
+                "{{ committee_name }} · পর্যায় {{ round_no }}",
+                "{{ committee_name }} · round {{ round_no }}",
+            ),
+            "PUSH": Text(
+                "কমিটির পর্যালোচনা",
+                "Committee review",
+                "ভোটের জন্য আবেদন {{ application_no }}",
+                "Application {{ application_no }} awaits your vote",
+            ),
+        },
+    ),
+    "committee.decided": (
+        [("COMMITTEE_MEMBERS", ["EMAIL", "IN_APP", "PUSH"])],
+        {
+            "EMAIL": Text(
+                "কমিটির সিদ্ধান্ত: {{ application_no }}",
+                "Committee decision: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআবেদন {{ application_no }}-এর পর্যায় {{ round_no }}-এ সভাপতির সিদ্ধান্ত: {{ decision }}।",
+                "Dear {{ recipient_name }},\n\nThe chair {{ decision }} application {{ application_no }} in round {{ round_no }}.",
+            ),
+            "IN_APP": Text(
+                "সিদ্ধান্ত হয়েছে: {{ application_no }}",
+                "Decided: {{ application_no }}",
+                "{{ committee_name }} · {{ decision }}",
+                "{{ committee_name }} · {{ decision }}",
+            ),
+            "PUSH": Text(
+                "কমিটির সিদ্ধান্ত",
+                "Committee decision",
+                "{{ application_no }}: {{ decision }}",
+                "{{ application_no }}: {{ decision }}",
+            ),
+        },
+    ),
 }

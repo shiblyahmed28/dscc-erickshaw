@@ -48,8 +48,8 @@ def test_a_code_that_returns_to_the_registry_is_reactivated(seeded):
 
 
 def test_seed_roles_creates_the_system_roles(seeded):
-    assert Role.objects.count() == len(DEFAULT_ROLES) == 18
-    assert Role.objects.filter(is_system=True).count() == 18
+    assert Role.objects.count() == len(DEFAULT_ROLES) == 20
+    assert Role.objects.filter(is_system=True).count() == 20
     for definition in DEFAULT_ROLES:
         role = Role.objects.get(code=definition.code)
         assert role.rank == definition.rank

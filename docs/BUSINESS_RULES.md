@@ -344,6 +344,21 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Limits | read when signing: horn `CHASSIS_MAX_HORN_DB`, speed `CHASSIS_MAX_SPEED_LIMITER_KMH`, speedometer 15 and 25 km/h ± `SPEEDOMETER_TOLERANCE_PERCENT`, driving exam every part ≥ `DL_EXAM_PASS_PERCENT`; stored with the result |
 | Signing | needs every mandatory answer and required photo; a signed run cannot change; a new template version never changes an old run |
 
+## 6f. Licence committees (X3.4, ADR-X34)
+
+| Rule | Value |
+| --- | --- |
+| Who reviews | one active committee per purpose: manufacturer licences, model approvals. A round with no active committee waits for one |
+| Seats | one chair, one member-secretary, any number of members; users of the Committee, City Corporation or Police organisations with a committee role; ended, never deleted |
+| Stage | a COMMITTEE stage of the approval chain (code `COMMITTEE_DOCUMENTS` or `COMMITTEE_POST_VISIT`) opens a round and waits for the chair |
+| Votes | every sitting member (chair and member-secretary too): approve, reject or return; remarks required to reject or return; changeable until the chair decides |
+| Quorum | `COMMITTEE_QUORUM_PERCENT` (50) of the sitting members, in whole members; only sitting members' votes count |
+| Decision | the chair only; may go against the majority. Remarks required for a rejection, a return, or a decision that is not the approval the most voted for; a rejection needs at least 20 characters and the applicant sees it |
+| Effect | at once: approve finishes the stage; reject refuses the application (appealable: a new round); return sends it to the applicant and the resubmission opens a new round |
+| Member-secretary | sets or moves the factory visit from the latest round (every sitting member is put on it; other officers and the place stay), attaches papers, closes the decided round |
+| Seat ended | off the committee's scheduled visits; nothing opens through the old assignments |
+| Minutes | PDF with every member, vote and remark, the quorum, the decision, the papers and the chair's signature block, as stored at the decision |
+
 ## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)
 
 The rules above describe what is wanted. This section says what the system does today.

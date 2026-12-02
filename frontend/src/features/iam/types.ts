@@ -10,8 +10,9 @@ export interface Paginated<T> {
 }
 
 export type ScopeType = 'ALL' | 'OP_ZONE' | 'WARD' | 'OFFICE' | 'POLICE_DIVISION' | 'MANUFACTURER'
-export type OrganisationKind = 'DSCC' | 'POLICE' | 'TREASURY' | 'MANUFACTURER' | 'CITIZEN'
-export type RoleKind = 'DSCC' | 'POLICE' | 'MANUFACTURER' | 'SYSTEM'
+export type OrganisationKind =
+  'DSCC' | 'POLICE' | 'TREASURY' | 'MANUFACTURER' | 'COMMITTEE' | 'CITIZEN'
+export type RoleKind = 'DSCC' | 'POLICE' | 'MANUFACTURER' | 'COMMITTEE' | 'SYSTEM'
 export type PermissionKind = 'PAGE' | 'ACTION' | 'FIELD' | 'REPORT'
 export const PERMISSION_KINDS: PermissionKind[] = ['PAGE', 'ACTION', 'FIELD', 'REPORT']
 
@@ -21,8 +22,10 @@ export type OrganisationBrief = Omit<S['OrganisationBrief'], 'kind'> & {
   readonly kind: OrganisationKind
 }
 
-/** Mirror of the database rule: may a role of this kind be held by this organisation kind? */
+/** Mirror of the database rule: may a role of this kind be held by this organisation kind?
+ * A committee role is a seat that DSCC and Police users may take too (X3.4). */
 export function roleFits(role: RoleKind, org: OrganisationKind): boolean {
+  if (role === 'COMMITTEE') return org === 'COMMITTEE' || org === 'DSCC' || org === 'POLICE'
   return role === org || (role === 'SYSTEM' && org === 'DSCC')
 }
 export type Office = S['Office']

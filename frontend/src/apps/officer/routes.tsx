@@ -1,6 +1,7 @@
 import { lazy, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 import { OfficerLayout } from '@/shared/layout/OfficerLayout'
+import { CommitteeHome } from '@/features/committees/components/CommitteeHome'
 import { PortalGate } from '@/features/manufacturer/components/PortalGate'
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage'
 import { RequirePermission } from '@/shared/auth/RequirePermission'
@@ -118,6 +119,9 @@ const CaseDetailPage = lazy(() => import('@/features/enforcement/pages/CaseDetai
 const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage'))
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
 const AppointmentsPage = lazy(() => import('@/features/appointments/pages/AppointmentsPage'))
+const CommitteesPage = lazy(() => import('@/features/committees/pages/CommitteesPage'))
+const CommitteeInboxPage = lazy(() => import('@/features/committees/pages/CommitteeInboxPage'))
+const CommitteeRoundPage = lazy(() => import('@/features/committees/pages/CommitteeRoundPage'))
 const PlacesPage = lazy(() => import('@/features/appointments/pages/PlacesPage'))
 const ChecklistRunsPage = lazy(() => import('@/features/checklists/pages/ChecklistRunsPage'))
 const ChecklistRunPage = lazy(() => import('@/features/checklists/pages/ChecklistRunPage'))
@@ -159,7 +163,15 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <OfficerLayout />,
     children: [
-      { index: true, element: <DashboardPage />, handle: { titleKey: 'nav:item.dashboard' } },
+      {
+        index: true,
+        element: (
+          <CommitteeHome>
+            <DashboardPage />
+          </CommitteeHome>
+        ),
+        handle: { titleKey: 'nav:item.dashboard' },
+      },
       guarded('admin/audit', 'page.audit', <AuditLogPage />, 'nav:item.audit'),
       guarded('users', 'page.users', <UsersPage />, 'nav:item.users'),
       guarded('users/new', 'user.manage', <UserCreatePage />, 'iam:users.new'),
@@ -414,6 +426,15 @@ export const routes: RouteObject[] = [
         <CaseDetailPage />,
         'nav:item.enforcement',
       ),
+      // X3.4: licence committees
+      guarded('committee', 'page.committee', <CommitteeInboxPage />, 'nav:item.committeeInbox'),
+      guarded(
+        'committee/rounds/:id',
+        ['page.committee', 'page.applications'],
+        <CommitteeRoundPage />,
+        'nav:item.committeeInbox',
+      ),
+      guarded('admin/committees', 'committee.manage', <CommitteesPage />, 'nav:item.committees'),
       // X3.3: appointments and scored checklists
       guarded('appointments', 'page.appointments', <AppointmentsPage />, 'nav:item.appointments'),
       guarded(

@@ -177,9 +177,17 @@ class User(AbstractBaseUser, PermissionsMixin):
         super().save(*args, **kwargs)
 
 
+# who may sit on a licence committee (REVISION_X §8.1)
+COMMITTEE_SEAT_KINDS = (OrganisationKind.COMMITTEE, OrganisationKind.DSCC, OrganisationKind.POLICE)
+
+
 def role_fits(role_kind: str, org_kind: str) -> bool:
     """May a role of ``role_kind`` be held by a user of an organisation of ``org_kind``? SYSTEM
-    roles (super admin) belong to the system owner, DSCC. Mirrors the database trigger."""
+    roles (super admin) belong to the system owner, DSCC. A COMMITTEE role is a seat on a
+    committee, which DSCC and Police users may take too (X3.4, ADR-X34). Mirrors the database
+    trigger."""
+    if role_kind == RoleKind.COMMITTEE:
+        return org_kind in COMMITTEE_SEAT_KINDS
     return role_kind == org_kind or (
         role_kind == RoleKind.SYSTEM and org_kind == OrganisationKind.DSCC
     )
@@ -192,12 +200,14 @@ def organisation_kind_of(user: Any) -> str | None:
 
 
 def organisation_of_kind(kind: str) -> Organisation:
-    """The single organisation of a kind that has exactly one (DSCC, POLICE, TREASURY, CITIZEN);
+    """The single organisation of a kind that has exactly one (DSCC, POLICE, TREASURY, COMMITTEE,
+    CITIZEN);
     created if missing. Manufacturers have one organisation each: pass it explicitly."""
     names = {
         "DSCC": ("ঢাকা দক্ষিণ সিটি কর্পোরেশন", "Dhaka South City Corporation"),
         "POLICE": ("বাংলাদেশ পুলিশ (ট্রাফিক)", "Bangladesh Police (Traffic)"),
         "TREASURY": ("সরকারি কোষাগার", "Government treasury"),
+        "COMMITTEE": ("কমিটি", "Committee"),
         "CITIZEN": ("নাগরিক", "Citizens"),
     }
     bn, en = names[kind]

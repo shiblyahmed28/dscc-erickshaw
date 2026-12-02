@@ -27,6 +27,13 @@ class LicensingConfig(AppConfig):
         files.register_access_rule(
             str(FilePurpose.CHECKLIST_PHOTO), selectors.may_read_checklist_photo
         )
+        # X3.4: committee members read the minutes papers and the documents of their rounds
+        for purpose in (
+            FilePurpose.COMMITTEE_FILE,
+            FilePurpose.APPLICATION_DOC,
+            FilePurpose.PERSON_DOC,
+        ):
+            files.register_access_rule(str(purpose), selectors.may_read_committee_file)
         # X3.2: active licences count toward the per-NID licence limits (X2.6)
         for kind in ("DRIVING", "GARAGE", "CHARGING", "MANUFACTURER"):
             nid_limits.register_part(kind, selectors.active_licences_counter(kind))

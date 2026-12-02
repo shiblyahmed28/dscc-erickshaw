@@ -16,7 +16,7 @@ export interface Me {
   organisation?: {
     id: string
     code: string
-    kind: 'DSCC' | 'POLICE' | 'TREASURY' | 'MANUFACTURER' | 'CITIZEN'
+    kind: 'DSCC' | 'POLICE' | 'TREASURY' | 'MANUFACTURER' | 'COMMITTEE' | 'CITIZEN'
     name_bn: string
     name_en: string
     header_text_bn: string

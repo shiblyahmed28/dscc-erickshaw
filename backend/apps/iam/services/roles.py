@@ -84,7 +84,7 @@ def create_role(
         # manufacturer roles are shared by all manufacturers: only the super admin creates them
         if kind not in ("DSCC", "POLICE") or organisation_kind not in (None, kind):
             raise c.org_forbidden()
-    if kind not in ("DSCC", "POLICE", "MANUFACTURER", "SYSTEM"):
+    if kind not in ("DSCC", "POLICE", "MANUFACTURER", "COMMITTEE", "SYSTEM"):
         raise BusinessRuleError.from_code("ROLE_KIND_MISMATCH")
     if not CODE_RE.match(code):
         raise BusinessRuleError.from_code("ROLE_CODE_INVALID")

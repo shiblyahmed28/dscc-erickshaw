@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppointmentPanel } from '@/features/appointments/components/AppointmentPanel'
 import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
+import { CommitteePanel } from '@/features/committees/components/CommitteePanel'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
@@ -178,6 +179,10 @@ export default function LicenceAppReviewPage() {
       </Can>
       <Can perm="page.checklists">
         <ChecklistPanel applicationId={app.id} />
+      </Can>
+      {/* X3.4: committee rounds and their minutes */}
+      <Can perm="page.applications">
+        <CommitteePanel applicationId={app.id} />
       </Can>
 
       <section className="grid gap-2" aria-label={t('apps.review.payments')}>

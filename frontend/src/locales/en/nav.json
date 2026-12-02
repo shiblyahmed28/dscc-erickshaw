@@ -49,6 +49,8 @@
     "appointments": "Appointments",
     "appointmentPlaces": "Appointment places",
     "checklists": "Checklists",
-    "checklistTemplates": "Checklist templates"
+    "checklistTemplates": "Checklist templates",
+    "committeeInbox": "My committee work",
+    "committees": "Committees"
   }
 }

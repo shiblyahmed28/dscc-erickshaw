@@ -11,8 +11,8 @@ routes, roads, slow areas, SAMPLE places), fees, rules, calendar, checklists, po
 manufacturers and approved models, inspection centres, offence types, saved report definitions.
 Licences (X3.1) are demo data and go; the kept manufacturers' licence records are made again from
 the number and date on the manufacturer.
-Appointments, published slots and filled checklists (X3.3) are demo data and go; appointment places
-and checklist templates stay.
+Appointments, published slots and filled checklists (X3.3) and committee rounds (X3.4) are demo
+data and go; appointment places, checklist templates, committees and their seats stay.
 
 Dev/demo only: refuses unless ``DEBUG`` is on and ``ALLOW_PURGE=true``; ``--yes`` is required.
 """
@@ -56,6 +56,10 @@ TRANSACTIONAL_MODELS = (
     licensing.Licence,
     # X3.3: filled checklists, appointments, their history and published slots; places and
     # checklist templates are masters and stay
+    # X3.4: committee rounds, votes and papers; committees and their seats are masters and stay
+    licensing.CommitteeVote,
+    licensing.CommitteeAttachment,
+    licensing.CommitteeRound,
     licensing.ChecklistAnswer,
     licensing.ChecklistRun,
     licensing.AppointmentChange,

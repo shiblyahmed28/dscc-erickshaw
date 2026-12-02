@@ -16,6 +16,7 @@ class FilePurpose(models.TextChoices):
     IMPORT = "IMPORT", _("Import file")
     REPORT_EXPORT = "REPORT_EXPORT", _("Report export")
     CHECKLIST_PHOTO = "CHECKLIST_PHOTO", _("Checklist photo")  # X3.3
+    COMMITTEE_FILE = "COMMITTEE_FILE", _("Committee file")  # X3.4: minutes attachments
     OTHER = "OTHER", _("Other")
 
 

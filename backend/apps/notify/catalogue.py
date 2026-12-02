@@ -1041,6 +1041,52 @@ for _code in ("appointment.scheduled", "appointment.changed", "appointment.cance
     event(_code, APPOINTMENT_VARS)(_appointment_context)
 
 
+COMMITTEE_VARS = {
+    "application_no": ("Application number", "আবেদন নম্বর"),
+    "committee_name": ("Committee", "কমিটি"),
+    "round_no": ("Round number", "পর্যায় নম্বর"),
+    "decision": ("Decision", "সিদ্ধান্ত"),
+}
+_DECISIONS = {
+    "APPROVE": ("অনুমোদন", "approved"),
+    "REJECT": ("প্রত্যাখ্যান", "rejected"),
+    "RETURN": ("ফেরত", "returned"),
+}
+
+
+def _committee_context(payload: dict[str, Any]) -> EventContext | None:
+    """X3.4: a round of a licence committee. Told to the sitting members only (the applicant
+    hears of a return or a decision through the application's own events)."""
+    from apps.licensing.committees import sitting_members
+    from apps.licensing.models import CommitteeRound
+
+    round_ = (
+        CommitteeRound.objects.select_related("committee", "application__op_zone")
+        .filter(pk=_id(payload, "round"))
+        .first()
+    )
+    if round_ is None or round_.committee is None:
+        return None
+    bn, en = _DECISIONS.get(round_.decision, ("", ""))
+    return EventContext(
+        values={
+            "application_no": round_.application.application_no,
+            "committee_name": {"bn": round_.committee.name_bn, "en": round_.committee.name_en},
+            "round_no": round_.number,
+            "decision": {"bn": bn, "en": en},
+            "member_ids": [str(s.user_id) for s in sitting_members(round_.committee_id)],
+        },
+        zone=round_.application.op_zone,
+        application=round_.application,
+        applicant=None,
+        officer_path=f"/officer/committee/rounds/{round_.pk}",
+    )
+
+
+for _code in ("committee.round_opened", "committee.decided"):
+    event(_code, COMMITTEE_VARS)(_committee_context)
+
+
 LICENCE_VARS = {
     "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
     "licence_kind": ("Kind of licence", "লাইসেন্সের ধরন"),

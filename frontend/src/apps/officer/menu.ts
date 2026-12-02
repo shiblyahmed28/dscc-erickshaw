@@ -31,6 +31,8 @@ import {
   Undo2,
   UserSquare,
   Users,
+  UsersRound,
+  Vote,
   Wallet,
   Warehouse,
 } from 'lucide-react'
@@ -248,6 +250,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         phase: 'X3.3',
         ready: true,
       },
+      {
+        key: 'committeeInbox',
+        path: '/committee',
+        icon: Vote,
+        permission: 'page.committee',
+        phase: 'X3.4',
+        ready: true,
+      },
     ],
   },
   {
@@ -401,6 +411,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         icon: KeyRound,
         permission: 'page.roles',
         phase: 'P1.2',
+        ready: true,
+      },
+      {
+        key: 'committees',
+        path: '/admin/committees',
+        icon: UsersRound,
+        permission: 'committee.manage',
+        phase: 'X3.4',
         ready: true,
       },
       {

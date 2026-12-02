@@ -83,7 +83,7 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 - **iam_permission** (Permission): code:CharField(U); module:CharField; kind:CharField[PAGE|ACTION|FIELD|REPORT]; name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; is_active:BooleanField
 - **iam_posting** (Posting): user→iam_user; office→iam_office; designation_bn:CharField; designation_en:CharField; from_date:DateField; to_date:DateField; order_no:CharField
   - constraints: Check:iam_posting_period_valid
-- **iam_role** (Role): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; rank:SmallIntegerField; is_system:BooleanField; organisation_kind:CharField[DSCC|POLICE|MANUFACTURER|SYSTEM]; is_org_admin:BooleanField
+- **iam_role** (Role): is_active:BooleanField; code:CharField(U); name_bn:CharField; name_en:CharField; description_bn:TextField; description_en:TextField; rank:SmallIntegerField; is_system:BooleanField; organisation_kind:CharField[DSCC|POLICE|MANUFACTURER|COMMITTEE|SYSTEM]; is_org_admin:BooleanField
 - **iam_rolepermission** (RolePermission): role→iam_role; permission→iam_permission
   - constraints: Unique:iam_role_permission_uniq
 - **iam_staffprofile** (StaffProfile): user→iam_user(U); employee_id:CharField; joining_date:DateField; blood_group:CharField; emergency_contact_name:CharField; emergency_contact_phone:CharField; photo_file→core_file; signature_file→core_file; nid_encrypted:BinaryField; nid_hash:CharField; nid_last4:CharField; present_area→geo_area; present_area_other_text:CharField; present_ward→geo_ward; present_ward_overridden:BooleanField; present_op_zone→geo_opzone; present_address_line:CharField; present_address:TextField
@@ -185,11 +185,11 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 - **workflow_applicationdocument** (ApplicationDocument): application→workflow_application; doc_type:CharField[NID_COPY|PHOTO|FEE_RECEIPT|FITNESS_CERT|BUET_CLEARANCE|INSURANCE|OWNERSHIP_PROOF|OTHER]; subtype:CharField; file→core_file; reference:CharField; status:CharField[PENDING|VERIFIED|REJECTED]; verified_by→iam_user; verified_at:DateTimeField; remarks:TextField
 - **workflow_applicationevent** (ApplicationEvent): application→workflow_application; event:CharField[CREATED|SUBMITTED|STEP_APPROVED|RETURNED|CLARIFICATION_REQUESTED|CLARIFIED|ESCALATED|APPROVED|REJECTED|ISSUED|APPEALED|APPEAL_DECIDED|WITHDRAWN|COMMENT]; actor→iam_user; actor_type:CharField; data:JSONField; at:DateTimeField
   - indexes: workflow_event_app_at
-- **workflow_applicationstep** (ApplicationStep): application→workflow_application; step_no:PositiveSmallIntegerField; name_bn:CharField; name_en:CharField; role→iam_role; mode:CharField[ANY_ONE|ALL|MIN_N]; min_approvals:PositiveSmallIntegerField; sla_working_days:PositiveSmallIntegerField; gates:ArrayField; allow_reject:BooleanField; is_final:BooleanField; status:CharField[PENDING|ACTIVE|DONE|SKIPPED|CANCELLED]; activated_on:DateField; completed_at:DateTimeField; invoice→finance_invoice (the fee a PAYMENT step waits for) — W5.1 stage columns: code:CharField; stage_kind:CharField[TASK|PAYMENT|BOOKING|SYSTEM]; organisation_kind:CharField[DSCC|POLICE|CITIZEN|SYSTEM]; fee_code:CharField; auto_skip_rule:CharField; system_action:CharField; entry_state, done_state, reject_state (application statuses); role is empty for non-officer steps
+- **workflow_applicationstep** (ApplicationStep): application→workflow_application; step_no:PositiveSmallIntegerField; name_bn:CharField; name_en:CharField; role→iam_role; mode:CharField[ANY_ONE|ALL|MIN_N]; min_approvals:PositiveSmallIntegerField; sla_working_days:PositiveSmallIntegerField; gates:ArrayField; allow_reject:BooleanField; is_final:BooleanField; status:CharField[PENDING|ACTIVE|DONE|SKIPPED|CANCELLED]; activated_on:DateField; completed_at:DateTimeField; invoice→finance_invoice (the fee a PAYMENT step waits for) — W5.1 stage columns: code:CharField; stage_kind:CharField[TASK|PAYMENT|BOOKING|SYSTEM|COMMITTEE]; organisation_kind:CharField[DSCC|POLICE|CITIZEN|SYSTEM|COMMITTEE]; fee_code:CharField; auto_skip_rule:CharField; system_action:CharField; entry_state, done_state, reject_state (application statuses); role is empty for non-officer steps
   - indexes: workflow_astep_app_no
 - **workflow_approvalpolicy** (ApprovalPolicy): application_type:CharField[NEW|REGULARISE|TRANSFER|DUPLICATE_PLATE|DUPLICATE_BLUE_BOOK|CANCEL|DRIVER_CARD|GARAGE_LICENCE|FITNESS_RENEWAL|OWNER_CHANGE|VEHICLE_CHANGE|DRIVER_CHANGE]; op_zone→geo_opzone; version:PositiveIntegerField; is_active:BooleanField; name_bn:CharField; name_en:CharField
   - constraints: Unique:workflow_policy_one_active_all_zones, Unique:workflow_policy_one_active_per_zone
-- **workflow_approvalstep** (ApprovalStep): policy→workflow_approvalpolicy; step_no:PositiveSmallIntegerField; name_bn:CharField; name_en:CharField; role→iam_role; mode:CharField[ANY_ONE|ALL|MIN_N]; min_approvals:PositiveSmallIntegerField; sla_working_days:PositiveSmallIntegerField; gates:ArrayField; allow_reject:BooleanField — W5.1 stage columns: code:CharField; stage_kind:CharField[TASK|PAYMENT|BOOKING|SYSTEM]; organisation_kind:CharField[DSCC|POLICE|CITIZEN|SYSTEM]; fee_code:CharField; auto_skip_rule:CharField; system_action:CharField; entry_state, done_state, reject_state (application statuses); role is empty for non-officer steps
+- **workflow_approvalstep** (ApprovalStep): policy→workflow_approvalpolicy; step_no:PositiveSmallIntegerField; name_bn:CharField; name_en:CharField; role→iam_role; mode:CharField[ANY_ONE|ALL|MIN_N]; min_approvals:PositiveSmallIntegerField; sla_working_days:PositiveSmallIntegerField; gates:ArrayField; allow_reject:BooleanField — W5.1 stage columns: code:CharField; stage_kind:CharField[TASK|PAYMENT|BOOKING|SYSTEM|COMMITTEE]; organisation_kind:CharField[DSCC|POLICE|CITIZEN|SYSTEM|COMMITTEE]; fee_code:CharField; auto_skip_rule:CharField; system_action:CharField; entry_state, done_state, reject_state (application statuses); role is empty for non-officer steps
 - **workflow_approvaltask** (ApprovalTask): application→workflow_application; step→workflow_applicationstep; assignee_user→iam_user; assignee_role→iam_role; status:CharField[PENDING|APPROVED|REJECTED|RETURNED|SKIPPED|ESCALATED|CANCELLED]; activated_on:DateField; due_on:DateField; claimed_by→iam_user; claimed_until:DateTimeField; paused_at:DateTimeField; paused_days:PositiveSmallIntegerField; sla_state:CharField[GREEN|AMBER|RED]; decided_by→iam_user; decided_at:DateTimeField; comment:TextField; limit_warning_acknowledged:BooleanField; excluded_user→iam_user
   - indexes: workflow_task_status_due, workflow_task_app_status
 - **workflow_clarification** (Clarification): application→workflow_application; task→workflow_approvaltask; asked_by→iam_user; question:TextField; answer:TextField; answered_at:DateTimeField; answered_by→iam_user; answer_files:ArrayField
@@ -413,6 +413,7 @@ As built on 2026-11-30 (checked against the models). W9–W11 are **partly built
 | Enforcement and accidents (W10.x, X1.3) | `enf_offence_type` (10 Rule 19 offences, `seed_offences`; code, names, `rule_ref`, active), `enf_offence_fine` (X1.3: effective-dated fine versions per offence code: `fine_amount`, `repeat_amount`, `vat_applicable`, `effective_from/to`; versions never overlap, exclusion constraint `enf_offence_fine_no_overlap`), `enf_case` (FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN; SETTLED → FILED when the fine payment is reversed or refunded; keeps `offence_fine`, `is_repeat`, `fine_amount`, and `application` for a vehicle without a registration), `enf_evidence` (append-only), `enf_accident`. A fine invoice carries `case_id` and, for a vehicle case, the registration (ADR-X19) |
 | Licences (X3.1, ADR-X31) | `licensing_licence`: `kind`, `licence_no` (unique), `holder_person`, `organisation`, `subject_type` + `subject_id` (generic link: model, garage, charging point, manufacturer), `ward`, `status`, `status_reason`, `status_changed_at`, `issued_at`, `valid_from`, `valid_until` (empty only for MODEL), `issued_by`, `quota_total`/`quota_used` (MODEL only, never over), `parent` (MODEL → MANUFACTURER), `source_application`, `pdf_file`; checks for the holder, dates and quota; one live licence per subject and kind and one live MANUFACTURER per organisation (partial unique). `licensing_licence_event`: `licence`, `type`, `actor`, `reason`, `data`, `at`, `dedupe_key` (unique: a job's write happens once). QR tokens of target type `LICENCE` sit in `fleet_qrtoken` |
 | Appointments and checklists (X3.3, ADR-X33) | `licensing_appointment_place` (names, address, ward, `purposes[]`), `licensing_appointment_slot` (`booked <= capacity` check, unique per place, date and start), `licensing_appointment` (one SCHEDULED per application and purpose; officers in `licensing_appointment_officers`), `licensing_appointment_change` (history); `licensing_checklist_template` (unique kind+version, one current per kind), `_section`, `_item`; `licensing_checklist_run` (one DRAFT per application and template), `licensing_checklist_answer` (limits and points stored at signing) |
+| Committees (X3.4, ADR-X34) | `licensing_committee` (one active per purpose), `_membership` (chair/secretary/member from–to; one open seat per user, one chair, one secretary), `_round` (application, step, purpose, number, status, decision, `summary` of members and votes at the decision, minutes file; one OPEN per step), `_vote` (one per member and round), `_attachment`. `workflow` stage kind and organisation `COMMITTEE`; `iam` organisation and role kind `COMMITTEE` |
 | Reports (W11.1) | `reports_report_definition`, `reports_report_export` (exports are links with an expiry, never attachments); KPI views `rpt_vehicle_status`, `rpt_kpi_daily` (P5.1) |
 
 ## 5. Retired in W0.2
@@ -428,7 +429,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-124 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+129 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -554,6 +555,11 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `licensing_checklist_run` | ChecklistRun | template_id → licensing_checklist_template, application_id → workflow_application, appointment_id → licensing_appointment, status, filled_by_id → iam_user, total_points, max_points, percent, result, summary, signed_at, pdf_file_id → core_file | licensing_one_draft_run |
 | `licensing_checklist_section` | ChecklistSection | template_id → licensing_checklist_template, code, name_bn, name_en, sort_order, pass_percent, pass_setting | licensing_section_unique |
 | `licensing_checklist_template` | ChecklistTemplate | kind, version, name_bn, name_en, is_current, pass_percent, pass_setting | licensing_template_version, licensing_template_current |
+| `licensing_committee` | Committee | is_active, name_bn, name_en, purpose | licensing_one_active_committee |
+| `licensing_committee_attachment` | CommitteeAttachment | round_id → licensing_committee_round, file_id → core_file | licensing_round_file |
+| `licensing_committee_membership` | CommitteeMembership | committee_id → licensing_committee, user_id → iam_user, role, from_at, to_at | licensing_one_seat_per_user, licensing_one_chair, licensing_one_secretary |
+| `licensing_committee_round` | CommitteeRound | application_id → workflow_application, committee_id → licensing_committee, step_id → workflow_applicationstep, purpose, number, status, opened_at, decision, decision_remarks, decided_by_id → iam_user, decided_at, summary, closed_by_id → iam_user, closed_at, minutes_file_id → core_file | licensing_round_number, licensing_one_open_round |
+| `licensing_committee_vote` | CommitteeVote | round_id → licensing_committee_round, member_id → iam_user, choice, remarks, at | licensing_one_vote |
 | `licensing_licence` | Licence | kind, licence_no, holder_person_id → person_person, organisation_id → iam_organisation, subject_type_id → django_content_type, subject_id, ward_id → geo_ward, status, status_reason, status_changed_at, issued_at, valid_from, valid_until, issued_by_id → iam_user, quota_total, quota_used, parent_id → licensing_licence, source_application_id → workflow_application, pdf_file_id → core_file | licensing_has_holder, licensing_org_kinds_have_organisation, licensing_person_kinds_have_person, licensing_valid_until_unless_model, licensing_valid_range, licensing_quota_only_model, licensing_quota_not_over, licensing_model_has_parent, licensing_subject_pair, licensing_one_live_manufacturer_per_org, licensing_one_live_per_subject |
 | `licensing_licence_event` | LicenceEvent | licence_id → licensing_licence, type, actor_id → iam_user, reason, data, at, dedupe_key | — |
 
@@ -635,7 +641,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | compliance | InspectionResultCode | PASS, FAIL |
 | core | ActorType | USER, CITIZEN, SYSTEM |
 | core | AuditAction | CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT |
-| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, OTHER |
+| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, COMMITTEE_FILE, OTHER |
 | enforcement | AccidentStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | SubjectType | VEHICLE, DRIVER, OWNER |
@@ -685,11 +691,11 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | iam | LoginResult | SUCCESS, FAILURE, LOCKED, MFA_FAILED |
 | iam | LoginSource | KEYCLOAK_EVENT, API |
 | iam | OfficeType | HQ, ZONAL, WARD, COUNTER, INSPECTION |
-| iam | OrganisationKind | DSCC, POLICE, TREASURY, MANUFACTURER, CITIZEN |
+| iam | OrganisationKind | DSCC, POLICE, TREASURY, MANUFACTURER, COMMITTEE, CITIZEN |
 | iam | OtpChannel | EMAIL, SMS |
 | iam | OtpPurpose | SIGNUP, RESET, ADD_CONTACT, SET_PASSWORD, HANDOVER |
 | iam | PermissionKind | PAGE, ACTION, FIELD, REPORT |
-| iam | RoleKind | DSCC, POLICE, MANUFACTURER, SYSTEM |
+| iam | RoleKind | DSCC, POLICE, MANUFACTURER, COMMITTEE, SYSTEM |
 | iam | ScopeType | ALL, OP_ZONE, WARD, OFFICE, POLICE_DIVISION, MANUFACTURER |
 | iam | Theme | DSCC, LIGHT, DARK |
 | iam | UserType | STAFF, CITIZEN |
@@ -700,9 +706,14 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | licensing | ChecklistKind | FACTORY, MODEL_TEST, DL_EXAM, GARAGE_SITE, CHARGING_SITE |
 | licensing | ChecklistResult | PASS, FAIL |
 | licensing | ChecklistRunStatus | DRAFT, SIGNED |
+| licensing | CommitteePurpose | MANUFACTURER, MODEL |
+| licensing | CommitteeRole | CHAIR, SECRETARY, MEMBER |
 | licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, REMINDED, PDF_MADE |
 | licensing | LicenceKind | MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING |
 | licensing | LicenceStatus | ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED |
+| licensing | RoundPurpose | DOCUMENTS, POST_VISIT |
+| licensing | RoundStatus | OPEN, DECIDED, CLOSED, CANCELLED |
+| licensing | VoteChoice | APPROVE, REJECT, RETURN |
 | notify | Channel | EMAIL, SMS, IN_APP, PUSH |
 | notify | MessageStatus | QUEUED, SENT, FAILED, PENDING_DEVICE |
 | ops | ScanResult | OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR |
@@ -743,8 +754,8 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | workflow | FormSource | ONLINE, COUNTER, PAY_ORDER, LEGACY |
 | workflow | S | DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE, FITNESS_FEE_PAID, INSPECTION_SCHEDULED, FITNESS_FAILED, AWAITING_COUNTERSIGN, FITNESS_COMPLETED, REGISTRATION_FEE_DUE, REGISTRATION_FEE_PAID, UNDER_DSCC_VERIFICATION, RETURNED, AWAITING_FINAL_APPROVAL, REJECTED, APPEALED, REGISTERED, READY_FOR_COLLECTION, COLLECTED, CANCELLED, WITHDRAWN, APP_FEE_DUE, FORM_OPEN, SUBMITTED, UNDER_VERIFICATION, UNDER_COMMITTEE_REVIEW, VISIT_SCHEDULED, EXAM_SCHEDULED, EXAM_PASSED, EXAM_FAILED, AWAITING_DECISION, LICENCE_FEE_DUE, AWAITING_ISSUE, ISSUED |
 | workflow | SlaState | GREEN, AMBER, RED |
-| workflow | StageKind | TASK, PAYMENT, BOOKING, SYSTEM |
-| workflow | StageOrganisation | DSCC, POLICE, CITIZEN, SYSTEM |
+| workflow | StageKind | TASK, PAYMENT, BOOKING, SYSTEM, COMMITTEE |
+| workflow | StageOrganisation | DSCC, POLICE, CITIZEN, SYSTEM, COMMITTEE |
 | workflow | StepMode | ANY_ONE, ALL, MIN_N |
 | workflow | StepStatus | PENDING, ACTIVE, DONE, SKIPPED, CANCELLED |
 | workflow | TaskStatus | PENDING, APPROVED, REJECTED, RETURNED, SKIPPED, ESCALATED, CANCELLED |

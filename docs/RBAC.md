@@ -149,6 +149,7 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 - **Mapping of today's roles:** `reviewer` → `verification_officer`, `approver` → `cro`, `operator` → `data_entry_operator`; `inspector`, `traffic_countersigner` and `police` move to the Police organisation.
 - **Kind rule:** a role carries `organisation_kind` and can be granted only to users of that kind (database check + service check); `is_org_admin` marks the organisation's admin role.
 - **Delegation:** an organisation admin creates, edits and deactivates users and assigns roles only inside its own organisation and only roles of its kind (`org.user_manage`); super admin acts everywhere. Users are created by admins; only citizens register themselves.
+- **Committee seats (X3.4, ADR-X34):** a role of kind `COMMITTEE` (`committee_member`, `committee_chair`, or a custom one the super admin makes) is held by Committee-organisation users and may also be held by DSCC and Police users (database trigger and `role_fits`). Voting, deciding and the member-secretary's work need the permission **and** the seat in that committee. A committee role gives its permissions **without any scope**: it never widens what a DSCC or Police user may see. Committee-organisation accounts are created by the super admin.
 - **Scopes:** `ALL`, `OP_ZONE`, `WARD`, `OFFICE` plus `POLICE_DIVISION` and `MANUFACTURER`. Organisation-owned data (manufacturer chassis, police tasks) is filtered by organisation as well as by scope.
 - **New permission codes (names fixed by the prompts):** `org.user_manage` (W1.1); `settings.dscc.<group>`, `settings.police.<group>`, `settings.system` (W1.2); `notification.manage` (W2.2, built: the notification matrix; super admin and DSCC admin only); `payment.record_dscc`, `payment.record_police` (W3.1); `form.mark_legacy_paid` (W5.2, built: DSCC admin and super admin; mark a paper form sold before the system, with a remark; also opens the report `forms-outside-system` together with `report.operations`); `registration.handover` (W7.2). Others (chassis verify/approve, booking, countersign, cases, reports) are named in their sub-phase and added to `apps/iam/registry.py`.
 - **Report builder (W11.1):** `page.dashboard` protects builder endpoints; each dataset additionally requires its matching read permission (`page.applications`, `page.fitness`, `page.police_bookings`, `page.vehicles`, `page.owners`, `page.drivers`, chassis, case, or accident permission; revenue datasets require revenue access). Rows use the effective scopes attached to that same permission. Saved definitions are organisation-local and shared definitions are read-only to colleagues; only the creator may edit, delete, or change sharing. Export creation, status, and download require `report.export`; an export can only be viewed/downloaded by its requester.
@@ -210,11 +211,13 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac -->
 
-### Default roles (18)
+### Default roles (20)
 
 | Role | Name | Organisation | Rank | Permissions |
 | --- | --- | --- | --- | --- |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 135 |
+| `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
+| `committee_member` | Committee member | COMMITTEE | 0 | 8 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 140 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `verification_officer` | Verification officer | DSCC | 30 | 28 |
@@ -222,7 +225,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
-| `auditor` | Auditor | DSCC | 0 | 34 |
+| `auditor` | Auditor | DSCC | 0 | 35 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 11 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
 | `police_admin` | Police administrator | POLICE | 70 | 46 |
@@ -231,9 +234,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 140 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 145 |
 
-### Permissions (140) and the default roles that hold them
+### Permissions (145) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -258,7 +261,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `settings.policies_manage` | admin | ACTION | Manage approval policies | dscc_admin |
 | `settings.rules_manage` | admin | ACTION | Manage rules | dscc_admin |
 | `settings.signatory_manage` | admin | ACTION | Manage signatories | dscc_admin |
-| `staff.edit_own_profile` | admin | ACTION | Edit own profile | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
+| `staff.edit_own_profile` | admin | ACTION | Edit own profile | case_officer, collection_desk, committee_chair, committee_member, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
 | `staff.manage_profiles` | admin | ACTION | Manage staff profiles | dscc_admin |
 | `user.manage` | admin | ACTION | Manage users | dscc_admin, manufacturer_admin, police_admin |
 | `user.reset_password` | admin | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
@@ -295,7 +298,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `page.enforcement` | enforcement | PAGE | Field & enforcement | auditor, case_officer, cro, dscc_admin, officer, police_admin, police_inspector |
 | `scan.perform` | enforcement | ACTION | Scan QR | case_officer, dscc_admin, police_admin, police_inspector |
 | `violation.record` | enforcement | ACTION | Record violation | case_officer, dscc_admin, police_admin, police_inspector |
-| `file.upload` | files | ACTION | Upload files | case_officer, collection_desk, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
+| `file.upload` | files | ACTION | Upload files | case_officer, collection_desk, committee_chair, committee_member, cro, data_entry_operator, dscc_admin, finance_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
 | `cycle.waive` | finance | ACTION | Waive fee cycle | dscc_admin, finance_officer |
 | `finance.mushak_cancel` | finance | ACTION | Cancel a Mushak-6.3 | cro, dscc_admin, finance_officer |
 | `finance.mushak_view` | finance | ACTION | View the Mushak-6.3 register | auditor, cro, dscc_admin, finance_officer |
@@ -331,13 +334,18 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `intercc.manage` | intercc | ACTION | Manage inter-CC exchange | dscc_admin |
 | `appointment.manage_places` | licensing | ACTION | Manage appointment places and slots | dscc_admin |
 | `appointment.schedule` | licensing | ACTION | Schedule appointments | dscc_admin, verification_officer |
-| `checklist.fill` | licensing | ACTION | Fill checklists | dscc_admin, verification_officer |
+| `checklist.fill` | licensing | ACTION | Fill checklists | committee_chair, committee_member, dscc_admin, verification_officer |
 | `checklist.manage_templates` | licensing | ACTION | Edit checklist templates | dscc_admin |
+| `committee.decide` | licensing | ACTION | Record the committee decision | committee_chair, dscc_admin |
+| `committee.manage` | licensing | ACTION | Form committees | dscc_admin |
+| `committee.secretary` | licensing | ACTION | Member-secretary work | committee_chair, committee_member, dscc_admin |
+| `committee.vote` | licensing | ACTION | Vote in a committee | committee_chair, committee_member, dscc_admin |
 | `licence.cancel` | licensing | ACTION | Cancel a licence | cro, dscc_admin |
 | `licence.reinstate` | licensing | ACTION | Reinstate a licence | cro, dscc_admin |
 | `licence.suspend` | licensing | ACTION | Suspend a licence | cro, dscc_admin |
-| `page.appointments` | licensing | PAGE | Appointments | auditor, cro, dscc_admin, verification_officer |
-| `page.checklists` | licensing | PAGE | Checklists | auditor, cro, dscc_admin, verification_officer |
+| `page.appointments` | licensing | PAGE | Appointments | auditor, committee_chair, committee_member, cro, dscc_admin, verification_officer |
+| `page.checklists` | licensing | PAGE | Checklists | auditor, committee_chair, committee_member, cro, dscc_admin, verification_officer |
+| `page.committee` | licensing | PAGE | Committee work | auditor, committee_chair, committee_member, dscc_admin |
 | `page.licences` | licensing | PAGE | Licences | auditor, cro, dscc_admin |
 | `notification.log_view` | notifications | ACTION | View notification log | dscc_admin |
 | `notification.manage` | notifications | ACTION | Manage the notification matrix | dscc_admin |

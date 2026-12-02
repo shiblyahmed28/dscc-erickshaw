@@ -52,8 +52,10 @@ def test_default_staff_roles_with_the_documented_ranks_and_kinds():
         "police_viewer": 5,
         "report_viewer": 5,
         "auditor": 0,
+        "committee_chair": 0,  # X3.4: a committee seat is not seniority
+        "committee_member": 0,
     }
-    assert len(ROLE_CODES) == 18 and "citizen" not in ROLE_CODES
+    assert len(ROLE_CODES) == 20 and "citizen" not in ROLE_CODES
     kinds = {r.code: r.kind for r in DEFAULT_ROLES}
     assert kinds["super_admin"] == "SYSTEM" and kinds["police_admin"] == "POLICE"
     assert kinds["manufacturer_user"] == "MANUFACTURER" and kinds["cro"] == "DSCC"

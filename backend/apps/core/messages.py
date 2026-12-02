@@ -1989,6 +1989,80 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এর জন্য একটি চালু লাইসেন্স ইতিমধ্যে আছে।",
         "A live licence for this already exists.",
     ),
+    # X3.4: licence committees
+    "POLICY_COMMITTEE_STEP": (
+        "কমিটির ধাপে কোনো রোল থাকে না এবং কোড হবে COMMITTEE_DOCUMENTS বা COMMITTEE_POST_VISIT।",
+        "A committee step has no role and its code is COMMITTEE_DOCUMENTS or COMMITTEE_POST_VISIT.",
+    ),
+    "POLICY_COMMITTEE_TYPE": (
+        "কমিটির ধাপ শুধু প্রস্তুতকারক লাইসেন্স ও মডেল অনুমোদনে থাকে।",
+        "Committee steps belong only to manufacturer licences and model approvals.",
+    ),
+    "COMMITTEE_INVALID": (
+        "কমিটির বাংলা ও ইংরেজি নাম এবং উদ্দেশ্য দিন।",
+        "Give the committee a Bangla and an English name and a purpose.",
+    ),
+    "COMMITTEE_PURPOSE_TAKEN": (
+        "এই উদ্দেশ্যে আরেকটি চালু কমিটি আছে।",
+        "Another committee for this purpose is active.",
+    ),
+    "COMMITTEE_PURPOSE_FIXED": (
+        "পর্যায় থাকা কমিটির উদ্দেশ্য বদলানো যায় না।",
+        "The purpose of a committee with rounds cannot change.",
+    ),
+    "COMMITTEE_HAS_OPEN_ROUNDS": (
+        "কমিটির খোলা পর্যায় আছে। আগে সেগুলোর সিদ্ধান্ত দিন।",
+        "The committee has open rounds. They must be decided first.",
+    ),
+    "COMMITTEE_INACTIVE": ("কমিটিটি চালু নয়।", "The committee is not active."),
+    "COMMITTEE_USER_INVALID": (
+        "ব্যবহারকারীটি এই আসনে বসতে পারেন না (কমিটি, সিটি কর্পোরেশন বা পুলিশের কর্মী এবং কমিটির রোল লাগবে)।",
+        "This user cannot take the seat: a Committee, City Corporation or Police user "
+        "with a committee role is needed.",
+    ),
+    "COMMITTEE_SEAT_TAKEN": (
+        "ব্যবহারকারী বা পদটি ইতিমধ্যে এই কমিটিতে আছে।",
+        "The user, or that office, is already filled in this committee.",
+    ),
+    "COMMITTEE_SEAT_ENDED": ("আসনটি আগেই শেষ হয়েছে।", "The seat has ended already."),
+    "ROUND_NOT_OPEN": ("পর্যায়টি আর খোলা নেই।", "The round is no longer open."),
+    "ROUND_NOT_CURRENT": (
+        "পরিদর্শন শুধু আবেদনের সর্বশেষ পর্যায় থেকে (চালু কমিটির) নির্ধারণ করা যায়।",
+        "The visit is set only from the application's latest round, of an active committee.",
+    ),
+    "ROUND_NO_COMMITTEE": (
+        "এই পর্যায়ের জন্য কোনো কমিটি এখনো নেই।",
+        "No committee has taken this round yet.",
+    ),
+    "ROUND_NOT_MEMBER": (
+        "এই কমিটিতে আপনার সেই দায়িত্ব নেই।",
+        "You do not hold that seat in this committee.",
+    ),
+    "COMMITTEE_REJECT_REASON": (
+        "প্রত্যাখ্যানের সিদ্ধান্তে কমপক্ষে {min} অক্ষরের কারণ লিখুন।",
+        "Give a reason of at least {min} characters for a rejection.",
+    ),
+    "VOTE_REMARKS_REQUIRED": (
+        "প্রত্যাখ্যান বা ফেরতের ভোটে মন্তব্য দিতে হবে।",
+        "A vote to reject or return needs remarks.",
+    ),
+    "QUORUM_NOT_MET": (
+        "কোরাম পূরণ হয়নি: {total} জনের মধ্যে অন্তত {needed} জনের ভোট লাগবে, পড়েছে {voted}।",
+        "The quorum is not met: {needed} of {total} members must vote; {voted} have.",
+    ),
+    "DECISION_REMARKS_REQUIRED": (
+        "প্রত্যাখ্যান, ফেরত বা সংখ্যাগরিষ্ঠের বিপরীত সিদ্ধান্তে মন্তব্য দিতে হবে।",
+        "A rejection, a return or a decision against the majority needs remarks.",
+    ),
+    "ROUND_NOT_DECIDED": (
+        "সিদ্ধান্ত হওয়ার পরেই এটি করা যায়।",
+        "This is possible only after the decision.",
+    ),
+    "ROUND_CLOSED": ("পর্যায়টি বন্ধ হয়ে গেছে।", "The round is closed."),
+    "COMMITTEE_FILE_INVALID": (
+        "নথিটি গ্রহণযোগ্য নয়। নিজের আপলোড করা নথি দিন।",
+        "The file cannot be used. Attach a file you uploaded.",
+    ),
 }
 
 

@@ -122,7 +122,7 @@ beforeEach(() => {
 
 describe('appointments (X3.3)', () => {
   it('lists my appointments with a link to the application', async () => {
-    as(['page.appointments'])
+    as(['page.appointments', 'page.applications'])
     renderWithProviders(<AppointmentsPage />)
     expect(await screen.findByRole('link', { name: /GLA-2026-000001/ })).toHaveAttribute(
       'href',
@@ -131,6 +131,14 @@ describe('appointments (X3.3)', () => {
     // read only without appointment.schedule
     expect(screen.queryByRole('button', { name: loc.move })).toBeNull()
     expect(mocks.apiFetch.mock.calls.some(([p]) => String(p).includes('mine=1'))).toBe(true)
+  })
+
+  // X3.4: a committee member is assigned to visits and cannot open the officer review page
+  it('names the application without a link for who cannot open it', async () => {
+    as(['page.appointments'])
+    renderWithProviders(<AppointmentsPage />)
+    expect(await screen.findByText(/GLA-2026-000001/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /GLA-2026-000001/ })).toBeNull()
   })
 
   it('opens the checklists of an assigned application from my appointments', async () => {

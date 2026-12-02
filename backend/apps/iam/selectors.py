@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import access
-from .enums import ScopeType, UserType
+from .enums import RoleKind, ScopeType, UserType
 from .models import Permission, RolePermission, UserRole
 
 CACHE_SECONDS = 60
@@ -64,7 +64,7 @@ def _compute(user: Any, today: date, *, exclude_assignment: Any = None) -> Acces
         for row in UserRole.objects.filter(user=user, role__is_active=True)
         .filter(_valid_today(today))
         .exclude(pk=exclude_assignment)
-        .values("id", "role_id", "role__code", "scope_type", "scope_ids")
+        .values("id", "role_id", "role__code", "role__organisation_kind", "scope_type", "scope_ids")
     ]
     if not assignments:
         return EMPTY
@@ -82,6 +82,10 @@ def _compute(user: Any, today: date, *, exclude_assignment: Any = None) -> Acces
     collected: dict[str, dict[str, set[str] | None]] = {}  # code -> type -> ids (None = ALL)
     for role_id, code in grants:
         per_type = collected.setdefault(code, {})
+        # X3.4 (ADR-X34): a committee seat gives the right, never a reach over the city's records:
+        # what its holder may open comes from the committee itself (rounds, visits)
+        if by_role[role_id][0]["role__organisation_kind"] == RoleKind.COMMITTEE:
+            continue
         for a in by_role[role_id]:
             if a["scope_type"] == ScopeType.ALL:
                 per_type[ScopeType.ALL] = None

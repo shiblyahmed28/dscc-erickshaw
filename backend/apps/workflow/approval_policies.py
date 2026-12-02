@@ -13,16 +13,27 @@ from django.db.models import Max
 from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
 from apps.geo.models import OpZone
 from apps.iam.models import Role
 
 from . import engine
-from .enums import StageKind, StageOrganisation
+from .enums import ApplicationType, StageKind, StageOrganisation
 from .models import ApprovalPolicy, ApprovalStep
 
+# only these have a committee to go to (REVISION_X §8.1)
+COMMITTEE_TYPES = (ApplicationType.MANUFACTURER_LICENCE, ApplicationType.MODEL_APPROVAL)
 
-def _issues(steps: list[dict[str, Any]]) -> None:
-    issues = engine.validate_policy_steps(steps)
+
+def _issues(steps: list[dict[str, Any]], application_type: str) -> None:
+    issues = engine.validate_policy_steps(steps, application_type)
+    if application_type not in COMMITTEE_TYPES:
+        bn, en = message_pair("POLICY_COMMITTEE_TYPE")
+        issues += [
+            {"code": "POLICY_COMMITTEE_TYPE", "step": i, "message_bn": bn, "message_en": en}
+            for i, s in enumerate(steps)
+            if s.get("stage_kind") == StageKind.COMMITTEE
+        ]
     if issues:
         raise BusinessRuleError.from_code("POLICY_INVALID", data={"issues": issues})
 
@@ -80,7 +91,7 @@ def _deactivate_others(policy: ApprovalPolicy) -> None:
 
 
 def create_policy(*, actor: Any, data: dict[str, Any], request: Any = None) -> ApprovalPolicy:
-    _issues(data["steps"])
+    _issues(data["steps"], data["application_type"])
     zone = OpZone.objects.filter(pk=data["op_zone"]).first() if data.get("op_zone") else None
     if data.get("op_zone") and zone is None:
         raise BusinessRuleError.from_code("POLICY_NOT_FOUND")
@@ -118,7 +129,7 @@ def update_policy(
     *, actor: Any, policy: ApprovalPolicy, data: dict[str, Any], request: Any = None
 ) -> ApprovalPolicy:
     """Replace the names and steps (running applications are unaffected)."""
-    _issues(data["steps"])
+    _issues(data["steps"], policy.application_type)
     with transaction.atomic():
         locked = ApprovalPolicy.objects.select_for_update().get(pk=policy.pk)
         before = _snapshot(locked)
@@ -160,9 +171,11 @@ def set_active(
                         "stage_kind": s.stage_kind or "TASK",
                         "organisation_kind": s.organisation_kind or "DSCC",
                         "done_state": s.done_state,
+                        "code": s.code,
                     }
                     for s in locked.steps.select_related("role")
-                ]
+                ],
+                locked.application_type,
             )
             _deactivate_others(locked)
         locked.is_active = active

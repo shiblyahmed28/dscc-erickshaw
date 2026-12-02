@@ -62,5 +62,10 @@ describe('roleFits', () => {
     expect(roleFits('POLICE', 'DSCC')).toBe(false)
     expect(roleFits('DSCC', 'CITIZEN')).toBe(false)
     expect(roleFits('MANUFACTURER', 'POLICE')).toBe(false)
+    // X3.4: a committee seat
+    for (const org of ['COMMITTEE', 'DSCC', 'POLICE'] as const)
+      expect(roleFits('COMMITTEE', org)).toBe(true)
+    expect(roleFits('COMMITTEE', 'MANUFACTURER')).toBe(false)
+    expect(roleFits('DSCC', 'COMMITTEE')).toBe(false)
   })
 })

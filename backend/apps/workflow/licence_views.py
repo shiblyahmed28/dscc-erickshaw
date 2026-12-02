@@ -127,6 +127,27 @@ def _common(app: Application) -> dict[str, Any]:
     }
 
 
+def review_payload(app: Application) -> dict[str, Any]:
+    """What a reviewer reads of a licence application: the officer page and, read-only, the
+    committee round page (X3.4). Staff only; the caller has checked the reach."""
+    person = app.applicant_person
+    data = _common(app)
+    data["applicant"] = (
+        {
+            "id": str(person.pk),
+            "name_bn": person.name_bn,
+            "name_en": person.name_en,
+            "nid": pii.plain_nid(person),  # staff see it in full (ADR-X01)
+            "mobile": person.mobile,
+            "email": person.email,
+            "address": person.present_address,
+        }
+        if person
+        else None
+    )
+    return data
+
+
 class LicenceApplicationSerializer(s.Serializer):
     """Shape of the citizen and staff payloads (for the OpenAPI schema)."""
 
@@ -329,22 +350,8 @@ class LicenceApplicationReviewView(APIView):
         app = qs.filter(pk=pk, type__in=LICENCE_TYPES).first()
         if app is None:
             raise NotFound()
-        person = app.applicant_person
         task = approval_selectors.acting_task_for(user, app)
-        data = _common(app)
-        data["applicant"] = (
-            {
-                "id": str(person.pk),
-                "name_bn": person.name_bn,
-                "name_en": person.name_en,
-                "nid": pii.plain_nid(person),  # staff see it in full (ADR-X01)
-                "mobile": person.mobile,
-                "email": person.email,
-                "address": person.present_address,
-            }
-            if person
-            else None
-        )
+        data = review_payload(app)
         data["task"] = (
             {
                 "id": str(task.pk),

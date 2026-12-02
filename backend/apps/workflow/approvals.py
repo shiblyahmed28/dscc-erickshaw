@@ -304,35 +304,79 @@ def reject(
         if fitness_failed:
             # a failed inspection is not the DSCC decision: no rejection letter, no appeal here
             return _fail_fitness(actor, app, task, reason_bn, reason_en, request)
-        transitions.set_state(
-            app, ApplicationState.REJECTED, actor=actor, step=task.step, note=reason_en.strip()
-        )
-        app.decision = Decision.REJECTED
-        app.decided_at = timezone.now()
-        app.decision_reason_bn = reason_bn.strip()
-        app.decision_reason_en = reason_en.strip()
-        app.rejection_notice_due_on = letters.notice_due_on(app)
-        app.stamp(actor)
-        app.save()
-        record_event(
-            application=app,
-            event=EventType.REJECTED,
-            actor=actor,
-            data={"reason_bn": reason_bn.strip(), "reason_en": reason_en.strip()},
-        )
         _audit(actor, AuditAction.REJECT, task, {}, {"reason": reason_en.strip()}, request)
-        chassis_services.release_for_application(
-            actor=actor, application_id=app.pk, request=request
-        )
-        from apps.finance import refunds
-
-        refunds.request_for_rejection(actor=actor, application=app, request=request)
-        events.emit(
-            "application.rejected",
-            payload={"application_id": app.pk, "type": app.type, "task_id": task.pk},
+        _refuse(
             actor=actor,
+            app=app,
+            step=task.step,
+            reason_bn=reason_bn.strip(),
+            reason_en=reason_en.strip(),
+            task_id=task.pk,
+            request=request,
         )
     return app
+
+
+def _refuse(
+    *,
+    actor: User,
+    app: Application,
+    step: ApplicationStep,
+    reason_bn: str,
+    reason_en: str,
+    task_id: Any,
+    request: Any,
+) -> None:
+    """The refusal itself, however it was decided (an officer's task or a committee): the status,
+    the decision and reasons, the timeline, what is given back, and the event. The caller holds
+    the application row lock and has closed the open work."""
+    transitions.set_state(app, ApplicationState.REJECTED, actor=actor, step=step, note=reason_en)
+    app.decision = Decision.REJECTED
+    app.decided_at = timezone.now()
+    app.decision_reason_bn = reason_bn
+    app.decision_reason_en = reason_en
+    app.rejection_notice_due_on = letters.notice_due_on(app)
+    app.stamp(actor)
+    app.save()
+    record_event(
+        application=app,
+        event=EventType.REJECTED,
+        actor=actor,
+        data={"reason_bn": reason_bn, "reason_en": reason_en},
+    )
+    chassis_services.release_for_application(actor=actor, application_id=app.pk, request=request)
+    from apps.finance import refunds
+
+    refunds.request_for_rejection(actor=actor, application=app, request=request)
+    events.emit(
+        "application.rejected",
+        payload={"application_id": app.pk, "type": app.type, "task_id": task_id},
+        actor=actor,
+    )
+
+
+def reject_by_committee(
+    *,
+    actor: User,
+    application: Application,
+    step: ApplicationStep,
+    reason: str,
+    request: Any = None,
+) -> None:
+    """The chair's refusal (X3.4; the caller holds the application row lock and audits the
+    decision). The chair writes one reason; it is shown in both languages."""
+    engine.close_open_work(
+        application, task_status=TaskStatus.CANCELLED, step_status=StepStatus.CANCELLED
+    )
+    _refuse(
+        actor=actor,
+        app=application,
+        step=step,
+        reason_bn=reason,
+        reason_en=reason,
+        task_id=None,
+        request=request,
+    )
 
 
 def _fail_fitness(
@@ -380,7 +424,6 @@ def return_for_correction(
         raise BusinessRuleError.from_code("RETURN_REASON_REQUIRED")
     with transaction.atomic():
         app, task = _open(actor, task)
-        number = task.step.step_no
         engine.close_open_work(
             app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.PENDING
         )
@@ -391,25 +434,43 @@ def return_for_correction(
         task.comment = reason.strip()
         task.stamp(actor)
         task.save()
-        transitions.set_state(
-            app, ApplicationState.RETURNED, actor=actor, step=task.step, note=reason.strip()
-        )
-        app.restart_step_no = number
-        app.stamp(actor)
-        app.save()
-        record_event(
-            application=app,
-            event=EventType.RETURNED,
-            actor=actor,
-            data={"reason": reason.strip(), "step_no": number},
-        )
         _audit(actor, AuditAction.RETURN, task, {}, {"reason": reason.strip()}, request)
-        events.emit(
-            "application.returned",
-            payload={"application_id": app.pk, "step_no": number, "task_id": task.pk},
-            actor=actor,
-        )
+        _send_back(actor=actor, app=app, step=task.step, reason=reason.strip(), task_id=task.pk)
     return app
+
+
+def _send_back(
+    *, actor: User, app: Application, step: ApplicationStep, reason: str, task_id: Any
+) -> None:
+    """The return itself (an officer's task or a committee): work restarts at this step number
+    after the resubmission. The caller holds the lock and has closed the open work."""
+    number = step.step_no
+    transitions.set_state(app, ApplicationState.RETURNED, actor=actor, step=step, note=reason)
+    app.restart_step_no = number
+    app.stamp(actor)
+    app.save()
+    record_event(
+        application=app,
+        event=EventType.RETURNED,
+        actor=actor,
+        data={"reason": reason, "step_no": number},
+    )
+    events.emit(
+        "application.returned",
+        payload={"application_id": app.pk, "step_no": number, "task_id": task_id},
+        actor=actor,
+    )
+
+
+def return_by_committee(
+    *, actor: User, application: Application, step: ApplicationStep, reason: str
+) -> None:
+    """The chair sends the application back (X3.4; the caller holds the application row lock
+    and audits the decision)."""
+    engine.close_open_work(
+        application, task_status=TaskStatus.CANCELLED, step_status=StepStatus.PENDING
+    )
+    _send_back(actor=actor, app=application, step=step, reason=reason, task_id=None)
 
 
 # ------------------------------------------------------------------ clarification

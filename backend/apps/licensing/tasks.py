@@ -35,6 +35,21 @@ def make_checklist_pdf(self: Any, run_id: str) -> str | None:
     return str(file.pk) if file else None
 
 
+@shared_task(
+    name="licensing.make_committee_minutes", bind=True, max_retries=3, default_retry_delay=60
+)
+def make_committee_minutes(self: Any, round_id: str) -> str | None:
+    """(Re)make the minutes of a decided committee round after the change was committed (X3.4)."""
+    from . import committee_documents
+
+    try:
+        file = committee_documents.make_minutes(round_id=round_id, actor=None)
+    except Exception as exc:
+        logger.exception("committee round %s: minutes failed", round_id)
+        raise self.retry(exc=exc) from exc
+    return str(file.pk) if file else None
+
+
 @shared_task(name="licensing.daily")
 def daily(today: str | None = None) -> dict[str, int]:
     """Nightly: expire licences past their last day, then send the reminders."""

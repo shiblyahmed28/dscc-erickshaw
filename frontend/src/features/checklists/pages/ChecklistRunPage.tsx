@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
+import { Can } from '@/shared/auth/Can'
 import { useAccess } from '@/shared/auth/useAccess'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -275,12 +276,14 @@ export default function ChecklistRunPage() {
         title={t(`checklist.kind.${run.kind as ChecklistKind}`)}
         subtitle={`${run.application_no} · ${t(`checklist.status.${run.status ?? 'DRAFT'}`)}`}
       />
-      <Link
-        to={`/licence-applications/${run.application}`}
-        className="inline-block min-h-11 content-center underline"
-      >
-        {t('checklist.back')}
-      </Link>
+      <Can perm={['page.applications', 'page.approvals']}>
+        <Link
+          to={`/licence-applications/${run.application}`}
+          className="inline-block min-h-11 content-center underline"
+        >
+          {t('checklist.back')}
+        </Link>
+      </Can>
       <Fill key={run.id} run={run} />
     </div>
   )

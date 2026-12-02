@@ -1,0 +1,104 @@
+{
+  "saved": "Saved.",
+  "pick": "Choose…",
+  "panel": "Committee rounds",
+  "committeePurpose": {
+    "MANUFACTURER": "Manufacturer licences",
+    "MODEL": "Model approvals"
+  },
+  "roundPurpose": {
+    "DOCUMENTS": "Document review",
+    "POST_VISIT": "After the factory visit"
+  },
+  "seat": {
+    "CHAIR": "Chair",
+    "SECRETARY": "Member-secretary",
+    "MEMBER": "Member"
+  },
+  "status": {
+    "OPEN": "Voting",
+    "DECIDED": "Decided",
+    "CLOSED": "Closed",
+    "CANCELLED": "Cancelled"
+  },
+  "choice": {
+    "APPROVE": "Approve",
+    "REJECT": "Reject",
+    "RETURN": "Return"
+  },
+  "orgKind": {
+    "DSCC": "City Corporation",
+    "POLICE": "Police",
+    "COMMITTEE": "Committee"
+  },
+  "admin": {
+    "title": "Committees",
+    "help": "One active committee for each purpose. Its members need a committee role.",
+    "add": "Add a committee",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "purpose": "Reviews",
+    "none": "No committee yet.",
+    "active": "Active",
+    "inactive": "Not active",
+    "retire": "Take out of use",
+    "restore": "Use again",
+    "noMembers": "No member yet.",
+    "seat": "Seat",
+    "person": "Person",
+    "addMember": "Add the member",
+    "endSeat": "End the seat",
+    "nobody": "Nobody can take this seat. Create a user and give them a committee role first."
+  },
+  "inbox": {
+    "title": "My committee work",
+    "show": "Show",
+    "all": "All",
+    "none": "No round here.",
+    "notVoted": "Not voted",
+    "voted": "My vote: {{choice}}",
+    "decided": "Decision: {{decision}}"
+  },
+  "round": {
+    "number": "Round {{n}}",
+    "waiting": "Waiting for a committee",
+    "back": "Back to my committee work",
+    "quorum": "{{voted}} of {{members}} members have voted ({{needed}} needed).",
+    "votes": "Members and votes",
+    "left": "No longer a member",
+    "notCounted": "not counted",
+    "minutes": "Open the minutes",
+    "visits": "Factory visit",
+    "noVisit": "No visit set yet.",
+    "attachments": "Papers of the minutes"
+  },
+  "vote": {
+    "title": "My vote",
+    "choice": "I vote to",
+    "remarks": "Remarks",
+    "needsRemarks": "A vote to reject or return needs remarks.",
+    "cast": "Cast my vote",
+    "change": "Change my vote",
+    "saved": "Your vote is recorded."
+  },
+  "decide": {
+    "title": "Chair's decision",
+    "choice": "Decision",
+    "remarks": "Chair's remarks",
+    "help": "Remarks are needed to reject, to return, or to decide against the majority. The applicant sees the remarks of a rejection or a return.",
+    "waiting": "The quorum is not met yet: {{needed}} must vote, {{voted}} have.",
+    "record": "Record the decision",
+    "confirm": "The decision “{{decision}}” takes effect at once and cannot be changed."
+  },
+  "secretary": {
+    "title": "Member-secretary",
+    "visit": "Set the factory visit",
+    "moveVisit": "Move the factory visit",
+    "date": "Date",
+    "start": "Time",
+    "location": "Where",
+    "reason": "Reason for the change",
+    "attach": "Attach a paper to the minutes",
+    "close": "Close the round"
+  }
+}

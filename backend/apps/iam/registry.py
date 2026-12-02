@@ -533,6 +533,52 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Publish a new version of a checklist template",
         "চেকলিস্ট নমুনার নতুন সংস্করণ প্রকাশ",
     ),
+    # X3.4: licence committees
+    _p(
+        "page.committee",
+        "licensing",
+        PAGE,
+        "কমিটির কাজ",
+        "Committee work",
+        "Open the rounds of my committees and their applications",
+        "নিজের কমিটির পর্যায় ও আবেদন দেখা",
+    ),
+    _p(
+        "committee.vote",
+        "licensing",
+        ACTION,
+        "কমিটিতে ভোট",
+        "Vote in a committee",
+        "Vote approve, reject or return in a round of my committee",
+        "নিজের কমিটির পর্যায়ে অনুমোদন, প্রত্যাখ্যান বা ফেরতের ভোট",
+    ),
+    _p(
+        "committee.decide",
+        "licensing",
+        ACTION,
+        "কমিটির সিদ্ধান্ত",
+        "Record the committee decision",
+        "As chair, decide a round once the quorum is met",
+        "সভাপতি হিসেবে কোরাম পূরণ হলে সিদ্ধান্ত দেওয়া",
+    ),
+    _p(
+        "committee.secretary",
+        "licensing",
+        ACTION,
+        "সদস্য সচিবের কাজ",
+        "Member-secretary work",
+        "As member-secretary, set the factory visit, attach minutes files and close a round",
+        "সদস্য সচিব হিসেবে কারখানা পরিদর্শন নির্ধারণ, সভার নথি সংযুক্তি ও পর্যায় বন্ধ করা",
+    ),
+    _p(
+        "committee.manage",
+        "licensing",
+        ACTION,
+        "কমিটি গঠন",
+        "Form committees",
+        "Create committees and assign their chair, member-secretary and members",
+        "কমিটি তৈরি এবং সভাপতি, সদস্য সচিব ও সদস্য নিয়োগ",
+    ),
     # Enforcement
     _p(
         "page.enforcement",
@@ -1008,6 +1054,8 @@ ROLE_KINDS: dict[str, str] = {
     "police_viewer": "POLICE",
     "manufacturer_admin": "MANUFACTURER",
     "manufacturer_user": "MANUFACTURER",
+    "committee_member": "COMMITTEE",  # X3.4
+    "committee_chair": "COMMITTEE",
 }
 ORG_ADMIN_ROLES = frozenset({"dscc_admin", "police_admin", "manufacturer_admin"})
 
@@ -1493,6 +1541,41 @@ DEFAULT_ROLES = (
         "Prepares the chassis lists",
         # no `document.view`: that reads the people's and applications' documents of DSCC
         (_BASE - {"document.view"}) | _MANUFACTURER,
+    ),
+)
+
+# X3.4: a seat on a licence committee. Nothing of the city: only the committee's own rounds, the
+# checklists of the visits one is put on, and uploading a file. Held by Committee users, and by
+# DSCC or Police users who sit on a committee (ADR-X34).
+_COMMITTEE_SEAT = {
+    "page.committee",
+    "committee.vote",
+    "committee.secretary",  # used only by the member the committee names member-secretary
+    "page.appointments",
+    "page.checklists",
+    "checklist.fill",
+    "file.upload",
+    "staff.edit_own_profile",
+}
+DEFAULT_ROLES = (
+    *DEFAULT_ROLES,
+    _role(
+        "committee_member",
+        "কমিটি সদস্য",
+        "Committee member",
+        0,  # a seat is not seniority: it must not move a person's escalation rank
+        "লাইসেন্স কমিটির সদস্য",
+        "A member of a licence committee",
+        set(_COMMITTEE_SEAT),
+    ),
+    _role(
+        "committee_chair",
+        "কমিটি সভাপতি",
+        "Committee chair",
+        0,
+        "লাইসেন্স কমিটির সভাপতি",
+        "The chair of a licence committee",
+        _COMMITTEE_SEAT | {"committee.decide"},
     ),
 )
 

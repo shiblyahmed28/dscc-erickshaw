@@ -114,6 +114,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X31 | One licence record for every module (`licensing.Licence`); the manufacturer's typed licence is its mirror until X5 | Accepted (X3.1) |
 | ADR-X32 | Licence applications run on the workflow engine with their own neutral states, fee first outside the chain, and a SYSTEM action that issues the licence | Accepted (X3.2) |
 | ADR-X33 | Appointments and scored checklists live in `licensing`, beside the workflow engine: they do not move an application's state; templates are immutable versions and limits are read at signing | Accepted (X3.3) |
+| ADR-X34 | Licence committees: a COMMITTEE workflow stage; seats need a committee role, which DSCC and Police users may also hold; the chair's decision acts at once; one active committee per purpose | Accepted (X3.4) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -875,3 +876,19 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 8. **New settings** `DL_EXAM_PASS_PERCENT` (60) and `SPEEDOMETER_TOLERANCE_PERCENT` (10); horn and speed limits reuse `CHASSIS_MAX_HORN_DB` and `CHASSIS_MAX_SPEED_LIMITER_KMH`. SMS is sent for the three appointment events (a REVISION_X §9 key event).
 
 **Consequences.** Citizens see no appointment screen yet (they are told by e-mail, SMS, in-app and push); module flows (X5–X7) show them. Default grants go to the verification officer (set and fill) and the CRO (view); the examiner, inspector and committee roles come with X3.4/X3.5.
+
+### ADR-X34 Licence committees (X3.4, 2026-12-02)
+
+**Context.** Discovery-2 §C4: the approval engine had no committee, membership, chair, quorum or minutes (ALL and MIN_N count officer approvals only). REVISION_X §8.1 wants administrators to form committees of Committee, DSCC and Police users whose members vote and whose chair decides.
+
+**Decision.**
+1. **Own models in `licensing`** (committee, membership, round, vote, attachment) and a new workflow stage kind `COMMITTEE` (step code `COMMITTEE_DOCUMENTS` or `COMMITTEE_POST_VISIT` gives the round's purpose; no role, no officer task). Only manufacturer-licence and model-approval policies may have one. The seeded chains are unchanged: X5.2 adds the manufacturer stages.
+2. **Seats and rights.** New organisation kind and role kind `COMMITTEE`, default roles `committee_member` and `committee_chair` (rank 0, so a seat does not change a person's seniority). A COMMITTEE role may also be held by DSCC and Police users (`role_fits` and the database trigger), because REVISION_X lets them sit. Every action needs the permission and the seat. **A COMMITTEE role gives its holder the permission, never a scope:** what they may open comes from the committee (its rounds, the visits they are put on), so a DSCC or Police user's seat opens nothing else of the city; an ended seat takes them off the scheduled visits and closes the access its assignments gave. The committee roles are granted by the super admin. Committee-organisation accounts are created by the super admin, as for any organisation without its own administrator.
+3. **One active committee per purpose**, so a round has one committee without a choice. A round with none waits and is taken by the next active one.
+4. **Every sitting member votes**, the chair and the member-secretary too. Quorum is whole members of those sitting now; a vote of someone who left is kept and not counted. Members and votes are stored with the decision, and the minutes print that.
+5. **The chair's decision acts at once** (finish, reject or return), through the same code as an officer's. The chair writes one reason; a rejection shows it in both languages. "Close the round" is the member-secretary freezing the minutes' papers afterwards. The majority is the choice with the most votes. The factory visit is set only from the application's latest round of an active committee, and moving it keeps officers who are not of the committee, and the place when none is given.
+6. **Appeals** against a committee's refusal reopen the stage as a new round of the committee active now (there is no single officer to exclude); the chair counts as the rejecting person for the rank rule.
+7. **The deciding stage** of a licence chain is its last TASK or COMMITTEE stage that is not the applicant's.
+8. **Dev tool** `simulate_committee` (needs `PAYMENT_MODE=mock`) puts a synthetic application into a round, because no screen can before X5.2.
+
+**Consequences.** X5.2 adds the stages to the manufacturer chains, the quota the chair sets and the issue. A policy editor control for committee stages does not exist (policies are seeded or made through the API).

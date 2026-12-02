@@ -30,5 +30,6 @@ AUDIENCES = (
     "ESCALATION_SOURCE",
     "EVENT_ORGANISATION",  # the users of the organisation the event is about (W4.1)
     "ASSIGNED_OFFICERS",  # the officers put on the appointment the event is about (X3.3)
+    "COMMITTEE_MEMBERS",  # the sitting members of the committee of the round (X3.4)
 )
 AUDIENCE_PREFIXES = ("ZONE_ROLE:", "ROLE:", "ORGANISATION:", "USER:", "PERMISSION:")

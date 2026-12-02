@@ -229,8 +229,9 @@ def _open_application(application: Application) -> Application:
 
 
 def assignable_officers() -> list[Any]:
-    """Staff who may be put on an appointment: holders of ``page.appointments`` today."""
-    from apps.iam.models import Role
+    """Staff who may be put on an appointment: holders of ``page.appointments`` today (DSCC,
+    Police and, from X3.4, Committee users)."""
+    from apps.iam.models import Role, organisation_kind_of
     from apps.workflow import engine
 
     from .selectors import is_staff_side
@@ -241,7 +242,8 @@ def assignable_officers() -> list[Any]:
     )
     for role in roles.distinct():
         for assignment in engine.role_assignments(role):
-            if is_staff_side(assignment.user):
+            user = assignment.user
+            if is_staff_side(user) or organisation_kind_of(user) == "COMMITTEE":
                 seen.setdefault(assignment.user_id, assignment.user)
     return sorted(seen.values(), key=lambda u: (u.full_name_en or u.email).lower())
 
@@ -511,6 +513,29 @@ def reschedule(
         if added:
             _tell("appointment.scheduled", appt, actor, only_officers=added)
     return appt
+
+
+def drop_officer(user: Any, application_ids: Any, *, actor: Any, reason: str) -> int:
+    """Take a user off the scheduled appointments of these applications (their committee seat
+    ended, X3.4); history and audit keep it. The caller's transaction."""
+    rows = Appointment.objects.select_for_update().filter(
+        application_id__in=application_ids, status=AppointmentStatus.SCHEDULED
+    )
+    dropped = 0
+    for appt in rows:
+        if not appt.officers.filter(pk=user.pk).exists():
+            continue
+        before = _when(appt)
+        appt.officers.remove(user)
+        _log(
+            appt,
+            AppointmentAction.RESCHEDULED,
+            actor=actor,
+            reason=reason,
+            data={"from": before, "to": _when(appt)},
+        )
+        dropped += 1
+    return dropped
 
 
 def _end(appt: Appointment, status: str, *, actor: Any, reason: str) -> Appointment:

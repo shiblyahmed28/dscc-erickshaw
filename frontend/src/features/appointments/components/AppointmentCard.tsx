@@ -54,6 +54,11 @@ export function AppointmentCard({
     v ? (lang === 'bn' ? toBnDigits(v.slice(0, 5)) : v.slice(0, 5)) : ''
   const place = (lang === 'bn' ? a.place_name_bn : a.place_name_en) || a.location
   const scheduled = a.status === 'SCHEDULED'
+  const applicationLabel = `${a.application.application_no} · ${
+    lang === 'bn'
+      ? a.application.applicant_bn
+      : a.application.applicant_en || a.application.applicant_bn
+  }`
   const due = a.date <= todayIso()
   // an officer who lost the role cannot be ticked off: a move leaves them out (the server refuses
   // an officer who may not be assigned). Without the list, the officers stay as they are.
@@ -69,15 +74,17 @@ export function AppointmentCard({
         <StatusChip variant={VARIANT[a.status] ?? 'neutral'}>{t(`status.${a.status}`)}</StatusChip>
       </div>
       {showApplication ? (
-        <Link
-          to={`/licence-applications/${a.application.id}`}
-          className="inline-block min-h-11 content-center underline"
+        <Can
+          perm={['page.applications', 'page.approvals']}
+          fallback={<span className="font-medium">{applicationLabel}</span>}
         >
-          {a.application.application_no} ·{' '}
-          {lang === 'bn'
-            ? a.application.applicant_bn
-            : a.application.applicant_en || a.application.applicant_bn}
-        </Link>
+          <Link
+            to={`/licence-applications/${a.application.id}`}
+            className="inline-block min-h-11 content-center underline"
+          >
+            {applicationLabel}
+          </Link>
+        </Can>
       ) : null}
       <span className="text-sm text-muted">
         {place}

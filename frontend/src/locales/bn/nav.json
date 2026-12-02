@@ -49,6 +49,8 @@
     "appointments": "অ্যাপয়েন্টমেন্ট",
     "appointmentPlaces": "অ্যাপয়েন্টমেন্টের স্থান",
     "checklists": "চেকলিস্ট",
-    "checklistTemplates": "চেকলিস্টের নমুনা"
+    "checklistTemplates": "চেকলিস্টের নমুনা",
+    "committeeInbox": "আমার কমিটির কাজ",
+    "committees": "কমিটিসমূহ"
   }
 }

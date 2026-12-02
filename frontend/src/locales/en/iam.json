@@ -320,6 +320,7 @@
     "DSCC": "{{cityShort}}",
     "POLICE": "Police",
     "MANUFACTURER": "Manufacturer",
+    "COMMITTEE": "Committee",
     "SYSTEM": "System"
   }
 }

@@ -23,6 +23,7 @@ import bnManufacturer from '@/locales/bn/manufacturer.json'
 import bnMap from '@/locales/bn/map.json'
 import bnLicences from '@/locales/bn/licences.json'
 import bnAppointments from '@/locales/bn/appointments.json'
+import bnCommittees from '@/locales/bn/committees.json'
 import bnNotify from '@/locales/bn/notify.json'
 import bnValidation from '@/locales/bn/validation.json'
 import enAudit from '@/locales/en/audit.json'
@@ -50,6 +51,7 @@ import enManufacturer from '@/locales/en/manufacturer.json'
 import enMap from '@/locales/en/map.json'
 import enLicences from '@/locales/en/licences.json'
 import enAppointments from '@/locales/en/appointments.json'
+import enCommittees from '@/locales/en/committees.json'
 import enNotify from '@/locales/en/notify.json'
 import enValidation from '@/locales/en/validation.json'
 
@@ -81,6 +83,7 @@ export const resources = {
     map: bnMap,
     licences: bnLicences,
     appointments: bnAppointments,
+    committees: bnCommittees,
     iam: bnIam,
   },
   en: {
@@ -110,6 +113,7 @@ export const resources = {
     map: enMap,
     licences: enLicences,
     appointments: enAppointments,
+    committees: enCommittees,
     iam: enIam,
   },
 } as const
