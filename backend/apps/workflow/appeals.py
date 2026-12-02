@@ -189,7 +189,8 @@ def decide_appeal(
         raise BusinessRuleError.from_code("APPEAL_NOTE_REQUIRED")
     with transaction.atomic():
         refused = appeal.application
-        if decision == AppealDecision.OVERTURNED and refused.type in LICENCE_TYPES:
+        overturned = decision == AppealDecision.OVERTURNED
+        if overturned and refused is not None and refused.type in LICENCE_TYPES:
             licence_apps.reserve_again(refused, actor=actor)  # audit X3
         row = (
             Appeal.objects.select_for_update(of=("self",))
