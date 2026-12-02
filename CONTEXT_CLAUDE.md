@@ -97,9 +97,9 @@ Entry template (written by `/handoff`):
 ### 2026-12-02 — account unknown (env unset) — audit Phase X2
 - State: audit of X2.1–X2.6 done (PASS WITH DEFERRED ITEMS); nothing half built; tests green.
 - Last commit: the `fix: audit Phase X2` commit (see `git log`); tag `phase-X2-audited`.
-- Changed: Blue Book refresh on forwarded/withdrawn cases and per-book isolation; `check_logo` needs purpose OTHER; hub system checks person.E003/E004/W001; chassis create + sale code atomic; invoice list filter 400 on a bad id; API.md chassis rows. Report `docs/reports/audit-phase-X2.md`; follow-ups in TODO "New from the X2 audit".
+- Changed: Blue Book refresh on forwarded/withdrawn cases and per-book isolation; `check_logo` needs purpose OTHER; hub system checks person.E003/E004/W001; chassis create + sale code atomic; staff vehicle-create takes a picked chassis for NEW, typed numbers only for MIGRATION (ADR-X30, option a chosen by the human); invoice list filter 400 on a bad id; API.md chassis rows. Report `docs/reports/audit-phase-X2.md`; follow-ups in TODO "New from the X2 audit".
 - Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.1` (plan first).
-- Open questions: staff `POST /fleet/vehicles/` still takes a typed chassis (options in TODO; recommendation: only for MIGRATION); part payment at the counter; manual tests X2.1–X2.6 pending.
+- Open questions: part payment at the counter; manual tests X2.1–X2.6 pending.
 - Traps: the e2e sign-up limit (60 an hour): the audit used one full run, so wait an hour before another.
 
 ### 2026-12-02 05:20 — account unknown (env unset) — phase X2 closed

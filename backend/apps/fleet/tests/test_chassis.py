@@ -640,3 +640,109 @@ def test_purging_demo_data_keeps_the_chassis_master_and_frees_used_records(actor
     assert c.status == ChassisStatus.AVAILABLE and c.used_by_vehicle_id is None
     assert Battery.objects.filter(chassis=c).exists()
     assert Battery.objects.count() == 1 and not VehicleBattery.objects.exists()
+
+
+# ------------------------------------------------ X2 audit: staff create takes a picked chassis
+
+
+def _create_body(owner, **kw):
+    return {"owner_person": str(owner.pk), **kw}
+
+
+def test_a_new_vehicle_takes_everything_from_the_picked_chassis(actor, maker, staff):
+    from datetime import date as _date
+
+    from apps.fleet.enums import ChassisSource
+    from apps.fleet.models import Vehicle
+    from apps.fleet.tests.factories import make_person
+
+    owner = make_person(staff(), date_of_birth=_date(1985, 1, 1))
+    chassis = add(actor, maker, chassis="PICK-1", motor="PICKM-1", colour="Green")
+    c = api(staff("page.vehicles", "vehicle.manage"))
+    r = c.post(
+        "/api/v1/fleet/vehicles/",
+        # typed numbers are not read for a new vehicle; the master's are
+        _create_body(owner, chassis_master=str(chassis.pk), chassis_no="TYPED", motor_no="TYPEDM"),
+        format="json",
+    )
+    assert r.status_code == 201, r.json()
+    v = Vehicle.objects.get(pk=r.json()["id"])
+    assert v.chassis_no == chassis.chassis_no and v.motor_no == chassis.motor_no
+    assert v.chassis_source == ChassisSource.MASTER and v.chassis_master_id == chassis.pk
+    assert v.body_colour == "Green"
+    chassis.refresh_from_db()
+    assert chassis.status == ChassisStatus.USED and chassis.used_by_vehicle_id == v.pk
+    # the same chassis cannot make a second vehicle
+    again = c.post(
+        "/api/v1/fleet/vehicles/",
+        _create_body(owner, chassis_master=str(chassis.pk)),
+        format="json",
+    )
+    assert again.status_code in (409, 422) and Vehicle.objects.count() == 1
+
+
+def test_a_new_vehicle_without_a_picked_chassis_is_refused(staff):
+    from datetime import date as _date
+
+    from apps.fleet.models import Vehicle
+    from apps.fleet.tests.factories import make_person
+
+    owner = make_person(staff(), date_of_birth=_date(1985, 1, 1))
+    c = api(staff("page.vehicles", "vehicle.manage"))
+    r = c.post(
+        "/api/v1/fleet/vehicles/",
+        _create_body(owner, chassis_no="TYPED-9", motor_no="TYPEDM-9", passenger_capacity=4),
+        format="json",
+    )
+    assert r.status_code == 422 and r.json()["code"] == "CHASSIS_MASTER_REQUIRED", r.json()
+    assert not Vehicle.objects.filter(chassis_no__icontains="TYPED").exists()
+
+
+def test_an_unapproved_or_unknown_chassis_cannot_make_a_vehicle(actor, maker, staff):
+    from datetime import date as _date
+    from uuid import uuid4
+
+    from apps.fleet.enums import ChassisApproval
+    from apps.fleet.models import Vehicle
+    from apps.fleet.tests.factories import make_person
+
+    owner = make_person(staff(), date_of_birth=_date(1985, 1, 1))
+    pending = add(actor, maker, chassis="PEND-1", motor="PENDM-1")
+    ChassisMaster.objects.filter(pk=pending.pk).update(approval_status=ChassisApproval.SUBMITTED)
+    c = api(staff("page.vehicles", "vehicle.manage"))
+    refused = c.post(
+        "/api/v1/fleet/vehicles/",
+        _create_body(owner, chassis_master=str(pending.pk)),
+        format="json",
+    )
+    assert refused.status_code == 422 and refused.json()["code"] == "CHASSIS_NOT_AVAILABLE"
+    unknown = c.post(
+        "/api/v1/fleet/vehicles/", _create_body(owner, chassis_master=str(uuid4())), format="json"
+    )
+    assert unknown.status_code == 422 and unknown.json()["code"] == "CHASSIS_NOT_FOUND"
+    assert Vehicle.objects.count() == 0
+
+
+def test_a_migrated_vehicle_keeps_typed_numbers_and_has_no_chassis_record(actor, maker, staff):
+    from datetime import date as _date
+
+    from apps.fleet.models import Vehicle
+    from apps.fleet.tests.factories import make_person
+
+    owner = make_person(staff(), date_of_birth=_date(1985, 1, 1))
+    chassis = add(actor, maker, chassis="MIG-1", motor="MIGM-1")
+    c = api(staff("page.vehicles", "vehicle.manage"))
+    body = {"acquired_by": "MIGRATION", "passenger_capacity": 4}
+    ok = c.post(
+        "/api/v1/fleet/vehicles/",
+        _create_body(owner, chassis_no="OLD-77", motor_no="OLDM-77", **body),
+        format="json",
+    )
+    assert ok.status_code == 201, ok.json()
+    assert Vehicle.objects.get(pk=ok.json()["id"]).chassis_master_id is None
+    both = c.post(
+        "/api/v1/fleet/vehicles/",
+        _create_body(owner, chassis_master=str(chassis.pk), chassis_no="X", motor_no="Y", **body),
+        format="json",
+    )
+    assert both.status_code == 400

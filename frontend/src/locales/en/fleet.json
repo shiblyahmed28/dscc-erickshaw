@@ -75,7 +75,14 @@
     "ownerSection": "Owner",
     "ownerAddNew": "Add a new owner",
     "ownerAddNote": "The NID is optional: without one the owner is marked \"NID not recorded\".",
-    "ownerAddSave": "Add this owner"
+    "ownerAddSave": "Add this owner",
+    "modeNew": "New vehicle (pick an approved chassis)",
+    "modeMigrated": "Migrated vehicle (type the numbers)",
+    "chassisSearch": "Find the chassis (chassis or motor number, model, maker)",
+    "chassisNone": "No approved, free chassis found.",
+    "chassisPicked": "Chassis chosen:",
+    "chassisChange": "Choose another",
+    "chassisSave": "Save the vehicle"
   },
   "detail": {
     "back": "Back to the list",

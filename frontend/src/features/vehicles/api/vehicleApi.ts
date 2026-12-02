@@ -69,10 +69,12 @@ function useInvalidate() {
   return () => qc.invalidateQueries({ queryKey: ['fleet'] })
 }
 
+/** A new vehicle names an approved chassis (``chassis_master``) and nothing typed; a migrated one
+ * (``acquired_by: 'MIGRATION'``) types its numbers (X2 audit). */
 export interface CreateVehicleBody extends Partial<VehicleBody> {
   owner_person: string
-  chassis_no: string
-  motor_no: string
+  acquired_by?: 'NEW' | 'MIGRATION'
+  chassis_master?: string
 }
 
 export function useCreateVehicle() {

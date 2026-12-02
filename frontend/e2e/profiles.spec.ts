@@ -54,6 +54,7 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
     const driverId = await person('driver', { as_driver: true })
     const vehicle = await apiJson(page, 'POST', '/fleet/vehicles/', {
       owner_person: ownerId,
+      acquired_by: 'MIGRATION',
       chassis_no: chassis,
       motor_no: `E2E-PM-${tag}`,
       passenger_capacity: 4,

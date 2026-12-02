@@ -66,6 +66,8 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await page.goto('/officer/vehicles/new')
     await page.getByLabel(/মালিক খুঁজুন/).fill(tag)
     await page.getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা owner ${tag}`)) }).click()
+    // X2 audit: typed numbers belong to a migrated vehicle; a new one picks an approved chassis
+    await page.getByRole('button', { name: 'স্থানান্তরিত যান (নম্বর লিখুন)' }).click()
     await page.getByLabel('চেসিস নম্বর').fill(chassis.toLowerCase().replace(/-/g, ' - '))
     await page.getByLabel('মোটর নম্বর').fill(`E2E-MT-${tag}`)
     await page.getByLabel('যাত্রী ধারণক্ষমতা').selectOption('4')
@@ -88,6 +90,8 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await page.goto('/officer/vehicles/new')
     await page.getByLabel(/মালিক খুঁজুন/).fill(tag)
     await page.getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা owner ${tag}`)) }).click()
+    // X2 audit: typed numbers belong to a migrated vehicle; a new one picks an approved chassis
+    await page.getByRole('button', { name: 'স্থানান্তরিত যান (নম্বর লিখুন)' }).click()
     await page.getByLabel('চেসিস নম্বর').fill(chassis)
     await expect(page.getByRole('alert').first()).toContainText(
       'এই চেসিস নম্বরে আগেই একটি যানবাহন আছে',
@@ -136,6 +140,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     // driver A is busy on another vehicle: refused by the API as well
     const other = await apiJson(page, 'POST', '/fleet/vehicles/', {
       owner_person: people.owner,
+      acquired_by: 'MIGRATION',
       chassis_no: `E2E-CH2-${tag}`,
       motor_no: `E2E-MT2-${tag}`,
       passenger_capacity: 2,

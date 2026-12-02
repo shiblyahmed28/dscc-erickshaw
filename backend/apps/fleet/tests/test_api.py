@@ -48,6 +48,9 @@ def vbody(owner, **kw):
         "chassis_no": "CH-1001",
         "motor_no": "MT-1001",
         "passenger_capacity": 4,
+        # X2 audit (decision "option a"): typed numbers belong to a migrated vehicle; a new one
+        # picks a chassis (see test_x2_vehicle_from_master.py)
+        "acquired_by": "MIGRATION",
         **kw,
     }
 
@@ -112,7 +115,12 @@ def test_duplicate_chassis_is_409_and_check_duplicates_names_the_owner(staff, ow
 def test_validation_errors(staff, owner):
     c = api(staff("page.vehicles", "vehicle.manage"))
     assert (
-        c.post(F + "vehicles/", {"owner_person": str(owner.pk)}, format="json").status_code == 400
+        c.post(
+            F + "vehicles/",
+            {"owner_person": str(owner.pk), "acquired_by": "MIGRATION"},
+            format="json",
+        ).status_code
+        == 400
     )
     assert (
         c.post(F + "vehicles/", vbody(owner, passenger_capacity=0), format="json").status_code

@@ -13532,9 +13532,14 @@ export interface components {
             readonly reason: string;
             readonly is_current: boolean;
         };
+        /**
+         * @description ``NEW``: pick the approved chassis (``chassis_master``); the numbers and master fields come
+         *     from it. ``MIGRATION`` (a vehicle that never had a chassis record): the numbers are typed
+         *     (X2 audit: a typed chassis is only for migrated vehicles).
+         */
         VehicleCreate: {
-            chassis_no: string;
-            motor_no: string;
+            chassis_no?: string;
+            motor_no?: string;
             /** Format: uuid */
             model?: string | null;
             passenger_capacity?: number;
@@ -13551,6 +13556,8 @@ export interface components {
             owner_person: string;
             /** @default NEW */
             acquired_by: components["schemas"]["AcquiredByEnum"];
+            /** Format: uuid */
+            chassis_master?: string;
         };
         VehicleDetail: {
             /** Format: uuid */

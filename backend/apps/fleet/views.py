@@ -31,6 +31,7 @@ from . import (
     serializers,
     services,
 )
+from .enums import AcquiredBy
 from .models import ApprovedModel, DriverAssignment, Manufacturer, Vehicle
 
 READ_VEHICLES = "page.vehicles"
@@ -212,6 +213,26 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         ser = serializers.VehicleCreateSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
+        master_id = data.pop("chassis_master", None)
+        if data.get("acquired_by", AcquiredBy.NEW) == AcquiredBy.NEW:
+            # X2 audit (decision "option a"): a new vehicle takes everything from a picked chassis
+            if master_id is None:
+                raise BusinessRuleError.from_code("CHASSIS_MASTER_REQUIRED")
+            master = chassis_selectors.chassis_queryset().filter(pk=master_id).first()
+            if master is None:
+                raise BusinessRuleError.from_code("CHASSIS_NOT_FOUND")
+            vehicle = chassis_services.create_vehicle_from_master(
+                actor=_user(request),
+                owner_person_id=data["owner_person"],
+                chassis=master,
+                op_zone_id=data.get("op_zone"),
+                request=request,
+                controller_no=data.get("controller_no", ""),
+                insurance_policy_no=data.get("insurance_policy_no", ""),
+            )
+            response = self._fresh(request, vehicle)
+            response.status_code = status.HTTP_201_CREATED
+            return response
         capacity = data.pop("passenger_capacity", None)
         vehicle = services.create_vehicle(
             actor=_user(request),

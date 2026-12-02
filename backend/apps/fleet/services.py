@@ -488,6 +488,13 @@ def update_vehicle(
                 continue
             if locked.status != VehicleStatus.DRAFT:
                 raise _err("VEHICLE_EDIT_LOCKED")
+            if (
+                not master_filled
+                and not VehicleOwnership.objects.filter(
+                    vehicle=locked, acquired_by=AcquiredBy.MIGRATION
+                ).exists()
+            ):  # X2 audit: only a migrated vehicle has typed numbers to correct
+                raise _err("CHASSIS_MASTER_REQUIRED")
             if not reason.strip():
                 raise _err("REASON_REQUIRED")
             for dup_field, other in find_duplicates(**{f"{field}_no": norm}, exclude=locked.pk):

@@ -19,6 +19,7 @@ Entry template:
 - X2.5: the public logo may only name a file uploaded for no other purpose (a person's document image could be made public by pasting its id); the city query is refetched after any setting save; the garage form's one-coordinate fallback uses the city's map centre.
 - X2.6: system checks `person.E003` (a mistyped `HUB_FAIL_MODE` no longer fails open silently), `person.E004` (hub on without `HUB_URL` or `HUB_API_KEY`) and warning `person.W001` (production with the hub off: the per-NID limits count this city only).
 - X2.2: creating or changing a chassis with a sale code is one transaction (a refused code left the chassis behind); `docs/API.md` described the old `GET /citizen/chassis/`.
+- X2.2 (decision "option a", ADR-X30): `POST /fleet/vehicles/` takes a picked approved chassis (`chassis_master`) for every new vehicle and types numbers only for `acquired_by=MIGRATION`; a PATCH of numbers only for migrated vehicles; the staff page has two modes; old tests and two e2e specs moved to the typed (migrated) path.
 - X2.3: a malformed `?application=`, `?registration=` or `?payer=` on the invoice list is a 400, not a 500; the bank-slip button is disabled without the payee permission.
 ### Gaps / Bugs / Manual tests
 - Gaps: the follow-ups under "New from the X2 audit" in `TODO.md` (one needs a decision: the staff vehicle create API still takes a typed chassis). Bugs open: none high. Manual tests: all X2 lists still pending (human).

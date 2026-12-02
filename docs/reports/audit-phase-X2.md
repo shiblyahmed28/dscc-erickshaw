@@ -15,7 +15,7 @@ Tested commit `c81e777` (X2.6 review fixes). Since then only `CHANGELOG.md`, `CO
 | Sub-phase | Items checked | Gaps | Bugs | Fixed | Deferred (human / DSCC / later phase) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | X2.1 No masking ★ | 40 | person-list `GET ?q=` takes a full NID (URL, access log, query key) | stale e2e comment | comment | the `?q=` item (the human deferred it on 2026-12-01; `TODO.md` follow-ups); the manual tests | pass, deferred item |
-| X2.2 Registration | 22 | no demo chassis with a sale code; staff `POST /fleet/vehicles/` still takes a typed chassis (**decision**) | non-atomic chassis + sale write; stale `API.md` rows | atomic write (+ test), `API.md` | the vehicle-create decision, token age, sale-code length setting, X5.4 (freeze, failure audit) | pass after fixes, 1 decision open |
+| X2.2 Registration | 22 | no demo chassis with a sale code; staff `POST /fleet/vehicles/` took a typed chassis (**decided: option a, built**) | non-atomic chassis + sale write; stale `API.md` rows | atomic write (+ test), `API.md` | the vehicle-create decision, token age, sale-code length setting, X5.4 (freeze, failure audit) | pass after fixes; B1 decided and built (ADR-X30) |
 | X2.3 Counter payments | 27 | no multi-stage e2e; two test gaps | malformed id filter gave a 500; bank-slip button not disabled without the payee permission | both (+ test) | zone scope of vehicle-less applications, part payment (decision already recorded), manual test | pass after fixes |
 | X2.4 Blue Book Bangla | 31 | `DATABASE.md` lacks `records`; fixed cover fee line | **forwarded / withdrawn case did not refresh the book** (medium); one failed refresh stopped the rest; two stale docstrings | all three (+ tests) | lock held while rendering, duplicate render, text constants, accident rows (X4.2) | pass after fixes |
 | X2.5 City identity | 28 | Keycloak theme, nginx placeholder, static titles still name DSCC | **public logo could name any image file (a person's document)**; map fallback in `PlaceForm`; city query not refetched after a save | all three (+ test) | the infra texts, `DEFAULT_CITY` first paint, perf cache, scan allow-list width | pass after fixes |
@@ -34,9 +34,9 @@ No high finding. Two mediums with a real effect: the Blue Book kept showing a fo
 
 The new tests were run after the fixes (83 passed together with their neighbours). I did not first watch each fail without its fix, except where the failure is the described bug itself; the 17-event test and the atomic test are the ones that would fail on the old code.
 
-## Decision needed (not taken here)
+## Decision taken (2026-12-02, option a; ADR-X30)
 
-**X2.2: the staff vehicle-create API.** `POST /fleet/vehicles/` (`vehicle.manage`) and a PATCH of a DRAFT vehicle still accept a typed chassis and motor number outside the chassis master. It is the staff and `MIGRATION` path. The prompt's "no API accepts a typed chassis" was met for both application forms. Options: (a) keep it for `acquired_by=MIGRATION` only and require a picked master chassis for `NEW`; (b) require a master chassis everywhere and give migrated vehicles a USED master row first; (c) accept it as is and record an ADR. Recommendation: (a). Recorded in `TODO.md`.
+**X2.2: the staff vehicle-create API.** `POST /fleet/vehicles/` and a PATCH of a DRAFT vehicle took a typed chassis outside the master. The human chose (a): a new vehicle picks an approved, free chassis (numbers and master fields come from it, the record becomes USED); typed numbers stay for `acquired_by=MIGRATION` only, and only a migrated vehicle's numbers can be corrected. Built after the first audit run (`chassis_services.create_vehicle_from_master`, serializer, view, staff page with two modes, tests, two e2e specs; see "Result").
 
 ## Deferred (waiting on the human, DSCC or a later phase)
 

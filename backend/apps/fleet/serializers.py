@@ -304,10 +304,34 @@ VehicleWriteSerializer = _VehicleWrite
 
 
 class VehicleCreateSerializer(_VehicleWrite):
+    """``NEW``: pick the approved chassis (``chassis_master``); the numbers and master fields come
+    from it. ``MIGRATION`` (a vehicle that never had a chassis record): the numbers are typed
+    (X2 audit: a typed chassis is only for migrated vehicles)."""
+
     owner_person = s.UUIDField()
     acquired_by = s.ChoiceField(
         choices=[AcquiredBy.NEW, AcquiredBy.MIGRATION], required=False, default=AcquiredBy.NEW
     )
+    chassis_master = s.UUIDField(required=False)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["chassis_no"].required = False
+        self.fields["motor_no"].required = False
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        migrated = attrs.get("acquired_by", AcquiredBy.NEW) == AcquiredBy.MIGRATION
+        if migrated:
+            missing = {
+                f: "This field is required." for f in ("chassis_no", "motor_no") if not attrs.get(f)
+            }
+            if missing:
+                raise s.ValidationError(missing)
+            if attrs.get("chassis_master"):
+                raise s.ValidationError(
+                    {"chassis_master": "A migrated vehicle has no chassis record."}
+                )
+        return attrs
 
 
 class VehicleUpdateSerializer(_VehicleWrite):

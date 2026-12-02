@@ -17,7 +17,7 @@
 ## Next to-do (top 3, from TODO.md)
 
 - 1. **X3.1 — Licence core ★** (Opus, plan first).
-- 2. Decide the staff vehicle-create API (typed chassis; TODO "New from the X2 audit", recommendation (a)).
+- 2. The manual test of the vehicle page (Add vehicle: pick a chassis; migrated mode types numbers; ADR-X30).
 - 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
 ## In progress
@@ -78,7 +78,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
-| 2026-12-02 | Audit X2 | Pass with deferred items; six read-only auditors; fixed: Blue Book refresh on forwarded/withdrawn cases, public logo naming a person's file, hub settings checks, atomic chassis+sale write, malformed id filter 500; one decision open (staff vehicle-create typed chassis); `make ci` (2499 / 677, 93.84 %) and e2e 45/45 green. |
+| 2026-12-02 | Audit X2 | Pass with deferred items; six read-only auditors; fixed: Blue Book refresh on forwarded/withdrawn cases, public logo naming a person's file, hub settings checks, atomic chassis+sale write, malformed id filter 500; the staff vehicle-create decision taken by the human (option a, ADR-X30) and built: a new vehicle picks an approved chassis, typed numbers only for MIGRATION; final `make ci` and e2e results below. |
 | 2026-12-02 | Phase X2 | Closed: exit check met (results reused from `c81e777`; check-docs, check-migrations, hygiene run), tag `phase-X2`. Next: `/audit-phase X2`. |
 | 2026-12-02 | X2.6 review | Independent review: PASS WITH FIXES (3 medium fixed: seller reported after a transfer, scan skips hub-down owners, citizen sees no officer limit errors); `make ci` and e2e 45/45 green. |
 | 2026-12-02 | X2.6 ★ | NidLimitService (5 kinds), mock national hub in nidmock, portal redesign with 300 records, citizen-wizard upload bug fixed; in-session review fixed; `make ci` green (`6de7d5f`); independent review next. |

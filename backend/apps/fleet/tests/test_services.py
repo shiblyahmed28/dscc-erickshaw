@@ -210,13 +210,19 @@ def test_model_rules(actor, maker):
 
 
 def test_chassis_and_motor_change_only_while_draft_with_a_reason(actor, owner):
-    v = vehicle(actor, owner, chassis_no="OLD1", motor_no="M1")
+    # X2 audit (decision "option a"): typed numbers exist only on a migrated vehicle, so only
+    # such a vehicle can have them corrected; the test used a NEW vehicle before
+    v = vehicle(actor, owner, chassis_no="OLD1", motor_no="M1", acquired_by="MIGRATION")
     with pytest.raises(BusinessRuleError) as e:
         services.update_vehicle(actor=actor, vehicle=v, chassis_no="NEW1")
     assert e.value.code == "REASON_REQUIRED"
     other = vehicle(actor, owner, chassis_no="TAKEN", motor_no="M2")
     with pytest.raises(ConflictError):
         services.update_vehicle(actor=actor, vehicle=v, chassis_no="taken", reason="typo")
+    # a vehicle recorded as new has no typed numbers to correct
+    with pytest.raises(BusinessRuleError) as no:
+        services.update_vehicle(actor=actor, vehicle=other, chassis_no="OTHER9", reason="typo")
+    assert no.value.code == "CHASSIS_MASTER_REQUIRED"
     out = services.update_vehicle(
         actor=actor, vehicle=v, chassis_no="new-1", reason="Typo", body_colour="Green"
     )

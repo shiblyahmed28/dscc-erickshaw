@@ -796,6 +796,54 @@ def link_vehicle(
     return locked
 
 
+def create_vehicle_from_master(
+    *,
+    actor: Any,
+    owner_person_id: Any,
+    chassis: ChassisMaster,
+    op_zone_id: Any = None,
+    request: Any = None,
+    **fields: Any,
+) -> Vehicle:
+    """A staff-recorded new vehicle (X2 audit, decision "option a"): the numbers and every master
+    field come from the approved chassis record, nothing is typed. The chassis must be free to
+    pick (AVAILABLE and approved); the vehicle is linked to it and the record becomes USED. Only
+    the fields a chassis does not know (controller, insurance) may be given."""
+    from . import services  # services imports this module's neighbours; keep the import local
+
+    allowed = {"controller_no", "insurance_policy_no"}
+    unknown = set(fields) - allowed
+    if unknown:
+        raise TypeError(f"not taken from a request: {sorted(unknown)}")
+    with transaction.atomic():
+        locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
+        if unselectable_reason(locked):
+            raise _err("CHASSIS_NOT_AVAILABLE")
+        data = vehicle_data_from_master(locked)
+        model_id = data.pop("model", None)
+        vehicle = services.create_vehicle(
+            actor=actor,
+            owner_person_id=owner_person_id,
+            chassis_no=data.pop("chassis_no"),
+            motor_no=data.pop("motor_no"),
+            model_id=model_id,
+            passenger_capacity=data.pop("passenger_capacity"),
+            op_zone_id=op_zone_id,
+            request=request,
+            **data,
+            **{k: v for k, v in fields.items() if v},
+        )
+        link_vehicle(
+            actor=actor,
+            vehicle=vehicle,
+            source=ChassisSource.MASTER,
+            chassis=locked,
+            request=request,
+        )
+        mark_chassis_used(actor=actor, chassis=locked, vehicle=vehicle, request=request)
+    return vehicle
+
+
 def add_manual_to_master(
     *, actor: Any, vehicle: Vehicle, manufacturer_id: Any, request: Any = None
 ) -> ChassisMaster:

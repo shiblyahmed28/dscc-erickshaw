@@ -22,6 +22,8 @@ import { Button } from '@/shared/components/ui/button'
 import { pickLang, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCreateVehicle } from '../api/vehicleApi'
+import type { Chassis } from '@/features/chassis/types'
+import { ChassisPick } from '../components/ChassisPick'
 import { VehicleForm } from '../components/VehicleForm'
 
 /** Add an e-rickshaw: choose the owner first (an owner profile is created if needed), then the vehicle. */
@@ -32,6 +34,8 @@ export default function VehicleCreatePage() {
   const navigate = useNavigate()
   const create = useCreateVehicle()
   const [owner, setOwner] = useState<PersonRow | null>(null)
+  const [mode, setMode] = useState<'new' | 'migrated'>('new')
+  const [chassis, setChassis] = useState<Chassis | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
@@ -124,6 +128,57 @@ export default function VehicleCreatePage() {
         </DialogContent>
       </Dialog>
       {owner ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('form.newTitle')}>
+          <Button
+            type="button"
+            variant={mode === 'new' ? 'default' : 'outline'}
+            onClick={() => setMode('new')}
+          >
+            {t('form.modeNew')}
+          </Button>
+          <Button
+            type="button"
+            variant={mode === 'migrated' ? 'default' : 'outline'}
+            onClick={() => setMode('migrated')}
+          >
+            {t('form.modeMigrated')}
+          </Button>
+        </div>
+      ) : null}
+      {owner && mode === 'new' ? (
+        <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+          <ChassisPick picked={chassis} onPick={setChassis} />
+          {error ? (
+            <p role="alert" className="m-0 text-sm text-bad">
+              {error}
+            </p>
+          ) : null}
+          <div>
+            <Button
+              type="button"
+              disabled={!chassis || create.isPending}
+              onClick={() => {
+                if (!chassis) return
+                setError(null)
+                create
+                  .mutateAsync({
+                    owner_person: owner.id,
+                    acquired_by: 'NEW',
+                    chassis_master: chassis.id,
+                  })
+                  .then((v) => {
+                    toast.success(t('form.created'))
+                    void navigate(`/vehicles/${v.id}`)
+                  })
+                  .catch((e: unknown) => setError(apiError(e)))
+              }}
+            >
+              {t('form.chassisSave')}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+      {owner && mode === 'migrated' ? (
         <VehicleForm
           mode="create"
           submitting={create.isPending}
@@ -132,12 +187,7 @@ export default function VehicleCreatePage() {
           onSubmit={(body) => {
             setError(null)
             create
-              .mutateAsync({
-                ...body,
-                owner_person: owner.id,
-                chassis_no: body.chassis_no ?? '',
-                motor_no: body.motor_no ?? '',
-              })
+              .mutateAsync({ ...body, owner_person: owner.id, acquired_by: 'MIGRATION' })
               .then((v) => {
                 toast.success(t('form.created'))
                 void navigate(`/vehicles/${v.id}`)
