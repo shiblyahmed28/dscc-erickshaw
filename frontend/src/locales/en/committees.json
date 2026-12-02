@@ -48,7 +48,8 @@
     "person": "Person",
     "addMember": "Add the member",
     "endSeat": "End the seat",
-    "nobody": "Nobody can take this seat. Create a user and give them a committee role first."
+    "nobody": "Nobody can take this seat. Create a user and give them a committee role first.",
+    "retireHelp": "All its seats end: the members lose access to its rounds, documents and minutes. Using it again does not seat them again."
   },
   "inbox": {
     "title": "My committee work",

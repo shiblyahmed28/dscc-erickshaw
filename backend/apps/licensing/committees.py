@@ -86,7 +86,8 @@ def _actor(actor: Any) -> Any:
 def save_committee(
     *, actor: Any, committee: Committee | None = None, request: Any = None, **fields: Any
 ) -> Committee:
-    """Form a committee, or change one (``is_active=False`` retires it)."""
+    """Form a committee, or change one. ``is_active=False`` retires it and ends its seats: a
+    retired committee's members keep no access, and restoring it does not seat them again."""
     unknown = set(fields) - set(COMMITTEE_FIELDS)
     if unknown:
         raise TypeError(f"unknown committee fields: {sorted(unknown)}")
@@ -126,6 +127,11 @@ def save_committee(
     )
     if obj.is_active:
         attach_waiting_rounds(obj, actor=actor)
+    elif committee is not None:
+        for seat in CommitteeMembership.objects.select_for_update().filter(
+            committee=obj, to_at__isnull=True
+        ):
+            _end_seat(seat, actor=actor, request=request)
     return obj
 
 
@@ -187,6 +193,13 @@ def end_member(
     seat = CommitteeMembership.objects.select_for_update().get(pk=membership.pk)
     if seat.to_at is not None:
         raise _conflict("COMMITTEE_SEAT_ENDED")
+    _end_seat(seat, actor=actor, request=request)
+    return seat
+
+
+def _end_seat(seat: CommitteeMembership, *, actor: Any, request: Any) -> None:
+    """Close an open seat (the caller holds the committee row lock): the person leaves the
+    committee's scheduled visits, and nothing opens for them through it any more."""
     seat.to_at = timezone.now()
     seat.stamp(actor)
     seat.save(update_fields=["to_at", "updated_at", "updated_by"])
@@ -205,7 +218,6 @@ def end_member(
         after={"to_at": seat.to_at.isoformat(), "user": str(seat.user_id), "role": seat.role},
         request=request,
     )
-    return seat
 
 
 def sitting_members(committee_id: Any) -> list[CommitteeMembership]:

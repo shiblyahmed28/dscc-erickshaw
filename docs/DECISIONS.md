@@ -862,6 +862,10 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 **Consequences.** The registration flow is unchanged; its tests stand. Two tests moved with the new rules: the citizen nav test (five tabs, vehicles and licences together) and the e2e `citizen-apply.spec.ts` (one click on the chooser card first). The approval audit row now records the application's real state after the decision instead of always REGISTERED (the same value for registrations). Reports and dashboards do not count licence applications yet (X8.1); the rejection letter still uses registration wording for licence types (X5–X7 give each module its letter). A licence application has no operating zone (until a module provider sets one, e.g. from the garage's ward in X7), so only officers whose role is held for all zones get its tasks and see it; zone- or ward-scoped officers do not (unmapped fails closed, independent review).
 
+**Decided 2026-12-02 (the human):** zone- and ward-scoped officers **should** handle licence applications. To be built later (TODO.md): an application first needs an operating zone.
+
+**Decided 2026-12-02 (the human):** whoever first opens a licence PDF or a checklist PDF that did not exist yet may keep downloading it afterwards (the file records them as its owner); no change. Committee minutes are different: they have no owner (ADR-X34, X3.4 review), because a seat can end.
+
 ### ADR-X33 Appointments and scored checklists (X3.3, 2026-12-02)
 
 **Context.** Discovery-2 §C2/§C3: the police booking and the fitness checklist are bound to police divisions, vehicles and inspections (publishing another fitness checklist would replace the fitness one). X3.3 needs exam and visit appointments and scored checklists for all modules.
@@ -893,7 +897,7 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 8. **Dev tool** `simulate_committee` (needs `PAYMENT_MODE=mock`) puts a synthetic application into a round, because no screen can before X5.2.
 
 9. **Officers who may open the application see each member's vote before the chair decides** (the human's decision, 2026-12-02: intended).
-10. **Retiring a committee ends its seats** (decided 2026-12-02, **not built yet**: TODO.md): a retired committee's members keep no access to past rounds, documents or minutes; restoring it does not restore the seats.
+10. **Retiring a committee ends its seats** (the human's decision, 2026-12-02; built): its members keep no access to past rounds, documents or minutes and leave its scheduled visits; restoring it seats nobody again. A committee with open rounds still cannot be retired; a round decided but not yet closed by then stays "decided".
 
 **Consequences.** X5.2 adds the stages to the manufacturer chains, the quota the chair sets and the issue. A policy editor control for committee stages does not exist (policies are seeded or made through the API).
 

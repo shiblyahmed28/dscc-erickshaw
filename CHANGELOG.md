@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [X3.4 follow-up] — 2026-12-02 — Retired committees
+### Changed
+- Retiring a committee ends all its seats: the members lose access to its rounds, documents and minutes and leave its scheduled visits; using it again seats nobody. The screen asks before retiring.
+### Decided, no change
+- The first opener of a not-yet-made licence or checklist PDF keeps the right to download it.
+### Decided, to build later
+- Zone- and ward-scoped officers should handle licence applications (TODO.md).
+### Manual tests
+- Take a committee out of use and check that a former member no longer sees its past rounds. Result: pending.
+
 ## [X3.5] — 2026-12-02 — Modules in the menu, settings and roles
 ### Added
 - Ten modules (`core.modules`) on every permission, settings group and menu item, with registry tests.

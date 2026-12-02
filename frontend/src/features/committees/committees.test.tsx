@@ -205,6 +205,37 @@ describe('committees (X3.4)', () => {
     )
   })
 
+  // retiring ends every seat, so it asks first
+  it('retires a committee only after the confirmation', async () => {
+    as(['committee.manage'])
+    const committee = {
+      id: 'c1',
+      name_bn: 'মডেল কমিটি',
+      name_en: 'Model committee',
+      purpose: 'MODEL',
+      is_active: true,
+      members: [],
+    }
+    mocks.apiFetch.mockImplementation((path: string) =>
+      path === '/licensing/committee-candidates/'
+        ? Promise.resolve([])
+        : Promise.resolve({ results: [committee] }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<CommitteesPage />)
+    await user.click(await screen.findByRole('button', { name: loc.admin.retire }))
+    expect(screen.getByText(loc.admin.retireHelp)).toBeInTheDocument()
+    const patched = () => mocks.apiFetch.mock.calls.filter((c) => c[1]?.method === 'PATCH')
+    expect(patched()).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: common.action.confirm }))
+    await waitFor(() =>
+      expect(patched()[0]).toEqual([
+        '/licensing/committees/c1/',
+        { method: 'PATCH', body: { is_active: false } },
+      ]),
+    )
+  })
+
   it('sends a member without the dashboard to the committee work', async () => {
     as(['page.committee'])
     renderWithProviders(

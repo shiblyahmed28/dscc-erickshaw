@@ -328,7 +328,7 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded; a rejected file must be replaced |
 | Withdraw | while the fee is due, the form is open, it is returned, submitted or under verification (later stages: an officer rejects it); an unpaid fee is cancelled |
 | One renewal | one open renewal per licence |
-| Who handles it | a licence application has no operating zone (until a module sets one), so only officers whose role is held for all zones get its tasks and see it; a zone- or ward-scoped officer does not (unmapped fails closed) |
+| Who handles it | a licence application has no operating zone (until a module sets one), so only officers whose role is held for all zones get its tasks and see it; a zone- or ward-scoped officer does not (unmapped fails closed). Decided 2026-12-02: they should; not built yet |
 
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
@@ -360,6 +360,7 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Effect | at once: approve finishes the stage; reject refuses the application (appealable: a new round); return sends it to the applicant and the resubmission opens a new round |
 | Member-secretary | sets or moves the factory visit from the latest round (every sitting member is put on it; other officers and the place stay), attaches papers, closes the decided round |
 | Seat ended | off the committee's scheduled visits; nothing opens through the old assignments |
+| Committee retired | not while it has open rounds; all its seats end; using it again seats nobody |
 | Minutes | PDF with every member, vote and remark, the quorum, the decision, the papers and the chair's signature block, as stored at the decision |
 
 ## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)

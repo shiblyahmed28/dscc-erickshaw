@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core import files as core_files
+from apps.core.exceptions import BusinessRuleError
 from apps.iam.enums import ScopeType
 from apps.licensing import appointments, committees
 from apps.licensing.models import CommitteeAttachment
@@ -325,3 +326,49 @@ def test_an_ended_seat_takes_the_visit_away_too(rbac_admin, trio):
     )
     assert member in visit.officers.all()
     assert c.get(f"{BASE}appointments/{visit.pk}/").status_code == 404
+
+
+# ------------------------------------------------------------------ retiring a committee
+
+
+def test_retiring_a_committee_ends_its_seats_and_what_they_opened(rbac_admin, trio, monkeypatch):
+    """Decided 2026-12-02 (ADR-X34 point 10)."""
+    from apps.core.models import AuditLog
+
+    monkeypatch.setattr("apps.licensing.tasks.make_committee_minutes.delay", lambda pk: None)
+    committee, chair, secretary, member = trio
+    app = submitted(rbac_admin)
+    round_ = round_of(app)
+    spec = attached(app, rbac_admin, 31)
+    visit = committees.schedule_visit(
+        actor=secretary, round=round_, day=timezone.localdate() + timedelta(days=2)
+    )
+    # an open round keeps the committee, and its seats
+    with pytest.raises(BusinessRuleError):
+        committees.save_committee(actor=rbac_admin, committee=committee, is_active=False)
+    assert committee.memberships.filter(to_at__isnull=True).count() == 3
+
+    for user in (chair, secretary):
+        committees.vote(actor=user, round=round_, choice="APPROVE")
+    committees.decide(actor=chair, round=round_, decision="APPROVE")
+    assert client(member).get(f"{BASE}committee-rounds/{round_.pk}/").status_code == 200
+    committees.save_committee(actor=rbac_admin, committee=committee, is_active=False)
+
+    assert not committee.memberships.filter(to_at__isnull=True).exists()
+    assert committee.memberships.count() == 3  # ended, never deleted
+    ended = AuditLog.objects.filter(entity="licensing.committee_membership", action="UPDATE")
+    assert ended.count() == 3 and {row.actor_user for row in ended} == {rbac_admin}
+    assert not visit.officers.exists()
+    for user in (chair, secretary, member):
+        c = client(user)
+        assert c.get(f"{BASE}committee-rounds/{round_.pk}/").status_code == 404
+        assert c.get(f"{BASE}appointments/{visit.pk}/").status_code == 404
+        assert not core_files.can_access(user, spec)
+    # the decision keeps who sat and how they voted
+    round_.refresh_from_db()
+    assert [m["name"]["en"] for m in round_.summary["list"]] == ["chair", "secretary", "member"]
+
+    # restoring it seats nobody again
+    committees.save_committee(actor=rbac_admin, committee=committee, is_active=True)
+    assert not committee.memberships.filter(to_at__isnull=True).exists()
+    assert client(member).get(f"{BASE}committee-rounds/{round_.pk}/").status_code == 404

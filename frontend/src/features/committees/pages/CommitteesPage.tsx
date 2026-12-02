@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
@@ -203,6 +204,9 @@ export default function CommitteesPage() {
   const q = useCommittees()
   const people = useCandidates()
   const { update } = useCommitteeActions()
+  const [retiring, setRetiring] = useState<Committee | null>(null)
+  const setActive = (c: Committee, is_active: boolean) =>
+    update.mutate({ id: c.id, is_active }, { onError: (e) => toast.error(apiError(e)) })
 
   if (q.isLoading) return <LoadingState />
   if (q.isError) return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
@@ -229,12 +233,7 @@ export default function CommitteesPage() {
                   variant="outline"
                   className="min-h-11"
                   disabled={update.isPending}
-                  onClick={() =>
-                    update.mutate(
-                      { id: c.id, is_active: !c.is_active },
-                      { onError: (e) => toast.error(apiError(e)) },
-                    )
-                  }
+                  onClick={() => (c.is_active ? setRetiring(c) : setActive(c, true))}
                 >
                   {c.is_active ? t('admin.retire') : t('admin.restore')}
                 </Button>
@@ -244,6 +243,17 @@ export default function CommitteesPage() {
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={retiring !== null}
+        title={t('admin.retire')}
+        description={t('admin.retireHelp')}
+        destructive
+        onCancel={() => setRetiring(null)}
+        onConfirm={() => {
+          if (retiring) setActive(retiring, false)
+          setRetiring(null)
+        }}
+      />
     </div>
   )
 }
