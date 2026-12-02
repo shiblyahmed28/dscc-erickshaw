@@ -1,9 +1,15 @@
 {
   "group": {
     "registration": "Registration",
-    "revenueField": "Revenue & field",
-    "administration": "Administration",
-    "manufacturer": "Manufacturer"
+    "police_fitness": "Police fitness",
+    "enforcement": "Traffic enforcement",
+    "manufacturer": "Manufacturer",
+    "driving": "Driving licence",
+    "garage": "Garage and charging",
+    "licensing": "Licensing",
+    "finance": "Finance",
+    "reports": "Reports and dashboards",
+    "administration": "Administration"
   },
   "item": {
     "dashboard": "Dashboard",
@@ -52,5 +58,32 @@
     "checklistTemplates": "Checklist templates",
     "committeeInbox": "My committee work",
     "committees": "Committees"
+  },
+  "count": {
+    "applicationsOpen": "Applications on the way",
+    "myApprovals": "Waiting for my approval",
+    "registrations": "Live registrations",
+    "bookingsOpen": "Open inspection bookings",
+    "casesOpen": "Open cases",
+    "chassisWaiting": "Chassis waiting for review",
+    "makerLicences": "Manufacturer licences",
+    "drivingApplications": "Open driving licence applications",
+    "drivingLicences": "Driving licences and learner permits",
+    "garages": "Approved garages",
+    "garageApplications": "Open garage applications",
+    "garageLicences": "Garage and charging licences",
+    "licences": "Active licences",
+    "appointments": "Appointments ahead",
+    "committeeRounds": "Committee rounds open",
+    "unpaidInvoices": "Unpaid invoices",
+    "savedReports": "Saved reports",
+    "users": "Active staff users",
+    "roles": "Active roles"
+  },
+  "module": {
+    "open": "Open {{module}}",
+    "collapse": "Expand or collapse {{module}}",
+    "pages": "Pages",
+    "noPages": "This module has no page yet."
   }
 }

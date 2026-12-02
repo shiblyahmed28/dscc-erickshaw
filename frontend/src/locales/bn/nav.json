@@ -1,9 +1,15 @@
 {
   "group": {
     "registration": "নিবন্ধন",
-    "revenueField": "রাজস্ব ও মাঠ",
-    "administration": "প্রশাসন",
-    "manufacturer": "প্রস্তুতকারক"
+    "police_fitness": "পুলিশ ফিটনেস",
+    "enforcement": "ট্রাফিক আইন প্রয়োগ",
+    "manufacturer": "প্রস্তুতকারক",
+    "driving": "ড্রাইভিং লাইসেন্স",
+    "garage": "গ্যারেজ ও চার্জিং",
+    "licensing": "লাইসেন্সিং",
+    "finance": "অর্থ",
+    "reports": "প্রতিবেদন ও ড্যাশবোর্ড",
+    "administration": "প্রশাসন"
   },
   "item": {
     "dashboard": "ড্যাশবোর্ড",
@@ -52,5 +58,32 @@
     "checklistTemplates": "চেকলিস্টের নমুনা",
     "committeeInbox": "আমার কমিটির কাজ",
     "committees": "কমিটিসমূহ"
+  },
+  "count": {
+    "applicationsOpen": "চলমান আবেদন",
+    "myApprovals": "আমার অনুমোদনের অপেক্ষায়",
+    "registrations": "চালু নিবন্ধন",
+    "bookingsOpen": "খোলা পরিদর্শন বুকিং",
+    "casesOpen": "খোলা মামলা",
+    "chassisWaiting": "পর্যালোচনার অপেক্ষায় চেসিস",
+    "makerLicences": "প্রস্তুতকারক লাইসেন্স",
+    "drivingApplications": "খোলা ড্রাইভিং লাইসেন্স আবেদন",
+    "drivingLicences": "ড্রাইভিং ও শিক্ষানবিশ লাইসেন্স",
+    "garages": "অনুমোদিত গ্যারেজ",
+    "garageApplications": "খোলা গ্যারেজ আবেদন",
+    "garageLicences": "গ্যারেজ ও চার্জিং লাইসেন্স",
+    "licences": "চালু লাইসেন্স",
+    "appointments": "আসন্ন অ্যাপয়েন্টমেন্ট",
+    "committeeRounds": "খোলা কমিটি পর্যায়",
+    "unpaidInvoices": "অপরিশোধিত চালান",
+    "savedReports": "সংরক্ষিত প্রতিবেদন",
+    "users": "সক্রিয় কর্মী ব্যবহারকারী",
+    "roles": "সক্রিয় রোল"
+  },
+  "module": {
+    "open": "{{module}} খুলুন",
+    "collapse": "{{module}}-এর পাতা খুলুন বা গুটিয়ে রাখুন",
+    "pages": "পাতাসমূহ",
+    "noPages": "এই মডিউলে এখনো কোনো পাতা নেই।"
   }
 }

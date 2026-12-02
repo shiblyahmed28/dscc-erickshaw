@@ -115,6 +115,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X32 | Licence applications run on the workflow engine with their own neutral states, fee first outside the chain, and a SYSTEM action that issues the licence | Accepted (X3.2) |
 | ADR-X33 | Appointments and scored checklists live in `licensing`, beside the workflow engine: they do not move an application's state; templates are immutable versions and limits are read at signing | Accepted (X3.3) |
 | ADR-X34 | Licence committees: a COMMITTEE workflow stage; seats need a committee role, which DSCC and Police users may also hold; the chair's decision acts at once; one active committee per purpose | Accepted (X3.4) |
+| ADR-X35 | Modules: ten module codes on every permission, settings group and menu item; the shared licensing engine has its own menu group; the settings hub is for those who may change a setting | Accepted (X3.5) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -894,3 +895,17 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 9. **Officers who may open the application see each member's vote before the chair decides** (the human's decision, 2026-12-02: intended).
 
 **Consequences.** X5.2 adds the stages to the manufacturer chains, the quota the chair sets and the issue. A policy editor control for committee stages does not exist (policies are seeded or made through the API).
+
+### ADR-X35 Modules in the menu, settings and roles (X3.5, 2026-12-02)
+
+**Context.** REVISION_X §4 organises the menu, the settings tabs and the permissions by module. Permissions already had a finer `module` field; the menu had four groups; the settings had one tab per owner.
+
+**Decision.**
+1. **Ten module codes** in `core.modules`: the nine of REVISION_X §4 and `licensing` for the shared engine. The permission field `module` now carries them (an existing server re-runs `seed_permissions`; no migration).
+2. **The shared licensing engine has its own menu group, "Licensing".** REVISION_X says it is "used by the three above" and names no group; listing its six pages under Manufacturer, Driving and Garage would triple them.
+3. **Dashboard, zone dashboard and map** stay on top and belong to the `reports` module. An item's module is its group's; a permission's module may differ (committee management is a licensing permission on an Administration page).
+4. **A module's landing page has no permission of its own**: each figure asks the permission and scope of the list it links to, and each link the page's permission.
+5. **Settings tabs are modules.** The hub opens only for who may change a master setting (REVISION_X §3), so `page.settings` alone (the auditor) no longer opens it; the single pages it guards (rules, fees, geography, offices …) are unchanged.
+6. **Licensing roles** of REVISION_X §10 are seeded with the licensing engine and application pages only; X4–X7 add the module rights, and no approval chain names the roles yet.
+
+**Consequences.** The Driving licence module has permissions but no page until X6, so its menu group is not shown.

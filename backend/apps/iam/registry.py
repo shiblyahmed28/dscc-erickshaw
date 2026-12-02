@@ -8,7 +8,7 @@ docs/GLOSSARY.md and is reviewed by DSCC staff.
 
 from dataclasses import dataclass
 
-from apps.core.settings_registry import SETTINGS_PERMISSIONS
+from apps.core.settings_registry import SETTINGS_PERMISSIONS, module_of_permission
 
 from .enums import PermissionKind
 
@@ -37,18 +37,18 @@ def _p(
 
 PERMISSIONS: tuple[PermissionDef, ...] = (
     # Dashboard & map
-    _p("page.dashboard", "dashboard", PAGE, "ড্যাশবোর্ড", "Dashboard", "Open the main dashboard"),
+    _p("page.dashboard", "reports", PAGE, "ড্যাশবোর্ড", "Dashboard", "Open the main dashboard"),
     _p(
         "page.zone_dashboard",
-        "dashboard",
+        "reports",
         PAGE,
         "অঞ্চল ড্যাশবোর্ড",
         "Zone dashboard",
         "Open the zone-by-zone dashboard",
     ),
-    _p("page.map", "dashboard", PAGE, "ম্যাপ ভিউ", "Map view", "Open the fleet map"),
+    _p("page.map", "reports", PAGE, "ম্যাপ ভিউ", "Map view", "Open the fleet map"),
     # Applications
-    _p("page.applications", "applications", PAGE, "আবেদনসমূহ", "Applications", "List applications"),
+    _p("page.applications", "registration", PAGE, "আবেদনসমূহ", "Applications", "List applications"),
     _p(
         "registration.handover",
         "registration",
@@ -59,7 +59,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.change_garage",
-        "applications",
+        "registration",
         ACTION,
         "আবেদনের গ্যারেজ পরিবর্তন",
         "Change the garage of an application",
@@ -67,7 +67,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.create_counter",
-        "applications",
+        "registration",
         ACTION,
         "কাউন্টারে আবেদন গ্রহণ",
         "Create counter application",
@@ -75,7 +75,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.view",
-        "applications",
+        "registration",
         ACTION,
         "আবেদন দেখা",
         "View application",
@@ -83,7 +83,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.edit_draft",
-        "applications",
+        "registration",
         ACTION,
         "খসড়া আবেদন সম্পাদনা",
         "Edit draft application",
@@ -91,7 +91,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.verify_documents",
-        "applications",
+        "registration",
         ACTION,
         "নথি যাচাই",
         "Verify documents",
@@ -99,7 +99,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.return",
-        "applications",
+        "registration",
         ACTION,
         "সংশোধনের জন্য ফেরত",
         "Return for correction",
@@ -107,7 +107,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.request_clarification",
-        "applications",
+        "registration",
         ACTION,
         "ব্যাখ্যা চাওয়া",
         "Request clarification",
@@ -115,7 +115,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "application.withdraw",
-        "applications",
+        "registration",
         ACTION,
         "আবেদন প্রত্যাহার",
         "Withdraw application",
@@ -123,11 +123,16 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     # Approvals
     _p(
-        "page.approvals", "approvals", PAGE, "আমার অনুমোদন", "My approvals", "Open the approval inbox"
+        "page.approvals",
+        "registration",
+        PAGE,
+        "আমার অনুমোদন",
+        "My approvals",
+        "Open the approval inbox",
     ),
     _p(
         "approval.act",
-        "approvals",
+        "registration",
         ACTION,
         "অনুমোদন কার্যক্রম",
         "Act on approval tasks",
@@ -135,7 +140,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "approval.escalate",
-        "approvals",
+        "registration",
         ACTION,
         "ঊর্ধ্বতনের কাছে পাঠান",
         "Escalate task",
@@ -143,7 +148,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "approval.reassign",
-        "approvals",
+        "registration",
         ACTION,
         "কাজ পুনর্বণ্টন",
         "Reassign task",
@@ -151,7 +156,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "approval.view_all",
-        "approvals",
+        "registration",
         ACTION,
         "সব অনুমোদন কাজ দেখা",
         "View all approval tasks",
@@ -240,20 +245,29 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.card_manage",
-        "admin",
+        "registration",
         ACTION,
         "কার্ডের সেটিংস",
         "Manage the registration card",
         "Change the card colour, size, dates and the rules text printed on its back",
     ),
     # Person
-    _p("page.owners", "person", PAGE, "মালিক প্রোফাইল", "Owner profiles", "List owners"),
-    _p("page.drivers", "person", PAGE, "চালক প্রোফাইল", "Driver profiles", "List drivers"),
-    _p("person.create", "person", ACTION, "ব্যক্তি তৈরি", "Create person", "Add an owner or driver"),
-    _p("person.edit", "person", ACTION, "ব্যক্তি সম্পাদনা", "Edit person", "Change person details"),
+    _p("page.owners", "registration", PAGE, "মালিক প্রোফাইল", "Owner profiles", "List owners"),
+    _p("page.drivers", "registration", PAGE, "চালক প্রোফাইল", "Driver profiles", "List drivers"),
+    _p(
+        "person.create",
+        "registration",
+        ACTION,
+        "ব্যক্তি তৈরি",
+        "Create person",
+        "Add an owner or driver",
+    ),
+    _p(
+        "person.edit", "registration", ACTION, "ব্যক্তি সম্পাদনা", "Edit person", "Change person details"
+    ),
     _p(
         "person.verify_nid",
-        "person",
+        "registration",
         ACTION,
         "এনআইডি যাচাই",
         "Verify NID",
@@ -261,7 +275,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "person.nid_verify",
-        "person",
+        "registration",
         ACTION,
         "এনআইডি সেবায় যাচাই",
         "Check NID with the NID service",
@@ -270,7 +284,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "profile.view_via_qr",
-        "person",
+        "registration",
         ACTION,
         "কিউআর থেকে প্রোফাইল দেখা",
         "Open profiles from a QR code",
@@ -278,7 +292,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "document.view",
-        "person",
+        "registration",
         ACTION,
         "নথি ও ছবি দেখা",
         "View documents and photos",
@@ -286,7 +300,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "driver.apply_licence",
-        "person",
+        "driving",
         ACTION,
         "চালক লাইসেন্সের আবেদন",
         "Apply for a driver licence",
@@ -294,7 +308,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "driver.issue_card",
-        "person",
+        "driving",
         ACTION,
         "চালক পরিচয়পত্র ইস্যু",
         "Issue driver card",
@@ -313,7 +327,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Police dashboard and map (W6.3)
     _p(
         "page.police_dashboard",
-        "booking",
+        "police_fitness",
         PAGE,
         "পুলিশ ড্যাশবোর্ড ও মানচিত্র",
         "Police dashboard and map",
@@ -322,7 +336,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Police divisions and inspection booking (W6.1)
     _p(
         "page.police_bookings",
-        "booking",
+        "police_fitness",
         PAGE,
         "পরিদর্শনের বুকিং",
         "Inspection bookings",
@@ -330,7 +344,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "booking.manage",
-        "booking",
+        "police_fitness",
         ACTION,
         "বুকিং ব্যবস্থাপনা",
         "Manage bookings",
@@ -338,7 +352,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "slot.manage",
-        "booking",
+        "police_fitness",
         ACTION,
         "সময়সূচি প্রকাশ",
         "Publish slots",
@@ -346,7 +360,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "division.manage",
-        "booking",
+        "police_fitness",
         ACTION,
         "বিভাগ ও স্থান ব্যবস্থাপনা",
         "Manage divisions and places",
@@ -354,11 +368,16 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     # Fitness
     _p(
-        "page.fitness", "fitness", PAGE, "ফিটনেস পরিদর্শন", "Fitness inspections", "List inspections"
+        "page.fitness",
+        "police_fitness",
+        PAGE,
+        "ফিটনেস পরিদর্শন",
+        "Fitness inspections",
+        "List inspections",
     ),
     _p(
         "inspection.record",
-        "fitness",
+        "police_fitness",
         ACTION,
         "পরিদর্শন নথিভুক্তি",
         "Record inspection",
@@ -366,7 +385,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "fitness.countersign",
-        "fitness",
+        "police_fitness",
         ACTION,
         "ফিটনেস প্রতিস্বাক্ষর",
         "Countersign fitness",
@@ -393,7 +412,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "form.mark_legacy_paid",
-        "applications",
+        "registration",
         ACTION,
         "কাগজের ফরম পরিশোধিত চিহ্নিত করা",
         "Mark a legacy paper form as paid",
@@ -632,7 +651,12 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Impose a fine as a case outcome",
     ),
     _p(
-        "appeal.decide", "enforcement", ACTION, "আপিল নিষ্পত্তি", "Decide appeals", "Decide an appeal"
+        "appeal.decide",
+        "registration",
+        ACTION,
+        "আপিল নিষ্পত্তি",
+        "Decide appeals",
+        "Decide an appeal",
     ),
     # Reports
     _p("page.reports", "reports", PAGE, "রিপোর্ট", "Reports", "Open the reports page"),
@@ -666,7 +690,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Notifications
     _p(
         "notification.templates_manage",
-        "notifications",
+        "administration",
         ACTION,
         "বিজ্ঞপ্তি টেমপ্লেট",
         "Manage notification templates",
@@ -674,7 +698,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "notification.manage",
-        "notifications",
+        "administration",
         ACTION,
         "বিজ্ঞপ্তি ম্যাট্রিক্স",
         "Manage the notification matrix",
@@ -682,17 +706,17 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "notification.log_view",
-        "notifications",
+        "administration",
         ACTION,
         "বিজ্ঞপ্তি লগ",
         "View notification log",
         "See sent messages",
     ),
     # Admin
-    _p("page.users", "admin", PAGE, "ব্যবহারকারী", "Users", "Open the user list"),
+    _p("page.users", "administration", PAGE, "ব্যবহারকারী", "Users", "Open the user list"),
     _p(
         "user.manage",
-        "admin",
+        "administration",
         ACTION,
         "ব্যবহারকারী ব্যবস্থাপনা",
         "Manage users",
@@ -700,7 +724,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "user.reset_password",
-        "admin",
+        "administration",
         ACTION,
         "পাসওয়ার্ড রিসেট",
         "Reset password",
@@ -708,7 +732,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "org.user_manage",
-        "admin",
+        "administration",
         ACTION,
         "প্রতিষ্ঠানের ব্যবহারকারী ব্যবস্থাপনা",
         "Manage the organisation's users",
@@ -716,16 +740,23 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "org.manage",
-        "admin",
+        "administration",
         ACTION,
         "প্রতিষ্ঠান ব্যবস্থাপনা",
         "Manage organisations",
         "Create and edit organisations (the super administrator only)",
     ),
-    _p("page.roles", "admin", PAGE, "রোল ও অনুমতি", "Roles & permissions", "Open the role list"),
+    _p(
+        "page.roles",
+        "administration",
+        PAGE,
+        "রোল ও অনুমতি",
+        "Roles & permissions",
+        "Open the role list",
+    ),
     _p(
         "role.manage",
-        "admin",
+        "administration",
         ACTION,
         "রোল ব্যবস্থাপনা",
         "Manage roles",
@@ -733,7 +764,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "page.settings",
-        "admin",
+        "administration",
         PAGE,
         "সেটিংস ও নিয়ম",
         "Settings & rules",
@@ -741,16 +772,16 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.rules_manage",
-        "admin",
+        "administration",
         ACTION,
         "নিয়ম ব্যবস্থাপনা",
         "Manage rules",
         "Change regulatory rule values",
     ),
-    _p("settings.fees_manage", "admin", ACTION, "ফি ব্যবস্থাপনা", "Manage fees", "Change fee tables"),
+    _p("settings.fees_manage", "finance", ACTION, "ফি ব্যবস্থাপনা", "Manage fees", "Change fee tables"),
     _p(
         "settings.geo_manage",
-        "admin",
+        "administration",
         ACTION,
         "ভূগোল ও অফিস ব্যবস্থাপনা",
         "Manage geography & offices",
@@ -758,7 +789,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "geo.area_manage",
-        "admin",
+        "administration",
         ACTION,
         "এলাকা (মহল্লা) ব্যবস্থাপনা",
         "Manage areas (mahallas)",
@@ -766,7 +797,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "geo.area_add_unlisted",
-        "admin",
+        "administration",
         ACTION,
         "তালিকাবহির্ভূত এলাকা যোগ",
         "Add unlisted areas",
@@ -774,7 +805,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "staff.edit_own_profile",
-        "admin",
+        "administration",
         ACTION,
         "নিজের প্রোফাইল সম্পাদনা",
         "Edit own profile",
@@ -782,7 +813,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "staff.manage_profiles",
-        "admin",
+        "administration",
         ACTION,
         "কর্মকর্তার প্রোফাইল ব্যবস্থাপনা",
         "Manage staff profiles",
@@ -790,7 +821,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.signatory_manage",
-        "admin",
+        "administration",
         ACTION,
         "স্বাক্ষরকারী নির্ধারণ",
         "Manage signatories",
@@ -798,16 +829,16 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.policies_manage",
-        "admin",
+        "administration",
         ACTION,
         "অনুমোদন নীতি ব্যবস্থাপনা",
         "Manage approval policies",
         "Edit approval chains",
     ),
-    _p("page.audit", "admin", PAGE, "অডিট লগ", "Audit log", "Open the audit log page"),
+    _p("page.audit", "administration", PAGE, "অডিট লগ", "Audit log", "Open the audit log page"),
     _p(
         "audit.view",
-        "admin",
+        "administration",
         ACTION,
         "অডিট লগ দেখা",
         "View audit data",
@@ -815,12 +846,17 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     # Assistant
     _p(
-        "assistant.use", "assistant", ACTION, "সহকারী ব্যবহার", "Use assistant", "Ask the AI assistant"
+        "assistant.use",
+        "administration",
+        ACTION,
+        "সহকারী ব্যবহার",
+        "Use assistant",
+        "Ask the AI assistant",
     ),
     # Fleet masters & vehicles
     _p(
         "vehicle.manage",
-        "fleet",
+        "registration",
         ACTION,
         "যানবাহন ব্যবস্থাপনা",
         "Manage vehicles",
@@ -828,7 +864,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.fleet_masters_manage",
-        "fleet",
+        "manufacturer",
         ACTION,
         "যানবাহন মাস্টার ডেটা",
         "Manage fleet masters",
@@ -860,7 +896,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.number_format_manage",
-        "admin",
+        "registration",
         ACTION,
         "নিবন্ধন নম্বরের ফরম্যাট",
         "Manage the registration number format",
@@ -868,7 +904,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "settings.plate_manage",
-        "admin",
+        "registration",
         ACTION,
         "প্লেটের সেটিংস",
         "Manage the licence plate layout",
@@ -876,7 +912,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "chassis.view",
-        "fleet",
+        "manufacturer",
         ACTION,
         "চেসিস তথ্য দেখা",
         "View chassis information",
@@ -884,7 +920,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "chassis.manage",
-        "fleet",
+        "manufacturer",
         ACTION,
         "চেসিস তথ্য ব্যবস্থাপনা",
         "Manage chassis information",
@@ -892,7 +928,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "page.manufacturer",
-        "fleet",
+        "manufacturer",
         PAGE,
         "প্রস্তুতকারক পোর্টাল",
         "Manufacturer portal",
@@ -900,7 +936,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "manufacturer.chassis_manage",
-        "fleet",
+        "manufacturer",
         ACTION,
         "চেসিস তৈরি ও জমা",
         "Prepare and submit chassis",
@@ -908,7 +944,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "page.chassis_review",
-        "fleet",
+        "manufacturer",
         PAGE,
         "চেসিস যাচাই ও অনুমোদন",
         "Chassis review",
@@ -916,7 +952,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "chassis.verify",
-        "fleet",
+        "manufacturer",
         ACTION,
         "চেসিস যাচাই",
         "Verify submitted chassis",
@@ -924,7 +960,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "chassis.approve",
-        "fleet",
+        "manufacturer",
         ACTION,
         "চেসিস অনুমোদন",
         "Approve verified chassis",
@@ -932,7 +968,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "model.review",
-        "fleet",
+        "manufacturer",
         ACTION,
         "মডেল অনুমোদন",
         "Review manufacturer models",
@@ -940,7 +976,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "chassis.import",
-        "fleet",
+        "manufacturer",
         ACTION,
         "চেসিস তালিকা আমদানি",
         "Import chassis lists",
@@ -949,18 +985,18 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Accidents
     _p(
         "accident.record",
-        "accidents",
+        "enforcement",
         ACTION,
         "দুর্ঘটনা নথিভুক্তি",
         "Record accident",
         "Record an accident",
     ),
     # Data import
-    _p("data.import", "data_import", ACTION, "ডেটা আমদানি", "Import data", "Bulk-import records"),
+    _p("data.import", "administration", ACTION, "ডেটা আমদানি", "Import data", "Bulk-import records"),
     # GPS (optional)
     _p(
         "gps.view_live",
-        "gps",
+        "enforcement",
         ACTION,
         "লাইভ অবস্থান দেখা",
         "View live GPS",
@@ -968,7 +1004,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "gps.view_tracks",
-        "gps",
+        "enforcement",
         ACTION,
         "যাত্রাপথ দেখা",
         "View GPS tracks",
@@ -976,7 +1012,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     _p(
         "gps.manage_devices",
-        "gps",
+        "administration",
         ACTION,
         "জিপিএস ডিভাইস ব্যবস্থাপনা",
         "Manage GPS devices",
@@ -985,14 +1021,21 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     # Inter-CC sharing
     _p(
         "intercc.manage",
-        "intercc",
+        "administration",
         ACTION,
         "আন্তঃসিটি কর্পোরেশন আদান-প্রদান",
         "Manage inter-CC exchange",
         "Exchange registry data with other city corporations",
     ),
     # Files (added in P1.2 for the P1.1 upload endpoint)
-    _p("file.upload", "files", ACTION, "ফাইল আপলোড", "Upload files", "Upload documents and photos"),
+    _p(
+        "file.upload",
+        "administration",
+        ACTION,
+        "ফাইল আপলোড",
+        "Upload files",
+        "Upload documents and photos",
+    ),
 )
 
 # W1.2: one permission per settings group (settings.dscc.<group>, settings.police.<group>) and one
@@ -1013,7 +1056,13 @@ _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
 PERMISSIONS = (
     *PERMISSIONS,
     *(
-        _p(code, "settings", ACTION, *_SETTINGS_NAMES[code], f"Change the {code} settings")
+        _p(
+            code,
+            module_of_permission(code),
+            ACTION,
+            *_SETTINGS_NAMES[code],
+            f"Change the {code} settings",
+        )
         for code in sorted(SETTINGS_PERMISSIONS)
     ),
 )
@@ -1541,6 +1590,73 @@ DEFAULT_ROLES = (
         "Prepares the chassis lists",
         # no `document.view`: that reads the people's and applications' documents of DSCC
         (_BASE - {"document.view"}) | _MANUFACTURER,
+    ),
+)
+
+# X3.5: the licensing roles of DSCC (REVISION_X §10). Their module grants are the licensing
+# engine and the application pages; the module features (X4 to X7) add their own rights
+_LICENCE_STAFF = _BASE | {"page.applications", "application.view", "page.licences"}
+_DECIDER = {"page.approvals", "approval.act"}
+DEFAULT_ROLES = (
+    *DEFAULT_ROLES,
+    _role(
+        "licence_verification_officer",
+        "লাইসেন্স যাচাই কর্মকর্তা",
+        "Licence verification officer",
+        30,
+        "লাইসেন্স আবেদনের তথ্য ও নথি যাচাই",
+        "Verifies licence applications and their documents",
+        _LICENCE_STAFF
+        | _DECIDER
+        | {
+            "application.verify_documents",
+            "application.return",
+            "application.request_clarification",
+        },
+    ),
+    _role(
+        "dl_examiner",
+        "ড্রাইভিং পরীক্ষক",
+        "Driving examiner",
+        30,
+        "ড্রাইভিং পরীক্ষার সময় নির্ধারণ ও নম্বর প্রদান",
+        "Sets driving exams and fills the score sheets",
+        _LICENCE_STAFF
+        | {"page.appointments", "appointment.schedule", "page.checklists", "checklist.fill"},
+    ),
+    _role(
+        "dl_issuing_officer",
+        "ড্রাইভিং লাইসেন্স ইস্যুকারী কর্মকর্তা",
+        "Driving licence issuing officer",
+        30,
+        "ড্রাইভিং লাইসেন্স অনুমোদন",
+        "Approves or disapproves driving licences",
+        _LICENCE_STAFF | _DECIDER,
+    ),
+    _role(
+        "garage_inspector",
+        "গ্যারেজ পরিদর্শক",
+        "Garage inspector",
+        30,
+        "গ্যারেজ ও চার্জিং পয়েন্ট পরিদর্শন",
+        "Visits garages and charging points and fills the site checklists",
+        _LICENCE_STAFF
+        | {
+            "page.garages",
+            "page.appointments",
+            "appointment.schedule",
+            "page.checklists",
+            "checklist.fill",
+        },
+    ),
+    _role(
+        "licence_issuer",
+        "লাইসেন্স ইস্যুকারী",
+        "Licence issuer",
+        30,
+        "অনুমোদিত লাইসেন্স ইস্যু",
+        "Issues approved licences",
+        _LICENCE_STAFF | _DECIDER,
     ),
 )
 

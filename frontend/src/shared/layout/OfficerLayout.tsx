@@ -1,6 +1,8 @@
 import { NavLink, Outlet, useMatches } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { OFFICER_MENU, type MenuGroup } from '@/apps/officer/menu'
+import { OFFICER_MENU, type MenuGroup, type MenuItem } from '@/apps/officer/menu'
+import { MenuModule } from '@/features/modules/components/MenuModule'
+import { useCollapsed } from '@/features/modules/components/useCollapsed'
 import { useAccess } from '@/shared/auth/useAccess'
 import { useMe } from '@/shared/auth/useMe'
 import { ApprovalBadge } from '@/features/approvals/components/ApprovalBadge'
@@ -11,6 +13,7 @@ import { NotificationBell } from '@/features/notify/components/NotificationBell'
 import { Brand } from './Brand'
 import { Footer } from './Footer'
 import { GlobalSearch } from './GlobalSearch'
+import { visibleGroups } from './menuFilter'
 import { useDocumentTitle } from './useDocumentTitle'
 
 export interface RouteHandle {
@@ -26,29 +29,31 @@ function usePageTitle(): string | undefined {
   return titleKey ? t(titleKey) : undefined
 }
 
-/** Only the items the user may open; groups left empty disappear (UX only: the API enforces). */
-function visibleGroups(
-  groups: MenuGroup[],
-  has: (code: string) => boolean,
-  organisationKind?: string,
-  superAdmin = false,
-): MenuGroup[] {
-  return groups
-    .map((g) => ({
-      ...g,
-      items: g.items.filter(
-        (i) =>
-          [i.permission].flat().some(has) &&
-          (!i.organisationKind || superAdmin || i.organisationKind === organisationKind),
-      ),
-    }))
-    .filter((g) => g.items.length > 0)
+function MenuLink({ item: { key, path, icon: Icon } }: { item: MenuItem }) {
+  const { t } = useTranslation(['nav', 'common'])
+  return (
+    <NavLink
+      to={path}
+      end={path === '/'}
+      className={({ isActive }) =>
+        cn(
+          'flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14.5px] whitespace-nowrap text-inherit no-underline hover:bg-side-active/60',
+          isActive && 'bg-side-active font-semibold',
+        )
+      }
+    >
+      <Icon aria-hidden className="size-[18px] flex-none" />
+      <span>{t(`nav:item.${key}`)}</span>
+      {key === 'approvals' ? <ApprovalBadge /> : null}
+    </NavLink>
+  )
 }
 
 function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
   const { t } = useTranslation(['nav', 'common'])
   const access = useAccess()
   const me = useMe()
+  const collapsed = useCollapsed()
   const groups = visibleGroups(
     allGroups,
     access.has,
@@ -62,35 +67,23 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
         aria-label={t('common:menu.main')}
         className="max-[820px]:flex max-[820px]:gap-1 max-[820px]:overflow-x-auto"
       >
-        {groups.map((group) => (
-          <div
-            key={group.key ?? 'root'}
-            className="max-[820px]:flex max-[820px]:shrink-0 max-[820px]:gap-1"
-          >
-            {group.key ? (
-              <div className="px-3 pt-3.5 pb-1 text-xs opacity-65 max-[820px]:hidden">
-                {t(`nav:group.${group.key}`)}
-              </div>
-            ) : null}
-            {group.items.map(({ key, path, icon: Icon }) => (
-              <NavLink
-                key={key}
-                to={path}
-                end={path === '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14.5px] whitespace-nowrap text-inherit no-underline hover:bg-side-active/60',
-                    isActive && 'bg-side-active font-semibold',
-                  )
-                }
-              >
-                <Icon aria-hidden className="size-[18px] flex-none" />
-                <span>{t(`nav:item.${key}`)}</span>
-                {key === 'approvals' ? <ApprovalBadge /> : null}
-              </NavLink>
-            ))}
-          </div>
-        ))}
+        {groups.map((group) => {
+          const links = group.items.map((item) => <MenuLink key={item.key} item={item} />)
+          return group.key ? (
+            <MenuModule
+              key={group.key}
+              module={group.key}
+              collapsed={collapsed.isClosed(group.key)}
+              onToggle={() => group.key && collapsed.toggle(group.key)}
+            >
+              {links}
+            </MenuModule>
+          ) : (
+            <div key="root" className="max-[820px]:flex max-[820px]:shrink-0 max-[820px]:gap-1">
+              {links}
+            </div>
+          )
+        })}
       </nav>
     </aside>
   )

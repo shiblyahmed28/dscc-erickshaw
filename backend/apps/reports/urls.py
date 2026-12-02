@@ -2,10 +2,11 @@
 
 from django.urls import URLPattern, URLResolver, path
 
-from . import views
+from . import module_views, views
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("kpis/", views.KpisView.as_view(), name="reports-kpis"),
+    path("modules/<str:module>/", module_views.ModuleSummaryView.as_view(), name="reports-module"),
     path("questions/", views.QuestionsView.as_view(), name="reports-questions"),
     path("map-summary/", views.MapSummaryView.as_view(), name="reports-map-summary"),
     path("trends/", views.TrendsView.as_view(), name="reports-trends"),

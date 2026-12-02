@@ -1,3 +1,4 @@
+import type { ModuleCode } from '@/apps/officer/menu'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import { CITY_QUERY_KEY } from '@/shared/city/city'
@@ -377,6 +378,8 @@ export interface SettingVersion {
 
 export interface SettingEntry {
   key: string
+  /** The module of its group (REVISION_X §4): the settings tab it is shown on. */
+  module: ModuleCode
   owner: SettingOwner
   group: string
   type: SettingType

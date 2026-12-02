@@ -176,25 +176,16 @@
       "REPORT": "রিপোর্ট"
     },
     "modules": {
-      "dashboard": "ড্যাশবোর্ড ও ম্যাপ",
-      "applications": "আবেদন",
-      "approvals": "অনুমোদন",
       "registration": "নিবন্ধন",
-      "person": "মালিক ও চালক",
-      "garage": "গ্যারেজ",
-      "fitness": "ফিটনেস",
+      "police_fitness": "পুলিশ ফিটনেস",
+      "enforcement": "ট্রাফিক আইন প্রয়োগ",
+      "manufacturer": "প্রস্তুতকারক",
+      "driving": "ড্রাইভিং লাইসেন্স",
+      "garage": "গ্যারেজ ও চার্জিং",
+      "licensing": "লাইসেন্সিং",
       "finance": "অর্থ",
-      "enforcement": "আইন প্রয়োগ",
-      "reports": "রিপোর্ট",
-      "notifications": "বিজ্ঞপ্তি",
-      "admin": "প্রশাসন",
-      "assistant": "সহকারী",
-      "fleet": "যানবাহন মাস্টার ডেটা",
-      "accidents": "দুর্ঘটনা",
-      "data_import": "ডেটা আমদানি",
-      "gps": "জিপিএস",
-      "intercc": "আন্তঃসিটি কর্পোরেশন আদান-প্রদান",
-      "files": "ফাইল"
+      "reports": "প্রতিবেদন ও ড্যাশবোর্ড",
+      "administration": "প্রশাসন"
     }
   },
   "offices": {

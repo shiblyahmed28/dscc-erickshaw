@@ -7559,6 +7559,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/modules/{module}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_modules_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/pipeline/": {
         parameters: {
             query?: never;
@@ -11995,6 +12011,10 @@ export interface components {
             /** Format: date */
             approved_on?: string | null;
         };
+        ModuleSummary: {
+            module: string;
+            counts: components["schemas"]["_ModuleCount"][];
+        };
         Mushak: {
             /** Format: uuid */
             readonly id: string;
@@ -15593,6 +15613,11 @@ export interface components {
         _Bilingual: {
             bn: string;
             en: string;
+        };
+        _ModuleCount: {
+            key: string;
+            path: string;
+            value: number;
         };
         _Person: {
             /** Format: uuid */
@@ -29113,6 +29138,27 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    reports_modules_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleSummary"];
                 };
             };
         };

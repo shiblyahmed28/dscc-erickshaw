@@ -549,7 +549,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-610 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+611 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1167,6 +1167,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/reports/map/heat/` | GET | `page.map` |
 | `/api/v1/reports/map/locate/` | GET | `page.map` |
 | `/api/v1/reports/map/scans/` | GET | `page.map` |
+| `/api/v1/reports/modules/{module}/` | GET | IsStaffUser |
 | `/api/v1/reports/pipeline/` | GET | `page.dashboard` |
 | `/api/v1/reports/questions/` | GET | `page.dashboard` |
 | `/api/v1/reports/saved/` | GET | `page.dashboard` |

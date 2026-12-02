@@ -13,6 +13,23 @@ Entry template:
 ### Known gaps
 ```
 
+## [X3.5] — 2026-12-02 — Modules in the menu, settings and roles
+### Added
+- Ten modules (`core.modules`) on every permission, settings group and menu item, with registry tests.
+- Officer menu grouped by module, collapsible; module landing pages (`/modules/<module>`) with scoped counts (`GET /reports/modules/<module>/`) and page links.
+- Default DSCC roles `licence_verification_officer`, `dl_examiner`, `dl_issuing_officer`, `garage_inspector`, `licence_issuer` (25 roles).
+### Changed
+- Settings page: one tab per module instead of DSCC / Police / System. It opens only for who may change a master setting: `page.settings` alone (auditor) no longer opens it.
+- The role matrix groups by the new modules, in the menu's order. Tests that encoded the old groups, tabs and module codes were moved to the new rule (menu links, settings tabs, role matrix).
+### Database
+- No migration. On an existing server: `seed_permissions` (module values) and `seed_roles --add-missing`.
+### Docs
+- ADR-X35, `docs/RBAC.md`, `docs/UI_GUIDE.md` §5, `ABOUT.md`, `docs/API.md`.
+### Gaps
+- Driving licence has no page yet (X6), so its menu group is hidden. The licensing roles are in no approval chain yet (X5–X7). The auditor keeps `page.settings` for the single settings pages.
+### Manual tests
+- Log in as each default role and check the menu shows only its modules; create a custom role with only Driving licence permissions. Result: pending.
+
 ## [X3.4] — 2026-12-02 — Committees ★
 ### Added
 - Licence committees (one active per purpose: manufacturer licences, model approvals) with a chair, a member-secretary and members, formed under Administration → Committees.

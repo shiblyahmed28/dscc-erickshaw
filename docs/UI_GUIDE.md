@@ -72,23 +72,23 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 ## 5. Page map
 
 ### Officer Portal
-| Menu group | Page | Permission |
+
+The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). A group's name opens its landing page (`/modules/<module>`: key counts and links); the chevron hides its pages (kept on the device). An empty group is not shown (Driving licence has no page until X6).
+
+| Menu group (module) | Pages | Permission |
 | --- | --- | --- |
-| — | Dashboard · Zone dashboard | `page.dashboard`, `page.zone_dashboard` |
-| — | Map view | `page.map` |
-| Registration | Applications (list, detail, new counter application) | `page.applications` |
-| | My approvals (inbox) | `page.approvals` |
-| | E-rickshaw profiles (list, 360°) | `page.vehicles` |
-| | Owner profiles · Driver profiles | `page.owners`, `page.drivers` |
-| | Garages & charging (garages, charging points, parking) | `page.garages` |
-| | Manufacturer group: my models, my chassis, import; chassis review | `manufacturer.chassis_manage`; `chassis.verify` / `chassis.approve` |
-| Revenue & field | Fees & revenue (invoices, payments, reconciliation, refunds) | `page.revenue` |
-| | Fitness inspection | `page.fitness` |
-| | Field & enforcement (scans, violations, cases, complaints, accidents) | `page.enforcement` |
-| | Reports | `page.reports` |
-| Administration | Users · Roles & permissions · Login history | `page.users`, `page.roles` |
-| | **City identity (X2.5):** every text that names the corporation is a variable (`{{cityName}}`, `{{cityShort}}`, `{{cityCode}}`) filled from `GET /api/v1/core/city/`; the logo (uploaded or bundled), the page brand and the map centre follow the same settings; edit them under Settings → City identity. Settings hub (`/settings`): Regulatory rules · Fees · NID limit card · Working calendar · Geography · Offices; later approval policies and notification templates | `page.settings` (writes: `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`) |
-| | Audit log | `page.audit` |
+| — | Dashboard · Zone dashboard · Map view | `page.dashboard`, `page.zone_dashboard`, `page.map` |
+| Registration | Applications · My approvals · Appeals · E-rickshaw profiles · Registrations · Owner and driver profiles | `page.applications`, `page.approvals`, `appeal.decide`, `page.vehicles`, `page.owners`, `page.drivers` |
+| Police fitness | Fitness inspection · Police dashboard and map · Bookings · Slots · Divisions · Checklist | `page.fitness`, `page.police_dashboard`, `page.police_bookings`, `slot.manage`, `division.manage`, `settings.police.fitness` |
+| Traffic enforcement | Field & enforcement | `case.manage` or `case.view` |
+| Manufacturer | Chassis review · my models, chassis, import (manufacturer accounts) · Chassis master | `page.chassis_review`, `page.manufacturer`, `chassis.view` |
+| Garage and charging | Garages & charging | `page.garages` |
+| Licensing | Licences · Appointments · Places · Checklists · Templates · Committee work | `page.licences`, `page.appointments`, `appointment.manage_places`, `page.checklists`, `checklist.manage_templates`, `page.committee` |
+| Finance | Revenue · Payments · Counter · Refunds · Reconciliation · Counter day · Mushak | `page.revenue`, `payment.record_counter`, `reconciliation.manage`, `finance.mushak_view` |
+| Reports and dashboards | Reports | `page.reports` |
+| Administration | Users · Roles · Committees · Geography · Offices · Settings · Audit · Login history | `page.users`, `page.roles`, `committee.manage`, `page.settings`, any settings change permission, `page.audit`, `audit.view` |
+
+**Settings hub (`/settings`, X3.5):** one tab per module with its cards and registry settings; it opens only for who may change a master setting. **City identity (X2.5):** every text that names the corporation is a variable (`{{cityName}}`, `{{cityShort}}`, `{{cityCode}}`) filled from `GET /api/v1/core/city/`; the logo (uploaded or bundled), the page brand and the map centre follow the same settings; edit them under Settings → City identity.
 
 **Reports (W11.1):** the reports page lists saved definitions and fixed reports. The builder selects an accessible dataset, bilingual columns, supported filters, and a period; it can run and show totals, save/update/delete, and share a definition within the organisation. Export actions require `report.export` and display asynchronous status plus a download link when ready. Fixed reports include forms outside the system, Mushak register, and revenue by payee/channel.
 

@@ -18,11 +18,33 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from . import modules as m
 from .exceptions import BusinessRuleError
 
 BOOL, INT, DECIMAL, TEXT, JSON, CHOICE = "bool", "int", "decimal", "text", "json", "choice"
 TYPES = (BOOL, INT, DECIMAL, TEXT, JSON, CHOICE)
 OWNERS = ("DSCC", "POLICE", "SYSTEM")
+# X3.5: the module each settings group belongs to (its settings tab and permission module); a new
+# group is added here too, or the registry refuses to load
+GROUP_MODULES: dict[tuple[str, str], str] = {
+    ("DSCC", "registration"): m.REGISTRATION,
+    ("DSCC", "citizen"): m.REGISTRATION,
+    ("DSCC", "card"): m.REGISTRATION,
+    ("DSCC", "plate"): m.REGISTRATION,
+    ("DSCC", "number_format"): m.REGISTRATION,
+    ("DSCC", "fleet"): m.MANUFACTURER,
+    ("DSCC", "garage"): m.GARAGE,
+    ("DSCC", "licence"): m.LICENSING,
+    ("DSCC", "nid_limits"): m.LICENSING,
+    ("DSCC", "mushak"): m.FINANCE,
+    ("DSCC", "city"): m.ADMINISTRATION,
+    ("DSCC", "signatory"): m.ADMINISTRATION,
+    ("POLICE", "fitness"): m.POLICE_FITNESS,
+    ("POLICE", "countersign"): m.POLICE_FITNESS,
+    ("POLICE", "assignment"): m.POLICE_FITNESS,
+    ("POLICE", "enforcement"): m.ENFORCEMENT,
+    ("SYSTEM", "system"): m.ADMINISTRATION,
+}
 
 
 @dataclass(frozen=True)
@@ -47,8 +69,13 @@ class SettingDef:
     required: bool = False  # a text may not be empty
     extra: dict[str, Any] = field(default_factory=dict, compare=False)
 
+    @property
+    def module(self) -> str:
+        return GROUP_MODULES[(self.owner, self.group)]
+
     def as_dict(self) -> dict[str, Any]:
         return {
+            "module": self.module,
             "key": self.key,
             "owner": self.owner,
             "group": self.group,
@@ -1194,6 +1221,8 @@ REGISTRY: dict[str, SettingDef] = {d.key: d for d in (*_DEFS, *_MANAGED)}
 if len(REGISTRY) != len(_DEFS) + len(_MANAGED):  # a duplicate key must fail at import
     raise ValueError("duplicate setting key in the registry")
 for _d_ in REGISTRY.values():
+    if (_d_.owner, _d_.group) not in GROUP_MODULES:
+        raise ValueError(f"setting {_d_.key}: its group has no module (GROUP_MODULES)")
     if _d_.type not in TYPES or _d_.owner not in OWNERS:
         raise ValueError(f"setting {_d_.key}: bad type or owner")
     if _d_.type == CHOICE and _d_.default not in _d_.choices:
@@ -1205,6 +1234,11 @@ SETTINGS_PERMISSIONS: frozenset[str] = frozenset(
     for d in REGISTRY.values()
     if d.permission.startswith("settings.") and not d.managed
 )
+
+
+def module_of_permission(code: str) -> str:
+    """The module of a settings permission (the group it changes)."""
+    return next(d.module for d in REGISTRY.values() if d.permission == code)
 
 
 def get_def(key: str) -> SettingDef | None:

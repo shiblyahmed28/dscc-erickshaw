@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MODULES } from '@/apps/officer/menu'
 import { Button } from '@/shared/components/ui/button'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -28,7 +29,12 @@ export function PermissionMatrix({ permissions, value, onChange, readOnly }: Pro
       const row = grid.get(p.module)!
       row.set(p.kind, [...(row.get(p.kind) ?? []), p])
     }
-    return order.map((m) => ({ module: m, cells: grid.get(m)! }))
+    // the order of the menu (REVISION_X §4); anything unknown goes last
+    const rank = (m: string) => {
+      const i = (MODULES as readonly string[]).indexOf(m)
+      return i < 0 ? MODULES.length : i
+    }
+    return order.sort((a, b) => rank(a) - rank(b)).map((m) => ({ module: m, cells: grid.get(m)! }))
   }, [permissions])
 
   const toggleMany = (codes: string[]) => {

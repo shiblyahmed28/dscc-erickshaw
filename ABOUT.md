@@ -63,6 +63,8 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 
 ## Configurable items (master settings)
 
+Since X3.5 the Settings page has **one tab per module** (Registration, Police fitness, Traffic enforcement, Manufacturer, Garage and charging, Licensing, Finance, Administration). Where a row below says "Settings → DSCC settings" or "Police settings", the group sits on its module's tab. Only who may change a master setting opens the page.
+
 Everything below changes behaviour without a code change. "Where" is the Settings page; items marked *planned* do not exist until their sub-phase.
 
 | Item | Default | Where | Status |

@@ -18,14 +18,13 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { MODULES, type ModuleCode } from '@/apps/officer/menu'
 import { useAccess } from '@/shared/auth/useAccess'
-import { Can } from '@/shared/auth/Can'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useManufacturers, useModels } from '@/features/vehicles/api/vehicleApi'
 import { useCalendar, useFees, useRules, useSettingsOverview } from '../api/settingsApi'
-import type { SettingOwner } from '../api/settingsApi'
 import { NidLimitCard } from '../components/NidLimitCard'
 import { RegistrySettings } from '../components/RegistrySettings'
 import { todayDhaka } from '../lib/dates'
@@ -52,10 +51,20 @@ function HubCard({ to, icon: Icon, title, summary }: CardProps) {
   )
 }
 
-/** The DSCC cards: regulated values, fees, the calendar, geography, offices and the pages of the structured settings. */
-function DsccCards() {
+interface ModuleCard extends CardProps {
+  module: ModuleCode
+  show?: boolean
+}
+
+/** The modules that have a card of their own among the structured settings. */
+const CARD_MODULES: ModuleCode[] = ['registration', 'manufacturer', 'finance', 'administration']
+
+/** The structured settings of one module (regulated values, fees, the calendar, geography,
+ * offices and the pages of the structured settings). Shown with `page.settings`. */
+function DsccCards({ module }: { module: ModuleCode }) {
   const { t } = useTranslation('settings')
   const lang = useLang()
+  const access = useAccess()
   const rules = useRules()
   const fees = useFees()
   const year = Number(todayDhaka().slice(0, 4))
@@ -69,178 +78,195 @@ function DsccCards() {
     { limit: number; mode: string } | undefined
   const reg = fees.data?.find((f) => f.code === 'REG_2P')?.current
 
+  const cards: ModuleCard[] = [
+    {
+      module: 'registration',
+      to: '/settings/plate',
+      icon: Hash,
+      title: t('plate.hub.title'),
+      summary: t('plate.hub.summary'),
+    },
+    {
+      module: 'registration',
+      to: '/settings/card',
+      icon: Hash,
+      title: t('card.hub.title'),
+      summary: t('card.hub.summary'),
+    },
+    {
+      module: 'registration',
+      to: '/settings/number-format',
+      icon: Hash,
+      title: t('numberFormat.hub.title'),
+      summary: t('numberFormat.hub.summary'),
+    },
+    {
+      module: 'registration',
+      to: '/settings/rules',
+      icon: ShieldAlert,
+      title: t('hub.nid.title'),
+      summary: nid
+        ? t('hub.nid.summary', {
+            limit: formatNumber(nid.limit, lang),
+            mode: t(`nid.${nid.mode}`),
+          })
+        : '—',
+    },
+    {
+      module: 'manufacturer',
+      to: '/settings/fleet',
+      icon: Bike,
+      title: tf('hub.title'),
+      summary: tf('hub.summary', {
+        makers: formatNumber(makers.data?.length ?? 0, lang),
+        models: formatNumber(models.data?.length ?? 0, lang),
+      }),
+    },
+    {
+      module: 'manufacturer',
+      to: '/settings/chassis',
+      icon: Boxes,
+      title: tf('chassis.hubTitle'),
+      summary: tf('chassis.hubSummary'),
+      show: access.has('chassis.view'),
+    },
+    {
+      module: 'finance',
+      to: '/settings/fees',
+      icon: Wallet,
+      title: t('hub.fees.title'),
+      summary: reg
+        ? t('hub.fees.summary', { amount: formatMoney(reg.amount, lang) })
+        : t('hub.fees.none'),
+    },
+    {
+      module: 'finance',
+      to: '/settings/tax',
+      icon: Percent,
+      title: t('tax.hub.title'),
+      summary: t('tax.hub.summary'),
+    },
+    {
+      module: 'administration',
+      to: '/settings/rules',
+      icon: Scale,
+      title: t('hub.rules.title'),
+      summary: t('hub.rules.summary', { count: formatNumber(rules.data?.length ?? 0, lang) }),
+    },
+    {
+      module: 'administration',
+      to: '/settings/calendar',
+      icon: CalendarDays,
+      title: t('hub.calendar.title'),
+      summary: t('hub.calendar.summary', {
+        count: formatNumber(calendar.data?.exceptions.length ?? 0, lang),
+        year: formatNumber(year, lang).replace(/,/g, ''),
+      }),
+    },
+    {
+      module: 'administration',
+      to: '/settings/geography',
+      icon: MapPinned,
+      title: t('hub.geography.title'),
+      summary: t('hub.geography.summary'),
+    },
+    {
+      module: 'administration',
+      to: '/settings/offices',
+      icon: Building2,
+      title: t('hub.offices.title'),
+      summary: t('hub.offices.summary'),
+    },
+    {
+      module: 'administration',
+      to: '/settings/notifications',
+      icon: Bell,
+      title: tn('hub.title'),
+      summary: tn('hub.summary'),
+    },
+    {
+      module: 'administration',
+      to: '/settings/notifications/matrix',
+      icon: Bell,
+      title: tn('matrix.hub'),
+      summary: tn('matrix.hubSummary'),
+    },
+    {
+      module: 'administration',
+      to: '/settings/signatory',
+      icon: PenLine,
+      title: ti('signatory.hub'),
+      summary: ti('signatory.hubSummary'),
+    },
+    {
+      module: 'administration',
+      to: '/settings/policies',
+      icon: Workflow,
+      title: t('hub.policies.title'),
+      summary: t('hub.policies.summary'),
+    },
+  ]
+
   return (
     <div className="grid gap-4">
-      <NidLimitCard />
+      {module === 'registration' ? <NidLimitCard /> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <HubCard
-          to="/settings/plate"
-          icon={Hash}
-          title={t('plate.hub.title')}
-          summary={t('plate.hub.summary')}
-        />
-        <HubCard
-          to="/settings/card"
-          icon={Hash}
-          title={t('card.hub.title')}
-          summary={t('card.hub.summary')}
-        />
-        <HubCard
-          to="/settings/rules"
-          icon={Scale}
-          title={t('hub.rules.title')}
-          summary={t('hub.rules.summary', { count: formatNumber(rules.data?.length ?? 0, lang) })}
-        />
-        <HubCard
-          to="/settings/fees"
-          icon={Wallet}
-          title={t('hub.fees.title')}
-          summary={
-            reg
-              ? t('hub.fees.summary', { amount: formatMoney(reg.amount, lang) })
-              : t('hub.fees.none')
-          }
-        />
-        <HubCard
-          to="/settings/tax"
-          icon={Percent}
-          title={t('tax.hub.title')}
-          summary={t('tax.hub.summary')}
-        />
-        <HubCard
-          to="/settings/number-format"
-          icon={Hash}
-          title={t('numberFormat.hub.title')}
-          summary={t('numberFormat.hub.summary')}
-        />
-        <HubCard
-          to="/settings/rules"
-          icon={ShieldAlert}
-          title={t('hub.nid.title')}
-          summary={
-            nid
-              ? t('hub.nid.summary', {
-                  limit: formatNumber(nid.limit, lang),
-                  mode: t(`nid.${nid.mode}`),
-                })
-              : '—'
-          }
-        />
-        <HubCard
-          to="/settings/calendar"
-          icon={CalendarDays}
-          title={t('hub.calendar.title')}
-          summary={t('hub.calendar.summary', {
-            count: formatNumber(calendar.data?.exceptions.length ?? 0, lang),
-            year: formatNumber(year, lang).replace(/,/g, ''),
-          })}
-        />
-        <HubCard
-          to="/settings/geography"
-          icon={MapPinned}
-          title={t('hub.geography.title')}
-          summary={t('hub.geography.summary')}
-        />
-        <HubCard
-          to="/settings/fleet"
-          icon={Bike}
-          title={tf('hub.title')}
-          summary={tf('hub.summary', {
-            makers: formatNumber(makers.data?.length ?? 0, lang),
-            models: formatNumber(models.data?.length ?? 0, lang),
-          })}
-        />
-        <Can perm="chassis.view">
-          <HubCard
-            to="/settings/chassis"
-            icon={Boxes}
-            title={tf('chassis.hubTitle')}
-            summary={tf('chassis.hubSummary')}
-          />
-        </Can>
-        <HubCard
-          to="/settings/offices"
-          icon={Building2}
-          title={t('hub.offices.title')}
-          summary={t('hub.offices.summary')}
-        />
-        <HubCard
-          to="/settings/notifications"
-          icon={Bell}
-          title={tn('hub.title')}
-          summary={tn('hub.summary')}
-        />
-        <HubCard
-          to="/settings/notifications/matrix"
-          icon={Bell}
-          title={tn('matrix.hub')}
-          summary={tn('matrix.hubSummary')}
-        />
-        <HubCard
-          to="/settings/signatory"
-          icon={PenLine}
-          title={ti('signatory.hub')}
-          summary={ti('signatory.hubSummary')}
-        />
-        <HubCard
-          to="/settings/policies"
-          icon={Workflow}
-          title={t('hub.policies.title')}
-          summary={t('hub.policies.summary')}
-        />
+        {cards
+          .filter((c) => c.module === module && c.show !== false)
+          .map((c) => (
+            <HubCard key={c.title} to={c.to} icon={c.icon} title={c.title} summary={c.summary} />
+          ))}
       </div>
     </div>
   )
 }
 
-const TABS: SettingOwner[] = ['DSCC', 'POLICE', 'SYSTEM']
-
 /**
- * Settings & rules (W1.2): three tabs, one per owner. A tab shows only when the signed-in user may
- * change something in it (the API lists nothing else); the DSCC tab also holds the existing cards.
+ * Settings & rules (W1.2, X3.5): one tab per module. A tab shows only when the signed-in user
+ * has something in it: a setting they may change (the API lists nothing else) or one of the
+ * structured pages. The hub itself opens only for who may change a master setting.
  */
 export default function SettingsHubPage() {
   const { t } = useTranslation('settings')
+  const { t: tn } = useTranslation('nav')
   const access = useAccess()
   const overview = useSettingsOverview()
-  const owned = new Set(overview.data?.owners ?? [])
-  const visible = TABS.filter((o) =>
-    o === 'DSCC' ? access.has('page.settings') || owned.has(o) : owned.has(o),
+  const offences = access.has('settings.police.enforcement')
+  const pages = access.has('page.settings')
+  const changeable = new Set(
+    (overview.data?.settings ?? []).filter((e) => !e.managed).map((e) => e.module),
   )
-  const [chosen, setChosen] = useState<SettingOwner | null>(null)
+  const visible = MODULES.filter(
+    (m) =>
+      changeable.has(m) || (pages && CARD_MODULES.includes(m)) || (offences && m === 'enforcement'),
+  )
+  const [chosen, setChosen] = useState<ModuleCode | null>(null)
   const current = chosen && visible.includes(chosen) ? chosen : visible[0]
   return (
     <div className="grid gap-4">
       <PageHeader title={t('hub.title')} subtitle={t('hub.subtitle')} />
       {visible.length > 1 ? (
         <div role="tablist" aria-label={t('hub.tabs')} className="flex flex-wrap gap-2">
-          {visible.map((o) => (
+          {visible.map((m) => (
             <button
-              key={o}
+              key={m}
               type="button"
               role="tab"
-              aria-selected={o === current}
-              onClick={() => setChosen(o)}
+              aria-selected={m === current}
+              onClick={() => setChosen(m)}
               className={`min-h-11 rounded-md border px-4 font-medium ${
-                o === current ? 'border-brand bg-brand text-white' : 'border-line bg-surface'
+                m === current ? 'border-brand bg-brand text-white' : 'border-line bg-surface'
               }`}
             >
-              {t(`hub.tab.${o}`)}
+              {tn(`group.${m}`)}
             </button>
           ))}
         </div>
       ) : null}
-      {current === 'DSCC' ? (
-        <>
-          <Can perm="page.settings">
-            <DsccCards />
-          </Can>
-          <RegistrySettings owner="DSCC" />
-        </>
-      ) : null}
-      {current === 'POLICE' ? (
-        <>
-          <Can perm="settings.police.enforcement">
+      {current ? (
+        <div key={current} className="grid gap-4">
+          {pages && CARD_MODULES.includes(current) ? <DsccCards module={current} /> : null}
+          {offences && current === 'enforcement' ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <HubCard
                 to="/settings/offences"
@@ -249,11 +275,10 @@ export default function SettingsHubPage() {
                 summary={t('offences.hubSummary')}
               />
             </div>
-          </Can>
-          <RegistrySettings owner="POLICE" />
-        </>
+          ) : null}
+          {changeable.has(current) ? <RegistrySettings module={current} /> : null}
+        </div>
       ) : null}
-      {current === 'SYSTEM' ? <RegistrySettings owner="SYSTEM" /> : null}
     </div>
   )
 }

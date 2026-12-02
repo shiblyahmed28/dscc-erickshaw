@@ -1,3 +1,4 @@
+import type { ModuleCode } from '@/apps/officer/menu'
 import { History, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +21,6 @@ import {
   useSettingHistory,
   useSettingsOverview,
   type SettingEntry,
-  type SettingOwner,
 } from '../api/settingsApi'
 import { todayDhaka } from '../lib/dates'
 import { fromDraft, toDraft, useDisplayValue, valueValid } from '../lib/registryValue'
@@ -165,8 +165,9 @@ function EditDialog({ entry, onClose }: { entry: SettingEntry; onClose: () => vo
   )
 }
 
-/** The generic settings of one owner (DSCC, Police or System), rendered from the registry. */
-export function RegistrySettings({ owner }: { owner: SettingOwner }) {
+/** The generic settings of one module, rendered from the registry (the API lists only what the
+ * user may change). */
+export function RegistrySettings({ module }: { module: ModuleCode }) {
   const { t } = useTranslation('settings')
   const lang = useLang()
   const show = useDisplayValue()
@@ -174,7 +175,7 @@ export function RegistrySettings({ owner }: { owner: SettingOwner }) {
   const [editing, setEditing] = useState<SettingEntry | null>(null)
   const [viewing, setViewing] = useState<SettingEntry | null>(null)
   if (overview.isLoading) return <LoadingState />
-  const entries = (overview.data?.settings ?? []).filter((e) => e.owner === owner && !e.managed)
+  const entries = (overview.data?.settings ?? []).filter((e) => e.module === module && !e.managed)
   const groups = [...new Set(entries.map((e) => e.group))]
   if (entries.length === 0) return <p className="m-0 text-muted">{t('registry.empty')}</p>
   return (

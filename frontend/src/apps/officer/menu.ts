@@ -37,16 +37,46 @@ import {
   Warehouse,
 } from 'lucide-react'
 
-/** Who may open the settings hub: the DSCC pages or any master-settings group (W1.2). */
+/** The modules of the system (REVISION_X §4); the same codes as the backend's `core.modules`.
+ * `driving` has no page yet (X6), so the menu shows no such group. */
+export const MODULES = [
+  'registration',
+  'police_fitness',
+  'enforcement',
+  'manufacturer',
+  'driving',
+  'garage',
+  'licensing',
+  'finance',
+  'reports',
+  'administration',
+] as const
+export type ModuleCode = (typeof MODULES)[number]
+
+/** Who may open the settings hub: only who may change a master setting (REVISION_X §3, X3.5).
+ * Reading one settings page (`page.settings`) does not open the hub. */
 export const SETTINGS_ANY = [
-  'page.settings',
   'settings.dscc.registration',
   'settings.dscc.citizen',
+  'settings.dscc.city',
+  'settings.dscc.garage',
   'settings.dscc.licence',
+  'settings.dscc.nid_limits',
   'settings.police.fitness',
   'settings.police.countersign',
   'settings.police.assignment',
+  'settings.police.enforcement',
   'settings.system',
+  'settings.rules_manage',
+  'settings.fees_manage',
+  'settings.geo_manage',
+  'settings.card_manage',
+  'settings.plate_manage',
+  'settings.number_format_manage',
+  'settings.signatory_manage',
+  'settings.policies_manage',
+  'settings.fleet_masters_manage',
+  'finance.tax_manage',
 ]
 
 export interface MenuItem {
@@ -64,18 +94,27 @@ export interface MenuItem {
   /** Only for users of this kind of organisation (a permission alone is not enough: an
    * administrator holds every permission, but the manufacturer portal is not theirs). */
   organisationKind?: 'MANUFACTURER'
+  /** The module the item belongs to: its group's (the top items report on the city). */
+  module: ModuleCode
 }
 
 export interface MenuGroup {
-  /** i18n key under `nav:group.<key>`; null = ungrouped (top of the menu). */
-  key: string | null
+  /** i18n key under `nav:group.<key>` (the module code); null = ungrouped (top of the menu). */
+  key: ModuleCode | null
   items: MenuItem[]
 }
 
-/** Static menu (docs/UI_GUIDE.md §5), shaped so P1.2 can filter it by permission. */
-export const OFFICER_MENU: MenuGroup[] = [
+interface GroupDefinition {
+  key: ModuleCode | null
+  module: ModuleCode
+  items: Omit<MenuItem, 'module'>[]
+}
+
+/** The menu by module (docs/UI_GUIDE.md §5, X3.5), filtered by permission when shown. */
+const GROUPS: GroupDefinition[] = [
   {
     key: null,
+    module: 'reports',
     items: [
       {
         key: 'dashboard',
@@ -104,47 +143,8 @@ export const OFFICER_MENU: MenuGroup[] = [
     ],
   },
   {
-    key: 'manufacturer',
-    items: [
-      {
-        key: 'chassisReview',
-        path: '/chassis-review',
-        icon: ClipboardCheck,
-        permission: 'page.chassis_review',
-        phase: 'W4.2',
-        ready: true,
-      },
-      {
-        key: 'modelsPortal',
-        path: '/manufacturer/models',
-        icon: Boxes,
-        permission: 'page.manufacturer',
-        phase: 'W4.1',
-        ready: true,
-        organisationKind: 'MANUFACTURER',
-      },
-      {
-        key: 'chassisPortal',
-        path: '/manufacturer/chassis',
-        icon: PackagePlus,
-        permission: 'page.manufacturer',
-        phase: 'W4.1',
-        ready: true,
-        organisationKind: 'MANUFACTURER',
-      },
-      {
-        key: 'importPortal',
-        path: '/manufacturer/import',
-        icon: Upload,
-        permission: 'page.manufacturer',
-        phase: 'W4.1',
-        ready: true,
-        organisationKind: 'MANUFACTURER',
-      },
-    ],
-  },
-  {
     key: 'registration',
+    module: 'registration',
     items: [
       {
         key: 'applications',
@@ -202,6 +202,138 @@ export const OFFICER_MENU: MenuGroup[] = [
         phase: 'P2.1',
         ready: true,
       },
+    ],
+  },
+  {
+    key: 'police_fitness',
+    module: 'police_fitness',
+    items: [
+      {
+        key: 'fitness',
+        path: '/fitness',
+        icon: CalendarCheck,
+        permission: 'page.fitness',
+        phase: 'P3.3',
+        ready: true,
+      },
+      {
+        key: 'policeDashboard',
+        path: '/police/dashboard',
+        icon: LayoutDashboard,
+        permission: 'page.police_dashboard',
+        phase: 'W6.3',
+        ready: true,
+      },
+      {
+        key: 'policeMap',
+        path: '/police/map',
+        icon: MapPinned,
+        permission: 'page.police_dashboard',
+        phase: 'W6.3',
+        ready: true,
+      },
+      {
+        key: 'policeBookings',
+        path: '/police/bookings',
+        icon: CalendarCheck,
+        permission: 'page.police_bookings',
+        phase: 'W6.1',
+        ready: true,
+      },
+      {
+        key: 'policeSlots',
+        path: '/police/slots',
+        icon: CalendarCheck,
+        permission: 'slot.manage',
+        phase: 'W6.1',
+        ready: true,
+      },
+      {
+        key: 'policeSetup',
+        path: '/police/setup',
+        icon: ShieldAlert,
+        permission: 'division.manage',
+        phase: 'W6.1',
+        ready: true,
+      },
+      {
+        key: 'policeChecklist',
+        path: '/police/checklist',
+        icon: ClipboardCheck,
+        permission: 'settings.police.fitness',
+        phase: 'W6.2',
+        ready: true,
+      },
+    ],
+  },
+  {
+    key: 'enforcement',
+    module: 'enforcement',
+    items: [
+      {
+        key: 'enforcement',
+        path: '/enforcement',
+        icon: ShieldAlert,
+        // the page lists cases, which only these two may read (audit X1)
+        permission: ['case.manage', 'case.view'],
+        phase: 'W10.1',
+        ready: true,
+      },
+    ],
+  },
+  {
+    key: 'manufacturer',
+    module: 'manufacturer',
+    items: [
+      {
+        key: 'chassisReview',
+        path: '/chassis-review',
+        icon: ClipboardCheck,
+        permission: 'page.chassis_review',
+        phase: 'W4.2',
+        ready: true,
+      },
+      {
+        key: 'modelsPortal',
+        path: '/manufacturer/models',
+        icon: Boxes,
+        permission: 'page.manufacturer',
+        phase: 'W4.1',
+        ready: true,
+        organisationKind: 'MANUFACTURER',
+      },
+      {
+        key: 'chassisPortal',
+        path: '/manufacturer/chassis',
+        icon: PackagePlus,
+        permission: 'page.manufacturer',
+        phase: 'W4.1',
+        ready: true,
+        organisationKind: 'MANUFACTURER',
+      },
+      {
+        key: 'importPortal',
+        path: '/manufacturer/import',
+        icon: Upload,
+        permission: 'page.manufacturer',
+        phase: 'W4.1',
+        ready: true,
+        organisationKind: 'MANUFACTURER',
+      },
+      {
+        key: 'chassis',
+        path: '/settings/chassis',
+        icon: Boxes,
+        permission: 'chassis.view',
+        phase: 'R3.1',
+        ready: true,
+      },
+    ],
+  },
+  {
+    key: 'garage',
+    module: 'garage',
+    items: [
       {
         key: 'garages',
         path: '/garages',
@@ -210,6 +342,12 @@ export const OFFICER_MENU: MenuGroup[] = [
         phase: 'P2.2',
         ready: true,
       },
+    ],
+  },
+  {
+    key: 'licensing',
+    module: 'licensing',
+    items: [
       {
         key: 'licences',
         path: '/licences',
@@ -261,7 +399,8 @@ export const OFFICER_MENU: MenuGroup[] = [
     ],
   },
   {
-    key: 'revenueField',
+    key: 'finance',
+    module: 'finance',
     items: [
       {
         key: 'revenue',
@@ -319,71 +458,12 @@ export const OFFICER_MENU: MenuGroup[] = [
         phase: 'R4.2',
         ready: true,
       },
-      {
-        key: 'fitness',
-        path: '/fitness',
-        icon: CalendarCheck,
-        permission: 'page.fitness',
-        phase: 'P3.3',
-        ready: true,
-      },
-      {
-        key: 'policeDashboard',
-        path: '/police/dashboard',
-        icon: LayoutDashboard,
-        permission: 'page.police_dashboard',
-        phase: 'W6.3',
-        ready: true,
-      },
-      {
-        key: 'policeMap',
-        path: '/police/map',
-        icon: MapPinned,
-        permission: 'page.police_dashboard',
-        phase: 'W6.3',
-        ready: true,
-      },
-      {
-        key: 'policeBookings',
-        path: '/police/bookings',
-        icon: CalendarCheck,
-        permission: 'page.police_bookings',
-        phase: 'W6.1',
-        ready: true,
-      },
-      {
-        key: 'policeSlots',
-        path: '/police/slots',
-        icon: CalendarCheck,
-        permission: 'slot.manage',
-        phase: 'W6.1',
-        ready: true,
-      },
-      {
-        key: 'policeSetup',
-        path: '/police/setup',
-        icon: ShieldAlert,
-        permission: 'division.manage',
-        phase: 'W6.1',
-        ready: true,
-      },
-      {
-        key: 'policeChecklist',
-        path: '/police/checklist',
-        icon: ClipboardCheck,
-        permission: 'settings.police.fitness',
-        phase: 'W6.2',
-        ready: true,
-      },
-      {
-        key: 'enforcement',
-        path: '/enforcement',
-        icon: ShieldAlert,
-        // the page lists cases, which only these two may read (audit X1)
-        permission: ['case.manage', 'case.view'],
-        phase: 'W10.1',
-        ready: true,
-      },
+    ],
+  },
+  {
+    key: 'reports',
+    module: 'reports',
+    items: [
       {
         key: 'reports',
         path: '/reports',
@@ -396,6 +476,7 @@ export const OFFICER_MENU: MenuGroup[] = [
   },
   {
     key: 'administration',
+    module: 'administration',
     items: [
       {
         key: 'users',
@@ -438,14 +519,6 @@ export const OFFICER_MENU: MenuGroup[] = [
         ready: true,
       },
       {
-        key: 'chassis',
-        path: '/settings/chassis',
-        icon: Boxes,
-        permission: 'chassis.view',
-        phase: 'R3.1',
-        ready: true,
-      },
-      {
         key: 'settings',
         path: '/settings',
         icon: Settings,
@@ -472,5 +545,10 @@ export const OFFICER_MENU: MenuGroup[] = [
     ],
   },
 ]
+
+export const OFFICER_MENU: MenuGroup[] = GROUPS.map(({ key, module, items }) => ({
+  key,
+  items: items.map((item) => ({ ...item, module })),
+}))
 
 export const ALL_MENU_ITEMS: MenuItem[] = OFFICER_MENU.flatMap((g) => g.items)

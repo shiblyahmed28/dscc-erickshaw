@@ -38,6 +38,7 @@ const entry = (e: Partial<SettingEntry> & Pick<SettingEntry, 'key' | 'type' | 'v
     ...base,
     owner: 'POLICE',
     group: 'fitness',
+    module: 'police_fitness',
     label_bn: e.key,
     label_en: e.key,
     ...e,
@@ -60,8 +61,16 @@ const SETTINGS: SettingEntry[] = [
     value: [15, 7, 5],
     owner: 'DSCC',
     group: 'registration',
+    module: 'registration',
   }),
-  entry({ key: 'CITIZEN_PORT', type: 'int', value: 8080, owner: 'SYSTEM', group: 'system' }),
+  entry({
+    key: 'CITIZEN_PORT',
+    type: 'int',
+    value: 8080,
+    owner: 'SYSTEM',
+    group: 'system',
+    module: 'administration',
+  }),
 ]
 
 function route(owners: string[]) {
@@ -93,9 +102,9 @@ describe('draft conversion', () => {
 })
 
 describe('RegistrySettings', () => {
-  it('renders the Police settings from the registry, grouped, with their values', async () => {
+  it('renders the settings of one module from the registry, grouped, with their values', async () => {
     route(['POLICE'])
-    renderWithProviders(<RegistrySettings owner="POLICE" />)
+    renderWithProviders(<RegistrySettings module="police_fitness" />)
     expect(await screen.findByText('ফিটনেস ও পুনঃপরিদর্শন')).toBeInTheDocument()
     expect(screen.getByText('কাজ ও বুকিং')).toBeInTheDocument()
     expect(screen.getByTestId('value-FITNESS_VALIDITY_MONTHS')).toHaveTextContent('12')
@@ -125,7 +134,7 @@ describe('RegistrySettings', () => {
         })
       return Promise.resolve([])
     })
-    renderWithProviders(<RegistrySettings owner="POLICE" />)
+    renderWithProviders(<RegistrySettings module="police_fitness" />)
     const row = (await screen.findByTestId('value-FITNESS_VALIDITY_MONTHS')).closest('li')
     await userEvent.click(within(row as HTMLElement).getByRole('button', { name: /বদলান/ }))
     const input = await screen.findByLabelText('FITNESS_VALIDITY_MONTHS')
@@ -145,25 +154,34 @@ describe('RegistrySettings', () => {
   })
 })
 
+// X3.5: one tab per module (before: one per owner); only changeable settings and pages make a tab
 describe('SettingsHubPage tabs', () => {
-  it('a Police admin sees only the Police tab, a super admin all three', async () => {
+  const tabs = () => screen.queryAllByRole('tab').map((t) => t.textContent)
+
+  it('a Police admin sees only the modules of the Police settings', async () => {
     mocks.codes = ['settings.police.fitness']
     route(['POLICE'])
-    const view = renderWithProviders(<SettingsHubPage />)
+    renderWithProviders(<SettingsHubPage />)
     expect(await screen.findByTestId('value-FITNESS_VALIDITY_MONTHS')).toBeInTheDocument()
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument() // one area: no tab bar
-    view.unmount()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument() // one module: no tab bar
+  })
 
+  it('shows a tab per module in the order of the modules', async () => {
     mocks.codes = ['page.settings', 'settings.police.fitness', 'settings.system']
     route(['DSCC', 'POLICE', 'SYSTEM'])
     renderWithProviders(<SettingsHubPage />)
-    const tabs = await screen.findAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual([
-      'ডিএসসিসি সেটিংস',
-      'পুলিশ সেটিংস',
-      'সিস্টেম সেটিংস',
-    ])
-    await userEvent.click(tabs[2] as HTMLElement)
+    await screen.findByRole('tab', { name: 'পুলিশ ফিটনেস' })
+    expect(tabs()).toEqual(['নিবন্ধন', 'পুলিশ ফিটনেস', 'প্রস্তুতকারক', 'অর্থ', 'প্রশাসন'])
+    await userEvent.click(screen.getByRole('tab', { name: 'প্রশাসন' }))
     expect(await screen.findByTestId('value-CITIZEN_PORT')).toHaveTextContent('8080')
+  })
+
+  it('gives nothing to change to who is not an administrator', async () => {
+    mocks.codes = []
+    route([])
+    renderWithProviders(<SettingsHubPage />)
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled())
+    expect(tabs()).toEqual([])
+    expect(screen.queryByRole('button', { name: /বদলান/ })).toBeNull()
   })
 })

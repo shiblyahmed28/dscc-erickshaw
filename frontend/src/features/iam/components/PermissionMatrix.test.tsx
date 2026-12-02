@@ -18,9 +18,9 @@ const p = (code: string, module: string, kind: Permission['kind'], en: string): 
   is_active: true,
 })
 const CATALOGUE = [
-  p('page.users', 'admin', 'PAGE', 'Users'),
-  p('user.manage', 'admin', 'ACTION', 'Manage users'),
-  p('page.audit', 'admin', 'PAGE', 'Audit'),
+  p('page.users', 'administration', 'PAGE', 'Users'),
+  p('user.manage', 'administration', 'ACTION', 'Manage users'),
+  p('page.audit', 'administration', 'PAGE', 'Audit'),
   p('page.vehicles', 'registration', 'PAGE', 'Vehicles'),
   p('registration.cancel', 'registration', 'ACTION', 'Cancel'),
   p('report.revenue', 'reports', 'REPORT', 'Revenue'),

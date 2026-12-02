@@ -2,8 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { OFFICER_MENU } from '@/apps/officer/menu'
+import { ALL_MENU_ITEMS, MODULES, OFFICER_MENU, SETTINGS_ANY } from '@/apps/officer/menu'
 import { routes } from '@/apps/officer/routes'
 import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
@@ -36,14 +37,18 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   mocks.me = meWith(ALL_CODES)
+  localStorage.clear()
 })
+
+// X3.5: every module group also has a link to its landing page
+const linkCount = (groups = OFFICER_MENU) =>
+  groups.reduce((n, g) => n + g.items.length, 0) + groups.filter((g) => g.key).length
 
 describe('OfficerLayout', () => {
   it('renders every menu group and item the user may open', async () => {
     renderAt('/')
     const nav = await screen.findByRole('navigation')
-    const total = OFFICER_MENU.reduce((n, g) => n + g.items.length, 0)
-    expect(within(nav).getAllByRole('link')).toHaveLength(total)
+    expect(within(nav).getAllByRole('link')).toHaveLength(linkCount())
     expect(within(nav).getByText('নিবন্ধন')).toBeInTheDocument()
     expect(within(nav).getByText('প্রশাসন')).toBeInTheDocument()
   })
@@ -54,9 +59,7 @@ describe('OfficerLayout', () => {
     const nav = await screen.findByRole('navigation')
     const portal = OFFICER_MENU.flatMap((g) => g.items).filter((i) => i.organisationKind)
     expect(portal).toHaveLength(3)
-    expect(within(nav).getAllByRole('link')).toHaveLength(
-      OFFICER_MENU.reduce((n, g) => n + g.items.length, 0) - portal.length,
-    )
+    expect(within(nav).getAllByRole('link')).toHaveLength(linkCount() - portal.length)
     expect(within(nav).queryByRole('link', { name: /my models|আমার মডেল/i })).toBeNull()
   })
 
@@ -67,9 +70,7 @@ describe('OfficerLayout', () => {
     }
     renderAt('/')
     const nav = await screen.findByRole('navigation')
-    expect(within(nav).getAllByRole('link')).toHaveLength(
-      OFFICER_MENU.reduce((n, g) => n + g.items.length, 0),
-    )
+    expect(within(nav).getAllByRole('link')).toHaveLength(linkCount())
   })
 
   it('shows only permitted items and hides groups that end up empty', async () => {
@@ -80,9 +81,53 @@ describe('OfficerLayout', () => {
       within(nav)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['ড্যাশবোর্ড', 'ব্যবহারকারী'])
+    ).toEqual(['ড্যাশবোর্ড', 'প্রশাসন', 'ব্যবহারকারী'])
     expect(within(nav).getByText('প্রশাসন')).toBeInTheDocument() // group with a visible item
     expect(within(nav).queryByText('নিবন্ধন')).toBeNull() // group without any
+  })
+
+  it('gives every menu item the module of its group', () => {
+    for (const item of ALL_MENU_ITEMS) expect(MODULES).toContain(item.module)
+    for (const group of OFFICER_MENU)
+      for (const item of group.items) expect(item.module).toBe(group.key ?? 'reports')
+    expect(new Set(OFFICER_MENU.map((g) => g.key)).size).toBe(OFFICER_MENU.length)
+  })
+
+  it('shows a role only the modules it has pages in', async () => {
+    mocks.me = meWith(['page.police_bookings', 'slot.manage'], 'POLICE')
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['পুলিশ ফিটনেস', 'পরিদর্শনের বুকিং', 'পরিদর্শনের সময়সূচি'])
+  })
+
+  it('offers the settings only to who may change one', async () => {
+    mocks.me = meWith(['page.dashboard', 'page.settings'])
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    const settings = ALL_MENU_ITEMS.find((i) => i.key === 'settings')!
+    expect(within(nav).queryByRole('link', { name: /সেটিংস ও নিয়ম/ })).toBeNull()
+    expect(settings.permission).toEqual(SETTINGS_ANY)
+    expect(SETTINGS_ANY).not.toContain('page.settings')
+  })
+
+  it('closes a module and remembers it', async () => {
+    mocks.me = meWith(['page.users'])
+    const user = userEvent.setup()
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    const button = within(nav).getByRole('button', { name: /প্রশাসন/ })
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    // hidden on a wide screen only: the narrow bar keeps its links
+    expect(document.getElementById('menu-administration')).toHaveClass('min-[821px]:hidden')
+    expect(JSON.parse(localStorage.getItem('dscc.menu.collapsed') ?? '[]')).toEqual([
+      'administration',
+    ])
   })
 
   it('shows no menu entries while the permissions are unknown', async () => {

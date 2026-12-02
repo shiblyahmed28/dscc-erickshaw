@@ -120,6 +120,7 @@ const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage')
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
 const AppointmentsPage = lazy(() => import('@/features/appointments/pages/AppointmentsPage'))
 const CommitteesPage = lazy(() => import('@/features/committees/pages/CommitteesPage'))
+const ModuleLandingPage = lazy(() => import('@/features/modules/pages/ModuleLandingPage'))
 const CommitteeInboxPage = lazy(() => import('@/features/committees/pages/CommitteeInboxPage'))
 const CommitteeRoundPage = lazy(() => import('@/features/committees/pages/CommitteeRoundPage'))
 const PlacesPage = lazy(() => import('@/features/appointments/pages/PlacesPage'))
@@ -426,6 +427,8 @@ export const routes: RouteObject[] = [
         <CaseDetailPage />,
         'nav:item.enforcement',
       ),
+      // X3.5: a module's landing page (each figure and link has its own permission)
+      { path: 'modules/:module', element: <ModuleLandingPage />, handle: {} },
       // X3.4: licence committees
       guarded('committee', 'page.committee', <CommitteeInboxPage />, 'nav:item.committeeInbox'),
       guarded(

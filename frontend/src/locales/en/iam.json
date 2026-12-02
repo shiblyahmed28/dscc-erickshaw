@@ -176,25 +176,16 @@
       "REPORT": "Reports"
     },
     "modules": {
-      "dashboard": "Dashboard & map",
-      "applications": "Applications",
-      "approvals": "Approvals",
       "registration": "Registration",
-      "person": "Owners & drivers",
-      "garage": "Garages",
-      "fitness": "Fitness",
+      "police_fitness": "Police fitness",
+      "enforcement": "Traffic enforcement",
+      "manufacturer": "Manufacturer",
+      "driving": "Driving licence",
+      "garage": "Garage and charging",
+      "licensing": "Licensing",
       "finance": "Finance",
-      "enforcement": "Enforcement",
-      "reports": "Reports",
-      "notifications": "Notifications",
-      "admin": "Administration",
-      "assistant": "Assistant",
-      "fleet": "Fleet masters",
-      "accidents": "Accidents",
-      "data_import": "Data import",
-      "gps": "GPS",
-      "intercc": "Inter-CC exchange",
-      "files": "Files"
+      "reports": "Reports and dashboards",
+      "administration": "Administration"
     }
   },
   "offices": {

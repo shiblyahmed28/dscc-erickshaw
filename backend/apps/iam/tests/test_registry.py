@@ -52,10 +52,15 @@ def test_default_staff_roles_with_the_documented_ranks_and_kinds():
         "police_viewer": 5,
         "report_viewer": 5,
         "auditor": 0,
+        "licence_verification_officer": 30,  # X3.5: the licensing roles (REVISION_X §10)
+        "dl_examiner": 30,
+        "dl_issuing_officer": 30,
+        "garage_inspector": 30,
+        "licence_issuer": 30,
         "committee_chair": 0,  # X3.4: a committee seat is not seniority
         "committee_member": 0,
     }
-    assert len(ROLE_CODES) == 20 and "citizen" not in ROLE_CODES
+    assert len(ROLE_CODES) == 25 and "citizen" not in ROLE_CODES
     kinds = {r.code: r.kind for r in DEFAULT_ROLES}
     assert kinds["super_admin"] == "SYSTEM" and kinds["police_admin"] == "POLICE"
     assert kinds["manufacturer_user"] == "MANUFACTURER" and kinds["cro"] == "DSCC"
@@ -150,3 +155,48 @@ def test_every_menu_permission_exists():
         "page.settings", "page.audit",
     }  # fmt: skip
     assert menu <= PERMISSION_CODES
+
+
+# ------------------------------------------------------------------ X3.5: modules
+
+
+def test_every_permission_and_settings_group_names_a_module():
+    from apps.core.modules import MODULE_CODES
+    from apps.core.settings_registry import GROUP_MODULES, REGISTRY
+
+    assert {p.module for p in PERMISSIONS} <= set(MODULE_CODES)
+    assert {d.module for d in REGISTRY.values()} <= set(MODULE_CODES)
+    assert set(GROUP_MODULES) == {(d.owner, d.group) for d in REGISTRY.values()}  # no dead entry
+    assert all(d.as_dict()["module"] == d.module for d in REGISTRY.values())
+    # a settings permission sits in the module of the group it changes
+    by_code = {p.code: p.module for p in PERMISSIONS}
+    for definition in REGISTRY.values():
+        if definition.permission.startswith("settings.") and not definition.managed:
+            assert by_code[definition.permission] == definition.module, definition.permission
+
+
+def test_only_administrators_may_change_a_master_setting():
+    """REVISION_X §3: the DSCC, Police and System settings are the administrators' alone."""
+    from apps.core.settings_registry import SETTINGS_PERMISSIONS
+
+    admins = {"super_admin", "dscc_admin", "police_admin"}
+    for role in DEFAULT_ROLES:
+        if role.code not in admins:
+            assert not role.permissions & SETTINGS_PERMISSIONS, role.code
+
+
+def test_the_licensing_roles_of_revision_x_are_dscc_roles_with_their_pages():
+    by_code = {r.code: r for r in DEFAULT_ROLES}
+    needs = {
+        "licence_verification_officer": {"application.verify_documents", "approval.act"},
+        "dl_examiner": {"appointment.schedule", "checklist.fill"},
+        "dl_issuing_officer": {"approval.act", "page.licences"},
+        "garage_inspector": {"page.garages", "appointment.schedule", "checklist.fill"},
+        "licence_issuer": {"approval.act", "page.licences"},
+    }
+    for code, permissions in needs.items():
+        role = by_code[code]
+        assert role.kind == "DSCC" and not role.is_org_admin
+        assert permissions <= role.permissions, code
+        # no money, no user or settings administration
+        assert not {p for p in role.permissions if p.startswith(("payment.", "user.", "settings."))}
