@@ -13,6 +13,19 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X3 audit] — 2026-12-03 — audit of X3.1–X3.5 (`docs/reports/audit-phase-X3.md`, ADR-X36)
+### Added
+- Setting `LICENCE_SIGNATORY_USER` (Settings → Signatory) signs every licence PDF; the licence profile lists the documents of its applications; an applicant may withdraw while the licence fee is unpaid.
+### Changed
+- Whoever may open licences may scan their QR; the auditor opens the settings hub, read-only; "select all" on the Roles page leaves out master-settings rights; a right held only through a committee seat does not count for the permission ceiling; checklist photos are pictures only; dashboards and the applications report leave licence applications out.
+### Fixed
+- High: the renewal of a lapsed licence skipped the per-NID limit; the auditor had no way to the settings pages.
+- Medium: appeals skipped the limit; warn flags were discarded; citizen notices linked to a 404; a replaced rejected document blocked verification; a typed checklist limit beside a setting was ignored; waiting committee rounds told nobody; the ward filter, the invoice tile and others (the report lists all).
+### Upgrade
+- No migration. On an existing server: `seed_permissions`, `seed_roles --add-missing`, `seed_settings`; then choose the licence signatory.
+### Gaps / Bugs / Manual tests
+- Gaps: `TODO.md` "New from the X3 audit", including two mediums (no online appeal for licence applications; settings in unexpected module tabs). Bugs open: no known high. Manual tests: all pending (human).
+
 ## [Phase X3] — 2026-12-03 — Shared licensing engine: closed (tag `phase-X3`)
 ### Delivered
 - X3.1 one licence record for all modules (numbers and validity from settings, lifecycle, expiry job, PDF, QR); X3.2 licence applications on the workflow engine (fee first, verification, decision, licence fee, issue); X3.3 appointments with slots that are never overbooked, and versioned scored checklists with PDF; X3.4 committees (seats, votes, quorum, chair decision, minutes); X3.5 modules in the menu, settings and roles.

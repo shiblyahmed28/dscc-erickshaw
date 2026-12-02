@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X4.1 — Traffic cases and fines ★ (`docs/prompts/X4.1-cases-and-fines.md`, Opus), after `/audit-phase X3`.** Phase X3 is closed (tag `phase-X3`, 2026-12-03): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X3]` and the sub-phase records below. The human's manual tests of X2 and X3 are still pending.
+**Current sub-phase: X4.1 — Traffic cases and fines ★ (`docs/prompts/X4.1-cases-and-fines.md`, Opus).** Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`, 2026-12-03): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X3]` and the sub-phase records below. The human's manual tests of X2 and X3 are still pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -33,7 +33,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
 - [x] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
 
-### X3 Shared licensing engine — **closed 2026-12-03** (`phase-X3`; audit due)
+### X3 Shared licensing engine — **closed 2026-12-03** (`phase-X3`; audited `phase-X3-audited`)
 - Phase gaps, bugs and manual tests: CHANGELOG `[Phase X3]`. Gaps: no module uses the engine yet (X5–X7); licence applications have no zone (build later); no citizen appointment or renewal screen; reports and reminders (X8). Bugs open: no known high; the zone-less applications (X3.2 M1) and the listed lows. Manual tests: all pending.
 - [x] **X3.1** Licence core: one licence record for all modules ★ (Opus) — `docs/prompts/X3.1-licence-core.md`
 - [x] **X3.2** Licence applications on the workflow engine ★ (Opus) — `docs/prompts/X3.2-licence-applications.md`
@@ -296,6 +296,7 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 
 - [ ] X0.1, X0.2 and X0.3 (above).
 - [ ] **Phase X3** (X3.1–X3.5 and the retired committee check): the steps are under each X3 record in "Records of finished X sub-phases" and under "Decided by the human". Result: _pending_
+- [ ] **X3 audit:** choose a licence signatory in Settings → Signatory and print a licence; as the auditor open Settings and rules (cards, nothing to change); on the Roles page use "select all" on a module. Result: _pending_
 - [ ] **X2.6** Open http://localhost:8080/nidmock/, search three records (full NID, part of one, a name), open one and switch to English; open `/nidmock/admin/hub/count/` and see DSCC's totals change after a registration. Result: _pending_
 - [ ] **X2.3** Create a counter application and pay the registration fee from its screen; print the receipt. Search the counter page by the owner's mobile and find a part-paid invoice. Result: _pending_
 - [ ] **X2.5** In Settings → City identity switch to a test city (names, code, a PNG logo, map centre): an invoice, a receipt and the Blue Book PDF, the sign-in page, the side bar and the maps show it, a new application's number starts with the new code; then put the DSCC values back. Result: _pending_
@@ -398,6 +399,23 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from the X3 audit (2026-12-03, `docs/reports/audit-phase-X3.md`)
+
+Medium:
+- [ ] Citizens cannot appeal a rejected licence application online, and have no rejection letter there, though the notice says they may appeal (counter filing works). Decide with the module pages (X5–X7).
+- [ ] Settings in an unexpected module tab: refund switches and chassis speed/horn limits under Registration; driving-exam and speedometer settings under Licensing (no Driving licence tab). Moving one changes who may change it: decide before moving.
+
+Question for DSCC (X6): may a licence that was suspended and then expired be followed by a fresh licence or a renewal?
+
+Lows, with the sub-phase that should take them (reported by the auditors, mostly not re-checked):
+- X4.1: police roles may scan a licence QR but cannot open the licence (`page.licences` and its scope).
+- X5: `licensing.services.renew` does not update the manufacturer's mirrored expiry date; model licences stay parented on a replaced company licence; manufacturer users get licence notices linking to a page they cannot open; a seat can be given to a DSCC administrator without a committee role, unlike the documented rule.
+- X5–X7: an approval policy saved through the API with an extra plain officer step strands applications; a licence fee set to 0 raises an unpayable invoice; the staff resubmit skips the required-documents check; a return from the decision stage resubmits without the verification gate; a clarification asked on a licence task cannot be answered by the citizen; a WARN limit needs no approver acknowledgement; optional documents cannot be added on the citizen page; the 64 KB form cap is per request; documents of an unsubmitted application show on the person profile.
+- Licences: a number clash repeats until the pattern is changed; system reasons are English only ("validity ended", "quota used"); the reminder claim writes no audit row; the list's OpenAPI parameters are wrong; no test prints a manufacturer licence PDF; citizens see English history notes.
+- Appointments and checklists: a negative reading passes a maximum-only limit; end time and place cannot be edited on the move form; visit messages read badly without a time or place; a storage error leaves a photo out of a signed PDF for good; officer names in one language; history and note never shown; retiring a place warns nobody; "my appointments" starts today; the charging-site checklist has no address item; no screen links a checklist run to its appointment.
+- Committees: the round page shows the visit place in Bangla only; its back link leads officers to a page they may not open; the applicant sees 500 of the chair's 1000 characters; a seat that no longer works looks normal.
+- Modules: landing counts do not always match the list they link to (chassis stage, my approvals, filtered tiles); the module link is hidden on narrow screens; a collapsed group hides its badge; a role with one settings right and no `page.settings` finds an empty hub; nothing ties the frontend module and settings lists to the backend; `application.verify_documents`, `.return` and `.request_clarification` are enforced nowhere.
 
 ### New from the X2 audit (2026-12-02, `docs/reports/audit-phase-X2.md`)
 - ~~**Decision (X2.2 B1):** the staff vehicle-create API still takes a typed chassis~~ **decided 2026-12-02: option (a)** (ADR-X30): a new vehicle picks an approved chassis; typed numbers only for `MIGRATION`. Built in the X2 audit. **Manual test (pending):** Vehicles → Add: pick an owner, choose "নতুন যান", search a chassis, pick, save; the chassis becomes USED. Then "স্থানান্তরিত যান" and type numbers.
