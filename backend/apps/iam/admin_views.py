@@ -44,8 +44,12 @@ def _own_organisation(
     qs: QuerySet[Any], request: Request, field: str = "organisation_id"
 ) -> QuerySet[Any]:
     """W1.1 delegation: the super admin sees every organisation, any other administrator only
-    their own. What is filtered out is a 404, never a 403."""
-    return scoping.own_organisation(qs, cast(User, request.user), field)
+    their own (the City Corporation's also the Committee organisation, X3.4). What is filtered
+    out is a 404, never a 403."""
+    user = cast(User, request.user)
+    own = scoping.own_organisation(qs, user, field)
+    shared = selectors.shared_organisation_ids(user)
+    return own | qs.filter(**{f"{field}__in": shared}) if shared else own
 
 
 def _assignment_input(data: dict[str, Any]) -> AssignmentInput:
@@ -279,9 +283,9 @@ class RoleViewSet(
         qs = Role.objects.all()
         user = cast(User, self.request.user)
         if not selectors.is_super_admin(user):
-            # an organisation admin sees (and edits) only the roles of their own organisation kind
-            kind = organisation_kind_of(user)
-            qs = qs.filter(organisation_kind=kind) if kind else qs.none()
+            # an organisation admin sees (and edits) only the roles of their own organisation
+            # kind; the City Corporation's also sees the committee roles, to grant them
+            qs = qs.filter(organisation_kind__in=selectors.listed_role_kinds(user))
         return qs.annotate(
             user_count=Count(
                 "assignments__user",
@@ -342,8 +346,7 @@ class RolePermissionsView(APIView):
         qs = Role.objects.filter(pk=pk)
         user = cast(User, self.request.user)
         if not selectors.is_super_admin(user):
-            kind = organisation_kind_of(user)
-            qs = qs.filter(organisation_kind=kind) if kind else qs.none()
+            qs = qs.filter(organisation_kind__in=selectors.listed_role_kinds(user))
         role = qs.first()
         if role is None:
             raise NotFound()
@@ -413,7 +416,9 @@ class OrganisationViewSet(
         user = cast(User, self.request.user)
         if selectors.is_super_admin(user):
             return qs
-        return qs.filter(pk=user.organisation_id) if user.organisation_id else qs.none()
+        if not user.organisation_id:
+            return qs.none()
+        return qs.filter(pk__in=[user.organisation_id, *selectors.shared_organisation_ids(user)])
 
     @extend_schema(
         request=serializers.OrganisationSerializer,

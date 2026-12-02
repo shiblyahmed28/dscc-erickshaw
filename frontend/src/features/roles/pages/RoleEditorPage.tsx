@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
+import { useMe } from '@/shared/auth/useMe'
 import { useAccess } from '@/shared/auth/useAccess'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -58,6 +59,7 @@ export default function RoleEditorPage() {
   const save = useSaveRole(id ?? '')
   const remove = useDeleteRole(id ?? '')
 
+  const me = useMe()
   const role = roles.data?.find((r) => r.id === id)
   const [code, setCode] = useState('')
   const [copyFrom, setCopyFrom] = useState('')
@@ -92,7 +94,14 @@ export default function RoleEditorPage() {
   const fieldsDirty = fields !== null
   const codesDirty = !isNew && (diff.added.length > 0 || diff.removed.length > 0)
   const dirty = fieldsDirty || codesDirty || (isNew && (code !== '' || selected !== null))
-  const canManage = access.has('role.manage')
+  // a DSCC administrator sees the committee roles (to grant them) but does not edit them
+  const foreign = Boolean(
+    role &&
+    me.data?.organisation &&
+    !me.data.is_super_admin &&
+    role.organisation_kind !== me.data.organisation.kind,
+  )
+  const canManage = access.has('role.manage') && !foreign
   const locked = !canManage || role?.code === 'super_admin'
   const setField = <K extends keyof RoleFields>(key: K, value: RoleFields[K]) =>
     setFields({ ...form, [key]: value })

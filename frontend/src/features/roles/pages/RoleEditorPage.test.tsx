@@ -127,3 +127,22 @@ describe('RoleEditorPage', () => {
     for (const box of screen.getAllByRole('checkbox')) expect(box).toBeChecked()
   })
 })
+
+// X3.4: a DSCC administrator sees the committee roles to grant them, but does not edit them
+describe('RoleEditorPage: a role of another organisation kind', () => {
+  it('is read only for who is not the super administrator', async () => {
+    setup(ROLE({ organisation_kind: 'COMMITTEE' }))
+    mocks.me = {
+      data: {
+        permissions: ['page.roles', 'role.manage'],
+        scopes: {},
+        all_scope_codes: [],
+        organisation: { kind: 'DSCC' },
+        is_super_admin: false,
+      },
+      isError: false,
+    }
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Manage-bn' })).toBeDisabled())
+    expect(screen.queryByRole('button', { name: 'সংরক্ষণ' })).toBeNull()
+  })
+})

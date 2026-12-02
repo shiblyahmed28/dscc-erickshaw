@@ -28,9 +28,12 @@ Entry template:
 - ADR-X34, `docs/API.md`, `docs/BUSINESS_RULES.md` §6f, `docs/RBAC.md`, `docs/SECURITY.md`, `DATABASE.md`, `ABOUT.md`, `README.md`.
 ### Gaps
 - No seeded chain has a committee stage and manufacturer applications are not open yet (X5.2 adds both); the chair sets no quota yet (X5.2). The approval-policy editor has no control for committee stages.
-- Only the super admin creates Committee-organisation accounts. No reminder for members who have not voted (X8.2). The applicant is not checked against the committee's members (conflict of interest).
+- No reminder for members who have not voted (X8.2). The applicant is not checked against the committee's members (conflict of interest).
 ### Manual tests
-- As admin, create a committee with three users; run `make simulate-committee`; vote as each; decide as chair; open the minutes. Result: pending.
+- As super admin or DSCC admin, create a committee with three users; run `make simulate-committee`; vote as each; decide as chair; open the minutes. Result: pending.
+### Decided after the build (2026-12-02)
+- The DSCC administrator, like the super admin, manages Committee-organisation accounts and grants committee roles (sees the committee roles, does not edit them).
+- Officers who may open an application see the committee's votes before the decision: intended.
 ### Fixed
 - In-session ★ `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 11 low), all before the first commit. High: a DSCC or Police user's committee seat gave city-wide appointment and checklist rights (a committee role now gives no scope). Medium: an ended seat kept access through visit assignments; no committee chain (nor any licence chain) could be saved or re-activated through the policy API (`POLICY_NO_DECISION` asked for REGISTERED); the notification link opened the wrong portal; moving the visit dropped other officers and the place, and any old round could do it; the isolation test used a DSCC user as the external member. Lows: committee row locked when a round opens and is decided; the simulator needs DEBUG; no link to the officer review page for who cannot open it (one X3.3 screen test moved to that rule); the dashboard is not requested before the user is known; my own remarks stay when I change my vote.
 

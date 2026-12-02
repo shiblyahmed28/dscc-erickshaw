@@ -13,8 +13,14 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import access
-from .enums import RoleKind, ScopeType, UserType
-from .models import Permission, RolePermission, UserRole
+from .enums import OrganisationKind, RoleKind, ScopeType, UserType
+from .models import (
+    Organisation,
+    Permission,
+    RolePermission,
+    UserRole,
+    organisation_kind_of,
+)
 
 CACHE_SECONDS = 60
 SUPER_ADMIN = "super_admin"
@@ -129,6 +135,25 @@ def has_permission(user: Any, code: str) -> bool:
 def access_without(user: Any, assignment_id: Any, *, today: date | None = None) -> Access:
     """What ``user`` would hold if one assignment were removed (uncached; for guard rails)."""
     return _compute(user, today or timezone.localdate(), exclude_assignment=assignment_id)
+
+
+def shared_organisation_ids(user: Any) -> list[Any]:
+    """Organisations without an administrator of their own that the user's organisation looks
+    after. The City Corporation runs the committees, so its administrators manage the Committee
+    organisation's accounts as their own (X3.4, ADR-X34)."""
+    if organisation_kind_of(user) != OrganisationKind.DSCC:
+        return []
+    rows = Organisation.objects.filter(kind=OrganisationKind.COMMITTEE)
+    return list(rows.values_list("pk", flat=True))
+
+
+def listed_role_kinds(user: Any) -> list[str]:
+    """The kinds of role an organisation administrator sees: their own organisation's, and for
+    the City Corporation the committee roles, which it grants but does not edit."""
+    kind = organisation_kind_of(user)
+    if kind is None:
+        return []
+    return [kind, RoleKind.COMMITTEE] if kind == OrganisationKind.DSCC else [kind]
 
 
 def is_super_admin(user: Any) -> bool:

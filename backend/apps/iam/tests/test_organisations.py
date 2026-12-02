@@ -674,3 +674,78 @@ def test_granting_a_role_applies_the_permission_ceiling_and_offices_are_dscc_onl
     assert api(world["police_admin"]).get(offices).json() == []
     assert api(world["mfr_a"]).get(offices).json() == []
     assert len(api(world["dscc_admin"]).get(offices).json()) >= 1
+
+
+# ------------------------------------------------------------------ X3.4: committee accounts
+
+
+def committee_user(world, actor_key: str, email: str, role: str = "committee_member"):
+    return create(
+        world[actor_key],
+        email=email,
+        organisation_id=organisation_of_kind("COMMITTEE").pk,
+        roles=[AssignmentInput(rid(role))],
+    ).user
+
+
+@pytest.mark.parametrize("actor", ["super", "dscc_admin"])
+def test_the_super_and_dscc_admins_create_committee_accounts_and_grant_the_roles(world, actor):
+    user = committee_user(world, actor, f"{actor}.member@lged.example.com")
+    assert user.organisation.kind == "COMMITTEE"
+    admin = world[actor]
+    user_svc.add_assignment(actor=admin, user=user, item=AssignmentInput(rid("committee_chair")))
+    user_svc.update_user(actor=admin, user=user, changes={"rank_en": "Professor"})
+    assert {a.role.code for a in user.role_assignments.all()} == {
+        "committee_member",
+        "committee_chair",
+    }
+    # a Committee account holds committee roles and nothing else
+    with pytest.raises(BusinessRuleError) as e:
+        user_svc.add_assignment(actor=admin, user=user, item=AssignmentInput(rid("cro")))
+    assert e.value.code in {"ROLE_KIND_MISMATCH", "ORG_FORBIDDEN"}
+    # and a DSCC user may be given a committee seat
+    user_svc.add_assignment(
+        actor=admin, user=world["dscc_user"], item=AssignmentInput(rid("committee_member"))
+    )
+
+
+def test_nobody_else_manages_committee_accounts(world):
+    user = committee_user(world, "super", "member@buet.example.com")
+    police_admin = world["police_admin"]
+    for call in (
+        lambda: committee_user(world, "police_admin", "x@example.com"),
+        lambda: user_svc.update_user(actor=police_admin, user=user, changes={"phone": "1"}),
+        lambda: user_svc.update_user(actor=world["mfr_a"], user=user, changes={"phone": "1"}),
+        # a DSCC user without the right to manage users
+        lambda: user_svc.update_user(actor=world["dscc_user"], user=user, changes={"phone": "1"}),
+    ):
+        with pytest.raises(BusinessRuleError) as e:
+            call()
+        assert e.value.code == "ORG_FORBIDDEN"
+    assert api(police_admin).get(f"{U}{user.pk}/").status_code == 404
+
+
+def test_the_dscc_admin_sees_committee_accounts_and_roles_but_edits_no_committee_role(world):
+    user = committee_user(world, "super", "member@dc.example.com")
+    c = api(world["dscc_admin"])
+    listed = {u["email"] for u in c.get(U).json()["results"]}
+    assert user.email in listed and world["police_user"].email not in listed
+    assert c.get(f"{U}{user.pk}/roles/").status_code == 200
+    orgs = c.get("/api/v1/iam/organisations/").json()
+    assert {o["kind"] for o in orgs} == {"DSCC", "COMMITTEE"}
+    committee = next(o for o in orgs if o["kind"] == "COMMITTEE")
+    renamed = c.patch(
+        f"/api/v1/iam/organisations/{committee['id']}/", {"name_en": "X"}, format="json"
+    )
+    assert renamed.status_code == 403
+    codes = {r["code"] for r in c.get(R).json()}
+    assert {"committee_member", "committee_chair", "cro"} <= codes
+    assert "police_inspector" not in codes and "super_admin" not in codes
+    member = Role.objects.get(code="committee_member")
+    assert c.get(f"{R}{member.pk}/permissions/").status_code == 200
+    assert c.patch(f"{R}{member.pk}/", {"rank": 5}, format="json").status_code == 403
+    put = c.put(f"{R}{member.pk}/permissions/", {"codes": ["page.audit"]}, format="json")
+    assert put.status_code == 403
+    police = api(world["police_admin"])
+    assert "committee_member" not in {r["code"] for r in police.get(R).json()}
+    assert {o["kind"] for o in police.get("/api/v1/iam/organisations/").json()} == {"POLICE"}

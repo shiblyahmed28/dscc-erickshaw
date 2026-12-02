@@ -112,10 +112,13 @@ def is_system_owner(actor: User) -> bool:
 
 
 def can_manage_organisation(actor: User, organisation_id: Any) -> bool:
-    """May ``actor`` create, edit or deactivate users of this organisation? Only the super admin
-    across organisations; every other administrator only inside their own."""
-    return is_system_owner(actor) or (
-        actor.organisation_id is not None and actor.organisation_id == organisation_id
+    """May ``actor`` create, edit or deactivate users of this organisation? The super admin
+    across organisations; every other administrator inside their own, and the City
+    Corporation's also in the Committee organisation (``selectors.shared_organisation_ids``)."""
+    return (
+        is_system_owner(actor)
+        or (actor.organisation_id is not None and actor.organisation_id == organisation_id)
+        or organisation_id in selectors.shared_organisation_ids(actor)
     )
 
 
