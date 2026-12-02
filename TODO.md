@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X4.1 — Traffic cases and fines ★ (`docs/prompts/X4.1-cases-and-fines.md`, Opus), after `/phase-done X3`.** X3.5 and X3.4 are done (2026-12-02). X3.3 is done and independently reviewed. Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
+**Current sub-phase: X4.1 — Traffic cases and fines ★ (`docs/prompts/X4.1-cases-and-fines.md`, Opus), after `/audit-phase X3`.** Phase X3 is closed (tag `phase-X3`, 2026-12-03): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X3]` and the sub-phase records below. The human's manual tests of X2 and X3 are still pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -33,7 +33,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X2.5** City identity settings (Sonnet) — `docs/prompts/X2.5-city-identity.md`
 - [x] **X2.6** Per-NID limits, national hub (mock) and the mock NID portal ★ (Opus) — `docs/prompts/X2.6-nid-limits-hub-nid-portal.md`
 
-### X3 Shared licensing engine
+### X3 Shared licensing engine — **closed 2026-12-03** (`phase-X3`; audit due)
+- Phase gaps, bugs and manual tests: CHANGELOG `[Phase X3]`. Gaps: no module uses the engine yet (X5–X7); licence applications have no zone (build later); no citizen appointment or renewal screen; reports and reminders (X8). Bugs open: no known high; the zone-less applications (X3.2 M1) and the listed lows. Manual tests: all pending.
 - [x] **X3.1** Licence core: one licence record for all modules ★ (Opus) — `docs/prompts/X3.1-licence-core.md`
 - [x] **X3.2** Licence applications on the workflow engine ★ (Opus) — `docs/prompts/X3.2-licence-applications.md`
 - [x] **X3.3** Appointments and scored checklists ★ (Opus) — `docs/prompts/X3.3-appointments-checklists.md`
@@ -294,6 +295,7 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 ## Waiting for the human: manual tests
 
 - [ ] X0.1, X0.2 and X0.3 (above).
+- [ ] **Phase X3** (X3.1–X3.5 and the retired committee check): the steps are under each X3 record in "Records of finished X sub-phases" and under "Decided by the human". Result: _pending_
 - [ ] **X2.6** Open http://localhost:8080/nidmock/, search three records (full NID, part of one, a name), open one and switch to English; open `/nidmock/admin/hub/count/` and see DSCC's totals change after a registration. Result: _pending_
 - [ ] **X2.3** Create a counter application and pay the registration fee from its screen; print the receipt. Search the counter page by the owner's mobile and find a part-paid invoice. Result: _pending_
 - [ ] **X2.5** In Settings → City identity switch to a test city (names, code, a PNG logo, map centre): an invoice, a receipt and the Blue Book PDF, the sign-in page, the side bar and the maps show it, a new application's number starts with the new code; then put the DSCC values back. Result: _pending_

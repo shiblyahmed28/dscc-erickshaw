@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **X3 Shared licensing engine** (5/5, **not yet closed**) · progress **`Revision X: 19/36`** · X2 closed and audited (`phase-X2-audited`) |
+| Current phase | **X3 Shared licensing engine** closed 2026-12-03 (5/5, `phase-X3`; audit due) · progress **`Revision X: 19/36`** · X2 closed and audited (`phase-X2-audited`) |
 | Last completed sub-phase | **X3.5** — Modules in the menu, settings and roles (2026-12-02; self-review) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **`/phase-done X3`**, then **X4.1 — Traffic cases and fines ★** (`docs/prompts/X4.1-cases-and-fines.md`, Opus) |
+| **Next sub-phase** | **`/audit-phase X3`** (fresh session), then **X4.1 — Traffic cases and fines ★** (`docs/prompts/X4.1-cases-and-fines.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-02 (retired committees): all gates green — backend 2769 passed / 4 skipped, coverage 93.99 %, frontend 723, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **`/phase-done X3`** and `/audit-phase X3`, then **X4.1 — Traffic cases and fines ★** (Opus, plan first).
+- 1. **`/audit-phase X3`** in a fresh session, then **X4.1 — Traffic cases and fines ★** (Opus, plan first).
 - 2. **Build later** (decided 2026-12-02): zone- and ward-scoped officers handle licence applications (TODO.md, "Decided by the human").
 - 3. The human's manual tests: X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
@@ -55,7 +55,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
 | X2 Agreed changes and foundations | **done, audited** (pass with deferred items; 6/6; manual tests pending) | `phase-X2`, `phase-X2-audited` |
-| X3 Shared licensing engine | all built (5/5), exit check due | — |
+| X3 Shared licensing engine | **done** (5/5; audit due; manual tests pending) | `phase-X3` |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
 | X6 Driving licence | not started (0/3) | — |
@@ -83,6 +83,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-03 | phase X3 | Closed and tagged `phase-X3`. 269 licensing and module tests, docs, migrations and hygiene run now; `make ci` and e2e reused from `a828683`. |
 | 2026-12-03 | handoff | Retiring a committee ends its seats (`a828683`); PDF owner right kept; zone officers for licence applications to build later. Next: `/phase-done X3`. |
 | 2026-12-02 | handoff | X3.5 pushed (`e3484ce`); all X3 sub-phases built. Next: `/phase-done X3`, `/audit-phase X3`, then X4.1 ★. |
 | 2026-12-02 | X3.5 | Modules on permissions, settings and menu; collapsible module menu and landing pages; settings tabs by module (admins only); five licensing roles (ADR-X35). `make ci` and e2e 45/45 green. |
@@ -92,4 +93,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | X3.3 review | Independent review in a fresh session: PASS WITH FIXES; slot reopen, departed officer on a move, 500 after leaving an appointment, place edit with ward and English address, five lows; `make ci` 2706/703 green; e2e 45/45. |
 | 2026-12-02 | X3.3 | Appointments (slots never overbooked) and scored checklists with PDF (ADR-X33); reviewer mediums fixed; a test-isolation bug from X3.1 found and fixed; `make ci` 2696/700 green; e2e 45/45. |
 | 2026-12-02 | handoff | X3.1 and X3.2 built, reviewed and pushed (`6a60091`); next: X3.3 ★ (Opus) with a plan first. |
-| 2026-12-02 | X3.2 review | Independent review: PASS WITH FIXES; renewal-once test, licence-fee pay button, rejected documents must be replaced, return reason shown, docs; zone-less licence applications documented (all-zones officers only). |

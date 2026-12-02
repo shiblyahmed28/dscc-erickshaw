@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X3] — 2026-12-03 — Shared licensing engine: closed (tag `phase-X3`)
+### Delivered
+- X3.1 one licence record for all modules (numbers and validity from settings, lifecycle, expiry job, PDF, QR); X3.2 licence applications on the workflow engine (fee first, verification, decision, licence fee, issue); X3.3 appointments with slots that are never overbooked, and versioned scored checklists with PDF; X3.4 committees (seats, votes, quorum, chair decision, minutes); X3.5 modules in the menu, settings and roles.
+### Exit check (playbook Part D)
+- Each part proven by a test application (automated tests, not a hand run): licence record and applications (`test_licences.py`, `test_x32_licence_apps.py`), appointments and checklists (`test_x33_*.py`), committees (`test_x34_*.py`). Menu, settings and roles by module: `test_x35_modules.py`, `iam/tests/test_registry.py` and the frontend suite.
+- Run now: the licensing tests, the X3.2 application tests, the module tests and the registry tests: 269 passed. `make check-docs` (sections up to date), `make check-migrations` (no changes, system check clean), `make hygiene` (clean). The system map's counts match the code (145 permissions, 25 default roles, 111 settings, 33 states, 20 scheduled jobs).
+- Test results reused (AGENTS.md §10a rule 2): tested tree = commit `a828683`; only documents changed since. `make ci`: backend 2769 passed / 4 skipped, coverage 93.99 %; frontend 723; build green. `make e2e` 45 of 45.
+### Gaps
+- No module uses the whole engine yet: module forms and licence providers come in X5–X7, and no seeded chain has a committee stage (X5.2). Appointments and checklists do not move an application's state. No one test takes a single application through all five parts.
+- Licence applications have no operating zone, so only all-zones officers get their tasks. Decided: zone and ward officers should handle them (build later, TODO "Decided by the human").
+- No screen for citizen appointments or licence renewal; reports and dashboards do not count licence applications (X8.1); committee and appointment reminders and the licence SMS defaults are missing (X8.2); the driving licence menu group is hidden until X6; `person.DriverLicence` is not moved (X6).
+- Open low review findings of X3.1–X3.4: listed per sub-phase in `TODO.md`.
+### Bugs
+- Fixed: everything under [X3.1]–[X3.5] and [X3.4 follow-up], including the high findings of the X3.1 and X3.4 reviews.
+- Open: no known high or medium bug, except the documented zone-less licence applications (X3.2 M1); the lows listed in `TODO.md`.
+### Manual tests
+- **All pending** (not run by the human): X3.1–X3.5 and the retired committee check (TODO "Waiting for the human: manual tests" and each sub-phase).
+
 ## [X3.4 follow-up] — 2026-12-02 — Retired committees
 ### Changed
 - Retiring a committee ends all its seats: the members lose access to its rounds, documents and minutes and leave its scheduled visits; using it again seats nobody. The screen asks before retiring.
