@@ -41,13 +41,10 @@ def forwards(apps, schema_editor):
 
 def backwards(apps, schema_editor):
     EnfOffenceType = apps.get_model("enforcement", "EnfOffenceType")
-    EnfOffenceType.objects.filter(
-        offence_code__in=[o[0] for o in OFFENCES]
-    ).delete()
+    EnfOffenceType.objects.filter(offence_code__in=[o[0] for o in OFFENCES]).delete()
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("enforcement", "0001_initial"),
         ("core", "0011_w12_versioned_settings"),  # was "__latest__" (G5-9)

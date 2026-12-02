@@ -380,6 +380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_cases_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/chassis/": {
         parameters: {
             query?: never;
@@ -1849,6 +1865,74 @@ export interface paths {
         put?: never;
         /** @description Enforcement cases, scoped to the officer's police division. */
         post: operations["enforcement_cases_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One case per chosen offence, all or none (X4.1); same idempotency key rule. */
+        post: operations["enforcement_cases_file_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Enforcement cases, scoped to the officer's police division. */
+        get: operations["enforcement_cases_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Who will pay and how much, before anything is saved. */
+        post: operations["enforcement_cases_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/cases/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A POST because the term may be a NID, which never goes into a URL. */
+        post: operations["enforcement_cases_search_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9698,6 +9782,42 @@ export interface components {
             /** @default  */
             resolution_note: string;
         };
+        CaseLabel: {
+            bn: string;
+            en: string;
+        };
+        CaseOptions: {
+            offences: components["schemas"]["_OptionOffence"][];
+            divisions: components["schemas"]["_OptionDivision"][];
+            wards: components["schemas"]["_OptionWard"][];
+        };
+        CasePerson: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+            nid: string;
+            mobile: string;
+        };
+        CasePreview: {
+            subject: components["schemas"]["_PreviewSubject"];
+            payer: components["schemas"]["CasePerson"] | null;
+            payer_role: components["schemas"]["PayerRoleEnum"];
+            informed_owner: components["schemas"]["CasePerson"] | null;
+            identified_driver: components["schemas"]["_DriverRow"] | null;
+            drivers: components["schemas"]["_DriverRow"][];
+            driver_pays_when_identified: boolean;
+            fines: components["schemas"]["_PreviewFine"][];
+            total: string;
+        };
+        CasePreviewInput: {
+            subject_type: components["schemas"]["SubjectTypeEnum"];
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: uuid */
+            driver_profile_id?: string | null;
+            offence_codes?: string[];
+        };
         CashRequest: {
             /** Format: uuid */
             invoice_id: string;
@@ -10320,6 +10440,41 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        CitizenCase: {
+            case_no: string;
+            offence_bn: string;
+            offence_en: string;
+            status: components["schemas"]["StatusF8eEnum"];
+            subject_type: string;
+            readonly plate_bn: string;
+            readonly plate_en: string;
+            licence_no: string;
+            place: string;
+            /** Format: date-time */
+            occurred_at: string | null;
+            /** Format: date-time */
+            filed_at: string;
+            /** Format: decimal */
+            fine_amount: string;
+            readonly i_pay: boolean;
+            payer_role: components["schemas"]["PayerRoleEnum"] | components["schemas"]["BlankEnum"];
+            readonly payer_name_bn: string;
+            readonly payer_name_en: string;
+            readonly invoice: components["schemas"]["CitizenCaseInvoice"] | null;
+            readonly receipts: components["schemas"]["CitizenReceipt"][];
+        };
+        CitizenCaseInvoice: {
+            /** Format: uuid */
+            id: string;
+            invoice_no: string;
+            status: string;
+            total: string;
+            balance: string;
+            /** Format: date */
+            due_date: string;
+            is_overdue: boolean;
+            can_pay: boolean;
+        };
         /** @description Ask for a sign-up or password-reset code: a mobile number or an email address. */
         CitizenCodeRequest: {
             contact: string;
@@ -10374,6 +10529,10 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly receipt_id: string | null;
+        };
+        CitizenReceipt: {
+            payment_no: string;
+            receipt_no: string;
         };
         /** @description ``payload`` as at the counter, except a new driver: ``driver_nid`` instead of an id. */
         CitizenServiceRequest: {
@@ -10943,6 +11102,8 @@ export interface components {
         DriverSummary: {
             person: components["schemas"]["ProfilePersonBlock"];
             driver_no: string;
+            /** Format: uuid */
+            driver_profile_id: string;
             blood_group: string;
             licence: components["schemas"]["ProfileLicence"];
             training_status: string;
@@ -11054,6 +11215,19 @@ export interface components {
             readonly resolved_at: string | null;
             readonly resolution_note: string;
             readonly is_closed: boolean;
+            readonly subject_label: components["schemas"]["CaseLabel"];
+            readonly payer: components["schemas"]["CasePerson"] | null;
+            readonly payer_role: components["schemas"]["PayerRoleEnum"];
+            readonly informed_owner: components["schemas"]["CasePerson"] | null;
+            readonly identified_driver: components["schemas"]["CasePerson"] | null;
+            readonly licence_no: string;
+            /** Format: date-time */
+            readonly occurred_at: string | null;
+            readonly place: string;
+            /** Format: uuid */
+            readonly ward: string | null;
+            readonly ward_number: number | null;
+            readonly notes: string;
         };
         EnfEvidence: {
             /** Format: uuid */
@@ -11252,15 +11426,44 @@ export interface components {
             file_ids?: string[];
         };
         FileCaseInput: {
-            offence_code: string;
             subject_type: components["schemas"]["SubjectTypeEnum"];
             /** Format: uuid */
             subject_id: string;
             /** Format: uuid */
+            driver_profile_id?: string | null;
+            /** Format: uuid */
             police_division_id: string;
+            /** Format: date-time */
+            occurred_at?: string | null;
+            /** @default  */
+            place: string;
+            /** Format: uuid */
+            ward_id?: string | null;
+            /** @default  */
+            notes: string;
             evidence_file_ids?: string[];
+            offence_code: string;
             /** @default  */
             resolution_note: string;
+        };
+        FileCasesInput: {
+            subject_type: components["schemas"]["SubjectTypeEnum"];
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: uuid */
+            driver_profile_id?: string | null;
+            /** Format: uuid */
+            police_division_id: string;
+            /** Format: date-time */
+            occurred_at?: string | null;
+            /** @default  */
+            place: string;
+            /** Format: uuid */
+            ward_id?: string | null;
+            /** @default  */
+            notes: string;
+            evidence_file_ids?: string[];
+            offence_codes: string[];
         };
         FileLink: {
             url: string;
@@ -11275,6 +11478,9 @@ export interface components {
             /** Format: uri */
             file: string;
             purpose: components["schemas"]["PurposeB6dEnum"];
+        };
+        FiledCases: {
+            cases: components["schemas"]["EnfCase"][];
         };
         FineChangeInput: {
             fine_amount: string;
@@ -13296,6 +13502,12 @@ export interface components {
          * @enum {string}
          */
         PayRequestChannelEnum: "BKASH" | "NAGAD" | "ROCKET" | "SSLCOMMERZ" | "EKPAY" | "JANATA" | "DHAKA_BANK" | "BRAC" | "MTB" | "COMMUNITY" | "SHIMANTO" | "DBBL_NEXUS";
+        /**
+         * @description * `OWNER` - Owner
+         *     * `DRIVER` - Driver
+         * @enum {string}
+         */
+        PayerRoleEnum: "OWNER" | "DRIVER";
         Payment: {
             /** Format: uuid */
             readonly id: string;
@@ -14928,13 +15140,29 @@ export interface components {
          * @enum {string}
          */
         StatusF8eEnum: "FILED" | "SETTLED" | "FORWARDED_TO_COURT" | "WITHDRAWN";
+        SubjectHit: {
+            subject_type: components["schemas"]["SubjectTypeEnum"];
+            /** Format: uuid */
+            subject_id: string;
+            label: components["schemas"]["CaseLabel"];
+            detail: string;
+        };
+        SubjectSearchInput: {
+            q: string;
+            /** @default false */
+            by_nid: boolean;
+        };
+        SubjectSearchResult: {
+            results: components["schemas"]["SubjectHit"][];
+        };
         /**
          * @description * `VEHICLE` - Vehicle
          *     * `DRIVER` - Driver
          *     * `OWNER` - Owner
+         *     * `DRIVING_LICENCE` - Driving licence
          * @enum {string}
          */
-        SubjectTypeEnum: "VEHICLE" | "DRIVER" | "OWNER";
+        SubjectTypeEnum: "VEHICLE" | "DRIVER" | "OWNER" | "DRIVING_LICENCE";
         /** @description A suspension, optionally because of an enforcement case (X1.3). */
         Suspend: {
             reason: string;
@@ -15633,10 +15861,39 @@ export interface components {
             file_name: string;
             application_no: string;
         };
+        _DriverRow: {
+            /** Format: uuid */
+            driver_profile_id: string;
+            name_bn: string;
+            name_en: string;
+            driver_no: string;
+        };
         _ModuleCount: {
             key: string;
             path: string;
             value: number;
+        };
+        _OptionDivision: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+        };
+        _OptionOffence: {
+            offence_code: string;
+            title_bn: string;
+            title_en: string;
+            fine_amount: string;
+            repeat_amount: string;
+        };
+        _OptionWard: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            name_bn: string;
+            name_en: string;
+            /** Format: uuid */
+            division_id: string | null;
         };
         _Person: {
             /** Format: uuid */
@@ -15646,6 +15903,20 @@ export interface components {
             mobile: string;
             email: string;
             nid: string;
+        };
+        _PreviewFine: {
+            offence_code: string;
+            title_bn: string;
+            title_en: string;
+            amount: string;
+            payable: string;
+            is_repeat: boolean;
+        };
+        _PreviewSubject: {
+            subject_type: components["schemas"]["SubjectTypeEnum"];
+            /** Format: uuid */
+            subject_id: string;
+            label: components["schemas"]["CaseLabel"];
         };
         _RoundApplication: {
             /** Format: uuid */
@@ -16391,6 +16662,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitizenApplication"];
+                };
+            };
+        };
+    };
+    citizen_cases_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenCase"][];
                 };
             };
         };
@@ -18645,6 +18935,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnfCase"];
+                };
+            };
+        };
+    };
+    enforcement_cases_file_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileCasesInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["FileCasesInput"];
+                "multipart/form-data": components["schemas"]["FileCasesInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiledCases"];
+                };
+            };
+        };
+    };
+    enforcement_cases_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOptions"];
+                };
+            };
+        };
+    };
+    enforcement_cases_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CasePreviewInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CasePreviewInput"];
+                "multipart/form-data": components["schemas"]["CasePreviewInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePreview"];
+                };
+            };
+        };
+    };
+    enforcement_cases_search_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectSearchInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["SubjectSearchInput"];
+                "multipart/form-data": components["schemas"]["SubjectSearchInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectSearchResult"];
                 };
             };
         };

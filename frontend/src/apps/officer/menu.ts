@@ -33,6 +33,7 @@ import {
   Users,
   UsersRound,
   Vote,
+  FilePlus,
   Wallet,
   Warehouse,
 } from 'lucide-react'
@@ -274,6 +275,14 @@ const GROUPS: GroupDefinition[] = [
     key: 'enforcement',
     module: 'enforcement',
     items: [
+      {
+        key: 'fileCase',
+        path: '/enforcement/new',
+        icon: FilePlus,
+        permission: 'violation.record',
+        phase: 'X4.1',
+        ready: true,
+      },
       {
         key: 'enforcement',
         path: '/enforcement',

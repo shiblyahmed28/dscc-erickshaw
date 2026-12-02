@@ -40,6 +40,7 @@ class EventContext:
     applicant: Person | None = None
     owner: Person | None = None
     new_owner: Person | None = None
+    vehicle_owner: Person | None = None  # X4.1: only when somebody else pays their case
     from_user: User | None = None
     to_user: User | None = None
     # path of the page the message links to, per portal (joined with PUBLIC_BASE_URL)
@@ -476,18 +477,25 @@ def _transferred(payload: dict[str, Any]) -> EventContext | None:
 CASE_VARS = {
     "case_no": ("Case number", "মামলার নম্বর"),
     "offence_code": ("Offence code", "অপরাধ কোড"),
+    "offence_name": ("Offence", "অপরাধ"),
     "fine_amount": ("Fine amount", "জরিমানার পরিমাণ"),
+    "payer_name": ("Who pays the fine", "জরিমানা কে দেবেন"),
+    "due_date": ("Last day to pay", "পরিশোধের শেষ তারিখ"),
 }
 
 
 def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
-    """A case has no application: its message is built from the case itself."""
+    """A case has no application: its message is built from the case itself. ``owner`` is the
+    person who pays; ``vehicle_owner`` is set only when the vehicle's owner is somebody else, who
+    is told for information (X4.1)."""
     from apps.enforcement.models import EnfCase
 
     case = (
         EnfCase.objects.select_related(
             "offence_type",
             "owner_person",
+            "vehicle_owner_person",
+            "fine_invoice",
             "driver_profile__person",
             "registration__vehicle__op_zone",
             "application__op_zone",
@@ -499,12 +507,22 @@ def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
         return None
     vehicle = case.registration.vehicle if case.registration else None
     zone = vehicle.op_zone if vehicle else (case.application.op_zone if case.application else None)
-    who = case.owner_person or (case.driver_profile.person if case.driver_profile else None)
+    who = case.owner_person
+    # a vehicle case may name a driver who does not pay: never tell them the fine is theirs
+    if who is None and case.subject_type == "DRIVER" and case.driver_profile:
+        who = case.driver_profile.person
+    informed = case.vehicle_owner_person
+    if informed is not None and who is not None and informed.pk == who.pk:
+        informed = None
+    invoice = case.fine_invoice
     return EventContext(
         values={
             "case_no": case.case_no,
             "offence_code": case.offence_type.offence_code,
-            "fine_amount": str(case.fine_amount),
+            "offence_name": {"bn": case.offence_type.title_bn, "en": case.offence_type.title_en},
+            "fine_amount": _money(case.fine_amount),
+            "payer_name": {"bn": who.name_bn, "en": who.name_en or who.name_bn} if who else "—",
+            "due_date": invoice.due_date if invoice else None,
             "zone_name": _zone_name(zone),
         },
         zone=zone,
@@ -512,34 +530,21 @@ def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
         registration=case.registration,
         applicant=who,
         owner=who,
+        vehicle_owner=informed,
         officer_path="/officer/enforcement",
+        citizen_path="/citizen/cases",
     )
 
 
-@event("enforcement.case_filed", {**APP_VARS, **CASE_VARS})
-def _case_filed(payload: dict[str, Any]) -> EventContext | None:
-    return _enforcement_case(payload)
-
-
-@event("enforcement.case_settled", {**APP_VARS, **CASE_VARS})
-def _case_settled(payload: dict[str, Any]) -> EventContext | None:
-    return _case_filed(payload)
-
-
-@event("enforcement.case_forwarded", {**APP_VARS, **CASE_VARS})
-def _case_forwarded(payload: dict[str, Any]) -> EventContext | None:
-    return _case_filed(payload)
-
-
-@event("enforcement.case_withdrawn", {**APP_VARS, **CASE_VARS})
-def _case_withdrawn(payload: dict[str, Any]) -> EventContext | None:
-    return _case_filed(payload)
-
-
-@event("enforcement.case_reopened", {**APP_VARS, **CASE_VARS})
-def _case_reopened(payload: dict[str, Any]) -> EventContext | None:
-    """X1.3: the fine's payment was reversed or refunded, so the case is open (FILED) again."""
-    return _case_filed(payload)
+for _code in (
+    "enforcement.case_filed",
+    "enforcement.case_settled",
+    "enforcement.case_forwarded",
+    "enforcement.case_withdrawn",
+    "enforcement.case_reopened",  # X1.3: the fine's payment was reversed or refunded
+    "fine.due_reminder",  # X4.1: an unpaid fine is due soon or overdue
+):
+    event(_code, {**APP_VARS, **CASE_VARS})(_enforcement_case)
 
 
 ACCIDENT_VARS = {

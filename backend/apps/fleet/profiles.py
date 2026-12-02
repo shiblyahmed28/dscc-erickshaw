@@ -389,6 +389,7 @@ def driver_summary(person: Person, user: Any) -> dict[str, Any]:
     return {
         "person": person_block(user, person, today),
         "driver_no": profile.driver_no,
+        "driver_profile_id": str(profile.pk),  # X4.1: "File case" on the driver's page
         "blood_group": profile.blood_group,
         "licence": {
             "brta_licence_no": profile.brta_licence_no,

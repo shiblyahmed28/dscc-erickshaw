@@ -32,7 +32,7 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 from apps.person.models import Person
 
-from . import billing, engine, service_view, transitions
+from . import billing, blocks, engine, service_view, transitions
 from .enums import (
     KIND_OF_TYPE,
     TERMINAL_STATES,
@@ -274,6 +274,7 @@ def create_service_request(
         if current is None:
             raise BusinessRuleError.from_code("OWNERSHIP_NOT_FOUND")
         vehicle = _lock(reg, current.person)
+        blocks.require_clear(actor=actor, channel=channel, vehicle=vehicle)
 
         body: dict[str, Any] = {}
         before: dict[str, str] = {}

@@ -86,7 +86,8 @@
     "title": "Dues to pay",
     "total": "Total owed",
     "none": "You owe nothing.",
-    "mock": "Test mode: no real money moves yet. Pressing Pay records a test payment."
+    "mock": "Test mode: no real money moves yet. Pressing Pay records a test payment.",
+    "cases": "Cases and fines"
   },
   "breakdown": {
     "title": "Fee breakdown",

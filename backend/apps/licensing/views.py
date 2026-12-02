@@ -63,7 +63,7 @@ class LicenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     permission_classes = [HasPermission]
     permission_map = {
         "list": selectors.PAGE,
-        "retrieve": selectors.PAGE,
+        "retrieve": (selectors.PAGE, selectors.FILE_CASE),
         "pdf": selectors.PAGE,
         **{name: code for name, (code, _) in ACTIONS.items()},
     }
@@ -72,11 +72,10 @@ class LicenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         return LicenceListSerializer if self.action == "list" else LicenceDetailSerializer
 
     def get_queryset(self) -> Any:
+        if self.action == "retrieve":  # X4.1: a case officer opens a driving licence
+            return selectors.readable_licences(self.request.user).prefetch_related("events__actor")
         code = self.permission_map.get(str(self.action), selectors.PAGE)
-        qs = selectors.staff_licences(self.request.user, str(code))
-        if self.action == "retrieve":
-            qs = qs.prefetch_related("events__actor")
-        return qs
+        return selectors.staff_licences(self.request.user, str(code))
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         ward = (request.query_params.get("ward") or "").strip()

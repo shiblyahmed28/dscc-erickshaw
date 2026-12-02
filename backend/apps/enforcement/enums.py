@@ -13,6 +13,14 @@ class SubjectType(models.TextChoices):
     VEHICLE = "VEHICLE", _("Vehicle")
     DRIVER = "DRIVER", _("Driver")
     OWNER = "OWNER", _("Owner")
+    DRIVING_LICENCE = "DRIVING_LICENCE", _("Driving licence")  # X4.1: the holder pays
+
+
+class PayerRole(models.TextChoices):
+    """In what capacity the person who pays the fine is charged (X4.1)."""
+
+    OWNER = "OWNER", _("Owner")
+    DRIVER = "DRIVER", _("Driver")
 
 
 class AccidentStatus(models.TextChoices):

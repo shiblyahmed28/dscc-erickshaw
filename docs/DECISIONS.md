@@ -117,6 +117,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X34 | Licence committees: a COMMITTEE workflow stage; seats need a committee role, which DSCC and Police users may also hold; the chair's decision acts at once; one active committee per purpose | Accepted (X3.4) |
 | ADR-X35 | Modules: ten module codes on every permission, settings group and menu item; the shared licensing engine has its own menu group; the settings hub is for those who may change a setting | Accepted (X3.5) |
 | ADR-X36 | Phase X3 audit: a licence signatory setting; withdraw instead of paying the licence fee; the auditor's read-only settings hub; "select all" leaves out master-settings rights | Accepted (X3 audit) |
+| ADR-X37 | Cases and fines: one case per offence; the payer is fixed at filing; what an unpaid fine blocks; refunded fines are not billed again; case officers open driving licences | Accepted (X4.1) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -928,3 +929,25 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 4. **Select all.** On the Roles page it never ticks or clears a right that changes master settings (`SETTINGS_ANY`); those are ticked one by one.
 
 **Consequences.** Without asking, the audit also: counted `page.licences` with `page.owners` and `page.vehicles` for `profile.view_via_qr` (a licence profile is a profile; the police side comes with X4.1); made a right held only through a committee seat not count for the permission ceiling; and took a per-NID place for the renewal of a lapsed licence and for an overturned appeal. Tests that encoded the old rules were moved (the QR role list, three signatory selectors, the settings menu item).
+
+### ADR-X37 Cases and fines: filing, payer, blocks (X4.1, 2026-12-03)
+
+**Context.** REVISION_X §8.5 and the X4.1 prompt give the payer rules and the screens, but not how several offences are stored, what exactly an unpaid fine blocks, or what X1.3 left open (a refunded fine, a part-paid fine sent to court, the 7-day due date, two unused permissions).
+
+**Decision** (builder's judgement; the human may change any of them).
+1. **One case per offence.** The screen takes several offences and files them together, all or none; each has its own number, invoice and settlement. The money rules of X1.3 stay as they are.
+2. **Subjects.** `DRIVING_LICENCE` (a `DRIVING` licence only; its holder pays) joins VEHICLE, DRIVER and OWNER.
+3. **The payer is fixed at filing** and stored on the case (`owner_person`, `payer_role`), with the vehicle's owner of that day beside it (`vehicle_owner_person`). With `ENF_DRIVER_PAYS_WHEN_IDENTIFIED` on, the identified driver pays the whole fine (nothing is divided) and the owner is only told. The identified driver may be any driver profile through the API; the screen offers the vehicle's assigned drivers.
+4. **Citizens** see a case when they pay it, owned the vehicle at filing, or are the identified driver. Only the payer gets the invoice and receipts; only the vehicle owner is told who else pays. Officers' notes, photos and names are not sent.
+5. **`ENF_UNPAID_FINE_BLOCKS_SERVICES`** refuses *new* requests: owner, vehicle and driver changes, transfer, duplicate, cancellation, fitness renewal and the driving-licence renewal. A vehicle is blocked by the cases about it whoever pays; a driving licence by its own cases and by every fine its holder owes as a driver. **Paying an annual renewal fee is never blocked** (it is money owed to the City Corporation), and a request already under way goes on.
+6. **A refunded fine is not billed again**: the case is FILED with no payable invoice, and the case officer withdraws it or sends it to court. A part-paid fine sent to court stays payable.
+7. **Due date and reminders** are settings: `ENF_FINE_DUE_DAYS` (7), `ENF_FINE_REMINDER_DAYS` ([3, 0] before), `ENF_FINE_OVERDUE_REMINDER_DAYS` ([1, 7] after).
+8. **SMS** goes to the payer only, for a filed case and a due fine (REVISION_X §9); the informed owner gets in-app, e-mail and push.
+9. **Case officers open driving licences:** `violation.record` opens the profile of any `DRIVING` licence (not the list, not the PDF), because a licence has no premises a police division scope could reach.
+10. `case.action_suspend` and `case.action_fine` were never enforced and are removed (145 → 143 permissions).
+11. **A scanned plate** opens the vehicle profile for whoever can see it; a `violation.record` holder who cannot (a police division scope reaches no vehicle) is sent to the filing form instead. Profile access is not widened.
+12. **Zone-scoped filing officers** are offered vehicles of their zones only: no licences or persons in the search, since filing about them needs a division or ALL scope.
+13. **No foreign key from a case to its licence:** `subject_id` holds it, as for a vehicle, and `licence_no` stores the number. (A dependency of `enforcement` on `licensing` also breaks reversing `iam` past 0019.)
+14. **Repeat fine:** a driver filed from their profile and from their driving licence is the same driver.
+
+**Consequences.** Existing servers run `migrate`, `seed_settings` and `seed_templates`; a notification data migration adds push and the SMS to the payer's rules and updates unedited filed-case texts. X6 builds the driving licences these cases point at.

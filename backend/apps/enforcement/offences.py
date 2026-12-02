@@ -28,7 +28,7 @@ from apps.core.rule_services import check_back_dating, require_text
 from apps.finance.services import parse_amount
 from apps.iam import selectors as iam_selectors
 
-from .enums import CaseStatus
+from .enums import CaseStatus, SubjectType
 from .models import EnfCase, EnfOffenceFine, EnfOffenceType
 
 MANAGE = "settings.police.enforcement"
@@ -81,15 +81,29 @@ def upcoming(offence: EnfOffenceType, on: date | None = None) -> EnfOffenceFine 
     )
 
 
-def is_repeat(*, offence: EnfOffenceType, subject_type: str, subject_id: Any, at: Any) -> bool:
+# a driver is one person whether filed from their profile or their driving licence (X4.1)
+DRIVER_SUBJECTS = (SubjectType.DRIVER, SubjectType.DRIVING_LICENCE)
+
+
+def is_repeat(
+    *,
+    offence: EnfOffenceType,
+    subject_type: str,
+    subject_id: Any,
+    at: Any,
+    person_id: Any = None,
+) -> bool:
     """Was the same offence filed against the same subject within the repeat window before
-    ``at``? Withdrawn cases do not count."""
+    ``at``? For a driver or a driving-licence case, ``person_id`` is the driver and the cases of
+    either kind count. Withdrawn cases do not."""
     days = int(settings_store.get_value(REPEAT_WINDOW))
+    same = Q(subject_type=subject_type, subject_id=subject_id)
+    if person_id is not None and subject_type in DRIVER_SUBJECTS:
+        same |= Q(subject_type__in=DRIVER_SUBJECTS, owner_person_id=person_id)
     return (
         EnfCase.objects.filter(
+            same,
             offence_type=offence,
-            subject_type=subject_type,
-            subject_id=subject_id,
             filed_at__gte=at - timedelta(days=days),
             filed_at__lte=at,
         )
@@ -99,14 +113,25 @@ def is_repeat(*, offence: EnfOffenceType, subject_type: str, subject_id: Any, at
 
 
 def fine_for(
-    *, offence: EnfOffenceType, subject_type: str, subject_id: Any, at: Any = None
+    *,
+    offence: EnfOffenceType,
+    subject_type: str,
+    subject_id: Any,
+    at: Any = None,
+    person_id: Any = None,
 ) -> FineQuote:
     """The fine of a case filed at ``at`` (default now). No version in effect: refused."""
     when = at or timezone.now()
     version = version_on(offence, timezone.localtime(when).date())
     if version is None:
         raise BusinessRuleError.from_code("OFFENCE_FINE_NOT_SET", code=offence.offence_code)
-    repeat = is_repeat(offence=offence, subject_type=subject_type, subject_id=subject_id, at=when)
+    repeat = is_repeat(
+        offence=offence,
+        subject_type=subject_type,
+        subject_id=subject_id,
+        at=when,
+        person_id=person_id,
+    )
     amount = Decimal(version.repeat_amount if repeat else version.fine_amount)
     return FineQuote(version=version, amount=amount, is_repeat=repeat)
 

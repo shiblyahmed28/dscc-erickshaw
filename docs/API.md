@@ -228,6 +228,11 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/finance/callbacks/{channel}/` | POST | public, no CSRF, throttled (`payment_callback` 120/min), optional IP allow-list; verified by the gateway then confirmed by `query()` | P4.2 |
 | `/finance/return/{channel}/` | GET | public: the browser's return; confirms, then redirects to the page the payer started from (own host only) | P4.2 |
 | `/finance/mock-gateway/checkout/{payment_no}/` | GET POST | mock hosted checkout (`PAYMENT_MODE=mock` only) | P4.2 |
+| `/enforcement/cases/options/` | GET | X4.1 (`violation.record`): active offences with today's fines, the divisions the officer may file for, wards with their division | X4.1 |
+| `/enforcement/cases/search/` | POST | X4.1: `{q, by_nid}` in the body (a NID is never in a URL; GET is 405): vehicles, driving licences, drivers inside the officer's area | X4.1 |
+| `/enforcement/cases/preview/` | POST | X4.1: `{subject_type, subject_id, driver_profile_id?, offence_codes?}` → payer (in full), informed owner, assigned drivers, fines and the total; 403 outside the officer's area; writes nothing | X4.1 |
+| `/enforcement/cases/file/` | POST | X4.1: one case per `offence_codes` entry, all or none; `driver_profile_id`, `occurred_at`, `place`, `ward_id`, `notes`, `evidence_file_ids`; `Idempotency-Key`. `POST /enforcement/cases/` still files one and takes the same fields (`notes`; the old name `resolution_note` is still read) | X4.1 |
+| `/citizen/cases/` | GET | X4.1: the citizen's own cases (payer, vehicle owner or identified driver); invoice and receipts only for the payer | X4.1 |
 | `/citizen/pay/channels/` | GET | enabled online channels, bank deposit, mock flag | P4.2 |
 | `/citizen/invoices/{id}/pay/` | POST | own invoice, `{channel}` → payment + `redirect_url`; `Idempotency-Key` | P4.2 |
 | `/citizen/invoices/{id}/bank-deposit/` | POST | own invoice, slip details | P4.2 |
@@ -549,7 +554,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-611 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+616 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -578,6 +583,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/applications/{pk}/timeline/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/{pk}/tracker/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/{pk}/withdraw/` | POST | IsCitizenUser |
+| `/api/v1/citizen/cases/` | GET | IsCitizenUser |
 | `/api/v1/citizen/chassis/` | POST | IsCitizenUser |
 | `/api/v1/citizen/dues/` | GET | IsCitizenUser |
 | `/api/v1/citizen/files/` | POST | IsCitizenUser |
@@ -686,6 +692,10 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/enforcement/accidents/{pk}/` | GET | `accident.record` |
 | `/api/v1/enforcement/cases/` | GET | `case.manage` or `case.view` |
 | `/api/v1/enforcement/cases/` | POST | `violation.record` |
+| `/api/v1/enforcement/cases/file/` | POST | `violation.record` |
+| `/api/v1/enforcement/cases/options/` | GET | `violation.record` |
+| `/api/v1/enforcement/cases/preview/` | POST | `violation.record` |
+| `/api/v1/enforcement/cases/search/` | POST | `violation.record` |
 | `/api/v1/enforcement/cases/{pk}/` | GET | `case.manage` or `case.view` |
 | `/api/v1/enforcement/cases/{pk}/attach-evidence/` | POST | `violation.record` |
 | `/api/v1/enforcement/cases/{pk}/forward-to-court/` | POST | `case.manage` |
@@ -1035,7 +1045,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/licensing/committees/{pk}/members/` | POST | `committee.manage` |
 | `/api/v1/licensing/committees/{pk}/members/{seat}/end/` | POST | `committee.manage` |
 | `/api/v1/licensing/licences/` | GET | `page.licences` |
-| `/api/v1/licensing/licences/{pk}/` | GET | `page.licences` |
+| `/api/v1/licensing/licences/{pk}/` | GET | `page.licences` or `violation.record` |
 | `/api/v1/licensing/licences/{pk}/cancel/` | POST | `licence.cancel` |
 | `/api/v1/licensing/licences/{pk}/pdf/` | GET | `page.licences` |
 | `/api/v1/licensing/licences/{pk}/reinstate/` | POST | `licence.reinstate` |

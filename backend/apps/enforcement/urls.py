@@ -31,6 +31,12 @@ urlpatterns = [
         name="offence-type-delete-fine",
     ),
     path("cases/", views.CaseViewSet.as_view({"get": "list", "post": "create"}), name="cases"),
+    path("cases/file/", views.CaseViewSet.as_view({"post": "file_many"}), name="cases-file"),
+    path(
+        "cases/options/", views.CaseViewSet.as_view({"get": "filing_options"}), name="cases-options"
+    ),
+    path("cases/search/", views.CaseViewSet.as_view({"post": "search"}), name="cases-search"),
+    path("cases/preview/", views.CaseViewSet.as_view({"post": "preview"}), name="cases-preview"),
     path(
         "cases/<uuid:pk>/",
         views.CaseViewSet.as_view({"get": "retrieve"}),

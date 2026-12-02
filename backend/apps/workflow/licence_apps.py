@@ -23,7 +23,7 @@ from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
-from . import engine, required_documents, transitions
+from . import blocks, engine, required_documents, transitions
 from .enums import (
     LICENCE_OPEN_STATES,
     LICENCE_TYPES,
@@ -193,6 +193,8 @@ def create(
         licence_part: dict[str, Any] = {}
         if type == T.LICENCE_RENEWAL:
             licence = _renewed_licence(actor, applicant, renews)
+            if licence.kind == "DRIVING":  # X4.1: an unpaid fine may block the renewal
+                blocks.require_clear(actor=actor, channel=channel, licence=licence)
             licence_part = {"renews": str(licence.pk), "kind": licence.kind}
         else:
             licence_part = {"kind": LICENCE_KIND[type]}

@@ -12,23 +12,30 @@ from rest_framework.response import Response
 
 from apps.core.permissions import HasPermission, user_has_permission
 
-from . import idempotency, offences, selectors, services
+from . import filing, idempotency, offences, selectors, services
 from .models import EnfEvidence, EnfOffenceFine, EnfOffenceType
 from .serializers import (
     AccidentInput,
     AccidentSerializer,
     AttachEvidenceInput,
     CaseActionInput,
+    CaseOptionsSerializer,
+    CasePreviewInput,
+    CasePreviewSerializer,
     EnfCaseSerializer,
     EnfEvidenceSerializer,
     EnfOffenceFineSerializer,
     EnfOffenceTypeSerializer,
     FileCaseInput,
+    FileCasesInput,
+    FiledCasesSerializer,
     FineChangeInput,
     FineChangeResult,
     FineDeleteInput,
     OffenceCreateInput,
     OffenceUpdateInput,
+    SubjectSearchInput,
+    SubjectSearchResult,
 )
 
 CASE = "enforcement.case"
@@ -150,6 +157,34 @@ class OffenceTypeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+FILING_FIELDS = (
+    "subject_type",
+    "subject_id",
+    "driver_profile_id",
+    "police_division_id",
+    "occurred_at",
+    "place",
+    "ward_id",
+    "notes",
+)
+
+
+def _filing(d: dict[str, Any]) -> dict[str, Any]:
+    """The service arguments of a validated filing body."""
+    return {
+        **{name: d.get(name) for name in FILING_FIELDS},
+        "evidence_file_ids": d.get("evidence_file_ids") or [],
+    }
+
+
+class _Filed:
+    """Several cases filed together, remembered under one idempotency key."""
+
+    def __init__(self, cases: list[Any]) -> None:
+        self.cases = cases
+        self.pk = ",".join(str(c.pk) for c in cases)
+
+
 class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """Enforcement cases, scoped to the officer's police division."""
 
@@ -158,6 +193,10 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
         "list": selectors.READ_CASES,  # case.view reads, read-only (X1.3)
         "retrieve": selectors.READ_CASES,
         "create": "violation.record",
+        "file_many": "violation.record",
+        "filing_options": "violation.record",
+        "search": "violation.record",
+        "preview": "violation.record",
         "settle": "case.manage",
         "forward_to_court": "case.manage",
         "withdraw": "case.manage",
@@ -188,19 +227,13 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
         d = ser.validated_data
 
         user = request.user
+        d["notes"] = d["notes"] or d["resolution_note"]
         case, replayed = idempotency.run_once(
             request,
             "case",
             d,
             lambda: services.file_case(
-                actor=user,
-                offence_code=d["offence_code"],
-                subject_type=d["subject_type"],
-                subject_id=d["subject_id"],
-                police_division_id=d["police_division_id"],
-                evidence_file_ids=d.get("evidence_file_ids") or [],
-                resolution_note=d.get("resolution_note", ""),
-                request=request,
+                actor=user, offence_code=d["offence_code"], request=request, **_filing(d)
             ),
             lambda pk: selectors.scoped_cases(user, "violation.record").filter(pk=pk).first(),
         )
@@ -208,6 +241,62 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
             EnfCaseSerializer(case, context={"request": request}).data,
             status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
         )
+
+    @extend_schema(request=FileCasesInput, responses={201: FiledCasesSerializer})
+    @action(detail=False, methods=["post"], url_path="file")
+    def file_many(self, request: Request) -> Response:
+        """One case per chosen offence, all or none (X4.1); same idempotency key rule."""
+        ser = FileCasesInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        user = request.user
+
+        def load(ids: str) -> _Filed | None:
+            wanted = ids.split(",")
+            found = {
+                str(c.pk): c
+                for c in selectors.scoped_cases(user, "violation.record").filter(pk__in=wanted)
+            }
+            return _Filed([found[i] for i in wanted]) if len(found) == len(wanted) else None
+
+        filed, replayed = idempotency.run_once(
+            request,
+            "cases",
+            d,
+            lambda: _Filed(
+                services.file_cases(
+                    actor=user, offence_codes=d["offence_codes"], request=request, **_filing(d)
+                )
+            ),
+            load,
+        )
+        return Response(
+            {"cases": EnfCaseSerializer(filed.cases, many=True, context={"request": request}).data},
+            status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(responses={200: CaseOptionsSerializer})
+    @action(detail=False, methods=["get"], url_path="options")
+    def filing_options(self, request: Request) -> Response:
+        # not named ``options``: that is the view's handler of the HTTP OPTIONS method
+        return Response(filing.options(request.user))
+
+    @extend_schema(request=SubjectSearchInput, responses={200: SubjectSearchResult})
+    @action(detail=False, methods=["post"])
+    def search(self, request: Request) -> Response:
+        """A POST because the term may be a NID, which never goes into a URL."""
+        ser = SubjectSearchInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        return Response({"results": filing.search(request.user, d["q"], by_nid=d["by_nid"])})
+
+    @extend_schema(request=CasePreviewInput, responses={200: CasePreviewSerializer})
+    @action(detail=False, methods=["post"])
+    def preview(self, request: Request) -> Response:
+        """Who will pay and how much, before anything is saved."""
+        ser = CasePreviewInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        return Response(filing.preview(request.user, **ser.validated_data))
 
     @extend_schema(request=CaseActionInput, responses={200: EnfCaseSerializer})
     @action(detail=True, methods=["post"], url_path="settle")

@@ -23,7 +23,7 @@ from apps.fleet.models import Registration
 from apps.person import selectors as person_selectors
 from apps.person.models import Person
 
-from . import limits, transitions
+from . import blocks, limits, transitions
 from .enums import (
     KIND_OF_TYPE,
     LIMIT_COUNTING_STATES,
@@ -167,6 +167,7 @@ def create_request(
         current = fleet_selectors.current_owner(reg.vehicle, today)
         if current is None:
             raise BusinessRuleError.from_code("OWNERSHIP_NOT_FOUND")
+        blocks.require_clear(actor=actor, channel=channel, vehicle=reg.vehicle)
         flags = fee_flags(type)
         form: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,

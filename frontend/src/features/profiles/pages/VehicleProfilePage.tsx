@@ -1,3 +1,4 @@
+import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CircleMarker } from 'react-leaflet'
@@ -79,6 +80,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
             <Button asChild variant="outline" className="print:hidden">
               <Link to="/vehicles">{tf('detail.back')}</Link>
             </Button>
+            <FileCaseButton subject="VEHICLE" id={v.id} />
             <Can perm="vehicle.manage">
               <Button asChild className="print:hidden">
                 <Link to={`/vehicles/${v.id}/edit`}>{tf('detail.edit')}</Link>

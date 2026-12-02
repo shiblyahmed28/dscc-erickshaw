@@ -116,6 +116,7 @@ const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPag
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 const EnforcementPage = lazy(() => import('@/features/enforcement/pages/EnforcementPage'))
 const CaseDetailPage = lazy(() => import('@/features/enforcement/pages/CaseDetailPage'))
+const FileCasePage = lazy(() => import('@/features/enforcement/pages/FileCasePage'))
 const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage'))
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
 const AppointmentsPage = lazy(() => import('@/features/appointments/pages/AppointmentsPage'))
@@ -421,6 +422,7 @@ export const routes: RouteObject[] = [
         <EnforcementPage />,
         'nav:item.enforcement',
       ),
+      guarded('enforcement/new', 'violation.record', <FileCasePage />, 'nav:item.fileCase'),
       guarded(
         'enforcement/:id',
         ['case.manage', 'case.view'],
@@ -460,7 +462,13 @@ export const routes: RouteObject[] = [
         'nav:item.checklistTemplates',
       ),
       guarded('licences', 'page.licences', <LicencesPage />, 'nav:item.licences'),
-      guarded('licences/:id', 'page.licences', <LicenceProfilePage />, 'nav:item.licences'),
+      // X4.1: case officers open a driving licence from its QR to file a case
+      guarded(
+        'licences/:id',
+        ['page.licences', 'violation.record'],
+        <LicenceProfilePage />,
+        'nav:item.licences',
+      ),
       guarded(
         'licence-applications/:id',
         ['page.applications', 'page.approvals'],

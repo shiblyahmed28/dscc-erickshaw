@@ -6,28 +6,29 @@
 
 | | |
 | --- | --- |
-| Current phase | **X3 Shared licensing engine** closed and audited 2026-12-03 (5/5, `phase-X3-audited`) · progress **`Revision X: 19/36`** · X2 closed and audited (`phase-X2-audited`) |
-| Last completed sub-phase | **X3.5** — Modules in the menu, settings and roles (2026-12-02; self-review) |
+| Current phase | **X4 Traffic enforcement** in progress (1/2) · progress **`Revision X: 20/36`** · X3 closed and audited (`phase-X3-audited`) |
+| Last completed sub-phase | **X4.1** — Traffic cases and fines ★ (2026-12-03; in-session review, independent review due) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X4.1 — Traffic cases and fines ★** (`docs/prompts/X4.1-cases-and-fines.md`, Opus, plan first) |
+| **Next sub-phase** | **Independent review of X4.1 ★** (fresh session), then **X4.2 — Accidents and enforcement records** (`docs/prompts/X4.2-accidents-and-records.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-03 (X3 audit, `442f44c`): all gates green — backend 2795 passed / 4 skipped, coverage 94.00 %, frontend 724, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-03 (X4.1): all gates green — backend 2829 passed / 4 skipped, coverage 94.01 %, frontend 729, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X4.1 — Traffic cases and fines ★** (Opus, plan first).
+- 1. **Independent review of X4.1 ★** in a fresh session (`/clear`, `/catchup`), then **X4.2** (Sonnet).
 - 2. **Build later** (decided 2026-12-02): zone- and ward-scoped officers handle licence applications (TODO.md, "Decided by the human").
 - 3. The human's manual tests: X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
 ## In progress
 
-Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
+Nothing. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X4.1 | Traffic cases and fines: filing, payer rules, citizen page ★ | 2026-12-03 | see `git log` (Refs: X4.1) | in-session `phase-reviewer`: PASS WITH FIXES (2 high, 3 medium, 7 low; all fixed); **independent review due** | manual test pending; ADR-X37; migrations `enforcement/0007`, `iam/0020`, `notify/0004` |
 | X3.5 | Modules in the menu, settings and roles | 2026-12-02 | see `git log` (Refs: X3.5) | self-review | manual test pending; ADR-X35; no migration (`seed_permissions`, `seed_roles --add-missing`) |
 | X3.4 | Committees: members, votes, chair decision, minutes ★ | 2026-12-02 | see `git log` (Refs: X3.4) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 10 low), mediums and 4 lows fixed (`Refs: X3.4 review`) | manual test pending; ADR-X34; migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` |
 | X3.3 | Appointments and scored checklists ★ | 2026-12-02 | see `git log` (Refs: X3.3) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium fixed); independent review 2026-12-02 (fresh session): PASS WITH FIXES (0 high, 4 medium, 11 low), mediums and 5 lows fixed (`Refs: X3.3 review`) | manual test pending; ADR-X33; migrations `licensing/0003`, `core/0014` |
@@ -56,7 +57,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
 | X2 Agreed changes and foundations | **done, audited** (pass with deferred items; 6/6; manual tests pending) | `phase-X2`, `phase-X2-audited` |
 | X3 Shared licensing engine | **done, audited** (pass with deferred items; 5/5; manual tests pending) | `phase-X3`, `phase-X3-audited` |
-| X4 Traffic enforcement | not started (0/2) | — |
+| X4 Traffic enforcement | in progress (1/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
 | X6 Driving licence | not started (0/3) | — |
 | X7 Garage and charging licence | not started (0/3) | — |
@@ -67,6 +68,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
+- X4.1: ADR-X37 (builder's judgement, for the human to confirm): one case per offence; the unpaid-fine block leaves annual renewal payments and requests under way alone; a refunded fine is not billed again.
 - Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X35 (X35 modules; X34 licence committees, with the human's two decisions of 2026-12-02: the DSCC admin manages Committee accounts too, and officers see votes early; X30 staff vehicle create, X31 one licence record, X32 licence applications on the engine, X33 appointments and checklists; the manufacturer licence's typed number and date are its mirror) (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting, X29 per-NID limits of every kind and the national hub of hashes and counts). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
 - P and R prompts removed: built or superseded, kept in git (tag `pre-X`). W9, W10 and W12 prompts replaced by X4, X6, X7 and X9.2.
 
@@ -83,6 +85,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-03 | X4.1 ★ | Cases and fines: filing screen, payer rules, citizen page, notices, block setting (ADR-X37). Review 2 high / 3 medium fixed; `make ci` 2829/729 green; e2e 45/45. Next: independent review, then X4.2. |
 | 2026-12-03 | X3 audit | Pass with deferred items (`phase-X3-audited`): 2 high and the mediums fixed, 2 mediums deferred; ADR-X36. `make ci` 2795/724 green; e2e 45/45. Next: X4.1. |
 | 2026-12-03 | phase X3 | Closed and tagged `phase-X3`. 269 licensing and module tests, docs, migrations and hygiene run now; `make ci` and e2e reused from `a828683`. |
 | 2026-12-03 | handoff | Retiring a committee ends its seats (`a828683`); PDF owner right kept; zone officers for licence applications to build later. Next: `/phase-done X3`. |
@@ -92,4 +95,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | handoff | Decided: DSCC admin and super admin both create Committee accounts and grant committee roles (built, `2fe7d4c`); early view of votes intended. `make ci` 2746/712 green; e2e 45/45. Next: independent review of X3.4, then X3.5. |
 | 2026-12-02 | X3.4 ★ | Committees (ADR-X34): seats, COMMITTEE workflow stage, votes, quorum, chair decision, minutes, screens. Review high (a seat gave city-wide checklist rights) and mediums fixed; `make ci` 2742/711 green; e2e 45/45. |
 | 2026-12-02 | X3.3 review | Independent review in a fresh session: PASS WITH FIXES; slot reopen, departed officer on a move, 500 after leaving an appointment, place edit with ward and English address, five lows; `make ci` 2706/703 green; e2e 45/45. |
-| 2026-12-02 | X3.3 | Appointments (slots never overbooked) and scored checklists with PDF (ADR-X33); reviewer mediums fixed; a test-isolation bug from X3.1 found and fixed; `make ci` 2696/700 green; e2e 45/45. |

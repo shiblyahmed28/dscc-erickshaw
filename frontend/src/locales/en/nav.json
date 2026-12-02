@@ -57,7 +57,8 @@
     "checklists": "Checklists",
     "checklistTemplates": "Checklist templates",
     "committeeInbox": "My committee work",
-    "committees": "Committees"
+    "committees": "Committees",
+    "fileCase": "File a case"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

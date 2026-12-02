@@ -57,7 +57,8 @@
     "checklists": "চেকলিস্ট",
     "checklistTemplates": "চেকলিস্টের নমুনা",
     "committeeInbox": "আমার কমিটির কাজ",
-    "committees": "কমিটিসমূহ"
+    "committees": "কমিটিসমূহ",
+    "fileCase": "মামলা দায়ের"
   },
   "count": {
     "applicationsOpen": "চলমান আবেদন",

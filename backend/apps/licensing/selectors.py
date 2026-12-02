@@ -12,6 +12,7 @@ from typing import Any
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from apps.core.permissions import user_has_permission
 from apps.iam.scoping import organisation_queryset, scope_queryset
 from apps.workflow.models import ApplicationDocument
 
@@ -19,6 +20,9 @@ from .enums import AppointmentStatus, LicenceKind, LicenceStatus
 from .models import Appointment, ChecklistRun, CommitteeMembership, CommitteeRound, Licence
 
 PAGE = "page.licences"
+# X4.1 (ADR-X37): who files cases may open the profile of any driving licence (a licence has no
+# premises, so a police division scope could never reach it), to check the QR and file the case
+FILE_CASE = "violation.record"
 
 
 def is_valid(licence: Licence, on: date | None = None) -> bool:
@@ -64,6 +68,15 @@ def staff_licences(user: Any, permission: str = PAGE) -> QuerySet[Licence]:
         scope_paths={"WARD": "ward_id", "OP_ZONE": "ward__op_zone_id"},
     )
     return organisation_queryset(qs, user, "organisation_id", see_all_kinds=("DSCC", "POLICE"))
+
+
+def readable_licences(user: Any) -> QuerySet[Licence]:
+    """What the user may open one by one: their own scope of ``page.licences``, and for whoever
+    files cases every driving licence."""
+    scoped = staff_licences(user)
+    if not user_has_permission(user, FILE_CASE):
+        return scoped
+    return _base().filter(Q(pk__in=scoped.values("pk")) | Q(kind=LicenceKind.DRIVING))
 
 
 def filter_licences(

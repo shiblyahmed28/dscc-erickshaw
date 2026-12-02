@@ -14,9 +14,15 @@ import { Button } from '@/shared/components/ui/button'
 import { FileUpload } from '@/shared/files/FileUpload'
 import type { FileUrl } from '@/shared/files/useFileUrl'
 import { shortHash } from '@/shared/files/validation'
-import { formatDateTime, formatMoney } from '@/shared/i18n/format'
+import { formatDateTime, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { type CaseAction, type CaseMove, useCase, useCaseActions } from '../api/enforcementApi'
+import {
+  type CaseAction,
+  type CaseMove,
+  type CasePerson,
+  useCase,
+  useCaseActions,
+} from '../api/enforcementApi'
 import { CASE_STATUS_VARIANT } from '../status'
 
 const MOVES: CaseMove[] = ['settle', 'forward-to-court', 'withdraw']
@@ -45,7 +51,12 @@ export default function CaseDetailPage() {
 
   const facts: [string, string][] = [
     [t('enforcement.offence'), lang === 'bn' ? c.offence.title_bn : c.offence.title_en],
-    [t('enforcement.subject'), t(`enforcement.subjects.${c.subject_type}`)],
+    [
+      t('enforcement.subject'),
+      [t(`enforcement.subjects.${c.subject_type}`), c.subject_label?.[lang]]
+        .filter(Boolean)
+        .join(' · '),
+    ],
     [t('enforcement.fine'), formatMoney(c.fine_amount, lang)],
     [t('enforcement.filed'), c.filed_at ? formatDateTime(c.filed_at, lang) : '—'],
     [
@@ -55,6 +66,22 @@ export default function CaseDetailPage() {
         : '—',
     ],
   ]
+  const who = (person: CasePerson) =>
+    `${lang === 'bn' ? person.name_bn : person.name_en || person.name_bn} · ${person.nid || '—'} · ${person.mobile || '—'}`
+  if (c.payer)
+    facts.push([
+      c.payer_role
+        ? `${t('enforcement.file.payer')} (${t(`enforcement.payerRole.${c.payer_role}`)})`
+        : t('enforcement.file.payer'),
+      who(c.payer),
+    ])
+  if (c.informed_owner) facts.push([t('enforcement.file.informed'), who(c.informed_owner)])
+  if (c.identified_driver && c.identified_driver.id !== c.payer?.id)
+    facts.push([t('enforcement.file.driver'), who(c.identified_driver)])
+  if (c.place) facts.push([t('enforcement.place'), c.place])
+  if (c.ward_number != null) facts.push([t('enforcement.ward'), formatNumber(c.ward_number, lang)])
+  if (c.occurred_at) facts.push([t('enforcement.occurred'), formatDateTime(c.occurred_at, lang)])
+  if (c.notes) facts.push([t('enforcement.notes'), c.notes])
   if (c.resolved_at) facts.push([t('enforcement.resolved'), formatDateTime(c.resolved_at, lang)])
   if (c.resolution_note) facts.push([t('enforcement.note'), c.resolution_note])
 

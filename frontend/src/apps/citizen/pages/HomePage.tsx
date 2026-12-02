@@ -40,6 +40,9 @@ export default function HomePage() {
           </Button>
         </section>
       )}
+      <Button asChild variant="outline" className="min-h-12 w-full">
+        <Link to="/cases">{t('citizen:cases.title')}</Link>
+      </Button>
       <section aria-label={t('citizen:home.recent')} className="grid gap-2">
         <div className="flex items-center justify-between">
           <h3 className="m-0 text-sm font-semibold">{t('citizen:home.recent')}</h3>

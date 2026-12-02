@@ -195,5 +195,21 @@
     "expired": "Fitness certificate expired on {{date}}. This e-rickshaw may not operate until the fitness is renewed.",
     "renew": "Renew fitness",
     "inProgress": "Fitness renewal {{no}} in progress"
+  },
+  "cases": {
+    "title": "Cases and fines",
+    "none": "There is no case in your name.",
+    "due": "Pay by",
+    "balance": "To pay",
+    "pay": "Pay the fine",
+    "receipt": "Receipt {{no}}",
+    "paidBy": "The fine is to be paid by {{name}}. This is for your information.",
+    "notYours": "The fine is not billed to you. This is for your information.",
+    "status": {
+      "FILED": "Filed",
+      "SETTLED": "Settled",
+      "FORWARDED_TO_COURT": "Sent to court",
+      "WITHDRAWN": "Withdrawn"
+    }
   }
 }

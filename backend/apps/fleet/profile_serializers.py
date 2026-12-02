@@ -246,6 +246,7 @@ class DriverVehicleRow(ProfileVehicleRow):
 class DriverSummary(s.Serializer[Any]):
     person = ProfilePersonBlock()
     driver_no = s.CharField()
+    driver_profile_id = s.UUIDField()
     blood_group = s.CharField(allow_blank=True)
     licence = ProfileLicence()
     training_status = s.CharField()

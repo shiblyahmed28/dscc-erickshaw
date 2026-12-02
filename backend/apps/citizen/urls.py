@@ -2,6 +2,7 @@
 
 from django.urls import URLPattern, URLResolver, path
 
+from apps.enforcement import citizen_views as case_views
 from apps.licensing import views as licensing_views
 from apps.workflow import licence_views
 
@@ -168,6 +169,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="citizen-licence-application-withdraw",
     ),
     # X3.1: "আমার লাইসেন্স" (own licences only)
+    path("cases/", case_views.CitizenCasesView.as_view(), name="citizen-cases"),  # X4.1
     path("licences/", licensing_views.CitizenLicencesView.as_view(), name="citizen-licences"),
     path(
         "licences/<str:pk>/pdf/",

@@ -20,6 +20,7 @@ const ApplyWizardPage = lazy(() => import('@/features/citizen/pages/ApplyWizardP
 const ApplicationsPage = lazy(() => import('@/features/citizen/pages/ApplicationsPage'))
 const ApplicationDetailPage = lazy(() => import('@/features/citizen/pages/ApplicationDetailPage'))
 const CitizenDuesPage = lazy(() => import('@/features/finance/pages/CitizenDuesPage'))
+const CitizenCasesPage = lazy(() => import('@/features/enforcement/pages/CitizenCasesPage'))
 const PayInvoicePage = lazy(() => import('@/features/finance/pages/PayInvoicePage'))
 const PaymentReturnPage = lazy(() => import('@/features/finance/pages/PaymentReturnPage'))
 const MyPaymentsPage = lazy(() => import('@/features/finance/pages/MyPaymentsPage'))
@@ -71,6 +72,7 @@ export const routes: RouteObject[] = [
           { path: 'vehicles', element: <MineTabPage /> },
           { path: 'licences', element: <MyLicencesPage /> },
           { path: 'dues', element: <CitizenDuesPage /> },
+          { path: 'cases', element: <CitizenCasesPage /> }, // X4.1
           { path: 'dues/:invoiceId/pay', element: <PayInvoicePage /> },
           { path: 'payments', element: <MyPaymentsPage /> },
           { path: 'payments/return', element: <PaymentReturnPage /> },

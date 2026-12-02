@@ -21,6 +21,7 @@ from apps.iam.models import User
 from apps.iam.throttles import _RateInSeconds
 from apps.ops.models import QrResolution
 
+from . import selectors
 from .enums import QrTargetType
 from .models import QrToken
 
@@ -29,6 +30,9 @@ PATHS = {
     QrTargetType.OWNER: "/owners/{id}",
     QrTargetType.LICENCE: "/licences/{id}",  # X3.1: the licence profile (same rule as plates)
 }
+
+
+FILE_CASE_PATH = "/enforcement/new?subject=VEHICLE&id={id}"
 
 
 class QrResolveThrottle(_RateInSeconds):
@@ -70,11 +74,20 @@ class QrResolveView(APIView):
             _log(request, token, "NOT_ALLOWED", row.target_type)
             return Response({"result": "NOT_ALLOWED"}, status=403)
         _log(request, token, "OK", row.target_type)
+        path = PATHS[QrTargetType(row.target_type)]
+        # X4.1 (ADR-X37): a police officer's division scope opens no vehicle profile, but they
+        # may file a case about the plate they scanned: take them to the form instead of a 404
+        if (
+            row.target_type == QrTargetType.VEHICLE
+            and user_has_permission(user, "violation.record")
+            and not selectors.may_open_profile(user, row.target_id)
+        ):
+            path = FILE_CASE_PATH
         return Response(
             {
                 "result": "OK",
                 "target_type": row.target_type,
                 "target_id": str(row.target_id),
-                "path": PATHS[QrTargetType(row.target_type)].format(id=row.target_id),
+                "path": path.format(id=row.target_id),
             }
         )

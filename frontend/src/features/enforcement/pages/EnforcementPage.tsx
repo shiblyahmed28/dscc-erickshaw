@@ -1,3 +1,4 @@
+import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
@@ -32,7 +33,7 @@ export default function EnforcementPage() {
   if (rows.length === 0) {
     return (
       <div className="grid gap-4">
-        <PageHeader title={t('enforcement.title')} />
+        <PageHeader title={t('enforcement.title')} actions={<FileCaseButton />} />
         <EmptyState title={t('enforcement.noneFound')} />
       </div>
     )
@@ -40,7 +41,7 @@ export default function EnforcementPage() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader title={t('enforcement.title')} />
+      <PageHeader title={t('enforcement.title')} actions={<FileCaseButton />} />
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-sm border-collapse">
           <thead>
@@ -77,7 +78,10 @@ export default function EnforcementPage() {
                   </Link>
                 </td>
                 <td className="p-2">{lang === 'bn' ? c.offence.title_bn : c.offence.title_en}</td>
-                <td className="p-2 text-sm">{t(`enforcement.subjects.${c.subject_type}`)}</td>
+                <td className="p-2 text-sm">
+                  {t(`enforcement.subjects.${c.subject_type}`)}
+                  <span className="block text-xs text-muted">{c.subject_label?.[lang]}</span>
+                </td>
                 <td className="p-2 text-sm">
                   <StatusChip variant={CASE_STATUS_VARIANT[c.status]}>
                     {t(`enforcement.statuses.${c.status}`)}

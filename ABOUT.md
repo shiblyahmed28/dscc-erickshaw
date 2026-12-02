@@ -55,6 +55,13 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 - **Screens:** Garages & charging (lists, add and edit with a map pin) and the map layers.
 - **Not built or open:** garage approval-number field; a screen to upload the garage photo (the server checks it); occupancy and the full-garage warning on the screens; the final approver cannot approve a garage unless they also manage garages. A **garage licensing** application type exists in the code but has no workflow (a later phase).
 
+### Traffic cases and fines (X4.1)
+
+- **Filing:** a case officer or police inspector files from a scanned QR (vehicle or driving licence), a profile or a search (plate, chassis, licence or driver number, NID). The payer and the amounts are shown first; several offences make one case each; place, time, ward, notes and photos are stored.
+- **Who pays:** a vehicle case the owner (or the identified driver, by a Police setting); a driving-licence case the driver. The payer is told by every channel; the owner is only informed when the driver pays.
+- **Citizen:** "মামলা ও জরিমানা" shows their own cases; the payer pays (test payment) and gets the receipt; a paid fine settles the case.
+- **Not built:** accident screens and enforcement history on profiles (X4.2).
+
 ### Driver licence
 
 - **What the server does:** a counter user with `driver.apply_licence` (officer, data entry operator, DSCC admin) applies for an eligible driver; the request gets its own number (`DLC-…`) and one officer approval; the licence (`DL-YYYY-NNNNNN`) is then issued with a PDF. One active licence per driver. DSCC settings: which items are mandatory (photo, NID, training certificate, medical certificate, BRTA licence, training; **none by default**) and the validity in months (12).
@@ -86,6 +93,9 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Inspection checklist, inspection centres | seeded | Settings → Fitness | built |
 | Colour zones (colour, Bangla letter, code), quota | 4 zones | Settings → Geography | built (SAMPLE until R1.1) |
 | Ward → colour zone; area → colour zone override | map-based | Settings → Geography | built [R1.1, R1.2] |
+| Who pays a vehicle case when a driver is identified (`ENF_DRIVER_PAYS_WHEN_IDENTIFIED`) | off (the owner) | Settings → Police → Traffic enforcement | built [X4.1] |
+| An unpaid fine blocks new service requests and renewals (`ENF_UNPAID_FINE_BLOCKS_SERVICES`) | off | Settings → Police → Traffic enforcement | built [X4.1] |
+| Days to pay a fine; reminders before and after (`ENF_FINE_DUE_DAYS`, `ENF_FINE_REMINDER_DAYS`, `ENF_FINE_OVERDUE_REMINDER_DAYS`) | 7; 3 and 0; 1 and 7 | Settings → Police → Traffic enforcement | built [X4.1] |
 | Neutral refusal shown to a citizen (`CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`) | a fixed Bangla and English sentence | Settings → DSCC settings | built [X1.1] |
 | Area list per ward (Bangla + English, "Other") | from the map | Settings → Geography → Areas | built [R1.2] |
 | Show administrative zones on the map | on/off tick box | map controls | built [R1.3] |

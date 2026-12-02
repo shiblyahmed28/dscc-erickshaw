@@ -212,7 +212,7 @@ As of X1.5 (2026-12-01):
 - **W8.1:** services after registration, TRANSFER included, follow fee → DSCC verification, with counter and portal screens.
 - **W8.2:** renewal years get `REN-` numbers; suspend and reinstate exist (a suspension because of a case needs `registration.suspend_for_case`, X1.3).
 - **W9.1:** no garage photo upload screen. **W9.2:** the code reuses `ApplicationType.DRIVER_CARD`; the BRTA item is a fixed choice list; no UI. Both are rebuilt by X6 and X7.
-- **W10.1/W10.2:** tables are `enf_*` in the `enforcement` app (DATABASE.md planned `ops_*`); case list and case page; no screen files a case; accident statuses reuse the case statuses. Money fixed in X1.3; screens come in X4.
+- **W10.1/W10.2:** tables are `enf_*` in the `enforcement` app (DATABASE.md planned `ops_*`); case list and case page; no screen files a case; accident statuses reuse the case statuses. Money fixed in X1.3; filing screen, QR entry and the citizen page built in X4.1 (ADR-X37); accident screens come in X4.2.
 - **W11.1:** committed, with serializers; audit fixes in X1.5.
 - **W6.2:** Form-4 is bilingual (the prompt and Schedule IV are Bangla). **W6.1:** ward → division map seeded by ward-number bands, all `needs_review`.
 - **Number series:** new requests use `FTR`, `OWC`, `VEH`, `DRC` (older ones shared counters).
@@ -328,7 +328,7 @@ _The table below lacks one job: `reports.purge_expired_exports` (daily); 19 in a
 | workflow.expire_forms | 07:15 |
 | workflow.registration_fee_deadlines | 07:30 |
 
-Other tasks (not on beat): `core.run_event_subscriber` (event bus), `core.ping`, `iam.mark_citizen_email_verified`, `iam.deliver_message`, `iam.create_counter_account`, `notify.send_message`, `reports.generate_export`, `workflow.issue_registration`. `enforcement`, `geo`, `person`, `ops` and `citizen` have no tasks.
+Other tasks (not on beat): `core.run_event_subscriber` (event bus), `core.ping`, `iam.mark_citizen_email_verified`, `iam.deliver_message`, `iam.create_counter_account`, `notify.send_message`, `reports.generate_export`, `workflow.issue_registration`. `geo`, `person`, `ops` and `citizen` have no tasks. `enforcement.fine_reminders` runs daily at 08:00 (X4.1).
 
 ### 4.6 Management commands (`backend/apps/<app>/management/commands/`)
 

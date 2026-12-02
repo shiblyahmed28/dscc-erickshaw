@@ -132,7 +132,8 @@
     "subjects": {
       "VEHICLE": "Vehicle",
       "DRIVER": "Driver",
-      "OWNER": "Owner"
+      "OWNER": "Owner",
+      "DRIVING_LICENCE": "Driving licence"
     },
     "statuses": {
       "FILED": "Filed",
@@ -161,12 +162,50 @@
       "withdraw": "Withdraw case"
     },
     "moveHelp": {
-      "settle": "The case is closed. An unpaid fine invoice stays payable.",
+      "settle": "The case is closed. An unpaid fine invoice is cancelled.",
       "forward-to-court": "The case is closed here and goes to court.",
       "withdraw": "The case is closed and its unpaid fine invoice is cancelled."
     },
     "suspendHelp": "The vehicle may not operate while its registration is suspended.",
-    "suspended": "Registration suspended."
+    "suspended": "Registration suspended.",
+    "payerRole": {
+      "OWNER": "as owner",
+      "DRIVER": "as driver"
+    },
+    "place": "Place",
+    "ward": "Ward",
+    "occurred": "Time of the offence",
+    "notes": "Notes",
+    "file": {
+      "button": "File case",
+      "title": "File a case",
+      "change": "Choose another subject",
+      "search": "Plate, chassis, driving licence or driver number",
+      "nid": "NID",
+      "byNid": "Search by NID",
+      "find": "Search",
+      "searchHelp": "Search for the vehicle, driving licence or person, or scan a QR code.",
+      "nothing": "Nothing found.",
+      "results": "Search results",
+      "driver": "Identified driver",
+      "noDriver": "Not identified",
+      "driverPays": "The identified driver pays the fine; the owner is informed.",
+      "ownerPays": "The owner pays the fine, whoever was driving.",
+      "offences": "Offences",
+      "repeat": "Repeat offence",
+      "payer": "Fine payer",
+      "mobile": "Mobile",
+      "noPayer": "No person to pay was found for this subject. The case can be filed, but nobody will see the fine.",
+      "informed": "Vehicle owner (informed only)",
+      "choose": "Choose",
+      "division": "Police division",
+      "photos": "Photos and papers",
+      "removePhoto": "Remove",
+      "total": "Total to pay",
+      "submit": "File the case",
+      "done": "Filed",
+      "openCase": "Open case"
+    }
   },
   "reports": {
     "title": "Reports",

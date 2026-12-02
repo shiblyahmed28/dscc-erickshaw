@@ -8,7 +8,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -29,9 +28,7 @@ class Migration(migrations.Migration):
             fields=[
                 (
                     "id",
-                    models.UUIDField(
-                        primary_key=True, default=uuid.uuid4, editable=False
-                    ),
+                    models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False),
                 ),
                 (
                     "created_at",
@@ -100,9 +97,7 @@ class Migration(migrations.Migration):
             fields=[
                 (
                     "id",
-                    models.UUIDField(
-                        primary_key=True, default=uuid.uuid4, editable=False
-                    ),
+                    models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False),
                 ),
                 (
                     "created_at",
@@ -271,9 +266,7 @@ class Migration(migrations.Migration):
             fields=[
                 (
                     "id",
-                    models.UUIDField(
-                        primary_key=True, default=uuid.uuid4, editable=False
-                    ),
+                    models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False),
                 ),
                 (
                     "created_at",
@@ -351,15 +344,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="enfcase",
-            index=models.Index(
-                fields=["status", "police_division"], name="enf_case_status_div"
-            ),
+            index=models.Index(fields=["status", "police_division"], name="enf_case_status_div"),
         ),
         migrations.AddIndex(
             model_name="enfcase",
-            index=models.Index(
-                fields=["subject_type", "subject_id"], name="enf_case_subject"
-            ),
+            index=models.Index(fields=["subject_type", "subject_id"], name="enf_case_subject"),
         ),
         migrations.AddIndex(
             model_name="enfcase",

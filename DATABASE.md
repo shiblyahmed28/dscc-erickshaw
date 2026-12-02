@@ -460,7 +460,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
 | `enf_accident` | EnfAccident | accident_no, vehicle_id → fleet_vehicle, driver_profile_id → person_driverprofile, owner_person_id → person_person, police_division_id → police_policedivision, accident_date, location_bn, location_en, description_bn, description_en, status, related_case_id → enf_case, reported_by_id → iam_user, reported_at, resolved_by_id → iam_user, resolved_at, resolution_note | — |
-| `enf_case` | EnfCase | case_no, offence_type_id → enf_offence_type, offence_fine_id → enf_offence_fine, is_repeat, subject_type, subject_id, registration_id → fleet_registration, application_id → workflow_application, driver_profile_id → person_driverprofile, owner_person_id → person_person, police_division_id → police_policedivision, status, fine_amount, fine_invoice_id → finance_invoice, filed_by_id → iam_user, filed_at, resolved_by_id → iam_user, resolved_at, resolution_note | enf_case_fine_nonneg |
+| `enf_case` | EnfCase | case_no, offence_type_id → enf_offence_type, offence_fine_id → enf_offence_fine, is_repeat, subject_type, subject_id, registration_id → fleet_registration, application_id → workflow_application, driver_profile_id → person_driverprofile, owner_person_id → person_person, payer_role, vehicle_owner_person_id → person_person, licence_no, occurred_at, place, ward_id → geo_ward, notes, reminded_on, police_division_id → police_policedivision, status, fine_amount, fine_invoice_id → finance_invoice, filed_by_id → iam_user, filed_at, resolved_by_id → iam_user, resolved_at, resolution_note | enf_case_fine_nonneg |
 | `enf_evidence` | EnfEvidence | case_id → enf_case, file_id → core_file, sha256, captured_at, captured_by_id → iam_user, description_bn, description_en | — |
 | `enf_offence_fine` | EnfOffenceFine | code, offence_type_id → enf_offence_type, fine_amount, repeat_amount, vat_applicable, effective_from, effective_to | enf_offence_fine_nonneg, enf_offence_fine_period_valid |
 | `enf_offence_type` | EnfOffenceType | offence_code, title_bn, title_en, description_bn, description_en, rule_ref, is_active | — |
@@ -644,7 +644,8 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, COMMITTEE_FILE, OTHER |
 | enforcement | AccidentStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
-| enforcement | SubjectType | VEHICLE, DRIVER, OWNER |
+| enforcement | PayerRole | OWNER, DRIVER |
+| enforcement | SubjectType | VEHICLE, DRIVER, OWNER, DRIVING_LICENCE |
 | finance | ChannelKind | WALLET, BANK, CARD, COUNTER, PAY_ORDER |
 | finance | DayStatus | OPEN, CLOSED, VERIFIED |
 | finance | FeeCode | FORM, REG_2P, REG_4P, RENEW_2P, RENEW_4P, FITNESS, DUP_PLATE, DUP_BLUE_BOOK, TRANSFER, OWNER_CHANGE, VEHICLE_CHANGE, DRIVER_CHANGE, LATE_RENEWAL, PLATE_PRINT, CARD_PRINT, OWNER_INFO_CHANGE, FINE, MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW |

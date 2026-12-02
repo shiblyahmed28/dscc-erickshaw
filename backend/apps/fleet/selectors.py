@@ -33,6 +33,17 @@ def vehicle_queryset() -> QuerySet[Vehicle]:
     return Vehicle.objects.select_related("model__manufacturer", "op_zone").order_by("-created_at")
 
 
+def may_open_profile(user: Any, vehicle_id: Any) -> bool:
+    """Whether the user can open this vehicle's profile: through any page that shows it, with
+    that page's scope."""
+    access = effective_access(user)
+    return any(
+        scope_vehicles(user, permission=code).filter(pk=vehicle_id).exists()
+        for code in ("page.vehicles", "page.fitness", "page.enforcement")
+        if access.has(code)
+    )
+
+
 def scope_vehicles(
     user: Any, qs: QuerySet[Vehicle] | None = None, permission: str = PAGE_PERMISSION
 ) -> QuerySet[Vehicle]:

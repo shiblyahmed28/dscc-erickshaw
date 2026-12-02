@@ -22,6 +22,7 @@ COLUMN_NAMES = {
     "APPLICANT": ("আবেদনকারী", "Applicant"),
     "OWNER": ("মালিক", "Owner"),
     "NEW_OWNER": ("নতুন মালিক", "New owner"),
+    "VEHICLE_OWNER": ("যানবাহনের মালিক (তথ্যের জন্য)", "Vehicle owner (for information)"),
     "DRIVERS": ("চালক", "Drivers"),
     "TASK_ASSIGNEES": ("কাজ পাওয়া কর্মকর্তা", "Task assignees"),
     "TASK_CLAIMANT": ("কাজ গ্রহণকারী", "Task claimant"),

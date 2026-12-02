@@ -18,6 +18,7 @@ from .enums import (
     CLOSED_CASE_STATUSES,
     AccidentStatus,
     CaseStatus,
+    PayerRole,
     SubjectType,
 )
 
@@ -78,7 +79,8 @@ class EnfOffenceFine(BaseModel):
 
 
 class EnfCase(BaseModel):
-    """One enforcement case filed against a vehicle, driver or owner. Status moves FILED →
+    """One enforcement case filed against a vehicle, driver, owner or driving licence, for one
+    offence. Status moves FILED →
     SETTLED / FORWARDED_TO_COURT / WITHDRAWN; the only way back is SETTLED → FILED when the fine
     payment is reversed or refunded (X1.3)."""
 
@@ -89,7 +91,7 @@ class EnfCase(BaseModel):
         EnfOffenceFine, null=True, blank=True, on_delete=models.PROTECT, related_name="cases"
     )
     is_repeat = models.BooleanField(default=False)
-    subject_type = models.CharField(max_length=10, choices=SubjectType.choices)
+    subject_type = models.CharField(max_length=20, choices=SubjectType.choices)
     subject_id = models.UUIDField()
     registration = models.ForeignKey(
         "fleet.Registration", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -105,9 +107,26 @@ class EnfCase(BaseModel):
         on_delete=models.PROTECT,
         related_name="+",
     )
+    # the person who pays the fine, as found at filing (a later transfer does not move it)
     owner_person = models.ForeignKey(
         "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    payer_role = models.CharField(max_length=10, choices=PayerRole.choices, blank=True)
+    # X4.1: the vehicle's owner at filing; told about the case when somebody else pays
+    vehicle_owner_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # the number of a DRIVING_LICENCE subject, as filed; ``subject_id`` is the licence itself
+    licence_no = models.CharField(max_length=60, blank=True)
+    # X4.1: where and when the offence happened, and what the officer noted
+    occurred_at = models.DateTimeField(null=True, blank=True)
+    place = models.CharField(max_length=200, blank=True)
+    ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    notes = models.CharField(max_length=500, blank=True)
+    # the day the last fine reminder was sent (the job's claim)
+    reminded_on = models.DateField(null=True, blank=True)
     police_division = models.ForeignKey(
         "police.PoliceDivision", on_delete=models.PROTECT, related_name="enf_cases"
     )

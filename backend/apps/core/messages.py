@@ -609,6 +609,24 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "DRIVER_NOT_FOUND": ("চালক খুঁজে পাওয়া যায়নি।", "Driver not found."),
     "OWNER_NOT_FOUND": ("মালিক খুঁজে পাওয়া যায়নি।", "Owner not found."),
     "SUBJECT_TYPE_INVALID": ("বিষয়ের ধরণ সঠিক নয়।", "Subject type is not valid."),
+    # ---------------------------------------------------------------- Cases and fines (X4.1)
+    "DRIVING_LICENCE_NOT_FOUND": (
+        "ড্রাইভিং লাইসেন্সটি পাওয়া যায়নি।",
+        "The driving licence was not found.",
+    ),
+    "IDENTIFIED_DRIVER_VEHICLE_ONLY": (
+        "চালক শনাক্তকরণ কেবল যানবাহনের মামলায় প্রযোজ্য।",
+        "A driver can be identified only in a vehicle case.",
+    ),
+    "CASE_OFFENCE_REQUIRED": ("অন্তত একটি অপরাধ বেছে নিন।", "Choose at least one offence."),
+    "CASE_TIME_IN_FUTURE": (
+        "অপরাধের সময় ভবিষ্যতের হতে পারে না।",
+        "The time of the offence cannot be in the future.",
+    ),
+    "FINE_UNPAID_BLOCKS": (
+        "অপরিশোধিত জরিমানা আছে (মামলা: {cases})। জরিমানা পরিশোধ না হওয়া পর্যন্ত এই সেবা দেওয়া যাবে না।",
+        "There is an unpaid fine (case: {cases}). This service cannot be given until it is paid.",
+    ),
     "POLICE_DIVISION_UNKNOWN": ("পুলিশ বিভাগটি পাওয়া যায়নি।", "Police division not found."),
     "OUTSIDE_YOUR_AREA": (
         "এটি আপনার দায়িত্বের এলাকার বাইরে।",

@@ -1007,6 +1007,70 @@ _DEFS: list[SettingDef] = [
         minimum=1,
         maximum=3650,
     ),
+    # ---- X4.1 (ADR-X37): who pays, when a fine falls due, and what an unpaid fine blocks
+    _d(
+        "ENF_DRIVER_PAYS_WHEN_IDENTIFIED",
+        "POLICE",
+        "enforcement",
+        BOOL,
+        False,
+        "চালক শনাক্ত হলে চালক জরিমানা দেবেন",
+        "The identified driver pays the fine",
+        "বন্ধ থাকলে যানবাহনের মামলার জরিমানা সবসময় মালিক দেন। চালু থাকলে, মামলায় চালক শনাক্ত করা হলে জরিমানা চালকের নামে হয় এবং মালিক কেবল অবগত হন।",  # noqa: E501
+        "Off: the owner always pays a vehicle case. On: when the officer identifies the driver, the fine is billed to the driver and the owner is only informed.",  # noqa: E501
+    ),
+    _d(
+        "ENF_UNPAID_FINE_BLOCKS_SERVICES",
+        "POLICE",
+        "enforcement",
+        BOOL,
+        False,
+        "অপরিশোধিত জরিমানায় সেবা বন্ধ",
+        "An unpaid fine blocks services",
+        "চালু থাকলে জরিমানা অপরিশোধিত থাকা অবস্থায় ওই যানবাহন বা ড্রাইভিং লাইসেন্সের নতুন সেবা আবেদন ও নবায়ন গ্রহণ করা হয় না। বার্ষিক নবায়ন ফি পরিশোধ বন্ধ হয় না।",  # noqa: E501
+        "On: while a fine is unpaid, new service requests and renewals of that vehicle or driving licence are refused. Paying an annual renewal fee is never blocked.",  # noqa: E501
+    ),
+    _d(
+        "ENF_FINE_DUE_DAYS",
+        "POLICE",
+        "enforcement",
+        INT,
+        7,
+        "জরিমানা পরিশোধের সময় (দিন)",
+        "Days to pay a fine",
+        "মামলা দায়েরের কত দিনের মধ্যে জরিমানা পরিশোধ করতে হবে। আগে দায়ের করা মামলার তারিখ বদলায় না।",
+        "How many days after filing a fine falls due. Cases already filed keep their date.",
+        minimum=1,
+        maximum=365,
+    ),
+    _d(
+        "ENF_FINE_REMINDER_DAYS",
+        "POLICE",
+        "enforcement",
+        JSON,
+        [3, 0],
+        "জরিমানার অনুস্মারক (শেষ তারিখের কত দিন আগে)",
+        "Fine reminders (days before the due date)",
+        "প্রতিটি সংখ্যায় একবার পরিশোধকারীকে জানানো হয়; ০ মানে শেষ তারিখের দিন।",  # noqa: RUF001
+        "The payer is told once at each number; 0 is the due date itself.",
+        item="int",
+        minimum=0,
+        maximum=365,
+    ),
+    _d(
+        "ENF_FINE_OVERDUE_REMINDER_DAYS",
+        "POLICE",
+        "enforcement",
+        JSON,
+        [1, 7],
+        "বকেয়া জরিমানার অনুস্মারক (শেষ তারিখের কত দিন পরে)",
+        "Overdue fine reminders (days after the due date)",
+        "প্রতিটি সংখ্যায় একবার পরিশোধকারীকে জানানো হয়।",
+        "The payer is told once at each number.",
+        item="int",
+        minimum=1,
+        maximum=365,
+    ),
     # ---------------------------------------------------------------- System
     _d(
         "CITIZEN_PORT",

@@ -48,6 +48,7 @@ OWNER_KEYS = {
 DRIVER_KEYS = {
     "person",
     "driver_no",
+    "driver_profile_id",  # X4.1: "File case" on the driver's page names the driver profile
     "blood_group",
     "licence",
     "training_status",

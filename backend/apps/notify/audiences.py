@@ -140,6 +140,8 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
         out = [for_person(ctx.owner)]
     elif audience == "NEW_OWNER":
         out = [for_person(ctx.new_owner)]
+    elif audience == "VEHICLE_OWNER":  # X4.1: empty unless somebody else pays the fine
+        out = [for_person(ctx.vehicle_owner)]
     elif audience == "DRIVERS":
         drivers = fleet_selectors.current_drivers(ctx.vehicle) if ctx.vehicle else []
         out = [for_person(d.driver_person) for d in drivers]

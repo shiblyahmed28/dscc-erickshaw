@@ -2,17 +2,26 @@
 
 from typing import Any
 
-from django.db.models import Q
+from django.db.models import Case, Q, When
 
 from apps.iam.scoping import scope_queryset
 
-from .enums import CLOSED_CASE_STATUSES, SubjectType
+from .enums import CLOSED_CASE_STATUSES, CaseStatus, SubjectType
 from .models import EnfAccident, EnfCase, EnfEvidence
 
 
 def case_queryset() -> Any:
     return EnfCase.objects.select_related(
-        "offence_type", "offence_fine", "police_division", "fine_invoice", "filed_by"
+        "offence_type",
+        "offence_fine",
+        "police_division",
+        "fine_invoice",
+        "filed_by",
+        "owner_person",
+        "vehicle_owner_person",
+        "driver_profile__person",
+        "registration",
+        "ward",
     ).prefetch_related("evidence__file")
 
 
@@ -95,4 +104,21 @@ def case_is_about(case_id: Any, registration: Any, user: Any) -> bool:
             | Q(subject_type=SubjectType.VEHICLE, subject_id=registration.vehicle_id)
         )
         .exists()
+    )
+
+
+def citizen_cases(person_id: Any) -> Any:
+    """The cases a citizen is part of: they pay the fine, their vehicle was involved (as owner at
+    filing) or they were the identified driver. Nothing else; no person, no rows."""
+    if person_id is None:
+        return EnfCase.objects.none()
+    return (
+        case_queryset()
+        .filter(
+            Q(owner_person_id=person_id)
+            | Q(vehicle_owner_person_id=person_id)
+            | Q(driver_profile__person_id=person_id)
+        )
+        # open cases first: the page shows a limited number and must not lose an unpaid fine
+        .order_by(Case(When(status=CaseStatus.FILED, then=0), default=1), "-filed_at", "-case_no")
     )

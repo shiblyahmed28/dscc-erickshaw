@@ -549,3 +549,15 @@ New environment values (`.env.prod`; all optional while there is no real hub):
 | `NIDMOCK_HUB_RATE_LIMIT_PER_MINUTE` | mock hub only: calls a minute per city (6000) |
 
 After switching the hub on, run `python manage.py hub_sync` once to report every person's counts. Restart `worker` and `beat`. The mock hub runs only inside the dev/demo `nidmock` service (`make nidmock-seed` creates its cities DSCC, DNCC and CCC); it is never part of the production stack.
+
+## 17. Upgrading to the X4.1 code (traffic cases and fines)
+
+After the normal upgrade steps of §12 (`migrate` applies `enforcement/0007`, `iam/0020`, `notify/0004`):
+
+```bash
+python manage.py seed_settings    # ENF_DRIVER_PAYS_WHEN_IDENTIFIED, ENF_UNPAID_FINE_BLOCKS_SERVICES, ENF_FINE_DUE_DAYS, ENF_FINE_REMINDER_DAYS, ENF_FINE_OVERDUE_REMINDER_DAYS
+python manage.py seed_permissions # drops case.action_suspend and case.action_fine
+python manage.py seed_templates   # the vehicle-owner notice, the fine reminder, the SMS texts
+```
+
+Restart `worker` and `beat` (a daily fine-reminder job at 08:00). Notification texts an administrator edited keep their words; `seed_templates --reset` restores every default.

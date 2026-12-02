@@ -1,3 +1,4 @@
+import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
@@ -51,6 +52,7 @@ function Profile({ s }: { s: OwnerSummary }) {
             <Button asChild variant="outline" className="print:hidden">
               <Link to={`/persons/${p.person_id}`}>{t('person.identityPage')}</Link>
             </Button>
+            <FileCaseButton subject="OWNER" id={p.person_id} />
             <Button variant="outline" className="print:hidden" onClick={() => window.print()}>
               {t('print.button')}
             </Button>

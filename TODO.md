@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X4.1 — Traffic cases and fines ★ (`docs/prompts/X4.1-cases-and-fines.md`, Opus).** Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`, 2026-12-03): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X3]` and the sub-phase records below. The human's manual tests of X2 and X3 are still pending.
+**Current sub-phase: X4.2 — Accidents and enforcement records (`docs/prompts/X4.2-accidents-and-records.md`, Sonnet), after the independent review of X4.1 ★ in a fresh session.** X4.1 is built (2026-12-03). Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`). The human's manual tests of X2, X3 and X4.1 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -42,7 +42,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X3.5** Modules in the menu, settings and roles (Sonnet) — `docs/prompts/X3.5-modules-menu-settings.md`
 
 ### X4 Traffic enforcement
-- [ ] **X4.1** Traffic cases and fines: filing, payer rules, citizen page ★ (Opus) — `docs/prompts/X4.1-cases-and-fines.md`
+- [x] **X4.1** Traffic cases and fines: filing, payer rules, citizen page ★ (Opus) — `docs/prompts/X4.1-cases-and-fines.md`
 - [ ] **X4.2** Accidents and enforcement records on profiles and reports (Sonnet) — `docs/prompts/X4.2-accidents-and-records.md`
 
 ### X5 Manufacturer licence and model approval
@@ -79,6 +79,13 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [ ] **Build later:** zone- and ward-scoped officers handle licence applications. A licence application has no operating zone today (X3.2 M1): set one (a garage's from its ward, X7) and decide how driving and manufacturer applications get one, then scope tasks, review page, appointments and checklists by it. Decide the sub-phase when X7 is planned.
 
 ## Records of finished X sub-phases
+
+### [x] X4.1 — Traffic cases and fines: filing, payer rules, citizen page ★ (2026-12-03)
+- Built: file-case screen with QR, profile and search entry; payer rules fixed at filing; several offences as one case each; citizen "মামলা ও জরিমানা"; case notices and fine reminders; the unpaid-fine block; five Police settings (ADR-X37). Migrations `enforcement/0007`, `iam/0020`, `notify/0004`.
+- Review: in-session `phase-reviewer` PASS WITH FIXES (2 high, 3 medium, 7 low); all fixed. **Independent review in a fresh session still due** (ADR-X20). Built on Sonnet 5.5, not Opus.
+- **Gaps:** CHANGELOG `[X4.1]` and "New from X4.1" under Follow-ups (accidents and history are X4.2; no browser spec; not checked by hand in a browser).
+- **Bugs:** found and fixed: the "mark settled" help text; the review findings; the licence foreign key that broke reversing `iam` (caught by `make ci`). Open: none known.
+- **Manual tests (result: pending):** (1) open a demo plate's QR as the police administrator (or the inspector for a Z3 plate), file a case, log in as the owner, pay, see it settled; (2) turn on "the identified driver pays", file with a driver, check both portals; (3) turn on the unpaid-fine block and try a duplicate plate.
 
 ### [x] X3.5 — Modules in the menu, settings and roles (2026-12-02)
 - Built: ten modules on permissions, settings groups and menu items; menu by module, collapsible; landing pages with scoped counts; settings tabs by module; five licensing roles (ADR-X35). No migration.
@@ -400,6 +407,16 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 
 ## Follow-ups
 
+### New from X4.1 (2026-12-03)
+- **Choices for the human to confirm (ADR-X37):** one case per offence; the block does not stop annual renewal payments or a request already under way; a refunded fine is not billed again.
+- X4.2: history panels must count one driver across `DRIVER`, `DRIVING_LICENCE` and identified-driver cases.
+- X6: the unpaid-fine block covers the licence renewal only, not a fresh `DRIVING_LICENCE` application.
+- With the block on, the new owner of a transferred vehicle is refused (neutral text) because of the previous owner's fine; give officers or the owner a way to see why.
+- Case officers and inspectors hold no `page.owners` / `page.drivers`: the "File case" buttons of those profiles do not reach them (search and QR do).
+- The citizen case list shows the newest 100 (filed first) with no paging; no browser spec for filing or the citizen page; no seeded dev user with the `case_officer` role (the inspector can file).
+- Police review wanted: the notification texts and SMS wording of the case events.
+- Latent (X3.4): `iam/0019`'s reverse deletes the Committee organisation through historical models, so it fails when the migration plan puts `licensing` before it (an app that sorts before `iam` must not depend on `licensing`; X4.1 hit this). `core/tests/test_migrations_reverse.py` catches it only on a fresh test database (`--create-db`); a reused one may have lost the organisation. Fixing `iam/0019` means editing a committed migration: ask first.
+
 ### New from the X3 audit (2026-12-03, `docs/reports/audit-phase-X3.md`)
 
 Medium:
@@ -409,7 +426,7 @@ Medium:
 Question for DSCC (X6): may a licence that was suspended and then expired be followed by a fresh licence or a renewal?
 
 Lows, with the sub-phase that should take them (reported by the auditors, mostly not re-checked):
-- X4.1: police roles may scan a licence QR but cannot open the licence (`page.licences` and its scope).
+- ~~X4.1: police roles may scan a licence QR but cannot open the licence~~ done in X4.1 (driving licences, `violation.record`).
 - X5: `licensing.services.renew` does not update the manufacturer's mirrored expiry date; model licences stay parented on a replaced company licence; manufacturer users get licence notices linking to a page they cannot open; a seat can be given to a DSCC administrator without a committee role, unlike the documented rule.
 - X5–X7: an approval policy saved through the API with an extra plain officer step strands applications; a licence fee set to 0 raises an unpayable invoice; the staff resubmit skips the required-documents check; a return from the decision stage resubmits without the verification gate; a clarification asked on a licence task cannot be answered by the citizen; a WARN limit needs no approver acknowledgement; optional documents cannot be added on the citizen page; the 64 KB form cap is per request; documents of an unsubmitted application show on the person profile.
 - Licences: a number clash repeats until the pattern is changed; system reasons are English only ("validity ended", "quota used"); the reminder claim writes no audit row; the list's OpenAPI parameters are wrong; no test prints a manufacturer licence PDF; citizens see English history notes.
@@ -484,7 +501,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - (X2.3) The session that built X2.3 left a background Claude session (started by the Claude daemon, `--fork-session`) that kept launching `make ci`; stop any such session before a test run (`pgrep -af 'fork-session|make ci'`).
 - (X1.1) The portal's transfer and profile-link refusals use fixed text, not the DSCC neutral text; a citizen submit with a typed chassis already recorded shows an application without vehicle or chassis (manual entry goes in X2.2); `VEHICLE_DUPLICATE` and `PERSON_EXISTS` races at submit still return data to a citizen.
 - (X1.2) The assign-garage target is not zone-scoped (confirm intent: the verification officer's garage change is cross-zone on purpose).
-- (X1.3) A fine falls due after a hard-coded 7 days (`finance.invoices.create_invoice`): make it a setting with X4.1.
+- ~~(X1.3) A fine falls due after a hard-coded 7 days~~ done in X4.1: `ENF_FINE_DUE_DAYS` (other invoices still default to 7 days).
 - (X1.4) No screen or API retries a rejection letter, an appeal letter or a missing form number (the alerts say to ask technical support); REGULARISE applications already on the old chain now also need `vehicle_proof`.
 
 ### New from X1.5 (audit follow-ups, large or needing a decision)
@@ -495,11 +512,11 @@ Each is also in the sub-phase record above; this list is the one to work from.
 ### New from X1.4
 - (X1.4) Work out the open deadlines a calendar or rule-version change would move (`calendar_services.affected_deadlines`, `versioning.Plan.open_deadlines` always empty).
 - (X1.4) The unbound Keycloak flow `dscc-citizen-email-otp` is still in `infra/keycloak/realm/realm-dscc.json`: remove it and check a fresh realm import.
-- (X1.4) `case.action_suspend` and `case.action_fine` are still unused permissions (retire with X4.1).
+- ~~(X1.4) `case.action_suspend` and `case.action_fine`~~ removed in X4.1.
 
 ### New from X1.3 (review, low)
 - (X1.3 review) The case list nests the full offence serializer: about 2 extra queries per case row (`version_on`, `upcoming`); use a light offence serializer.
-- (X1.3) After a refund the reopened case has no payable invoice; a forwarded part-paid fine stays payable: decide with X4.1.
+- ~~(X1.3) refunded and forwarded part-paid fines~~ decided in X4.1 (ADR-X37 (6)): not billed again; the part-paid one stays payable.
 - (X1.3) Fines of unregistered vehicles: add a zone path through the case's application to `visible_invoices` and revenue.
 - (X1.3) Offences page: edit names/rule reference, VAT when adding, delete a scheduled fine; a back-dated fine change leaves older cases pointing at a version whose period no longer covers them (amount stays right).
 - (X1.3) The FINE fee row amount is unused but still editable on the fees page: add a note.

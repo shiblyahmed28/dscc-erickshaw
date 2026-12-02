@@ -178,6 +178,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.expire_forms",
         "schedule": crontab(hour=7, minute=15),
     },
+    # 08:00 Asia/Dhaka: unpaid traffic fines due soon or overdue (X4.1)
+    "enforcement-fine-reminders": {
+        "task": "enforcement.fine_reminders",
+        "schedule": crontab(hour=8, minute=0),
+    },
     # 02:00 Asia/Dhaka (CELERY_TIMEZONE): flag owners above the per-NID limit (P3.5)
     "workflow-nid-limit-scan": {
         "task": "workflow.nid_limit_scan",

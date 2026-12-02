@@ -23,6 +23,7 @@ AUDIENCES = (
     "APPLICANT",
     "OWNER",
     "NEW_OWNER",
+    "VEHICLE_OWNER",  # X4.1: told about a case of their vehicle that somebody else pays
     "DRIVERS",
     "TASK_ASSIGNEES",
     "TASK_CLAIMANT",

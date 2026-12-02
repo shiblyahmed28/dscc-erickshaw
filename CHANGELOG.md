@@ -13,6 +13,44 @@ Entry template:
 ### Known gaps
 ```
 
+## [X4.1] — 2026-12-03 — Traffic cases and fines: filing, payer rules, citizen page ★ (ADR-X37)
+### Added
+- File-case screen (`/enforcement/new`): from a QR scan (vehicle or driving licence), a profile or a search (NID only in a POST body); payer and amounts shown first; several offences make one case each, all or none; place, time, ward, notes, photos.
+- Subject `DRIVING_LICENCE`; the payer, the payer's role and the vehicle's owner of that day are fixed on the case.
+- Citizen page "মামলা ও জরিমানা" (`/citizen/cases`): own cases, pay, receipts.
+- Settings (Police): `ENF_DRIVER_PAYS_WHEN_IDENTIFIED` (off), `ENF_UNPAID_FINE_BLOCKS_SERVICES` (off), `ENF_FINE_DUE_DAYS`, `ENF_FINE_REMINDER_DAYS`, `ENF_FINE_OVERDUE_REMINDER_DAYS`.
+- Notification `fine.due_reminder` (daily job), audience `VEHICLE_OWNER`; push everywhere, SMS to the payer for a filed case and a due fine.
+### Changed
+- A fine falls due after the setting, not a fixed 7 days. A case officer or inspector opens the profile of a driving licence. The case list and page show the plate or licence, the payer in full, place, time, ward and notes.
+### Removed
+- Unused permissions `case.action_suspend`, `case.action_fine`.
+### Fixed
+- The "mark settled" help said the unpaid invoice stays payable; it is cancelled (X1.3).
+### Database (migrations: enforcement/0007_x41_case_payer_place, iam/0020_x41_retire_case_actions, notify/0004_x41_case_notices)
+### Upgrade
+- `migrate`, `seed_permissions`, `seed_settings`, `seed_templates`; restart `worker` and `beat` (DEPLOY.md §17).
+### Docs
+- ADR-X37, BUSINESS_RULES, API, RBAC, DATABASE, README ("After updating (X4.1)"), DEPLOY §17, ABOUT, SYSTEM_INVENTORY, CONTEXT_CLAUDE map.
+### Review (in-session `phase-reviewer`: PASS WITH FIXES, 2 high, 3 medium, 7 low)
+- High fixed: a division-scoped officer who scanned a plate got a 404 (now the filing form); the retry key changed after any error, so a lost answer could bill twice.
+- Medium fixed: repeat fine missed across driver and driving-licence cases; migration `enforcement/0007` could not be reversed; missing tests.
+- Lows fixed: HTTP OPTIONS shadowed by the options action; zone officer's search; a non-paying driver told to pay on an ownerless vehicle; audit fields; citizen list order; payer read under the vehicle lock; migration notes.
+- Found by `make ci`: a foreign key from the case to the licence made `enforcement` depend on `licensing`, which changed the migration plan and broke reversing `iam` past 0019. The key is gone (`subject_id` already holds the licence); the case stores `licence_no`.
+### Existing tests moved to the new rules
+- Permission count 145 → 143 (retired permissions); the driver summary's key set gained `driver_profile_id`.
+### Gaps
+- No accident screens or enforcement history on profiles (X4.2). Case officers and inspectors hold no `page.owners` / `page.drivers`, so they reach a driver or owner case through the search or the licence QR, not those profile buttons.
+- With the block on, a new owner after a transfer is refused (neutral text) because of the previous owner's unpaid fine; nothing explains it to them.
+- A request already under way is not stopped by a later fine; a fresh driving-licence application (not a renewal) is not blocked (X6).
+- Citizen case list: newest 100, filed cases first, no paging. No browser spec for filing or the citizen page; not checked by hand in a browser.
+### Bugs
+- Open: none known.
+### Verify (2026-12-03)
+- `make ci`: all gates green (backend 2829 passed / 4 skipped, coverage 94.01 %, frontend 729, build); `make e2e`: 45 of 45; migrations reversed and re-applied.
+### Manual tests (result: pending)
+- Open a demo plate's QR (phone or its link) as `police.admin@dscc.local` (or `inspector@dscc.local` for a zone Z3 plate), file a case, log in as the owner, pay it, see the case settled.
+- Turn on "the identified driver pays", file with a driver, check both portals; turn on the unpaid-fine block and try a duplicate plate.
+
 ## [Phase X3 audit] — 2026-12-03 — audit of X3.1–X3.5 (`docs/reports/audit-phase-X3.md`, ADR-X36)
 ### Added
 - Setting `LICENCE_SIGNATORY_USER` (Settings → Signatory) signs every licence PDF; the licence profile lists the documents of its applications; an applicant may withdraw while the licence fee is unpaid.

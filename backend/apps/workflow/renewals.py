@@ -26,7 +26,7 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
 
-from . import engine, transitions
+from . import blocks, engine, transitions
 from .enums import (
     KIND_OF_TYPE,
     ApplicationState,
@@ -93,6 +93,7 @@ def create_fitness_renewal(
         current = fleet_selectors.current_owner(reg.vehicle, today)
         if current is None:
             raise BusinessRuleError.from_code("OWNERSHIP_NOT_FOUND")
+        blocks.require_clear(actor=actor, channel=channel, vehicle=reg.vehicle)
         cert = fitness.latest_certificate(reg.vehicle_id)
         kind = KIND_OF_TYPE[ApplicationType.FITNESS_RENEWAL]
         app = Application(

@@ -1,3 +1,4 @@
+import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -148,6 +149,7 @@ function Profile({ s }: { s: DriverSummary }) {
             <Button asChild variant="outline" className="print:hidden">
               <Link to={`/persons/${p.person_id}`}>{t('person.identityPage')}</Link>
             </Button>
+            <FileCaseButton subject="DRIVER" id={s.driver_profile_id} />
             <Button variant="outline" className="print:hidden" onClick={() => window.print()}>
               {t('print.button')}
             </Button>

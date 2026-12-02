@@ -1,3 +1,4 @@
+import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -86,9 +87,14 @@ export default function LicenceProfilePage() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeader title={l.licence_no} />
-        <Button asChild variant="outline" className="min-h-11">
-          <Link to="/licences">{t('back')}</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {l.kind === 'DRIVING' ? <FileCaseButton subject="DRIVING_LICENCE" id={l.id} /> : null}
+          <Can perm="page.licences">
+            <Button asChild variant="outline" className="min-h-11">
+              <Link to="/licences">{t('back')}</Link>
+            </Button>
+          </Can>
+        </div>
       </div>
 
       <section className="grid gap-4 rounded-xl border border-line bg-surface p-4 md:grid-cols-[1fr_auto]">
@@ -107,13 +113,17 @@ export default function LicenceProfilePage() {
             ))}
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              className="min-h-11"
-              onClick={() => void openLicencePdf(`/licensing/licences/${l.id}/pdf/`).catch(failed)}
-            >
-              {t('pdf')}
-            </Button>
+            <Can perm="page.licences">
+              <Button
+                variant="outline"
+                className="min-h-11"
+                onClick={() =>
+                  void openLicencePdf(`/licensing/licences/${l.id}/pdf/`).catch(failed)
+                }
+              >
+                {t('pdf')}
+              </Button>
+            </Can>
             {actions.map((a) => (
               <Can key={a} perm={PERMISSION[a]}>
                 <Button

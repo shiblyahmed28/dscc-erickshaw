@@ -24,6 +24,9 @@ export default function CitizenDuesPage() {
   return (
     <div className="grid gap-4">
       <h2 className="m-0 text-lg font-semibold">{t('citizen.title')}</h2>
+      <Link to="/cases" className="min-h-11 content-center justify-self-start underline">
+        {t('citizen.cases')}
+      </Link>
       <p className="m-0 text-3xl font-semibold" aria-label={t('citizen.total')}>
         {formatMoney(summary.open_total, lang)}
       </p>

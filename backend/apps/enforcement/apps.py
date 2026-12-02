@@ -22,3 +22,8 @@ class EnforcementConfig(AppConfig):
         invoices.register_reversed_hook(services.invoice_reversed_hook)  # X1.3: re-open the case
         invoices.register_refunded_hook(services.invoice_refunded_hook)
         invoices.register_manual_cancel_guard(services.guard_fine_invoice)
+        from apps.workflow import blocks as service_blocks
+
+        from . import blocks
+
+        service_blocks.register(blocks.check)  # X4.1: an unpaid fine may block services

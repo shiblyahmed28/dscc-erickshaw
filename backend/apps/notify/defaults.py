@@ -832,26 +832,43 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
-    # ---------------------------------------------------------------- Enforcement (W10.1)
+    # ---------------------------------------------------------------- Enforcement (W10.1, X4.1)
+    # OWNER is whoever pays; VEHICLE_OWNER is told only when somebody else pays. No SMS carries a
+    # payment link (REVISION_X §9).
     "enforcement.case_filed": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [
+            ("OWNER", ["EMAIL", "SMS", "IN_APP", "PUSH"]),
+            ("VEHICLE_OWNER", ["EMAIL", "IN_APP", "PUSH"]),
+        ],
         {
             "EMAIL": Text(
                 "মামলা দায়ের: {{ case_no }}",
                 "Case filed: {{ case_no }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা দায়ের করা হয়েছে (অপরাধ: {{ offence_code }}, জরিমানা: {{ fine_amount }})।",
-                "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been filed (offence: {{ offence_code }}, fine: {{ fine_amount }}).",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা দায়ের করা হয়েছে (অপরাধ: {{ offence_name }}, জরিমানা: {{ fine_amount }})। জরিমানা দেবেন: {{ payer_name }}। পরিশোধের শেষ তারিখ: {{ due_date }}।",
+                "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been filed (offence: {{ offence_name }}, fine: {{ fine_amount }}). To be paid by: {{ payer_name }}. Last day to pay: {{ due_date }}.",
+            ),
+            "SMS": Text(
+                "মামলা দায়ের",
+                "Case filed",
+                "মামলা {{ case_no }}, জরিমানা {{ fine_amount }}। পোর্টালে লগইন করে পরিশোধ করুন।",
+                "Case {{ case_no }}, fine {{ fine_amount }}. Log in to the portal to pay.",
             ),
             "IN_APP": Text(
                 "মামলা দায়ের: {{ case_no }}",
                 "Case filed: {{ case_no }}",
-                "{{ case_no }} ({{ offence_code }})",
-                "{{ case_no }} ({{ offence_code }})",
+                "{{ offence_name }} · {{ fine_amount }} · দেবেন: {{ payer_name }}",
+                "{{ offence_name }} · {{ fine_amount }} · payer: {{ payer_name }}",
+            ),
+            "PUSH": Text(
+                "মামলা দায়ের: {{ case_no }}",
+                "Case filed: {{ case_no }}",
+                "{{ offence_name }} · {{ fine_amount }} · দেবেন: {{ payer_name }}",
+                "{{ offence_name }} · {{ fine_amount }} · payer: {{ payer_name }}",
             ),
         },
     ),
     "enforcement.case_settled": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("OWNER", ["EMAIL", "IN_APP", "PUSH"]), ("VEHICLE_OWNER", ["EMAIL", "IN_APP", "PUSH"])],
         {
             "EMAIL": Text(
                 "মামলা নিষ্পত্তি: {{ case_no }}",
@@ -865,10 +882,16 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "{{ case_no }}",
                 "{{ case_no }}",
             ),
+            "PUSH": Text(
+                "মামলা নিষ্পত্তি: {{ case_no }}",
+                "Case settled: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
         },
     ),
     "enforcement.case_reopened": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("OWNER", ["EMAIL", "IN_APP", "PUSH"]), ("VEHICLE_OWNER", ["EMAIL", "IN_APP", "PUSH"])],
         {
             "EMAIL": Text(
                 "মামলা আবার খোলা হয়েছে: {{ case_no }}",
@@ -882,10 +905,16 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "{{ case_no }}",
                 "{{ case_no }}",
             ),
+            "PUSH": Text(
+                "মামলা আবার খোলা হয়েছে: {{ case_no }}",
+                "Case reopened: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
         },
     ),
     "enforcement.case_forwarded": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("OWNER", ["EMAIL", "IN_APP", "PUSH"]), ("VEHICLE_OWNER", ["EMAIL", "IN_APP", "PUSH"])],
         {
             "EMAIL": Text(
                 "আদালতে পাঠানো: {{ case_no }}",
@@ -899,10 +928,16 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "{{ case_no }}",
                 "{{ case_no }}",
             ),
+            "PUSH": Text(
+                "আদালতে পাঠানো: {{ case_no }}",
+                "Case forwarded to court: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
         },
     ),
     "enforcement.case_withdrawn": (
-        [("OWNER", ["EMAIL", "IN_APP"])],
+        [("OWNER", ["EMAIL", "IN_APP", "PUSH"]), ("VEHICLE_OWNER", ["EMAIL", "IN_APP", "PUSH"])],
         {
             "EMAIL": Text(
                 "মামলা প্রত্যাহার: {{ case_no }}",
@@ -915,6 +950,44 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Case withdrawn: {{ case_no }}",
                 "{{ case_no }}",
                 "{{ case_no }}",
+            ),
+            "PUSH": Text(
+                "মামলা প্রত্যাহার: {{ case_no }}",
+                "Case withdrawn: {{ case_no }}",
+                "{{ case_no }}",
+                "{{ case_no }}",
+            ),
+        },
+    ),
+    "fine.due_reminder": (
+        [
+            ("OWNER", ["EMAIL", "SMS", "IN_APP", "PUSH"]),
+            ("VEHICLE_OWNER", ["EMAIL", "IN_APP", "PUSH"]),
+        ],
+        {
+            "EMAIL": Text(
+                "জরিমানার অনুস্মারক: {{ case_no }}",
+                "Fine reminder: {{ case_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলার জরিমানা ({{ fine_amount }}) এখনো অপরিশোধিত। জরিমানা দেবেন: {{ payer_name }}। পরিশোধের শেষ তারিখ: {{ due_date }}।",
+                "Dear {{ recipient_name }},\n\nThe fine of case {{ case_no }} ({{ fine_amount }}) is still unpaid. To be paid by: {{ payer_name }}. Last day to pay: {{ due_date }}.",
+            ),
+            "SMS": Text(
+                "জরিমানার অনুস্মারক",
+                "Fine reminder",
+                "মামলা {{ case_no }}: জরিমানা {{ fine_amount }}, শেষ তারিখ {{ due_date }}। পোর্টালে লগইন করে পরিশোধ করুন।",
+                "Case {{ case_no }}: fine {{ fine_amount }} due {{ due_date }}. Log in to the portal to pay.",
+            ),
+            "IN_APP": Text(
+                "জরিমানার অনুস্মারক: {{ case_no }}",
+                "Fine reminder: {{ case_no }}",
+                "{{ fine_amount }} · শেষ তারিখ {{ due_date }}",
+                "{{ fine_amount }} · due {{ due_date }}",
+            ),
+            "PUSH": Text(
+                "জরিমানার অনুস্মারক: {{ case_no }}",
+                "Fine reminder: {{ case_no }}",
+                "{{ fine_amount }} · শেষ তারিখ {{ due_date }}",
+                "{{ fine_amount }} · due {{ due_date }}",
             ),
         },
     ),

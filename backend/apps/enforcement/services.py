@@ -1,6 +1,7 @@
 """Enforcement services (W10.1, X1.3): file cases, attach evidence, impose and settle fines, and
 follow the fine's money (paid, reversed, refunded)."""
 
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -8,7 +9,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
-from apps.core import audit, events, numbering
+from apps.core import audit, events, numbering, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
@@ -17,18 +18,20 @@ from apps.finance import invoices
 from apps.finance.enums import FeeCode, InvoiceKind, InvoiceStatus
 from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
-from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+from apps.fleet.models import Vehicle
+from apps.geo.models import Ward
 from apps.iam import selectors as iam_selectors
 from apps.iam.enums import ScopeType
 from apps.person.models import DriverProfile, Person
 from apps.police.models import PoliceDivision
 
-from . import offences
+from . import offences, payers
 from .enums import AccidentStatus, CaseStatus, SubjectType
 from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
 
 RECORD_VIOLATION = "violation.record"
 RECORD_ACCIDENT = "accident.record"
+FINE_DUE_DAYS = "ENF_FINE_DUE_DAYS"
 
 
 def _require_permission(actor: Any, code: str) -> None:
@@ -37,7 +40,7 @@ def _require_permission(actor: Any, code: str) -> None:
         raise BusinessRuleError("PERMISSION_REQUIRED", bn, en, status=403)
 
 
-def _require_area(actor: Any, code: str, division_id: Any, zone_id: Any = None) -> None:
+def require_area(actor: Any, code: str, division_id: Any, zone_id: Any = None) -> None:
     """The division must be real, and inside the actor's scope for ``code`` (or the vehicle's
     zone must be, for a zone-scoped DSCC officer)."""
     if not PoliceDivision.objects.filter(pk=division_id, is_active=True).exists():
@@ -92,164 +95,195 @@ def _get_offence(offence_code: str) -> EnfOffenceType:
         raise BusinessRuleError.from_code("OFFENCE_NOT_FOUND", code=offence_code) from exc
 
 
-def _vehicle_links(vehicle: Any) -> tuple[Any, Any, Any]:
-    """(registration, application, owner) of a vehicle case: the live registration, else the
-    latest; with none, the vehicle's open application (else its latest) so the case still has a
-    zone; the fine payer is the current owner, else the registration's owner."""
-    from apps.workflow.enums import TERMINAL_STATES
-    from apps.workflow.models import Application
-
-    registration = (
-        vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
-        or vehicle.registrations.order_by("-created_at").first()
-    )
-    application = None
-    if registration is None:
-        apps_of_vehicle = Application.objects.filter(vehicle=vehicle).order_by("-created_at")
-        application = (
-            apps_of_vehicle.exclude(state__in=TERMINAL_STATES).first() or apps_of_vehicle.first()
-        )
-    held = fleet_selectors.current_owner(vehicle)
-    owner = held.person if held else (registration.owner_person if registration else None)
-    return registration, application, owner
+def _ward(ward_id: Any) -> Ward | None:
+    if not ward_id:
+        return None
+    ward = Ward.objects.filter(pk=ward_id, is_active=True).first()
+    if ward is None:
+        raise BusinessRuleError.from_code("ADDRESS_WARD_UNKNOWN")
+    return ward
 
 
-def file_case(
+def file_case(*, offence_code: str, **kwargs: Any) -> EnfCase:
+    """File one Rule 19 case (``file_cases`` with a single offence)."""
+    return file_cases(offence_codes=[offence_code], **kwargs)[0]
+
+
+def file_cases(
     *,
     actor: Any,
-    offence_code: str,
+    offence_codes: list[str],
     subject_type: str,
     subject_id: Any,
     police_division_id: Any,
+    driver_profile_id: Any = None,
+    occurred_at: datetime | None = None,
+    place: str = "",
+    ward_id: Any = None,
+    notes: str = "",
     evidence_file_ids: list[Any] | None = None,
-    resolution_note: str = "",
     request: Any = None,
-) -> EnfCase:
-    """File a Rule 19 case: create the case, attach evidence, issue its FINE invoice.
+) -> list[EnfCase]:
+    """File one case per offence against one subject, all or none: each case has its own number,
+    evidence rows and FINE invoice (ADR-X37).
 
-    The fine comes from the offence's version in effect today (the repeat amount for the same
-    offence against the same subject within ``ENF_REPEAT_WINDOW_DAYS``); the FINE fee row gives
-    the payee (treasury), Tax and whether VAT may apply. The invoice is built complete once and
-    never rewritten (X1.3). A vehicle case's invoice carries the registration, so the fine counts
-    in that zone's revenue and arrears.
+    Who pays is decided by ``payers.resolve`` and stored on the case. The fine comes from the
+    offence's version in effect today (the repeat amount for the same offence against the same
+    subject within ``ENF_REPEAT_WINDOW_DAYS``); the FINE fee row gives the payee (treasury), Tax
+    and whether VAT may apply. The invoice falls due after ``ENF_FINE_DUE_DAYS``, is built
+    complete once and never rewritten (X1.3). A vehicle case's invoice carries the registration,
+    so the fine counts in that zone's revenue and arrears.
 
     Idempotency: the API passes a retry key (``idempotency.run_once``).
     """
-    evidence_file_ids = evidence_file_ids or []
-    offence = _get_offence(offence_code)
+    codes = list(dict.fromkeys(offence_codes))
+    if not codes:
+        raise BusinessRuleError.from_code("CASE_OFFENCE_REQUIRED")
+    chosen = [_get_offence(code) for code in codes]
     _require_permission(actor, RECORD_VIOLATION)
-
-    registration = None
-    application = None
-    driver_profile = None
-    owner_person = None
-    if subject_type == SubjectType.VEHICLE:
-        from apps.fleet.models import Vehicle
-
-        try:
-            vehicle = Vehicle.objects.get(pk=subject_id)
-        except Vehicle.DoesNotExist as exc:
-            raise BusinessRuleError.from_code("VEHICLE_NOT_FOUND") from exc
-        registration, application, owner_person = _vehicle_links(vehicle)
-    elif subject_type == SubjectType.DRIVER:
-        try:
-            driver_profile = DriverProfile.objects.get(pk=subject_id)
-        except DriverProfile.DoesNotExist as exc:
-            raise BusinessRuleError.from_code("DRIVER_NOT_FOUND") from exc
-        owner_person = driver_profile.person
-    elif subject_type == SubjectType.OWNER:
-        try:
-            owner_person = Person.objects.get(pk=subject_id)
-        except Person.DoesNotExist as exc:
-            raise BusinessRuleError.from_code("OWNER_NOT_FOUND") from exc
-    else:
-        raise BusinessRuleError.from_code("SUBJECT_TYPE_INVALID")
-
-    zone_id = (
-        registration.op_zone_id
-        if registration
-        else (application.op_zone_id if application else None)
-    )
-    _require_area(actor, RECORD_VIOLATION, police_division_id, zone_id)
+    now = timezone.now()
+    if occurred_at is not None and occurred_at > now:
+        raise BusinessRuleError.from_code("CASE_TIME_IN_FUTURE")
+    ward = _ward(ward_id)
 
     with transaction.atomic():
+        # the vehicle is held while its owner is read, so a transfer cannot slip between the
+        # answer and the case (vehicle before the offences and the numbers, as elsewhere)
+        if subject_type == SubjectType.VEHICLE:
+            list(Vehicle.objects.select_for_update().filter(pk=subject_id).values_list("pk"))
+        subject = payers.resolve(
+            subject_type=subject_type, subject_id=subject_id, driver_profile_id=driver_profile_id
+        )
+        require_area(actor, RECORD_VIOLATION, police_division_id, subject.zone_id)
         # one filing of an offence at a time: two cases filed together against the same subject
-        # must not both count as the first (repeat amount)
-        if (
-            not EnfOffenceType.objects.select_for_update()
-            .filter(pk=offence.pk, is_active=True)
-            .exists()
-        ):  # taken out of use while this filing waited
-            raise BusinessRuleError.from_code("OFFENCE_NOT_FOUND", code=offence_code)
-        quote = offences.fine_for(offence=offence, subject_type=subject_type, subject_id=subject_id)
-        case_no = numbering.case_no(timezone.localdate().year)
-        case = EnfCase(
-            case_no=case_no,
-            offence_type=offence,
-            offence_fine=quote.version,
-            is_repeat=quote.is_repeat,
-            subject_type=subject_type,
-            subject_id=subject_id,
-            registration=registration,
-            application=application,
-            driver_profile=driver_profile,
-            owner_person=owner_person,
-            police_division_id=police_division_id,
-            status=CaseStatus.FILED,
-            fine_amount=quote.amount,
-            filed_by=actor,
-            resolution_note=resolution_note[:300],
+        # must not both count as the first (repeat amount). Locked in one order for every filing.
+        locked = set(
+            EnfOffenceType.objects.select_for_update()
+            .filter(pk__in=[o.pk for o in chosen], is_active=True)
+            .order_by("pk")
+            .values_list("pk", flat=True)
         )
-        case.stamp(actor)
-        case.save()
+        for offence in chosen:  # taken out of use while this filing waited
+            if offence.pk not in locked:
+                raise BusinessRuleError.from_code("OFFENCE_NOT_FOUND", code=offence.offence_code)
+        common = {
+            "actor": actor,
+            "subject": subject,
+            "police_division_id": police_division_id,
+            "occurred_at": occurred_at or now,
+            "place": place.strip()[:200],
+            "ward": ward,
+            "notes": notes.strip()[:500],
+            "evidence_file_ids": evidence_file_ids or [],
+            "request": request,
+        }
+        return [_file_one(offence=offence, **common) for offence in chosen]
 
-        for file_id in evidence_file_ids:
-            _add_evidence(actor, case, file_id, request)
 
-        invoice = invoices.create_invoice(
-            actor=actor,
-            kind=InvoiceKind.FINE,
-            lines=[(FeeCode.FINE, 1)],
-            payer_person=owner_person,
-            registration=registration,  # zone revenue and arrears (never the application:
-            case_id=case.pk,  # its own flows would cancel or count the fine)
-            unit_amounts={FeeCode.FINE: quote.amount},
-            vat_off=() if quote.version.vat_applicable else (FeeCode.FINE,),
-            note=f"Fine for case {case_no} ({offence.offence_code})",
-            request=request,
-        )
-        case.fine_invoice = invoice
-        case.stamp(actor)
-        case.save(update_fields=["fine_invoice", "updated_at", "updated_by"])
+def _file_one(
+    *,
+    actor: Any,
+    offence: EnfOffenceType,
+    subject: payers.Subject,
+    police_division_id: Any,
+    occurred_at: datetime,
+    place: str,
+    ward: Ward | None,
+    notes: str,
+    evidence_file_ids: list[Any],
+    request: Any,
+) -> EnfCase:
+    quote = offences.fine_for(
+        offence=offence,
+        subject_type=subject.subject_type,
+        subject_id=subject.subject_id,
+        person_id=subject.payer.pk if subject.payer else None,
+    )
+    today = timezone.localdate()
+    case_no = numbering.case_no(today.year)
+    case = EnfCase(
+        case_no=case_no,
+        offence_type=offence,
+        offence_fine=quote.version,
+        is_repeat=quote.is_repeat,
+        subject_type=subject.subject_type,
+        subject_id=subject.subject_id,
+        registration=subject.registration,
+        application=subject.application,
+        driver_profile=subject.driver_profile,
+        owner_person=subject.payer,
+        payer_role=subject.payer_role,
+        vehicle_owner_person=subject.vehicle_owner,
+        licence_no=subject.licence.licence_no if subject.licence else "",
+        occurred_at=occurred_at,
+        place=place,
+        ward=ward,
+        notes=notes,
+        police_division_id=police_division_id,
+        status=CaseStatus.FILED,
+        fine_amount=quote.amount,
+        filed_by=actor,
+    )
+    case.stamp(actor)
+    case.save()
 
-        audit.record(
-            actor=actor,
-            action=AuditAction.CREATE,
-            entity="enforcement.case",
-            entity_id=case.pk,
-            after={
-                "case_no": case_no,
-                "offence_code": offence.offence_code,
-                "offence_fine_id": str(quote.version.pk),
-                "subject_type": subject_type,
-                "fine_amount": str(quote.amount),
-                "is_repeat": quote.is_repeat,
-                "invoice_no": invoice.invoice_no,
-                "invoice_total": str(invoice.total),
-                "payee": invoice.payee.code,
-            },
-            request=request,
-        )
-        events.emit(
-            "enforcement.case_filed",
-            payload={
-                "case_id": case.pk,
-                "case_no": case_no,
-                "offence_code": offence.offence_code,
-                "fine_amount": str(quote.amount),
-            },
-            actor=actor,
-        )
+    for file_id in evidence_file_ids:
+        _add_evidence(actor, case, file_id, request)
+
+    invoice = invoices.create_invoice(
+        actor=actor,
+        kind=InvoiceKind.FINE,
+        lines=[(FeeCode.FINE, 1)],
+        payer_person=subject.payer,
+        registration=subject.registration,  # zone revenue and arrears (never the application:
+        case_id=case.pk,  # its own flows would cancel or count the fine)
+        unit_amounts={FeeCode.FINE: quote.amount},
+        vat_off=() if quote.version.vat_applicable else (FeeCode.FINE,),
+        due_date=today + timedelta(days=int(settings_store.get_value(FINE_DUE_DAYS))),
+        note=f"Fine for case {case_no} ({offence.offence_code})",
+        request=request,
+    )
+    case.fine_invoice = invoice
+    case.stamp(actor)
+    case.save(update_fields=["fine_invoice", "updated_at", "updated_by"])
+
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="enforcement.case",
+        entity_id=case.pk,
+        after={
+            "case_no": case_no,
+            "offence_code": offence.offence_code,
+            "offence_fine_id": str(quote.version.pk),
+            "subject_type": subject.subject_type,
+            "payer_person_id": str(subject.payer.pk) if subject.payer else None,
+            "payer_role": subject.payer_role,
+            "identified_driver_id": str(subject.driver_profile.pk)
+            if subject.driver_profile
+            else None,
+            "occurred_at": occurred_at.isoformat(),
+            "place": place,
+            "ward_id": str(ward.pk) if ward else None,
+            "notes": notes,
+            "fine_amount": str(quote.amount),
+            "is_repeat": quote.is_repeat,
+            "invoice_no": invoice.invoice_no,
+            "invoice_total": str(invoice.total),
+            "payee": invoice.payee.code,
+        },
+        request=request,
+    )
+    events.emit(
+        "enforcement.case_filed",
+        payload={
+            "case_id": case.pk,
+            "case_no": case_no,
+            "offence_code": offence.offence_code,
+            "fine_amount": str(quote.amount),
+        },
+        actor=actor,
+    )
     return case
 
 
@@ -543,8 +577,6 @@ def record_accident(
     driver_profile = None
     owner_person = None
     if vehicle_id:
-        from apps.fleet.models import Vehicle
-
         try:
             vehicle = Vehicle.objects.get(pk=vehicle_id)
         except Vehicle.DoesNotExist as exc:
@@ -560,7 +592,7 @@ def record_accident(
         except Person.DoesNotExist as exc:
             raise BusinessRuleError.from_code("OWNER_NOT_FOUND") from exc
 
-    _require_area(
+    require_area(
         actor, RECORD_ACCIDENT, police_division_id, vehicle.op_zone_id if vehicle else None
     )
     if vehicle is None and driver_profile is None and owner_person is None:

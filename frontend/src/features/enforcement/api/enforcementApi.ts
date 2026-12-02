@@ -27,11 +27,36 @@ export interface CaseAction {
   case_id: string
 }
 
+export type SubjectType = 'VEHICLE' | 'DRIVER' | 'OWNER' | 'DRIVING_LICENCE'
+
+export interface BiLabel {
+  bn: string
+  en: string
+}
+
+/** Staff see the person in full (no masking). */
+export interface CasePerson {
+  id: string
+  name_bn: string
+  name_en: string
+  nid: string
+  mobile: string
+}
+
 export interface EnforcementCase {
   id: string
   case_no: string
   offence: Offence
-  subject_type: 'VEHICLE' | 'DRIVER' | 'OWNER'
+  subject_type: SubjectType
+  subject_label: BiLabel
+  payer: CasePerson | null
+  payer_role: 'OWNER' | 'DRIVER' | ''
+  informed_owner: CasePerson | null
+  identified_driver: CasePerson | null
+  occurred_at: string | null
+  place: string
+  ward_number: number | null
+  notes: string
   status: CaseStatus
   fine_amount: string
   filed_at: string | null
@@ -193,4 +218,117 @@ export function useOffenceActions() {
     onSuccess: refresh,
   })
   return { changeFine, create, setActive }
+}
+
+// ------------------------------------------------------------ filing a case (X4.1)
+
+export interface CaseOptions {
+  offences: {
+    offence_code: string
+    title_bn: string
+    title_en: string
+    fine_amount: string
+    repeat_amount: string
+  }[]
+  divisions: { id: string; name_bn: string; name_en: string }[]
+  wards: {
+    id: string
+    number: number
+    name_bn: string
+    name_en: string
+    division_id: string | null
+  }[]
+}
+
+export interface SubjectHit {
+  subject_type: SubjectType
+  subject_id: string
+  label: BiLabel
+  detail: string
+}
+
+export interface CaseDriver {
+  driver_profile_id: string
+  name_bn: string
+  name_en: string
+  driver_no: string
+}
+
+export interface CasePreview {
+  subject: { subject_type: SubjectType; subject_id: string; label: BiLabel }
+  payer: CasePerson | null
+  payer_role: 'OWNER' | 'DRIVER'
+  informed_owner: CasePerson | null
+  identified_driver: CaseDriver | null
+  drivers: CaseDriver[]
+  driver_pays_when_identified: boolean
+  fines: {
+    offence_code: string
+    title_bn: string
+    title_en: string
+    amount: string
+    payable: string
+    is_repeat: boolean
+  }[]
+  total: string
+}
+
+export interface FilingBody {
+  subject_type: SubjectType
+  subject_id: string
+  driver_profile_id: string | null
+  offence_codes: string[]
+  police_division_id: string
+  occurred_at: string | null
+  place: string
+  ward_id: string | null
+  notes: string
+  evidence_file_ids: string[]
+}
+
+export function useCaseOptions() {
+  return useQuery({
+    queryKey: ['enforcement', 'options'],
+    queryFn: () => apiFetch<CaseOptions>('/enforcement/cases/options/'),
+  })
+}
+
+/** The search is a POST and its term stays out of the cache key: it may be a NID. */
+export function useSubjectSearch() {
+  return useMutation({
+    mutationFn: ({ q, byNid }: { q: string; byNid: boolean }) =>
+      apiFetch<{ results: SubjectHit[] }>('/enforcement/cases/search/', {
+        method: 'POST',
+        body: { q, by_nid: byNid },
+      }),
+  })
+}
+
+export function useCasePreview(body: {
+  subject_type: SubjectType
+  subject_id: string
+  driver_profile_id: string | null
+  offence_codes: string[]
+}) {
+  return useQuery({
+    queryKey: ['enforcement', 'preview', body],
+    queryFn: () => apiFetch<CasePreview>('/enforcement/cases/preview/', { method: 'POST', body }),
+    enabled: Boolean(body.subject_id),
+    placeholderData: (previous) => previous,
+    retry: false,
+  })
+}
+
+/** One case per offence; the key makes a repeated tap file nothing twice. */
+export function useFileCases() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ body, key }: { body: FilingBody; key: string }) =>
+      apiFetch<{ cases: EnforcementCase[] }>('/enforcement/cases/file/', {
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': key },
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['enforcement'] }),
+  })
 }
