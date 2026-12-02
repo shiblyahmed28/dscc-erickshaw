@@ -99,6 +99,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 00:14 — account unknown (env unset) — phase X3 closed
+- State: phase X3 closed and tagged `phase-X3`; nothing half built or uncommitted; `Revision X: 19/36`. Run now: 269 licensing and module tests, `check-docs`, `check-migrations`, `hygiene`. Reused from `a828683`: `make ci` 2769 / 723, coverage 93.99 %; e2e 45/45.
+- Last commit: `19cdfa4` chore: close phase X3
+- Changed: phase records only (CHANGELOG `[Phase X3]`, STATUS, TODO).
+- Next: `/clear`, `/catchup`, then `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
+- Open questions: none for the next steps. All manual tests of X3 (and earlier) are pending.
+- Traps: the X3 parts are proven by separate tests; no one application goes through all of them, and no seeded chain has a committee stage (X5.2).
+
 ### 2026-12-03 00:08 — account unknown (env unset) — retired committees end their seats
 - State: nothing half built or uncommitted; phase X3 5/5 built, **not closed**; `Revision X: 19/36`. `make ci` 2769 / 723, coverage 93.99 %; e2e 45/45.
 - Last commit: `a828683` fix(licensing): retiring a committee ends its seats
@@ -331,11 +339,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then `/subphase X1.2` (Sonnet; not ★).
 - Open questions: none new. Low follow-ups under "New from X1.1" in `TODO.md`.
 - Traps: a test that saves an empty value first cannot prove "kept"; give it real data. `ruff --fix` removes fixture imports that lack `# noqa: F401`.
-
-### 2026-12-01 02:48 — account A — X1.1 done
-- State: X1.1 built, verified and pushed. Nothing half built, nothing uncommitted. The ★ review in a fresh session is still required before X1.2 (ADR-X14); the in-session reviewer passed it with fixes, all high and medium fixed.
-- Last commit: `a0085f5` fix(security): X1.1 — neutral citizen refusals, own-vehicle check, pending models, per-NID allowlist
-- Changed: S1–S3 fixed; `LIMIT_COUNTED_TYPES` allowlist (per-NID limit and zone quota); API throttles (`API_RATE_USER/ANON`, `CITIZEN_STEP_RATE`, ADR-X16); permission `model.review` (127); settings `CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN` (69); `fleet 0018`. `make ci` green (2227 / 648), `make e2e` 44/44.
-- Next: `/clear`, `/catchup`, then review X1.1: run the `phase-reviewer` agent on `git log --grep "Refs: X1.1"`, fix high/medium, commit with footer `Refs: X1.1 review` (also when nothing was found). Then `/subphase X1.2` (Sonnet).
-- Open questions: none new. Follow-ups "New from X1.1" in `TODO.md` (citizen vehicle-step chassis hints wait for X2.2).
-- Traps: the default API throttles now apply to every DRF view without its own; exempt a public or polled view explicitly. A fixed test NID can collide with `fake_nid` under parallel runs: generate NIDs.
